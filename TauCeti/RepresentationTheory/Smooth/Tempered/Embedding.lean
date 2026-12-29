@@ -50,8 +50,12 @@ The same statements are proved for Casselman's strict criterion.
 * `Representation.hasUnitaryCentralCharacter_baseChangeAlong_iff`: the central character of
   `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ` is `ι`-unitary.
 * `Representation.IsIotaTempered.norm_sq_le`,
-  `Representation.SatisfiesIotaStrictCasselmanCriterion.norm_sq_lt`: over every field `E`, the bounds
-  hold for the exponents of `ρ` itself.
+  `Representation.SatisfiesIotaStrictCasselmanCriterion.norm_sq_lt`: over every field `E`, the
+  bounds hold for the exponents of `ρ` itself.
+* `Representation.isIotaTempered_baseChangeAlong_iff`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_baseChangeAlong_iff`: extending the field
+  `E` along `φ` replaces the embedding `ι` by `ι ∘ φ`, so the criteria over an algebraically closed
+  field apply after passing to an algebraic closure.
 * `Representation.isIotaTempered_iff`, `Representation.satisfiesIotaStrictCasselmanCriterion_iff`:
   over an algebraically closed field, the criteria in terms of the central character and the
   exponents of `ρ` itself.
@@ -154,6 +158,16 @@ when it is unitary. -/
 theorem hasIotaUnitaryCentralCharacter_id_iff [Module ℂ V] {ρ : Representation ℂ (GL m F) V} :
     HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ↔ ρ.HasUnitaryCentralCharacter := by
   simp only [hasIotaUnitaryCentralCharacter_iff, hasUnitaryCentralCharacter_iff, RingHom.id_apply]
+
+/-- The central character after an extension of scalars along `φ : E →+* E'` is unitary at `ι` exactly
+when the original one is unitary at `ι ∘ φ`. -/
+@[simp]
+theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E'] {φ : E →+* E'}
+    {ι : E' →+* ℂ} : HasIotaUnitaryCentralCharacter ι (ρ.baseChangeAlong φ) ↔
+      HasIotaUnitaryCentralCharacter (ι.comp φ) ρ := by
+  rw [← hasUnitaryCentralCharacter_baseChangeAlong_iff,
+    ← hasUnitaryCentralCharacter_baseChangeAlong_iff,
+    (ρ.baseChangeAlongCompEquiv φ ι).hasUnitaryCentralCharacter_iff]
 
 /-- Equivalent representations have `ι`-unitary central characters together. -/
 theorem Equiv.hasIotaUnitaryCentralCharacter_iff {σ : Representation E (GL m F) W}
@@ -290,6 +304,27 @@ theorem Equiv.isAbsolutelyTempered_iff {σ : Representation E (GL m F) W} (e : �
 theorem SatisfiesIotaStrictCasselmanCriterion.isIotaTempered
     (h : SatisfiesIotaStrictCasselmanCriterion ι ρ) : IsIotaTempered ι ρ :=
   SatisfiesStrictCasselmanCriterion.isTempered h
+
+/-- **Temperedness after an extension of the coefficient field**: `ρ.baseChangeAlong φ` is
+`ι`-tempered exactly when `ρ` is tempered at `ι ∘ φ`. -/
+@[simp]
+theorem isIotaTempered_baseChangeAlong_iff {E' : Type*} [Field E'] {φ : E →+* E'} {ι : E' →+* ℂ} :
+    IsIotaTempered ι (ρ.baseChangeAlong φ) ↔ IsIotaTempered (ι.comp φ) ρ :=
+  (ρ.baseChangeAlongCompEquiv φ ι).isTempered_iff
+
+/-- **Casselman's strict criterion after an extension of the coefficient field**:
+`ρ.baseChangeAlong φ` satisfies it at `ι` exactly when `ρ` satisfies it at `ι ∘ φ`. -/
+@[simp]
+theorem satisfiesIotaStrictCasselmanCriterion_baseChangeAlong_iff {E' : Type*} [Field E']
+    {φ : E →+* E'} {ι : E' →+* ℂ} :
+    SatisfiesIotaStrictCasselmanCriterion ι (ρ.baseChangeAlong φ) ↔
+      SatisfiesIotaStrictCasselmanCriterion (ι.comp φ) ρ :=
+  (ρ.baseChangeAlongCompEquiv φ ι).satisfiesStrictCasselmanCriterion_iff
+
+/-- Absolute temperedness is preserved by an extension of the coefficient field. -/
+theorem IsAbsolutelyTempered.baseChangeAlong {E' : Type*} [Field E'] (h : IsAbsolutelyTempered ρ)
+    (φ : E →+* E') : IsAbsolutelyTempered (ρ.baseChangeAlong φ) :=
+  fun ι ↦ isIotaTempered_baseChangeAlong_iff.2 (h (ι.comp φ))
 
 /-- An `ι`-tempered representation is admissible. -/
 theorem IsIotaTempered.isAdmissible (h : IsIotaTempered ι ρ) : IsAdmissible ρ :=

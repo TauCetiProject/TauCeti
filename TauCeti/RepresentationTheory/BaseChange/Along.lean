@@ -21,11 +21,12 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
 ## Main definitions
 
 * `Representation.baseChangeAlong`: the extension of scalars of `ρ` along `φ : A →+* B`.
-
 * `Representation.baseChangeEquivBaseChangeAlongAlgebraMap`: for the structure homomorphism of an
   algebra this is `Representation.baseChange`.
 * `Representation.Equiv.baseChangeAlong`: extension of scalars along `φ` transports an equivalence
   of representations.
+* `Representation.baseChangeAlongCompEquiv`: extension of scalars along `φ` and then along `ψ` is
+  extension of scalars along `ψ ∘ φ`.
 
 ## Main results
 
@@ -126,6 +127,46 @@ theorem Equiv.baseChangeAlong_symm_tmul (e : ρ.Equiv σ) (b : B) (w : W) :
   exact e.baseChange_symm_tmul B b w
 
 end Equiv
+
+section Comp
+
+variable {C : Type*} [CommSemiring C] (ψ : B →+* C) (ρ : Representation A G V)
+
+/-- **Extension of scalars in stages**: extending along `φ : A →+* B` and then along `ψ : B →+* C`
+is extending along `ψ ∘ φ`, by `Representation.baseChangeTowerEquiv`. -/
+def baseChangeAlongCompEquiv :
+    ((ρ.baseChangeAlong φ).baseChangeAlong ψ).Equiv (ρ.baseChangeAlong (ψ.comp φ)) :=
+  letI := φ.toAlgebra
+  letI := ψ.toAlgebra
+  letI := (ψ.comp φ).toAlgebra
+  haveI : IsScalarTower A B C := .of_algebraMap_eq fun _ ↦ rfl
+  ρ.baseChangeTowerEquiv (A := B) (B := C)
+
+/-- The comparison `C ⊗ (B ⊗ V) ≃ C ⊗ V` moves the scalar `b` into the first factor. -/
+@[simp]
+theorem baseChangeAlongCompEquiv_tmul (c : C) (b : B) (v : V) :
+    ρ.baseChangeAlongCompEquiv φ ψ (TensorAlong.tmul c (TensorAlong.tmul b v)) =
+      TensorAlong.tmul (ψ b * c) v := by
+  let := φ.toAlgebra
+  let := ψ.toAlgebra
+  let := (ψ.comp φ).toAlgebra
+  have : IsScalarTower A B C := .of_algebraMap_eq fun _ ↦ rfl
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact ρ.baseChangeTowerEquiv_tmul c b v
+
+/-- The inverse of the comparison `C ⊗ (B ⊗ V) ≃ C ⊗ V` sends `c ⊗ v` to `c ⊗ (1 ⊗ v)`. -/
+@[simp]
+theorem baseChangeAlongCompEquiv_symm_tmul (c : C) (v : V) :
+    (ρ.baseChangeAlongCompEquiv φ ψ).symm (TensorAlong.tmul c v) =
+      TensorAlong.tmul c (TensorAlong.tmul 1 v) := by
+  let := φ.toAlgebra
+  let := ψ.toAlgebra
+  let := (ψ.comp φ).toAlgebra
+  have : IsScalarTower A B C := .of_algebraMap_eq fun _ ↦ rfl
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact ρ.baseChangeTowerEquiv_symm_tmul c v
+
+end Comp
 
 end Semiring
 
