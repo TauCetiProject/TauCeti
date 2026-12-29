@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
+public import TauCeti.RepresentationTheory.Irreducible.CompleteFamily
 public import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Isotypic.Topology
 
@@ -21,9 +22,9 @@ For a finite complete family `σ i` of irreducible representations
 (`Representation.IsCompleteIrreducibleFamily`), every representation of `G` by continuous linear
 maps is the topological direct sum of its isotypic components
 (`ContRepresentation.isotypicEquivPi`). This is `Representation.piIsotypicComponentEquivL`, whose
-hypotheses hold for every representation of `G`. So the isotypic components are closed
-(`ContRepresentation.isClosed_isotypicComponent`). A continuous intertwining map is block diagonal
-for these decompositions (`ContIntertwiningMap.isotypicMap`,
+hypotheses hold for every representation of `G`. So, when the space is Hausdorff, the isotypic
+components are closed (`ContRepresentation.isClosed_isotypicComponent`). A continuous intertwining
+map is block diagonal for these decompositions (`ContIntertwiningMap.isotypicMap`,
 `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap`).
 
 `ContRepresentation.isotypicProjector` is the projection given by the character of `σ`, for
@@ -36,7 +37,8 @@ finite-dimensional continuous representations of a compact group over an algebra
 
 ## Main results
 
-* `ContRepresentation.isClosed_isotypicComponent`: isotypic components are closed.
+* `ContRepresentation.isClosed_isotypicComponent`: the isotypic components of a representation on a
+  Hausdorff space are closed.
 * `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap`,
   `ContIntertwiningMap.isotypicEquivPi_comp`: intertwining maps are block diagonal.
 

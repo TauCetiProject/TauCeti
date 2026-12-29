@@ -17,8 +17,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 Let a finite group `G`, whose order is invertible in the scalar field, act on `X` and `Y` by
 continuous linear maps, and let `T : X → Y` be a continuous linear map commuting with the actions.
 For every irreducible representation `σ` of `G`, over the scalar field, `T` restricts to a block
-`T_σ` between the closed `σ`-isotypic components of `X` and `Y`
-(`ContIntertwiningMap.isotypicMap`). If `T` is Fredholm, so is every block
+`T_σ` between the `σ`-isotypic components of `X` and `Y`, which are closed when `X` and `Y` are
+Hausdorff (`ContIntertwiningMap.isotypicMap`). If `T` is Fredholm, so is every block
 (`ContIntertwiningMap.isFredholm_isotypicMap`). For a finite complete family `σ i` of irreducible
 representations, `T` is Fredholm exactly when all its blocks are
 (`ContIntertwiningMap.isFredholm_iff_forall_isotypicMap`), and the index of `T` is the sum of the
