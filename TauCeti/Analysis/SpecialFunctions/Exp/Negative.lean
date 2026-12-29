@@ -12,8 +12,9 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 # Negative exponential on the extended nonnegative reals
 
 `ENNReal.expNeg` takes values in `ℝ≥0`, agrees with the negative exponential at finite
-arguments, and vanishes at infinity. It is continuous, antitone, and converts addition
-into multiplication, also for infinite sums and products. The value at infinity permits
+arguments, and vanishes at infinity. It is continuous, strictly antitone, and converts addition
+into multiplication, also for infinite sums and products. It is a closed embedding, so convergence
+in `[0, ∞]` can be tested on negative exponentials. The value at infinity permits
 Laplace functionals of measures without assuming that every test integral is finite.
 
 The construction uses Mathlib's `EReal.exp`, including its continuity at minus infinity.
@@ -23,6 +24,7 @@ public section
 
 noncomputable section
 
+open Topology
 open scoped ENNReal NNReal
 
 namespace ENNReal
@@ -60,11 +62,14 @@ theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
   rw [← coe_eq_zero, coe_expNeg]
   simp
 
-/-- The extended negative exponential is antitone, including at infinity. -/
-theorem antitone_expNeg : Antitone expNeg := by
+/-- The extended negative exponential is strictly antitone, including at infinity. -/
+theorem strictAnti_expNeg : StrictAnti expNeg := by
   intro x y h
-  rw [← coe_le_coe, coe_expNeg, coe_expNeg]
-  exact EReal.exp_monotone (EReal.neg_le_neg_iff.mpr (EReal.coe_ennreal_le_coe_ennreal_iff.mpr h))
+  rw [← coe_lt_coe, coe_expNeg, coe_expNeg]
+  exact EReal.exp_strictMono (EReal.neg_lt_neg_iff.mpr (EReal.coe_ennreal_lt_coe_ennreal_iff.mpr h))
+
+/-- The extended negative exponential is antitone, including at infinity. -/
+theorem antitone_expNeg : Antitone expNeg := strictAnti_expNeg.antitone
 
 /-- All values of the negative exponential lie in the unit interval. -/
 theorem expNeg_le_one (x : ℝ≥0∞) : expNeg x ≤ 1 := by
@@ -97,6 +102,13 @@ theorem one_sub_expNeg_le_min (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤
     EReal.neg_add (.inl (EReal.coe_ennreal_ne_bot _)) (.inr (EReal.coe_ennreal_ne_bot _)),
     sub_eq_add_neg, EReal.exp_add, toNNReal_mul]
 
+/-- The square of the negative exponential at the midpoint of `x` and `y` is the product of its
+values at `x` and `y`. Both points may be infinite. -/
+theorem expNeg_midpoint_sq (x y : ℝ≥0∞) :
+    expNeg (2⁻¹ * x + 2⁻¹ * y) ^ 2 = expNeg x * expNeg y := by
+  rw [sq, ← expNeg_add, ← expNeg_add, add_add_add_comm, ← add_mul, ← add_mul, inv_two_add_inv_two,
+    one_mul, one_mul]
+
 /-- A natural multiple becomes a power, including at infinity. -/
 @[simp] theorem expNeg_mul_natCast (x : ℝ≥0∞) (n : ℕ) :
     expNeg (x * n) = expNeg x ^ n := by
@@ -122,6 +134,11 @@ theorem ofReal_exp_toReal_mul_expNeg_self {a : ℝ≥0∞} (ha : a ≠ ∞) :
   intro x
   exact (tendsto_toNNReal (by simp : EReal.exp (-x.toEReal) ≠ ∞)).comp
     (continuous_exp.continuousAt.comp (continuous_coe_ennreal_ereal.continuousAt.neg))
+
+/-- The negative exponential identifies `[0, ∞]` with a closed subset of `[0, ∞)`. Hence a family in
+`[0, ∞]` converges as soon as its negative exponentials converge. -/
+theorem isClosedEmbedding_expNeg : IsClosedEmbedding expNeg :=
+  continuous_expNeg.isClosedEmbedding strictAnti_expNeg.injective
 
 /-- A finite sum becomes a product, including infinite summands. -/
 theorem expNeg_sum {ι : Type*} (s : Finset ι) (a : ι → ℝ≥0∞) :
