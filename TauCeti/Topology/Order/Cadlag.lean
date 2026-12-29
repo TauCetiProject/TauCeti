@@ -17,6 +17,7 @@ import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -462,7 +463,7 @@ protected theorem IccExtend {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
 theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
     [CompactIccSpace X] [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
     BddAbove ((fun s ↦ ‖f s‖) '' Iic t) :=
-  let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (Icc_bot (a := t) ▸ isCompact_Icc)
+  let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact TauCeti.isCompact_Iic
   ⟨C, forall_mem_image.2 hC⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
