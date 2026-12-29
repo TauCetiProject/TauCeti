@@ -19,7 +19,11 @@ diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
 If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
-closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). For `|ρ| ≤ 1` the norm of
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). A weighted Minkowski
+combination `(1 - θ) • A + θ • B`, `θ ∈ [0, 1]`, of open or closed `δ`-thickenings of two sets
+lies in the corresponding thickening of `(1 - θ) • A + θ • B`
+(`TauCeti.smul_thickening_add_smul_thickening_subset`,
+`TauCeti.smul_cthickening_add_smul_cthickening_subset`). For `|ρ| ≤ 1` the norm of
 `x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
 (`TauCeti.norm_add_smul_le_of_abs_le`).
 
@@ -93,6 +97,35 @@ theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q 
   have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
   rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
   nlinarith [norm_nonneg (p - q)]
+
+open scoped Pointwise in
+/-- A weighted Minkowski combination of open thickenings of two sets lies in the open thickening
+of the combination. -/
+theorem smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ} (hθ₀ : 0 ≤ θ)
+    (hθ₁ : θ ≤ 1) :
+    (1 - θ) • thickening δ A + θ • thickening δ B ⊆ thickening δ ((1 - θ) • A + θ • B) := by
+  rintro _ ⟨_, ⟨a', ha', rfl⟩, _, ⟨b', hb', rfl⟩, rfl⟩
+  obtain ⟨a, ha, ha'⟩ := mem_thickening_iff.1 ha'
+  obtain ⟨b, hb, hb'⟩ := mem_thickening_iff.1 hb'
+  refine mem_thickening_iff.2 ⟨(1 - θ) • a + θ • b,
+    add_mem_add (smul_mem_smul_set ha) (smul_mem_smul_set hb), ?_⟩
+  rw [dist_eq_norm] at ha' hb' ⊢
+  have h := convex_ball (0 : E) δ (mem_ball_zero_iff.2 ha') (mem_ball_zero_iff.2 hb')
+    (sub_nonneg.2 hθ₁) hθ₀ (sub_add_cancel 1 θ)
+  rw [mem_ball_zero_iff] at h
+  convert h using 2
+  module
+
+open scoped Pointwise in
+/-- A weighted Minkowski combination of closed thickenings of two sets lies in the closed
+thickening of the combination. -/
+theorem smul_cthickening_add_smul_cthickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ} (hθ₀ : 0 ≤ θ)
+    (hθ₁ : θ ≤ 1) :
+    (1 - θ) • cthickening δ A + θ • cthickening δ B ⊆ cthickening δ ((1 - θ) • A + θ • B) := by
+  simp only [cthickening_eq_iInter_thickening'' δ]
+  refine subset_iInter₂ fun ε hε ↦ .trans ?_ (smul_thickening_add_smul_thickening_subset A B ε
+    hθ₀ hθ₁)
+  gcongr <;> exact iInter₂_subset ε hε
 
 /-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
 weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of

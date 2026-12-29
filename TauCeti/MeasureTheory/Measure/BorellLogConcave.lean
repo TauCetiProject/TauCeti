@@ -7,11 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Measure.LogConcave
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Portmanteau
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 
 /-!
@@ -59,8 +61,6 @@ Radon–Nikodym derivative of `μ`, so it is a density of `μ`.
 
 ## Main results
 
-* `IsCompact.smul_cthickening_add_smul_cthickening_subset`: a weighted Minkowski combination of
-  closed thickenings of compact sets lies in the closed thickening of the combination.
 * `MeasureTheory.Measure.HasLogConcaveDensity.isBorellLogConcave`: a measure with a log-concave
   Haar density is log-concave in Borell's sense.
 * `Convex.isBorellLogConcave_smul_restrict`: in particular, so is the uniform measure of a convex
@@ -94,26 +94,6 @@ public section
 
 open Filter Metric Set Topology
 open scoped ENNReal Pointwise
-
-/-- A weighted Minkowski combination of closed thickenings of compact sets lies in the closed
-thickening of the combination. -/
-theorem IsCompact.smul_cthickening_add_smul_cthickening_subset {E : Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {A B : Set E} (hA : IsCompact A)
-    (hB : IsCompact B) {δ : ℝ} (hδ : 0 ≤ δ) {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
-    (1 - θ) • cthickening δ A + θ • cthickening δ B ⊆ cthickening δ ((1 - θ) • A + θ • B) := by
-  rw [hA.cthickening_eq_biUnion_closedBall hδ, hB.cthickening_eq_biUnion_closedBall hδ]
-  rintro _ ⟨_, ⟨a', ha', rfl⟩, _, ⟨b', hb', rfl⟩, rfl⟩
-  obtain ⟨a, ha, ha'⟩ := mem_iUnion₂.1 ha'
-  obtain ⟨b, hb, hb'⟩ := mem_iUnion₂.1 hb'
-  refine mem_cthickening_of_dist_le _ ((1 - θ) • a + θ • b) δ _
-    (add_mem_add (smul_mem_smul_set ha) (smul_mem_smul_set hb)) ?_
-  rw [mem_closedBall, dist_eq_norm] at ha' hb'
-  have h := convex_closedBall (0 : E) δ (mem_closedBall_zero_iff.2 ha')
-    (mem_closedBall_zero_iff.2 hb') (sub_nonneg.2 hθ₁) hθ₀ (sub_add_cancel 1 θ)
-  rw [mem_closedBall_zero_iff] at h
-  rw [dist_eq_norm]
-  convert h using 2
-  module
 
 namespace MeasureTheory.Measure
 
@@ -171,15 +151,16 @@ theorem IsBorellLogConcave.measure_closedBall_rpow_mul_le (hμ : μ.IsBorellLogC
   refine (hμ (isCompact_closedBall x r) (isCompact_closedBall y r) (nonempty_closedBall.2 hr)
     (nonempty_closedBall.2 hr) hθ₀ hθ₁).trans (measure_mono ?_)
   simpa only [← cthickening_singleton _ hr, smul_set_singleton, singleton_add_singleton] using
-    isCompact_singleton.smul_cthickening_add_smul_cthickening_subset isCompact_singleton hr hθ₀ hθ₁
+    TauCeti.smul_cthickening_add_smul_cthickening_subset {x} {y} r hθ₀ hθ₁
 
-/-- The restriction of a Haar measure to a measurable convex set, scaled by any constant, is
-log-concave in Borell's sense. This includes the uniform measure of a convex body. -/
+/-- The restriction of a Haar measure to a convex set, scaled by any constant, is log-concave in
+Borell's sense. This includes the uniform measure of a convex body. -/
 theorem _root_.Convex.isBorellLogConcave_smul_restrict {ρ : Measure E} [ρ.IsAddHaarMeasure]
-    {s : Set E} (hs : Convex ℝ s) (hsm : MeasurableSet s) (c : ℝ≥0∞) :
-    (c • ρ.restrict s).IsBorellLogConcave :=
-  isBorellLogConcave_of_forall_hasPrekopaLeindler fun _ hθ₀ hθ₁ ↦
-    ((hasPrekopaLeindler_of_isAddHaarMeasure ρ hθ₀ hθ₁).restrict hθ₀ hθ₁ hsm hs).smul hθ₀ hθ₁ c
+    {s : Set E} (hs : Convex ℝ s) (c : ℝ≥0∞) : (c • ρ.restrict s).IsBorellLogConcave := by
+  rw [← restrict_congr_set (closure_ae_eq_of_null_frontier (hs.addHaar_frontier ρ))]
+  exact isBorellLogConcave_of_forall_hasPrekopaLeindler fun _ hθ₀ hθ₁ ↦
+    ((hasPrekopaLeindler_of_isAddHaarMeasure ρ hθ₀ hθ₁).restrict hθ₀ hθ₁
+      isClosed_closure.measurableSet hs.closure).smul hθ₀ hθ₁ c
 
 section Converse
 
@@ -209,8 +190,8 @@ private theorem IsBorellLogConcave.tendsto_ratio_top_of_eventually_le (hμ : μ.
     {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1) :
     Tendsto (fun r ↦ μ (closedBall ((1 - θ) • x + θ • y) r) /
       ρ (closedBall ((1 - θ) • x + θ • y) r)) (𝓝[>] 0) (𝓝 ∞) := by
-  have hpow := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto ∞).comp hx
-  simp only [Function.comp_def, ENNReal.top_rpow_of_pos (sub_pos.2 hθ₁)] at hpow
+  have hpow : Tendsto (fun r ↦ (μ (closedBall x r) / ρ (closedBall x r)) ^ (1 - θ)) (𝓝[>] 0)
+      (𝓝 ∞) := (ENNReal.tendsto_rpow_at_top (sub_pos.2 hθ₁)).comp hx
   have hcθ : c ^ θ ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hc, not_lt.2 hθ₀]
   have hmul := ENNReal.Tendsto.mul_const hpow (.inl ENNReal.top_ne_zero) (b := c ^ θ)
   rw [ENNReal.top_mul hcθ] at hmul
@@ -233,49 +214,6 @@ private theorem IsBorellLogConcave.convex_setOf_tendsto_ratio_top (hμ : μ.IsBo
 
 variable [IsLocallyFiniteMeasure μ]
 
-omit [ρ.IsAddHaarMeasure] in
-/-- Almost everywhere for a locally finite measure `μ`, the ratio of `μ` to a locally finite
-measure `ρ` on small balls tends to the inverse of the Radon–Nikodym derivative of `ρ` with
-respect to `μ`. -/
-private theorem ae_tendsto_ratio_inv_rnDeriv [IsLocallyFiniteMeasure ρ]
-    (hρ : ∀ x : E, ∀ r > 0, ρ (closedBall x r) ≠ 0) :
-    ∀ᵐ x ∂μ, Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0)
-      (𝓝 (ρ.rnDeriv μ x)⁻¹) := by
-  filter_upwards [Besicovitch.ae_tendsto_rnDeriv ρ μ] with x hx
-  refine (tendsto_inv_iff.2 hx).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  exact ENNReal.inv_div (.inr measure_closedBall_lt_top.ne) (.inr (hρ x r hr))
-
-omit [IsLocallyFiniteMeasure μ] in
-/-- By the differentiation theorem, the ratio of a locally finite measure `μ` to a Haar measure
-`ρ` on small balls tends to infinity only on a `ρ`-null set. -/
-private theorem measure_setOf_tendsto_ratio_top_eq_zero [IsLocallyFiniteMeasure μ] :
-    ρ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)} = 0 := by
-  refine measure_mono_null ?_
-    (ae_iff.1 ((Besicovitch.ae_tendsto_rnDeriv μ ρ).and (rnDeriv_lt_top μ ρ)))
-  rintro x hx ⟨h, hlt⟩
-  exact hlt.ne (tendsto_nhds_unique h hx)
-
-/-- The ratio of a locally finite measure `μ` to a Haar measure `ρ` on small balls tends to
-infinity at `μ`-almost every point of a `ρ`-null set. -/
-private theorem measure_diff_setOf_tendsto_ratio_top_eq_zero {T : Set E} (hT : ρ T = 0) :
-    μ (T \ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)}) =
-      0 := by
-  have hT' : MeasurableSet (toMeasurable ρ T) := measurableSet_toMeasurable ρ T
-  have h0 : ∀ᵐ x ∂μ, x ∈ toMeasurable ρ T → ρ.rnDeriv μ x = 0 := by
-    have hint : ∫⁻ x in toMeasurable ρ T, ρ.rnDeriv μ x ∂μ = 0 :=
-      nonpos_iff_eq_zero.1
-        ((setLIntegral_rnDeriv_le _).trans_eq (by rw [measure_toMeasurable, hT]))
-    rw [lintegral_eq_zero_iff (measurable_rnDeriv ρ μ)] at hint
-    exact (ae_restrict_iff' hT').1 hint
-  refine measure_mono_null (sdiff_subset_sdiff_left (subset_toMeasurable ρ T))
-    (measure_mono_null ?_ (ae_iff.1 (h0.and
-      (ae_tendsto_ratio_inv_rnDeriv fun x r hr ↦ (measure_closedBall_pos ρ x hr).ne'))))
-  rintro x ⟨hxT, hxN⟩ ⟨h1, h2⟩
-  have hx : Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞) := by
-    simpa [h1 hxT] using h2
-  exact hxN hx
-
 variable (ρ) in
 /-- **Absolute continuity of Borell log-concave measures.** On a finite-dimensional real normed
 space, a locally finite measure which is log-concave in Borell's sense and is not carried by a
@@ -284,7 +222,7 @@ theorem IsBorellLogConcave.absolutelyContinuous (hμ : μ.IsBorellLogConcave)
     (hP : ∀ s : AffineSubspace ℝ E, s ≠ ⊤ → μ (s : Set E)ᶜ ≠ 0) : μ ≪ ρ := by
   set N : Set E :=
     {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)}
-  have hNρ : ρ N = 0 := measure_setOf_tendsto_ratio_top_eq_zero
+  have hNρ : ρ N = 0 := Besicovitch.measure_setOf_tendsto_div_top_eq_zero μ ρ
   -- The set `N` is empty: otherwise `μ` would be carried by `N`, hence by a proper affine
   -- subspace.
   have hNe : N = ∅ := by
@@ -294,8 +232,8 @@ theorem IsBorellLogConcave.absolutelyContinuous (hμ : μ.IsBorellLogConcave)
       {y | ∃ c ≠ 0, ∀ᶠ r in 𝓝[>] 0, c ≤ μ (closedBall y r) / ρ (closedBall y r)}
     -- `μ`-almost every point lies in `D` ...
     have hDc : μ Dᶜ = 0 := by
-      refine measure_mono_null ?_ (ae_iff.1 ((ae_tendsto_ratio_inv_rnDeriv
-        fun x r hr ↦ (measure_closedBall_pos ρ x hr).ne').and (rnDeriv_lt_top ρ μ)))
+      refine measure_mono_null ?_ (ae_iff.1
+        ((Besicovitch.ae_tendsto_div_inv_rnDeriv μ ρ).and (rnDeriv_lt_top ρ μ)))
       rintro y hy ⟨h, hlt⟩
       obtain ⟨c, hc0, hc⟩ := exists_between (ENNReal.inv_pos.2 hlt.ne)
       exact hy ⟨c, hc0.ne', h.eventually_const_le hc⟩
@@ -310,27 +248,23 @@ theorem IsBorellLogConcave.absolutelyContinuous (hμ : μ.IsBorellLogConcave)
       exact (mul_eq_zero.1 h).resolve_left (by simp)
     have hNc : μ Nᶜ = 0 := by
       refine measure_mono_null (fun y hy ↦ ?_)
-        (measure_union_null (measure_diff_setOf_tendsto_ratio_top_eq_zero hDρ) hDc)
+        (measure_union_null
+          (Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hDρ) hDc)
       by_cases hyD : y ∈ D
       · exact .inl ⟨hyD, hy⟩
       · exact .inr hyD
-    have hspan : affineSpan ℝ N ≠ ⊤ := by
-      intro htop
-      obtain ⟨z, hz⟩ := (hμ.convex_setOf_tendsto_ratio_top (ρ := ρ)
-        ).interior_nonempty_iff_affineSpan_eq_top.2 htop
-      exact (isOpen_interior.measure_pos ρ ⟨z, hz⟩).ne' (measure_mono_null interior_subset hNρ)
+    have hspan : affineSpan ℝ N ≠ ⊤ := fun htop ↦
+      ((hμ.convex_setOf_tendsto_ratio_top (ρ := ρ)).addHaar_pos_iff_affineSpan_eq_top (μ := ρ)
+        |>.2 htop).ne' hNρ
     exact hP _ hspan (measure_mono_null (compl_subset_compl.2 (subset_affineSpan ℝ N)) hNc)
   intro T hT
-  have h : μ (T \ N) = 0 := measure_diff_setOf_tendsto_ratio_top_eq_zero hT
+  have h : μ (T \ N) = 0 := Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hT
   simpa [hNe] using h
 
-variable (ρ) in
-/-- **Borell's theorem.** On a finite-dimensional real normed space, a locally finite measure
-which is log-concave in Borell's sense and is not carried by a proper affine subspace has a
-log-concave density with respect to every Haar measure. -/
-theorem IsBorellLogConcave.hasLogConcaveDensity (hμ : μ.IsBorellLogConcave)
-    (hP : ∀ s : AffineSubspace ℝ E, s ≠ ⊤ → μ (s : Set E)ᶜ ≠ 0) : μ.HasLogConcaveDensity ρ := by
-  have hac := hμ.absolutelyContinuous ρ hP
+/-- A locally finite measure which is log-concave in Borell's sense and absolutely continuous with
+respect to a Haar measure `ρ` has a log-concave density with respect to `ρ`. -/
+private theorem IsBorellLogConcave.hasLogConcaveDensity_of_absolutelyContinuous
+    (hμ : μ.IsBorellLogConcave) (hac : μ ≪ ρ) : μ.HasLogConcaveDensity ρ := by
   -- The density is the lower limit of the ratio of `μ` to `ρ` on balls of radius `1 / (k + 1)`.
   set g : ℕ → E → ℝ≥0∞ := fun k x ↦
     μ (closedBall x (1 / (k + 1))) / ρ (closedBall x (1 / (k + 1))) with hg
@@ -356,18 +290,21 @@ theorem IsBorellLogConcave.hasLogConcaveDensity (hμ : μ.IsBorellLogConcave)
           filter_upwards [Besicovitch.ae_tendsto_rnDeriv μ ρ] with x hx
           exact ((hx.comp hr).liminf_eq).symm
 
+variable (ρ) in
+/-- **Borell's theorem.** On a finite-dimensional real normed space, a locally finite measure
+which is log-concave in Borell's sense and is not carried by a proper affine subspace has a
+log-concave density with respect to every Haar measure. -/
+theorem IsBorellLogConcave.hasLogConcaveDensity (hμ : μ.IsBorellLogConcave)
+    (hP : ∀ s : AffineSubspace ℝ E, s ≠ ⊤ → μ (s : Set E)ᶜ ≠ 0) : μ.HasLogConcaveDensity ρ :=
+  hμ.hasLogConcaveDensity_of_absolutelyContinuous (hμ.absolutelyContinuous ρ hP)
+
 /-- **Borell's characterization.** A locally finite measure on a finite-dimensional real normed
 space that is absolutely continuous with respect to a Haar measure `ρ` has a log-concave density
 with respect to `ρ` if and only if it is log-concave in Borell's sense. -/
 theorem hasLogConcaveDensity_iff_isBorellLogConcave (hac : μ ≪ ρ) :
-    μ.HasLogConcaveDensity ρ ↔ μ.IsBorellLogConcave := by
-  refine ⟨HasLogConcaveDensity.isBorellLogConcave, fun hμ ↦ ?_⟩
-  rcases eq_or_ne μ 0 with rfl | hμ0
-  · simpa using
-      HasLogConcaveDensity.of_withDensity (ρ := ρ) measurable_const (TauCeti.logConcave_const 0)
-  refine hμ.hasLogConcaveDensity ρ (fun s hs h ↦ hμ0 ?_)
-  rw [← measure_univ_eq_zero, ← union_compl_self (s : Set E)]
-  exact measure_union_null (hac (addHaar_affineSubspace ρ s hs)) h
+    μ.HasLogConcaveDensity ρ ↔ μ.IsBorellLogConcave :=
+  ⟨HasLogConcaveDensity.isBorellLogConcave, fun hμ ↦
+    hμ.hasLogConcaveDensity_of_absolutelyContinuous hac⟩
 
 end Converse
 
@@ -412,7 +349,7 @@ omit [BorelSpace E] in
 thickening of their combination. -/
 private theorem _root_.MeasureTheory.Measure.IsBorellLogConcave.measure_thickening_rpow_mul_le
     {ν : Measure E} (hν : ν.IsBorellLogConcave) {A B : Set E} (hA : IsCompact A)
-    (hB : IsCompact B) (hAne : A.Nonempty) (hBne : B.Nonempty) {δ : ℝ} (hδ : 0 ≤ δ) {θ : ℝ}
+    (hB : IsCompact B) (hAne : A.Nonempty) (hBne : B.Nonempty) (δ : ℝ) {θ : ℝ}
     (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
     ν (thickening δ A) ^ (1 - θ) * ν (thickening δ B) ^ θ ≤
       ν (cthickening δ ((1 - θ) • A + θ • B)) :=
@@ -423,18 +360,18 @@ private theorem _root_.MeasureTheory.Measure.IsBorellLogConcave.measure_thickeni
         hν hA.cthickening hB.cthickening (hAne.mono (self_subset_cthickening A))
           (hBne.mono (self_subset_cthickening B)) hθ₀ hθ₁
     _ ≤ ν (cthickening δ ((1 - θ) • A + θ • B)) :=
-        measure_mono (hA.smul_cthickening_add_smul_cthickening_subset hB hδ hθ₀ hθ₁)
+        measure_mono (TauCeti.smul_cthickening_add_smul_cthickening_subset A B δ hθ₀ hθ₁)
 
+omit [BorelSpace E] in
 /-- **Log-concavity in Borell's sense passes to weak limits.** A weak limit of probability
 measures that are eventually log-concave in Borell's sense is log-concave in Borell's sense. -/
-theorem isBorellLogConcave_of_tendsto {ι : Type*} {L : Filter ι} [L.NeBot]
-    {μs : ι → ProbabilityMeasure E} {μ : ProbabilityMeasure E} (hlim : Tendsto μs L (𝓝 μ))
+theorem isBorellLogConcave_of_tendsto [OpensMeasurableSpace E] {ι : Type*} {L : Filter ι}
+    [L.NeBot] {μs : ι → ProbabilityMeasure E} {μ : ProbabilityMeasure E} (hlim : Tendsto μs L (𝓝 μ))
     (hμs : ∀ᶠ i in L, (μs i : Measure E).IsBorellLogConcave) :
     (μ : Measure E).IsBorellLogConcave := by
   intro A B hA hB hAne hBne θ hθ₀ hθ₁
   set C := (1 - θ) • A + θ • B
-  have hC : IsCompact C :=
-    (hA.image (continuous_const_smul _)).add (hB.image (continuous_const_smul _))
+  have hC : IsCompact C := (hA.smul _).add (hB.smul _)
   -- Bound the measure of every closed thickening of `C`, then let the thickening shrink to `C`.
   have key : ∀ δ > 0, (μ : Measure E) A ^ (1 - θ) * (μ : Measure E) B ^ θ ≤
       (μ : Measure E) (cthickening δ C) := by
@@ -456,7 +393,7 @@ theorem isBorellLogConcave_of_tendsto {ι : Type*} {L : Filter ι} [L.NeBot]
           exact ENNReal.le_liminf_mul
       _ ≤ liminf (fun i ↦ (μs i : Measure E) (cthickening δ C)) L :=
           liminf_le_liminf (hμs.mono fun i hi ↦
-            hi.measure_thickening_rpow_mul_le hA hB hAne hBne hδ.le hθ₀ hθ₁)
+            hi.measure_thickening_rpow_mul_le hA hB hAne hBne δ hθ₀ hθ₁)
       _ ≤ limsup (fun i ↦ (μs i : Measure E) (cthickening δ C)) L := liminf_le_limsup
       _ ≤ (μ : Measure E) (cthickening δ C) :=
           limsup_measure_closed_le_of_tendsto hlim isClosed_cthickening
