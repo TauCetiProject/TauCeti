@@ -25,6 +25,8 @@ locally constant on `V ∪ W`, hence harmonic there.
   near `x` differ by a function harmonic at `x`.
 * `InnerProductSpace.harmonicOnNhd_indicator_const`: the indicator of an open set, with a constant
   value, is harmonic on its union with a disjoint open set.
+* `InnerProductSpace.harmonicOnNhd_of_laplacian_eq_zero`: a `C²` function on an open set with
+  vanishing Laplacian there is harmonic on that set.
 -/
 
 public section
@@ -68,5 +70,14 @@ theorem harmonicOnNhd_indicator_const {V W : Set E} (hV : IsOpen V) (hW : IsOpen
   · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ c) ?_).2 (harmonicAt_const _)
     filter_upwards [hW.mem_nhds hx] with y hy
     exact Set.indicator_of_mem hy _
+
+/-- A function of class `C²` on an open set with vanishing Laplacian there is harmonic on that
+set. -/
+theorem harmonicOnNhd_of_laplacian_eq_zero {g : E → F} {s : Set E} (hs : IsOpen s)
+    (hg : ContDiffOn ℝ 2 g s) (hΔ : ∀ x ∈ s, Δ g x = 0) : HarmonicOnNhd g s := by
+  intro x hx
+  refine ⟨hg.contDiffAt (hs.mem_nhds hx), ?_⟩
+  filter_upwards [hs.mem_nhds hx] with y hy
+  exact hΔ y hy
 
 end InnerProductSpace
