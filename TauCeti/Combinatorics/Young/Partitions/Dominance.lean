@@ -25,8 +25,6 @@ indices of the cells of the diagram of `λ`, rows numbered from `0`, and of the 
 
 ## Main results
 
-* `Nat.Partition.rowLen_zero_ofPartition_lt_iff`: the first row is shorter than `n` exactly for the
-  partitions of `n` other than `(n)`.
 * `YoungDiagram.prefixSum_rowLen_ofPartition`: the prefix sums of the row lengths on `Fin N` are
   the partial sums of the sorted parts.
 * `Nat.Partition.dominates_iff_dominates_rowLen`: for partitions with at most `N` parts, `λ`
@@ -68,27 +66,6 @@ namespace Nat.Partition
 open YoungDiagram
 
 variable {n N : ℕ}
-
-/-- The first row of the diagram of a partition of `n` has fewer than `n` cells exactly when the
-partition is not `(n)`, the top element of the dominance order. -/
-theorem rowLen_zero_ofPartition_lt_iff {μ : n.Partition} :
-    (ofPartition μ).rowLen 0 < n ↔ μ ≠ indiscrete n := by
-  have hle : (ofPartition μ).rowLen 0 ≤ n :=
-    (rowLen_le_card _ 0).trans_eq (card_ofPartition μ)
-  rw [hle.lt_iff_ne, not_iff_not]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Subsingleton.elim μ (indiscrete 0)]
-  refine ⟨fun h ↦ dominates_indiscrete_iff.1 (dominates_iff.2 fun k ↦ ?_), ?_⟩
-  · -- One row of length `n` already accounts for all the parts.
-    rcases k with _ | k
-    · simp
-    rw [← sum_range_rowLen_ofPartition μ]
-    calc (((indiscrete n).parts.sort (· ≥ ·)).take (k + 1)).sum ≤ n := by
-          simp [indiscrete_parts hn]
-      _ = (ofPartition μ).rowLen 0 := h.symm
-      _ ≤ _ := single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_range.2 k.succ_pos)
-  · rintro rfl
-    simp [indiscrete_parts hn]
 
 /-- For partitions with at most `N` parts, `λ` dominates `μ` exactly when the row lengths of `μ`
 lie below those of `λ` in the dominance order on `Fin N`. -/

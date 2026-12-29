@@ -182,7 +182,7 @@ theorem isKL_kazhdanLusztigPolynomial :
     obtain hr | hr := eq_zero_or_pos M.eRank
     · have hone : M.kazhdanLusztigPolynomial = 1 := by
         rw [kazhdanLusztigPolynomial, dite_eq_left hfin, ite_eq_left hr]
-      have htop : (⊤ : M.Flat) = ⊥ := by rw [← Flat.eRk_eq_zero_iff, Flat.coe_top, eRk_ground, hr]
+      have htop : (⊤ : M.Flat) = ⊥ := (Flat.bot_eq_top_iff.2 hr).symm
       exact ⟨fun _ ↦ hone, fun h ↦ absurd hr h.ne', by simp [hone, htop, hr]⟩
     · have hd : 0 < M.eRank.toNat :=
         ENat.toNat_pos hr.ne' ((eRank_ne_top_iff _).2 inferInstance)

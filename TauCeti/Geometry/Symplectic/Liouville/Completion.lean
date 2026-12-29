@@ -72,6 +72,8 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.preimage_flowOf`: the images of `W` under the Liouville flow are
+  Liouville domains with the same completion.
 * `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_of_le`,
   `TauCeti.IsLiouvilleCompletion.isClosed_setOf_flowOf_neg_mem`: the times `t` for which the
   backward flow `ψ_{-t}` carries a point into `W` form a closed set, closed upwards.
@@ -371,6 +373,21 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
     (s t : ℝ) (x : M) : flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x :=
   TauCeti.flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (h.isCompleteVectorField hZ) s t x
+
+omit [FiniteDimensional ℝ E] in
+/-- **The Liouville flow of a completion carries `W` to domains with the same completion.** If `M`
+is a completion of the Liouville domain `W`, with Liouville flow `ψ`, then it is also a completion
+of the Liouville domain `ψ_t⁻¹(W) = ψ_{-t}(W)`, for every time `t`. -/
+theorem preimage_flowOf (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (t : ℝ) :
+    IsLiouvilleCompletion ω α (flowOf Z t ⁻¹' W) := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x⟩⟩
+  · rwa [Subsingleton.elim (flowOf Z t ⁻¹' W) W]
+  have := h.finiteDimensional x
+  have hc := h.isCompleteVectorField hZ
+  refine ⟨h.toIsLiouvilleDomain.preimage_flowOf hZ hc t, Z, hZ, hc, fun x ↦ ?_⟩
+  obtain ⟨s, hs⟩ := h.exists_flowOf_mem hZ x
+  exact ⟨s - t, by rwa [mem_preimage, h.flowOf_flowOf hZ, add_sub_cancel]⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- Once the backward Liouville flow of a completion has carried a point into the Liouville
