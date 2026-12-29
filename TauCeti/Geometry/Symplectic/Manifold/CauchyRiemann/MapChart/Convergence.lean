@@ -116,7 +116,7 @@ private theorem exists_eventually_dist_reading_le_and_eLpNorm_fderiv_le
   have hval : (extChartAt I' (u x) ∘ expReading hu hU hr i) (A.chart i x, 0) =
       extChartAt I' (u x) (u x) := by rw [Function.comp_apply, expReading_apply_zero hu hU hr hx]
   obtain ⟨ρ₁, hρ₁, hρ₁i, B, C, hev⟩ :=
-    exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le hc hxi
+    exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le hc hxi
       (contDiffAt_extChartAt_comp_expReading hu hU hr huU hx) hr'
   -- On a smaller ball, the curves stay in the chart at `u x`.
   obtain ⟨ρ₂, hρ₂, hsource⟩ := exists_eventually_forall_expChart_mem_source (p := p) hu hU hr hp huU

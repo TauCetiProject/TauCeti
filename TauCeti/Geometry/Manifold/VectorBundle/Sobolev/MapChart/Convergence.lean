@@ -24,13 +24,13 @@ coordinates of `ξ` with a fixed smooth map `Θ`, the exponential reading
 (`TauCeti.SobolevSection.expReading`). For any map `Θ` which is `C¹` at `(z₀, 0)`, and for small
 `ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small ball, and by the chain rule
 their weak derivatives are uniformly bounded in `L^p`
-(`TauCeti.SobolevSection.exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le`).
+(`SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`).
 
 ## Main results
 
 * `TauCeti.SobolevSection.tendsto_expChart`: the maps `exp_u ξ` converge to `u` locally uniformly as
   `ξ → 0` in `W^{1,p}`.
-* `TauCeti.SobolevSection.exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le`:
+* `SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`:
   uniform bounds for the composites of a `C¹` map with the graphs of the coordinates of small
   sections of class `W^{1,p}`.
 
@@ -78,7 +78,8 @@ private theorem exists_forall_mem_ball_contDiffAt {Θ : F → G} {a : F} (hΘ : 
 /-- Let `Θ` be a map which is `C¹` at `(z₀, 0)`. On a ball about `z₀`, and for all small `ξ` in
 `W^{1,p}`, the composites `z ↦ Θ (z, ξ z)` are close to `Θ (z₀, 0)`, differ from `z ↦ Θ (z, 0)` by
 a multiple of `‖ξ‖`, and have weak derivatives bounded in `L^p`. -/
-theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le [IsManifold 𝓘(ℝ, E) 1 M]
+theorem exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le
+    [IsManifold 𝓘(ℝ, E) 1 M]
     (h : HasContinuousRepresentatives A μ p 1) {i : Fin A.n} {z₀ : E}
     (hz₀ : z₀ ∈ A.image i) {Θ : E × F → G} (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
     ∃ ρ > 0, ball z₀ ρ ⊆ A.image i ∧ ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A μ p 1),
