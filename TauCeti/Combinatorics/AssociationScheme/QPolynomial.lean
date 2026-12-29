@@ -136,9 +136,14 @@ private theorem isCometric_of_isQPolynomial (h : IsAssocScheme rel)
       simp only [L, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, leval_apply]
     have hqL (i) : L (q i) = if k = i then (Fintype.card X : ℝ) else 0 := by
       rw [hL, sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2)]
-    have hz := L.apply_eq_zero_iff_natDegree_lt (fun i => (hq i).1) hqne hqL hcard
-      (mul_ne_zero (hqne 1) (hqne j)) ((hdeg j hd).le.trans hle)
-    rwa [hL, hkrein, mul_eq_zero, or_iff_right hcard, hdeg j hd] at hz
+    have hp := (degree_eq_natDegree (mul_ne_zero (hqne 1) (hqne j))).trans
+      (congrArg (fun n : ℕ => (n : WithBot ℕ)) (hdeg j hd))
+    have hz := L.apply_eq_zero_iff_degree_lt (k := k)
+      (fun i _ => by rw [degree_eq_natDegree (hqne i), (hq i).1])
+      (fun i hi => by rw [hqL, ite_eq_right hi.ne'])
+      (by rw [hqL, ite_eq_left rfl]; exact hcard)
+      (hp.le.trans (WithBot.coe_le_coe.mpr hle))
+    rwa [hL, hkrein, mul_eq_zero, or_iff_right hcard, hp, Nat.cast_lt] at hz
   exact isCometric_iff.2 ⟨fun j k hjk => (hzero j k hjk.le).2 hjk,
     fun j k hjk => mt (hzero j k hjk.ge).1 (not_lt_of_ge hjk.le)⟩
 

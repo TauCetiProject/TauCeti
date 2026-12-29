@@ -148,10 +148,15 @@ private theorem intersectionNumber_of_pPolynomial (h : IsAssocScheme rel)
     have hL (i) : L (f i) = if rel x y = i then 1 else 0 := by
       simp only [L, LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
         (hf i).2, adjMat_apply]
-    have hz := L.apply_eq_zero_iff_natDegree_lt (fun i => (hf i).1) hfj hL one_ne_zero
-      (mul_ne_zero X_ne_zero (hfj j)) ((hdeg j).le.trans hle)
+    have hp := (degree_eq_natDegree (mul_ne_zero X_ne_zero (hfj j))).trans
+      (congrArg (fun n : ℕ => (n : WithBot ℕ)) (hdeg j))
+    have hz := L.apply_eq_zero_iff_degree_lt (k := rel x y)
+      (fun i _ => by rw [degree_eq_natDegree (hfj i), (hf i).1])
+      (fun i hi => by rw [hL, ite_eq_right hi.ne'])
+      (by rw [hL, ite_eq_left rfl]; exact one_ne_zero)
+      (hp.le.trans (WithBot.coe_le_coe.mpr hle))
     simpa only [L, LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
-      hmul, h.adjMat_mul_adjMat_apply, hdeg] using hz
+      hmul, h.adjMat_mul_adjMat_apply, hp, Nat.cast_lt] using hz
   exact ⟨fun j k hjk => (hzero j k hjk.le).2 hjk,
     fun j k hjk => mt (hzero j k hjk.ge).1 (not_lt_of_ge hjk.le)⟩
 
