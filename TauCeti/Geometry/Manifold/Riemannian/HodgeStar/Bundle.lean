@@ -19,8 +19,8 @@ vector bundle. A `V`-valued `k`-form assigns to every point `x` a continuous alt
 topological vector space, `Orientation.valuedFormHodgeStar` of the tangent space, gives the
 **Hodge star of `V`-valued forms** (`TauCeti.RoughBundleForm.hodgeStar`). It only acts on the
 tangent arguments of a form: it is linear over functions, `⋆(f α) = f ⋆α`, and it commutes
-with every fibrewise linear map of the coefficient bundles
-(`TauCeti.RoughBundleForm.hodgeStar_compContinuousLinearMap`). No metric on `V` is needed.
+with every fibrewise continuous linear map of the coefficient bundles
+(`TauCeti.RoughBundleForm.hodgeStar_compContinuousAlternatingMap`). No metric on `V` is needed.
 
 For a `C^n` metric on a `C^(n+1)` manifold and a value bundle of finite rank, the star preserves
 `C^n` regularity at each point (`TauCeti.RoughBundleForm.contMDiffAt_hodgeStar`), so it restricts
@@ -38,10 +38,10 @@ characterization** `α ∧ ⋆β = ⟨α, β⟩ vol` for the wedge of `V`-valued
 and `vol` the Riemannian volume form (`TauCeti.RoughBundleForm.pairedWedge_hodgeStar_apply`).
 
 These are the bundle-valued counterparts of the Hodge star of real and complex-valued forms
-(`TauCeti.SmoothForm.hodgeStar`, `TauCeti.SmoothForm.complexHodgeStar`). Composed with the
-fibrewise Riesz map of a Hermitian bundle `W` onto its dual `W*`, they give the conjugate Hodge
-star `Ω^k(W) → Ω^l(W*)` of the Hodge theory of `W`-valued Dolbeault forms, whose value at a point
-is `Orientation.dualBarHodgeStar`.
+(`TauCeti.SmoothForm.hodgeStar`, `TauCeti.SmoothForm.complexHodgeStar`). They are the ingredient
+for the conjugate Hodge star of forms with values in a Hermitian bundle `W`, which is not
+constructed here: pointwise, the Hodge star followed by the Riesz map `♭` of the fibre is
+`Orientation.dualBarHodgeStar`.
 
 ## Main definitions
 
@@ -54,8 +54,8 @@ is `Orientation.dualBarHodgeStar`.
   Hodge star preserves `C^n` regularity of forms with values in a bundle of finite rank.
 * `TauCeti.RoughBundleForm.hodgeStar_hodgeStar`, `TauCeti.SmoothBundleForm.hodgeStar_hodgeStar`:
   `⋆⋆α = (-1) ^ (k l) α`.
-* `TauCeti.RoughBundleForm.hodgeStar_compContinuousLinearMap`: `⋆(L ∘ α) = L ∘ ⋆α` for a fibrewise
-  linear map `L` of the coefficients.
+* `TauCeti.RoughBundleForm.hodgeStar_compContinuousAlternatingMap`: `⋆(L ∘ α) = L ∘ ⋆α` for a
+  fibrewise continuous linear map `L` of the coefficients.
 * `TauCeti.RoughBundleForm.hodgeStar_fun_smul`: `⋆(f α) = f ⋆α` for functions with values in
   scalars acting on the fibres.
 * `TauCeti.RoughBundleForm.hodgeStar_eq_roughFormHodgeStar`,
@@ -136,7 +136,7 @@ theorem hodgeStar_neg_orientation (o : Manifold.Orientation I M (Fin m)) (hkl : 
 
 /-- **The Hodge star commutes with fibrewise linear maps of the coefficients**: for continuous
 linear maps `L x : V x →L[ℝ] W x`, `⋆(L ∘ α) = L ∘ ⋆α`. -/
-theorem hodgeStar_compContinuousLinearMap {W : M → Type*} [∀ x, AddCommGroup (W x)]
+theorem hodgeStar_compContinuousAlternatingMap {W : M → Type*} [∀ x, AddCommGroup (W x)]
     [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
     [∀ x, ContinuousSMul ℝ (W x)] (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (L : ∀ x, V x →L[ℝ] W x) (α : RoughBundleForm I M V k) :
@@ -150,6 +150,7 @@ theorem hodgeStar_compContinuousLinearMap {W : M → Type*} [∀ x, AddCommGroup
 /-- **The Hodge star of bundle-valued forms is linear over functions**: `⋆(f α) = f ⋆α` for a
 function `f` with values in scalars acting on the fibres, such as real functions, or complex
 functions on a complex vector bundle. -/
+@[simp]
 theorem hodgeStar_fun_smul {S : Type*} [Monoid S] [∀ x, DistribMulAction S (V x)]
     [∀ x, ContinuousConstSMul S (V x)] [∀ x, SMulCommClass ℝ S (V x)]
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (f : M → S)
@@ -178,20 +179,6 @@ variable [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ
   [FiniteDimensional ℝ F] {n : WithTop ℕ∞} [IsManifold I (n + 1) M]
   [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
-  [IsManifold I (n + 1) M] in
-/-- A real rough form is `C^n` at `x` as an alternating-bundle section exactly when its values on
-the frames `e.symmL y ∘ w` of the tangent trivialization `e` at `x` are `C^n` at `x`. -/
-private theorem contMDiffAt_roughForm_iff {j : ℕ} {ψ : RoughForm I M ℝ j} {x : M} :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin j]→L[ℝ] ℝ)) n
-        (fun y ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) y (ψ y)) x ↔
-      ∀ w : Fin j → E, ContMDiffAt I 𝓘(ℝ) n
-        (fun y ↦ ψ y ((trivializationAt E (TangentSpace I) x).symmL ℝ y ∘ w)) x := by
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
-
 /-- **Local regularity of the Hodge star of bundle-valued forms**: if a rough `V`-valued `k`-form
 is `C^n` as an alternating-bundle section at `x`, then so is its Hodge star, for a `C^n` metric
 on a `C^(n+1)` manifold and a value bundle of finite rank. -/
@@ -217,14 +204,17 @@ theorem contMDiffAt_hodgeStar (o : Manifold.Orientation I M (Fin m)) (hkl : k + 
     fun y ↦ (L j y).compContinuousAlternatingMap (φ y)
   have hψ (j : Fin (finrank ℝ F)) : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] ℝ)) n
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) y (ψ j y)) x :=
-    contMDiffAt_roughForm_iff.2 fun w ↦ (ℓ j).contMDiff.contMDiffAt.comp x (hφ w)
+    RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply.2 fun w ↦
+      (ℓ j).contMDiff.contMDiffAt.comp x (hφ w)
   -- The Hodge stars of these real forms are `C^n`, and they are the coordinates of `⋆φ`.
   have hstar (j : Fin (finrank ℝ F)) :=
-    contMDiffAt_roughForm_iff.1 (RoughForm.contMDiffAt_hodgeStar o hkl (hψ j))
+    RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply.1
+      (RoughForm.contMDiffAt_hodgeStar o hkl (hψ j))
   have hcoord (j : Fin (finrank ℝ F)) (y : M) : RoughForm.hodgeStar o hkl (ψ j) y =
       (L j y).compContinuousAlternatingMap (hodgeStar V o hkl φ y) := by
     rw [← hodgeStar_eq_roughFormHodgeStar]
-    exact congr_fun (hodgeStar_compContinuousLinearMap (W := Bundle.Trivial M ℝ) o hkl (L j) φ) y
+    exact congr_fun
+      (hodgeStar_compContinuousAlternatingMap (W := Bundle.Trivial M ℝ) o hkl (L j) φ) y
   have hg : (fun y ↦ eV.continuousLinearMapAt ℝ y (hodgeStar V o hkl φ y (eT.symmL ℝ y ∘ v))) =
       fun y ↦ b.equivFunL.symm fun j ↦ RoughForm.hodgeStar o hkl (ψ j) y (eT.symmL ℝ y ∘ v) := by
     funext y
@@ -256,7 +246,7 @@ theorem pairedWedge_hodgeStar_apply (o : Manifold.Orientation I M (Fin m)) (hkl 
   rw [hodgeStar_apply, Orientation.pairedWedge_valuedFormHodgeStar_apply _ _ _ _ c,
     valuedFormInner_apply, LinearMap.BilinForm.vectorFormInner_eq_sum c,
     riemannianVolumeForm_apply, smul_eq_mul, mul_comm]
-  rfl
+  simp only [innerₗ_apply_apply, ← innerSL_apply_apply]
 
 end Metric
 
@@ -319,6 +309,7 @@ theorem hodgeStar_eq_smoothFormHodgeStar (o : Manifold.Orientation I M (Fin m))
 
 /-- For the trivial complex line bundle, the Hodge star of smooth bundle-valued forms is the
 complex-linear Hodge star of complex-valued forms. -/
+@[simp]
 theorem hodgeStar_eq_complexHodgeStar (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (φ : SmoothForm I M ℂ k) :
     hodgeStar (F := ℂ) (V := Bundle.Trivial M ℂ) o hkl φ = SmoothForm.complexHodgeStar o hkl φ := by

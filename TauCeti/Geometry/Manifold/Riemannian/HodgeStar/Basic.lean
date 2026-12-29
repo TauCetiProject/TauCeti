@@ -570,10 +570,7 @@ theorem RoughForm.contMDiffAt_hodgeStar (o : Manifold.Orientation I M (Fin m)) (
   classical
   -- Read in the trivialization at `x`, it suffices that each value on a fixed tuple `v` of model
   -- vectors is `C^n` at `x`.
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply] at hφ ⊢
+  rw [RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply] at hφ ⊢
   intro v
   set e := trivializationAt E (TangentSpace I) x
   have hm : finrank ℝ E = m := by simpa using o.card_eq.symm
