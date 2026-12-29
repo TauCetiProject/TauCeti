@@ -94,8 +94,7 @@ a closed ball inside an open set stays inside it after its radius grows by some 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
 zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`),
-and already once `‖c‖ * R ≤ ρ` when `0 < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_le`). The
-vector `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
+and `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
 (`TauCeti.smul_mem_ball_zero_of_norm_eq_one`).
 
 A closed ball of positive radius is homeomorphic to the closed unit ball by a rescaling that
@@ -252,17 +251,6 @@ theorem smul_mem_ball_zero_of_norm_mul_lt {c : 𝕜} {R ρ : ℝ} (hc : ‖c‖ 
   rw [mem_ball_zero_iff] at hz ⊢
   rw [norm_smul]
   exact (mul_le_mul_of_nonneg_left hz.le (norm_nonneg c)).trans_lt hc
-
-/-- Scaling by `c` maps the ball of radius `R` about zero into the ball of radius `ρ` once `0 < ρ`
-and `‖c‖ * R ≤ ρ`. The positivity of `ρ` covers the case `c = 0`. -/
-theorem smul_mem_ball_zero_of_norm_mul_le {c : 𝕜} {R ρ : ℝ} (hρ : 0 < ρ) (hc : ‖c‖ * R ≤ ρ)
-    {z : E} (hz : z ∈ ball (0 : E) R) : c • z ∈ ball (0 : E) ρ := by
-  rw [mem_ball_zero_iff] at hz ⊢
-  rw [norm_smul]
-  rcases (norm_nonneg c).eq_or_lt with hzero | hpos
-  · rw [← hzero, zero_mul]
-    exact hρ
-  · exact (mul_lt_mul_of_pos_left hz hpos).trans_le hc
 
 /-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
 theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [SeminormedAddCommGroup F]
