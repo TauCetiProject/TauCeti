@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Explicit
+import TauCeti.Data.ZMod.TrivialAction
 
 /-!
 # Inflation with trivial `𝔽_p` coefficients
@@ -19,6 +20,8 @@ with the fixed points of the subgroup action.
 
 * `TauCeti.cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2`: the canonical degree-two
   map along a quotient is explicit inflation under the cocycle comparison.
+* `TauCeti.injective_cohomFpMap_quotientMk_two_iff`: so the canonical degree-two map along a
+  quotient is injective exactly when explicit inflation is.
 -/
 
 public section
@@ -34,7 +37,7 @@ universe u
 attribute [local instance 2000] Ring.toAddCommGroup
 
 variable (p : ℕ) (G : Type u) [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [CompactSpace G]
+  [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 /-- Under the explicit degree-two comparison, the canonical cohomology map along a quotient is
 explicit inflation after identifying the trivial coefficients with the subgroup-fixed points. -/
@@ -72,5 +75,38 @@ theorem cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2
       (congrArg Subtype.val (cocyclesMap2_apply (G ⧸ N) (ZMod p) (G ⧸ N) _
         (ContinuousMulEquiv.refl (G ⧸ N)).toContinuousMonoidHom e.toAddMonoidHom _ hequiv c _
           _)).symm
+
+/-- **Injectivity of degree-two inflation, canonical against explicit.** For a normal subgroup `N`
+of a locally compact group `G` and any trivial action of `G` on `ZMod p`, the canonical map
+`H²(G ⧸ N, 𝔽_p) → H²(G, 𝔽_p)` along the quotient is injective exactly when explicit inflation
+`H²(G ⧸ N, 𝔽_p ^ N) → H²(G, 𝔽_p)` is. -/
+theorem injective_cohomFpMap_quotientMk_two_iff (N : Subgroup G) [N.Normal]
+    [DistribMulAction G (ZMod p)] [ContinuousSMul G (ZMod p)]
+    (htriv : ∀ (g : G) (m : ZMod p), g • m = m) :
+    Function.Injective (cohomFpMap p (QuotientTopGroup.mk N) 2) ↔
+      Function.Injective (explicitInfl2 G (ZMod p) N) := by
+  -- The explicit model of the quotient needs an action on `ZMod p`; the trivial one is installed
+  -- for the proof and does not appear in the statement.
+  let := trivialZModAction p (G ⧸ N)
+  have : ContinuousSMul (G ⧸ N) (ZMod p) := ⟨continuous_snd⟩
+  have htrivQ : ∀ (q : G ⧸ N) (m : ZMod p), q • m = m := fun _ _ ↦ rfl
+  -- The trivial coefficients of the quotient are the `N`-fixed points of the trivial coefficients.
+  let eN : ZMod p ≃+ FixedPoints.addSubgroup N (ZMod p) :=
+    AddSubgroup.topEquiv.symm.trans (AddEquiv.addSubgroupCongr
+      (fixedPoints_addSubgroup_eq_top_of_smul_eq (ZMod p) N htriv).symm)
+  have heN (m : ZMod p) : (eN m).val = m := by simp [eN]
+  have hequiv : ∀ (q : G ⧸ N) (m : ZMod p),
+      eN ((ContinuousMulEquiv.refl (G ⧸ N)) q • m) = q • eN m := by
+    intro q m
+    simp only [ContinuousMulEquiv.coe_refl, id_eq, htrivQ,
+      quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq htriv]
+  let eFix := explicitMap2Equiv (G ⧸ N) (ZMod p) (G ⧸ N) (FixedPoints.addSubgroup N (ZMod p))
+    (ContinuousMulEquiv.refl (G ⧸ N)) eN continuous_of_discreteTopology
+      continuous_of_discreteTopology hequiv
+  have h : ⇑(cohomFpAddEquivH2 p G htriv) ∘ ⇑(cohomFpMap p (QuotientTopGroup.mk N) 2) =
+      ⇑(explicitInfl2 G (ZMod p) N) ∘ ⇑((cohomFpAddEquivH2 p (G ⧸ N) htrivQ).trans eFix) :=
+    funext fun x ↦ cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2 p G N htriv htrivQ
+      eN heN hequiv x
+  rw [← EquivLike.comp_injective _ (cohomFpAddEquivH2 p G htriv), h, EquivLike.injective_comp]
 
 end TauCeti
