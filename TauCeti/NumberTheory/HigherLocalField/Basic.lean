@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
+import TauCeti.RingTheory.Valuation.ValuativeRel.Finite
 import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
 import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
@@ -213,7 +214,14 @@ theorem isHigherLocalField_one_iff [TopologicalSpace F] [IsValuativeTopology F] 
   simp only [isHigherLocalField_succ_iff, isHigherLocalField_zero_iff]
   constructor
   · rintro ⟨_, _, _, _, _, _⟩
-    have : (Valued.v (R := F)).IsRankOneDiscrete := isRankOneDiscrete_valuation
+    -- Pass from `valuation F` to `Valued.v`, for which local compactness is stated.
+    have : (Valued.v (R := F)).IsRankOneDiscrete := by
+      rw [IsValuativeTopology.v_eq_valuation]
+      exact isRankOneDiscrete_valuation
+    have hint : 𝒪[F] = Valued.integer F :=
+      congrArg Valuation.integer IsValuativeTopology.v_eq_valuation.symm
+    have : Finite (Valued.ResidueField F) :=
+      .of_equiv 𝓀[F] (IsLocalRing.ResidueField.mapEquiv (.subringCongr hint)).toEquiv
     have : LocallyCompactSpace F := Valued.integer.locallyCompactSpace_of_finite_residueField
     exact {}
   · intro _

@@ -5,20 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.ValuativeRel.Trivial
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
-import Mathlib.FieldTheory.Finite.Valuation
-import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
 
 /-!
-# Ring isomorphisms and valuative relations on fields
+# Ring isomorphisms of valued fields
 
-A ring homomorphism between valued fields need not respect the valuations. It does so automatically
-when its domain is a finite field, because a finite field has only one valuative relation, the
-trivial one. This file proves that, and constructs the isomorphism of residue fields induced by a
-ring isomorphism that respects the valuative relations.
+A ring isomorphism of fields that preserves and reflects their valuative relations identifies the
+valuation rings, and so induces an isomorphism of residue fields.
 
-The corresponding statement for ring isomorphisms of Henselian fields is
+Ring isomorphisms of Henselian fields respect the valuative relations automatically: see
 `RingEquiv.map_vle_map_iff_of_henselianRing`, in
 `TauCeti.RingTheory.Valuation.ValuativeRel.Henselian`.
 
@@ -29,51 +24,12 @@ The corresponding statement for ring isomorphisms of Henselian fields is
 
 ## Main results
 
-* `ValuativeRel.eq_trivialRel_of_finite`, `ValuativeRel.subsingleton_of_finite` and
-  `ValuativeRel.not_isNontrivial_of_finite`: the only valuative relation on a finite field is the
-  trivial one.
-* `RingHom.map_vle_map_iff_of_finite`: ring homomorphisms out of a finite field preserve and reflect
-  the valuative relations.
+* `RingEquiv.map_mem_integer_iff_of_vle_iff`: such an `e` identifies the valuation rings.
 -/
 
 public section
 
 open ValuativeRel IsLocalRing
-
-namespace ValuativeRel
-
-/-- Every valuative relation on a finite field is the trivial one: the nonzero elements are roots of
-unity, so they all have valuation one. -/
-theorem eq_trivialRel_of_finite {K : Type*} [Field K] [Finite K] [DecidableEq K]
-    (v : ValuativeRel K) : v = trivialRel := by
-  have h : (1 : Valuation K (ValueGroupWithZero K)).Compatible := ⟨fun x y ↦ by
-    have h1 (z : K) : valuation K z = (1 : Valuation K (ValueGroupWithZero K)) z := by
-      rcases eq_or_ne z 0 with rfl | hz
-      · simp
-      · exact (FiniteField.valuation_algebraMap_eq_one (valuation K) z hz).trans
-          (Valuation.one_apply_of_ne_zero hz).symm
-    rw [(valuation K).vle_iff_le, h1, h1]⟩
-  exact eq_trivialRel_of_compatible_one (Γ := ValueGroupWithZero K)
-
-/-- A finite field carries at most one valuative relation. -/
-instance subsingleton_of_finite (K : Type*) [Field K] [Finite K] : Subsingleton (ValuativeRel K) :=
-  by classical exact ⟨fun v w ↦ v.eq_trivialRel_of_finite.trans w.eq_trivialRel_of_finite.symm⟩
-
-/-- The valuative relation of a finite field is trivial. -/
-theorem not_isNontrivial_of_finite (K : Type*) [Field K] [ValuativeRel K] [Finite K] :
-    ¬ IsNontrivial K := fun _ ↦ by
-  obtain ⟨x, hx, hx1⟩ := (inferInstance : (valuation K).IsNontrivial).exists_val_nontrivial
-  exact hx1 (FiniteField.valuation_algebraMap_eq_one (valuation K) x
-    ((valuation K).ne_zero_iff.1 hx))
-
-end ValuativeRel
-
-/-- A ring homomorphism out of a finite field preserves and reflects the valuative relations,
-because the finite field has only one. -/
-theorem RingHom.map_vle_map_iff_of_finite {K R : Type*} [Field K] [ValuativeRel K]
-    [_root_.Finite K] [Semiring R] [ValuativeRel R] (f : K →+* R) (x y : K) :
-    f x ≤ᵥ f y ↔ x ≤ᵥ y := by
-  rw [← ValuativeRel.comap_vle f, Subsingleton.elim (ValuativeRel.comap f _)]
 
 namespace RingEquiv
 
