@@ -62,7 +62,7 @@ section.
 * R. G. Swan, *Vector bundles and projective modules*, Trans. Amer. Math. Soc. 105 (1962), 264–277,
   Theorem 2.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Graduate Studies in
-  Mathematics 145, American Mathematical Society (2013), Chapter I, Theorem 4.10.
+  Mathematics 145, American Mathematical Society (2013), Chapter I, Exercise 4.9.
 -/
 
 public section
@@ -127,8 +127,8 @@ instance : (finiteProjectiveSectionFunctor 𝕜 X).Full :=
 instance : (finiteProjectiveSectionFunctor 𝕜 X).Faithful :=
   inferInstanceAs (ObjectProperty.lift _ _ _).Faithful
 
-instance : (finiteProjectiveSectionFunctor 𝕜 X).Additive where
-  map_add := ObjectProperty.hom_ext _ (sectionFunctor 𝕜 X).map_add
+instance : (finiteProjectiveSectionFunctor 𝕜 X).Additive :=
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
 
 /-- **Swan's theorem**, as a property of the section functor: over a compact normal base it is an
 equivalence from variable-rank real or complex bundles to finitely generated projective modules over
