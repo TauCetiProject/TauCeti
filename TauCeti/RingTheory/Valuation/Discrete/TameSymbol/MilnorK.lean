@@ -27,8 +27,14 @@ residue of any unit `a` of `R` whose image in `K` is the tame unit
 
 * `TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff_tameSymbolHom`: its kernel is that of the
   tame symbol of the valuation.
+* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff` and
+  `TauCeti.IsDiscreteValuationRing.coe_tameHom_eq_residue_iff`: having finite order, or being the
+  residue of a given element of `R`, can also be tested on the tame symbol of the valuation.
 * `TauCeti.IsDiscreteValuationRing.tameHom_degreeMap`: the ramification formula along a local
   homomorphism of discrete valuation rings.
+* `TauCeti.IsDiscreteValuationRing.exists_ord_map_eq_mul`: the exponent in that formula exists.
+* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap`: hence tame symbols of finite
+  order stay of finite order along a local homomorphism.
 
 ## References
 
@@ -66,6 +72,36 @@ theorem tameHom_eq_zero_iff_tameSymbolHom (x : degree K 2) :
     tameHom R K x = 0 ↔ (v).tameSymbolHom (degreeTwoEquiv K x) = 0 := by
   simp [tameHom]
 
+/-- The tame symbol of `R` at a class has finite order exactly when the tame symbol of the
+normalized valuation of `R` does. -/
+theorem isOfFinAddOrder_tameHom_iff (x : degree K 2) :
+    IsOfFinAddOrder (tameHom R K x) ↔ IsOfFinAddOrder ((v).tameSymbolHom (degreeTwoEquiv K x)) := by
+  simp only [isOfFinAddOrder_iff_nsmul_eq_zero, ← map_nsmul, tameHom_eq_zero_iff_tameSymbolHom]
+
+/-- The tame symbol of `R` at a class is the residue of `a : R` exactly when the tame symbol of the
+normalized valuation of `R` is the residue of the image of `a` in the valuation ring. -/
+theorem coe_tameHom_eq_residue_iff {x : degree K 2} {a : R} :
+    ((tameHom R K x).toMul : IsLocalRing.ResidueField R) = IsLocalRing.residue R a ↔
+      (((v).tameSymbolHom (degreeTwoEquiv K x)).toMul :
+        IsLocalRing.ResidueField (v).valuationSubring) =
+          IsLocalRing.residue _ ⟨algebraMap R K a, valuation_le_one _ a⟩ := by
+  let e := _root_.IsDiscreteValuationRing.equivValuationSubring (A := R) (K := K)
+  have hx : ((tameHom R K x).toMul : IsLocalRing.ResidueField R) =
+      IsLocalRing.ResidueField.mapEquiv e.symm
+        (((v).tameSymbolHom (degreeTwoEquiv K x)).toMul :
+          IsLocalRing.ResidueField (v).valuationSubring) :=
+    -- `tameHom` is by definition the valuative tame symbol followed by this isomorphism.
+    rfl
+  have hea : e.symm ⟨_, valuation_le_one _ a⟩ = a := by
+    rw [RingEquiv.symm_apply_eq]
+    ext
+    simp [e]
+  have hres : IsLocalRing.ResidueField.mapEquiv e.symm
+      (IsLocalRing.residue _ ⟨_, valuation_le_one _ a⟩) = IsLocalRing.residue R a := by
+    rw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
+    exact congrArg _ hea
+  rw [hx, ← hres, EmbeddingLike.apply_eq_iff_eq]
+
 /-- **The tame symbol of `R` at `{f, g}` is the residue of the tame unit of `f` and `g`**, that is,
 of any unit `a` of `R` whose image in `K` is that tame unit. -/
 theorem tameHom_degreeTwoEquiv_symm_symbol_of_algebraMap_eq {f g : Kˣ} {a : Rˣ}
@@ -97,6 +133,37 @@ theorem exists_algebraMap_eq_tameUnit (f g : Kˣ) :
     (K := K)).symm.toMonoidHom
       ((v).valuationSubring.unitGroupMulEquiv ⟨_, (v).tameUnit_mem_unitGroup f g⟩), ?_⟩
   simp [← _root_.IsDiscreteValuationRing.coe_equivValuationSubring]
+
+/-- Along a homomorphism `φ : R → R'` of discrete valuation rings, a compatible map `τ` of fraction
+fields multiplies orders by a constant: the ramification index if `φ` is local, and zero if not. -/
+theorem exists_ord_map_eq_mul {R' K' : Type*} [CommRing R'] [IsDomain R']
+    [IsDiscreteValuationRing R'] [Field K'] [Algebra R' K'] [IsFractionRing R' K'] (φ : R →+* R')
+    (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a)) :
+    ∃ e : ℤ, ∀ f, (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).ord (τ f) =
+      e * (v).ord f := by
+  let w := (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).comap τ
+  have hle {g : K} (hg : (v) g ≤ 1) : w g ≤ 1 := by
+    obtain ⟨a, rfl⟩ := _root_.IsDiscreteValuationRing.exists_lift_of_le_one hg
+    rw [Valuation.comap_apply, h]
+    exact valuation_le_one _ _
+  obtain ⟨t, ht⟩ := (v).ord_surjective (valuation_surjective _ _) 1
+  have ht0 : t ≠ 0 := by rintro rfl; simp at ht
+  refine ⟨w.ord t, fun f ↦ ?_⟩
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  -- The quotient `g` of `f` by a power of `t` is a unit of `R`, so `τ g` is a unit of `R'`.
+  have hg0 : f / t ^ (v).ord f ≠ 0 := div_ne_zero hf (zpow_ne_zero _ ht0)
+  have hg : (v) (f / t ^ (v).ord f) = 1 := by
+    have := ((v).ord_eq_iff_valuation_eq_exp_neg ((v).ne_zero_iff.2 hg0) (n := 0)).1
+      (by rw [(v).ord_div_zpow hf ht0, ht, mul_one, sub_self])
+    simpa using this
+  have hwg : w (f / t ^ (v).ord f) = 1 := (hle hg.le).antisymm <|
+    (inv_le_one₀ (pos_iff_ne_zero.2 (w.ne_zero_iff.2 hg0))).1 <| by
+      rw [← map_inv₀]
+      exact hle (by rw [map_inv₀, hg, inv_one])
+  have hw := w.ord_div_zpow hf ht0 ((v).ord f)
+  rw [Valuation.ord_def, hwg, WithZero.log_one, neg_zero, eq_comm, sub_eq_zero, mul_comm] at hw
+  rw [← hw, Valuation.ord_comap]
 
 /-- **The ramification formula for the tame symbol of discrete valuation rings.** Let `φ : R → R'`
 be a local homomorphism of discrete valuation rings and let `τ : K → K'` be a compatible map of
@@ -141,5 +208,17 @@ theorem tameHom_degreeMap {R' K' : Type*} [CommRing R'] [IsDomain R'] [IsDiscret
     rw [hsymbol, tameHom_degreeTwoEquiv_symm_symbol_of_algebraMap_eq hae,
       tameHom_degreeTwoEquiv_symm_symbol_of_algebraMap_eq ha, map_zpow, ofMul_zpow,
       hres, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+
+/-- Along a local homomorphism of discrete valuation rings and a compatible map `τ` of fraction
+fields, a class with a tame symbol of finite order has an image with a tame symbol of finite
+order. -/
+theorem isOfFinAddOrder_tameHom_degreeMap {R' K' : Type*} [CommRing R'] [IsDomain R']
+    [IsDiscreteValuationRing R'] [Field K'] [Algebra R' K'] [IsFractionRing R' K'] (φ : R →+* R')
+    [IsLocalHom φ] (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a))
+    {x : degree K 2} (hx : IsOfFinAddOrder (tameHom R K x)) :
+    IsOfFinAddOrder (tameHom R' K' (degreeMap τ 2 x)) := by
+  obtain ⟨e, he⟩ := exists_ord_map_eq_mul φ τ h
+  rw [tameHom_degreeMap φ τ h he]
+  exact (AddMonoidHom.isOfFinAddOrder _ hx).zsmul
 
 end TauCeti.IsDiscreteValuationRing

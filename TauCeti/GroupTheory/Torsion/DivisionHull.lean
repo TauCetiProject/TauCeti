@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Submodule.Saturation
 
 import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.Module.Torsion.Localization
 
 /-!
 # The division hull of a subgroup
@@ -28,6 +29,8 @@ with a nonzero integer multiple in `Δ`. It is the saturation `Submodule.saturat
 * `AddSubgroup.divisionHull_bot`: the division hull of `⊥` is the torsion subgroup.
 * `AddSubgroup.comap_divisionHull` and `AddSubgroup.map_divisionHull_le`: the division hull and
   homomorphisms.
+* `AddSubgroup.baseChange_toIntSubmodule_divisionHull`: a subgroup and its division hull have the
+  same span after tensoring with `ℚ`.
 -/
 
 public section
@@ -90,5 +93,14 @@ of `Δ`. -/
 theorem map_divisionHull_le (f : G →+ H) (Δ : AddSubgroup G) :
     Δ.divisionHull.map f ≤ (Δ.map f).divisionHull :=
   map_le_iff_le_comap.2 <| (comap_divisionHull f _).symm ▸ divisionHull_mono (le_comap_map f Δ)
+
+/-- A subgroup and its division hull have the same span after tensoring with `ℚ`, or with any
+`ℚ`-algebra. -/
+theorem baseChange_toIntSubmodule_divisionHull {B : Type*} [Ring B] [Algebra ℚ B]
+    (Δ : AddSubgroup G) :
+    Δ.divisionHull.toIntSubmodule.baseChange B = Δ.toIntSubmodule.baseChange B := by
+  rw [toIntSubmodule_divisionHull]
+  exact Submodule.baseChange_saturation
+    (fun _ ↦ TauCeti.isUnit_algebraMap_int_of_mem_nonZeroDivisors) _
 
 end AddSubgroup

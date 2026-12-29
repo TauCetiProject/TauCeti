@@ -9,9 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Stalk
+public import Mathlib.GroupTheory.Torsion
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Residue fields at closed points are finite over global functions
@@ -40,6 +42,8 @@ points of height zero.
   finite;
 * `AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`: hence the residue degree
   `[κ(x) : κ(f x)]` at a closed point is finite and nonzero;
+* `AlgebraicGeometry.Scheme.Hom.isMulTorsion_units_residueField_of_isClosed`: at a closed point,
+  if the unit group of `κ(f x)` is torsion, then so is that of `κ(x)`;
 * `AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed`: for a
   morphism `s : Spec V ⟶ Y` from a local ring whose centre is closed and `π : Y ⟶ X` locally of
   finite type, an element of `κ(V)` transcendental over the residue field of the centre of
@@ -107,6 +111,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
     {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x}) :
     f.residueDegree x ≠ 0 :=
   (f.residueDegree_ne_zero_iff x).mpr (f.finite_residueFieldMap_of_isClosed hx)
+
+/-- At a closed point `x` of a scheme locally of finite type over `Y`, if every unit of `κ(f x)`
+has finite order, then so has every unit of `κ(x)`, which is finite over `κ(f x)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isMulTorsion_units_residueField_of_isClosed
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x})
+    (h : IsMulTorsion (Y.residueField (f x))ˣ) : IsMulTorsion (X.residueField x)ˣ := fun u ↦ by
+  let := (f.residueFieldMap x).hom.toAlgebra
+  have : Module.Finite (Y.residueField (f x)) (X.residueField x) :=
+    f.finite_residueFieldMap_of_isClosed hx
+  exact Units.isOfFinOrder_val.1
+    ((Algebra.IsAlgebraic.isAlgebraic (u : X.residueField x)).isOfFinOrder_of_isMulTorsion_units h
+      u.ne_zero)
 
 open IsLocalRing in
 /-- Let `π : Y ⟶ X` be locally of finite type and let the centre `z` of `s' : Spec V ⟶ Y` be a
