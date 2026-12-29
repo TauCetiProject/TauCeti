@@ -26,6 +26,8 @@ time, which is how standard tableaux enter.
   erasing a corner.
 * `YoungDiagram.covBy_iff`, `YoungDiagram.covBy_iff_exists_isCorner`: every cover adds one addable
   cell or, read downwards, erases one corner.
+* `YoungDiagram.IsAddable.covBy_and_covBy_addCell_addCell_iff`: the one or two diagrams between
+  `μ` and the diagram obtained from it by adding two cells in succession.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
 * `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`: a diagram is covered by as
   many diagrams as it has addable cells, and covers as many as it has corners.
@@ -39,7 +41,10 @@ time, which is how standard tableaux enter.
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0), by Colin Defant, file
   `EnumerativeCombinatorics/YoungTableau/YoungDiagramCover.lean`. `YoungDiagram.covBy_iff` is
   adapted from its `YoungDiagram.covBy_iff_exists_insert`, restated with `YoungDiagram.IsAddable`
-  and `YoungDiagram.addCell`.
+  and `YoungDiagram.addCell`. `YoungDiagram.IsAddable.covBy_and_covBy_addCell_addCell_iff`
+  corresponds to `EnumerativeCombinatorics.cells_eq_or_eq_of_mem_Icc` and
+  `EnumerativeCombinatorics.nonempty_orderIso_iff` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/GrowthLocalRule.lean`.
 -/
 
 public section
@@ -71,6 +76,28 @@ theorem covBy_iff_exists_isCorner : μ ⋖ ν ↔ ∃ c, IsCorner ν c ∧ μ = 
   refine ⟨fun h ↦ ?_, fun ⟨c, hc, hμ⟩ ↦ hμ ▸ hc.erase_covBy⟩
   obtain ⟨c, hc, rfl⟩ := covBy_iff.mp h
   exact ⟨c, hc.isCorner_addCell, hc.erase_addCell.symm⟩
+
+/-- **Intervals of length two in Young's lattice**: the diagrams strictly between `μ` and the
+diagram obtained from it by adding first the cell `c` and then the cell `d` are `addCell μ c` and,
+if `d` can also be added first, `addCell μ d`. -/
+theorem IsAddable.covBy_and_covBy_addCell_addCell_iff {κ : YoungDiagram} {c d : ℕ × ℕ}
+    (hc : IsAddable μ c) (hd : IsAddable (addCell μ c) d) :
+    μ ⋖ κ ∧ κ ⋖ addCell (addCell μ c) d ↔
+      κ = addCell μ c ∨ IsAddable μ d ∧ κ = addCell μ d := by
+  refine ⟨fun ⟨hμ, hν⟩ ↦ ?_, ?_⟩
+  · obtain ⟨e, he, rfl⟩ := covBy_iff.mp hμ
+    obtain h | rfl := hd.mem_addCell_iff.mp (hν.le (mem_addCell_self μ e))
+    · obtain rfl := (hc.mem_addCell_iff.mp h).resolve_left he.notMem
+      exact .inl rfl
+    · exact .inr ⟨he, rfl⟩
+  · rintro (rfl | ⟨hd', rfl⟩)
+    · exact ⟨hc.covBy_addCell, hd.covBy_addCell⟩
+    · have hne : addCell μ c ≠ addCell μ d := fun h ↦ hd.notMem (h ▸ mem_addCell_self μ d)
+      have hinf := hc.covBy_addCell.wcovBy.inf_eq hd'.covBy_addCell.wcovBy hne
+      have h := covBy_sup_of_inf_covBy_left (hinf.symm ▸ hc.covBy_addCell :
+        addCell μ c ⊓ addCell μ d ⋖ addCell μ c)
+      rw [sup_comm, addCell_sup, sup_of_le_right (le_addCell μ c)] at h
+      exact ⟨hd'.covBy_addCell, h⟩
 
 /-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
 addable cell `c` of `μ`. -/

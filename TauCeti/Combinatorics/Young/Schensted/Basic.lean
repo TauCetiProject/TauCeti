@@ -146,6 +146,22 @@ theorem IsTableauRows.tail {row : List α} {rows : List (List α)}
     (h : IsTableauRows (row :: rows)) : IsTableauRows rows :=
   (isTableauRows_cons.mp h).2.2.2
 
+/-- The first entry of a tableau is less than every entry of the rows below the first row. -/
+theorem IsTableauRows.lt_of_mem_flatten {a z : α} {row : List α} {rows : List (List α)}
+    (h : IsTableauRows ((a :: row) :: rows)) (hz : z ∈ rows.flatten) : a < z := by
+  induction rows generalizing a row with
+  | nil => simp at hz
+  | cons lower rows ih =>
+    obtain ⟨-, -, habove, hrows⟩ := isTableauRows_cons.mp h
+    obtain ⟨hne, hs, -⟩ := isTableauRows_cons.mp hrows
+    obtain ⟨b, lower, rfl⟩ := exists_cons_of_ne_nil hne
+    have hab := (isRowAboveBy_cons_cons.mp habove).1
+    obtain hz | hz := mem_append.mp hz
+    · obtain rfl | hz := mem_cons.mp hz
+      · exact hab
+      · exact hab.trans_le (rel_of_pairwise_cons hs.pairwise hz)
+    · exact hab.trans (ih hrows hz)
+
 /-- **Restricting a tableau to a lower set of letters**, such as the letters less than a bound:
 keeping only the entries in the lower set, and dropping the rows this makes empty, leaves a
 tableau. -/
@@ -341,6 +357,14 @@ theorem getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ 
       cases i with
       | zero => simp [appendToRow]
       | succ i => simpa [appendToRow] using ih (by simpa using hk) i
+
+/-- **Appending to row `k` lengthens this row by one** and no other row. Rows beyond the last one
+are read as empty. -/
+theorem length_getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ rows.length)
+    (i : ℕ) : ((appendToRow a k rows).getD i []).length =
+      (rows.getD i []).length + if i = k then 1 else 0 := by
+  rw [getD_appendToRow a hk]
+  grind
 
 /-- Appending to row `k` adds a new row exactly when `k` is the number of rows. -/
 theorem length_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ rows.length) :

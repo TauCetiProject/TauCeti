@@ -28,6 +28,7 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
   of `Tuple.standardize v`.
 * `List.stdWord_perm`: the letters of the standardization of a word of length `n` are
   `0, 1, …, n - 1`.
+* `Tuple.pairwise_ofFn_standardize`: equal letters receive increasing ranks from left to right.
 * `List.stdWord_map_of_strictMono`, `List.stdWord_stdWord`: the standardization is unchanged by a
   strictly monotone relabelling of the letters, and by standardizing first.
 
@@ -43,6 +44,15 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
 -/
 
 public section
+
+/-- Among the letters of the standardization of `v`, those standing for equal letters of `v` occur
+in increasing order. The letter `k` of the standardization stands for `v (Tuple.sort v k)`, the
+`k`-th smallest letter of `v`, counting from `0`. -/
+theorem Tuple.pairwise_ofFn_standardize {α : Type*} [LinearOrder α] {n : ℕ} (v : Fin n → α) :
+    (List.ofFn (standardize v)).Pairwise fun a b =>
+      (v ∘ sort v) a = (v ∘ sort v) b → a ≤ b := by
+  refine List.pairwise_ofFn.mpr fun x y hxy h => (standardize_le_standardize_iff hxy.le).mpr ?_
+  simpa [standardize_def] using h.le
 
 namespace List
 
