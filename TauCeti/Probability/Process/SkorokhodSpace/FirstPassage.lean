@@ -80,7 +80,7 @@ without any condition on the limit.
 * `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`: a bound for the passage time by that of
   the path restarted at a given time.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
-* `MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage`: the stopping-time property, for random
+* `MeasureTheory.Adapted.isStoppingTime_firstPassage`: the stopping-time property, for random
   càdlàg paths.
 * `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
   an open set, for càdlàg paths in any pseudo-extended-metric space.
@@ -304,7 +304,7 @@ right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is 
 the canonical filtration when `Y` is the identity of the Skorokhod space, that is, for the
 coordinate process. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree
 on `[0, 1]`, but only the first passes above `1` by time `1`. -/
-theorem _root_.MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage {Ω : Type*}
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassage {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
     (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
     IsStoppingTime ℱ.rightCont fun ω ↦ (Y ω).firstPassage a := by
