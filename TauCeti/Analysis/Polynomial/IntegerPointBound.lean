@@ -51,12 +51,12 @@ private theorem abs_eval_sub_midpoint_le {p : ℝ[X]} {m : ℕ} {b₁ b₂ M : �
     |p.eval y - (b₁ + b₂) / 2| ≤ (b₂ - b₁ + M) / 2 := by
   -- The integer nearest to `y`.
   obtain ⟨i, him, hi⟩ : ∃ i ≤ m, |y - (i : ℝ)| ≤ 1 / 2 := by
-    refine ⟨⌊y + 1 / 2⌋₊, ?_, abs_le.2 ⟨?_, ?_⟩⟩
+    refine ⟨⌊y + 1 / 2⌋₊, ?_, ?_⟩
     · rw [← Nat.lt_add_one_iff, Nat.floor_lt (by linarith [hy.1])]
       push_cast
       linarith [hy.2]
-    · linarith [Nat.floor_le (by linarith [hy.1] : 0 ≤ y + 1 / 2)]
-    · linarith [Nat.lt_floor_add_one (y + 1 / 2)]
+    · simpa only [round_eq, natCast_floor_eq_intCast_floor (by linarith [hy.1] : 0 ≤ y + 1 / 2)]
+        using abs_sub_round y
   have hi' : (i : ℝ) ∈ Icc (0 : ℝ) m := ⟨i.cast_nonneg, by exact_mod_cast him⟩
   have hmvt : |p.eval y - p.eval (i : ℝ)| ≤ M * |y - i| := by
     simpa only [Real.norm_eq_abs] using

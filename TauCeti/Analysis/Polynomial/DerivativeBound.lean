@@ -207,8 +207,7 @@ theorem sub_mul_abs_eval_derivative_le {n : ℕ} {p : ℝ[X]} (hp : p.natDegree 
     (hM : ∀ x ∈ Set.Icc a b, |p.eval x| ≤ M) {x : ℝ} (hx : x ∈ Set.Icc a b) :
     (b - a) * |p.derivative.eval x| ≤ 2 * (n : ℝ) ^ 2 * M := by
   have hM₀ : 0 ≤ M := (abs_nonneg _).trans (hM x hx)
-  obtain ⟨hax, hxb⟩ := hx
-  rcases (hax.trans hxb).eq_or_lt with rfl | hab
+  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hab
   · rw [sub_self, zero_mul]
     positivity
   have hba : 0 < b - a := sub_pos.2 hab
@@ -216,17 +215,16 @@ theorem sub_mul_abs_eval_derivative_le {n : ℕ} {p : ℝ[X]} (hp : p.natDegree 
   set q := p.comp (C ((b - a) / 2) * X + C ((a + b) / 2)) with hq
   have hqd : q.natDegree ≤ n :=
     (natDegree_comp_le_of_natDegree_le_one natDegree_linear_le).trans hp
+  have himg : (fun t ↦ (b - a) / 2 * t + (a + b) / 2) '' Set.Icc (-1) 1 = Set.Icc a b := by
+    rw [Set.image_affine_Icc (half_pos hba)]
+    congr 1 <;> ring
   have hqM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |q.eval t| ≤ M := fun t ht ↦ by
-    simp only [hq, eval_comp, eval_add, eval_mul, eval_C, eval_X]
-    exact hM _ ⟨by nlinarith [ht.1], by nlinarith [ht.2]⟩
-  have hxt : (b - a) / 2 * ((2 * x - a - b) / (b - a)) + (a + b) / 2 = x := by
-    field_simp
-    ring
-  have h := abs_eval_derivative_le_sq_mul hqd hqM (x := (2 * x - a - b) / (b - a))
-    ⟨by rw [le_div_iff₀ hba]; linarith, by rw [div_le_iff₀ hba]; linarith⟩
-  have hd : q.derivative.eval ((2 * x - a - b) / (b - a)) =
-      (b - a) / 2 * p.derivative.eval x := by
-    simp [hq, derivative_comp, hxt]
+    simpa [hq] using hM _ (himg ▸ Set.mem_image_of_mem _ ht)
+  obtain ⟨t, ht, rfl⟩ := himg.symm ▸ hx
+  have h := abs_eval_derivative_le_sq_mul hqd hqM ht
+  have hd : q.derivative.eval t =
+      (b - a) / 2 * p.derivative.eval ((b - a) / 2 * t + (a + b) / 2) := by
+    simp [hq, derivative_comp]
   rw [hd, abs_mul, abs_of_pos (half_pos hba)] at h
   linarith
 
