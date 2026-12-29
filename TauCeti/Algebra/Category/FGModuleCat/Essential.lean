@@ -59,23 +59,6 @@ theorem isEssentialEpi_hom_iff (f : X ⟶ Y) : IsEssentialEpi f.hom ↔ IsEssent
     have : Epi (i ≫ g) := (F.epi_map_iff_epi p).2 (h.epi_of_epi_comp p hp)
     exact epi_of_epi i g
 
-/-- Essential monomorphisms between finitely generated modules agree in the finite
-and ambient module categories. -/
-@[simp]
-theorem isEssentialMono_hom_iff (f : X ⟶ Y) : IsEssentialMono f.hom ↔ IsEssentialMono f := by
-  let F := (ModuleCat.isFG.{v} R).ι
-  refine ⟨fun h ↦ ⟨(F.mono_map_iff_mono f).1 h.mono, fun g hg ↦ ?_⟩,
-    fun h ↦ ⟨(F.mono_map_iff_mono f).2 h.mono, fun {Z} g hg ↦ ?_⟩⟩
-  · exact (F.mono_map_iff_mono g).1 (h.mono_of_mono_comp g.hom (F.map_mono (f ≫ g)))
-  · have : Module.Finite R Y.obj := Y.property
-    let p : Y ⟶ of R (LinearMap.range g.hom) := ofHom g.hom.rangeRestrict
-    have hp : Mono (f ≫ p) := by
-      rw [mono_iff_injective]
-      exact (LinearMap.injective_codRestrict_iff _).mpr ((ModuleCat.mono_iff_injective _).mp hg)
-    rw [ModuleCat.mono_iff_injective]
-    exact g.hom.injective_rangeRestrict_iff.mp
-      ((mono_iff_injective p).mp (h.mono_of_mono_comp p hp))
-
 /-- A finitely generated module has a projective cover in the ambient module category
 exactly when it has one among finitely generated modules. Essentiality forces the source
 of any ambient cover to be finitely generated. -/
@@ -136,19 +119,17 @@ theorem isProjectiveCover_map_iff [Small.{v} R] (p : P ⟶ X) :
 /-- In a finite module model a morphism is a projective cover precisely when its
 image is isomorphic over the target to a given cover in the ambient module category. -/
 theorem projective_and_isEssentialEpi_iff_exists_iso (p : P ⟶ X)
-    {Q : ModuleCat.{v} R} {q : Q ⟶ (e.functor.obj X).obj} (hq : IsProjectiveCover q.hom) :
+    {Q : ModuleCat.{v} R} [Projective Q] {q : Q ⟶ (e.functor.obj X).obj} (hq : IsEssentialEpi q) :
     Projective P ∧ IsEssentialEpi p ↔
       ∃ a : (e.functor.obj P).obj ≅ Q, a.hom ≫ q = (e.functor.map p).hom := by
   rw [← e.map_projective_iff, ← projective_obj_iff, ← e.functor.isEssentialEpi_map_iff,
     ← isEssentialEpi_hom_iff]
-  have := hq.projective_obj
   constructor
   · rintro ⟨hP, hp⟩
-    exact hp.exists_iso hq.isEssentialEpi
+    exact hp.exists_iso hq
   · rintro ⟨a, ha⟩
     rw [← ha]
-    exact ⟨Projective.of_iso a.symm inferInstance,
-      (isEssentialEpi_of_isIso _).comp hq.isEssentialEpi⟩
+    exact ⟨Projective.of_iso a.symm inferInstance, (isEssentialEpi_of_isIso _).comp hq⟩
 
 /-- A finite module model detects injective envelopes by
 the underlying linear map, including injectivity of its codomain. -/

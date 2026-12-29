@@ -95,29 +95,6 @@ theorem projective_of_free (X : FGModuleCat.{v} R) [Module.Free R X] :
   exact FGModuleCat.projective_of_moduleProjective R X
 
 variable {R} in
-/-- A projective object among the finitely generated modules is projective as an `R`-module. The
-smallness hypothesis holds automatically when the modules live in a universe containing `R`. -/
-theorem moduleProjective_of_projective [Small.{v} R]
-    (X : FGModuleCat.{v} R) [Projective X] : Module.Projective R X := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R X
-  let e := Shrink.linearEquiv.{v} R (Fin n → R)
-  let p : FGModuleCat.of R (Shrink.{v} (Fin n → R)) ⟶ X := FGModuleCat.ofHom (f ∘ₗ e.toLinearMap)
-  let _ : Epi p := ConcreteCategory.epi_of_surjective p (hf.comp e.surjective)
-  let s := Projective.factorThru (𝟙 X) p
-  apply Module.Projective.of_split s.hom.hom p.hom.hom
-  apply LinearMap.ext
-  intro x
-  exact congrArg (fun g : X ⟶ X ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 X) p)
-
-variable {R} in
-/-- An object of the full subcategory of projective objects of `FGModuleCat R` is a projective
-`R`-module. -/
-instance moduleProjective_isProjective_obj [Small.{v} R]
-    (P : (isProjective (FGModuleCat.{v} R)).FullSubcategory) : Module.Projective R P.obj :=
-  have : Projective P.obj := P.property
-  moduleProjective_of_projective P.obj
-
-variable {R} in
 /-- An epimorphism onto a finitely generated module remains epic after precomposition
 with a suitable map from a finitely generated module. -/
 theorem exists_epi_comp (X : FGModuleCat.{v} R) {Y : ModuleCat.{v} R}
@@ -145,6 +122,21 @@ theorem projective_obj_iff (X : FGModuleCat.{v} R) :
   have hs : s.hom ≫ i ≫ π = 𝟙 X.obj := F.congr_map (Projective.factorThru_comp (𝟙 X) p)
   refine ⟨s.hom ≫ i ≫ l, ?_⟩
   simpa only [Category.assoc, hl, Category.id_comp] using hs =≫ g
+
+variable {R} in
+/-- A projective object among the finitely generated modules is projective as an `R`-module. The
+smallness hypothesis holds automatically when the modules live in a universe containing `R`. -/
+theorem moduleProjective_of_projective [Small.{v} R]
+    (X : FGModuleCat.{v} R) [Projective X] : Module.Projective R X :=
+  (IsProjective.iff_projective X).mpr ((projective_obj_iff X).mpr inferInstance)
+
+variable {R} in
+/-- An object of the full subcategory of projective objects of `FGModuleCat R` is a projective
+`R`-module. -/
+instance moduleProjective_isProjective_obj [Small.{v} R]
+    (P : (isProjective (FGModuleCat.{v} R)).FullSubcategory) : Module.Projective R P.obj :=
+  have : Projective P.obj := P.property
+  moduleProjective_of_projective P.obj
 
 /-- The inclusion of finitely generated modules into all modules preserves projectives. -/
 instance :
