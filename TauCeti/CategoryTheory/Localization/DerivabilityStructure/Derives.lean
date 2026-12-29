@@ -30,15 +30,20 @@ localizers yields two-variable postcomposition absoluteness for
 `CategoryTheory.Functor.IsLeftDerivedFunctor₂`
 (`CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor₂_comp`), the existence of left
 derived bifunctors (`CategoryTheory.LocalizerMorphism.Derives.hasLeftDerivedFunctor₂`) and their
-recognition (`CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor₂_iff_isIso`), as well as
-the equivalence of `Derives` for a bifunctor with `Derives` in each variable
-(`CategoryTheory.LocalizerMorphism.Derives.obj`,
-`CategoryTheory.LocalizerMorphism.Derives.flip_obj`,
-`CategoryTheory.LocalizerMorphism.Derives.prod_uncurry`) and one-variable left derived functor
-characterizations via `CategoryTheory.Functor.bifunctorCounit₁` and
+recognition (`CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor₂_iff_isIso`), and
+one-variable left derived functor characterizations via
+`CategoryTheory.Functor.bifunctorCounit₁` and
 `CategoryTheory.Functor.bifunctorCounit₂`
 (`CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor_bifunctorCounit₁`,
 `CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor_bifunctorCounit₂`).
+
+For localizer morphisms `Φ₁` and `Φ₂`, a bifunctor `F₀` is derived by `Φ₁.prod Φ₂` as soon as `Φ₂`
+derives `F₀.obj (Φ₁.functor.obj X₁)` for every `X₁` and `Φ₁` derives
+`F₀.flip.obj (Φ₂.functor.obj X₂)` for every `X₂`
+(`CategoryTheory.LocalizerMorphism.Derives.prod_uncurry`). Conversely, if `Φ₁.prod Φ₂` derives `F₀`,
+then the first condition holds when the source class of `Φ₁` contains identities
+(`CategoryTheory.LocalizerMorphism.Derives.obj`), and the second when the source class of `Φ₂` does
+(`CategoryTheory.LocalizerMorphism.Derives.flip_obj`).
 
 ## References
 
