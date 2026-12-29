@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
@@ -453,6 +454,26 @@ theorem adjoin_range_generator : Algebra.adjoin ℂ (Set.range (generator F)) = 
   have h : FreeAlgebra.lift ℂ (generator F) = mkAlgHom F := FreeAlgebra.lift_comp_ι (mkAlgHom F)
   rw [h, AlgHom.range_eq_top]
   exact mkAlgHom_surjective F
+
+variable [Invertible F] in
+/-- The fundamental entries generate the core as a complex algebra. -/
+theorem adjoin_range_fundamentalMatrix :
+    Algebra.adjoin ℂ (Set.range fun ij : n × n ↦ fundamentalMatrix F ij.1 ij.2) = ⊤ := by
+  set s := Set.range fun ij : n × n ↦ fundamentalMatrix F ij.1 ij.2
+  have hu (i j : n) : fundamentalMatrix F i j ∈ Algebra.adjoin ℂ s :=
+    Algebra.subset_adjoin ⟨(i, j), rfl⟩
+  rw [eq_top_iff, ← adjoin_range_generator F, Algebra.adjoin_le_iff]
+  rintro _ ⟨g, rfl⟩
+  cases g with
+  | entry i j =>
+    rw [generator_entry]
+    exact SetLike.mem_coe.mpr (hu i j)
+  | conjEntry i j =>
+    rw [generator_conjEntry, (isGeneratorPair F).eq_invOf_mul_mul, Matrix.mul_apply]
+    refine Subalgebra.sum_mem _ fun k _ ↦ Subalgebra.mul_mem _ ?_ (Subalgebra.algebraMap_mem _ _)
+    rw [Matrix.mul_apply]
+    exact Subalgebra.sum_mem _ fun l _ ↦
+      Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (hu l k)
 
 variable {F} in
 /-- An induction principle for `FreeOrthogonalAlgebra F`: a property of its elements that holds

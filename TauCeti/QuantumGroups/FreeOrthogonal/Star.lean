@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.Algebra.Coalgebra.Star
 public import TauCeti.Algebra.Star.ConjOpposite
-public import TauCeti.QuantumGroups.FreeOrthogonal.Hopf
+public import TauCeti.QuantumGroups.FreeOrthogonal.FundamentalComodule
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -207,6 +207,14 @@ theorem fundamentalMatrix_mem_unitary :
     fundamentalMatrix F ∈ unitary (Matrix n n (FreeOrthogonalAlgebra F)) := by
   rw [Unitary.mem_iff, star_fundamentalMatrix]
   exact ⟨transpose_mul_fundamentalMatrix F, fundamentalMatrix_mul_transpose F⟩
+
+/-- In the coordinate basis, the fundamental comodule has a unitary coefficient matrix. -/
+theorem coefficientMatrix_fundamentalComodule_mem_unitary (F : Matrix n n ℂ)
+    [Invertible F] [Fact (F * F.map star ∈ Set.range (Matrix.scalar n))] :
+    letI := fundamentalComodule F
+    Comodule.coefficientMatrix (C := FreeOrthogonalAlgebra F) (Pi.basisFun ℂ n) ∈ unitary _ := by
+  rw [coefficientMatrix_fundamentalComodule F]
+  exact fundamentalMatrix_mem_unitary
 
 /-- Banica's relation `u = F ū F⁻¹`. -/
 theorem fundamentalMatrix_eq_mul_map_star_mul :

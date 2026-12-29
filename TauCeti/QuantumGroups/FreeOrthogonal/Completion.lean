@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.FreeOrthogonal.CompactType
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 
 /-!
 # The universal C*-algebra of the free orthogonal quantum group
@@ -121,16 +121,12 @@ theorem fundamentalMatrix_mul_map_algebraMap :
 
 /-- The entrywise conjugate of the fundamental matrix is invertible in the completion. -/
 theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix F).map star) := by
-  let w := FreeOrthogonalAlgebra.conjFundamentalMatrix F
-  have hw : IsUnit w :=
-    ⟨⟨w, FreeOrthogonalAlgebra.conjAntipodeMatrix F,
-      FreeOrthogonalAlgebra.conjFundamentalMatrix_mul_conjAntipodeMatrix F,
-      FreeOrthogonalAlgebra.conjAntipodeMatrix_mul_conjFundamentalMatrix F⟩, rfl⟩
-  have h := hw.map (of F).toRingHom.mapMatrix
-  rw [RingHom.mapMatrix_apply] at h
-  convert h using 1
-  ext i j
-  simp [fundamentalMatrix_apply, w, ← map_star]
+  apply (FreeOrthogonalAlgebra.fundamentalMatrix F).isUnit_map_star_map
+    (of F).toRingHom (map_star (of F))
+  rw [FreeOrthogonalAlgebra.map_star_fundamentalMatrix]
+  exact ⟨⟨_, FreeOrthogonalAlgebra.conjAntipodeMatrix F,
+    FreeOrthogonalAlgebra.conjFundamentalMatrix_mul_conjAntipodeMatrix F,
+    FreeOrthogonalAlgebra.conjAntipodeMatrix_mul_conjFundamentalMatrix F⟩, rfl⟩
 
 /-- The fundamental entries generate the entire C*-algebra. -/
 theorem topologicalClosure_adjoin_fundamentalMatrix :
@@ -141,14 +137,8 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     simp only [fundamentalMatrix_apply, ← Set.range_comp]
     rfl
   rw [hrange]
-  have hle : (of F).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ
-      (of F '' Set.range fun ij : n × n ↦
-        FreeOrthogonalAlgebra.fundamentalMatrix F ij.1 ij.2)).toSubalgebra := by
-    rw [← Algebra.adjoin_image_eq_range (of F).toAlgHom
-      (FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix F)]
-    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ _ hx
-  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
-  exact (UniversalCompletion.denseRange_of _).mono fun _ hx ↦ hle hx
+  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _
+    (FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix F) subset_rfl
 
 open MinTensorProduct CStarTensorProduct
 
@@ -162,6 +152,7 @@ abbrev comul : FreeOrthogonal F →⋆ₐ[ℂ] MinTensorProduct (FreeOrthogonal 
 local notation "N" => minCStarTensorNorm (FreeOrthogonal F) (FreeOrthogonal F)
 
 /-- The matrix coproduct formula on the completed fundamental coefficients. -/
+@[simp]
 theorem comul_fundamentalMatrix (i j : n) :
     comul F (fundamentalMatrix F i j) =
       ∑ k, CStarTensorProduct.of N (fundamentalMatrix F i k ⊗ₜ[ℂ] fundamentalMatrix F k j) := by

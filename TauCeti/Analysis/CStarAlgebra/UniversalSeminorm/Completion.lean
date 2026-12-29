@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic
 public import TauCeti.Analysis.CStarAlgebra.Completion
 import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Completion in the universal C*-seminorm
@@ -134,6 +135,17 @@ theorem norm_of (a : A) : ‖of hA a‖ = universalSeminorm A a := by
 theorem denseRange_of : DenseRange (of hA) := by
   rw [← funext (coe_equiv_eq_of hA)]
   exact Completion.denseRange_coe.comp (e).surjective.denseRange (Completion.continuous_coe _)
+
+/-- A set containing the image of algebra generators of the core generates the universal
+completion as a closed star subalgebra. -/
+theorem topologicalClosure_adjoin_eq_top {s : Set A} {t : Set (UniversalCompletion hA)}
+    (hs : Algebra.adjoin ℂ s = ⊤) (ht : of hA '' s ⊆ t) :
+    (StarAlgebra.adjoin ℂ t).topologicalClosure = ⊤ := by
+  have hle : (of hA).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ t).toSubalgebra := by
+    rw [← Algebra.adjoin_image_eq_range (of hA).toAlgHom hs]
+    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ t (ht hx)
+  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
+  exact (denseRange_of hA).mono fun _ hx ↦ hle hx
 
 variable {B : Type*} [CStarAlgebra B]
 
