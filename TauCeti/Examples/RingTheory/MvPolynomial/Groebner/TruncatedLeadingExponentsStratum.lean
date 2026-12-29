@@ -17,7 +17,8 @@ Let `A` be a commutative ring with elements `a, b` such that `a - b` is prime an
 `a`, for instance `A = k[a, b]` for a field `k`. We compute the strata
 `MonomialOrder.truncatedLeadingExponentsStratum` of the ideal `I = (a x + 1, b x + 1)`, where `x`
 may be one of several variables. There are at most three of them, and exactly three for
-`A = k[a, b]`.
+`A = k[a, b]`. The description of the second stratum holds for all `a, b` in any commutative ring;
+the hypotheses on `a - b` are used for the first and the third.
 
 * On `D(a - b)` the fibre ideal is the unit ideal, and the constant `a - b ∈ I` shows this in total
   degree `0`.
@@ -164,29 +165,33 @@ private theorem coeff_mem_span_of_degree_eq (hab : Prime (a - b)) (hdvd : ¬ a -
   obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.1 hfr
   exact Ideal.mem_span_pair.2 ⟨r, s, by rw [hs]; ring⟩
 
+/-- On `V(a)` every exponent of total degree less than `d` is a leading exponent. -/
+private theorem mem_truncatedLeadingExponents_of_degree_lt (ha : a ∈ p.asIdeal) {c : σ →₀ ℕ} {d : ℕ}
+    (hc : c.degree < d) : c ∈ m.truncatedLeadingExponents J p d := by
+  classical
+  refine mem_truncatedLeadingExponents.2 ⟨_, monomial_mul_mem i c,
+    (totalDegree_monomial_mul_le i c).trans hc, ?_⟩
+  have h1 : map (algebraMap A p.asIdeal.ResidueField) (monomial c 1 * (C a * X i + 1)) =
+      monomial c 1 := by
+    simp [Ideal.algebraMap_residueField_eq_zero.2 ha]
+  rw [h1, m.degree_monomial, ite_eq_right one_ne_zero]
+  simp
+
 /-- On `V(a, b)` every exponent of total degree less than `d` is a leading exponent, but none of
 total degree `d`. -/
 private theorem truncatedLeadingExponents_of_mem (hab : Prime (a - b)) (hdvd : ¬ a - b ∣ a)
     (ha : a ∈ p.asIdeal) (hb : b ∈ p.asIdeal) :
     m.truncatedLeadingExponents J p = fun d ↦ {c | c.degree < d} := by
-  classical
   ext d c
   refine ⟨fun hc ↦ (degree_le_of_mem_truncatedLeadingExponents hc).lt_of_ne fun hcd ↦ ?_,
-    fun hc ↦ ?_⟩
-  · obtain ⟨f, hf, hfd, hf0, rfl⟩ := mem_truncatedLeadingExponents.1 hc
-    refine mem_support_iff.1 (m.degree_mem_support hf0) ?_
-    rw [coeff_map]
-    refine Ideal.algebraMap_residueField_eq_zero.2 (Ideal.span_le.2 ?_
-      (coeff_mem_span_of_degree_eq i hab hdvd hf (hfd.trans_eq hcd.symm)))
-    rintro _ (rfl | rfl)
-    exacts [ha, p.asIdeal.sub_mem ha hb]
-  · refine mem_truncatedLeadingExponents.2 ⟨_, monomial_mul_mem i c,
-      (totalDegree_monomial_mul_le i c).trans hc, ?_⟩
-    have h1 : map (algebraMap A p.asIdeal.ResidueField) (monomial c 1 * (C a * X i + 1)) =
-        monomial c 1 := by
-      simp [Ideal.algebraMap_residueField_eq_zero.2 ha]
-    rw [h1, m.degree_monomial, ite_eq_right one_ne_zero]
-    simp
+    mem_truncatedLeadingExponents_of_degree_lt m i ha⟩
+  obtain ⟨f, hf, hfd, hf0, rfl⟩ := mem_truncatedLeadingExponents.1 hc
+  refine mem_support_iff.1 (m.degree_mem_support hf0) ?_
+  rw [coeff_map]
+  refine Ideal.algebraMap_residueField_eq_zero.2 (Ideal.span_le.2 ?_
+    (coeff_mem_span_of_degree_eq i hab hdvd hf (hfd.trans_eq hcd.symm)))
+  rintro _ (rfl | rfl)
+  exacts [ha, p.asIdeal.sub_mem ha hb]
 
 /-- The three families of leading exponents are pairwise different. -/
 private theorem families_ne :
@@ -198,14 +203,10 @@ private theorem families_ne :
   · simpa using Set.ext_iff.1 (congrFun h 0) 0
   · simpa using Set.ext_iff.1 (congrFun h 1) 0
 
-section
-
-variable (hab : Prime (a - b)) (hdvd : ¬ a - b ∣ a)
-include hab hdvd
-
 /-- **The first stratum of `(a x + 1, b x + 1)`** is `D(a - b)`. There every monomial of degree at
 most `d` leads the specialization of an element of total degree at most `d`. -/
-theorem truncatedLeadingExponentsStratum_eq_setOf_sub_notMem :
+theorem truncatedLeadingExponentsStratum_eq_setOf_sub_notMem (hab : Prime (a - b))
+    (hdvd : ¬ a - b ∣ a) :
     m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c.degree ≤ d}) =
       {p | a - b ∉ p.asIdeal} := by
   obtain ⟨h₁, h₂, -⟩ := families_ne i
@@ -220,11 +221,11 @@ theorem truncatedLeadingExponentsStratum_eq_setOf_sub_notMem :
     exact h₁ h.symm
 
 /-- **The second stratum of `(a x + 1, b x + 1)`** is `V(a - b) ∩ D(a)`. There the leading exponents
-are those of the multiples of `x`. -/
+are those of the multiples of `x`. This holds for all `a, b` in any commutative ring. -/
 theorem truncatedLeadingExponentsStratum_eq_setOf_sub_mem_and_notMem :
     m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c i ≠ 0 ∧ c.degree ≤ d}) =
       {p | a - b ∈ p.asIdeal ∧ a ∉ p.asIdeal} := by
-  obtain ⟨h₁, -, h₃⟩ := families_ne i
+  obtain ⟨h₁, -, -⟩ := families_ne i
   ext p
   rw [mem_truncatedLeadingExponentsStratum, Set.mem_ofPred]
   refine ⟨fun h ↦ ?_, fun h ↦ truncatedLeadingExponents_of_notMem m i h.1 h.2⟩
@@ -233,14 +234,16 @@ theorem truncatedLeadingExponentsStratum_eq_setOf_sub_mem_and_notMem :
     rw [truncatedLeadingExponents_of_sub_notMem m i hp] at h
     exact h₁ h
   refine ⟨hp, fun ha ↦ ?_⟩
-  rw [truncatedLeadingExponents_of_mem m i hab hdvd ha
-    ((Submodule.sub_mem_iff_right _ ha).1 hp)] at h
-  exact h₃ h.symm
+  -- If `a ∈ p`, then the exponent `0`, which is not one of a multiple of `x`, occurs in degree `1`.
+  have h0 := mem_truncatedLeadingExponents_of_degree_lt (b := b) m i ha (c := 0) (d := 1) (by simp)
+  rw [h] at h0
+  exact h0.1 rfl
 
 /-- **The third stratum of `(a x + 1, b x + 1)`** is `V(a, b)`. There every monomial of degree
 less than `d`, but none of degree `d`, leads the specialization of an element of total degree at
 most `d`. -/
-theorem truncatedLeadingExponentsStratum_eq_setOf_mem_and_mem :
+theorem truncatedLeadingExponentsStratum_eq_setOf_mem_and_mem (hab : Prime (a - b))
+    (hdvd : ¬ a - b ∣ a) :
     m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c.degree < d}) =
       {p | a ∈ p.asIdeal ∧ b ∈ p.asIdeal} := by
   obtain ⟨-, h₂, h₃⟩ := families_ne i
@@ -256,8 +259,6 @@ theorem truncatedLeadingExponentsStratum_eq_setOf_mem_and_mem :
     rw [truncatedLeadingExponents_of_notMem m i hp ha] at h
     exact h₃ h
   exact ⟨ha, (Submodule.sub_mem_iff_right _ ha).1 hp⟩
-
-end
 
 /-- The hypotheses hold for the two variables of `k[a, b]`, for `k` a field. -/
 example (k : Type*) [Field k] :
