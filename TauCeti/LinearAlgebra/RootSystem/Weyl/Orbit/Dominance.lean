@@ -48,7 +48,8 @@ order is equality.
   over a linearly ordered field and every base, **the order is cone dominance of the dominant
   representatives.**
 * `RootPairing.rootConeLE_dominantRepresentative_iff`: the same for the dominant representatives of
-  two weights `x` and `y`: they are comparable exactly when `x` lies in the convex hull of `W y`.
+  two weights `x` and `y`: that of `x` lies below that of `y` exactly when `x` lies in the convex
+  hull of `W y`.
 * `RootPairing.weylOrbitLE_antisymm`: over a linearly ordered field, the relation is antisymmetric
   when the Weyl group is finite.
 * `RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`: equivalences of root pairings preserve the

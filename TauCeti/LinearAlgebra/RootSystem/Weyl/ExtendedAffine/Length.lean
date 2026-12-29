@@ -503,8 +503,9 @@ theorem extendedAffineLength_mul_extendedAffineSimple (f : P.extendedAffineWeylG
     (k : Option b.support) :
     b.extendedAffineLength (f * b.extendedAffineSimple k) = b.extendedAffineLength f + 1 ∨
       b.extendedAffineLength (f * b.extendedAffineSimple k) + 1 = b.extendedAffineLength f := by
-  simpa [← b.extendedAffineLength_inv (f * _)] using
-    b.extendedAffineLength_extendedAffineSimple_mul f⁻¹ k
+  rw [← b.extendedAffineLength_inv f, ← b.extendedAffineLength_inv (f * _), mul_inv_rev,
+    inv_extendedAffineSimple]
+  exact b.extendedAffineLength_extendedAffineSimple_mul f⁻¹ k
 
 /-- The affine simple reflection at `k` lowers the length by multiplication on the left exactly when
 `k` is a left descent of the affine factor. -/

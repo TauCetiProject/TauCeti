@@ -18,7 +18,7 @@ Let `P` be an irreducible, reduced and crystallographic root system over an arch
 field, with a base `b`, and let `σ` be the conjugation of the extended affine Weyl group
 `W_ext = P∨ ⋊ W` by a based automorphism `δ`. For `w ∈ W_ext` consider the dominant Newton points of
 the elements `v ≤ w` in the Bruhat order. This file proves that one of them is the **greatest** in
-cone dominance, and that it is the Newton point of a `σ`-straight element below `w`
+cone dominance, and that it is that of a `σ`-straight element below `w`
 (`RootPairing.Base.exists_isStraight_forall_rootConeLE_dominantNewtonVector`). It is the
 **generic Newton point** of `w` (`RootPairing.Base.genericNewtonVector`).
 
@@ -35,7 +35,8 @@ in `W_J x`, and satisfies `x σ(W_J) x⁻¹ = W_J`.
 
 * If the step preserves the length and `v ≤ w`, then `v` or `s v σ(s)⁻¹` lies below `s w σ(s)⁻¹`. If
   it lowers the length, `v` or `s v σ(s)⁻¹` lies below `s w`, which is itself below `w` and shorter.
-  The Newton points of `v` and `s v σ(s)⁻¹` agree, so an induction leaves the case `w = u x`.
+  The dominant Newton points of `v` and `s v σ(s)⁻¹` agree, so an induction leaves the case
+  `w = u x`.
 * If `v ≤ u x`, every twisted norm `N_n(v)` is `q y` with `q ∈ W_J` and `y ≤ N_n(x)`. For suitable
   `n` both norms are translations, by `n ν(v)` and `n ν(x)`. As the Bruhat order bounds translation
   parts, `n ν(v)` lies in the convex hull of the Weyl orbit of `n ν(x)` up to one of the finitely
@@ -93,8 +94,9 @@ variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [A
 /-! ### The Newton points below a straight–finite-parabolic product -/
 
 /-- **The Newton points below `u x`**: let `(J, x)` be a straight–finite-parabolic pair for the
-conjugation by a based automorphism, and let `u ∈ W_J`. Then `x` has the greatest dominant Newton
-point among the elements below `u x`. -/
+conjugation by a based automorphism, and let `u ∈ W_J`. If `v ≤ u x`, the dominant Newton point of
+`v` lies below that of `x`. Here `x` itself lies below `u x`
+(`RootPairing.Base.IsStraightFiniteParabolic.extendedAffineBruhatLE_mul`). -/
 theorem IsStraightFiniteParabolic.rootConeLE_dominantNewtonVector
     (hx : b.IsStraightFiniteParabolic δ J x) (hδ : δ ∈ b.basedAut)
     (hu : u ∈ b.extendedAffineParabolic J) (h : b.ExtendedAffineBruhatLE v (u * x)) :
@@ -126,19 +128,20 @@ theorem IsStraightFiniteParabolic.rootConeLE_dominantNewtonVector
   -- The twisted norm of `v` is `q y'` with `q ∈ W_J` and `y'` below the translation by `k z`.
   obtain ⟨q, hq, y', hy', heq⟩ := hx.exists_mul_eq_twistedNorm hδ hu h (n * k)
   have hmem := hy'.apply_zero_mem_convexHull_orbit
-  have hk' : (0 : R) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  obtain ⟨z', hz'⟩ : ∃ z', y'.val 0 = (k : R) • z' := ⟨_, (smul_inv_smul₀ hk'.ne' _).symm⟩
-  rw [h₂, ← Nat.cast_smul_eq_nsmul R, hz', ← rootConeLE_dominantRepresentative_iff b.flip,
-    P.flip.dominantRepresentative_smul_of_nonneg b.flip hk'.le,
-    P.flip.dominantRepresentative_smul_of_nonneg b.flip hk'.le,
-    P.flip.rootConeLE_smul_iff b.flip hk', rootConeLE_dominantRepresentative_iff] at hmem
+  have hk' : (k : R) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  obtain ⟨z', hz'⟩ : ∃ z', y'.val 0 = (k : R) • z' := ⟨_, (smul_inv_smul₀ hk' _).symm⟩
+  rw [h₂, ← Nat.cast_smul_eq_nsmul R, hz', MulAction.convexHull_orbit_smul,
+    smul_mem_smul_set_iff₀ hk'] at hmem
   obtain ⟨g, hg⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
     (P.mem_extendedAffineWeylGroup_iff.mp q.property).1
   refine ⟨g • z', ?_, _, ⟨⟨q, hq⟩, rfl⟩, ?_⟩
   · rw [← MulAction.smul_convexHull_orbit g z]
     exact smul_mem_smul_set hmem
-  · rw [← h₁, ← heq, Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply,
-      AffineEquiv.apply_eq_linear_add, ← hg, hz', Nat.cast_smul_eq_nsmul, smul_comm g k]
+  · calc k • y = q.val (y'.val 0) := by
+          rw [← h₁, ← heq, Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply]
+      _ = g • k • z' + q.val 0 := by
+          rw [AffineEquiv.apply_eq_linear_add, ← hg, hz', Nat.cast_smul_eq_nsmul]
+      _ = k • g • z' + q.val 0 := by rw [smul_comm]
 
 /-- **Multiplication by an element of `W_J` does not change the dominant Newton point**: `u x` and
 `x` have the same one for a straight–finite-parabolic pair `(J, x)` and `u ∈ W_J`. -/
@@ -198,7 +201,7 @@ theorem exists_isStraight_forall_rootConeLE_dominantNewtonVector (hδ : δ ∈ b
     obtain ⟨k, rfl, hle⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
     rcases hle.lt_or_eq with hlt | heq
     · -- The step shortens `w`: the elements below `w` reduce to elements below `sₖ w`.
-      have hsw := extendedAffineLength_extendedAffineSimple_mul_lt_of_conj_lt hδ hlt
+      have hsw := extendedAffineLength_extendedAffineSimple_mul_lt_of_twistedConj_lt hδ hlt
       obtain ⟨x, hxw, hx, hmax⟩ := ih _ (hn ▸ hsw) (b.extendedAffineSimple k * w) rfl
       refine ⟨x, ?_, hx, fun v hv ↦ ?_⟩
       · exact hxw.trans ((b.extendedAffineBruhatLE_refl w).extendedAffineSimple_mul hsw)
@@ -208,8 +211,8 @@ theorem exists_isStraight_forall_rootConeLE_dominantNewtonVector (hδ : δ ∈ b
       have hk := b.extendedAffineSimple_mul_self k
       obtain ⟨x, hxw, hx, hmax⟩ := ih' (heq.trans hn)
       obtain ⟨x', hxx', hx'⟩ := hxw.exists_twistedReduces_of_length_eq hδ (k := k) (by
-        rw [MonoidHom.twistedConj_twistedConj_of_mul_self_eq_one _ hk, heq])
-      rw [MonoidHom.twistedConj_twistedConj_of_mul_self_eq_one _ hk] at hx'
+        rw [MonoidHom.mul_mul_mul_inv_mul_inv_of_mul_self_eq_one _ hk, heq])
+      rw [MonoidHom.mul_mul_mul_inv_mul_inv_of_mul_self_eq_one _ hk] at hx'
       refine ⟨x', hx', isStraight_of_twistedReduces hδ hx hxx', fun v hv ↦ ?_⟩
       obtain ⟨v', hvv', hv'⟩ := hv.exists_twistedReduces_of_length_eq hδ heq
       rw [dominantNewtonVector_eq_of_twistedReduces hxx',
@@ -299,7 +302,7 @@ theorem genericNewtonVector_extendedAffineSimple_mul_mul_inv {k : Option b.suppo
     (rootConeLE_genericNewtonVector_of_forall fun v hv ↦
       hv.exists_twistedReduces_of_length_eq δ.property hw)
   have h := hv.exists_twistedReduces_of_length_eq δ.property (k := k)
-  rw [MonoidHom.twistedConj_twistedConj_of_mul_self_eq_one _
+  rw [MonoidHom.mul_mul_mul_inv_mul_inv_of_mul_self_eq_one _
     (b.extendedAffineSimple_mul_self k)] at h
   exact h hw.symm
 
@@ -313,7 +316,7 @@ theorem genericNewtonVector_extendedAffineSimple_mul {k : Option b.support}
     b.genericNewtonVector δ (b.extendedAffineSimple k * w) = b.genericNewtonVector δ w :=
   P.flip.rootConeLE_antisymm b.flip
     ((b.extendedAffineBruhatLE_refl w).extendedAffineSimple_mul
-      (extendedAffineLength_extendedAffineSimple_mul_lt_of_conj_lt δ.property hw)
+      (extendedAffineLength_extendedAffineSimple_mul_lt_of_twistedConj_lt δ.property hw)
       ).genericNewtonVector_mono
     (rootConeLE_genericNewtonVector_of_forall fun _ hv ↦
       hv.exists_twistedReduces_of_length_lt δ.property hw)

@@ -186,7 +186,8 @@ variable {b} {v w : P.extendedAffineWeylGroup}
 omit [Archimedean R] in
 /-- The twisted conjugate `s v σ(s)⁻¹` by `s = sₖ` is `s v t` for an affine simple reflection
 `t`. -/
-private lemma exists_simple_mul_mul_conj_inv_eq (hδ : δ ∈ b.basedAut) (k : Option b.support) :
+private lemma exists_twistedConj_eq_simple_mul_mul_simple (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) :
     ∃ l, ∀ v, b.extendedAffineSimple k * v *
       ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹ =
         b.extendedAffineSimple k * v * b.extendedAffineSimple l :=
@@ -196,7 +197,7 @@ private lemma exists_simple_mul_mul_conj_inv_eq (hδ : δ ∈ b.basedAut) (k : O
 
 /-- **Bruhat order and cyclic shifts.** Let `σ` be the conjugation by a based automorphism `δ`, and
 let `s` be an affine simple reflection with `ℓ(s w σ(s)⁻¹) = ℓ(w)`. If `v ≤ w`, then `v` reduces to
-some `v' ≤ s w σ(s)⁻¹`: one of `v` and `s v σ(s)⁻¹` will do. -/
+some `v' ≤ s w σ(s)⁻¹`. -/
 theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_eq (hδ : δ ∈ b.basedAut)
     (h : b.ExtendedAffineBruhatLE v w) {k : Option b.support}
     (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
@@ -206,7 +207,7 @@ theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_eq (hδ : δ ∈ 
         b.extendedAffineSimple v v' ∧
       b.ExtendedAffineBruhatLE v' (b.extendedAffineSimple k * w *
         ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) := by
-  obtain ⟨l, hl⟩ := exists_simple_mul_mul_conj_inv_eq hδ k
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
   rw [hl] at hw ⊢
   rcases h.extendedAffineBruhatLE_or_mul_mul_of_length_eq hw with h | ⟨hv, h⟩
   · exact ⟨v, .refl v, h⟩
@@ -214,8 +215,7 @@ theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_eq (hδ : δ ∈ 
     exact ⟨_, (MonoidHom.TwistedReduces.refl v).conj k hv, h⟩
 
 /-- Let `σ` be the conjugation by a based automorphism `δ`, and let `s` be an affine simple
-reflection with `ℓ(s w σ(s)⁻¹) < ℓ(w)`. If `v ≤ w`, then `v` reduces to some `v' ≤ s w`: one of `v`
-and `s v σ(s)⁻¹` will do. -/
+reflection with `ℓ(s w σ(s)⁻¹) < ℓ(w)`. If `v ≤ w`, then `v` reduces to some `v' ≤ s w`. -/
 theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_lt (hδ : δ ∈ b.basedAut)
     (h : b.ExtendedAffineBruhatLE v w) {k : Option b.support}
     (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
@@ -224,7 +224,7 @@ theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_lt (hδ : δ ∈ 
     ∃ v', (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
         b.extendedAffineSimple v v' ∧
       b.ExtendedAffineBruhatLE v' (b.extendedAffineSimple k * w) := by
-  obtain ⟨l, hl⟩ := exists_simple_mul_mul_conj_inv_eq hδ k
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
   rw [hl] at hw
   rcases h.extendedAffineBruhatLE_or_mul_mul_of_length_lt hw with h | ⟨hv, h⟩
   · exact ⟨v, .refl v, h⟩
@@ -233,13 +233,13 @@ theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_lt (hδ : δ ∈ 
 
 /-- If `s w σ(s)⁻¹` is shorter than `w`, for an affine simple reflection `s` and the conjugation `σ`
 by a based automorphism, then `s w` is shorter than `w`. -/
-theorem extendedAffineLength_extendedAffineSimple_mul_lt_of_conj_lt
+theorem extendedAffineLength_extendedAffineSimple_mul_lt_of_twistedConj_lt
     (hδ : δ ∈ b.basedAut) {k : Option b.support}
     (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
       ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) <
         b.extendedAffineLength w) :
     b.extendedAffineLength (b.extendedAffineSimple k * w) < b.extendedAffineLength w := by
-  obtain ⟨l, hl⟩ := exists_simple_mul_mul_conj_inv_eq hδ k
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
   rw [hl] at hw
   have := b.extendedAffineLength_extendedAffineSimple_mul w k
   have := b.extendedAffineLength_mul_extendedAffineSimple (b.extendedAffineSimple k * w) l

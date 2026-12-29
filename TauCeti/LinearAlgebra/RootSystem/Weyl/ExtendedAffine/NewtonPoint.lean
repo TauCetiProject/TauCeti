@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 
 /-!
@@ -119,6 +119,12 @@ theorem dominantNewtonVector_of_eq_constVAdd {f : P.extendedAffineWeylGroup} {x 
     b.dominantNewtonVector σ f = P.flip.dominantRepresentative b.flip x := by
   rw [dominantNewtonVector_def, MonoidHom.newtonVector_of_eq_constVAdd hf hx]
 
+/-- An element without admissible exponent has dominant Newton point `0`. -/
+theorem dominantNewtonVector_of_not_exists {f : P.extendedAffineWeylGroup}
+    (h : ¬ ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ f n x) :
+    b.dominantNewtonVector σ f = 0 := by
+  rw [dominantNewtonVector_def, MonoidHom.newtonVector_of_not_exists h, dominantRepresentative_zero]
+
 variable (b σ) in
 /-- The dominant Newton point of `1` is `0`. -/
 @[simp]
@@ -136,5 +142,10 @@ theorem dominantNewtonVector_mul_mul_inv (f : P.extendedAffineWeylGroup)
   have h := P.extendedAffineWeylGroup.subtype.newtonVector_mul_mul_inv f hg
   rw [Subgroup.subtype_apply, ← hw] at h
   rw [dominantNewtonVector_def, h, dominantRepresentative_weylGroup_smul, dominantNewtonVector_def]
+
+/-- The elements `σ f` and `f` have the same dominant Newton point, for `f` periodic under `σ`. -/
+theorem dominantNewtonVector_map {f : P.extendedAffineWeylGroup} (hf : f ∈ periodicPts σ) :
+    b.dominantNewtonVector σ (σ f) = b.dominantNewtonVector σ f := by
+  rw [← dominantNewtonVector_mul_mul_inv (σ f) hf, mul_inv_cancel_right]
 
 end RootPairing.Base
