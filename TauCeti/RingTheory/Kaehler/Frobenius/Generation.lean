@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.RingTheory.Unramified.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Kaehler.DualDerivation
+import TauCeti.RingTheory.Kaehler.Finiteness
 
 /-!
 # Differential generators generate over the Frobenius image
@@ -98,22 +99,10 @@ omit [Fact p.Prime] [CharP A p] in
 finite `A`-module. -/
 theorem finite_kaehlerDifferential_of_finiteType_frobeniusImage (hp : (p : A) = 0)
     [hA : Algebra.FiniteType (frobeniusImage R A p) A] : Module.Finite A Ω[A⁄R] := by
-  obtain ⟨t, ht⟩ := hA
-  suffices h : Submodule.span A (KaehlerDifferential.D R A '' t) = ⊤ from
-    ⟨h ▸ Submodule.fg_span (t.finite_toSet.image _)⟩
-  rw [eq_top_iff, ← KaehlerDifferential.span_range_derivation, Submodule.span_le]
-  rintro _ ⟨a, rfl⟩
-  have ha : a ∈ Algebra.adjoin (frobeniusImage R A p) (t : Set A) := ht ▸ Algebra.mem_top
-  rw [SetLike.mem_coe]
-  induction ha using Algebra.adjoin_induction with
-  | mem x hx => exact Submodule.subset_span ⟨x, hx, rfl⟩
-  | algebraMap c =>
-    rw [Subalgebra.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply,
-      apply_eq_zero_of_mem_frobeniusImage p hp (KaehlerDifferential.D R A) c.property]
-    exact zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | mul x y _ _ hx hy =>
-    rw [Derivation.leibniz]
-    exact add_mem (Submodule.smul_mem _ _ hy) (Submodule.smul_mem _ _ hx)
+  apply finite_kaehlerDifferential_of_essFiniteType R
+    (RingHom.finiteType_algebraMap.mpr hA).essFiniteType
+  intro c
+  rw [Subalgebra.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
+  exact apply_eq_zero_of_mem_frobeniusImage p hp (KaehlerDifferential.D R A) c.property
 
 end TauCeti

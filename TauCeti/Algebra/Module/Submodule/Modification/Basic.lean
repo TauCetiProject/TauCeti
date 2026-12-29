@@ -17,9 +17,10 @@ import TauCeti.RingTheory.Ideal.Operations
 
 Let `V` be a module over a commutative ring `R` and let `I` be an ideal of `R`. Two submodules `L`
 and `M` of `V` are *modifications of each other along `I`* if `I ^ n • L ≤ M` and `I ^ n • M ≤ L`
-for some `n`. If `V` is the generic fibre of a vector bundle on `Spec R`, then `L` and `M` are two
-vector bundles with the same generic fibre, and the condition says that the identity of `V` is an
-isomorphism of `L` with `M` away from the closed subset `V(I)`, meromorphic along it.
+for some `n`. If `R` is a domain, `V` is a vector space over its fraction field and `L` and `M` are
+finite projective submodules spanning `V`, then `L` and `M` are two vector bundles on `Spec R` with
+the same generic fibre `V`, and the condition says that the identity of `V` is an isomorphism of `L`
+with `M` away from the closed subset `V(I)`, meromorphic along it.
 
 The formulation by powers of `I` needs no localization and no finiteness. For finitely generated
 `L`, `M` and `I` it is equivalent to `L` and `M` having the same localization at every prime not

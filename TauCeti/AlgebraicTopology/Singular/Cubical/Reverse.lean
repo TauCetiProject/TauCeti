@@ -17,7 +17,7 @@ the coordinates of `Iⁿ` in the opposite order (`TauCeti.SingularCube.reverse`)
 natural in `X`, it carries the faces in the coordinate `i` to the faces in the coordinate
 `Fin.rev i`, and it preserves degenerate cubes.
 
-On the cubical boundary `∂ c = Σᵢ (-1) ^ i (face i 0 c - face i 1 c)` the reindexing `i ↦ Fin.rev i`
+On the cubical boundary `∂ c = Σᵢ (-1) ^ i (face i 1 c - face i 0 c)` the reindexing `i ↦ Fin.rev i`
 of the coordinates of an `(n + 1)`-cube changes the sign `(-1) ^ i` into `(-1) ^ (n - i)`, so the
 reversal commutes with the boundary up to the sign `(-1) ^ n`. The sign `(-1) ^ (n choose 2)` of the
 reversal permutation of `n` letters absorbs it, since `(n + 1 choose 2) = (n choose 2) + n`. So the

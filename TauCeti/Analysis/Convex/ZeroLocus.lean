@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Basic.Real.Basic
 
-import TauCeti.Analysis.Convex.SubmoduleCover
+import TauCeti.Analysis.Convex.AffineSubspaceCover
 
 /-!
 # Common zero loci of affine functions on convex sets

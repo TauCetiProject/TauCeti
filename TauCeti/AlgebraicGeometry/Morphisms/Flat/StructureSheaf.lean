@@ -309,13 +309,7 @@ theorem isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
     [GeometricallyReduced f] [GeometricallyConnected f]
     (g : T ⟶ Spec (.of K)) (U : T.Opens) :
     IsIso ((pullback.fst g f).app U) := by
-  let _ : X.Over (Spec (.of K)) := ⟨f⟩
-  have : UniversallyClosed (X ↘ Spec (.of K)) := inferInstanceAs (UniversallyClosed f)
-  have : QuasiSeparated (X ↘ Spec (.of K)) := inferInstanceAs (QuasiSeparated f)
-  have : GeometricallyReduced (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyReduced f)
-  have : GeometricallyConnected (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyConnected f)
-  have : IsIso f.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
-    (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected K)
+  have := f.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   exact TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop f g U
 
 /-- Let `X` be universally closed, quasi-separated, geometrically reduced and geometrically

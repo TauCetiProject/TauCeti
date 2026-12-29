@@ -9,6 +9,8 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import TauCeti.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Derivation.IntermediateField
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 
 /-!
 # Derivations and the Frobenius image
@@ -147,11 +149,13 @@ multiplication by every element of `frobeniusImage R A p`. -/
 theorem map_mul_of_mem_frobeniusImage [IsScalarTower R A M] {p : ℕ} (φ : A →ₗ[R] M)
     (hpow : ∀ a f : A, φ (a ^ p * f) = a ^ p • φ f) {c : A} (hc : c ∈ frobeniusImage R A p)
     (f : A) : φ (c * f) = c • φ f := by
-  induction hc using frobeniusImage_induction generalizing f with
-  | pow a => exact hpow a f
-  | algebraMap r => rw [← Algebra.smul_def, map_smul, algebraMap_smul]
-  | add x y _ _ hx hy => rw [add_mul, map_add, hx, hy, add_smul]
-  | mul x y _ _ hx hy => rw [mul_assoc, hx, hy, mul_smul]
+  refine φ.toAddMonoidHom.map_smul_of_adjoin_eq_top
+    (Algebra.adjoin_range_subtype_mk_eq_top (R := R) fun a : A ↦ a ^ p) ?_ ?_ ⟨c, hc⟩ f
+  · intro r x
+    rw [algebraMap_smul, algebraMap_smul]
+    exact φ.map_smul r x
+  · rintro _ ⟨a, rfl⟩ x
+    exact hpow a x
 
 /-- If `p` vanishes in `A`, an `R`-derivation vanishes on the Frobenius image. -/
 theorem apply_eq_zero_of_mem_frobeniusImage (p : ℕ) (hp : (p : A) = 0)

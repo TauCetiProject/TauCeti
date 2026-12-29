@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -418,7 +419,7 @@ private theorem exists_isOpen_forall_mem_morseLatourCell
   · -- An unbroken half-trajectory ends on the orbit of `p`, below `p`.
     obtain ⟨hy, hwrec⟩ := hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hb)
     obtain ⟨a', hxa', hy'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy
-      (ne_of_apply_ne f (hwy.trans hj₀x).ne)
+      (Set.ne_of_mem_Ioo_apply ⟨hwy, hj₀x⟩).symm
     rw [hwrec j₀] at hwj
     obtain ⟨t, ht⟩ := hX.exists_flow_eq_of_levelPoint_notMem hW hxa' hy'
       ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxa' hy').1.trans hwy) hj₀x

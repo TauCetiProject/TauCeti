@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.GroupTheory.CrossedCocycle.Splitting
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.CrossedCocycle
 
 /-!
 # The Kottwitz set of an archimedean local field
@@ -97,10 +97,7 @@ theorem algebraicCocycle_ext_j {b b' : AlgebraicCocycle extension H}
   have hz (z : ℂˣ) : b.toCrossedCocycle (includeComplex z) =
       b'.toCrossedCocycle (includeComplex z) := by
     rw [algebraicCocycle_apply_includeComplex, algebraicCocycle_apply_includeComplex, h]
-  refine AlgebraicCocycle.ext h (CrossedCocycle.ext fun w ↦ ?_)
-  obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
-  · exact hz z
-  · rw [b.apply_mul, b'.apply_mul, hj, hz]
+  exact AlgebraicCocycle.ext h (crossedCocycle_ext hz hj)
 
 /-- The relation `J σ(J) = ν(-1)` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. It
 comes from `j² = -1`. -/
@@ -126,22 +123,17 @@ variable (ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) (J : GaloisPoi
 /-- The algebraic 1-cocycle `(ν, x)` of `W_ℝ` with `x(j) = J`, for a cocharacter `ν` of `G_ℂ` and a
 point `J ∈ G(ℂ)` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
 noncomputable def algebraicCocycleOfJ : AlgebraicCocycle extension H :=
+  let c := MonoidHom.crossedCocycleOfJ
+    (MulDistribMulAction.toMulAut Gal(ℂ/ℝ) (GaloisPoints ℝ H ℂ))
+    (ofCocharacter ν) J hJ fun z ↦ by
+      have hz : Complex.conjAe • z = star z := Units.ext (by simp)
+      rw [← hz]
+      exact smul_scalarConjCocharacter_eq_self_iff.mp hν z
   .ofCrossedCocycle extension_mul_inl_mul_inv ν
-    (.ofSemidirectHom
-      (lift (SemidirectProduct.inl.comp (ofCocharacter ν)) ⟨J, Complex.conjAe⟩
-        (by
-          rw [sq]
-          ext1
-          · simpa using hJ
-          · ext z
-            simp)
-        fun z ↦ by
-          ext1
-          · have hz : Complex.conjAe • z = star z := Units.ext (by simp)
-            simpa [hz] using smul_scalarConjCocharacter_eq_self_iff.mp hν z
-          · simp)
-      (hom_ext (by ext; simp) (by simp)))
-    fun z ↦ by simp
+    (c.map (MonoidHom.id _) fun w x ↦ by simp [extension_rightHom])
+    fun z ↦ by
+      rw [extension_inl, CrossedCocycle.map_apply, MonoidHom.id_apply]
+      exact MonoidHom.crossedCocycleOfJ_includeComplex ..
 
 @[simp]
 theorem newtonPoint_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newtonPoint = ν :=
@@ -151,7 +143,8 @@ theorem newtonPoint_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newt
 theorem algebraicCocycleOfJ_apply_j :
     (algebraicCocycleOfJ ν J hJ hν).toCrossedCocycle j = J := by
   rw [algebraicCocycleOfJ, AlgebraicCocycle.toCrossedCocycle_ofCrossedCocycle]
-  exact (CrossedCocycle.ofSemidirectHom_apply ..).trans <| by rw [lift_j]
+  rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
+  exact MonoidHom.crossedCocycleOfJ_j ..
 
 end OfJ
 

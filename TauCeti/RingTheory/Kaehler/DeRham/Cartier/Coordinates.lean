@@ -45,6 +45,7 @@ The case of a polynomial algebra, with a basis over `R` instead of `A'`, is in
 * `TauCeti.KaehlerDeRham.cartierEquiv_smul`, `TauCeti.KaehlerDeRham.cartierEquiv_single`,
   `TauCeti.KaehlerDeRham.cartierEquiv_single_mem_cohomologyGrading`: `A'`-linearity, basis values,
   and cohomological degrees of `cartierEquiv`.
+* `TauCeti.KaehlerDeRham.cartierEquiv_mem_cohomologyGrading_iff`: support in a given degree.
 * `TauCeti.KaehlerDeRham.inverseCartier_eq_cartierEquiv`: in coordinates, `C⁻¹` raises the
   coefficients to the `p`-th power.
 * `TauCeti.KaehlerDeRham.bijective_inverseCartier` and
@@ -362,6 +363,35 @@ theorem cartierEquiv_single_mem_cohomologyGrading (S : Finset ι) (c : frobenius
   refine ⟨_, ?_, rfl⟩
   exact ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr
     (Submodule.smul_mem _ _ (cartierForm_mem_exteriorPower b s p S))
+
+/-- A Cartier class has degree `q` exactly when its coordinates vanish outside degree `q`. -/
+theorem cartierEquiv_mem_cohomologyGrading_iff (β : Finset ι → frobeniusImage R A p) (q : ℤ) :
+    cartierEquiv hb hs β ∈ (isDGAlgebra R A).cohomologyGrading q ↔
+      ∀ S : Finset ι, (#S : ℤ) ≠ q → β S = 0 := by
+  let G := (isDGAlgebra R A).cohomologyGrading
+  have hproj : GradedAlgebra.proj G q (cartierEquiv hb hs β) =
+      cartierEquiv hb hs (fun S ↦ if (#S : ℤ) = q then β S else 0) := by
+    conv_lhs => rw [← univ_sum_single β, map_sum, map_sum]
+    conv_rhs => rw [← univ_sum_single (fun S : Finset ι ↦ if (#S : ℤ) = q then β S else 0), map_sum]
+    refine sum_congr rfl fun S _ ↦ ?_
+    have hS := cartierEquiv_single_mem_cohomologyGrading hb hs S (β S)
+    rw [GradedAlgebra.proj_apply]
+    by_cases h : (#S : ℤ) = q
+    · subst q
+      rw [ite_eq_left (by rfl), DirectSum.decompose_of_mem_same G hS]
+    · rw [ite_eq_right h, DirectSum.decompose_of_mem_ne G hS h, Pi.single_zero, map_zero]
+  constructor
+  · intro h S hS
+    rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same G h] at hproj
+    simpa only [ite_eq_right hS] using congrFun ((cartierEquiv hb hs).injective hproj) S
+  · intro h
+    have he : (fun S : Finset ι ↦ if (#S : ℤ) = q then β S else 0) = β := by
+      funext S
+      split
+      · rfl
+      · exact (h S ‹_›).symm
+    rw [he, GradedAlgebra.proj_apply] at hproj
+    exact hproj ▸ (DirectSum.decompose G (cartierEquiv hb hs β) q).property
 
 /-- In coordinates, the inverse Cartier operator raises the coefficients to the `p`-th power. -/
 theorem inverseCartier_eq_cartierEquiv (x : ExteriorAlgebra A Ω[A⁄R]) :

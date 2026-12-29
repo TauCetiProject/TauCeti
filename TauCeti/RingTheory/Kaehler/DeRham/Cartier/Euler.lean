@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Lift
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Lift
 
 /-!
 # Shared Euler-operator and Cartier-form machinery
@@ -34,6 +34,7 @@ shared by the Cartier isomorphism in coordinates
   commute with `d` and send closed forms to exact forms.
 * `TauCeti.KaehlerDeRham.eulerLie_basis`: `eulerLie b s i` acts on `b.ExteriorAlgebra S` by the
   indicator of `i ∈ S`.
+* `TauCeti.KaehlerDeRham.cartierLift_basis`: the local lift on any wedge basis element.
 * `TauCeti.KaehlerDeRham.cartierForm_mem_cycles`, `TauCeti.KaehlerDeRham.inverseCartier_basis`:
   the Cartier forms are closed and represent `C⁻¹ (ds_S)`.
 -/
@@ -54,9 +55,8 @@ theorem extDeriv_deRhamLieDeriv_pow {k : Type*} [CommRing k] [Algebra k A] (D : 
     (hD : ∀ r : R, KaehlerDifferential.D R A (D (algebraMap R A r)) = 0) (n : ℕ)
     (z : ExteriorAlgebra A Ω[A⁄R]) :
     extDeriv R A ((D.deRhamLieDeriv hD ^ n) z) = (D.deRhamLieDeriv hD ^ n) (extDeriv R A z) := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp only [pow_succ', mul_apply_eq_comp, D.extDeriv_deRhamLieDeriv, ih]
+  rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
+  exact Function.Commute.iterate_right (D.extDeriv_deRhamLieDeriv hD) n z
 
 /-- By the Cartan homotopy formula, any positive power of the de Rham Lie derivative along an
 `R`-derivation sends a closed form to an exact form. -/
@@ -155,39 +155,39 @@ theorem cartierForm_mem_exteriorPower (S : Finset ι) :
     cartierForm b s p S ∈ ⋀[A]^#S Ω[A⁄R] :=
   Submodule.smul_mem _ _ (ExteriorAlgebra.basis_mem_exteriorPower b S)
 
-variable {b s p} (hb : ∀ i, D R A (s i) = b i)
-
-include hb in
-/-- Expression of `cartierForm b s p S` as a sorted product of `s j ^ (p - 1) • d(s j)`. -/
+/-- The sorted product expansion of a Cartier form for any basis. -/
 theorem cartierForm_eq_prod (S : Finset ι) : cartierForm b s p S =
-    (S.sort.map fun j ↦ s j ^ (p - 1) • ExteriorAlgebra.ι A (D R A (s j))).prod := by
-  have h (l : List ι) : (l.map fun j ↦ s j ^ (p - 1) • ExteriorAlgebra.ι A (D R A (s j))).prod =
+    (S.sort.map fun j ↦ s j ^ (p - 1) • ExteriorAlgebra.ι A (b j)).prod := by
+  have h (l : List ι) : (l.map fun j ↦ s j ^ (p - 1) • ExteriorAlgebra.ι A (b j)).prod =
       (l.map fun j ↦ s j ^ (p - 1)).prod •
-        (l.map fun j ↦ ExteriorAlgebra.ι A (D R A (s j))).prod := by
+        (l.map fun j ↦ ExteriorAlgebra.ι A (b j)).prod := by
     induction l with
     | nil => simp
     | cons j l ih => simp only [List.map_cons, List.prod_cons, ih, smul_mul_smul_comm]
   have hprod : (S.sort.map fun j ↦ s j ^ (p - 1)).prod = ∏ j ∈ S, s j ^ (p - 1) :=
     Multiset.prod_map_sort (· ≤ ·) (fun j ↦ s j ^ (p - 1)) S.val
   rw [h, hprod, cartierForm_def, b.exteriorAlgebra_eq_prod_map_sort, List.map_map]
-  simp only [Function.comp_def, hb]
+  rfl
+
+variable {b s p} (hb : ∀ i, D R A (s i) = b i)
 
 include hb in
 /-- The forms `(∏ i ∈ S, s i ^ (p - 1)) ds_S` are closed. -/
 theorem cartierForm_mem_cycles (S : Finset ι) :
     cartierForm b s p S ∈ (isDGAlgebra R A).cycles := by
-  rw [cartierForm_eq_prod hb]
+  rw [cartierForm_eq_prod]
   refine Subalgebra.list_prod_mem _ fun ω hω ↦ ?_
   obtain ⟨j, -, rfl⟩ := List.mem_map.1 hω
+  rw [← hb j]
   exact pow_smul_ι_D_mem_cycles (s j) (p - 1)
 
-include hb in
-/-- The local Cartier lift sends `ds_S` to `(∏ i ∈ S, s i ^ (p - 1)) ds_S`. -/
-private theorem cartierLift_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
+variable (b s p) in
+/-- The local Cartier lift sends a wedge basis element to its Cartier form. -/
+theorem cartierLift_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
     cartierLift p b s (b.ExteriorAlgebra S) = cartierForm b s p S := by
-  rw [cartierForm_eq_prod hb, b.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map,
+  rw [cartierForm_eq_prod, b.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map,
     List.map_map]
-  simp only [Function.comp_def, cartierLift_ι_basis, hb]
+  simp only [Function.comp_def, cartierLift_ι_basis]
 
 include hb in
 /-- The inverse Cartier operator sends `ds_S` to the class of `(∏ i ∈ S, s i ^ (p - 1)) ds_S`. -/
@@ -195,7 +195,7 @@ theorem inverseCartier_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
     inverseCartier p R A (b.ExteriorAlgebra S) =
       Ideal.Quotient.mk _ ⟨cartierForm b s p S, cartierForm_mem_cycles hb S⟩ := by
   rw [← quotientMk_cartierLift p b s fun i ↦ (hb i).symm]
-  exact congrArg _ (Subtype.ext (cartierLift_basis hb S))
+  exact congrArg _ (Subtype.ext (cartierLift_basis b s p S))
 
 end CartierForm
 
