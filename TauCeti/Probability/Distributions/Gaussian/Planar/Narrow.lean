@@ -49,9 +49,7 @@ theorem antitoneOn_perimeterGap_of_sq_le (hconc : ConcaveOn ℝ (Ioo (-w) w) f)
     (hstrip : w ^ 2 ≤ stripRadius w f 0 ^ 2 + log 4) :
     AntitoneOn (perimeterGap w f) (Ico 0 w) := by
   have hsub : Ico 0 w ⊆ Ioo (-w) w := fun x hx ↦ ⟨by linarith [hx.1, hx.2], hx.2⟩
-  have hanti : AntitoneOn f (Ico 0 w) :=
-    (hconc.quasiconcaveOn.antitoneOn_of_even (fun _ ht ↦ ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩)
-      heven).mono fun _ ht ↦ ⟨hsub ht, ht.1⟩
+  have hanti := hconc.quasiconcaveOn.antitoneOn_Ico_of_even heven
   intro a ha b hb hab
   refine perimeterGap_le_of_le ha.1 hab hb.2.le
     ((hconc.locallyLipschitzOn isOpen_Ioo).locallyAbsolutelyContinuousOn
@@ -73,13 +71,10 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_sq_le {c : ℝ} (hw : 0 ≤ w)
       w * (boundaryIntegral w f 0 + c * gaussianPDFReal 0 1 w) := by
   rcases hw.eq_or_lt with rfl | hw
   · simp
-  have hanti : AntitoneOn f (uIoo 0 w) := by
-    rw [uIoo_of_le hw.le]
-    exact (hconc.quasiconcaveOn.antitoneOn_of_even (fun _ ht ↦
-      ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩) heven).mono fun _ ht ↦
-        ⟨⟨by linarith [ht.1], ht.2⟩, ht.1.le⟩
+  have hanti := hconc.quasiconcaveOn.antitoneOn_Ico_of_even heven
   simpa using stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap hw
-    (intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn hanti) hlim
+    (intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn
+      (hanti.mono (uIoo_of_le hw.le ▸ Ioo_subset_Ico_self))) hlim
     (antitoneOn_perimeterGap_of_sq_le hconc heven hstrip)
 
 end TauCeti.Probability.GaussianPlanar
