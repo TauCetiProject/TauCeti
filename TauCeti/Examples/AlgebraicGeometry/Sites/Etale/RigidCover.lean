@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Rigid.Cover
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.FieldTheory.IsSepClosed
 
 /-!
@@ -18,7 +19,7 @@ affine line `𝔸¹` over `K` all its `K`-valued points. As for geometric points
 `K`-valued point is here any morphism of schemes `Spec K ⟶ 𝔸¹`. It need not be a morphism over
 `Spec K`: its composite with the structure morphism is an arbitrary endomorphism of `Spec K`. The
 rational points of `𝔸¹` are the `K`-valued points over `Spec K`, and there are already infinitely
-many of them (`TauCeti.AlgebraicGeometry.infinite_rationalPoints_affineLine`).
+many of them (`AlgebraicGeometry.AffineSpace.infinite_rationalPoints`).
 
 A rigid cover `U` of `Spec K` is `Spec K` itself, so its ordinary base change to `𝔸¹` is the
 connected scheme `𝔸¹` (`TauCeti.AlgebraicGeometry.connectedSpace_pullback_totalHom_affineLine`).
@@ -38,17 +39,6 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- The affine line over an infinite commutative ring `R` has infinitely many `R`-points over
-`Spec R`. For an infinite field these are its rational points. -/
-theorem infinite_rationalPoints_affineLine (R : Type u) [CommRing R] [Infinite R] :
-    Infinite {p : Spec (.of R) ⟶ 𝔸(PUnit.{u + 1}; Spec (.of R)) //
-      p ≫ 𝔸(PUnit.{u + 1}; Spec (.of R)) ↘ Spec (.of R) = 𝟙 _} := by
-  let e : R ≃+* Γ(Spec (.of R), ⊤) := (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv
-  refine .of_injective (fun a : R ↦ ⟨AffineSpace.homOfVector (𝟙 _) fun _ ↦ e a,
-    AffineSpace.homOfVector_over _ _⟩) fun a b hab ↦ ?_
-  exact e.injective
-    (congrFun (AffineSpace.homOfVector_inj.mp (congrArg Subtype.val hab)).2 PUnit.unit)
 
 variable (K : Type u) [Field K] [IsSepClosed K]
 
@@ -75,9 +65,7 @@ noncomputable def pointedAffineLineHom : pointedAffineLine K ⟶ pointedSpec K w
   w _ := Category.comp_id _
 
 instance : IsLocallyNoetherian (pointedAffineLine K).scheme :=
-  have h : IsLocallyNoetherian 𝔸(PUnit.{u + 1}; Spec (.of K)) :=
-    LocallyOfFiniteType.isLocallyNoetherian (𝔸(PUnit.{u + 1}; Spec (.of K)) ↘ Spec (.of K))
-  h
+  inferInstanceAs (IsLocallyNoetherian 𝔸(PUnit.{u + 1}; Spec (.of K)))
 
 instance : ConnectedSpace (pointedAffineLine K).scheme :=
   inferInstanceAs (ConnectedSpace (𝔸(PUnit.{u + 1}; Spec (.of K)) : Scheme.{u}))
@@ -86,7 +74,7 @@ instance : ConnectedSpace (pointedAffineLine K).scheme :=
 already has infinitely many rational points. -/
 instance : Infinite (pointedAffineLine K).ι := by
   have := IsSepClosed.infinite K
-  exact @Infinite.of_injective _ _ (infinite_rationalPoints_affineLine K) _
+  exact @Infinite.of_injective _ _ (AffineSpace.infinite_rationalPoints PUnit K) _
     ((sigma_mk_injective (i := PUnit.unit)).comp Subtype.val_injective)
 
 /-- Every piece of the rigid pullback of a rigid cover of `Spec K` to the affine line is a copy of
@@ -112,10 +100,9 @@ theorem connectedSpace_pullback_totalHom_affineLine (U : RigidCover (pointedSpec
   have : IsIso (U PUnit.unit).hom :=
     RigidNeighborhood.isIso_hom_of_isSepClosed (K := K) (U PUnit.unit)
   -- the cover has a single piece, so its total space is `Spec K`
-  have : Unique (pointedSpec K).ι := inferInstanceAs (Unique PUnit)
+  have : Subsingleton (pointedSpec K).ι := inferInstanceAs (Subsingleton PUnit)
   have := U.isIso_ι PUnit.unit
   have : IsIso U.totalHom := .of_isIso_fac_left (U.ι_totalHom PUnit.unit)
-  exact (asIso (pullback.snd U.totalHom (pointedAffineLineHom K).base)).schemeIsoToHomeo.symm
-    |>.surjective.connectedSpace (Homeomorph.continuous _)
+  exact TauCeti.connectedSpace_pullback_of_isIso U.totalHom (pointedAffineLineHom K).base
 
 end TauCeti.AlgebraicGeometry

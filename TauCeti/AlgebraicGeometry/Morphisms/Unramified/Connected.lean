@@ -20,9 +20,9 @@ connected, `f` and `g` are therefore equal as soon as they agree on one nonempty
 `W ⟶ X`, for instance at one residue field point of `X`
 (`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). In particular a
 connected separated unramified scheme with a section is the base
-(`TauCeti.AlgebraicGeometry.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally, uniqueness
-holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial open and
-closed subset stable under `φ`
+(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally,
+uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial
+open and closed subset stable under `φ`
 (`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`), since the subset where `f`
 and `g` agree is stable. Under a cancellation hypothesis, this subset is also stable for morphisms
 commuting with `φ` and an endomorphism of `Y`
@@ -106,6 +106,14 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
   ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
     (Category.id_comp f) (Category.id_comp g) q hq
 
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}}
+
 /-- **A connected separated unramified scheme with a section is the base.** If `X` is connected and
 `f : X ⟶ Y` is separated, unramified and locally of finite type, then `f` is an isomorphism as soon
 as it has a section. Neither scheme needs to be reduced. -/
@@ -116,4 +124,4 @@ theorem isIso_of_preconnectedSpace_of_comp_eq_id [PreconnectedSpace X] (f : X �
   · exact ⟨σ, ext_of_preconnectedSpace_of_formallyUnramified f (by simp [hσ]) σ
       (by simp [reassoc_of% hσ]), hσ⟩
 
-end TauCeti.AlgebraicGeometry
+end AlgebraicGeometry.Scheme.Hom

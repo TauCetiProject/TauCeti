@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Separated
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Rigid.GeometricallyPointed
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Rigid.Neighborhood
-import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
 /-!
 # Rigid étale covers
@@ -126,18 +125,32 @@ noncomputable def ι (i : X.ι) : (U i).left ⟶ U.total :=
 instance (i : X.ι) : IsOpenImmersion (U.ι i) :=
   inferInstanceAs (IsOpenImmersion (Sigma.ι (fun i ↦ (U i).left) i))
 
-/-- If there is only one geometric point, the total space of a rigid cover is its only piece. -/
-instance isIso_ι [Unique X.ι] (i : X.ι) : IsIso (U.ι i) := by
+/-- If there is at most one geometric point, the total space of a rigid cover is the piece at any
+geometric point. -/
+instance isIso_ι [Subsingleton X.ι] (i : X.ι) : IsIso (U.ι i) := by
+  have := uniqueOfSubsingleton i
   obtain rfl := Subsingleton.elim i default
-  exact inferInstanceAs (IsIso (coproductUniqueIso fun i ↦ (U i).left).inv)
+  rw [ι, ← coproductUniqueIso_inv]
+  exact Iso.isIso_inv _
+
+variable {U} in
+/-- The morphism out of the total space of a rigid cover given by a morphism out of each piece. -/
+noncomputable def totalDesc {T : Scheme.{u}} (f : ∀ i, (U i).left ⟶ T) : U.total ⟶ T :=
+  Sigma.desc f
+
+variable {U} in
+@[reassoc (attr := simp)]
+theorem ι_totalDesc {T : Scheme.{u}} (f : ∀ i, (U i).left ⟶ T) (i : X.ι) :
+    U.ι i ≫ totalDesc f = f i :=
+  Sigma.ι_comp_desc _ _
 
 /-- The structure morphism of the total space of a rigid cover. -/
 noncomputable def totalHom : U.total ⟶ X.scheme :=
-  Sigma.desc fun i ↦ (U i).hom
+  totalDesc fun i ↦ (U i).hom
 
 @[reassoc (attr := simp)]
 theorem ι_totalHom (i : X.ι) : U.ι i ≫ U.totalHom = (U i).hom :=
-  Sigma.ι_comp_desc _ _
+  ι_totalDesc _ _
 
 variable {U} in
 /-- Morphisms out of the total space are determined on the pieces. -/
@@ -255,6 +268,12 @@ theorem pullback_obj_apply (F : X ⟶ Y) (U : RigidCover Y) (i : X.ι) :
     (pullback F).obj U i = (U (F.index i)).pullback F.base (F.field i) (F.w i) :=
   (rfl)
 
+@[simp]
+theorem pullback_map_apply (F : X ⟶ Y) {U V : RigidCover Y} (a : U ⟶ V) (i : X.ι) :
+    (pullback F).map a i =
+      (RigidNeighborhood.pullbackFunctor F.base (F.field i) (F.w i)).map (a (F.index i)) :=
+  (rfl)
+
 /-- The projection from the rigid pullback of a rigid cover to the cover. -/
 noncomputable def pullbackProj (F : X ⟶ Y) (U : RigidCover Y) :
     HomOver F ((pullback F).obj U) U :=
@@ -265,18 +284,45 @@ theorem pullbackProj_apply (F : X ⟶ Y) (U : RigidCover Y) (i : X.ι) :
     pullbackProj F U i = (U (F.index i)).pullbackProj F.base (F.field i) (F.w i) :=
   (rfl)
 
+/-- The projections from the total spaces of rigid pullbacks are natural in the rigid cover. -/
+@[reassoc (attr := simp)]
+theorem total_pullback_map_pullbackProj (F : X ⟶ Y) {U V : RigidCover Y} (a : U ⟶ V) :
+    (HomOver.ofHom ((pullback F).map a)).total ≫ (pullbackProj F V).total =
+      (pullbackProj F U).total ≫ (HomOver.ofHom a).total := by
+  ext1 i
+  simp only [HomOver.ι_total_assoc, HomOver.ι_total, HomOver.ofHom_apply_left, pullback_map_apply,
+    pullbackProj_apply]
+  exact RigidNeighborhood.pullbackFunctor_map_left_pullbackProj_assoc F.base (F.field i) (F.w i)
+    (a (F.index i)) (V.ι (F.index i))
+
 /-- **Universal property of the rigid pullback.** For `G : Z ⟶ X` and `F : X ⟶ Y`, maps of rigid
 covers `V ⟶ U` over `G ≫ F` are the maps from `V` to the rigid pullback of `U` over `G`. -/
 noncomputable def pullbackHomEquiv (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z) (U : RigidCover Y) :
     HomOver G V ((pullback F).obj U) ≃ HomOver (G ≫ F) V U :=
-  Equiv.piCongrRight fun i ↦ RigidNeighborhood.pullbackHomEquiv F.base (F.field (G.index i))
-    (F.w (G.index i)) (G.w i) (U (F.index (G.index i)))
+  Equiv.piCongrRight fun i ↦ (U (F.index (G.index i))).pullbackHomEquiv F.base
+    (F.field (G.index i)) (F.w (G.index i)) (G.w i)
 
 @[simp]
 theorem pullbackHomEquiv_apply (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z) (U : RigidCover Y)
     (a : HomOver G V ((pullback F).obj U)) :
     pullbackHomEquiv F G V U a = a.comp (pullbackProj F U) :=
   Subsingleton.elim _ _
+
+@[simp]
+theorem pullbackHomEquiv_symm_apply (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z) (U : RigidCover Y)
+    (b : HomOver (G ≫ F) V U) (i : Z.ι) :
+    (pullbackHomEquiv F G V U).symm b i =
+      ((U (F.index (G.index i))).pullbackHomEquiv F.base (F.field (G.index i)) (F.w (G.index i))
+        (G.w i)).symm (b i) :=
+  (rfl)
+
+/-- On total spaces, the map to a rigid pullback given by the universal property is a lift along
+the projection. -/
+@[reassoc (attr := simp)]
+theorem total_pullbackHomEquiv_symm_pullbackProj (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z)
+    (U : RigidCover Y) (b : HomOver (G ≫ F) V U) :
+    ((pullbackHomEquiv F G V U).symm b).total ≫ (pullbackProj F U).total = b.total := by
+  rw [← HomOver.total_comp, ← pullbackHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- Rigid pullback along the identity is the identity. -/
 noncomputable def pullbackId : pullback (𝟙 X) ≅ 𝟭 (RigidCover X) :=

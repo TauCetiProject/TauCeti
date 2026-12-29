@@ -21,11 +21,13 @@ separated over `S`, with a chosen lift `Spec Ω ⟶ U` of `s`. Morphisms preserv
 These are the pieces of Friedlander's rigid étale covers and of the rigid hypercovers from which
 the étale topological type of a scheme is built.
 
-Two maps from a connected scheme to a separated étale scheme that agree at one geometric point
-are equal. So there is at most one point-preserving map between rigid neighbourhoods over a given
-map of base schemes (`TauCeti.AlgebraicGeometry.RigidNeighborhood.HomOver`), and the rigid
-neighbourhoods of `s` form a preorder. Every compatibility between such maps holds automatically,
-which is what makes the étale topological type an honest pro-simplicial set.
+Two maps over `S` from a connected `S`-scheme to a separated étale `S`-scheme that agree at one
+geometric point are equal. So there is at most one point-preserving map between rigid neighbourhoods
+over a given morphism `f` of base schemes and a given morphism `φ` between the spectra of the fields
+of the geometric points (`TauCeti.AlgebraicGeometry.RigidNeighborhood.HomOver`). In particular, with
+both morphisms the identity, the rigid neighbourhoods of `s` form a preorder. Every compatibility
+between such maps holds automatically, which is what makes the étale topological type an honest
+pro-simplicial set.
 
 Rigid neighbourhoods are produced as connected components. If `W` is étale and separated over `S`
 and locally connected, a lift `w` of `s` to `W` singles out the component of `W` through `w`
@@ -37,7 +39,8 @@ this gives:
 * the rigid pullback of a neighbourhood along a map of schemes with geometric points, the
   component of the fibre product through the pair of chosen points
   (`TauCeti.AlgebraicGeometry.RigidNeighborhood.pullback`), with its universal property
-  (`TauCeti.AlgebraicGeometry.RigidNeighborhood.pullbackHomEquiv`);
+  (`TauCeti.AlgebraicGeometry.RigidNeighborhood.pullbackHomEquiv`), for which it is enough that the
+  fibre product is locally connected;
 * common refinements, so that the rigid neighbourhoods of `s` form a cofiltered category.
 
 Rigid neighbourhoods do not depend on the separably closed field: extending `Ω` gives an
@@ -112,7 +115,8 @@ variable {f : S ⟶ T} {φ : Spec (.of s.Ω) ⟶ Spec (.of t.Ω)} {U : RigidNeig
   {V : RigidNeighborhood t}
 
 /-- **Rigidity.** There is at most one point-preserving map between rigid neighbourhoods over a
-given map of base schemes. -/
+given morphism `f` of base schemes and a given morphism `φ` between the spectra of the fields of the
+geometric points. -/
 instance : Subsingleton (HomOver f φ U V) where
   allEq a b := by
     have h : a.left = b.left :=
@@ -206,7 +210,7 @@ theorem comp_left {U V W : RigidNeighborhood s} (a : U ⟶ V) (b : V ⟶ W) :
 neighbourhood has a section, it is an isomorphism. -/
 theorem isIso_hom_of_comp_eq_id (U : RigidNeighborhood s) (σ : S ⟶ U.left)
     (hσ : σ ≫ U.hom = 𝟙 S) : IsIso U.hom :=
-  isIso_of_preconnectedSpace_of_comp_eq_id U.hom σ hσ
+  U.hom.isIso_of_preconnectedSpace_of_comp_eq_id σ hσ
 
 /-- Over the spectrum of a separably closed field, every rigid neighbourhood is the base. The
 geometric point may take values in a larger field. -/
@@ -229,7 +233,8 @@ variable {W : Scheme.{u}} [LocallyConnectedSpace W] (h : W ⟶ S) [Etale h] [IsS
 noncomputable def component : RigidNeighborhood s where
   left := (W.connectedComponentOpen (w default)).toScheme
   hom := (W.connectedComponentOpen (w default)).ι ≫ h
-  lift := IsOpenImmersion.lift _ w (Scheme.range_subset_range_connectedComponentOpen_ι w default)
+  lift := IsOpenImmersion.lift _ w
+    (Scheme.Hom.range_subset_range_connectedComponentOpen_ι w default)
   lift_hom := by rw [IsOpenImmersion.lift_fac_assoc, hw]
 
 /-- The inclusion of the component through a lifted point. -/
@@ -254,7 +259,7 @@ theorem componentι_comp : componentι h w hw ≫ h = (component h w hw).hom :=
 @[reassoc (attr := simp)]
 theorem lift_componentι : (component h w hw).lift ≫ componentι h w hw = w :=
   IsOpenImmersion.lift_fac (W.connectedComponentOpen (w default)).ι w
-    (Scheme.range_subset_range_connectedComponentOpen_ι w default)
+    (Scheme.Hom.range_subset_range_connectedComponentOpen_ι w default)
 
 /-- A point-preserving morphism from `W` to a rigid neighbourhood restricts to the component of
 `W` through the chosen point. -/
@@ -281,7 +286,7 @@ noncomputable def componentLift (a : V.left ⟶ W) (ha : a ≫ h = V.hom ≫ f)
     rw [← Scheme.Hom.comp_apply, hl, Scheme.Hom.comp_apply, Subsingleton.elim (ψ default) default]
   have hrange : Set.range a ⊆ Set.range (componentι h w hw) := by
     rw [range_componentι, ← hmem, ← Scheme.coe_connectedComponentOpen, ← Scheme.Opens.range_ι]
-    exact Scheme.range_subset_range_connectedComponentOpen_ι a (V.lift default)
+    exact Scheme.Hom.range_subset_range_connectedComponentOpen_ι a (V.lift default)
   exact
     { left := IsOpenImmersion.lift (componentι h w hw) a hrange
       left_hom := by rw [← componentι_comp, IsOpenImmersion.lift_fac_assoc, ha]
@@ -323,41 +328,44 @@ end Component
 
 section Pullback
 
-variable [IsLocallyNoetherian S] (f : S ⟶ T) (φ : Spec (.of s.Ω) ⟶ Spec (.of t.Ω))
+variable (f : S ⟶ T) (φ : Spec (.of s.Ω) ⟶ Spec (.of t.Ω))
   (hφ : φ ≫ t.hom = s.hom ≫ f)
 
 /-- The base change of a separated étale scheme to a locally Noetherian scheme is locally
 connected. -/
-instance locallyConnectedSpace_pullback (U : RigidNeighborhood t) :
+instance locallyConnectedSpace_pullback [IsLocallyNoetherian S] (U : RigidNeighborhood t) :
     LocallyConnectedSpace (Limits.pullback U.hom f : Scheme.{u}) :=
   have := LocallyOfFiniteType.isLocallyNoetherian (pullback.snd U.hom f)
   inferInstance
 
+section Objectwise
+
+variable (U : RigidNeighborhood t) [LocallyConnectedSpace (Limits.pullback U.hom f : Scheme.{u})]
+
 /-- **Rigid pullback.** The pullback of a rigid neighbourhood `U` of `t` along a morphism
 `f : S ⟶ T` carrying the geometric point `s` to `t`: the component of `U ×_T S` through the pair
-of the chosen lift of `t` and `s`. -/
-noncomputable def pullback (U : RigidNeighborhood t) : RigidNeighborhood s :=
+of the chosen lift of `t` and `s`. The fibre product has to be locally connected, which is automatic
+for locally Noetherian `S`. -/
+noncomputable def pullback : RigidNeighborhood s :=
   component (pullback.snd U.hom f)
     (pullback.lift (φ ≫ U.lift) s.hom (by simp [hφ])) (pullback.lift_snd _ _ _)
 
 /-- The inclusion of a rigid pullback into the fibre product, as an open and closed subscheme. -/
-noncomputable def pullbackι (U : RigidNeighborhood t) :
-    (U.pullback f φ hφ).left ⟶ Limits.pullback U.hom f :=
+noncomputable def pullbackι : (U.pullback f φ hφ).left ⟶ Limits.pullback U.hom f :=
   componentι _ _ _
 
-instance (U : RigidNeighborhood t) : IsOpenImmersion (U.pullbackι f φ hφ) :=
+instance : IsOpenImmersion (U.pullbackι f φ hφ) :=
   inferInstanceAs (IsOpenImmersion (componentι _ _ _))
 
-instance (U : RigidNeighborhood t) : IsClosedImmersion (U.pullbackι f φ hφ) :=
+instance : IsClosedImmersion (U.pullbackι f φ hφ) :=
   inferInstanceAs (IsClosedImmersion (componentι _ _ _))
 
 @[reassoc (attr := simp)]
-theorem pullbackι_snd (U : RigidNeighborhood t) :
-    U.pullbackι f φ hφ ≫ pullback.snd U.hom f = (U.pullback f φ hφ).hom :=
+theorem pullbackι_snd : U.pullbackι f φ hφ ≫ pullback.snd U.hom f = (U.pullback f φ hφ).hom :=
   componentι_comp _ _ _
 
 @[reassoc (attr := simp)]
-theorem lift_pullbackι (U : RigidNeighborhood t) :
+theorem lift_pullbackι :
     (U.pullback f φ hφ).lift ≫ U.pullbackι f φ hφ =
       pullback.lift (φ ≫ U.lift) s.hom (by simp [hφ]) :=
   lift_componentι _ _ _
@@ -365,25 +373,24 @@ theorem lift_pullbackι (U : RigidNeighborhood t) :
 /-- The rigid pullback is the connected component of the fibre product through the pair of chosen
 points. -/
 @[simp]
-theorem range_pullbackι (U : RigidNeighborhood t) :
+theorem range_pullbackι :
     Set.range (U.pullbackι f φ hφ) = connectedComponent
       (pullback.lift (f := U.hom) (g := f) (φ ≫ U.lift) s.hom (by simp [hφ]) default) :=
   range_componentι _ _ _
 
 /-- The projection of a rigid pullback to the original rigid neighbourhood. -/
-noncomputable def pullbackProj (U : RigidNeighborhood t) : HomOver f φ (U.pullback f φ hφ) U :=
+noncomputable def pullbackProj : HomOver f φ (U.pullback f φ hφ) U :=
   componentDesc _ _ _ (pullback.fst U.hom f) pullback.condition (pullback.lift_fst _ _ _)
 
 @[reassoc (attr := simp)]
-theorem pullbackι_fst (U : RigidNeighborhood t) :
-    U.pullbackι f φ hφ ≫ pullback.fst U.hom f = (U.pullbackProj f φ hφ).left :=
+theorem pullbackι_fst : U.pullbackι f φ hφ ≫ pullback.fst U.hom f = (U.pullbackProj f φ hφ).left :=
   (rfl)
 
 variable {g : R ⟶ S} {ψ : Spec (.of r.Ω) ⟶ Spec (.of s.Ω)} {V : RigidNeighborhood r}
 
 /-- **Universal property of the rigid pullback.** Maps of rigid neighbourhoods `V ⟶ U` over the
 composite `R ⟶ S ⟶ T` are the maps from `V` to the rigid pullback of `U` over `R ⟶ S`. -/
-noncomputable def pullbackHomEquiv (hψ : ψ ≫ s.hom = r.hom ≫ g) (U : RigidNeighborhood t) :
+noncomputable def pullbackHomEquiv (hψ : ψ ≫ s.hom = r.hom ≫ g) :
     HomOver g ψ V (U.pullback f φ hφ) ≃ HomOver (g ≫ f) (ψ ≫ φ) V U where
   toFun a := a.comp (U.pullbackProj f φ hφ)
   invFun b := componentLift _ _ _ (pullback.lift b.left (V.hom ≫ g) (by simp))
@@ -395,16 +402,40 @@ noncomputable def pullbackHomEquiv (hψ : ψ ≫ s.hom = r.hom ≫ g) (U : Rigid
   right_inv _ := Subsingleton.elim _ _
 
 @[simp]
-theorem pullbackHomEquiv_apply (hψ : ψ ≫ s.hom = r.hom ≫ g) (U : RigidNeighborhood t)
+theorem pullbackHomEquiv_apply (hψ : ψ ≫ s.hom = r.hom ≫ g)
     (a : HomOver g ψ V (U.pullback f φ hφ)) :
-    pullbackHomEquiv f φ hφ hψ U a = a.comp (U.pullbackProj f φ hφ) :=
+    U.pullbackHomEquiv f φ hφ hψ a = a.comp (U.pullbackProj f φ hφ) :=
   (rfl)
+
+@[reassoc (attr := simp)]
+theorem pullbackHomEquiv_symm_left_pullbackProj (hψ : ψ ≫ s.hom = r.hom ≫ g)
+    (b : HomOver (g ≫ f) (ψ ≫ φ) V U) :
+    ((U.pullbackHomEquiv f φ hφ hψ).symm b).left ≫ (U.pullbackProj f φ hφ).left = b.left :=
+  congrArg HomOver.left ((U.pullbackHomEquiv f φ hφ hψ).apply_symm_apply b)
+
+/-- If a rigid neighbourhood of `t` is the whole of `T`, for instance because `T` is the spectrum
+of a separably closed field, then its rigid pullback to a connected scheme `S` is the whole of
+`S`. -/
+theorem isIso_hom_pullback [ConnectedSpace S] [IsIso U.hom] :
+    IsIso (U.pullback f φ hφ).hom := by
+  let B : RigidNeighborhood s :=
+    { left := S, hom := 𝟙 S, lift := s.hom, lift_hom := Category.comp_id _ }
+  let a : HomOver (𝟙 S ≫ f) (𝟙 _ ≫ φ) B U :=
+    { left := f ≫ inv U.hom
+      left_hom := by simp [B]
+      lift_left := by simp [B, ← cancel_mono U.hom, hφ] }
+  let b := (U.pullbackHomEquiv f φ hφ (by simp)).symm a
+  exact isIso_hom_of_comp_eq_id _ b.left (b.left_hom.trans (Category.comp_id _))
+
+end Objectwise
+
+variable [IsLocallyNoetherian S]
 
 /-- Rigid pullback as a functor between the categories of rigid neighbourhoods. -/
 @[expose]
 noncomputable def pullbackFunctor : RigidNeighborhood t ⥤ RigidNeighborhood s where
   obj U := U.pullback f φ hφ
-  map {_ V} a := (pullbackHomEquiv f φ hφ (by simp) V).symm
+  map {_ V} a := (V.pullbackHomEquiv f φ hφ (by simp)).symm
     (((pullbackProj f φ hφ _).comp a).ofEq (by simp) (by simp))
   map_id _ := Subsingleton.elim _ _
   map_comp _ _ := Subsingleton.elim _ _
@@ -414,13 +445,30 @@ theorem pullbackFunctor_obj (U : RigidNeighborhood t) :
     (pullbackFunctor f φ hφ).obj U = U.pullback f φ hφ :=
   (rfl)
 
+/-- The projections from the rigid pullbacks are natural in the rigid neighbourhood. -/
+@[simp]
+theorem pullbackFunctor_map_left_pullbackProj {U V : RigidNeighborhood t} (a : U ⟶ V) :
+    ((pullbackFunctor f φ hφ).map a).left ≫ (V.pullbackProj f φ hφ).left =
+      (U.pullbackProj f φ hφ).left ≫ a.left :=
+  pullbackHomEquiv_symm_left_pullbackProj f φ hφ V _ _
+
+/-- The associated form of `pullbackFunctor_map_left_pullbackProj`. It is stated by hand because
+`reassoc` does not see through `(pullbackFunctor f φ hφ).obj V = V.pullback f φ hφ` to associate the
+composite to the right. -/
+@[simp]
+theorem pullbackFunctor_map_left_pullbackProj_assoc {U V : RigidNeighborhood t} (a : U ⟶ V)
+    {Z : Scheme.{u}} (h : V.left ⟶ Z) :
+    ((pullbackFunctor f φ hφ).map a).left ≫ (V.pullbackProj f φ hφ).left ≫ h =
+      (U.pullbackProj f φ hφ).left ≫ a.left ≫ h :=
+  pullbackHomEquiv_symm_left_pullbackProj_assoc f φ hφ V _ _ h |>.trans (Category.assoc _ _ _)
+
 /-- Rigid pullback along the identity is the identity: the component of `U` through the chosen
 lift is `U`. -/
 noncomputable def pullbackId :
     pullbackFunctor (𝟙 S) (𝟙 (Spec (.of s.Ω))) (by simp) ≅ 𝟭 (RigidNeighborhood s) :=
   NatIso.ofComponents
     (fun U ↦ iso_of_both_ways (Y := U) (U.pullbackProj (𝟙 S) (𝟙 _) (by simp))
-      ((pullbackHomEquiv (𝟙 S) (𝟙 _) (by simp) (by simp) U).symm
+      ((U.pullbackHomEquiv (𝟙 S) (𝟙 _) (by simp) (by simp)).symm
         ((HomOver.id U).ofEq (by simp) (by simp))))
     (by intros; exact Subsingleton.elim _ _)
 
@@ -432,28 +480,15 @@ noncomputable def pullbackComp [IsLocallyNoetherian R] (g : R ⟶ S)
       pullbackFunctor f φ hφ ⋙ pullbackFunctor g ψ hψ :=
   have h : (ψ ≫ φ) ≫ t.hom = r.hom ≫ g ≫ f := by simp [hφ, reassoc_of% hψ]
   NatIso.ofComponents
-    (fun U ↦ iso_of_both_ways (X := U.pullback (g ≫ f) (ψ ≫ φ) h)
+    (fun U : RigidNeighborhood t ↦ iso_of_both_ways (X := U.pullback (g ≫ f) (ψ ≫ φ) h)
       (Y := (U.pullback f φ hφ).pullback g ψ hψ)
-      ((pullbackHomEquiv g ψ hψ (by simp) _).symm ((pullbackHomEquiv f φ hφ (by simp [hψ]) U).symm
-        ((U.pullbackProj _ _ h).ofEq (by simp) (by simp))))
-      ((pullbackHomEquiv _ _ h (by simp) U).symm
+      (((U.pullback f φ hφ).pullbackHomEquiv g ψ hψ (by simp)).symm
+        ((U.pullbackHomEquiv f φ hφ (by simp [hψ])).symm
+          ((U.pullbackProj _ _ h).ofEq (by simp) (by simp))))
+      ((U.pullbackHomEquiv _ _ h (by simp)).symm
         ((((U.pullback f φ hφ).pullbackProj g ψ hψ).comp (U.pullbackProj f φ hφ)).ofEq
           (by simp) (by simp))))
     (by intros; exact Subsingleton.elim _ _)
-
-/-- If a rigid neighbourhood of `t` is the whole of `T`, for instance because `T` is the spectrum
-of a separably closed field, then its rigid pullback to a connected scheme `S` is the whole of
-`S`. -/
-theorem isIso_hom_pullback [ConnectedSpace S] (U : RigidNeighborhood t) [IsIso U.hom] :
-    IsIso (U.pullback f φ hφ).hom := by
-  let B : RigidNeighborhood s :=
-    { left := S, hom := 𝟙 S, lift := s.hom, lift_hom := Category.comp_id _ }
-  let a : HomOver (𝟙 S ≫ f) (𝟙 _ ≫ φ) B U :=
-    { left := f ≫ inv U.hom
-      left_hom := by simp [B]
-      lift_left := by simp [B, ← cancel_mono U.hom, hφ] }
-  let b := (pullbackHomEquiv f φ hφ (by simp) U).symm a
-  exact isIso_hom_of_comp_eq_id _ b.left (b.left_hom.trans (Category.comp_id _))
 
 end Pullback
 
