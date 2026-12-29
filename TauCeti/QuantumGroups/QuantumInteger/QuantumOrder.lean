@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.ENat.Lattice
+import TauCeti.QuantumGroups.QuantumInteger.Exchange
+import TauCeti.QuantumGroups.QuantumInteger.LucasSequence
 
 /-!
 # Quantum order of a loop parameter
@@ -17,9 +20,15 @@ numbers keeps the generic case separate from index zero, where `[0]` always vani
 
 `quantumOrder_eq_natCast_iff` characterizes a finite quantum order by vanishing at that index
 and nonvanishing below it. `lt_quantumOrder_iff` converts the finite nonvanishing conditions
-used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. The definition
+used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. Over a field,
+`isUnit_qInt_of_lt_quantumOrder` gives the unit hypotheses of these recursions. The definition
 works over every commutative ring, including positive characteristic, and is preserved by
 injective ring homomorphisms.
+
+The vanishing indices are governed by the first one. If `[m] = 0`, then `[m + 1]² = 1` and
+`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`). At finite quantum order the vanishing indices
+are exactly its multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`), because they are closed under
+greatest common divisors (`qInt_gcd_eq_zero`).
 -/
 
 public section
@@ -27,6 +36,28 @@ public section
 namespace TauCeti
 
 variable {R : Type*} [CommRing R]
+
+/-! ### Vanishing indices -/
+
+/-- If `[m] = 0`, then `[m + 1]` is a square root of one. -/
+theorem qInt_add_one_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) :
+    qInt R δ (m + 1) ^ 2 = 1 := by
+  simpa [h, add_comm 1 m, sq, eq_comm] using qInt_add_qInt_mul_qInt δ 1 m
+
+/-- If `[m] = 0`, then a shift of the index by `m` multiplies every quantum integer by
+`[m + 1]`, whose square is one (`TauCeti.qInt_add_one_sq_of_qInt_eq_zero`). -/
+theorem qInt_add_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) (n : ℕ) :
+    qInt R δ (n + m) = qInt R δ (m + 1) * qInt R δ n := by
+  have hn := qInt_add_qInt_mul_qInt δ n m
+  rw [h, zero_mul, add_zero] at hn
+  rw [hn, ← mul_assoc, ← sq, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
+
+/-- If `[m] = 0`, then the squares of the quantum integers are periodic of period `m`. -/
+theorem periodic_qInt_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) :
+    Function.Periodic (fun n ↦ qInt R δ n ^ 2) m := fun n ↦ by
+  simp only [qInt_add_of_qInt_eq_zero h, mul_pow, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
+
+/-! ### The quantum order -/
 
 /-- The least positive index with vanishing quantum integer, or `⊤` if there is none. -/
 noncomputable def quantumOrder (δ : R) : ℕ∞ :=
@@ -81,6 +112,11 @@ theorem lt_quantumOrder_iff (δ : R) (n : ℕ) :
   · intro h k ⟨hk, hz⟩
     exact Nat.succ_le_of_lt (lt_of_not_ge (fun hkn => h k hk hkn hz))
 
+/-- Over a field, the quantum integers `[1], …, [a]` are units if `a` is below the quantum order. -/
+theorem isUnit_qInt_of_lt_quantumOrder {K : Type*} [Field K] {δ : K} {a : ℕ}
+    (h : (a : ℕ∞) < quantumOrder δ) : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt K δ k) := fun k hk ↦
+  ((lt_quantumOrder_iff δ a).1 h k (Finset.mem_Icc.1 hk).1 (Finset.mem_Icc.1 hk).2).isUnit
+
 /-- Every quantum order is positive, including the infinite one. -/
 theorem quantumOrder_pos (δ : R) : 0 < quantumOrder δ := by
   rw [← ENat.natCast_zero, lt_quantumOrder_iff]
@@ -99,6 +135,24 @@ theorem one_lt_quantumOrder [Nontrivial R] (δ : R) : 1 < quantumOrder δ := by
 theorem qInt_eq_zero_of_quantumOrder_eq {δ : R} {n : ℕ} (h : quantumOrder δ = n) :
     qInt R δ n = 0 :=
   ((quantumOrder_eq_natCast_iff δ n).mp h).2.1
+
+/-- If a quantum integer of positive index vanishes, then the quantum order is finite. -/
+theorem exists_quantumOrder_eq_of_qInt_eq_zero {δ : R} {n : ℕ} (hn : 0 < n)
+    (h : qInt R δ n = 0) : ∃ m : ℕ, quantumOrder δ = m :=
+  (ENat.ne_top_iff_exists.1
+    ((quantumOrder_le_of_qInt_eq_zero hn h).trans_lt (ENat.natCast_lt_top n)).ne).imp
+    fun _ ↦ Eq.symm
+
+/-- At a finite quantum order `m`, a quantum integer vanishes exactly at the multiples of `m`. The
+first vanishing index determines every vanishing index. -/
+theorem qInt_eq_zero_iff_of_quantumOrder_eq {δ : R} {m : ℕ} (h : quantumOrder δ = m) (n : ℕ) :
+    qInt R δ n = 0 ↔ m ∣ n := by
+  obtain ⟨hm, hz, hmin⟩ := (quantumOrder_eq_natCast_iff δ m).1 h
+  refine ⟨fun hn ↦ ?_, fun hmn ↦ zero_dvd_iff.1 (hz ▸ qInt_dvd_qInt δ hmn)⟩
+  by_contra hmn
+  exact hmin (m.gcd n) (Nat.gcd_pos_of_pos_left n hm)
+    ((Nat.gcd_le_left n hm).lt_of_ne fun e ↦ hmn (Nat.gcd_eq_left_iff_dvd.1 e))
+    (qInt_gcd_eq_zero hz hn)
 
 /-- At loop parameter zero the first vanishing index is two. -/
 @[simp]

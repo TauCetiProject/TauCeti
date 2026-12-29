@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Constraint
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -39,6 +41,10 @@ which `w_R + ξ` still does so are the kernel of the end constraint `TauCeti.Flo
   smooth as the data
   (`exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add`, in the
   namespace `TauCeti.SymplecticForm`).
+* **Continuity in `R`.** The sections `ξ_R` depend continuously on `R` in `W^{1,p}_0(S)` for large
+  `R`, by the same theorem. So the maps `w_R + ξ_R` depend continuously on `R` for uniform
+  convergence on `S` (`TauCeti.Floer.tendstoUniformlyOn_preglueEnd_add_continuousValue`): the glued
+  pairs of pants form a path.
 * **The end of the family is the broken pair of pants.** As `R → ∞` the glued maps `w_R + ξ_R`
   converge to `u`, locally uniformly on `S`, and, read in the end chart and translated by `2R`, to
   `v`, locally uniformly on the cylinder
@@ -49,8 +55,10 @@ The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Confo
 for the right inverse of `D_{w_R}` whose range is the kernel of the end constraint. That right
 inverse is bounded independently of `R`, since `D_{w_R}` together with the end constraint is
 uniformly invertible (`TauCeti.SymplecticForm.`
-`exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_prod_endConstraint`). This is
-the counterpart, at an end of the pair of pants, of
+`exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_prod_endConstraint`). The
+same uniform bounds give the continuity in `R`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity`). This is the
+counterpart, at an end of the pair of pants, of
 `TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter` for a trajectory broken once.
 
 Sequences of Floer pairs of pants converging to the broken one in `C¹` and in action, with
@@ -58,7 +66,6 @@ their far ends in a compact set in which every one-periodic orbit is nondegenera
 in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
 the Floer data and the other ends
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`).
-The dependence of the family on `R` is not addressed here.
 
 ## References
 
@@ -86,20 +93,21 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 `2 < p < ∞`, let the data `J`, `K = Ks ds + Kt dt` on `S`, bounded in the metric with two
 derivatives as in `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, be of class
 `C^ℓ` and `C^(ℓ+1)` with `1 ≤ ℓ ≤ ∞`, and let them agree beyond the height `R₁` of the end `q` with
-the data `Je`, `positiveEndHamiltonian H q` of the end. Let `u` be a `C¹` Floer pair of pants and
+the data `Je`, `positiveEndHamiltonian H q` of the end. Let `u` be a `C²` Floer pair of pants and
 `v` a `C³` Floer cylinder of period one, with bounded derivatives, converging to the orbit `x` in
 `C¹` at the exponential rate `κ > 0` at the end `q` and at `-∞`, and let the jet of `∂s v` be in
 `Lᵖ`. Suppose that `D_u` has a bounded right inverse and zero kernel, and that `D_v` has a bounded
 right inverse and a one-dimensional kernel. Let `z₀` be a point and `l` a functional with
 `l (∂s v z₀) ≠ 0`.
 
-Then there are constants `C'` and `r > 0` and sections `ξ_R ∈ W^{1,p}_0(S)` such that for every
-large gluing parameter `R` the section `ξ_R` satisfies the end constraint of `l` at `z₀`,
-`‖ξ_R‖ ≤ C' e^{-κ R}` and `‖ξ_R‖ ≤ r`, and `ξ_R` is the unique `η` satisfying the end constraint
-with `‖η‖ ≤ r` for which `w_R + η`, with `w_R = preglueEnd q x u v R`, solves the Floer equation in
-jet form almost everywhere on `S`. Moreover `w_R + ξ_R` is of class `C^ℓ` on `S` and solves the
-Floer equation at every point of `S`. By `TauCeti.Floer.endConstraint_eq_zero_iff` the constraint
-says that `w_R + η` meets the hyperplane `l = l (v z₀)` at `φ'_q(z₀ + (2R, 0))`. -/
+Then there are constants `C'` and `r > 0` and sections `ξ_R ∈ W^{1,p}_0(S)`, depending continuously
+on `R` for large `R`, such that for every large gluing parameter `R` the section `ξ_R` satisfies the
+end constraint of `l` at `z₀`, `‖ξ_R‖ ≤ C' e^{-κ R}` and `‖ξ_R‖ ≤ r`, and `ξ_R` is the unique `η`
+satisfying the end constraint with `‖η‖ ≤ r` for which `w_R + η`, with `w_R = preglueEnd q x u v R`,
+solves the Floer equation in jet form almost everywhere on `S`. Moreover `w_R + ξ_R` is of class
+`C^ℓ` on `S` and solves the Floer equation at every point of `S`. By
+`TauCeti.Floer.endConstraint_eq_zero_iff` the constraint says that `w_R + η` meets the hyperplane
+`l = l (v z₀)` at `φ'_q(z₀ + (2R, 0))`. -/
 theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add
     (ω : SymplecticForm V)
     {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hH : ∀ q, Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
@@ -111,7 +119,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
         Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal)
     (huF : ∀ z ∈ thricePuncturedSphereReal,
       ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
     (hv : ContDiff ℝ 3 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -164,6 +172,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     (hj : MemLp (StripSobolev.jet fun z ↦ fderiv ℝ v z (1, 0)) p StripSobolev.stripMeasure)
     {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} (hl : l (fderiv ℝ v z₀ (1, 0)) ≠ 0) :
     ∃ (C' r : ℝ) (ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p), 0 < r ∧
+      (∃ R₀, ContinuousOn ξ (Ioi R₀)) ∧
       ∀ᶠ R in atTop, endConstraint q p z₀ l R (ξ R) = 0 ∧ ‖ξ R‖ ≤ C' * exp (-(κ * R)) ∧
         ‖ξ R‖ ≤ r ∧
         (∀ η : W1p V thricePuncturedSphereReal cylindricalWeight p,
@@ -188,7 +197,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
           ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
             (fun z ↦ preglueEnd q x u v R z +
               continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) z = 0 := by
-  have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
+  obtain ⟨hu1, hv1⟩ := And.intro (hu.of_le one_le_two) (hv.of_le (by norm_num) : ContDiff ℝ 1 v)
   have hJ1 := hJℓ.of_le (by exact_mod_cast hℓ : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ)
   have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
   obtain ⟨hKs2, hKt2⟩ := And.intro (hKsℓ.of_le h2) (hKtℓ.of_le h2)
@@ -199,41 +208,40 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     (memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q
       (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJe hv1 hvBv).2.2 hj
   -- So `D_{w_R}` with the end constraint is uniformly invertible.
-  have hS (z) (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      thricePuncturedSphereReal ×ˢ univ ∈ 𝓝 (z, y) :=
-    prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz) univ_mem
+  have hS (z) (hz : z ∈ thricePuncturedSphereReal) (y : V) :=
+    prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz) (univ_mem (f := 𝓝 y))
   have hmem {ζ : ℝ × ℝ} (hζ : R₁ ≤ ζ.1) : positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal (by linarith)
   obtain ⟨A, hA⟩ :=
     exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_prod_endConstraint ω hH
       q hHs hJe hJep (fun z hz y ↦ hJ1.contDiffAt (hS z hz y)) hR₁ hJeq
       (fun z hz y ↦ hKs2.contDiffAt (hS z hz y)) (fun z hz y ↦ hKt2.contDiffAt (hS z hz y))
-      (fun ζ hζ ↦ hK _ (hmem hζ) (by rwa [fst_positiveEndCoord_positiveEndChart])) hx hxp hu
+      (fun ζ hζ ↦ hK _ (hmem hζ) (by rwa [fst_positiveEndCoord_positiveEndChart])) hx hxp hu1
       (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J Ks Kt u _).1 (huF _ (hmem hζ))) hv1 hvp hvF hvBv
       hκ hux hdux hvx hdvx hp hpt hQu hDu hQv hdim (LinearMap.mem_ker.1 hζ)
       (z₀ := z₀) (l := l) (by rwa [hζv])
   -- The uniform inputs of the Newton iteration along `w_R`.
   obtain ⟨B', hB'⟩ := Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    hx hxp (hu.differentiableOn one_ne_zero) (hv1.differentiable one_ne_zero) hvp hκ.le huB hvB hux
+    hx hxp (hu1.differentiableOn one_ne_zero) (hv1.differentiable one_ne_zero) hvp hκ.le huB hvB hux
     hdux hvx
   obtain ⟨CF, hCF⟩ := exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le
-    ω (hH q) hHs hJe.continuous hJeq hK hx hxp hu huF hv1 hvp hvF hκ hux hdux hvx hdvx p
-  have hxc : ContDiff ℝ 1 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hx
-  have hw {R : ℝ} (hR : 1 ≤ R) := contDiffOn_preglueEnd (q := q) hxc hxp hu hv1 hvp hR
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+    ω (hH q) hHs hJe.continuous hJeq hK hx hxp hu1 huF hv1 hvp hvF hκ hux hdux hvx hdvx p
+  have hx2 : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
+    (contDiff_uncurry_positiveEndHamiltonian hHs) hx
+  have hw {R : ℝ} := contDiffOn_preglueEnd (q := q) (R := R) (hx2.of_le one_le_two) hxp hu1 hv1 hvp
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     isOpen_thricePuncturedSphereReal isWeight_cylindricalWeight.continuousOn
     isWeight_cylindricalWeight.pos hJ1 hKs2 hKt2 (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
-  have hGc := ω.continuousOn_floerConformalZerothOrder
-    isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder (n := 1) isOpen_thricePuncturedSphereReal hJ1 hKs2
-      hKt2).continuousOn
   obtain ⟨C', r, ξ, hr, hξ⟩ := ω.exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ
     ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuousOn) hB' hp hpt hCF
     hJℓ.continuousOn (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
     (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hA
-  refine ⟨C', r, ξ, hr, ?_⟩
+  refine ⟨C', r, ξ, hr, ω.exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add hx2
+    hxp hu (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L
+    hG hG'K hG'L hKs hKt hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
+      (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
+    (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl), ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR
   exact ⟨hξ0, hξn, hξr, huniq,
     contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal _ hp hpt hℓ hJℓ

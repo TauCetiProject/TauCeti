@@ -25,6 +25,8 @@ As a consequence, the second primitive `θ(t) = ∫_t^d (s - t) g(s) ds` of `g` 
 
 ## Main results
 
+* `MeasureTheory.setIntegral_indicator_fst_le` and `MeasureTheory.setIntegral_indicator_snd_lt`:
+  integrals over slices of the two triangles `s ≤ t` and `t < s` in `(a, b)²`.
 * `intervalIntegral.integral_integral_swap_triangle`: Fubini's theorem on a triangle.
 * `TauCeti.integrableOn_Icc_prod_Icc_of_norm_le_mul`: a pairing `Θ (y s) (z t)` bounded by
   `m (y s) ‖z t‖`, with `m ∘ y` integrable and `z` continuous, is integrable on the square, as
@@ -39,6 +41,38 @@ As a consequence, the second primitive `θ(t) = ∫_t^d (s - t) g(s) ds` of `g` 
 public section
 
 open MeasureTheory Set
+
+namespace MeasureTheory
+
+variable {a b : ℝ}
+
+/-- For `t < b`, the integral over `s ∈ (a, b)` of the function that is `R s` for `s ≤ t` and `0`
+otherwise is `∫_(a,t] R`. -/
+theorem setIntegral_indicator_fst_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (R : ℝ → E) {t : ℝ} (ht : t < b) :
+    ∫ s in Ioo a b, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t) =
+      ∫ s in Ioc a t, R s := by
+  have hR : (fun s ↦ {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t)) =
+      (Iic t).indicator R := by
+    ext s
+    simp only [indicator_apply, mem_ofPred_eq, mem_Iic]
+  rw [hR, setIntegral_indicator measurableSet_Iic, ← Ioi_inter_Iio, inter_assoc,
+    inter_eq_right.2 (Iic_subset_Iio.2 ht), Ioi_inter_Iic]
+
+/-- For `s < b`, the integral over `t ∈ (a, b)` of the function that is `R t` for `t < s` and `0`
+otherwise is `∫_(a,s] R`. -/
+theorem setIntegral_indicator_snd_lt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (R : ℝ → E) {s : ℝ} (hs : s < b) :
+    ∫ t in Ioo a b, {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t) =
+      ∫ t in Ioc a s, R t := by
+  have hR : (fun t ↦ {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t)) =
+      (Iio s).indicator R := by
+    ext t
+    simp only [indicator_apply, mem_ofPred_eq, mem_Iio]
+  rw [hR, setIntegral_indicator measurableSet_Iio, Ioo_inter_Iio, min_eq_right hs.le,
+    integral_Ioc_eq_integral_Ioo]
+
+end MeasureTheory
 
 namespace intervalIntegral
 

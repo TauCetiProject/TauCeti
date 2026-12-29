@@ -34,9 +34,9 @@ input that identifies `Γ₁(N) \ ℍ` with the complex points of the modular cu
 * **Surjectivity.** Every elliptic curve over `ℂ` is a change of variables of some `E_τ`
   (`WeierstrassCurve.exists_variableChange_smul_weierstrassCurve_periodPair_eq`), and its point
   of order `N` is then the image of `(m τ + n) / N` with `gcd(m, n)` prime to `N`. Such a pair is
-  congruent modulo `N` to a coprime pair (`TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff`),
-  the bottom row of some `γ ∈ SL(2, ℤ)`, and rescaling the lattice by `(c τ + d)⁻¹` carries
-  `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
+  congruent modulo `N` to the bottom row of some `γ ∈ SL(2, ℤ)`
+  (`TauCeti.EisensteinSeries.exists_SL2_row_intCast_eq_iff`), and rescaling the lattice by
+  `(c τ + d)⁻¹` carries `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
 * **Injectivity.** A change of variables from `E_z` to `E_{z'}` is the rescaling by `(c z + d)⁻¹`
   for some `γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`
   (`UpperHalfPlane.exists_smul_eq_and_eq_mk_of_variableChange_smul_eq`). The rescaling carries
@@ -172,11 +172,7 @@ theorem exists_smul_mk_weierstrassPoint_div_eq {τ : ℍ} {m n : ℤ}
   have hcop : Nat.Coprime (Int.gcd m n) N :=
     τ.periodPair.coprime_gcd_of_addOrderOf_weierstrassPoint_div N <| by
       rwa [periodPair_ω₁, periodPair_ω₂, mul_one]
-  obtain ⟨y, hy, hy₁⟩ := (EisensteinSeries.nonempty_gammaSet_intCast_iff ![m, n]).mpr
-    (by simpa using hcop)
-  obtain ⟨γ, hγ₀, hγ₁⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hy₁).exists_SL2_row 1
-  replace hγ₀ : ((γ 1 0 : ℤ) : ZMod N) = m := by simpa [hγ₀] using congrFun hy 0
-  replace hγ₁ : ((γ 1 1 : ℤ) : ZMod N) = n := by simpa [hγ₁] using congrFun hy 1
+  obtain ⟨γ, hγ₀, hγ₁⟩ := EisensteinSeries.exists_SL2_row_intCast_eq_iff.mpr hcop
   refine ⟨γ, hγ₀, hγ₁, ?_⟩
   rw [weierstrassPoint_div_eq_weierstrassPoint_denom_div hγ₀ hγ₁,
     smul_mk_weierstrassPoint_denom_div]
@@ -294,6 +290,26 @@ theorem smul_mk_zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ G
       (γ • z).pointedWeierstrassCurve N := by
   rw [zsmul_weierstrassPoint_one_div hγ, smul_mk_weierstrassPoint_denom_div]
 
+variable (N) in
+/-- Lowering the level of `(E_z, 1 / (N M))` to `N` gives `(E_z, 1 / N)`. -/
+@[simp]
+theorem nsmulExactOrder_pointedWeierstrassCurve [NeZero N] (M : ℕ) [NeZero M] (z : ℍ) :
+    PointedWeierstrassCurve.nsmulExactOrder N M
+        ⟨z.pointedWeierstrassCurve (N * M), z.pointedWeierstrassCurve_mem_exactOrder⟩ =
+      ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ := by
+  refine Subtype.ext ?_
+  rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
+  -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
+  -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
+  change (⟨(z.pointedWeierstrassCurve (N * M)).curve,
+    M • (z.pointedWeierstrassCurve (N * M)).point⟩ : PointedWeierstrassCurve ℂ) =
+      z.pointedWeierstrassCurve N
+  rw [pointedWeierstrassCurve_def, pointedWeierstrassCurve_def, PointedWeierstrassCurve.mk_inj,
+    PeriodPair.nsmul_weierstrassPoint]
+  congr 1
+  push_cast
+  field_simp [Nat.cast_ne_zero.mpr (NeZero.ne M)]
+
 /-- The diamond of a matrix in `Γ₀(N)` replaces the standard point by `(c z + d) / N`. -/
 theorem units_smul_pointedWeierstrassCurve [NeZero N] (z : ℍ) (γ : Gamma0 N) :
     (Gamma0Map N).toHomUnits γ •
@@ -383,16 +399,6 @@ theorem gamma1QuotientEquivExactOrder_map_of_le (M : ℕ) [NeZero M]
   | h z =>
     rw [Setoid.map_of_le_mk, gamma1QuotientEquivExactOrder_mk, gamma1QuotientEquivExactOrder_mk,
       MulActionHom.orbitRelQuotientMap_mk]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
-    -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
-    -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
-    change z.pointedWeierstrassCurve N =
-      ⟨(z.pointedWeierstrassCurve (N * M)).curve, M • (z.pointedWeierstrassCurve (N * M)).point⟩
-    rw [UpperHalfPlane.pointedWeierstrassCurve_def, UpperHalfPlane.pointedWeierstrassCurve_def,
-      PointedWeierstrassCurve.mk_inj, PeriodPair.nsmul_weierstrassPoint]
-    congr 1
-    push_cast
-    field_simp [Nat.cast_ne_zero.mpr (NeZero.ne M)]
+    exact congrArg _ (z.nsmulExactOrder_pointedWeierstrassCurve N M).symm
 
 end TauCeti

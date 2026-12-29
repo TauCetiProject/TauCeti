@@ -69,9 +69,9 @@ private theorem eLpNorm_uncenteredMaximalFunction_le_of_weakType_of_memLp [Opens
     funext fun _ => uncenteredMaximalFunction_congr_ae (hac.ae_le hfv)
   have key := eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp (B := 1)
     (T := fun g : X → ℝ => uncenteredMaximalFunction μ g)
-    (fun g h hg _ => .of_forall fun y =>
+    (fun g h hg _ _ => .of_forall fun y =>
       uncenteredMaximalFunction_add_le (hg.aestronglyMeasurable.mono_ac hac).eNorm y)
-    hweak (fun g _ => .of_forall fun y => by
+    hweak (fun g _ _ => .of_forall fun y => by
       simpa using (uncenteredMaximalFunction_le_eLpNormEssSup μ g y).trans
         (eLpNormEssSup_mono_measure g hac)) hv
     (measurable_uncenteredMaximalFunction μ v).aemeasurable hq (.inr one_ne_zero)

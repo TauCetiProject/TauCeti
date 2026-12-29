@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import Mathlib.Data.Fintype.Order
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Topology.Algebra.InfiniteSum.NeumannSeries
 
 /-!
@@ -28,6 +31,12 @@ If `V = W`, `ρ` is the identity and `φ` is invertible, then `a j = φ ^ (-j) (
 `b j = φ ^ j (b 0)`. In general `V` and `W` may be different spaces, so `φ` need not be an
 endomorphism. All estimates are in the seminorm of `V`.
 
+The last section is about cyclic systems of such differences, that is, about maps `T` on
+`Fin (n + 1) → V` with components `T x 0 = ν (φ (x n)) - ρ (x 0)` and
+`T x (i + 1) = φ (x i) - ρ (x (i + 1))`. There the surjectivity is proved by successive
+approximation, and no sequences `a` and `b` are needed: it suffices to split the elements of `W`
+approximately, with bounds for `ρ` on the first part and for `φ` on the second part.
+
 ## The example of the Fargues–Fontaine curve
 
 Let `E` be a nonarchimedean local field with ring of integers `𝒪_E`, uniformizer `π` and residue
@@ -42,8 +51,14 @@ element of `B_{[0,1]}[1/π]`, which has a bounded sequence `a`, and an element o
 which has a decaying sequence `b`. Here `B_{[0,1]}` and `B_{[1,∞]}` are the functions on the
 affinoid subsets `|π| ≤ |[ϖ]| ≠ 0` and `|[ϖ]| ≤ |π| ≠ 0` of `Spa W_{𝒪_E}(R⁺)`.
 
-This file contains only the summation of the two series. It does not construct the rings `B_I`,
-and it does not prove the decomposition of the elements of `W`.
+In the same way, a cyclic system with `ν` and `μ` the multiplications by `π ^ (-d)` and `π ^ d` is
+the complex of the cyclic Frobenius module of rank `n + 1` and degree `d > 0`. If `d` and `n + 1`
+are coprime, this is the complex of the bundle `𝒪(d / (n + 1))`.
+
+This file does not construct the rings `B_I`, and it does not prove a decomposition of the elements
+of `W`. For the interval rings of ramified Witt vectors, the splitting is in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary` and the resulting surjectivity is in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology`.
 
 ## Main results
 
@@ -57,6 +72,8 @@ and it does not prove the decomposition of the elements of `W`.
   `φ (a 0) + ρ (b 0)` with a bounded sequence `a`, then `x ↦ φ x - ρ (μ x)` is surjective.
 * `ContinuousLinearMap.sub_smul_surjective_of_norm_lt_one`: if `‖c‖ < 1` and every `y : W` is such
   a sum `φ (a 0) + ρ (b 0)` with a bounded sequence `a`, then `x ↦ φ x - c • ρ x` is surjective.
+* `AddMonoidHom.exists_forall_apply_eq_norm_le_of_cyclic`: surjectivity of a cyclic system, with a
+  bound for the preimages, if the elements of `W` can be split approximately.
 
 ## References
 
@@ -66,6 +83,7 @@ and it does not prove the decomposition of the elements of `W`.
 
 public section
 
+open IsUltrametricDist
 open scoped NNReal
 
 namespace AddMonoidHom
@@ -201,3 +219,185 @@ theorem sub_smul_surjective_of_norm_lt_one (φ ρ : V →L[E] W) {c : E} (hc : �
     ha (by simpa using haC) hb hbC
 
 end ContinuousLinearMap
+
+/-! ### Cyclic systems of twisted differences -/
+
+namespace AddMonoidHom
+
+variable {V W : Type*} [SeminormedAddCommGroup V] [SeminormedAddCommGroup W] [IsUltrametricDist W]
+
+/-- The error in one approximation step for a cyclic system. If every component `y i` is
+approximately `φ (a i) + ρ (b i)`, then `y` is approximately the image of the vector which has
+`a (i + 1) - b i` at the index `i`, where `μ (a 0)` replaces `a (n + 1)`. -/
+private theorem norm_sub_cyclic_apply_le {V : Type*} [AddCommGroup V] {n : ℕ}
+    {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
+    {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)}
+    (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
+    (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
+    {w ε : ℝ≥0} (hw : 0 < w) (hφμ : ∀ x, ν (φ (μ x)) = φ x)
+    (hν : ∀ y, w ^ (n + 1) * ‖ν y‖ ≤ ‖y‖) (hρμ : ∀ x, ‖ρ (μ x)‖ ≤ w ^ (n + 1) * ‖ρ x‖)
+    {y : Fin (n + 1) → W} {a b : Fin (n + 1) → V}
+    (hab : ∀ i, ‖y i - φ (a i) - ρ (b i)‖ ≤ ε * w ^ (i : ℕ))
+    (ha : ∀ i, w * ‖ρ (a i)‖ ≤ ε * w ^ (i : ℕ)) (hb : ∀ i, ‖φ (b i)‖ ≤ ε * w ^ ((i : ℕ) + 1))
+    (i : Fin (n + 1)) :
+    ‖(y - T fun i ↦ Fin.lastCases (μ (a 0)) (fun j ↦ a j.succ) i - b i) i‖ ≤
+      ε * w ^ (i : ℕ) := by
+  have hw' : (0 : ℝ) < w := NNReal.coe_pos.2 hw
+  have hfirst : ‖ρ (Fin.lastCases (motive := fun _ ↦ V) (μ (a 0)) (fun j ↦ a j.succ) i)‖ ≤
+      ε * w ^ (i : ℕ) := by
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.lastCases_last, Fin.val_last]
+      calc ‖ρ (μ (a 0))‖ ≤ w ^ n * (w * ‖ρ (a 0)‖) := (hρμ _).trans_eq (by ring)
+        _ ≤ w ^ n * ε := by gcongr; simpa using ha 0
+        _ = ε * w ^ n := mul_comm _ _
+    | cast j =>
+      rw [Fin.lastCases_castSucc, Fin.val_castSucc]
+      refine le_of_mul_le_mul_left ((ha j.succ).trans_eq ?_) hw'
+      rw [Fin.val_succ, pow_succ]
+      ring
+  -- It remains to split off the error in index `i` and the second part of `y (i - 1)`.
+  suffices H : ∃ z, ‖z‖ ≤ ε * w ^ (i : ℕ) ∧
+      (y - T fun i ↦ Fin.lastCases (μ (a 0)) (fun j ↦ a j.succ) i - b i) i =
+        y i - φ (a i) - ρ (b i) + z +
+          ρ (Fin.lastCases (motive := fun _ ↦ V) (μ (a 0)) (fun j ↦ a j.succ) i) by
+    obtain ⟨z, hz, h⟩ := H
+    rw [h]
+    exact (norm_add_le_max _ _).trans
+      (max_le ((norm_add_le_max _ _).trans (max_le (hab i) hz)) hfirst)
+  induction i using Fin.cases with
+  | zero =>
+    refine ⟨ν (φ (b (Fin.last n))), ?_, ?_⟩
+    · refine le_of_mul_le_mul_left ((hν _).trans ((hb _).trans_eq ?_)) (pow_pos hw' (n + 1))
+      simp [mul_comm]
+    · rw [Pi.sub_apply, hT0]
+      simp only [Fin.lastCases_last, map_sub, hφμ]
+      abel
+  | succ i =>
+    refine ⟨φ (b i.castSucc), by simpa using hb i.castSucc, ?_⟩
+    rw [Pi.sub_apply, hTs]
+    simp only [Fin.lastCases_castSucc, map_sub]
+    abel
+
+/-- One approximation step for a cyclic system: if the components of `y` are at most `M * w ^ i`,
+then `y` is the image of some `x` up to an error whose components are at most `θ * M * w ^ i`. -/
+private theorem exists_forall_norm_sub_cyclic_le {n : ℕ} {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
+    {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)}
+    (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
+    (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
+    {w θ D K : ℝ≥0} (hw : 0 < w) (hφμ : ∀ x, ν (φ (μ x)) = φ x)
+    (hν : ∀ y, w ^ (n + 1) * ‖ν y‖ ≤ ‖y‖) (hρμ : ∀ x, ‖ρ (μ x)‖ ≤ w ^ (n + 1) * ‖ρ x‖)
+    (hμ : ∀ x, ‖μ x‖ ≤ K * ‖x‖)
+    (h : ∀ y, ∃ a b, ‖y - φ a - ρ b‖ ≤ θ * ‖y‖ ∧ w * ‖ρ a‖ ≤ θ * ‖y‖ ∧
+      ‖φ b‖ ≤ θ * w * ‖y‖ ∧ ‖a‖ ≤ D * ‖y‖ ∧ ‖b‖ ≤ D * ‖y‖) :
+    ∃ C : ℝ≥0, ∀ (y : Fin (n + 1) → W) (M : ℝ≥0), (∀ i, ‖y i‖ ≤ M * w ^ (i : ℕ)) →
+      ∃ x, ‖x‖ ≤ C * M ∧ ∀ i, ‖(y - T x) i‖ ≤ θ * M * w ^ (i : ℕ) := by
+  -- `B` bounds the weights `w ^ i`.
+  obtain ⟨B, hB⟩ := Finite.exists_le fun i : Fin (n + 1) ↦ w ^ (i : ℕ)
+  replace hB (i : Fin (n + 1)) : (w : ℝ) ^ (i : ℕ) ≤ B := by exact_mod_cast hB i
+  refine ⟨(K + 2) * (D * B), fun y M hy ↦ ?_⟩
+  choose a b hab ha hb haD hbD using fun i ↦ h (y i)
+  have hDB {z : V} (i) (hz : ‖z‖ ≤ D * ‖y i‖) : ‖z‖ ≤ D * B * M := by
+    calc ‖z‖ ≤ D * (M * w ^ (i : ℕ)) := hz.trans (by gcongr; exact hy i)
+      _ ≤ D * (M * B) := by gcongr; exact hB i
+      _ = D * B * M := by ring
+  have hθ (i) : θ * ‖y i‖ ≤ (θ * M : ℝ≥0) * w ^ (i : ℕ) := by
+    rw [NNReal.coe_mul, mul_assoc]
+    gcongr
+    exact hy i
+  refine ⟨fun i ↦ Fin.lastCases (μ (a 0)) (fun j ↦ a j.succ) i - b i,
+    (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (norm_sub_le _ _).trans ?_, fun i ↦ ?_⟩
+  · have hD : (0 : ℝ) ≤ D * B * M := by positivity
+    have hK : (0 : ℝ) ≤ K * (D * B * M) := by positivity
+    have hbi := hDB i (hbD i)
+    push_cast
+    induction i using Fin.lastCases with
+    | last =>
+      have h0 := (hμ (a 0)).trans (mul_le_mul_of_nonneg_left (hDB 0 (haD 0)) K.coe_nonneg)
+      simp only [Fin.lastCases_last]
+      linarith
+    | cast j =>
+      have h1 := hDB _ (haD j.succ)
+      simp only [Fin.lastCases_castSucc]
+      linarith
+  · rw [← NNReal.coe_mul]
+    refine norm_sub_cyclic_apply_le hT0 hTs hw hφμ hν hρμ (fun i ↦ (hab i).trans (hθ i))
+      (fun i ↦ (ha i).trans (hθ i)) (fun i ↦ (hb i).trans ?_) i
+    calc θ * w * ‖y i‖ = w * (θ * ‖y i‖) := by ring
+      _ ≤ w * ((θ * M : ℝ≥0) * w ^ (i : ℕ)) :=
+        mul_le_mul_of_nonneg_left (hθ i) w.coe_nonneg
+      _ = _ := by ring
+
+/-- **Surjectivity of a cyclic system of twisted differences.** Let `φ, ρ : V → W` be additive
+maps from a complete seminormed group to an ultrametric normed group, and let `T` be the map on
+`Fin (n + 1) → V` with components
+
+`T x 0 = ν (φ (x n)) - ρ (x 0)` and `T x (i + 1) = φ (x i) - ρ (x (i + 1))`,
+
+where `ν` scales the norm of `W` by at most `w ^ (-(n + 1))` and is undone by a map `μ` of `V` that
+scales the seminorm of `ρ` by at most `w ^ (n + 1)` and is bounded, `‖μ x‖ ≤ K * ‖x‖`. Suppose that
+every `y : W` is `φ a + ρ b` up to an error of norm at most `θ * ‖y‖`, where `θ < 1`,
+`‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖` and `‖φ b‖ ≤ θ * w * ‖y‖`, and the norms of `a` and `b` are at most
+`D * ‖y‖`. If `T` is continuous, then it is surjective, with preimages of norm at most a fixed
+multiple of the norm.
+
+For `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor `w ^ (n + 1)`, not
+the factor itself. -/
+theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {W : Type*}
+    [NormedAddCommGroup W] [IsUltrametricDist W] {n : ℕ} {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
+    {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)} (hT : Continuous T)
+    (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
+    (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
+    {w θ D K : ℝ≥0} (hθ : θ < 1) (hφμ : ∀ x, ν (φ (μ x)) = φ x)
+    (hν : ∀ y, ‖ν y‖ ≤ (w ^ (n + 1))⁻¹ * ‖y‖) (hρμ : ∀ x, ‖ρ (μ x)‖ ≤ w ^ (n + 1) * ‖ρ x‖)
+    (hμ : ∀ x, ‖μ x‖ ≤ K * ‖x‖)
+    (h : ∀ y, ∃ a b, ‖y - φ a - ρ b‖ ≤ θ * ‖y‖ ∧ ‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖ ∧
+      ‖φ b‖ ≤ θ * w * ‖y‖ ∧ ‖a‖ ≤ D * ‖y‖ ∧ ‖b‖ ≤ D * ‖y‖) :
+    ∃ C : ℝ, ∀ y, ∃ x, T x = y ∧ ‖x‖ ≤ C * ‖y‖ := by
+  -- For `w = 0` the hypotheses say that `ν`, `ρ ∘ μ`, `ρ a` and `φ b` vanish, so they hold for `1`.
+  wlog hw : 0 < w generalizing w
+  · obtain rfl : w = 0 := by simpa using hw
+    refine this (w := 1) (fun y ↦ (hν y).trans (by simp))
+      (fun x ↦ (hρμ x).trans (by simp)) (fun y ↦ ?_) one_pos
+    obtain ⟨a, b, hab, ha, hb, hD⟩ := h y
+    exact ⟨a, b, hab, ha.trans (by rw [inv_zero]; gcongr; simp), hb.trans (by gcongr; simp), hD⟩
+  have hw' : (0 : ℝ) < w := NNReal.coe_pos.2 hw
+  obtain ⟨C, hC⟩ := exists_forall_norm_sub_cyclic_le hT0 hTs hw hφμ
+    (fun y ↦ (le_inv_mul_iff₀ (pow_pos hw' _)).1 (hν y)) hρμ hμ fun y ↦ by
+      obtain ⟨a, b, hab, ha, hbD⟩ := h y
+      exact ⟨a, b, hab, (mul_le_mul_of_nonneg_left ha w.coe_nonneg).trans_eq
+        (by push_cast; field_simp), hbD⟩
+  -- Successive approximation for the norms divided by `w ^ i`. `B`, `L` compare `w ^ i` with `1`.
+  obtain ⟨B, hB⟩ := Finite.exists_le fun i : Fin (n + 1) ↦ w ^ (i : ℕ)
+  obtain ⟨L, hL⟩ := Finite.exists_le fun i : Fin (n + 1) ↦ (w ^ (i : ℕ))⁻¹
+  replace hB (i : Fin (n + 1)) : (w : ℝ) ^ (i : ℕ) ≤ B := by exact_mod_cast hB i
+  replace hL (i : Fin (n + 1)) : 1 ≤ (L : ℝ) * w ^ (i : ℕ) := by
+    exact_mod_cast (inv_le_iff_one_le_mul₀ (pow_pos hw _)).1 (hL i)
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (show 0 < (2 * (L * B + 1))⁻¹ by positivity) hθ
+  -- So `k` steps halve the norm, and Banach's lemma applies.
+  have happrox := (ContinuousLinearMap.mk T.toIntLinearMap
+    (by simpa using hT)).exists_preimage_norm_le_of_approx
+      (C := (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * L)) one_half_lt_one
+  simp only [ContinuousLinearMap.coe_mk', coe_toIntLinearMap] at happrox
+  refine ⟨_, happrox fun y ↦ ?_⟩
+  obtain ⟨x, hx, hxy⟩ := exists_norm_le_norm_sub_apply_le_pow (M := L * ‖y‖₊) hC (fun i ↦ by
+    calc ‖y i‖ ≤ 1 * ‖y‖ := by rw [one_mul]; exact norm_le_pi_norm y i
+      _ ≤ L * w ^ (i : ℕ) * ‖y‖ := by gcongr; exact hL i
+      _ = _ := by push_cast; ring) k
+  refine ⟨x, ?_, hx.trans_eq (by push_cast; ring)⟩
+  rw [dist_comm, dist_eq_norm]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (hxy i).trans ?_
+  have hk' : (θ : ℝ) ^ k * (2 * (L * B + 1)) ≤ 1 := by
+    rw [← le_inv_mul_iff₀' (by positivity)]
+    exact_mod_cast (by simpa using hk.le)
+  calc (θ : ℝ) ^ k * ((L * ‖y‖₊ : ℝ≥0) : ℝ) * w ^ (i : ℕ)
+      ≤ θ ^ k * (L * ‖y‖) * B := by push_cast; gcongr; exact hB i
+    _ = 1 / 2 * (θ ^ k * (2 * (L * B))) * ‖y‖ := by ring
+    _ ≤ 1 / 2 * 1 * ‖y‖ := by
+      gcongr
+      refine le_trans ?_ hk'
+      gcongr
+      linarith
+    _ = _ := by ring
+
+end AddMonoidHom

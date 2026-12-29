@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 public import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Dynamics.Flow.Stable
+import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
@@ -41,6 +42,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `df(X)`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at
   unit speed.
+* `TauCeti.IsAdaptedPseudoGradient.joinedIn_flow`: a point is joined to its forward orbit within
+  its sublevel.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
@@ -98,6 +101,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_mem_stableSet` and
   `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet`: every point lies on the stable set of a
   critical point, and on the unstable set of one.
+* `TauCeti.IsAdaptedPseudoGradient.mem_closure_orbit_iff`: the critical points in the closure of a
+  trajectory are its two limits.
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_eq_singleton_of_lt` and
   `TauCeti.IsAdaptedPseudoGradient.unstableSet_eq_singleton_of_lt`: the stable set of a strict
   maximum, and the unstable set of a strict minimum, is a point.
@@ -214,6 +219,16 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- A point is joined to the points of its forward orbit within its sublevel. -/
+theorem joinedIn_flow (x : M) {t : ℝ} (ht : 0 ≤ t) :
+    JoinedIn {y | f y ≤ f x} x (hX.flow t x) := by
+  refine JoinedIn.ofLine (f := fun s ↦ hX.flow (s * t) x) ?_ ?_ ?_ ?_
+  · exact (hX.flow.continuous (continuous_id.mul continuous_const) continuous_const).continuousOn
+  · simp
+  · simp
+  · rintro _ ⟨s, hs, rfl⟩
+    simpa using hX.antitone_flow x (mul_nonneg hs.1 ht)
 
 /-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
 open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the
@@ -612,6 +627,24 @@ theorem exists_mem_stableSet (y : M) :
 theorem exists_mem_unstableSet (y : M) :
     ∃ c, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0 ∧ y ∈ hX.flow.unstableSet c :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.exists_mem_unstableSet y
+
+/-- A critical point lies in the closure of a trajectory exactly when it is one of the two limits of
+the trajectory. -/
+theorem mem_closure_orbit_iff {p : M} (hp : p ∈ criticalPoints 𝓘(ℝ, E) f) :
+    p ∈ closure (hX.flow.orbit y) ↔ y ∈ hX.flow.unstableSet p ∨ y ∈ hX.flow.stableSet p := by
+  obtain ⟨a, -, ha⟩ := hX.exists_mem_unstableSet y
+  obtain ⟨b, -, hb⟩ := hX.exists_mem_stableSet y
+  rw [Flow.closure_orbit ha hb]
+  constructor
+  · rintro (rfl | rfl | h)
+    · exact .inl ha
+    · exact .inr hb
+    · -- The trajectory passes through a critical point, so it is constant.
+      obtain ⟨t, rfl⟩ := (hX.flow.mem_orbit_iff).1 h
+      exact .inl ((Flow.apply_mem_unstableSet_iff _ t).1 (hX.mem_unstableSet_self hp))
+  · rintro (h | h)
+    · exact .inl (tendsto_nhds_unique (Flow.mem_unstableSet.1 h) (Flow.mem_unstableSet.1 ha))
+    · exact .inr (.inl (Flow.eq_of_mem_stableSet_of_mem_stableSet h hb))
 
 /-- **The stable set of a strict maximum is a point.** If `f` has a strict global maximum at `a`,
 then no other orbit of the flow converges to `a` in forward time. -/

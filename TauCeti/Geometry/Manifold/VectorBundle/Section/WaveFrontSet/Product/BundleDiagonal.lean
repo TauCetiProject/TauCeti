@@ -15,9 +15,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Produc
 # The product of distributional sections as a pullback along the diagonal
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space,
-let `V` and `W` be smooth real vector bundles of finite rank over `M`, and let `S` and `T` be
-distributional sections of `V` and `W` with no opposite covectors: if `(x, ξ) ∈ WF(S)` then
-`(x, -ξ) ∉ WF(T)`. Their product `S T`
+let `V` and `W` be smooth real vector bundles of finite rank over `M`, and let `S` and `T` be real-
+or complex-valued distributional sections of `V` and `W` with no opposite covectors: if
+`(x, ξ) ∈ WF(S)` then `(x, -ξ) ∉ WF(T)`. Their product `S T`
 (`TauCeti.BundleDistribution.bundleProduct`), a distributional section of `V ⊗ W`, is the pullback
 of their external tensor product `S ⊠ T` (`TauCeti.BundleDistribution.externalTensorProduct`), a
 distributional section of `V ⊠ W` over `M × M`, along the diagonal `Δ : x ↦ (x, x)`
@@ -102,7 +102,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W I]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
-  {S : BundleDistribution I M F V} {T : BundleDistribution I M F' W}
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {S : BundleDistribution I M F V 𝕜} {T : BundleDistribution I M F' W 𝕜}
 
 omit [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
 /-- **The external tensor product can be pulled back along the diagonal.** If the distributional

@@ -37,6 +37,8 @@ on the real axis an estimate of `log P(e^{-t})` with an exponentially small erro
 * `TauCeti.norm_partitionGenFun_exp_neg_le_sqrt_mul_exp`:
   `‖P(e^{-t})‖ ≤ √(t / 2π) e^{π² / (6t)}`.
 * `TauCeti.log_partitionGenFun_exp_neg_bounds`: the modular estimate of `log P(e^{-t})`.
+* `TauCeti.abs_log_norm_partitionGenFun_exp_neg_sub_le`:
+  `log P(e^{-t}) = π² / (6t) + ½ log (t / 2π)` up to an error of at most `t / 24`.
 
 ## References
 
@@ -249,5 +251,21 @@ theorem log_partitionGenFun_exp_neg_bounds {t : ℝ} (ht : 0 ≤ t) :
   have h3 := norm_le_norm_sub_add (partitionGenFun x) 1
   rw [norm_one] at h3
   linarith
+
+/-- **The size of `log P(e^{-t})` up to `O(t)`**: for `t > 0`, the difference
+`log P(e^{-t}) - (π² / (6t) + ½ log (t / 2π))` has absolute value at most `t / 24`. For `t = 0`
+every term is `0` by convention. -/
+theorem abs_log_norm_partitionGenFun_exp_neg_sub_le {t : ℝ} (ht : 0 ≤ t) :
+    |Real.log ‖partitionGenFun (Real.exp (-t))‖ -
+      (π ^ 2 / (6 * t) + Real.log (t / (2 * π)) / 2)| ≤ t / 24 := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [partitionGenFun_eq_zero_of_one_le_norm]
+  have hP : 0 < ‖partitionGenFun (Real.exp (-t))‖ :=
+    norm_pos_iff.2 (partitionGenFun_ne_zero (by simpa [Complex.norm_exp] using ht))
+  have hle := Real.log_le_log hP (norm_partitionGenFun_exp_neg_le_sqrt_mul_exp t)
+  rw [Real.log_mul (by positivity) (Real.exp_ne_zero _), Real.log_exp,
+    Real.log_sqrt (by positivity)] at hle
+  rw [abs_le]
+  constructor <;> linarith [(log_partitionGenFun_exp_neg_bounds ht.le).1]
 
 end TauCeti

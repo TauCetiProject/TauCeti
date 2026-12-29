@@ -657,12 +657,8 @@ theorem cechCohomologyδ_comp_cechCohomologyIso_hom_app
     (hT.map_of_exact W) φ n
   -- sheafCongr's underlying presheaf is definitionally inverse.op ⋙ S.Xᵢ.obj.
   erw [CategoryTheory.Functor.map_id, Category.comp_id] at hs ht
-  have : IsIso ((cechCohomology X (ModuleCat.{u} R) n).map c) := by
-    have := hS.isIso_presheafToSheaf_map_cokernelDesc
-    refine isIso_cechCohomology_map_of_isIso_sheafification _ ?_ ?_ n
-    · exact IsZero.of_epi ((cokernel.π S.f.hom).app (Opposite.op ⊥))
-        (TopCat.Sheaf.isTerminalOfEqEmpty S.X₂ rfl).isZero
-    · exact (TopCat.Sheaf.isTerminalOfEqEmpty S.X₃ rfl).isZero
+  have : IsIso ((cechCohomology X (ModuleCat.{u} R) n).map c) :=
+    hS.isIso_cechCohomology_map_cokernelDesc n
   have hd := Homeomorph.cechCohomologyδ_comp_cechCohomologyIso_hom_app h hT n
   have hc := (cechCohomologyIso (A := ModuleCat.{u} R) h n).hom.naturality c
   dsimp only [Functor.comp_map] at hc

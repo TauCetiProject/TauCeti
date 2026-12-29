@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Quiver.Line
 public import TauCeti.RepresentationTheory.Quiver.Representation.ExtendByZero
 public import Mathlib.CategoryTheory.Whiskering
 public import Mathlib.CategoryTheory.Category.Quiv
+public import Mathlib.Order.Interval.Basic
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.DirectSum.Internal
 
@@ -23,6 +24,10 @@ operator at the last vertex is zero because its target grade lies outside the wi
 
 This relates the raising and lowering pairs of multisegment theory to representations of a
 finite path, in the direction in which the operator acts.
+
+## Main definitions
+
+* `LineQuiver.windowInterval`: the integer interval of degrees between two vertices of a window.
 
 ## Main results
 
@@ -120,6 +125,46 @@ theorem range_windowDegree_down (a : ℤ) (n : ℕ) :
   rw [mem_range_windowDegree_iff]
   simp only [StepDirection.step_down, mul_neg_one, Set.mem_Ico, Set.mem_Ioc]
   omega
+
+/-- The integer interval of degrees between the degrees of two vertices of a window: the join of
+the two point intervals. -/
+def windowInterval (a : ℤ) (d : StepDirection) (v w : LineQuiver n) : NonemptyInterval ℤ :=
+  NonemptyInterval.pure (v.windowDegree a d) ⊔ NonemptyInterval.pure (w.windowDegree a d)
+
+/-- Membership in the degree interval of two window vertices compares with the smaller and the
+larger of their degrees. -/
+@[simp]
+theorem mem_windowInterval_iff (a : ℤ) (d : StepDirection) (v w : LineQuiver n) (b : ℤ) :
+    b ∈ windowInterval a d v w ↔
+      min (v.windowDegree a d) (w.windowDegree a d) ≤ b ∧
+        b ≤ max (v.windowDegree a d) (w.windowDegree a d) := by
+  rw [windowInterval, NonemptyInterval.mem_def, NonemptyInterval.fst_sup, NonemptyInterval.snd_sup,
+    NonemptyInterval.pure_fst, NonemptyInterval.pure_fst, NonemptyInterval.pure_snd,
+    NonemptyInterval.pure_snd]
+
+/-- For vertices `v ≤ w` of a window, the degree of a vertex lies in their degree interval
+exactly when the vertex lies between them, in either direction of the window. -/
+theorem windowDegree_mem_windowInterval_iff (a : ℤ) (d : StepDirection) {v w : LineQuiver n}
+    (hvw : v ≤ w) (u : LineQuiver n) :
+    u.windowDegree a d ∈ windowInterval a d v w ↔ v ≤ u ∧ u ≤ w := by
+  rw [mem_windowInterval_iff, le_iff, le_iff]
+  rw [le_iff] at hvw
+  simp only [windowDegree_def, Fin.le_def] at hvw ⊢
+  cases d <;> simp only [StepDirection.step_up, StepDirection.step_down] <;> omega
+
+/-- Every degree in the degree interval of two window vertices is the degree of a vertex of the
+window. -/
+theorem exists_windowDegree_eq_of_mem_windowInterval {a : ℤ} {d : StepDirection}
+    {v w : LineQuiver n} {b : ℤ} (hb : b ∈ windowInterval a d v w) :
+    ∃ u : LineQuiver n, u.windowDegree a d = b := by
+  obtain ⟨u, hu⟩ := (mem_range_windowDegree_iff (n := n) a d b).2 (by
+    rw [mem_windowInterval_iff] at hb
+    have hv := ((OrientedQuiver.vertexEquiv _ _).symm v : Fin n).isLt
+    have hw := ((OrientedQuiver.vertexEquiv _ _).symm w : Fin n).isLt
+    simp only [windowDegree_def] at hb
+    rw [Set.mem_Ico]
+    cases d <;> simp only [StepDirection.step_up, StepDirection.step_down] at hb ⊢ <;> omega)
+  exact ⟨u, hu⟩
 
 /-- An inclusion of degree windows in the same direction induces an embedding of the
 corresponding paths. Vertices are matched by their integer degree. -/
@@ -361,6 +406,16 @@ abbrev representation (P : WindowPair a n d) : QuiverRep ℂ (LineQuiver n) :=
 @[simp]
 theorem representation_obj (P : WindowPair a n d) (v : LineQuiver n) :
     P.representation.obj v = ModuleCat.of ℂ (P.vertexGrade v) := (rfl)
+
+/-- An arrow of the window acts on the restricted representation by the restricted operator. -/
+theorem coe_representation_map_apply (P : WindowPair a n d) {v w : LineQuiver n} (e : v ⟶ w)
+    (x : P.representation.obj v) :
+    Subtype.val (α := P.space.Carrier) (p := (· ∈ P.vertexGrade w))
+        ((P.representation.map e.toPath).hom x) =
+      P.pair.operator (Subtype.val (α := P.space.Carrier) (p := (· ∈ P.vertexGrade v)) x) := by
+  rw [Paths.lift_toPath]
+  -- The prefunctor field `map` reduces to `ModuleCat.ofHom (P.arrowMap e)`.
+  exact P.coe_arrowMap_apply e x
 
 
 /-- All vertex spaces of the restricted representation are finite-dimensional. -/

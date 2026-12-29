@@ -35,7 +35,7 @@ family is one that does not change under precomposition with normed quotient map
 * A. Pietsch, *s-Numbers of operators in Banach spaces*, Studia Math. 51 (1974), §1.
 * A. Pietsch, *Eigenvalues and s-Numbers*, Cambridge University Press (1987), Chapter 2.
 * M. Ullrich, *Inequalities between s-numbers*, Adv. Oper. Theory 9 (2024), art. 82,
-  Remark 1, for the strict normalization (S5′) and its implication of (S5).
+  Remark 1, for the strict normalization (S4′), stronger than (S4).
 * A. Pietsch, *Operator Ideals*, North-Holland (1980), Chapter 11, for injective and surjective
   s-number sequences.
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,

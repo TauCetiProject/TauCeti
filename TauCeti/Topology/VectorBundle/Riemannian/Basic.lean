@@ -40,6 +40,8 @@ continuous reference inner products on the fibres.
   products have equal fibre inner products.
 * `Continuous.norm_bundle`: the fiber norm of a continuous map into the fibers of a continuous
   Riemannian bundle is continuous, with `TauCeti.continuous_norm_bundle` its tautological case.
+* `TauCeti.exists_eventually_norm_continuousLinearMapAt_le`: near each point of the base, the fiber
+  norm bounds the model norm of the coordinates in the trivialization at that point.
 * `Bundle.Trivialization.continuousAt_norm_symmL`: in a continuous Riemannian bundle, the fiber
   norm of `e.symmL ℝ (b x) (w x)` is continuous at `x₀` when `b` and `w` are continuous at `x₀`
   and `b x₀ ∈ e.baseSet`.
@@ -129,6 +131,15 @@ space. -/
 theorem continuous_norm_bundle : Continuous fun z : TotalSpace F E ↦ ‖z.snd‖ :=
   Continuous.norm_bundle (b := TotalSpace.proj) (v := fun z ↦ z.snd)
     (continuous_id.congr fun z ↦ (TotalSpace.eta z).symm)
+
+variable (F E) in
+/-- In a continuous Riemannian bundle, the trivialization at `x` is bounded near `x`: the model norm
+of the coordinates of a vector is at most a constant times its fiber norm. -/
+theorem exists_eventually_norm_continuousLinearMapAt_le (x : B) :
+    ∃ C, ∀ᶠ y in 𝓝 x, ∀ w : E y,
+      ‖(trivializationAt F E x).continuousLinearMapAt ℝ y w‖ ≤ C * ‖w‖ :=
+  (eventually_norm_trivializationAt_lt F E x).imp fun _ h ↦
+    h.2.mono fun _ hy ↦ ContinuousLinearMap.le_of_opNorm_le _ hy.le
 
 end TauCeti
 
@@ -255,8 +266,7 @@ most `r` lying over a compact subset of the base form a compact subset of the to
 theorem IsCompact.norm_le_bundle {K : Set B} (hK : IsCompact K) (r : ℝ) :
     IsCompact {z : TotalSpace F E | z.proj ∈ K ∧ ‖z.snd‖ ≤ r} :=
   hK.norm_le_bundle_of_continuous (TauCeti.continuous_norm_bundle F E)
-    (fun x ↦ (eventually_norm_trivializationAt_lt F E x).imp fun _ h ↦
-      h.2.mono fun _ hy ↦ (ContinuousLinearMap.le_of_opNorm_le _ hy.le)) r
+    (TauCeti.exists_eventually_norm_continuousLinearMapAt_le F E) r
 
 end Compact
 
