@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-public import TauCeti.Algebra.Category.EquivariantModuleCat.Abelian
+public import TauCeti.Algebra.Category.EquivariantModuleCat.Finite
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
 
 /-!
 # Linear structure on representations of a Galois gerb
 
 The weight-preserving maps form a subspace of the equivariant maps over the base field.
-Composition and the forgetful functor respect these operations. For a finite extension,
-the underlying linear maps form a finite-dimensional ambient space over the base field.
+This makes gerb representations a linear category over the base field, with a linear
+forgetful functor. When the extension is finite, morphism spaces are finite-dimensional
+over the base field (`GroupExtension.GerbRep.finite_hom`).
 -/
 
 public section
@@ -32,26 +32,15 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
     [DecidableEq X] {rho : Representation ℤ (K ≃ₐ[F] K) X}
 
-omit [DecidableEq X] in
-/-- The quotient acts by algebra automorphisms, so its pullback commutes with base scalars. -/
-theorem smulCommClass (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)) :
-    letI := MulSemiringAction.compHom K S.rightHom
-    SMulCommClass E F K := by
-  let := MulSemiringAction.compHom K S.rightHom
-  constructor
-  intro a c t
-  rw [MulAction.compHom_smul_def S.rightHom, MulAction.compHom_smul_def S.rightHom]
-  exact smul_comm (S.rightHom a) c t
-
 variable (V W : GerbRep.{f, k, x, e, v} S rho)
 
 /-- The subspace of equivariant maps preserving each weight. -/
-@[expose] def homSubmodule :
+def homSubmodule :
     letI := MulSemiringAction.compHom K S.rightHom
-    letI := smulCommClass S
+    letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     Submodule F (V.toEquivariant ⟶ W.toEquivariant) := by
   letI := MulSemiringAction.compHom K S.rightHom
-  letI := smulCommClass S
+  letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
   exact
     { carrier := {g | ∀ i, Set.MapsTo g.hom (V.grading.piece i) (W.grading.piece i)}
       zero_mem' := fun i _ _ ↦ by simp
@@ -69,32 +58,50 @@ variable (V W : GerbRep.{f, k, x, e, v} S rho)
   Iff.rfl
 
 /-- Identify a bundled morphism with its weight-preserving equivariant map. -/
-@[expose] def homEquiv : (V ⟶ W) ≃ homSubmodule V W where
-  toFun g := ⟨g.hom, g.mapsTo⟩
-  invFun g := ⟨g.val, g.property⟩
+def homEquiv : (V ⟶ W) ≃ homSubmodule V W where
+  toFun g := ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩
+  invFun g := ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- The equivalence retains the underlying equivariant map. -/
 @[simp] theorem homEquiv_apply (g : V ⟶ W) : (homEquiv V W g).val = g.hom := (rfl)
 
+/-- The inverse equivalence bundles the given equivariant map. -/
+@[simp] theorem homEquiv_symm_apply_hom (g : homSubmodule V W) :
+    ((homEquiv V W).symm g).hom = g.val := (rfl)
+
 /-- Addition of weight-preserving morphisms is inherited from equivariant maps. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
   homGroup V W := (homEquiv V W).addCommGroup
-  add_comp _ _ _ g h j := hom_ext (Preadditive.add_comp _ _ _ g.hom h.hom j.hom)
-  comp_add _ _ _ g h j := hom_ext (Preadditive.comp_add _ _ _ g.hom h.hom j.hom)
+  add_comp _ _ _ g h j := by
+    exact hom_ext (Preadditive.add_comp _ _ _ g.hom h.hom j.hom)
+  comp_add _ _ _ g h j := by
+    exact hom_ext (Preadditive.comp_add _ _ _ g.hom h.hom j.hom)
 
 /-- Scalar multiplication on gerb morphisms is linear in both composition slots. -/
 instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
   homModule V W := (homEquiv V W).addEquiv.module F
   smul_comp _ _ _ c g h := by
     let := MulSemiringAction.compHom K S.rightHom
-    let := smulCommClass S
+    let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     exact hom_ext (Linear.smul_comp _ _ _ c g.hom h.hom)
   comp_smul _ _ _ g c h := by
     let := MulSemiringAction.compHom K S.rightHom
-    let := smulCommClass S
+    let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     exact hom_ext (Linear.comp_smul _ _ _ g.hom c h.hom)
+
+/-- The identification with the subspace of weight-preserving maps is linear. -/
+def homLinearEquiv : (V ⟶ W) ≃ₗ[F] homSubmodule V W :=
+  (homEquiv V W).addEquiv.linearEquiv F
+
+/-- The linear equivalence has the same underlying map as the original morphism. -/
+@[simp] theorem homLinearEquiv_apply (g : V ⟶ W) :
+    (homLinearEquiv V W g).val = g.hom := (rfl)
+
+/-- The inverse linear equivalence bundles the given equivariant map. -/
+@[simp] theorem homLinearEquiv_symm_apply_hom (g : homSubmodule V W) :
+    ((homLinearEquiv V W).symm g).hom = g.val := (rfl)
 
 variable {V W}
 
@@ -105,10 +112,23 @@ variable {V W}
 @[simp] theorem add_hom (g g' : V ⟶ W) :
     (g + g').hom = g.hom + g'.hom := (rfl)
 
+/-- Negation acts on the underlying equivariant map. -/
+@[simp] theorem neg_hom (g : V ⟶ W) : (-g).hom = -g.hom := (rfl)
+
+/-- Subtraction acts on the underlying equivariant maps. -/
+@[simp] theorem sub_hom (g g' : V ⟶ W) :
+    (g - g').hom = g.hom - g'.hom := (rfl)
+
+/-- Natural multiples act on the underlying equivariant map. -/
+@[simp] theorem nsmul_hom (n : ℕ) (g : V ⟶ W) : (n • g).hom = n • g.hom := (rfl)
+
+/-- Integer multiples act on the underlying equivariant map. -/
+@[simp] theorem zsmul_hom (n : ℤ) (g : V ⟶ W) : (n • g).hom = n • g.hom := (rfl)
+
 /-- Forgetting weights preserves multiplication by a base scalar. -/
 @[simp] theorem smul_hom (c : F) (g : V ⟶ W) :
     letI := MulSemiringAction.compHom K S.rightHom
-    letI := smulCommClass S
+    letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     (c • g).hom = c • g.hom := (rfl)
 
 /-- The forgetful functor is additive. -/
@@ -118,29 +138,20 @@ instance : (forgetToEquivariant.{f, k, x, e, v} S rho).Additive where
 /-- The forgetful functor is linear over the base field. -/
 instance :
     letI := MulSemiringAction.compHom K S.rightHom
-    letI := smulCommClass S
+    letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     (forgetToEquivariant.{f, k, x, e, v} S rho).Linear F := by
   let := MulSemiringAction.compHom K S.rightHom
-  let := smulCommClass S
+  let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
   exact ⟨fun g c ↦ smul_hom c g⟩
 
 /-- Over a finite extension the morphism spaces are finite-dimensional over the base. -/
 instance finite_hom [Module.Finite F K] (V W : GerbRep.{f, k, x, e, v} S rho) :
     Module.Finite F (V ⟶ W) := by
   let := MulSemiringAction.compHom K S.rightHom
-  let := smulCommClass S
-  let H := V.toEquivariant →ₗ[K] W.toEquivariant
-  let := Module.compHom H (algebraMap F K)
-  let : IsScalarTower F K H := IsScalarTower.of_compHom F K H
-  let : Module.Finite F H := Module.Finite.trans K H
-  let j : (V ⟶ W) →ₗ[F] H :=
-    { toFun := fun g ↦ g.hom.hom
-      map_add' := fun g h ↦ by rw [add_hom, EquivariantModuleCat.add_hom]
-      map_smul' := fun c g ↦ by
-        rw [RingHom.id_apply, ← algebraMap_smul K c (g.hom.hom : H)]
-        apply LinearMap.ext
-        intro t
-        rw [smul_hom, EquivariantModuleCat.smul_hom_apply, LinearMap.smul_apply] }
-  exact Module.Finite.of_injective j fun _ _ h ↦ hom_ext (EquivariantModuleCat.hom_ext h)
+  let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
+  let U := forgetToEquivariant.{f, k, x, e, v} S rho
+  have : Module.Finite F (U.obj V ⟶ U.obj W) :=
+    EquivariantModuleCat.finite_hom (k := F) V.toEquivariant W.toEquivariant
+  exact Module.Finite.of_injective (U.mapLinearMap F (X := V) (Y := W)) U.map_injective
 
 end GroupExtension.GerbRep
