@@ -308,8 +308,10 @@ theorem exists_fixingSubgroup_le_stabilizer [Algebra.IsAlgebraic K L]
   rw [Iso.eq_inv_comp] at hv
   refine ⟨F, hF, fun σ hσ ↦ Hom.ext_of_comp_baseChangeπ ?_⟩
   have hσF : specComap L Gal(L/K) σ ≫ Spec.algebraMap F L = Spec.algebraMap F L := by
-    rw [specComap_algEquiv]
-    exact Spec.map_algHom_comp_map_algebraMap (F.fixingSubgroupEquiv ⟨σ, hσ⟩)
+    -- As a ring homomorphism, `σ` is the corresponding automorphism of `L / F`.
+    have hσ' : (σ : L →+* L) = (F.fixingSubgroupEquiv ⟨σ, hσ⟩ : L →+* L) :=
+      RingHom.ext fun x ↦ (congrFun (F.coe_fixingSubgroupEquiv_apply ⟨σ, hσ⟩) x).symm
+    rw [specComap_algEquiv, hσ', Spec.map_algHom_comp_map_algebraMap]
   -- The projection `A_L ⟶ A_F` is invariant under the automorphisms over `F`.
   have h : A.baseChangeGalois σ ≫ hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L =
       hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L :=
