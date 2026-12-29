@@ -163,6 +163,18 @@ theorem distributionsEquivDual_distributionsBasis (k : ℕ)
       (identityJetBasis R n k).dualBasis d := by
   simp [distributionsBasis, Module.Basis.map_apply]
 
+/-- A distribution's coordinate at `d` is its value on the corresponding centered monomial. -/
+@[simp]
+theorem distributionsBasis_repr_apply (k : ℕ)
+    (μ : distributions R (coordinateHopfAlgebra R n) k)
+    (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
+    (distributionsBasis R n k).repr μ d = μ.val.ofConv (d.val.prod fun ij e ↦
+      (genericMatrix R n ij.1 ij.2 - algebraMap R _
+        ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) ^ e) := by
+  simp only [distributionsBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, Module.Basis.dualBasis_repr, identityJetBasis_apply,
+    distributionsEquivDual_apply_mk]
+
 /-- A coefficient distribution extracts its indexed coefficient from any polynomial in the
 centered entries. -/
 @[simp]
