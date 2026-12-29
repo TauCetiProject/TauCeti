@@ -11,10 +11,11 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.MonObj
-import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.AlgebraicGeometry.Modules.Linear
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 
@@ -118,11 +119,10 @@ theorem leftDim_pushforward_unit {d : ℕ} (hf : ∀ y, f.finrank y = d) :
 private theorem isIso_leftDim_pushforward_unit {d : ℕ} (hf : ∀ y, f.finrank y = d)
     (hd : IsUnit (d : Γ(Y, ⊤))) :
     IsIso (leftDim ((FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ _))) := by
-  rw [f.leftDim_pushforward_unit hf,
-    ← isIso_iff_of_reflects_iso _ (Scheme.Modules.isFiniteLocallyFree Y).ι,
-    Functor.map_nsmul, CategoryTheory.Functor.map_id,
-    ← Scheme.Modules.globalSectionsSmul_natCast]
-  exact Scheme.Modules.isIso_globalSectionsSmul_of_isUnit _ hd
+  -- Vector bundles on `Y` form a linear category over the global functions on `Y`.
+  let _ : Y.Over (Spec (.of Γ(Y, ⊤))) := ⟨Y.toSpecΓ⟩
+  rw [f.leftDim_pushforward_unit hf]
+  exact Linear.isIso_nsmul_id hd
 
 /-- **The trace splitting of a finite locally free morphism.** Let `f : X ⟶ Y` be finite, flat
 and locally of finite presentation, of constant degree `d` invertible on `Y`. Then `𝒪_Y` is a
@@ -188,9 +188,11 @@ theorem nsmul_traceRetract_r {d : ℕ} (hf : ∀ y, f.finrank y = d) (hd : IsUni
   have h : d • (MonObj.unitRetract M).r = MonObj.trace M := by
     rw [MonObj.unitRetract_r, ← Preadditive.nsmul_comp, IsIso.comp_inv_eq, hM,
       Preadditive.comp_nsmul, Category.comp_id]
-  rw [← h]
   -- By definition the retraction is that of `MonObj.unitRetract`, preceded by the identification
   -- of the underlying module of `f_* 𝒪_X`.
-  exact (Preadditive.comp_nsmul _ _ _).symm
+  have hr : (f.traceRetract hf hd).r =
+      eqToHom (FiniteLocallyFreeSheaf.pushforward_obj_obj f _).symm ≫
+        (Scheme.Modules.isFiniteLocallyFree Y).ι.map (MonObj.unitRetract M).r := rfl
+  rw [hr, ← Preadditive.comp_nsmul, ← Functor.map_nsmul, h, ObjectProperty.ι_map]
 
 end AlgebraicGeometry.Scheme.Hom
