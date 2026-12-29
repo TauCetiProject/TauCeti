@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
@@ -156,6 +157,20 @@ theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p 
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, verschiebung_wittVector_truncate,
     WittVector.verschiebung_frobenius, map_mul, map_natCast]
+
+/-- If `p = 0` in `R`, then the Verschiebung of the coordinatewise `p`-th power of `x`, cut off at
+the length of `x`, is `p * x`. This is the version of
+`TruncatedWittVector.verschiebung_frobenius` with a Frobenius that preserves the length. -/
+theorem truncate_verschiebung_map_powRingHom (h : (p : R) = 0) (n : ℕ)
+    (x : TruncatedWittVector p n R) :
+    truncate n.le_succ (verschiebung n (map n (TauCeti.powRingHom R p h) x)) = p * x := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [TauCeti.powRingHom_eq_frobenius, map_frobenius_wittVector_truncate,
+    verschiebung_wittVector_truncate, WittVector.verschiebung_frobenius,
+    truncate_wittVector_truncate, map_mul, map_natCast, mul_comm]
 
 /-- The additive map which shifts Witt coordinates up by `k` positions. -/
 noncomputable def iterateVerschiebung (n : ℕ) :
