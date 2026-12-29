@@ -39,6 +39,8 @@ with a given property, such as the families of varieties of a given kind.
 * `CategoryTheory.MorphismProperty.CartesianArrow.forget`: the functor to the base.
 * `CategoryTheory.MorphismProperty.CartesianArrow.isStronglyCartesian`: every morphism is strongly
   cartesian.
+* `CategoryTheory.MorphismProperty.CartesianArrow.baseChange`: the base change of an arrow along a
+  morphism to its base, functorial by `CartesianArrow.baseChangeMap`.
 * `CategoryTheory.MorphismProperty.CartesianArrow.isFiberedInGroupoids_forget`: the category is
   fibred in groupoids.
 * `CategoryTheory.MorphismProperty.CartesianArrow.homOverIdEquivIsoOver`: morphisms over the
@@ -222,6 +224,70 @@ theorem baseChangeHom_total (X : P.CartesianArrow) {T : C} (h : T ⟶ X.base) :
 instance isHomLift_baseChangeHom (X : P.CartesianArrow) {T : C} (h : T ⟶ (forget P).obj X) :
     (forget P).IsHomLift h (X.baseChangeHom h) :=
   isHomLift_forget_iff.2 (X.baseChangeHom_base h)
+
+/-- The morphism from the base change of `X` along `h'` to the base change of `X` along `h` attached
+to a morphism `q : T' ⟶ T` with `q ≫ h = h'`: it lies over `q` and is compatible with the morphisms
+to `X` (`baseChangeMap_comp_baseChangeHom`). -/
+noncomputable def baseChangeMap (X : P.CartesianArrow) {T T' : C} (h : T ⟶ X.base)
+    (h' : T' ⟶ X.base) (q : T' ⟶ T) (hq : q ≫ h = h') : X.baseChange h' ⟶ X.baseChange h :=
+  lift (X.baseChangeHom h) (X.baseChangeHom h') q <| by
+    rw [baseChangeHom_base, baseChangeHom_base]
+    -- The bases of `X.baseChange h` and `X.baseChange h'` are `T` and `T'` by `baseChange_base`.
+    exact hq
+
+section BaseChangeMap
+
+variable (X : P.CartesianArrow) {T T' T'' : C} (h : T ⟶ X.base) (h' : T' ⟶ X.base)
+  (h'' : T'' ⟶ X.base) (q : T' ⟶ T) (hq : q ≫ h = h') (q' : T'' ⟶ T') (hq' : q' ≫ h' = h'')
+
+@[simp]
+theorem baseChangeMap_base : (X.baseChangeMap h h' q hq).base = q :=
+  lift_base _ _ _ _
+
+@[reassoc (attr := simp)]
+theorem baseChangeMap_comp_baseChangeHom :
+    X.baseChangeMap h h' q hq ≫ X.baseChangeHom h = X.baseChangeHom h' :=
+  lift_comp _ _ _ _
+
+/-- On total spaces, `baseChangeMap` is the morphism of fibre products `X ×_S T' ⟶ X ×_S T` induced
+by `q`. -/
+@[simp]
+theorem baseChangeMap_total :
+    (X.baseChangeMap h h' q hq).total =
+      pullback.lift (pullback.fst X.hom h') (pullback.snd X.hom h' ≫ q)
+        (by rw [Category.assoc, hq, pullback.condition]) := by
+  have h₁ : (X.baseChangeMap h h' q hq).total ≫ (X.baseChangeHom h).total =
+      (X.baseChangeHom h').total := by
+    rw [← comp_total, baseChangeMap_comp_baseChangeHom]
+  have h₂ : (X.baseChangeMap h h' q hq).total ≫ (X.baseChange h).hom =
+      (X.baseChange h').hom ≫ q := by
+    rw [w, baseChangeMap_base]
+    -- The two composites with `q` are formed at `(X.baseChange h).base` and at `T`, which are equal
+    -- by `baseChange_base`.
+    rfl
+  -- By `baseChangeHom_total` and `baseChange_hom`, `h₁` and `h₂` compute the composites with the
+  -- projections `pullback.fst X.hom h` and `pullback.snd X.hom h`.
+  exact pullback.hom_ext (h₁.trans (pullback.lift_fst _ _ _).symm)
+    (h₂.trans (pullback.lift_snd _ _ _).symm)
+
+@[simp]
+theorem baseChangeMap_id : X.baseChangeMap h h (𝟙 T) (Category.id_comp h) = 𝟙 _ :=
+  hom_ext_of_comp (X.baseChangeHom h) (by simp) <| by
+    rw [baseChangeMap_base, id_base]
+    -- The two sides are `𝟙 T` and `𝟙 (X.baseChange h).base`, equal by `baseChange_base`.
+    rfl
+
+@[reassoc (attr := simp)]
+theorem baseChangeMap_comp :
+    X.baseChangeMap h' h'' q' hq' ≫ X.baseChangeMap h h' q hq =
+      X.baseChangeMap h h'' (q' ≫ q) (by rw [Category.assoc, hq, hq']) :=
+  hom_ext_of_comp (X.baseChangeHom h) (by simp) <| by
+    rw [comp_base, baseChangeMap_base, baseChangeMap_base, baseChangeMap_base]
+    -- The two sides are `q' ≫ q`, composed at `(X.baseChange h').base` and at `T'`, which are equal
+    -- by `baseChange_base`.
+    rfl
+
+end BaseChangeMap
 
 /-- **`P.CartesianArrow` is a category fibred in groupoids** if `P` is stable under base change:
 every morphism `T ⟶ S` has a lift with target a given arrow over `S`, namely its base change, and

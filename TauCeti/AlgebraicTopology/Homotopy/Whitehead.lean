@@ -140,13 +140,8 @@ theorem isNConnected_iff_subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ}
             (range (TauCeti.MappingCylinder.incl f)), b⟩) := by
   refine ⟨fun h ↦ ⟨h.exists_joined, fun k hk ↦
     h.subsingleton_relHomotopyGroup_mappingCylinder _ (by simpa using hk)⟩, fun ⟨h₀, h⟩ ↦
-      isNConnected_subtypeVal_range_mappingCylinderIncl_iff.1 ?_⟩
-  have := (TopPair.isNConnected_map_iff (P := TopPair.ofSubset
-    (X := TopCat.of (TauCeti.MappingCylinder f)) (range (TauCeti.MappingCylinder.incl f)))).2
-      ⟨fun m ↦ ?_, h⟩
-  · rwa [TopPair.ofSubset_map] at this
-  · obtain ⟨a, ha, h⟩ := TauCeti.MappingCylinder.exists_mem_range_incl_joined h₀ m
-    exact ⟨⟨a, ha⟩, h.symm⟩
+      isNConnected_subtypeVal_range_mappingCylinderIncl_iff.1 <| isNConnected_subtypeVal_iff.2
+        ⟨TauCeti.MappingCylinder.exists_mem_range_incl_joined h₀, h⟩⟩
 
 /-- The relative homotopy groups `π_{n+1}(M_f, X, x)` of the mapping cylinder of a weak homotopy
 equivalence `f : X → Y`, relative to its bottom face `X`, are trivial at every basepoint of the

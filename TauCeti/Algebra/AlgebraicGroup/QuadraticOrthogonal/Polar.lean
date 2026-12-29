@@ -62,20 +62,6 @@ variable {R : Type u} [CommRing R] {n : ℕ}
 
 variable {q : QuadraticForm R (Fin n → R)} {A : Type w} [CommRing A] [Algebra R A]
 
-/-- `gᵀ B g - B` is the sum of `gᵀ M g - M` and its transpose. -/
-private theorem polar_relation (g : Matrix (Fin n) (Fin n) A) :
-    gᵀ * (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin).map (algebraMap R A) *
-          g -
-        (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin).map (algebraMap R A) =
-      (gᵀ * (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A) * g -
-          (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A)) +
-        (gᵀ * (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A) * g -
-          (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A))ᵀ := by
-  rw [toMatrix_polarBilin_eq_coefficientMatrix_add_transpose]
-  simp only [Matrix.map_add _ (map_add (algebraMap R A)), transpose_sub, transpose_mul,
-    transpose_transpose, transpose_map, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-  abel
-
 /-- **Points of `O(q)` preserve the polar form**: if `g ∈ O(q)(A)`, then `gᵀ B g = B` for `B` the
 Gram matrix of `QuadraticMap.polarBilin q`. -/
 theorem transpose_mul_polarBilin_mul_of_mem {g : GL (Fin n) A}
@@ -85,11 +71,9 @@ theorem transpose_mul_polarBilin_mul_of_mem {g : GL (Fin n) A}
             (algebraMap R A) *
         (g : Matrix (Fin n) (Fin n) A) =
       (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin).map (algebraMap R A) := by
-  rw [← sub_eq_zero, polar_relation]
-  have h := (mem_pointsSubgroup_iff_isAltMod g).mp hg
-  ext i j
-  rw [Matrix.add_apply, transpose_apply, Matrix.zero_apply]
-  exact (Submodule.mem_bot A).mp (h.add_transpose_mem i j)
+  rw [toMatrix_polarBilin_eq_coefficientMatrix_add_transpose, Matrix.map_add _ (map_add _),
+    transpose_map]
+  exact ((mem_pointsSubgroup_iff_isAltMod g).mp hg).transpose_mul_add_transpose_mul
 
 /-- **With `2` invertible, `O(q)(A)` is the group preserving the polar form**: `g ∈ O(q)(A)`
 exactly when `gᵀ B g = B`, for `B` the Gram matrix of `QuadraticMap.polarBilin q`. -/
@@ -103,14 +87,18 @@ theorem mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul [Invertible (2 : R)]
         (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin).map
           (algebraMap R A) := by
   refine ⟨transpose_mul_polarBilin_mul_of_mem, fun h ↦ ?_⟩
-  rw [← sub_eq_zero, polar_relation] at h
+  rw [toMatrix_polarBilin_eq_coefficientMatrix_add_transpose, Matrix.map_add _ (map_add _),
+    transpose_map, ← transpose_mul_mul_add_transpose] at h
   rw [mem_pointsSubgroup_iff_isAltMod]
   set N := (g : Matrix (Fin n) (Fin n) A)ᵀ *
     (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A) *
       (g : Matrix (Fin n) (Fin n) A) -
     (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A)
   have hsum (i j : Fin n) : N i j + N j i = 0 := by
-    simpa using congrFun (congrFun h i) j
+    have hij := congrFun₂ h i j
+    simp only [Matrix.add_apply, transpose_apply] at hij
+    simp only [N, Matrix.sub_apply]
+    linear_combination hij
   refine IsAltMod.of_mem (fun i ↦ ?_) fun i j ↦ by simpa using hsum i j
   have h2 : (2 : A) * N i i = 0 := by rw [two_mul]; exact hsum i i
   have hu : IsUnit (2 : A) := by

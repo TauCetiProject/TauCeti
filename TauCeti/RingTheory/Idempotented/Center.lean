@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.CentroidHom
 public import Mathlib.CategoryTheory.Center.Preadditive
 public import TauCeti.RingTheory.Idempotented.NondegMod
 import TauCeti.CategoryTheory.Linear.FullSubcategory
+import TauCeti.RingTheory.Idempotented.LeftAction
 
 /-!
 # Bimodule endomorphisms form the centre of nondegenerate modules
@@ -74,113 +75,65 @@ two elements `e, e'` of `H` fixing `m`: both equal `φ(f) • m` for a local uni
 `e'`. -/
 theorem inr_apply_smul_eq_of_smul_eq (φ : CentroidHom H) {m : M} {e e' : H}
     (he : (e : Unitization A H) • m = m) (he' : (e' : Unitization A H) • m = m) :
-    (φ e : Unitization A H) • m = (φ e' : Unitization A H) • m := by
-  classical
-  obtain ⟨f, -, hf⟩ := IsIdempotented.exists_isIdempotentElem {e, e'}
-  have key {e : H} (hfe : f * e = e) (he : (e : Unitization A H) • m = m) :
-      (φ e : Unitization A H) • m = (φ f : Unitization A H) • m := by
-    rw [← hfe, map_mul_right, Unitization.inr_mul, mul_smul, he]
-  rw [key (hf e (by simp)).1 he, key (hf e' (by simp)).1 he']
-
-/-- The underlying function of `CentroidHom.moduleEnd`: `m ↦ φ(e) • m` for a chosen local unit `e`
-of `m`. -/
-private noncomputable def moduleEndFun (φ : CentroidHom H) (hM : IsNondegenerate A H M) (m : M) :
-    M :=
-  (φ (isNondegenerate_iff.1 hM m).choose : Unitization A H) • m
-
-private theorem moduleEndFun_eq_of_smul_eq (φ : CentroidHom H) (hM : IsNondegenerate A H M)
-    {m : M} {e : H} (he : (e : Unitization A H) • m = m) :
-    φ.moduleEndFun hM m = (φ e : Unitization A H) • m :=
-  φ.inr_apply_smul_eq_of_smul_eq (isNondegenerate_iff.1 hM m).choose_spec.2 he
+    (φ e : Unitization A H) • m = (φ e' : Unitization A H) • m :=
+  inr_map_smul_eq_of_smul_eq φ (map_mul_right φ) he he'
 
 /-- The action `m ↦ φ(e) • m` of a bimodule endomorphism `φ` of `H` on a nondegenerate module
-`M`, where `e ∈ H` is any element with `e • m = m` (`CentroidHom.moduleEnd_apply_of_smul_eq`). -/
+`M`, where `e ∈ H` is any element with `e • m = m` (`CentroidHom.moduleEnd_apply_of_smul_eq`). It is
+the action `TauCeti.IsNondegenerate.moduleOfLeftAction` of the semiring `CentroidHom H`. -/
 noncomputable def moduleEnd (φ : CentroidHom H) (hM : IsNondegenerate A H M) :
-    M →ₗ[Unitization A H] M := by
-  classical
-  let act : M →+ M :=
-    { toFun := φ.moduleEndFun hM
-      map_zero' := by rw [moduleEndFun, smul_zero]
-      map_add' m m' := by
-        obtain ⟨f, -, hf⟩ := hM.exists_isIdempotentElem_forall_smul_eq {m, m'}
-        rw [φ.moduleEndFun_eq_of_smul_eq hM (by rw [smul_add, hf m (by simp), hf m' (by simp)]),
-          φ.moduleEndFun_eq_of_smul_eq hM (hf m (by simp)),
-          φ.moduleEndFun_eq_of_smul_eq hM (hf m' (by simp)), smul_add] }
-  refine
-    { toFun := act
-      map_add' := act.map_add
-      map_smul' := hM.map_smul_of_map_inr_smul act fun h m ↦ ?_ }
-  -- Take a two-sided local unit `f` of `h` and of a local unit `e` of `m`; then `f` fixes `m` and
-  -- `h • m`, and both sides are `φ(h) • m`.
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  obtain ⟨f, -, hf⟩ := IsIdempotented.exists_isIdempotentElem {h, e}
-  have hfm : (f : Unitization A H) • m = m := inr_smul_eq_of_mul_eq he (hf e (by simp)).1
-  have hfhm : (f : Unitization A H) • (h : Unitization A H) • m = (h : Unitization A H) • m := by
-    rw [smul_smul, ← Unitization.inr_mul, (hf h (by simp)).1]
-  have hact {x : M} (hx : (f : Unitization A H) • x = x) : act x = (φ f : Unitization A H) • x :=
-    φ.moduleEndFun_eq_of_smul_eq hM hx
-  rw [hact hfhm, hact hfm, smul_smul, smul_smul, ← Unitization.inr_mul, ← Unitization.inr_mul,
-    ← map_mul_right, ← map_mul_left, (hf h (by simp)).1, (hf h (by simp)).2]
+    M →ₗ[Unitization A H] M :=
+  letI := hM.moduleOfLeftAction (CentroidHom H)
+  { toFun := fun m => φ • m
+    map_add' := smul_add φ
+    map_smul' := hM.map_smul_of_map_inr_smul (DistribSMul.toAddMonoidHom M φ) fun h m => by
+      -- For `e • m = m` both sides are `φ(h e) • m`.
+      obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
+      rw [DistribSMul.toAddMonoidHom_apply, DistribSMul.toAddMonoidHom_apply,
+        hM.moduleOfLeftAction_smul_inr_smul, hM.moduleOfLeftAction_smul φ he, smul_smul,
+        ← Unitization.inr_mul, CentroidHom.smul_def, CentroidHom.smul_def, ← map_mul_left,
+        map_mul_right, Unitization.inr_mul, mul_smul, he] }
 
 /-- A bimodule endomorphism `φ` acts on `m` by `φ(e)`, for any `e ∈ H` with `e • m = m`. -/
 theorem moduleEnd_apply_of_smul_eq (φ : CentroidHom H) (hM : IsNondegenerate A H M) {m : M}
     {e : H} (he : (e : Unitization A H) • m = m) :
     φ.moduleEnd hM m = (φ e : Unitization A H) • m :=
-  φ.moduleEndFun_eq_of_smul_eq hM he
+  hM.moduleOfLeftAction_smul φ he
 
 /-- A bimodule endomorphism commutes with homomorphisms of nondegenerate modules. -/
 theorem moduleEnd_comp {N : Type*} [AddCommMonoid N] [Module (Unitization A H) N]
     (φ : CentroidHom H) (hM : IsNondegenerate A H M) (hN : IsNondegenerate A H N)
     (g : M →ₗ[Unitization A H] N) :
-    φ.moduleEnd hN ∘ₗ g = g ∘ₗ φ.moduleEnd hM := by
-  ext m
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  have hge : (e : Unitization A H) • g m = g m := by rw [← map_smul, he]
-  simp only [LinearMap.comp_apply]
-  rw [φ.moduleEnd_apply_of_smul_eq hN hge, φ.moduleEnd_apply_of_smul_eq hM he, map_smul]
+    φ.moduleEnd hN ∘ₗ g = g ∘ₗ φ.moduleEnd hM :=
+  LinearMap.ext fun m => (hM.map_moduleOfLeftAction_smul hN g (fun _ => map_smul g _) φ m).symm
 
 variable (hM : IsNondegenerate A H M)
 
 /-- The identity bimodule endomorphism acts as the identity. -/
 @[simp]
-theorem moduleEnd_one : (1 : CentroidHom H).moduleEnd hM = LinearMap.id := by
-  ext m
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  rw [moduleEnd_apply_of_smul_eq _ hM he, CentroidHom.one_apply, he, LinearMap.id_apply]
+theorem moduleEnd_one : (1 : CentroidHom H).moduleEnd hM = LinearMap.id :=
+  letI := hM.moduleOfLeftAction (CentroidHom H)
+  LinearMap.ext fun m => one_smul (CentroidHom H) m
 
 /-- The zero bimodule endomorphism acts as zero. -/
 @[simp]
-theorem moduleEnd_zero : (0 : CentroidHom H).moduleEnd hM = 0 := by
-  ext m
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  rw [moduleEnd_apply_of_smul_eq _ hM he, CentroidHom.zero_apply, Unitization.inr_zero, zero_smul,
-    LinearMap.zero_apply]
+theorem moduleEnd_zero : (0 : CentroidHom H).moduleEnd hM = 0 :=
+  letI := hM.moduleOfLeftAction (CentroidHom H)
+  LinearMap.ext fun m => zero_smul (CentroidHom H) m
 
 /-- The action of a sum of bimodule endomorphisms is the sum of their actions. -/
 @[simp]
 theorem moduleEnd_add (φ ψ : CentroidHom H) :
-    (φ + ψ).moduleEnd hM = φ.moduleEnd hM + ψ.moduleEnd hM := by
-  ext m
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  rw [LinearMap.add_apply, moduleEnd_apply_of_smul_eq _ hM he, moduleEnd_apply_of_smul_eq _ hM he,
-    moduleEnd_apply_of_smul_eq _ hM he, CentroidHom.add_apply, Unitization.inr_add, add_smul]
+    (φ + ψ).moduleEnd hM = φ.moduleEnd hM + ψ.moduleEnd hM :=
+  letI := hM.moduleOfLeftAction (CentroidHom H)
+  LinearMap.ext fun m => add_smul φ ψ m
 
 /-- The action of a composite of bimodule endomorphisms is the composite of their actions. -/
 @[simp]
 theorem moduleEnd_mul (φ ψ : CentroidHom H) :
-    (φ * ψ).moduleEnd hM = φ.moduleEnd hM ∘ₗ ψ.moduleEnd hM := by
-  classical
-  ext m
-  obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM m
-  -- A local unit `f` of `ψ(e)` fixes `ψ(e) • m`, and `φ(f) ψ(e) = φ(f ψ(e)) = φ(ψ(e))`.
-  obtain ⟨f, -, hf⟩ := IsIdempotented.exists_isIdempotentElem {ψ e}
-  have hfψ : f * ψ e = ψ e := (hf (ψ e) (by simp)).1
-  have hfm :
-      (f : Unitization A H) • (ψ e : Unitization A H) • m = (ψ e : Unitization A H) • m := by
-    rw [smul_smul, ← Unitization.inr_mul, hfψ]
-  rw [LinearMap.comp_apply, moduleEnd_apply_of_smul_eq _ hM he, moduleEnd_apply_of_smul_eq _ hM he,
-    moduleEnd_apply_of_smul_eq _ hM hfm, smul_smul, ← Unitization.inr_mul, ← map_mul_right, hfψ,
-    CentroidHom.mul_apply]
+    (φ * ψ).moduleEnd hM = φ.moduleEnd hM ∘ₗ ψ.moduleEnd hM :=
+  letI := hM.moduleOfLeftAction (CentroidHom H)
+  LinearMap.ext fun m => mul_smul φ ψ m
 
 end CentroidHom
 

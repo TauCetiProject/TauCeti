@@ -10,12 +10,16 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
-# A differential criterion for unramifiedness at a point
+# Differential criteria for unramifiedness
 
-Let `B` be essentially of finite type over an `R`-algebra `A`, and `B → k` a point with values in a
-field. If the differentials over `R` of elements coming from `A` span the fibre `k ⊗[B] Ω[B⁄R]`,
-then the fibre of `Ω[B⁄A]` vanishes, so by Nakayama's lemma `Ω[B⁄A]` vanishes near the point and
-`B` is unramified over `A` there (`Algebra.isUnramifiedAt_of_span_range_tmul_D_eq_top`).
+An algebra `B` over `A` is formally unramified if and only if every differential `D b` in `Ω[B⁄A]`
+vanishes, since these span `Ω[B⁄A]` (`Algebra.FormallyUnramified.iff_forall_D_eq_zero`).
+
+There is also a criterion at a point. Let `B` be essentially of finite type over an `R`-algebra `A`,
+and `B → k` a point with values in a field. If the differentials over `R` of elements coming from
+`A` span the fibre `k ⊗[B] Ω[B⁄R]`, then the fibre of `Ω[B⁄A]` vanishes, so by Nakayama's lemma
+`Ω[B⁄A]` vanishes near the point and `B` is unramified over `A` there
+(`Algebra.isUnramifiedAt_of_span_range_tmul_D_eq_top`).
 
 ## Provenance
 
@@ -30,6 +34,16 @@ public section
 open TensorProduct KaehlerDifferential
 
 namespace Algebra
+
+/-- An `A`-algebra `B` is formally unramified if and only if the universal derivation
+`D A B : B → Ω[B⁄A]` vanishes, because its values span `Ω[B⁄A]`. -/
+theorem FormallyUnramified.iff_forall_D_eq_zero {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] : FormallyUnramified A B ↔ ∀ b : B, D A B b = 0 := by
+  refine ⟨fun _ _ ↦ Subsingleton.elim _ _, fun h ↦
+    ⟨(Submodule.subsingleton_iff B).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩⟩
+  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
+  rintro _ ⟨b, rfl⟩
+  exact h b
 
 attribute [local instance] RingHom.ker_isPrime in
 /-- Let `B` be essentially of finite type over an `R`-algebra `A`, and `B → k` a point with values

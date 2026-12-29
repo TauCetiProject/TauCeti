@@ -233,9 +233,6 @@ theorem exists_continuous_ordered_common_roots_of_preconnectedSpace [Finite ι]
       (∀ x t, (∃ k, (F k x).IsRoot t) ↔ ∃ i, r x i = t) ∧
       (∀ k i x y, (F k x).rootMultiplicity (r x i) = (F k y).rootMultiplicity (r y i)) := by
   cases nonempty_fintype ι
-  rcases isEmpty_or_nonempty B with hB | hB
-  · exact ⟨0, fun x => isEmptyElim x, fun i => i.elim0, fun x => isEmptyElim x,
-      fun x => isEmptyElim x, fun k i => i.elim0⟩
   have hne (k : ι) (x : B) : F k x ≠ 0 := by
     rintro h
     simpa [h] using hdeg k x

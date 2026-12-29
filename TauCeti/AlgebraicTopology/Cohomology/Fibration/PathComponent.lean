@@ -87,12 +87,7 @@ private abbrev firstPageCellProj (C' : Set B) {D' : Set B} [RelCWComplex C' D'] 
     (st : ℤ × ℤ) (hs : st.1 = n) (hm : st.1 + st.2 = m) (j : cell C' n) :
     ((serreCohomologySpectralSequence C' p R k M).page 1).X st ⟶
       (cellDiskPullbackPair p C' n j).singularCohomology (ModuleCat.of R R) k M m :=
-  (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-      (monotone_preimageSkeleton (C := C') p) st.1 st.2 (st.1 - 1) (st.1 - 1 + 1) rfl
-      (sub_add_cancel _ 1) m hm).hom ≫
-    eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
-      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') (p := p) n (st.1 - 1)
-        (by lia))) ≫
+  (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C' R k M n m st hs hm).hom ≫
     TopPair.singularCohomologyMap (cellDiskPullbackPairMap p C' n j) m
 
 /-- The first page of the cohomological Serre spectral sequence of a Serre fibration at `st`, with
@@ -103,13 +98,9 @@ private def isLimitFanFirstPageCellProj (hp : serreFibrations p) (C' : Set B) {D
     IsLimit (Fan.mk (((serreCohomologySpectralSequence C' p R k M).page 1).X st)
       (firstPageCellProj R k M p C' n m st hs hm)) :=
   (isLimitFanSingularCohomologyPreimageSkeletonPair C' hp R k M n m).ofIsoLimit
-    (Fan.ext (eqToIso (congrArg
-        (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
-        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') (p := p) n (st.1 - 1)
-          (by lia))).symm ≪≫
-      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-        (monotone_preimageSkeleton (C := C') p) st.1 st.2 (st.1 - 1) (st.1 - 1 + 1) rfl
-        (sub_add_cancel _ 1) m hm).symm) fun j ↦ by simp)
+    (Fan.ext (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair
+      (p := p) C' R k M n m st hs
+      hm).symm fun j ↦ by simp [firstPageCellProj])
 
 /-- On the first page, the morphism of cohomological Serre spectral sequences from `C` to a
 subcomplex `S` of `C`, followed by the projection to the factor of a cell `j` of `S`, is the
@@ -141,11 +132,11 @@ private lemma subcomplexMap_comp_firstPageCellProj (S : Subcomplex C) (n m : ℕ
     (preimageSkeletonPairSubcomplexMap p S n)
     (fun x ↦ ((filteredSpaceStepMap_fst_apply _ _ (𝟙 E) hS _ x).trans (by simp)).trans
       (coe_preimageSkeletonPairSubcomplexMap_fst_apply S n _).symm) m
-  simp only [firstPageCellProj]
+  simp only [firstPageCellProj,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom, Category.assoc]
   rw [reassoc_of% h₁, reassoc_of% h₂, ← TopPair.singularCohomologyMap_comp,
     cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap,
     TopPair.singularCohomologyMap_comp]
-  simp only [Category.assoc]
 
 end Subcomplex
 

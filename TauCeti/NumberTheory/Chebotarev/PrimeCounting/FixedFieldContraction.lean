@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.FixedField.FiberCount
 public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.VonMangoldt
-public import TauCeti.NumberTheory.Chebotarev.PrimesAboveRamifiedPrimes
+public import TauCeti.NumberTheory.Chebotarev.Primes.AboveRamifiedPrimes
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.Contraction
 import TauCeti.NumberTheory.Chebotarev.PrimeCounting.Discard
 

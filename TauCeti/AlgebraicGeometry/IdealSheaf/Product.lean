@@ -9,10 +9,11 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
-# Finite products of ideal sheaves
+# Finite products and intersections of ideal sheaves
 
 The support of a finite product of ideal sheaves is the union of their supports, and the open
 complement of the support of a product of two is the intersection of theirs (`compl_support_mul`).
+The support of an intersection `I ⊓ J` is also the union of the supports (`support_inf`).
 When the supports of finitely many ideal sheaves are pairwise disjoint, their
 product equals their intersection.
 This identifies the sum of section divisors with their set-theoretic union, and of disjoint
@@ -70,6 +71,14 @@ theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
     (I * J).support.compl = I.support.compl ⊓ J.support.compl := by
   ext1
   simp
+
+/-- The support of the intersection of two ideal sheaves is the union of their supports. -/
+@[simp]
+theorem support_inf {X : Scheme} (I J : X.IdealSheafData) :
+    (I ⊓ J).support = I.support ⊔ J.support := by
+  refine le_antisymm ?_ (sup_le (support_antitone inf_le_left) (support_antitone inf_le_right))
+  rw [← support_mul]
+  exact support_antitone fun _ ↦ Ideal.mul_le_inf
 
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/

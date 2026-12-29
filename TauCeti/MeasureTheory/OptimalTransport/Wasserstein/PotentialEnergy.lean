@@ -10,9 +10,9 @@ public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Geodesic.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.GeneralizedGeodesic.Stability
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Data.EReal.Operations
@@ -348,26 +348,15 @@ theorem integrable_comp_of_norm_gradient_le {α : Type*} [MeasurableSpace α] {�
     [IsFiniteMeasure ρ] {T : α → E} (hV : Differentiable ℝ V)
     (hV' : ∀ x, ‖gradient V x‖ ≤ C * (1 + ‖x‖)) (hT : MemLp T 2 ρ) :
     Integrable (fun a ↦ V (T a)) ρ := by
-  -- By the mean value inequality, `V` grows at most quadratically.
-  have hgrowth (x : E) : |V x - V 0| ≤ C * (1 + ‖x‖) * ‖x‖ := by
-    have hb : ∀ y ∈ Metric.closedBall (0 : E) ‖x‖, ‖fderiv ℝ V y‖ ≤ C * (1 + ‖x‖) := by
-      intro y hy
-      rw [← norm_gradient_eq_norm_fderiv]
-      exact (hV' y).trans (mul_le_mul_of_nonneg_left (by simpa using hy)
-        (by simpa using (norm_nonneg _).trans (hV' 0)))
-    have := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-      (fun y _ ↦ hV y) hb (Metric.mem_closedBall_self (norm_nonneg x) : (0 : E) ∈ _)
-      (by simp : x ∈ Metric.closedBall (0 : E) ‖x‖)
-    simpa [← Real.norm_eq_abs] using this
   have hT₂ : Integrable (fun a ↦ ‖T a‖ ^ 2) ρ :=
     (memLp_two_iff_integrable_sq_norm hT.aestronglyMeasurable).1 hT
   have hT₁ : Integrable (fun a ↦ ‖T a‖) ρ := (hT.integrable one_le_two).norm
-  refine ((integrable_const |V 0|).add ((hT₁.add hT₂).const_mul C)).mono'
+  refine ((((integrable_const 1).add (hT₁.const_mul 2)).add hT₂).const_mul (‖V 0‖ + C)).mono'
     (hV.continuous.comp_aestronglyMeasurable hT.aestronglyMeasurable) (.of_forall fun a ↦ ?_)
-  have := hgrowth (T a)
-  simp only [Real.norm_eq_abs, Pi.add_apply]
-  rw [abs_le] at this ⊢
-  constructor <;> nlinarith [neg_abs_le (V 0), le_abs_self (V 0)]
+  refine (hV.norm_le_mul_one_add_norm_pow_succ (C := C) (m := 1) (fun x ↦ ?_) (T a)).trans_eq ?_
+  · simpa [← norm_gradient_eq_norm_fderiv] using hV' x
+  · simp only [Pi.add_apply]
+    ring
 
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The potential energy of a differentiable potential whose gradient grows at most linearly,

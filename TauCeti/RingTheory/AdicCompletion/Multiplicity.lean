@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Multiplicity
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Infinite-divisibility vanishing via `p`-adic Hausdorffness and multiplicity

@@ -31,7 +31,8 @@ coefficient of `X ^ (r + 1)` in `f`. This is how a bound on Hilbert functions by
 differences bounds the leading coefficients of Hilbert polynomials. When
 `g(n) ≤ f(n) ≤ g(n + c)` at all large natural numbers, `f - g` lies between `0` and the forward
 difference `g(n + c) - g(n)`, so the degree drop shows that `f = g` or `deg (f - g) < deg g`.
-Hence `f` and `g` have the same degree and leading coefficient, with no sign condition on either.
+Hence `f` and `g` have the same degree and leading coefficient, and the same coefficients in every
+degree at least `deg g`, with no sign condition on either.
 
 ## Main results
 
@@ -54,6 +55,8 @@ Hence `f` and `g` have the same degree and leading coefficient, with no sign con
   `Polynomial.leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add`: if
   `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
   degree and the same leading coefficient.
+* `Polynomial.coeff_eq_of_eventually_eval_le_of_le_eval_add`: under the same bounds, `f` and `g`
+  have the same coefficient of `X ^ r` for every `r ≥ deg g`.
 -/
 
 public section
@@ -248,5 +251,16 @@ theorem leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : �
   rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
   · rfl
   · rw [← sub_add_cancel f g, leadingCoeff_add_of_degree_lt (degree_lt_degree h)]
+
+/-- **Top coefficients of a polynomial squeezed between a polynomial and its shift.** If
+`g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+coefficient of `X ^ r` for every `r ≥ deg g`. -/
+theorem coeff_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c r : ℕ}
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F))
+    (hr : g.natDegree ≤ r) : f.coeff r = g.coeff r := by
+  rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
+  · rfl
+  · rw [← sub_eq_zero, ← coeff_sub, coeff_eq_zero_of_natDegree_lt (h.trans_le hr)]
 
 end Polynomial

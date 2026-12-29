@@ -12,7 +12,6 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Fourier.AbsSin
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
-import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
@@ -199,8 +198,7 @@ example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, Ident
   have hs' : 2 * NNReal.sqrt (1 / 2) ^ 2 = 1 := by simp
   have h := hindep.localLimit_lattice_of_tendsto_one_sub_charFun_div (α := 2)
     (s := NNReal.sqrt (1 / 2)) hident hspan (by simp) ?_
-  · simpa [stablePDFReal_def, stableMeasure_two, hs', charFunDensity_gaussianReal,
-      sqrt_eq_rpow] using h
+  · simpa [stablePDFReal_two, hs', sqrt_eq_rpow] using h
   -- `(1 - cos t) / t² = sinc (t / 2)² / 2 → 1 / 2`.
   have hsinc : Tendsto (fun t : ℝ ↦ sinc (t / 2) ^ 2 / 2) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
     have : Continuous fun t : ℝ ↦ sinc (t / 2) ^ 2 / 2 := by fun_prop

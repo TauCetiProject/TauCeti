@@ -47,6 +47,8 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
 ## Main results
 
 * `LinearPMap.IsReducing.orthogonal`: if `U` reduces `A`, so does `Uᗮ`.
+* `LinearPMap.IsFormalAdjoint.isReducing_of_le_ker`: a subspace of the kernel of a symmetric map
+  reduces it.
 * `LinearPMap.isReducing_iff_starProjection_mem_graph`: `U` reduces `A` exactly when the
   orthogonal projection onto `U` commutes with `A`.
 * `LinearPMap.isReducing_iff_intertwines_starProjection`: equivalently, the orthogonal projection
@@ -120,6 +122,19 @@ theorem isReducing_orthogonal_iff : A.IsReducing Uᗮ ↔ A.IsReducing U := by
   · rw [← sub_sub_cancel x (U.starProjection x), ← Submodule.starProjection_orthogonal_val]
     exact h.sub_starProjection_mem_domain hx
   · simpa only [Submodule.orthogonal_orthogonal] using h.isInvariant_orthogonal
+
+/-- **Subspaces of the kernel reduce a symmetric map.** A subspace `U` of the kernel of a symmetric
+partial linear map `A` that admits an orthogonal projection reduces `A`: the projection onto `U`
+takes values in `ker A ⊆ dom A`, the map `A` vanishes on `U`, and the values of `A` are orthogonal
+to `ker A`, hence to `U`. -/
+theorem IsFormalAdjoint.isReducing_of_le_ker (hA : A.IsFormalAdjoint A) (hU : U ≤ A.ker) :
+    A.IsReducing U where
+  starProjection_mem_domain _ := ker_le_domain (hU (U.starProjection_apply_mem _))
+  isInvariant := isInvariant_iff.2 fun x hx ↦ by
+    rw [coe_mem_ker_iff.1 (hU hx)]
+    exact U.zero_mem
+  isInvariant_orthogonal := isInvariant_iff.2 fun x _ ↦
+    Submodule.orthogonal_le hU (hA.apply_mem_orthogonal_ker x)
 
 /-- **Reduction is commutation with the projection.** A subspace reduces a partial linear map
 exactly when the orthogonal projection `P` onto it commutes with the map: `P × P` sends the graph

@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Basic.Complex.ConjZPow
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Conjugation and maps on complexifications
@@ -1042,9 +1043,7 @@ theorem isBaseChange_tensorLatticeMap (hℂ : IsBaseChange ℂ ιℂ) (h'ℂ : I
 theorem tensorLatticeMap_injective [Module.Flat ℤ (V ⊗[ℤ] V')]
     (hℂ : IsBaseChange ℂ ιℂ)
     (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap ιℂ ι'ℂ) :=
-  (LinearMap.injective_iff_tensorProduct_mk_injective
-    (isBaseChange_tensorLatticeMap hℂ h'ℂ).liftBaseChange_injective).mpr
-    (Module.Flat.tensorProduct_mk_injective ℤ (V ⊗[ℤ] V') ℂ)
+  (isBaseChange_tensorLatticeMap hℂ h'ℂ).injective_of_flat
 
 /-- Lattice conjugation of a tensor product of complexifications conjugates both factors of a
 pure tensor. -/

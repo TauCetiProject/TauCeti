@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.Incidence
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
 # Flag and transition incidence over an affine base
@@ -58,6 +60,8 @@ Grassmannians formalization.
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
   incidence ideal sheaf and the flag scheme.
+  `TauCeti.AlgebraicGeometry.flagSchemeIsoTransitionScheme` identifies it with the transition
+  scheme of the identity transitions.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag`: flags of Grassmannian points of an arbitrary
   module, that is, nested kernels whose finite projective quotients have prescribed ranks.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag.restrict`: select the steps indexed by a monotone
@@ -69,6 +73,8 @@ Grassmannians formalization.
   list, consecutive identity transitions define the same ideal sheaf as all pairs `i < j`.
 * `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv`: affine points of the transition scheme
   are families of Grassmannian points compatible with every transition.
+* `TauCeti.AlgebraicGeometry.ker_genericFiberι_comp_transitionSchemeι`: a flat transition scheme is
+  the schematic closure of its generic fibre in the product of the Grassmannians.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeι_left_of_eq_smul_one`: transitions that are
   scalar self-maps impose no condition.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
@@ -295,6 +301,17 @@ theorem ker_transitionSchemeι :
     (transitionSchemeι R M q s t α).left.ker = transitionIncidence R M q s t α :=
   Scheme.IdealSheafData.ker_subschemeι _
 
+/-- **A flat transition scheme is the schematic closure of its generic fibre.** Let `K` be an
+algebra that contains `R`, for instance the fraction field of a domain `R`. If the transition scheme
+is flat over `R`, then the ideal sheaf of the schematic image of its base change to `K` in the
+product of the Grassmannians over `R` is the transition incidence. -/
+theorem ker_genericFiberι_comp_transitionSchemeι (K : Type u) [CommRing K] [Algebra R K]
+    (hRK : Function.Injective (algebraMap R K)) [Flat (transitionScheme R M q s t α).hom] :
+    (genericFiberι R K (transitionScheme R M q s t α).hom ≫
+      (transitionSchemeι R M q s t α).left).ker = transitionIncidence R M q s t α := by
+  have := isSchemeTheoreticallyDominant_genericFiberι R K hRK (transitionScheme R M q s t α).hom
+  rw [Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant, ker_transitionSchemeι]
+
 instance : IsClosedImmersion (transitionSchemeι R M q s t α).left :=
   inferInstanceAs (IsClosedImmersion (transitionIncidence R M q s t α).subschemeι)
 
@@ -456,10 +473,38 @@ theorem flagScheme_def :
       (fun p ↦ p.val.2) (fun _ ↦ 1) := by
   rfl
 
+/-- The flag scheme over the base, identified with the transition scheme of the identity transitions
+from step `i` to step `j` for all `i < j`. -/
+noncomputable def flagSchemeIsoTransitionScheme :
+    flagScheme R M q ≅ transitionScheme R M q
+      (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2) (fun _ ↦ 1) :=
+  Iso.refl _
+
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
+
+/-- The underlying flag scheme is the closed subscheme cut out by the flag incidence ideal. -/
+noncomputable def flagSchemeIsoSubscheme :
+    (flagScheme R M q).left ≅ (flagIncidence R M q).subscheme :=
+  Iso.refl _
+
+/-- The comparison with the incidence subscheme identifies the two closed immersions. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoSubscheme_hom_subschemeι :
+    (flagSchemeIsoSubscheme R M q).hom ≫ (flagIncidence R M q).subschemeι =
+      (flagSchemeι R M q).left :=
+  Category.id_comp _
+
+/-- The inverse comparison sends the flag scheme inclusion to the incidence subscheme
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoSubscheme_inv_flagSchemeι :
+    (flagSchemeIsoSubscheme R M q).inv ≫ (flagSchemeι R M q).left =
+      (flagIncidence R M q).subschemeι :=
+  ((flagSchemeIsoSubscheme R M q).inv_comp_eq).2
+    (flagSchemeIsoSubscheme_hom_subschemeι R M q).symm
 
 /-- The ideal of the closed immersion of the flag scheme is the incidence ideal. -/
 theorem ker_flagSchemeι : (flagSchemeι R M q).left.ker = flagIncidence R M q :=
@@ -479,6 +524,24 @@ noncomputable def flagSchemeπ (i : Fin n) :
 theorem flagSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
     (flagSchemeι R M q).left ≫ flagGrassmannianProductπ R M q i = flagSchemeπ R M q i :=
   (rfl)
+
+/-- The identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_hom_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).hom.left ≫ transitionSchemeπ R M q _ _ _ i =
+      flagSchemeπ R M q i :=
+  -- By definition, `flagScheme` is this transition scheme (`flagScheme_def`), `flagSchemeι` is its
+  -- closed immersion, and the identification is `Iso.refl`. So the two projections are the same
+  -- composite, and the equation is `𝟙 _ ≫ _ = _`.
+  Category.id_comp _
+
+/-- The inverse of the identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_inv_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).inv.left ≫ flagSchemeπ R M q i =
+      transitionSchemeπ R M q _ _ _ i := by
+  rw [← flagSchemeIsoTransitionScheme_hom_left_π, ← Over.comp_left_assoc, Iso.inv_hom_id,
+    Over.id_left, Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem flagSchemeπ_toSpec (i : Fin n) :
@@ -503,13 +566,8 @@ variable (R M) in
 the identity transitions between consecutive steps, including over nonreduced bases. -/
 theorem flagIncidence_eq_transitionIncidence_succ (q : Fin (n + 1) → ℕ) :
     flagIncidence R M q = transitionIncidence R M q Fin.castSucc Fin.succ (fun _ ↦ 1) := by
-  let π := (flagGrassmannianProduct R M q).hom
-  refine Scheme.IdealSheafData.ext_of_comap_fromSpec_over π fun _ V _ ↦ ?_
-  let _ := π.sectionsAlgebra V.val
-  let g : affineOver (R := R) Γ(_, V.val) ⟶ flagGrassmannianProduct R M q :=
-    Over.homMk V.property.fromSpec (π.fromSpec_toSpec V.property)
-  have hg : g.left = V.property.fromSpec := Over.homMk_left _ _
-  rw [← hg, comap_flagIncidence, iSup_incidenceLocus_eq_iSup_incidenceLocus_succ,
+  refine (flagGrassmannianProduct R M q).idealSheaf_ext_of_comap_affinePoints fun _ _ _ g ↦ ?_
+  rw [comap_flagIncidence, iSup_incidenceLocus_eq_iSup_incidenceLocus_succ,
     comap_transitionIncidence]
   simp [Module.End.one_eq_id]
 

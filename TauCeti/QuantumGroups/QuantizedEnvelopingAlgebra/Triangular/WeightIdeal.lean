@@ -30,6 +30,8 @@ follows that `I_μ` is compatible with morphisms of Cartan data.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_eq_zero_of_mem_weightLeftIdeal`: `I_μ` annihilates the
   vectors of weight `μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.mk_one_mem_weightSpace_iff`: the class of `1` in `U ⧸ N`
+  has weight `μ` if and only if `I_μ ≤ N`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightCoordinates_mul`: the coordinates of `x(F) K_w z(E)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightLeftIdeal_iff`: `I_μ` is the kernel of the
   coordinates.
@@ -97,6 +99,17 @@ theorem smul_eq_zero_of_mem_weightLeftIdeal {μ : X} {u : QuantizedEnvelopingAlg
     weightLeftIdeal_le_ker_toSpanSingleton_iff.mpr hm hu
 
 end Module
+
+variable {D q} in
+/-- For a left ideal `N` of `U`, the class of `1` in `U ⧸ N` has weight `μ` exactly when `N`
+contains the left ideal of `μ`. -/
+theorem mk_one_mem_weightSpace_iff {μ : X} {N : Submodule U U} :
+    (Submodule.Quotient.mk 1 : U ⧸ N) ∈ weightSpace D q (U ⧸ N) μ ↔ weightLeftIdeal D q μ ≤ N := by
+  have h : LinearMap.ker (LinearMap.toSpanSingleton U (U ⧸ N) (Submodule.Quotient.mk 1)) = N := by
+    ext u
+    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← Submodule.Quotient.mk_smul,
+      smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero]
+  rw [← weightLeftIdeal_le_ker_toSpanSingleton_iff, h]
 
 /-- The algebra endomorphism of the half algebra induced by conjugation by `K_w`: it sends each
 generator `θᵢ` to `q^⟨αᵢ, w⟩ θᵢ`. -/

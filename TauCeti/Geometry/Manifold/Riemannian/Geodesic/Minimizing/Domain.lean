@@ -85,7 +85,7 @@ theorem nonterminalMinimizingVectors_mono {R' : ℝ} (h : R ≤ R') :
 
 variable [I.Boundaryless] [IsRiemannianManifold I M]
 
-omit [IsRiemannianManifold I M] in
+omit [IsRiemannianManifold I M] [I.Boundaryless] in
 /-- A minimizing vector belongs to the domain of the exponential map. -/
 theorem minimizingVectors_subset_expDomain : minimizingVectors (I := I) p R ⊆ expDomain I M p :=
   fun _ hv ↦ mem_expDomain_of_norm_le_dist (mem_minimizingVectors.mp hv).2.ge
@@ -140,7 +140,7 @@ private theorem mem_nonterminalMinimizingVectors_iff_rat {v : TangentSpace I p} 
     ⟨div_nonneg hq0.le ha0.le, (div_le_one ha0).mpr hqa.le⟩
   exact ⟨q, hq, by rwa [smul_smul, div_mul_cancel₀ _ ha0.ne'] at h⟩
 
-omit [IsRiemannianManifold I M] in
+omit [IsRiemannianManifold I M] [I.Boundaryless] in
 /-- The origin is nonterminal at every positive radius. -/
 theorem zero_mem_nonterminalMinimizingVectors (hR : 0 < R) :
     0 ∈ nonterminalMinimizingVectors (I := I) p R := by

@@ -40,6 +40,8 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
   carries complexes to complexes.
 * `AdicCompletion.map_comp_map_eq_smul_id`: completion preserves scalar inverses, maps with
   `g ∘ f = r • id`.
+* `AdicCompletion.map_lsmul_apply`: the completion of multiplication by `r` is multiplication
+  by `r`.
 * `AdicCompletion.map_comp_eq_comp_map`: completion preserves commutative squares, so it carries
   chain maps to chain maps.
 * `AdicCompletion.map_bijective`: completion preserves bijective maps.
@@ -101,6 +103,14 @@ theorem map_comp_map_eq_smul_id {f : M →ₗ[R] N} {g : N →ₗ[R] M} {r : R}
   refine LinearMap.ext fun x ↦ ?_
   have hcomp : map I g ∘ₗ map I f = map I (r • LinearMap.id) := by rw [map_comp, h]
   simpa [_root_.map_smul, map_id] using LinearMap.congr_fun hcomp x
+
+variable {M} in
+/-- The completion of multiplication by `r` is multiplication by `r`. -/
+@[simp]
+theorem map_lsmul_apply (r : R) (x : AdicCompletion I M) :
+    map I (LinearMap.lsmul R M r) x = r • x := by
+  have h : LinearMap.lsmul R M r = r • LinearMap.id := LinearMap.ext fun _ ↦ rfl
+  rw [h, _root_.map_smul, LinearMap.smul_apply, map_id, LinearMap.id_apply]
 
 variable {M} in
 /-- Completion preserves commutative squares: if `f' ∘ g = g' ∘ f`, then the same holds for the

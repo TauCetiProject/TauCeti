@@ -85,7 +85,7 @@ to pullback along the induced morphism of base changes. -/
 def rigidifiedPicardFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
   obj T := CommGrpCat.of (RigidifiedLineBundleClass (baseChangeSection f x₀ hx₀ T.unop))
   map φ := CommGrpCat.ofHom <| RigidifiedLineBundleClass.pullbackHom
-    (baseChangeSection_comp_pullback_map f x₀ hx₀ φ.unop)
+    (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ.unop)
   map_id T := by
     ext a
     simpa using RigidifiedLineBundleClass.pullback_id (by simp) (by simp) _ a
@@ -94,7 +94,7 @@ def rigidifiedPicardFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
     simp only [CommGrpCat.hom_comp, CommGrpCat.hom_ofHom, MonoidHom.coe_comp,
       Function.comp_apply, RigidifiedLineBundleClass.pullbackHom_apply]
     refine (RigidifiedLineBundleClass.pullback_comp ?_ (by simp) _ _ _ a).symm
-    rw [← Over.comp_left, ← Functor.map_comp, ← unop_comp]
+    rw [unop_comp, baseChangeMap_comp]
 
 /-- The value of the rigidified Picard functor at `T` is the group of classes of line bundles on
 `X_T` rigidified along the base-changed section. -/
@@ -108,7 +108,7 @@ lemma rigidifiedPicardFunctor_obj (T : (Over S)ᵒᵖ) :
 lemma rigidifiedPicardFunctor_map_apply {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (a : RigidifiedLineBundleClass (baseChangeSection f x₀ hx₀ T.unop)) :
     (rigidifiedPicardFunctor f x₀ hx₀).map φ a = RigidifiedLineBundleClass.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ φ.unop) a :=
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ.unop) a :=
   RigidifiedLineBundleClass.pullbackHom_apply _ a
 
 /-- The rigidified Picard functor acts on the class of a rigidified line bundle by pulling it
@@ -117,7 +117,7 @@ lemma rigidifiedPicardFunctor_map_mk {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (P : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T.unop)) :
     (rigidifiedPicardFunctor f x₀ hx₀).map φ (RigidifiedLineBundleClass.mk P) =
       RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map f x₀ hx₀ φ.unop) P) := by
+        (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ.unop) P) := by
   rw [rigidifiedPicardFunctor_map_apply]
   exact RigidifiedLineBundleClass.pullback_mk _ P
 
@@ -142,13 +142,13 @@ private lemma pullback_rigidifiedPicardFunctor_map (h : X ⟶ Y) (hxy : x₀ ≫
         ((baseChangeSection_comp_whiskerLeft_left hx₀ hy₀ h hxy T.unop).trans
           (Category.id_comp _).symm) a) := by
   -- Both sides are pullback along the composite square `X_{T'} ⟶ Y_{T'} ⟶ Y_T`.
-  have hcomp : ((Over.pullback X.hom).map φ.unop).left ≫ (T.unop ◁ h).left =
-      (T'.unop ◁ h).left ≫ ((Over.pullback Y.hom).map φ.unop).left := by
+  have hcomp : baseChangeMap X.hom φ.unop ≫ (T.unop ◁ h).left =
+      (T'.unop ◁ h).left ≫ baseChangeMap Y.hom φ.unop := by
     apply pullback.hom_ext <;> simp
   simp only [RigidifiedLineBundleClass.pullbackHom_apply, rigidifiedPicardFunctor_map_apply]
   exact (RigidifiedLineBundleClass.pullback_comp rfl rfl _ _ (by
       rw [baseChangeSection_comp_whiskerLeft_left_assoc hx₀ hy₀ h hxy,
-        baseChangeSection_comp_pullback_map, Category.id_comp]) a).trans
+        baseChangeSection_comp_baseChangeMap, Category.id_comp]) a).trans
     (RigidifiedLineBundleClass.pullback_comp hcomp
       ((Category.comp_id _).trans (Category.id_comp _).symm) _ _ _ a).symm
 

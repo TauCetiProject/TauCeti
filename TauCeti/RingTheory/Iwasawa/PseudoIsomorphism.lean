@@ -52,6 +52,8 @@ Chapter V, §3, Exercise 1).
   pseudo-isomorphisms are pseudo-isomorphisms.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.prodMap`: a product of pseudo-isomorphisms is a
   pseudo-isomorphism.
+* `TauCeti.Iwasawa.IsPseudoIsomorphism.restrictScalars`: restriction of scalars along a finite
+  algebra preserves pseudo-isomorphisms.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.restrict_torsion`: over a noetherian domain, a
   pseudo-isomorphism restricts to a pseudo-isomorphism between the torsion submodules.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.isTorsion_iff`: over a domain, the source of a
@@ -410,6 +412,21 @@ theorem IsPseudoIsomorphism.natCard_quotSMulTop_div_natCard_torsionBy_eq
   natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker r f
 
 end EulerQuotient
+
+/-- A pseudo-isomorphism of modules over a finite `A`-algebra `B` remains a pseudo-isomorphism
+after restricting scalars to `A`. -/
+theorem IsPseudoIsomorphism.restrictScalars (A : Type*) {B M N : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] [Module.Finite A B] [AddCommGroup M] [Module A M] [Module B M]
+    [IsScalarTower A B M] [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
+    {f : M →ₗ[B] N} (hf : IsPseudoIsomorphism f) :
+    IsPseudoIsomorphism (f.restrictScalars A) := by
+  constructor
+  · rw [LinearMap.ker_restrictScalars]
+    let e := ((LinearMap.ker f).restrictScalarsEquiv A B M).symm.restrictScalars A
+    exact (hf.isPseudoNull_ker.restrictScalars A).of_surjective e.toLinearMap e.surjective
+  · rw [LinearMap.range_restrictScalars]
+    let e := (Submodule.Quotient.restrictScalarsEquiv A (LinearMap.range f)).symm
+    exact (hf.isPseudoNull_coker.restrictScalars A).of_surjective e.toLinearMap e.surjective
 
 open PowerSeries in
 -- Over `Λ = ℤ_p⟦T⟧`, multiplication by `p` on `Λ ⧸ (T) ≅ ℤ_p` is a pseudo-isomorphism, although

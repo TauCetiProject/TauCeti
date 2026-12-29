@@ -5,37 +5,62 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.NumberTheory.Transcendental.AlgebraicLogs
 
+import Mathlib.Analysis.Complex.IsIntegral
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.MultiplicativeRank
 import TauCeti.NumberTheory.Transcendental.Baker.LinearIndependence
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
-# Transcendence of products of algebraic powers
+# Corollaries of Baker's theorem
 
-Let `α₁, …, αₙ` be nonzero algebraic numbers with logarithms `λ₁, …, λₙ`, and let `β₁, …, βₙ` be
-algebraic numbers. The product of powers `α₁ ^ β₁ ⋯ αₙ ^ βₙ := exp (β₁λ₁ + ⋯ + βₙλₙ)` is
-transcendental as soon as the `λᵢ` are linearly independent over `ℚ` (for instance, when the `αᵢ`
-are multiplicatively independent) and `(β₁, …, βₙ) ∉ ℚⁿ`. This generalises the Gelfond–Schneider
-theorem, the case `n = 1`.
+Let `𝓛 = TauCeti.algebraicLogs` be the `ℚ`-vector space of logarithms of algebraic numbers, the
+complex numbers `λ` with `exp λ` algebraic; no branch of the logarithm is chosen. Baker's theorem
+(`TauCeti.Baker.eq_zero_of_add_sum_mul_eq_zero`) says that `1` and `ℚ`-linearly independent
+elements of `𝓛` are linearly independent over the algebraic numbers. This file derives its
+classical consequences, most of which assume no independence of the logarithms.
 
-It follows from Baker's theorem. If `λ₀ = β₁λ₁ + ⋯ + βₙλₙ` had an algebraic exponential, it would
-lie in `𝓛 = TauCeti.algebraicLogs`. If `λ₀` is a rational combination `r₁λ₁ + ⋯ + rₙλₙ`, then
-`(β₁ - r₁)λ₁ + ⋯ + (βₙ - rₙ)λₙ = 0` forces `β = r` by Baker's theorem. Otherwise `λ₀, λ₁, …, λₙ`
-are linearly independent over `ℚ`, and the relation `-λ₀ + β₁λ₁ + ⋯ + βₙλₙ = 0` with algebraic
-coefficients, not all zero, contradicts Baker's theorem.
+Every linear form `β₁λ₁ + ⋯ + βₙλₙ` with `λᵢ ∈ 𝓛` and algebraic `βᵢ` can be rewritten as a linear
+form `γ₁μ₁ + ⋯ + γᵣμᵣ` in a `ℚ`-basis `μ₁, …, μᵣ` of the `ℚ`-span of the `λᵢ`, whose coefficients
+`γₖ = ∑ᵢ cᵢₖ βᵢ` are rational combinations of the `βᵢ`. Baker's theorem applies to the latter. In
+this way:
+
+* a nonzero linear form `β₁λ₁ + ⋯ + βₙλₙ` is transcendental (Baker, Theorem 2.2);
+* `β₀ + β₁λ₁ + ⋯ + βₙλₙ ≠ 0` and `exp (β₀ + β₁λ₁ + ⋯ + βₙλₙ)` is transcendental for algebraic
+  `β₀ ≠ 0` (Baker, Theorems 2.2 and 2.3);
+* `exp (β₁λ₁ + ⋯ + βₙλₙ)` is transcendental when the `λᵢ` are not all zero and `1, β₁, …, βₙ` are
+  linearly independent over `ℚ` (Baker, Theorem 2.4), or when the `λᵢ` are linearly independent
+  over `ℚ` and the `βᵢ` are not all rational. In Mathlib's principal branch,
+  `α₁ ^ β₁ ⋯ αₙ ^ βₙ` is then transcendental for nonzero algebraic `αᵢ`, not all equal to `1`.
+  This generalises the Gelfond–Schneider theorem, the case `n = 1`.
+
+Irrationality of each `βᵢ` is not enough in the last statement: `2 ^ √2 · 2 ^ (-√2) = 1`.
 
 ## Main results
 
+* `TauCeti.Baker.transcendental_sum_mul`: a nonzero linear form in logarithms of algebraic numbers
+  with algebraic coefficients is transcendental.
+* `TauCeti.Baker.add_sum_mul_ne_zero`: `β₀ + β₁λ₁ + ⋯ + βₙλₙ ≠ 0` for algebraic `β₀ ≠ 0`.
+* `TauCeti.Baker.transcendental_exp_add_sum_mul`: `exp (β₀ + β₁λ₁ + ⋯ + βₙλₙ)` is transcendental
+  for algebraic `β₀ ≠ 0`.
+* `TauCeti.Baker.transcendental_exp_sum_mul`: `exp (β₁λ₁ + ⋯ + βₙλₙ)` is transcendental when the
+  `λᵢ` are not all zero and `1, β₁, …, βₙ` are linearly independent over `ℚ`.
+* `TauCeti.Baker.transcendental_prod_cpow`: its principal-branch form, the transcendence of
+  `α₁ ^ β₁ ⋯ αₙ ^ βₙ`.
 * `TauCeti.Baker.transcendental_exp_sum_mul_of_linearIndependent`: for `ℚ`-linearly independent
   `λ₁, …, λₙ ∈ 𝓛` and algebraic `β₁, …, βₙ`, not all rational, `exp (β₁λ₁ + ⋯ + βₙλₙ)` is
   transcendental.
 * `TauCeti.Baker.transcendental_exp_sum_mul_of_forall_prod_exp_zpow_eq_one`: the same conclusion
   when the algebraic numbers `αᵢ = exp λᵢ` are multiplicatively independent.
+* `TauCeti.transcendental_pi_add_log_two`: `π + log 2` is transcendental.
 
 ## References
 
+* A. Baker, *Transcendental Number Theory*, Cambridge University Press, 1975, Chapter 2,
+  Theorems 2.2–2.4.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 4, §4.3, Corollary 4.20.
 * M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, Grundlehren der
   mathematischen Wissenschaften 326, Springer, 2000, §1.1, p. 4.
@@ -45,7 +70,9 @@ public section
 
 open Complex
 
-namespace TauCeti.Baker
+namespace TauCeti
+
+namespace Baker
 
 /-- **Transcendence of `α₁ ^ β₁ ⋯ αₙ ^ βₙ`.** If `λ₁, …, λₙ ∈ 𝓛` are linearly independent over
 `ℚ` and `β₁, …, βₙ` are algebraic numbers, not all rational, then `exp (β₁λ₁ + ⋯ + βₙλₙ)` is
@@ -91,4 +118,141 @@ theorem transcendental_exp_sum_mul_of_forall_prod_exp_zpow_eq_one {ι : Type*} [
   transcendental_exp_sum_mul_of_linearIndependent (fun i ↦ mem_algebraicLogs.2 (hl i))
     (linearIndependent_rat_of_forall_prod_exp_zpow_eq_one hmul) hβ hβℚ
 
-end TauCeti.Baker
+/-- Finitely many logarithms `λᵢ ∈ 𝓛` of algebraic numbers are rational combinations
+`λᵢ = ∑ₖ cᵢₖ μₖ` of `ℚ`-linearly independent `μₖ ∈ 𝓛`: take a `ℚ`-basis of the `ℚ`-span of the
+`λᵢ`. For algebraic `βᵢ` the linear form `∑ᵢ βᵢλᵢ` is then `∑ₖ γₖ μₖ` with algebraic
+coefficients `γₖ = ∑ᵢ βᵢ cᵢₖ`. -/
+private theorem exists_linearIndependent_eq_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) {β : ι → ℂ} (hβ : ∀ i, IsAlgebraic ℚ (β i)) :
+    ∃ (r : ℕ) (m : Fin r → ℂ) (c : ι → Fin r → ℚ), (∀ k, m k ∈ algebraicLogs) ∧
+      LinearIndependent ℚ m ∧ (∀ i, l i = ∑ k, (c i k : ℂ) * m k) ∧
+      ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k ∧
+      ∀ k, IsAlgebraic ℚ (∑ i, β i * c i k) := by
+  let V := Submodule.span ℚ (Set.range l)
+  have : FiniteDimensional ℚ V := FiniteDimensional.span_of_finite ℚ (Set.finite_range l)
+  let b := Module.finBasis ℚ V
+  let m : Fin _ → ℂ := fun k ↦ b k
+  let c : ι → Fin _ → ℚ := fun i ↦ b.repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩
+  have hlc (i : ι) : l i = ∑ k, (c i k : ℂ) * m k := by
+    have h := congrArg Subtype.val (b.sum_repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩).symm
+    simp only [Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def] at h
+    exact h
+  -- `∑ᵢ βᵢλᵢ = β ⬝ᵥ (c *ᵥ μ) = (β ᵥ* c) ⬝ᵥ μ = ∑ₖ (∑ᵢ βᵢ cᵢₖ) μₖ`.
+  refine ⟨_, m, c, fun k ↦ Submodule.span_le.2 (Set.range_subset_iff.2 hl) (b k).property,
+    b.linearIndependent.map' V.subtype V.ker_subtype, hlc,
+    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
+      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m),
+    fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k))⟩
+
+/-- **Baker's theorem on linear forms in logarithms** (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛`
+be logarithms of algebraic numbers and `β₁, …, βₙ` algebraic numbers. If `β₁λ₁ + ⋯ + βₙλₙ` is
+nonzero, then it is transcendental. No independence of the `λᵢ` is assumed. -/
+theorem transcendental_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) {β : ι → ℂ} (hβ : ∀ i, IsAlgebraic ℚ (β i))
+    (hΛ : ∑ i, β i * l i ≠ 0) : Transcendental ℚ (∑ i, β i * l i) := by
+  -- Rewrite the linear form in a `ℚ`-basis `μ` of the span of the `λᵢ`.
+  obtain ⟨r, m, c, hm, hind, -, hsum, hγ⟩ := exists_linearIndependent_eq_sum_mul hl hβ
+  rw [hsum] at hΛ ⊢
+  refine transcendental_sum_mul_of_linearIndependent hm hind hγ fun h ↦ hΛ ?_
+  exact Finset.sum_eq_zero fun k _ ↦ by rw [congrFun h k, Pi.zero_apply, zero_mul]
+
+/-- **Baker's theorem**, inhomogeneous form (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛` be
+logarithms of algebraic numbers and `β₀, β₁, …, βₙ` algebraic numbers. If `β₀ ≠ 0`, then
+`β₀ + β₁λ₁ + ⋯ + βₙλₙ ≠ 0`. -/
+theorem add_sum_mul_ne_zero {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) {β₀ : ℂ} {β : ι → ℂ} (hβ₀ : IsAlgebraic ℚ β₀)
+    (hβ : ∀ i, IsAlgebraic ℚ (β i)) (hβ₀0 : β₀ ≠ 0) : β₀ + ∑ i, β i * l i ≠ 0 := by
+  intro h
+  -- Then `β₁λ₁ + ⋯ + βₙλₙ = -β₀` would be nonzero and algebraic.
+  have hΛ := eq_neg_of_add_eq_zero_right h
+  refine transcendental_sum_mul hl hβ (by rw [hΛ]; exact neg_ne_zero.2 hβ₀0) ?_
+  rw [hΛ]
+  exact hβ₀.neg
+
+/-- **Transcendence of `exp (β₀ + β₁λ₁ + ⋯ + βₙλₙ)`** (Baker, Theorem 2.3). Let `λ₁, …, λₙ ∈ 𝓛`
+be logarithms of algebraic numbers and `β₀, β₁, …, βₙ` algebraic numbers. If `β₀ ≠ 0`, then
+`exp (β₀ + β₁λ₁ + ⋯ + βₙλₙ)` is transcendental. In particular `e ^ β₀ = exp β₀` is
+transcendental, which is the Hermite–Lindemann theorem. -/
+theorem transcendental_exp_add_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) {β₀ : ℂ} {β : ι → ℂ} (hβ₀ : IsAlgebraic ℚ β₀)
+    (hβ : ∀ i, IsAlgebraic ℚ (β i)) (hβ₀0 : β₀ ≠ 0) :
+    Transcendental ℚ (exp (β₀ + ∑ i, β i * l i)) := by
+  intro halg
+  -- `λ = β₀ + ∑ᵢ βᵢλᵢ` lies in `𝓛`, and `β₀ - λ + ∑ᵢ βᵢλᵢ = 0` contradicts
+  -- `add_sum_mul_ne_zero` for the logarithms `λ, λ₁, …, λₙ`.
+  refine add_sum_mul_ne_zero (l := fun o : Option ι ↦ o.elim (β₀ + ∑ i, β i * l i) l)
+    (β := fun o : Option ι ↦ o.elim (-1) β) (fun o ↦ ?_) hβ₀ (fun o ↦ ?_) hβ₀0 ?_
+  · cases o
+    exacts [mem_algebraicLogs.2 halg, hl _]
+  · cases o
+    exacts [isAlgebraic_one.neg, hβ _]
+  · simp [Fintype.sum_option]
+
+/-- **Transcendence of `exp (β₁λ₁ + ⋯ + βₙλₙ)`** (Baker, Theorem 2.4; Waldschmidt, the corollary
+of Theorem 1.6). Let `λ₁, …, λₙ ∈ 𝓛` be logarithms of algebraic numbers, not all zero, and let
+`β₁, …, βₙ` be algebraic numbers such that `1, β₁, …, βₙ` are linearly independent over `ℚ`. Then
+`exp (β₁λ₁ + ⋯ + βₙλₙ)` is transcendental. No branch of the logarithm is chosen: for instance
+`λ = 2πi` has `exp λ = 1`, and `exp (√2 · 2πi)` is transcendental. -/
+theorem transcendental_exp_sum_mul {ι : Type*} [Fintype ι] {l β : ι → ℂ} (hl0 : ∃ i, l i ≠ 0)
+    (hl : ∀ i, l i ∈ algebraicLogs) (hβ : ∀ i, IsAlgebraic ℚ (β i))
+    (hβli : LinearIndependent ℚ fun o : Option ι ↦ o.elim 1 β) :
+    Transcendental ℚ (exp (∑ i, β i * l i)) := by
+  -- Rewrite the linear form in a `ℚ`-basis `μ` of the span of the `λᵢ`, as `∑ₖ γₖ μₖ` with
+  -- `γₖ = ∑ᵢ βᵢ cᵢₖ`.
+  obtain ⟨r, m, c, hm, hind, hlc, hsum, hγ⟩ := exists_linearIndependent_eq_sum_mul hl hβ
+  obtain ⟨i₀, hi₀⟩ := hl0
+  -- Since `λ_{i₀} ≠ 0`, some coefficient `c_{i₀ k}` is nonzero.
+  obtain ⟨k, hk⟩ : ∃ k, c i₀ k ≠ 0 := by
+    by_contra! h
+    exact hi₀ (by simp [hlc i₀, h])
+  rw [hsum]
+  refine transcendental_exp_sum_mul_of_linearIndependent hm hind hγ ⟨k, fun q hq ↦ hk ?_⟩
+  -- If `γₖ = q` were rational, then `-q · 1 + ∑ᵢ cᵢₖ βᵢ = 0` would be a nontrivial relation over
+  -- `ℚ` between `1, β₁, …, βₙ`.
+  refine Fintype.linearIndependent_iff.1 hβli (fun o ↦ o.elim (-q) fun i ↦ c i k) ?_ (some i₀)
+  simp only [Fintype.sum_option, Option.elim, Rat.smul_def, mul_one, Rat.cast_neg, ← hq]
+  simp [mul_comm]
+
+/-- **Transcendence of `α₁ ^ β₁ ⋯ αₙ ^ βₙ`** (Baker, Theorem 2.4), in Mathlib's principal
+branch. Let `α₁, …, αₙ` be nonzero algebraic numbers, not all equal to `1`, and let `β₁, …, βₙ` be
+algebraic numbers such that `1, β₁, …, βₙ` are linearly independent over `ℚ`. Then
+`α₁ ^ β₁ ⋯ αₙ ^ βₙ` is transcendental. Irrationality of each `βᵢ` is not enough:
+`2 ^ √2 · 2 ^ (-√2) = 1`. -/
+theorem transcendental_prod_cpow {ι : Type*} [Fintype ι] {α β : ι → ℂ}
+    (hα : ∀ i, IsAlgebraic ℚ (α i)) (hα0 : ∀ i, α i ≠ 0) (hα1 : ∃ i, α i ≠ 1)
+    (hβ : ∀ i, IsAlgebraic ℚ (β i))
+    (hβli : LinearIndependent ℚ fun o : Option ι ↦ o.elim 1 β) :
+    Transcendental ℚ (∏ i, α i ^ β i) := by
+  -- `∏ᵢ αᵢ ^ βᵢ = exp (∑ᵢ βᵢ log αᵢ)`, and `log αᵢ ≠ 0` when `αᵢ ≠ 1`.
+  have h : ∏ i, α i ^ β i = exp (∑ i, β i * log (α i)) := by
+    rw [exp_sum]
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [cpow_def_of_ne_zero (hα0 i), mul_comm]
+  obtain ⟨i, hi⟩ := hα1
+  rw [h]
+  refine transcendental_exp_sum_mul ⟨i, fun h0 ↦ hi ?_⟩
+    (fun i ↦ log_mem_algebraicLogs_iff.2 (hα i)) hβ hβli
+  rw [← exp_log (hα0 i), h0, exp_zero]
+
+end Baker
+
+/-- **`π + log 2` is transcendental.** It is the nonzero linear form `(-i) · πi + 1 · log 2` in the
+logarithms `πi` of `-1` and `log 2` of `2`, with algebraic coefficients. -/
+theorem transcendental_pi_add_log_two : Transcendental ℚ (Real.pi + Real.log 2) := by
+  rw [← transcendental_algebraMap_iff (algebraMap ℝ ℂ).injective]
+  have h : algebraMap ℝ ℂ (Real.pi + Real.log 2) =
+      ∑ i, ![-I, 1] i * ![(Real.pi : ℂ) * I, (Real.log 2 : ℂ)] i := by
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Complex.coe_algebraMap,
+      ofReal_add]
+    linear_combination (Real.pi : ℂ) * I_sq
+  have hpos : 0 < Real.pi + Real.log 2 := add_pos Real.pi_pos (Real.log_pos one_lt_two)
+  rw [h]
+  refine Baker.transcendental_sum_mul (fun i ↦ ?_) (fun i ↦ ?_) ?_
+  · fin_cases i
+    exacts [pi_mul_I_mem_algebraicLogs,
+      ofReal_log_mem_algebraicLogs_iff.2 (by simpa using isAlgebraic_ratCast ℚ (2 : ℚ))]
+  · fin_cases i
+    exacts [(isIntegral_I ℚ).isAlgebraic.neg, isAlgebraic_one]
+  · rw [← h]
+    exact (map_ne_zero_iff _ (algebraMap ℝ ℂ).injective).2 hpos.ne'
+
+end TauCeti

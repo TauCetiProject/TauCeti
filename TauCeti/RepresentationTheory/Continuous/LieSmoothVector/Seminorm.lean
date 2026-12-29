@@ -313,7 +313,7 @@ theorem sobolevSeminorm_eq_endSobolevSeminorm (X : Fin m → LeftInvariantDeriva
 theorem sobolevSeminorm_apply (X : Fin m → LeftInvariantDerivation I G) (k : ℕ)
     (v : lieSmoothVectors I π) :
     sobolevSeminorm I π X k v =
-      √(∑ α : SobolevIndex m k, ‖(wordAction I π X (monomialWord α.exponent) v : V)‖ ^ 2) := by
+      √(∑ α : MultiIndex m k, ‖(wordAction I π X (monomialWord α.exponent) v : V)‖ ^ 2) := by
   simp [sobolevSeminorm_eq_endSobolevSeminorm, LinearMap.endSobolevSeminorm_apply, wordAction]
 
 /-- **The Sobolev seminorms of the trivial representation are the norm**: `Q_k(v) = ‖v‖` for every
@@ -322,14 +322,14 @@ theorem sobolevSeminorm_apply (X : Fin m → LeftInvariantDerivation I G) (k : �
 theorem sobolevSeminorm_trivial (X : Fin m → LeftInvariantDerivation I G) (k : ℕ)
     (v : lieSmoothVectors I (trivial 𝕜 G V)) :
     sobolevSeminorm I (trivial 𝕜 G V) X k v = ‖(v : V)‖ := by
-  let α₀ : SobolevIndex m k := ⟨0, by simp⟩
+  let α₀ : MultiIndex m k := ⟨0, by simp⟩
   have hα₀ : α₀.exponent = 0 := funext fun _ ↦ by simp [α₀]
   rw [sobolevSeminorm_apply, Finset.sum_eq_single α₀]
   · simp [monomialWord_eq_nil_iff.mpr hα₀, Real.sqrt_sq (norm_nonneg _)]
   · intro α _ hα
     have hne : monomialWord α.exponent ≠ [] := by
       rw [Ne, monomialWord_eq_nil_iff, ← hα₀]
-      exact SobolevIndex.exponent_injective.ne hα
+      exact MultiIndex.exponent_injective.ne hα
     simp [wordAction_trivial_of_ne_nil X hne]
   · simp
 

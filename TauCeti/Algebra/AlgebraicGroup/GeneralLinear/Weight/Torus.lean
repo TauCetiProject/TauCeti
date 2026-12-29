@@ -17,7 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.One
 
 /-!
 # Weight tori in the general linear group scheme
@@ -216,12 +216,7 @@ theorem corestrict_standardComodule_weightTorusCoordinateBialgHom_eq_ofWeights [
   rw [Comodule.ofWeights_coact_basis, Pi.basisFun_apply,
     Comodule.corestrict_coact_apply, standardComodule_coact,
     standardCoact_apply_basisFun, map_sum]
-  have hlinear :
-      (weightTorusCoordinateBialgHom (S := S) wt).toCoalgHom.toLinearMap =
-        (weightTorusCoordinateBialgHom (S := S) wt).toAlgHom.toLinearMap :=
-    (_root_.BialgHom.toAlgHom_toLinearMap
-      (weightTorusCoordinateBialgHom (S := S) wt)).symm
-  rw [hlinear]
+  rw [_root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
   simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq,
     AlgHom.toLinearMap_apply]
   calc

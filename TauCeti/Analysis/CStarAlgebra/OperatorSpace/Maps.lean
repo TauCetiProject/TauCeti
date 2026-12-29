@@ -37,6 +37,8 @@ closed subspace are complete quotient maps.
   composite `v ∘ₗ u` is a complete contraction, or a complete isometry, if and only if `u` is.
 * `LinearMap.isCompleteContraction_iff_square`, `LinearMap.isCompleteIsometry_iff_square`: it is
   enough to test square matrices.
+* `TauCeti.OperatorSpace.ext_of_square`: an operator space structure is determined by the norms of
+  square matrices.
 * `LinearMap.IsCompleteQuotient`: complete quotient maps; they are complete contractions
   (`LinearMap.IsCompleteQuotient.isCompleteContraction`), closed under composition, contain the
   identity, and may be tested on square matrices (`LinearMap.isCompleteQuotient_iff_square`).
@@ -63,8 +65,8 @@ open Matrix TauCeti.OperatorSpace
 
 namespace LinearMap
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TauCeti.OperatorSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [TauCeti.OperatorSpace F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [sE : TauCeti.OperatorSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [sF : TauCeti.OperatorSpace F]
   [NormedAddCommGroup G] [NormedSpace ℂ G] [TauCeti.OperatorSpace G]
   {m n : Type*} [Fintype m] [Fintype n]
 
@@ -187,6 +189,17 @@ theorem isCompleteIsometry_iff_square {u : E →ₗ[ℂ] F} : IsCompleteIsometry
   obtain ⟨y, hy, hyu, -⟩ := exists_square (F := F) x
   rw [← hy, ← hyu]
   exact h _ y
+
+/-- An operator space structure is determined by the norms of square matrices. -/
+theorem _root_.TauCeti.OperatorSpace.ext_of_square {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {s t : TauCeti.OperatorSpace E}
+    (h : ∀ (n : ℕ) (x : Matrix (Fin n) (Fin n) E), s.matrixNorm x = t.matrixNorm x) : s = t := by
+  -- The identity from `E` with the structure `t` to `E` with the structure `s`.
+  have key := (isCompleteIsometry_iff_square (sE := t) (sF := s) (u := .id)).2 fun n x ↦ by
+    simpa using h n x
+  ext m n x
+  rw [← s.matrixNorm_fin, ← t.matrixNorm_fin]
+  simpa using key.matrixNorm_map (sE := t) (sF := s) x
 
 /-- If, applied entrywise, a linear map sends the open unit ball of one matrix level onto that of
 the target, it does not increase the norms at that level. -/

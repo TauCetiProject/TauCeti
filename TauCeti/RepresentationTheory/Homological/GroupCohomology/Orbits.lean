@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
 public import TauCeti.RepresentationTheory.Rep.Permutation.Product
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Cohomology with coefficients in the maps out of a permutation representation
@@ -30,6 +31,7 @@ nonempty.
 
 * `Rep.groupCohomologyIhomOfMulActionEquiv`: the equivalence above.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_apply`: its components.
+* `Rep.groupCohomologyIhomOfMulActionEquiv_naturality`: its naturality in the representation.
 * `Rep.groupCohomologyIhom_eq_zero_iff_of_surjective`: the components detect whether a class
   vanishes as soon as the family meets every orbit.
 * `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
@@ -125,6 +127,18 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_symm_eval
       ((M.groupCohomologyIhomOfMulActionEquiv hx n).symm z) = z i := by
   rw [← M.groupCohomologyIhomOfMulActionEquiv_apply hx n, LinearEquiv.apply_symm_apply]
 
+/-- The equivalence `Rep.groupCohomologyIhomOfMulActionEquiv` is natural in the representation: the
+map that `f : M ⟶ M'` induces on `Hⁿ(G, Hom(k[X], M))` is, in the component at `i`, the map that `f`
+induces on the cohomology of the stabilizer of `x i`. -/
+theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_naturality {M' : Rep.{u} k G}
+    (f : M ⟶ M') (z : groupCohomology ((Rep.ihom (Rep.ofMulAction k G X)).obj M) n) (i : ι) :
+    M'.groupCohomologyIhomOfMulActionEquiv hx n
+        (map (MonoidHom.id G) ((Rep.ihom (Rep.ofMulAction k G X)).map f) n z) i =
+      map (MonoidHom.id _) ((resFunctor (stabilizer G (x i)).subtype).map f) n
+        (M.groupCohomologyIhomOfMulActionEquiv hx n z i) := by
+  rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.groupCohomologyIhomOfMulActionEquiv_apply]
+  exact congr(($(map_ihom_map_comp_map_stabilizerEvalHom (x i) f n)).hom z)
+
 /-- If the family `x` meets every orbit of `G` on `X`, possibly more than once, then a class in
 `Hⁿ(G, Hom(k[X], M))` vanishes exactly when its image in the cohomology of the stabilizer of every
 `x i` does. -/
@@ -168,13 +182,8 @@ it is the inclusion of the invariants of `G` into the invariants of a stabilizer
 theorem _root_.Rep.resStabilizers_zero_injective [Nonempty ι] :
     Function.Injective (M.resStabilizers x 0) := by
   let i : ι := Classical.arbitrary ι
-  let φ := map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) 0
-  -- Read on invariants, restriction in degree zero is the identity of the underlying module.
-  have hφ : Mono (φ ≫ (H0Iso _).hom ≫ (shortComplexH0 _).f) := by
-    rw [map_H0Iso_hom_f]
-    infer_instance
-  have : Mono φ := mono_of_mono _ ((H0Iso _).hom ≫ (shortComplexH0 _).f)
-  exact fun c c' h ↦ (ModuleCat.mono_iff_injective φ).1 this (congr_fun h i)
+  exact fun c c' h ↦ map_zero_injective (φ := 𝟙 (res (stabilizer G (x i)).subtype M)) _
+    Function.injective_id (congr_fun h i)
 
 /-- For every point `y`, the constant cochains followed by the evaluation at `y` induce the
 restriction to the stabilizer of `y`. -/

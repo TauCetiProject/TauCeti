@@ -35,6 +35,9 @@ localization depends neither on `A⁺` nor on `ϖ`.
   of `[r, s]`, as a ring seminorm on the bounded vectors.
 * `TauCeti.RamifiedWittVector.mapBounded`: the map from the ramified Witt vectors over a subalgebra
   of `{f ≤ 1}` to the bounded vectors.
+* `TauCeti.RamifiedWittVector.boundedFrobenius`, `TauCeti.RamifiedWittVector.boundedVerschiebung`:
+  the Frobenius and the Verschiebung on bounded vectors.
+* `TauCeti.RamifiedWittVector.boundedMap`: functoriality in the coefficient algebra.
 
 ## Main results
 
@@ -42,6 +45,15 @@ localization depends neither on `A⁺` nor on `ϖ`.
   coordinates.
 * `TauCeti.RamifiedWittVector.isPowMul_boundedSeminormIcc`: the maximum of two Gauss norms is
   power-multiplicative on bounded vectors.
+* `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
+  one that is controlled at smaller exponents and one that is controlled at larger exponents, for
+  every threshold `δ > 0` between the coordinates of the two parts.
+* `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
+  finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
+* `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
+  perfect and `f` is power-multiplicative.
+* `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
+  of the Frobenius contains all multiples of `π`, for every `A`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -50,7 +62,7 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), Chapter 1, for the ring of bounded vectors over a perfect field.
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §5.1.
+  §5.1, and Lemma 5.2.9 for the splitting by the size of the coordinates.
 -/
 
 public section
@@ -204,7 +216,224 @@ theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c �
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 
+/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Let `δ > 0`. Every
+bounded `x` is a sum `u + v` of bounded vectors with `|u|_ρ ≤ δ ^ (ρ - σ) |x|_σ` and
+`|v|_σ ≤ δ ^ (σ - ρ) |x|_ρ` for all exponents `0 < ρ ≤ σ`. -/
+theorem exists_add_eq_forall_gaussNorm_le {δ : ℝ} (hδ : 0 < δ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ∃ u v : boundedSubalgebra (π := π) (f := f) hf hO hπ, u + v = x ∧
+      ∀ {c ρ σ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ → ρ ≤ σ →
+        gaussNorm f c ρ (u : W A) ≤ δ ^ (ρ - σ) * gaussNorm f c σ (x : W A) ∧
+          gaussNorm f c σ (v : W A) ≤ δ ^ (σ - ρ) * gaussNorm f c ρ (x : W A) := by
+  obtain ⟨u, v, huv, h⟩ :=
+    exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) hδ (x : W A)
+  have hx := (mem_boundedSubalgebra ..).1 x.property
+  have h1 := h zero_le_one one_pos le_rfl
+  simp only [sub_self, Real.rpow_zero, one_mul] at h1
+  have hu := HasGaussNorm.of_forall_le fun n ↦ (h1 n).1.trans (hx.gaussTerm_le n)
+  have hv := HasGaussNorm.of_forall_le fun n ↦ (h1 n).2.trans (hx.gaussTerm_le n)
+  refine ⟨⟨u, (mem_boundedSubalgebra ..).2 hu⟩, ⟨v, (mem_boundedSubalgebra ..).2 hv⟩,
+    Subtype.ext huv, fun {c ρ σ} hc hc1 hρ hρσ ↦ ?_⟩
+  have hx' {τ : ℝ} (hτ : 0 < τ) :=
+    (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property hc hc1 hτ.le).gaussTerm_le
+  constructor <;> refine gaussNorm_le fun n ↦ ?_
+  · refine (h hc hρ hρσ n).1.trans ?_
+    gcongr
+    exact hx' (hρ.trans_le hρσ) n
+  · refine (h hc hρ hρσ n).2.trans ?_
+    gcongr
+    exact hx' hρ n
+
+/-! ### Frobenius and Verschiebung on bounded vectors -/
+
+/-- The Frobenius of ramified Witt vectors preserves bounded vectors. -/
+noncomputable def boundedFrobenius :
+    boundedSubalgebra (π := π) (f := f) hf hO hπ →ₐ[O]
+      boundedSubalgebra (π := π) (f := f) hf hO hπ :=
+  (frobenius.comp (Subalgebra.val _)).codRestrict _ fun x ↦ (mem_boundedSubalgebra ..).2 <|
+    (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl
+      (by positivity)).frobenius hπ zero_le_one zero_le_one
+
+@[simp]
+theorem coe_boundedFrobenius (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    (boundedFrobenius hf hO hπ x : W A) = frobenius (x : W A) :=
+  (rfl)
+
+/-- The Frobenius of a Teichmüller representative is `F [a] = [a ^ q]`. -/
+@[simp]
+theorem boundedFrobenius_boundedTeichmuller (a : A) :
+    boundedFrobenius (π := π) (f := f) hf hO hπ (boundedTeichmuller hf hO hπ a) =
+      boundedTeichmuller hf hO hπ (a ^ q) :=
+  Subtype.ext (by simp)
+
+/-- The Verschiebung of ramified Witt vectors preserves bounded vectors. -/
+noncomputable def boundedVerschiebung :
+    boundedSubalgebra (π := π) (f := f) hf hO hπ →ₗ[O]
+      boundedSubalgebra (π := π) (f := f) hf hO hπ where
+  toFun x := ⟨verschiebung x, (mem_boundedSubalgebra ..).2 <| .verschiebung zero_le_one <|
+    hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl (by positivity)⟩
+  map_add' x y := Subtype.ext (by simp)
+  map_smul' a x := Subtype.ext (by simp)
+
+@[simp]
+theorem coe_boundedVerschiebung (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    (boundedVerschiebung hf hO hπ x : W A) = verschiebung (x : W A) :=
+  (rfl)
+
+/-- The iterated Verschiebung on bounded vectors is that on ramified Witt vectors. -/
+@[simp]
+theorem coe_boundedVerschiebung_pow (n : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ((boundedVerschiebung hf hO hπ ^ n) x : W A) = (verschiebung ^ n) (x : W A) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ', ih]
+
+/-- The projection formula for Teichmüller representatives, on bounded vectors. -/
+theorem boundedTeichmuller_mul_boundedVerschiebung_pow (a : A) (n : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedTeichmuller hf hO hπ a * (boundedVerschiebung hf hO hπ ^ n) x =
+      (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ q ^ n) * x) :=
+  Subtype.ext (by simp [teichmuller_mul_verschiebung_pow])
+
+/-- A factor `a ^ (qⁿ k)` comes out of `V ^ n [a ^ (qⁿ k) b]` as `[a] ^ k`, on bounded vectors. -/
+theorem boundedVerschiebung_pow_boundedTeichmuller_pow_mul (n k : ℕ) (a b : A) :
+    (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ (q ^ n * k) * b)) =
+      boundedTeichmuller hf hO hπ a ^ k *
+        (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ b) := by
+  rw [← map_pow, boundedTeichmuller_mul_boundedVerschiebung_pow, ← map_mul, ← pow_mul,
+    mul_comm k]
+
+/-- The powers of `V ^ n x` are `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`, on bounded
+vectors. -/
+theorem boundedVerschiebung_pow_pow_succ (n k : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ((boundedVerschiebung hf hO hπ ^ n) x) ^ (k + 1) =
+      algebraMap O _ π ^ (n * k) * (boundedVerschiebung hf hO hπ ^ n) (x ^ (k + 1)) :=
+  Subtype.ext (by simp [verschiebung_pow_pow_succ])
+
+/-- **The expansion of a bounded vector with remainder.** A bounded vector `x` is the sum of the
+`V ^ i [x_i]` for `i < n` and of a bounded vector `y`, which is small for large `n`: its Gauss norms
+are at most `c ^ n` times those of `x` for the value `1` of `π`. -/
+theorem exists_sum_boundedVerschiebung_pow_add_eq
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) (n : ℕ) :
+    ∃ y : boundedSubalgebra (π := π) (f := f) hf hO hπ,
+      ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+        (boundedTeichmuller hf hO hπ ((x : W A).coeff i)) + y = x ∧
+      ∀ {c ρ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ →
+        gaussNorm f c ρ (y : W A) ≤ c ^ n * gaussNorm f 1 ρ (x : W A) := by
+  refine ⟨x - ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+    (boundedTeichmuller hf hO hπ ((x : W A).coeff i)), add_sub_cancel _ _,
+    fun {c ρ} hc hc1 hρ ↦ gaussNorm_le fun i ↦ ?_⟩
+  have hx := (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl
+    hρ.le).gaussTerm_le
+  -- The remainder has the coordinates `0, …, 0, x_n, x_{n+1}, …`.
+  have hy : ((x - ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+      (boundedTeichmuller hf hO hπ ((x : W A).coeff i)) :
+        boundedSubalgebra (π := π) (f := f) hf hO hπ) : W A) =
+      (verschiebung ^ n) (mk fun i ↦ (x : W A).coeff (n + i)) := by
+    simpa [sub_eq_iff_eq_add'] using (sum_verschiebung_pow_teichmuller_add (x : W A) n).symm
+  rw [hy, gaussTerm_def]
+  rcases lt_or_ge i n with hi | hi
+  · have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+    rw [verschiebung_pow_coeff_of_lt hi, map_zero, Real.zero_rpow (by positivity), zero_mul]
+    exact mul_nonneg (pow_nonneg hc n) (gaussNorm_nonneg (apply_nonneg f) _)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
+    have h := hx (k + n)
+    rw [gaussTerm_def, one_pow, mul_one] at h
+    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n]
+    exact (mul_le_mul h (pow_le_pow_of_le_one hc hc1 hi) (pow_nonneg hc _)
+      (gaussNorm_nonneg (apply_nonneg f) _)).trans_eq (mul_comm _ _)
+
+/-- The Frobenius after the Verschiebung is multiplication by `π`. So the Frobenius is surjective on
+bounded vectors after inverting `π`. -/
+@[simp]
+theorem boundedFrobenius_boundedVerschiebung
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedFrobenius hf hO hπ (boundedVerschiebung hf hO hπ x) = algebraMap O _ π * x :=
+  Subtype.ext (by simp)
+
+/-- The Verschiebung after the Frobenius is multiplication by `π`. -/
+@[simp]
+theorem boundedVerschiebung_boundedFrobenius
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedVerschiebung hf hO hπ (boundedFrobenius hf hO hπ x) = algebraMap O _ π * x :=
+  Subtype.ext (by simp [verschiebung_frobenius hπ])
+
+/-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
+vectors. -/
+theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
+    Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
+  have hF := frobenius_bijective (A := A) hπ
+  refine ⟨fun x y h ↦ Subtype.ext <| hF.injective <| by simpa using congrArg Subtype.val h,
+    fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hF.surjective y
+  exact ⟨⟨x, (frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).1 (hx ▸ y.property)⟩,
+    Subtype.ext hx⟩
+
 end Subalgebra
+
+/-! ### Functoriality in the coefficient algebra -/
+
+section Map
+
+variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+  (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hπ : algebraMap O A π = 0)
+  {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} (hf' : IsNonarchimedean f')
+  (hO' : ∀ a : O, f' (algebraMap O A' a) ≤ 1) (hπ' : algebraMap O A' π = 0)
+  (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a)
+
+/-- A contractive map `A → A'` of coefficient algebras induces a map of bounded vectors. -/
+noncomputable def boundedMap : boundedSubalgebra (π := π) (f := f) hf hO hπ →ₐ[O]
+    boundedSubalgebra (π := π) (f := f') hf' hO' hπ' :=
+  ((map g).comp (Subalgebra.val _)).codRestrict _ fun x ↦ (mem_boundedSubalgebra ..).2 <|
+    (hasGaussNorm_map_iff _).2 <| ((mem_boundedSubalgebra ..).1 x.property).of_le
+      (fun _ ↦ apply_nonneg f' _) hg zero_le_one zero_le_one
+
+@[simp]
+theorem coe_boundedMap (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    (boundedMap hf hO hπ hf' hO' hπ' g hg x : W A') = map g (x : W A) :=
+  (rfl)
+
+@[simp]
+theorem boundedMap_boundedTeichmuller (a : A) :
+    boundedMap (π := π) hf hO hπ hf' hO' hπ' g hg (boundedTeichmuller hf hO hπ a) =
+      boundedTeichmuller hf' hO' hπ' (g a) :=
+  Subtype.ext (by simp)
+
+@[simp]
+theorem boundedMap_id (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedMap hf hO hπ hf hO hπ (.id O A)
+      (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) x = x :=
+  Subtype.ext (by simp)
+
+@[simp]
+theorem boundedMap_boundedMap {A'' : Type*} [CommRing A''] [Algebra O A''] {F'' : Type*}
+    [FunLike F'' A'' ℝ] [RingSeminormClass F'' A'' ℝ] {f'' : F''} (hf'' : IsNonarchimedean f'')
+    (hO'' : ∀ a : O, f'' (algebraMap O A'' a) ≤ 1) (hπ'' : algebraMap O A'' π = 0)
+    (g' : A' →ₐ[O] A'') (hg' : ∀ a, f'' (g' a) ≤ f' a)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedMap hf' hO' hπ' hf'' hO'' hπ'' g' hg' (boundedMap hf hO hπ hf' hO' hπ' g hg x) =
+      boundedMap hf hO hπ hf'' hO'' hπ'' (g'.comp g)
+        (fun a ↦ (congrArg f'' (AlgHom.comp_apply g' g a)).trans_le ((hg' _).trans (hg a))) x :=
+  Subtype.ext (by ext n; simp)
+
+/-- The map induced by a map of coefficient algebras commutes with the Frobenius. -/
+@[simp]
+theorem boundedMap_boundedFrobenius (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedMap hf hO hπ hf' hO' hπ' g hg (boundedFrobenius hf hO hπ x) =
+      boundedFrobenius hf' hO' hπ' (boundedMap hf hO hπ hf' hO' hπ' g hg x) :=
+  Subtype.ext (by simp [map_frobenius])
+
+/-- The map induced by a map of coefficient algebras commutes with the Verschiebung. -/
+@[simp]
+theorem boundedMap_boundedVerschiebung (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedMap hf hO hπ hf' hO' hπ' g hg (boundedVerschiebung hf hO hπ x) =
+      boundedVerschiebung hf' hO' hπ' (boundedMap hf hO hπ hf' hO' hπ' g hg x) :=
+  Subtype.ext (by simp)
+
+end Map
 
 /-! ### Bounded vectors as a localization -/
 

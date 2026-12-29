@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.Homotopy.Equiv
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
 # Pham's retraction of a Fermat fibre onto its skeleton
@@ -51,6 +53,8 @@ with the deformation.
 * `TauCeti.phamRetraction k hk`: the retraction of the fibre onto the skeleton.
 * `TauCeti.phamHomotopy k hk`: the homotopy from the identity of the fibre to the retraction
   followed by the inclusion, fixing the skeleton.
+* `TauCeti.fermatFiberHomotopyEquivPhamSkeleton k hk`: the homotopy equivalence of the Fermat fibre
+  with its Pham skeleton given by Pham's retraction, with the inclusion as homotopy inverse.
 * `TauCeti.fermatPositiveLevels k`: the points at which `∑ᵢ zᵢ ^ kᵢ` is real and positive.
 * `TauCeti.fermatPositiveLevelsHomeomorph k hk`: the homeomorphism of the positive levels with
   the product of the Fermat fibre and the positive reals.
@@ -468,6 +472,31 @@ theorem phamStrongRetraction (n : ℕ) (k : Fin n → ℕ) (hk : ∀ i, 1 ≤ k 
     rw [fermatFiber.mulRoots_val]
     exact funext hw
   simp only [phamHomotopy_apply_mulRoots, fermatFiber.mulRoots_val]
+
+open scoped ContinuousMap in
+/-- **The Fermat fibre is homotopy equivalent to its Pham skeleton.** The homotopy equivalence is
+Pham's retraction `TauCeti.phamRetraction` of the fibre `{z ∈ ℂⁿ | ∑ᵢ zᵢ ^ kᵢ = 1}` onto its Pham
+skeleton; its homotopy inverse is the inclusion `TauCeti.phamInclusion` of the skeleton. -/
+noncomputable def fermatFiberHomotopyEquivPhamSkeleton (hk : ∀ i, k i ≠ 0) :
+    fermatFiber k ≃ₕ phamSkeleton k :=
+  (ContinuousMap.HomotopyEquiv.ofDeformationRetraction (phamInclusion k) (phamRetraction k hk)
+      (fun s => by simp) (ContinuousMap.HomotopicRel.homotopic ⟨phamHomotopy k hk⟩).symm).symm
+
+/-- The homotopy equivalence of the Fermat fibre with its Pham skeleton is Pham's retraction. -/
+@[simp]
+theorem fermatFiberHomotopyEquivPhamSkeleton_apply (hk : ∀ i, k i ≠ 0) (z : fermatFiber k) :
+    fermatFiberHomotopyEquivPhamSkeleton k hk z = phamRetraction k hk z := by
+  rw [fermatFiberHomotopyEquivPhamSkeleton,
+    ContinuousMap.HomotopyEquiv.ofDeformationRetraction_symm_apply]
+
+/-- The homotopy inverse of the homotopy equivalence of the Fermat fibre with its Pham skeleton is
+the inclusion of the skeleton. -/
+@[simp]
+theorem fermatFiberHomotopyEquivPhamSkeleton_symm_apply (hk : ∀ i, k i ≠ 0)
+    (s : phamSkeleton k) :
+    (fermatFiberHomotopyEquivPhamSkeleton k hk).symm s = phamInclusion k s := by
+  rw [fermatFiberHomotopyEquivPhamSkeleton]
+  exact ContinuousMap.HomotopyEquiv.ofDeformationRetraction_apply _ _ _ _ _
 
 /-! ### Positive levels -/
 

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
@@ -113,10 +112,6 @@ theorem IsFiberwiseInjective.exists_grpObj_isMonHom_pointsDivisor (hφ : E.IsFib
       mem₀ := by
         rw [Scheme.presieve₀_mem_precoverage_iff]
         exact ⟨hcovers, fun a ↦ inferInstance⟩ }
-  have : IsFinite D.hom :=
-    inferInstanceAs (IsFinite ((E.pointsDivisor φ).subschemeι ≫ E.structureMap))
-  have : IsProper (D ⊗ D).hom := by rw [Over.tensorObj_hom]; infer_instance
-  have : IsSeparated (Over.mk E.structureMap).hom := inferInstanceAs (IsSeparated E.structureMap)
   -- The section cover detects the three subgroup equations: the unit lies on the divisor,
   -- and multiplication and inversion preserve it after restriction to the section charts.
   apply (GroupScheme.exists_grpObj_isMonHom_iff_ker_le i).mpr
@@ -125,7 +120,6 @@ theorem IsFiberwiseInjective.exists_grpObj_isMonHom_pointsDivisor (hφ : E.IsFib
   refine ⟨?_, ?_, ?_⟩
   · simpa [i, I, map_one, one_left] using E.pointsDivisor_le_ker φ 1
   · -- Cover the product by pairs of the disjoint sections.
-    have := quasiCompact_left_of_quasiCompact_hom ((i ⊗ₘ i) ≫ μ[Over.mk E.structureMap])
     refine (Scheme.Hom.le_ker_iff_of_openCover _ _
       (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 D.hom D.hom)).2 ?_
     rintro ⟨a, b⟩
@@ -138,8 +132,7 @@ theorem IsFiberwiseInjective.exists_grpObj_isMonHom_pointsDivisor (hφ : E.IsFib
       exact h
     rw [h]
     exact (E.pointsDivisor_le_ker φ (a * b)).trans (Scheme.Hom.le_ker_comp _ _)
-  · have := quasiCompact_left_of_quasiCompact_hom (i ≫ ι[Over.mk E.structureMap])
-    refine (Scheme.Hom.le_ker_iff_of_openCover _ _ 𝒰).2 ?_
+  · refine (Scheme.Hom.le_ker_iff_of_openCover _ _ 𝒰).2 ?_
     intro a
     have h : 𝒰.f a ≫ (i ≫ ι[Over.mk E.structureMap]).left = (φ a⁻¹).left := by
       dsimp only [𝒰]

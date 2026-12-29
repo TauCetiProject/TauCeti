@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
+import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm
 
 /-!
 # Invariant sesquilinear forms on a representation
@@ -65,6 +66,12 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.comp_compl₂`: an invariant sesquilinear form pulls back to
+  an invariant form along an intertwining map, and
+  `Representation.Equiv.isInvariantSesqForm_comp_compl₂_iff`: along an equivalence of
+  representations, invariance of the pullback is equivalent to invariance of the form. Together
+  with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant positive semidefinite
+  Hermitian form to new coordinates.
 * `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
   under the twist by a character with `conj (χ g) * χ g = 1`.
 * `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
@@ -167,6 +174,33 @@ theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G �
   isInvariantSesqForm_iff.mpr fun g x y ↦ by
     rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
       smul_smul, hχ, one_smul]
+
+/-- **Invariant sesquilinear forms pull back along intertwining maps.** If `f` intertwines `ρ` with
+`σ` and `H` is `σ`-invariant, then `(x, y) ↦ H (f x) (f y)` is `ρ`-invariant. The map `f` need not
+be injective; for the inclusion of a subrepresentation this is the restriction of `H`. -/
+theorem IsInvariantSesqForm.comp_compl₂ {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (hH : IsInvariantSesqForm σ H)
+    (f : ρ.IntertwiningMap σ) :
+    IsInvariantSesqForm ρ ((H.comp f.toLinearMap).compl₂ f.toLinearMap) :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+      f.isIntertwining, hH.apply]
+
+/-- **Invariant sesquilinear forms transport along equivalences of representations.** For an
+equivalence `φ` from `ρ` to `σ`, the pullback `(x, y) ↦ H (φ x) (φ y)` of a sesquilinear form `H`
+on the space of `σ` is `ρ`-invariant exactly when `H` is `σ`-invariant. Applied to `φ.symm`, this
+says that a `ρ`-invariant form `K` gives the `σ`-invariant form `(x, y) ↦ K (φ⁻¹ x) (φ⁻¹ y)`. -/
+theorem Equiv.isInvariantSesqForm_comp_compl₂_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (φ : ρ.Equiv σ) :
+    IsInvariantSesqForm ρ ((H.comp φ.toLinearMap).compl₂ φ.toLinearMap) ↔
+      IsInvariantSesqForm σ H := by
+  refine ⟨fun hH ↦ isInvariantSesqForm_iff.mpr fun g x y ↦ ?_, fun hH ↦ hH.comp_compl₂ _⟩
+  obtain ⟨x, rfl⟩ := φ.surjective x
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  have h := hH.apply g x y
+  simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+    φ.toIntertwiningMap.isIntertwining, coe_toIntertwiningMap] at h
+  exact h
 
 variable [Fintype G]
 
@@ -336,40 +370,13 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Represe
   -- Sum the coordinate Hermitian form `H₀ x y = ∑ i, conj (b.repr x i) * b.repr y i` of a basis
   -- over the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
   set b := Module.Free.chooseBasis ℂ V with _
-  set H₀ : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
-    (fun x y => (b.repr x).sum fun i a => (starRingEnd ℂ) a * b.repr y i)
-    (fun x x' y => by
-      rw [map_add, Finsupp.sum_add_index' (fun i => by simp) (fun i a a' => by simp [add_mul])])
-    (fun c x y => by
-      rw [map_smulₛₗ, Finsupp.sum_smul_index' (fun i => by simp), smul_eq_mul, Finsupp.mul_sum]
-      exact Finsupp.sum_congr fun i _ => by simp [mul_assoc])
-    (fun x y y' => by
-      simp only [map_add, add_apply, mul_add, Finsupp.sum, Finset.sum_add_distrib])
-    (fun c x y => by
-      simp only [map_smul, smul_apply, smul_eq_mul, Finsupp.mul_sum]
-      exact Finsupp.sum_congr fun i _ => by simp only [RingHom.id_apply]; ring)
-  have hH₀apply : ∀ x y : V, H₀ x y = (b.repr x).sum fun i a => (starRingEnd ℂ) a * b.repr y i :=
-    fun x y => by simp only [H₀, LinearMap.mk₂'ₛₗ_apply]
-  have hH₀nonneg : H₀.IsNonneg := by
-    refine ⟨fun x => ?_⟩
-    rw [hH₀apply, Finsupp.sum]
-    exact Finset.sum_nonneg fun i _ => by
-      rw [starRingEnd_apply]
-      exact star_mul_self_nonneg _
+  let e := b.repr ≪≫ₗ (MonoidAlgebra.coeffLinearEquiv ℂ).symm
+  set H₀ : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
+    (MonoidAlgebra.sesqForm.compl₂ e.toLinearMap).comp e.toLinearMap
+  have hH₀nonneg : H₀.IsNonneg := ⟨fun x => MonoidAlgebra.sesqForm_self_nonneg (e x)⟩
   have hH₀symm : H₀.IsSymm := hH₀nonneg.isSymm
-  have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := by
-    intro x hx
-    rw [hH₀apply, Finsupp.sum] at hx
-    have hzero : ∀ i, b.repr x i = 0 := by
-      intro i
-      by_contra hi
-      have := (Finset.sum_eq_zero_iff_of_nonneg
-        (fun j (_ : j ∈ (b.repr x).support) => by
-          rw [starRingEnd_apply]
-          exact star_mul_self_nonneg (b.repr x j))).mp hx i
-        (Finsupp.mem_support_iff.mpr hi)
-      exact hi (by simpa using this)
-    exact b.repr.map_eq_zero_iff.mp (Finsupp.ext hzero)
+  have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := fun x hx =>
+    e.map_eq_zero_iff.mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
   refine ⟨sumOfConjugatesSesqForm ρ H₀, isInvariantSesqForm_sumOfConjugatesSesqForm ρ H₀,
     isPosSemidef_sumOfConjugatesSesqForm ⟨hH₀symm, hH₀nonneg⟩, fun x hx hzero => hx ?_⟩
   exact hH₀def x

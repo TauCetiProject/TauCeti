@@ -7,11 +7,24 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
-import TauCeti.Algebra.Homology.Ext.EquivFor
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
-# A Čech step through a subfunctor with the same cohomology
+# Comparisons along equivalences, and a Čech step
+
+A comparison of cohomology along a functor may be checked after pulling back along maps that induce
+isomorphisms on `Ext` into the coefficients (`IsExtEquivFor`).
+
+* `CategoryTheory.Functor.isExtComparisonBijective_iff_of_isExtEquivFor`: in a square
+  `a' ≫ a = b ≫ φ.whiskerLeft γ` whose sides `γ` and `a'` are equivalences for the coefficients,
+  the comparison is bijective along `a` exactly when it is bijective along `b`. With `γ` and `a'`
+  the inclusions of dense subfunctors, a comparison may be checked on dense subfunctors.
+* `CategoryTheory.Functor.precomp_injective_of_isExtComparisonBijective`: in any commutative square
+  `a' ≫ a = b ≫ φ.whiskerLeft γ` whose comparisons along `a` and `b` are bijective, pull-back along
+  `a'` is injective in degree `n` if pull-back along `γ` is.
+
+## A Čech step through a subfunctor with the same cohomology
 
 Let `φ : C' ⥤ C` be a functor and `Y` a set-valued functor on `C`. If the inclusion of a subfunctor
 `U` of `Y` induces isomorphisms on `Ext` into given coefficients (`IsExtEquivFor`), and `U`
@@ -31,16 +44,60 @@ an arbitrary perfect algebra.
 
 Adapted from `New.Variety.isAcyclicAt_perfectTilt` in
 `src/Lib/PadicComparison/Descent/AlmostDescent.lean` of `leanprover-community/riemann-hypothesis`
-at `bc0e48a9c6` (Apache 2.0, descended from `lsernau/grh-lean`).
+at `bc0e48a9c6` (Apache 2.0, descended from `lsernau/grh-lean`, Copyright 2026 Anthropic, PBC). The
+comparisons along equivalences are adapted from the reduction to dense subfunctors in
+`New.Variety.IsChartCovered.pairRestrictBijective` in `src/Lib/PadicComparison/HodgeTate/Map.lean`
+of the same repository.
 -/
 
 public section
 
-universe u u' w v' t t'
+universe u u' w v v' t t'
 
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Abelian CategoryTheory.Limits
 
 namespace CategoryTheory.Functor
+
+section Square
+
+variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+  [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+  {F M N : C ⥤ AddCommGrpCat.{w}} {F' M' N' : C' ⥤ AddCommGrpCat.{w}}
+
+/-- **Comparisons along equivalences.** In a square `a' ≫ a = b ≫ φ.whiskerLeft γ` in which `γ` is
+an equivalence for `F` and `a'` an equivalence for `F'`, the comparison of `(φ, β)` is bijective
+along `a` exactly when it is bijective along `b`. -/
+theorem isExtComparisonBijective_iff_of_isExtEquivFor (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {a' : M' ⟶ N'} {a : N' ⟶ φ ⋙ N} {γ : M ⟶ N} {b : M' ⟶ φ ⋙ M}
+    (h : a' ≫ a = b ≫ φ.whiskerLeft γ) (hγ : IsExtEquivFor.{t} F γ)
+    (ha' : IsExtEquivFor.{t'} F' a') :
+    IsExtComparisonBijective.{t, t'} φ β a ↔ IsExtComparisonBijective.{t, t'} φ β b := by
+  rw [isExtComparisonBijective_iff, isExtComparisonBijective_iff]
+  refine forall_congr' fun n ↦ ?_
+  -- pulling back along `a'` after comparing along `a` is comparing along `b` after pulling back
+  -- along `γ`
+  have key : (Ext.mk₀ a').precomp F' (zero_add n) ∘ extComparison φ β a n =
+      extComparison φ β b n ∘ (Ext.mk₀ γ).precomp F (zero_add n) :=
+    funext fun x ↦ mk₀_comp_extComparison φ β h x
+  rw [← (ha'.bijective n).of_comp_iff' (extComparison φ β a n), key,
+    Function.Bijective.of_comp_iff _ (hγ.bijective n)]
+
+/-- **Injectivity along bijective comparisons.** In a square `a' ≫ a = b ≫ φ.whiskerLeft γ` whose
+comparisons along `a` and `b` are bijective, if pulling back along `γ` is injective in degree `n`,
+so is pulling back along `a'`. -/
+theorem precomp_injective_of_isExtComparisonBijective (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {a' : M' ⟶ N'} {a : N' ⟶ φ ⋙ N} {γ : M ⟶ N} {b : M' ⟶ φ ⋙ M}
+    (h : a' ≫ a = b ≫ φ.whiskerLeft γ) (ha : IsExtComparisonBijective.{t, t'} φ β a)
+    (hb : IsExtComparisonBijective.{t, t'} φ β b) (n : ℕ)
+    (hγ : Function.Injective ((Ext.mk₀ γ).precomp F (zero_add n))) :
+    Function.Injective ((Ext.mk₀ a').precomp F' (zero_add n)) := by
+  have key : (Ext.mk₀ a').precomp F' (zero_add n) ∘ extComparison φ β a n =
+      extComparison φ β b n ∘ (Ext.mk₀ γ).precomp F (zero_add n) :=
+    funext fun x ↦ mk₀_comp_extComparison φ β h x
+  rw [← Function.Injective.of_comp_iff' _ (ha.bijective n), key]
+  exact (hb.bijective n).injective.comp hγ
+
+end Square
 
 variable {C : Type u} [Category.{w} C] {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]

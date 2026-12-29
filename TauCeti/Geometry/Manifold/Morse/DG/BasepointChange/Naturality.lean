@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.CompositeChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Pullback
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
+import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Coefficients
 import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
+import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.MarkedEvaluation.Entries
 
 /-!
@@ -25,6 +27,7 @@ system `𝓕` at `y₀` to the one for `θ₁` with coefficients in the change o
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexBasepointHom`). This file proves how these
 morphisms behave.
 
+* **Coefficients.** The change of basepoint is natural in `𝓕`.
 * **Target.** For a map `g : Y → Y'` and a DG local system `𝓖` on `Y'` at `g y₀`, the change of
   basepoint along `g ∘ H` with coefficients in `𝓖` is the change of basepoint along `H` with
   coefficients in `g^* 𝓖`, followed by the comparison
@@ -50,6 +53,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν`: the augmentations of the
   continuation cocycle of a homotopy form the identity matrix.
+* `dgMorseComplexBasepointHom_naturality`: the change of basepoint is natural in the coefficients.
 * `cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν`: the continuation cocycle is natural
   in the target.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom`: so is the change of basepoint.
@@ -107,6 +111,23 @@ theorem cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν (hMS : h
     _ _ _ hθ₀ hθ₁ H
     (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le)) T x y
 
+/-! ### Naturality in the coefficients -/
+
+/-- **The change of basepoint is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG
+local systems at `y₀`, it commutes with the morphisms of DG Morse complexes induced by `ψ` and by
+its change of basepoint. -/
+@[reassoc]
+theorem dgMorseComplexBasepointHom_naturality {𝓕 𝓖 : DGLocalSystem.{max u v} Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map ψ ≫
+        hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓖 =
+      hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕 ≫
+        (hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
+          ((DGLocalSystem.basepointChange R y₀ y₁).map ψ) := by
+  rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def, dgMorseComplexFunctor_map,
+    dgMorseComplexFunctor_map, DGLocalSystem.basepointChange_map]
+  exact (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H
+    T).twistedCochainComplexMap_comp_continuationHom ψ
+
 /-! ### Naturality in the target -/
 
 section Target
@@ -146,44 +167,13 @@ theorem dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom
         (hX.dgMorseComplexPullbackIso hf hdense hθ₁ g rfl hc S
           ((DGLocalSystem.basepointChange R (g y₀) (g y₁)).obj 𝓖)).hom := by
   rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def]
-  refine TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ ?_
-  have h₁ := BimoduleContinuationCocycle.continuationHom_f_apply 𝓖
-    (hX.barraudCorneaBasepointCocycle hf hdense (comp_apply_criticalPoints_eq hθ₀ g rfl)
-      (comp_apply_criticalPoints_eq hθ₁ g rfl) hc H' T) n
-    (((hX.dgMorseComplexPullbackIso hf hdense hθ₀ g rfl hc S 𝓖).hom.f n).hom a)
-  have h₂ := hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₀ g rfl hc
-    S 𝓖 n a
-  have h₃ := BimoduleContinuationCocycle.continuationHom_f_apply
-    ((DGLocalSystem.pullback R g rfl).obj 𝓖)
-    (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T) n a
-  have h₄ := TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _
-    (hX.barraudCorneaCocycle hf hdense hθ₁ hc S) (DGLocalSystem.changeBasepointPullbackHom g 𝓖) n
-    ((((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).continuationHom
-      ((DGLocalSystem.pullback R g rfl).obj 𝓖)).f n).hom a)
-  have h₅ := hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₁ g rfl hc
-    S ((DGLocalSystem.basepointChange R (g y₀) (g y₁)).obj 𝓖) n
-    ((((hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
-      (DGLocalSystem.changeBasepointPullbackHom g 𝓖)).f n).hom
-        ((((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).continuationHom
-          ((DGLocalSystem.pullback R g rfl).obj 𝓖)).f n).hom a))
-  -- Each side applies a composite `(_ ≫ _).f n` to `a`. By definition
-  -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), that is the factors applied in turn,
-  -- which is the form the single-factor statements `h₁` to `h₅` are chained in.
-  refine h₁.trans ((congrArg (bimoduleContinuationMap 𝓖 _ _) h₂).trans (Eq.trans ?_ h₅.symm))
-  funext y
-  -- `h₅` is stated with `(dgMorseComplexFunctor _).map φ` and the coefficients
-  -- `(basepointChange R _ _).obj 𝓖`, which are `twistedCochainComplexMap _ φ` (in `h₄`) and
-  -- `tensorBimoduleObj 𝓖 _` by definition (`dgMorseComplexFunctor_map`,
-  -- `DGLocalSystem.basepointChange_obj`). Rewriting with these fails: the morphisms of the goal
-  -- are typed by the DG Morse complexes of these objects, so the motive is not type correct. The
-  -- two forms are matched by unfolding.
-  refine Eq.trans ?_ (congrArg (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g rfl) _)
-    ((congrFun h₄ y).trans (congrArg (DGLocalSystem.changeBasepointPullbackHom g 𝓖)
-      (congrFun h₃ y)))).symm
-  rw [bimoduleContinuationMap_apply, bimoduleContinuationMap_apply]
-  refine Eq.trans ?_ (DGLocalSystem.restrictScalarsEquiv_changeBasepointPullbackHom_sum _ _).symm
-  simp only [hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T
-    g hH]
+  -- The DG Morse complexes and the coefficients `(basepointChange R _ _).obj 𝓖` of the goal unfold
+  -- to the twisted complexes and the tensor products of the general statement.
+  exact BimoduleContinuationCocycle.comp_continuationHom_eq_of_forall_ν_eq
+    (fun x y ↦ (hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc
+      H T g hH x y).symm) 𝓖
+    (hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₀ g rfl hc S 𝓖)
+    (hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₁ g rfl hc S _)
 
 end Target
 

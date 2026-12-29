@@ -216,10 +216,10 @@ reverse Hölder constant `b`:
 
 For `q > 1` and `b ≥ 0`, Gehring's lemma (`TauCeti.exists_setLAverage_rpow_add_le`) improves the
 reverse Hölder inequality with constant `b` in a space of dimension `d` from `L^q` to `L^{q + δ}`
-for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`) and
-decreases as `b` grows (`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal
-gain, which is itself at most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ`
-(`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
+for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`; for
+`b > -1` only when `q > 1`, `TauCeti.gehringGain_pos_iff`) and decreases as `b` grows
+(`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal gain, which is itself at
+most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ` (`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
 noncomputable def gehringGain (d : ℕ) (q b : ℝ) : ℝ :=
   min 1 ((q - 1) * (4 * (b + 1))⁻¹ ^ q / (4 * 4 ^ d * (b + 1)))
 
@@ -239,6 +239,15 @@ theorem gehringGain_pos (d : ℕ) {q b : ℝ} (hq : 1 < q) (hb : -1 < b) : 0 < g
   have : 0 < q - 1 := sub_pos.2 hq
   rw [gehringGain_def]
   exact lt_min one_pos (by positivity)
+
+/-- For `b > -1`, the gain in Gehring's lemma is positive exactly when `q > 1`. -/
+theorem gehringGain_pos_iff {d : ℕ} {q b : ℝ} (hb : -1 < b) : 0 < gehringGain d q b ↔ 1 < q := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ gehringGain_pos d hq hb⟩
+  have hb' : 0 < b + 1 := by linarith
+  rw [gehringGain_def, lt_min_iff] at h
+  by_contra! hq
+  exact h.2.not_ge (div_nonpos_of_nonpos_of_nonneg
+    (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)) (by positivity))
 
 /-- The gain in Gehring's lemma decreases as the reverse Hölder constant grows. -/
 theorem gehringGain_antitoneOn (d : ℕ) {q : ℝ} (hq : 1 < q) :
@@ -429,7 +438,7 @@ the reverse Hölder inequality on every ball `B(y, ρ)` with `B(y, 2ρ) ⊆ B(x�
 of `g` and `h ^ q` above `ε t`. -/
 private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) {g h : E → ℝ≥0∞} (hg : Measurable g) {x₀ : E} {R r s : ℝ}
-    (hrs : r < s) (hsR : s ≤ R) (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
+    (hrs : r < s) (hsR : s ≤ R)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -472,26 +481,12 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
       ⨍⁻ y in ball x ρ', G y ∂μ ≤ t ^ q :=
     fun x hx hne => Real.exists_lt_and_forall_mul_le one_lt_two hne (hlarge x hx)
   -- Lebesgue's differentiation theorem: almost every point where `g > t` has a radius in `S x`.
-  have hleb : ∀ᵐ x ∂μ, x ∈ ball x₀ r → t < g x → (S x).Nonempty := by
-    have hF : AEMeasurable ((ball x₀ R).indicator G) μ :=
-      ((hg.pow_const q).indicator measurableSet_ball).aemeasurable
-    have hFfin : ∫⁻ x, (ball x₀ R).indicator G x ∂μ ≠ ∞ := by
-      rwa [lintegral_indicator measurableSet_ball]
-    have := isFiniteMeasure_withDensity hFfin
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hF] with x hx hxr htg
-    have hxR : x ∈ ball x₀ R := hsubR (ball_subset_ball hrs.le hxr)
-    have hev : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), t ^ q < ⨍⁻ y in ball x ρ, (ball x₀ R).indicator G y ∂μ :=
-      hx (Ioi_mem_nhds (by rw [indicator_of_mem hxR]; exact ENNReal.rpow_lt_rpow htg hq0))
-    have hpos : 0 < min ρm (R - dist x x₀) := lt_min hρm0 (sub_pos.2 (mem_ball.1 hxR))
-    have hev2 : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ρ < min ρm (R - dist x x₀) :=
-      nhdsWithin_le_nhds (Iio_mem_nhds hpos)
-    obtain ⟨ρ, h1, h2, h3⟩ := (hev.and (hev2.and self_mem_nhdsWithin)).exists
-    refine ⟨ρ, h3, (h2.trans_le (min_le_left _ _)).le, ?_⟩
-    -- On `B(x, ρ) ⊆ B(x₀, R)` the indicator agrees with `G`.
-    have hsub' : ball x ρ ⊆ ball x₀ R :=
-      ball_subset_ball' (by linarith [h2.trans_le (min_le_right _ _)])
-    rwa [setLAverage_eq, setLIntegral_congr_fun measurableSet_ball
-      (fun y hy => indicator_of_mem (hsub' hy) G), ← setLAverage_eq] at h1
+  have hleb : ∀ᵐ x ∂μ, t < g x → (S x).Nonempty := by
+    filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ
+      (hg.pow_const q).aemeasurable] with x hx htg
+    obtain ⟨ρ, h1, h2⟩ :=
+      ((hx _ (ENNReal.rpow_lt_rpow htg hq0)).and (Ioc_mem_nhdsGT hρm0)).exists
+    exact ⟨ρ, h2.1, h2.2, h1⟩
   -- Choose the stopping radii; on each stopping ball the estimate on a stopping set applies.
   choose! ρ hρS hρbig using hstop
   set X := {x | x ∈ ball x₀ r ∧ (S x).Nonempty}
@@ -538,7 +533,7 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
         refine lintegral_mono_ae ?_
         filter_upwards [ae_restrict_of_ae hleb, ae_restrict_mem measurableSet_ball] with x hx hxr
         by_cases htg : t < g x
-        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx hxr htg⟩)]
+        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx htg⟩)]
         · rw [indicator_of_notMem htg]
           exact zero_le
     _ ≤ ∫⁻ x, U.indicator G x ∂μ := setLIntegral_le_lintegral _ _
@@ -550,7 +545,6 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
 private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) (hε0 : ε ≠ 0) (hε1 : ε ≤ 1) {g h : E → ℝ≥0∞} (hg : Measurable g)
     (hh : Measurable h) {x₀ : E} {R r s : ℝ} (hrs : r < s) (hsR : s ≤ R)
-    (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -594,7 +588,7 @@ private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ�
             exact measure_mono (subset_univ _)
         _ ≤ _ := le_self_add
     · refine le_add_left ?_
-      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hfin hRH
+      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hRH
         ENNReal.ofReal_ne_top (hT.trans (ENNReal.rpow_le_rpow
           (ENNReal.ofReal_le_ofReal htt) hq0.le))
       have hg' := measurableSet_lt (measurable_const (a := ENNReal.ofReal t)) hg
@@ -685,7 +679,7 @@ private theorem setLIntegral_mul_min_rpow_le_add {q : ℝ} (hq : 1 < q) {b ε : 
   have ht₀ : ENNReal.ofReal (X ^ q⁻¹).toReal = X ^ q⁻¹ := ENNReal.ofReal_toReal
     (ENNReal.rpow_ne_top_of_nonneg (by positivity)
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (setLAverage_lt_top hIg).ne))
-  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hIg hRH
+  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hRH
     ENNReal.toReal_nonneg (by rw [ht₀, ENNReal.rpow_inv_rpow hq0.ne']) k hδ
   rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hδ.le, ht₀, hX,
     rpow_inv_rpow_eq hq0 hδ hR.le (sub_pos.2 hrs)] at h3
@@ -742,7 +736,7 @@ private theorem setLAverage_rpow_add_le_of_setLIntegral_le {q δ : ℝ} (hq : 0 
     _ = _ := by ring
 
 /-- Gehring's lemma for measurable functions; see `exists_setLAverage_rpow_add_le`. -/
-private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0)
+private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (b : ℝ≥0)
     (hδ : 0 < δ) (hδb : δ ≤ gehringGain (finrank ℝ E) q b) :
     ∃ C : ℝ≥0, ∀ {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       0 < R → Measurable g → Measurable h →
@@ -752,6 +746,8 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 
       ⨍⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤
         C * ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
+  have hq : 1 < q :=
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1 (hδ.trans_le hδb)
   have hq0 : 0 < q := one_pos.trans hq
   -- The height ratio `ε`, and the constant `C₀` of the absorption lemma for the coefficient
   -- `θ < 1` and the exponent `β = dim E · δ / q`.
@@ -784,7 +780,7 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 
       hIg k
   rwa [sub_half] at habs
 
-/-- **Gehring's lemma.** Let `q > 1` and `b ≥ 0`. For every `0 < δ ≤ gehringGain d q b`, where `d`
+/-- **Gehring's lemma.** Let `b ≥ 0`. For every `0 < δ ≤ gehringGain d q b`, where `d`
 is the dimension of `E`, there is a constant `C`, independent of the functions, the centre and the
 radius, with the following property. Let `g` and `h` be nonnegative and a.e. measurable on a ball
 `B(x₀, R)`, and suppose that `g` satisfies the reverse Hölder inequality
@@ -798,7 +794,7 @@ on every ball with `B(y, 2ρ) ⊆ B(x₀, R)`. Then
 No integrability is assumed and the averages are extended-valued. If the integrals of `g ^ q` and
 `h ^ (q + δ)` over `B(x₀, R)` are finite, the right-hand side is finite, so `g` is integrable to the
 higher power `q + δ` on the half ball; otherwise the right-hand side is infinite. -/
-theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (hδ : 0 < δ)
+theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (b : ℝ≥0) (hδ : 0 < δ)
     (hδb : δ ≤ gehringGain (finrank ℝ E) q b) :
     ∃ C : ℝ≥0, ∀ {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       AEMeasurable g (μ.restrict (ball x₀ R)) →
@@ -809,7 +805,7 @@ theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (
       ⨍⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤
         C * ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_measurable (μ := μ) hq b hδ hδb
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_measurable (μ := μ) b hδ hδb
   refine ⟨C, fun {g h x₀ R} hg hh hRH => ?_⟩
   -- For `R ≤ 0` the half ball is empty.
   rcases le_or_gt R 0 with hR | hR
@@ -829,7 +825,7 @@ theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (
   rwa [← hav (ball_subset_ball (by linarith)) (hgp (q + δ)), ← hav subset_rfl (hgp q),
     ← hav subset_rfl (hhp (q + δ))] at key
 
-/-- **Gehring's lemma for a reverse Hölder inequality between two exponents.** Let `0 < s < p`
+/-- **Gehring's lemma for a reverse Hölder inequality between two exponents.** Let `0 < s`
 and `b ≥ 0`. For every `0 < ε ≤ s · gehringGain d (p / s) b`, where `d` is the dimension of `E`,
 there is a constant `C`, independent of the functions, the centre and the radius, with the
 following property. Let `f`
@@ -842,7 +838,7 @@ on every ball with `B(y, 2ρ) ⊆ B(x₀, R)`. Then
 `⨍_{B(x₀, R/2)} f ^ (p + ε) ≤ C ((⨍_{B(x₀, R)} f ^ p) ^ ((p + ε)/p) + ⨍_{B(x₀, R)} φ ^ (p + ε))`.
 
 This is `TauCeti.exists_setLAverage_rpow_add_le` for `f ^ s` at the exponent `p/s > 1`. -/
-theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (hsp : s < p) (b : ℝ≥0)
+theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (b : ℝ≥0)
     (hε : 0 < ε) (hεb : ε ≤ s * gehringGain (finrank ℝ E) (p / s) b) :
     ∃ C : ℝ≥0, ∀ {f φ : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       AEMeasurable f (μ.restrict (ball x₀ R)) → AEMeasurable φ (μ.restrict (ball x₀ R)) →
@@ -854,12 +850,15 @@ theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (hsp 
         C * ((⨍⁻ x in ball x₀ R, f x ^ p ∂μ) ^ ((p + ε) / p) +
           ⨍⁻ x in ball x₀ R, φ x ^ (p + ε) ∂μ) := by
   set q : ℝ := p / s
-  have hq : 1 < q := (one_lt_div hs).2 hsp
   have hsq : s * q = p := mul_div_cancel₀ _ hs.ne'
   have hδle : ε / s ≤ gehringGain (finrank ℝ E) q b := by
     rw [div_le_iff₀ hs]
     linarith
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le (μ := μ) hq b (div_pos hε hs) hδle
+  have hq : 1 < q :=
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1
+      ((div_pos hε hs).trans_le hδle)
+  have hsp : s < p := (one_lt_div hs).1 hq
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le (μ := μ) b (div_pos hε hs) hδle
   have hexp : s * (q + ε / s) = p + ε := by rw [mul_add, hsq, mul_div_cancel₀ _ hs.ne']
   have hexp' : (q + ε / s) / q = (p + ε) / p := by
     rw [← hexp, ← hsq, mul_div_mul_left _ _ hs.ne']

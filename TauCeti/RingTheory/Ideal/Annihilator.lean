@@ -23,8 +23,13 @@ Noetherian ring with two minimal primes, as in `IsLocalRing.isDomain_of_isIntegr
 
 A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero element: its last
 nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
-it; this applies to invertible ideals. For a submodule and its quotient, the product of their
-annihilators annihilates the ambient module.
+it; this applies to invertible ideals. The top ideal is faithful, a product of faithful ideals is
+faithful. For a submodule and its quotient, the product of their annihilators annihilates the
+ambient module.
+
+Two proper ideals, each the annihilator of the other, are determined in a ring in which two primes
+intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
+components the only such pair consists of the ideals of the components.
 
 ## Main results
 
@@ -32,8 +37,11 @@ annihilators annihilates the ambient module.
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
+* `Ideal.eq_or_eq_of_annihilator_eq`: in a semiring in which two prime left ideals intersect in
+  zero, two proper left ideals, each the annihilator of the other, are these two primes.
 -/
 
 public section
@@ -70,21 +78,33 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
   rwa [← pow_succ', Nat.sub_add_cancel (pos_nilpotencyClass_iff.mpr hI), pow_nilpotencyClass hI,
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
 
+/-- The top ideal of a semiring `R` is a faithful `R`-module. -/
+instance Ideal.faithfulSMul_top {R : Type*} [Semiring R] : FaithfulSMul R (⊤ : Ideal R) :=
+  ⟨fun h ↦ by simpa using congrArg Subtype.val (h ⟨1, Submodule.mem_top⟩)⟩
+
+/-- A product of two faithful ideals is faithful. -/
+theorem Ideal.faithfulSMul_mul {R : Type*} [Semiring R] (I J : Ideal R) [FaithfulSMul R I]
+    [FaithfulSMul R J] : FaithfulSMul R ↥(I * J) := by
+  refine ⟨fun {z₁ z₂} h ↦ FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_⟩
+  have ha : z₁ * a = z₂ * a := FaithfulSMul.eq_of_smul_eq_smul (α := J) fun b ↦ Subtype.ext <| by
+    have h := congrArg Subtype.val (h ⟨a * b, Ideal.mul_mem_mul a.property b.property⟩)
+    simpa only [Submodule.coe_smul, smul_eq_mul, mul_assoc] using h
+  simpa only [Submodule.coe_smul, smul_eq_mul] using ha
+
 /-- If an ideal `I` is a faithful module, for instance if it is invertible, then only `0` kills
 `I ^ n`. For the ideal of a prism `(R, I)`, this says that `R` has no `I ^ n`-torsion (Bhatt and
 Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), Lemma 3.7(2) for `M = R`). -/
 theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) [FaithfulSMul R I]
     (n : ℕ) : (I ^ n).annihilator = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun b hb ↦ ?_
-  rw [Submodule.mem_annihilator] at hb
-  induction n generalizing b with
-  | zero => simpa using hb 1 (by simp)
-  | succ n ih =>
-    refine FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_
-    rw [zero_smul, Submodule.coe_smul, Submodule.coe_zero]
-    refine ih _ fun c hc ↦ ?_
-    rw [smul_assoc]
-    exact hb _ (pow_succ' I n ▸ Ideal.mul_mem_mul a.property hc)
+  -- `I ^ n` is faithful, as a product of copies of `I`
+  have : FaithfulSMul R ↥(I ^ n) := by
+    induction n with
+    | zero => rw [pow_zero, Ideal.one_eq_top]; infer_instance
+    | succ n ih => rw [pow_succ']; exact Ideal.faithfulSMul_mul _ _
+  refine (Submodule.eq_bot_iff _).2 fun b hb ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := ↥(I ^ n)) fun a ↦ Subtype.ext ?_
+  rw [Submodule.coe_smul, zero_smul, Submodule.coe_zero]
+  exact Submodule.mem_annihilator.1 hb _ a.property
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/
@@ -95,3 +115,44 @@ theorem Submodule.annihilator_mul_annihilator_quotient_le {R M : Type*} [Ring R]
   refine Ideal.mul_le.mpr fun a ha b hb ↦ Module.mem_annihilator.mpr fun x ↦ ?_
   rw [mul_smul]
   exact Submodule.mem_annihilator.mp ha _ (Submodule.mem_colon.mp hb _ (Set.mem_univ x))
+
+namespace Ideal
+
+/-- **Residual pairs in a ring with two branches.** Let `P` and `Q` be prime left ideals of a
+semiring with `P ⊓ Q = 0`; here a left ideal is prime if it is proper and contains a product only if
+it contains one of the two factors. Let `I` and `J` be proper left ideals each of which is the
+annihilator of the other. Then `I` and `J` are `P` and `Q`, in one of the two orders. The primes `P`
+and `Q` may be equal; then `0` is a prime ideal, and there are no such ideals `I` and `J`. -/
+theorem eq_or_eq_of_annihilator_eq {R : Type*} [Semiring R] {P Q I J : Ideal R}
+    [hP : P.IsPrime] [hQ : Q.IsPrime] (hPQ : P ⊓ Q = ⊥)
+    (hI : I.annihilator = J) (hJ : J.annihilator = I) (hI' : I ≠ ⊤) (hJ' : J ≠ ⊤) :
+    I = P ∧ J = Q ∨ I = Q ∧ J = P := by
+  have hIJ : I * J = ⊥ := by rw [← hJ, Submodule.annihilator_mul]
+  have : I.IsTwoSided := hJ ▸ inferInstance
+  have : J.IsTwoSided := hI ▸ inferInstance
+  have hle {K : Ideal R} (hK : K.IsPrime) : I ≤ K ∨ J ≤ K := or_iff_not_imp_left.mpr fun h y hy ↦ by
+    obtain ⟨x, hx, hxK⟩ := not_le_iff_exists_mem_notMem.mp h
+    exact (hK.mem_or_mem (hIJ.le.trans bot_le (mul_mem_mul hx hy))).resolve_left hxK
+  -- For `a ∈ A` and `k ∈ K` the product `k * a` lies in `A ⊓ B`, so it is zero, and `a * k` has
+  -- square zero. Hence `a * k` lies in the prime `A`, and it lies in `K ≤ B`.
+  have hmul {A B K : Ideal R} (hA : A.IsPrime) (hAB : A ⊓ B ≤ ⊥) [K.IsTwoSided] (hK : K ≤ B) :
+      A ≤ K.annihilator := by
+    refine Submodule.le_annihilator_iff.mpr ?_
+    rw [smul_eq_mul]
+    refine le_bot_iff.mp (mul_le.mpr fun a ha k hk ↦ hAB ⟨?_, hK (K.mul_mem_left a hk)⟩)
+    have hka : k * a = 0 := mem_bot.mp (hAB ⟨A.mul_mem_left k ha, hK (K.mul_mem_right a hk)⟩)
+    refine or_self_iff.mp (hA.mem_or_mem_of_mul_eq_zero ?_)
+    rw [mul_assoc, ← mul_assoc k, hka, zero_mul, mul_zero]
+  have hQP : Q ⊓ P ≤ ⊥ := (inf_comm Q P).trans_le hPQ.le
+  -- `I` and `J` are nonzero, as their annihilators are proper, so neither is contained in `P ⊓ Q`.
+  have hne {K L : Ideal R} (hK : K.annihilator = L) (hL : L ≠ ⊤) : ¬ (K ≤ P ∧ K ≤ Q) := fun h ↦
+    hL <| by rw [← hK, le_bot_iff.mp ((le_inf h.1 h.2).trans hPQ.le), Submodule.annihilator_bot]
+  rcases hle hP with h₁ | h₁ <;> rcases hle hQ with h₂ | h₂
+  · exact absurd ⟨h₁, h₂⟩ (hne hI hJ')
+  · exact .inl ⟨le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hJ.le),
+      le_antisymm h₂ ((hmul hQ hQP h₁).trans hI.le)⟩
+  · exact .inr ⟨le_antisymm h₂ ((hmul hQ hQP h₁).trans hJ.le),
+      le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hI.le)⟩
+  · exact absurd ⟨h₁, h₂⟩ (hne hJ hI')
+
+end Ideal

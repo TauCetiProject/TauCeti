@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
 import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -243,10 +244,7 @@ induces one on `H₀`, where both augmentations are isomorphisms. -/
 theorem isIso_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
     [PathConnectedSpace X] [PathConnectedSpace Y] (f : X ⟶ Y) (k : Type*) [Ring k] [Linear k C] :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f 0) :=
-  have e : ((singularHomologyFunctor C 0).obj R).map f ≫ Y.singularHomology₀ε R =
-      X.singularHomology₀ε R :=
-    SSet.homologyMap_homology₀ε R (toSSet.map f)
-  have : IsIso (((singularHomologyFunctor C 0).obj R).map f) := IsIso.of_isIso_fac_right e
+  have := TauCeti.isIso_singularHomologyMap_zero_of_pathConnectedSpace R f
   isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map f k
 
 /-- **A map out of a path-connected space induces a surjection on `H⁰`**, for every coefficient

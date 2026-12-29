@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Exact.Stable.Pretriangulated
 
 The identity-cone presentation computes suspension in the componentwise split exact category
 of periodic complexes. This file computes connecting maps through that presentation and
-expresses Happel's conflation triangles using the signed cyclic shift of actual complexes.
+expresses the standard triangles of conflations using the signed cyclic shift of actual complexes.
 In particular, the conflation `Y ⟶ cone(f) ⟶ X⟦1⟧` has connecting map `f⟦1⟧`, after identifying
 the two suspension objects. Rotation then shows that the usual mapping-cone triangle is
 distinguished in the stable category.
@@ -106,8 +106,9 @@ theorem splitStableShiftObjIso_hom_naturality {X Y : CochainComplex C (ZMod n)}
 
 variable {T : ShortComplex (CochainComplex C (ZMod n))}
 
-/-- A connecting map computed with the identity-cone presentation agrees with Happel's
-connecting map, after passing to the stable category and identifying the shifts. -/
+/-- A connecting map computed with the identity-cone presentation agrees with the connecting map
+`TauCeti.ExactStructure.IsFrobenius.connectingMap`, after passing to the stable category and
+identifying the shifts. -/
 theorem projectiveStableFunctor_map_comp_splitStableShiftObjIso
     (hT : (E).Conflation T) (a : T.X₂ ⟶ homotopyCofiber (𝟙 T.X₁))
     (δ : T.X₃ ⟶ T.X₁⟦(1 : ℤ)⟧)

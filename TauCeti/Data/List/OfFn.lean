@@ -42,7 +42,8 @@ it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from th
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
-(`List.ofFn_eq_iff_prefix_ofFn`).
+(`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
+terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
 -/
 
 public section
@@ -237,6 +238,12 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
   · conv_lhs => rw [← hw]
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
+
+/-- The word of the first `m` terms of a sequence is a prefix of the word of its first `n ≥ m`
+terms. -/
+theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
+    (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
+  (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
 
 /-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
 removed. -/

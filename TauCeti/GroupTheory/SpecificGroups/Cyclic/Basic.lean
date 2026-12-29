@@ -16,8 +16,8 @@ For `n ≠ 0`, this file gives the standard computable enumeration of
 It also records that `Multiplicative.ofAdd 1` generates `Multiplicative ℤ` and has infinite order,
 that the `n`-th powers of `Multiplicative ℤ` are the multiples of `n`, that an element corresponding
 to `1` under an equivalence with `Multiplicative ℤ` generates its group (and, more precisely, which
-elements generate it or have finite order), and reindexes finite products and sums
-by the powers of a generator.
+elements generate it or have finite order), that an infinite cyclic group is torsion-free, and
+reindexes finite products and sums by the powers of a generator.
 
 ## Main definitions
 
@@ -43,6 +43,8 @@ by the powers of a generator.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `IsCyclic.isMulTorsionFree_of_infinite`, `IsAddCyclic.isAddTorsionFree_of_infinite`: an infinite
+  cyclic group is torsion-free.
 * `MonoidHom.bijective_mul_symm_ofAdd`: for `ψ` multiplying the integers by `d ≠ 0` under
   equivalences with `Multiplicative ℤ`, the powers `tⁱ`, `0 ≤ i < |d|`, of the element `t`
   corresponding to `1` are a transversal of the image of `ψ`: every integer is uniquely `d k + i`.
@@ -164,6 +166,15 @@ theorem exists_monoidHom_apply_eq_of_orderOf_dvd_natCard {G M : Type*} [Group G]
     rwa [orderOf_eq_card_of_forall_mem_zpowers hgen]
   exact ⟨monoidHomOfForallMemZpowers hgen hord, g,
     monoidHomOfForallMemZpowers_apply_gen hgen hord⟩
+
+/-- An infinite cyclic group is torsion-free: its only element of finite order is `1`. -/
+@[to_additive
+  /-- An infinite additive cyclic group is torsion-free: its only element of finite additive order
+  is `0`. -/]
+instance isMulTorsionFree_of_infinite {G : Type*} [Group G] [IsCyclic G] [Infinite G] :
+    IsMulTorsionFree G :=
+  .of_not_isOfFinOrder fun _ h =>
+    infinite_zpowers.1 (IsCyclic.infinite_of_ne_bot (mt Subgroup.zpowers_eq_bot.1 h))
 
 end IsCyclic
 

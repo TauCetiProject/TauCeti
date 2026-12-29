@@ -40,6 +40,8 @@ codimension the rank of `f - 1`.
   spaces have the same codimension.
 * `LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul`: the fixed space of a diagonal
   endomorphism has codimension the number of diagonal entries different from `1`.
+* `LinearMap.rank_fixedSubmodule_le_rank_fixedSubmodule_comp_add`: composing `f` with `g` lowers the
+  rank of the fixed submodule by at most the codimension of the fixed submodule of `g`.
 -/
 
 public section
@@ -220,3 +222,18 @@ theorem LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul {R M ι : Typ
       (Subtype.val : {i // c i ≠ 1} → ι) fun i hi ↦ by
         rw [Function.comp_apply, hb, show c i = 1 by simpa using hi, sub_self, zero_smul]]
   exact finrank_eq_nat_card_basis (Basis.span hli)
+
+/-- **Composing `f` with `g` lowers the rank of the fixed submodule by at most the codimension of
+the fixed submodule of `g`**, since a vector fixed by `f` and by `g` is fixed by `f g`. -/
+theorem LinearMap.rank_fixedSubmodule_le_rank_fixedSubmodule_comp_add {R : Type*} {M : Type u}
+    [Ring R] [HasRankNullity.{u} R] [AddCommGroup M] [Module R M] (f g : M →ₗ[R] M) :
+    Module.rank R f.fixedSubmodule ≤
+      Module.rank R (f ∘ₗ g).fixedSubmodule + Module.rank R (M ⧸ g.fixedSubmodule) := by
+  let q := g.fixedSubmodule.mkQ ∘ₗ f.fixedSubmodule.subtype
+  rw [← rank_range_add_rank_ker q, add_comm]
+  refine add_le_add (LinearMap.rank_le_of_injective ((f.fixedSubmodule.subtype.restrict
+    (p := ker q) (q := (f ∘ₗ g).fixedSubmodule)) fun x hx ↦ ?_) fun x y h ↦ ?_)
+      (Submodule.rank_le _)
+  · have hg : g x = x := by simpa [q] using hx
+    simp [hg, f.mem_fixedSubmodule_iff.mp x.property]
+  · exact Subtype.ext (Subtype.ext congr(($h : M)))
