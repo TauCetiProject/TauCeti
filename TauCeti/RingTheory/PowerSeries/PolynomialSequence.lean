@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.WellKnown
-import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
@@ -20,9 +20,14 @@ import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 A sequence `f : ℕ → R` is given by a polynomial of degree at most `d` if and only if
 `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`, and if and only if its
 forward difference of order `d + 1` vanishes. The last two conditions are equivalent over every
-ring, because the coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is
-`Δ^N f(n)`. The equivalence with the first needs division by `d!`, for the Newton series
+ring, because the coefficient of `X ^ (n + k)` in `(1 - X) ^ k * ∑ f(n) Xⁿ` is
+`Δ^k f(n)`. The equivalence with the first needs division by `d!`, for the Newton series
 `f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over rings where `d!` is a unit.
+
+The equivalence of the last two conditions is the case `N = 1`, `k = d + 1` of
+`PowerSeries.exists_one_sub_X_pow_pow_mul_mk_eq_iff`, about the forward difference `Δ_[N]` with step
+`N`. It holds because the coefficient of `X ^ (n + N * k)` in `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` is
+`Δ_[N]^k f(n)`.
 
 The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of degree at most `d` has
 `P(1) = d! * [X ^ d] p`, over every ring. If the additive group of `R` is torsion-free,
@@ -30,12 +35,17 @@ The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of deg
 
 ## Main results
 
-* `PowerSeries.coeff_add_one_sub_X_pow_mul_mk`: the coefficients of `(1 - X) ^ N * ∑ f(n) Xⁿ` from
-  `X ^ N` on are the `N`-th forward differences of `f`.
-* `TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter` and
-  `TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int`: for functions on `ℕ` and on `ℤ`, the
-  left side of the linear recurrence with the coefficients of `(1 - X) ^ N` is the `N`-th forward
-  difference.
+* `PowerSeries.coeff_add_one_sub_X_pow_pow_mul_mk`: the coefficients of
+  `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` from `X ^ (N * k)` on are the `k`-th forward differences with step
+  `N` of `f`; `PowerSeries.coeff_add_one_sub_X_pow_mul_mk` is the case of step `1`.
+* `TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter` and
+  `TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter_int`: for functions on `ℕ` and on `ℤ`,
+  the left side of the linear recurrence with the coefficients of `(1 - X ^ N) ^ k` is the `k`-th
+  forward difference with step `N`.
+* `PowerSeries.exists_one_sub_X_pow_pow_mul_mk_eq_iff`: `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` is a
+  polynomial of degree less than `N * k` if and only if `Δ_[N]^k f = 0`.
+* `PowerSeries.degree_lt_iff_of_one_sub_X_pow_pow_mul_mk_eq`: if that product is a polynomial, it
+  has degree less than `N * k` if and only if `Δ_[N]^k f = 0`.
 * `PowerSeries.exists_one_sub_X_pow_mul_mk_eq_iff`: the numerator is a polynomial of degree at most
   `d` if and only if `Δ^(d + 1) f = 0`.
 * `PowerSeries.natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq`: a numerator that is a polynomial has
@@ -51,6 +61,13 @@ The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of deg
   after it, p. 472.
 * B. Braams, `lean-COMB`, file `COMB/GeneratingFunctions/Rational.lean`,
   <https://github.com/bjbraams/lean-COMB>.
+* C. Defant / Axiom Math, *Enumerative Combinatorics in Lean 4*,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0),
+  `EnumerativeCombinatorics/RationalSeries/Quasipolynomial.lean`. The recurrences of
+  `(1 - X ^ N) ^ k` on `ℕ` and on `ℤ` are `satisfiesRecurrence_one_sub_X_pow_pow_iff` and
+  `satisfiesRecurrenceInt_one_sub_X_pow_pow_iff` there, for functions with values in a field and
+  `N > 0`, `k > 0`.
 -/
 
 public section
@@ -63,49 +80,72 @@ section Ring
 
 variable {R : Type*} [Ring R]
 
-/-- The coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is the `N`-th forward difference
-of `f` at `n`. -/
-theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (N n : ℕ) :
-    coeff (n + N) ((1 - X : R⟦X⟧) ^ N * mk f) = Δ_[1]^[N] f n := by
-  induction N generalizing n with
+/-- The coefficient of `X ^ (n + N * k)` in `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` is the `k`-th forward
+difference with step `N` of `f` at `n`. -/
+theorem coeff_add_one_sub_X_pow_pow_mul_mk (f : ℕ → R) (N k n : ℕ) :
+    coeff (n + N * k) ((1 - X ^ N : R⟦X⟧) ^ k * mk f) = Δ_[N]^[k] f n := by
+  induction k generalizing n with
   | zero => simp
-  | succ N ih =>
-    rw [pow_succ', mul_assoc, sub_mul]
-    simp only [one_mul, map_sub, ← add_assoc, coeff_succ_X_mul, ih]
-    simp [add_right_comm n N 1, ih, Function.iterate_succ_apply', fwdDiff]
+  | succ k ih =>
+    have hmul : (1 - X ^ N : R⟦X⟧) ^ (k + 1) * mk f =
+        (1 - X ^ N) ^ k * mk f - X ^ N * ((1 - X ^ N) ^ k * mk f) := by
+      rw [pow_succ', mul_assoc, sub_mul, one_mul]
+    have hn : n + N * (k + 1) = n + N + N * k := by ring
+    rw [hmul, map_sub, hn, ih, add_right_comm, coeff_X_pow_mul, ih]
+    simp only [Function.iterate_succ_apply', fwdDiff]
 
-/-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a sequence `f` on
-`ℕ`, is the forward difference of order `N` of `f`. -/
-theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter (f : ℕ → R) (N n : ℕ) :
-    ∑ i ∈ range (N + 1), ((1 - Polynomial.X : R[X]) ^ N).coeff i * f (n + N - i) =
-      Δ_[1]^[N] f n := by
-  rw [← coeff_add_coe_mul_mk (by compute_degree), Polynomial.coe_one_sub_X_pow,
-    coeff_add_one_sub_X_pow_mul_mk]
+/-- The coefficient of `X ^ (n + k)` in `(1 - X) ^ k * ∑ f(n) Xⁿ` is the `k`-th forward difference
+of `f` at `n`. -/
+theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (k n : ℕ) :
+    coeff (n + k) ((1 - X : R⟦X⟧) ^ k * mk f) = Δ_[1]^[k] f n := by
+  simpa using coeff_add_one_sub_X_pow_pow_mul_mk f 1 k n
 
-/-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a function `f` on
-`ℤ`, is the forward difference of order `N` of `f`. -/
-theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int (f : ℤ → R) (N : ℕ)
-    (n : ℤ) : ∑ i ∈ range (N + 1), ((1 - Polynomial.X : R[X]) ^ N).coeff i * f (n + N - i) =
-      Δ_[1]^[N] f n := by
-  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom ℤ) (fun m ↦ f (m + n))
-    1 N 0
-  simp only [Nat.coe_castAddMonoidHom, Nat.cast_one, fwdDiff_iter_comp_add, Nat.cast_zero,
-    zero_add] at h
-  rw [← h, ← TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter]
+/-- The left side of the recurrence with the coefficients of `(1 - X ^ N) ^ k`, for a sequence `f`
+on `ℕ`, is the forward difference of order `k` with step `N` of `f`. -/
+theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter (f : ℕ → R) (N k n : ℕ) :
+    ∑ i ∈ range (N * k + 1), ((1 - Polynomial.X ^ N : R[X]) ^ k).coeff i * f (n + N * k - i) =
+      Δ_[N]^[k] f n := by
+  rw [← coeff_add_coe_mul_mk (natDegree_one_sub_X_pow_pow_le N k),
+    Polynomial.coe_one_sub_X_pow_pow, coeff_add_one_sub_X_pow_pow_mul_mk]
+
+/-- The left side of the recurrence with the coefficients of `(1 - X ^ N) ^ k`, for a function `f`
+on `ℤ`, is the forward difference of order `k` with step `N` of `f`. -/
+theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter_int (f : ℤ → R) (N k : ℕ)
+    (n : ℤ) : ∑ i ∈ range (N * k + 1),
+      ((1 - Polynomial.X ^ N : R[X]) ^ k).coeff i * f (n + (N * k : ℕ) - i) =
+        Δ_[(N : ℤ)]^[k] f n := by
+  have h := TauCeti.fwdDiff_iter_comp_natCast (fun m ↦ f (m + n)) N k 0
+  simp only [fwdDiff_iter_comp_add, Nat.cast_zero, zero_add] at h
+  rw [← h, ← TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter]
   refine sum_congr rfl fun i hi ↦ ?_
   congr 2
   grind
+
+/-- If `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` is a polynomial `P`, then `P` has degree less than `N * k` if
+and only if the forward difference of order `k` with step `N` of `f` vanishes. -/
+theorem degree_lt_iff_of_one_sub_X_pow_pow_mul_mk_eq {f : ℕ → R} {N k : ℕ} {P : R[X]}
+    (h : (1 - X ^ N : R⟦X⟧) ^ k * mk f = P) :
+    P.degree < (N * k : ℕ) ↔ ∀ n, Δ_[N]^[k] f n = 0 := by
+  rw [← Polynomial.coe_one_sub_X_pow_pow] at h
+  rw [degree_lt_iff_of_coe_mul_mk_eq (natDegree_one_sub_X_pow_pow_le N k) h]
+  simp_rw [TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter]
+
+/-- `(1 - X ^ N) ^ k * ∑ f(n) Xⁿ` is a polynomial of degree less than `N * k` if and only if the
+forward difference of order `k` with step `N` of `f` vanishes. -/
+theorem exists_one_sub_X_pow_pow_mul_mk_eq_iff (f : ℕ → R) (N k : ℕ) :
+    (∃ P : R[X], P.degree < (N * k : ℕ) ∧ (1 - X ^ N : R⟦X⟧) ^ k * mk f = P) ↔
+      ∀ n, Δ_[N]^[k] f n = 0 := by
+  rw [← Polynomial.coe_one_sub_X_pow_pow,
+    exists_coe_mul_mk_eq_iff (natDegree_one_sub_X_pow_pow_le N k)]
+  simp_rw [TauCeti.sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter]
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P`, then `P` has degree at most `d` if and
 only if the forward difference of order `d + 1` of `f` vanishes. -/
 theorem natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq {f : ℕ → R} {d : ℕ} {P : R[X]}
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) :
     P.natDegree ≤ d ↔ ∀ n, Δ_[1]^[d + 1] f n = 0 := by
-  have hP : P.natDegree ≤ d ↔ P.degree < (d + 1 : ℕ) := by
-    simp_rw [natDegree_le_iff_coeff_eq_zero, Polynomial.degree_lt_iff_coeff_zero, Nat.succ_le_iff]
-  rw [← Polynomial.coe_one_sub_X_pow] at h
-  rw [hP, degree_lt_iff_of_coe_mul_mk_eq (by compute_degree) h]
-  simp_rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter]
+  rw [← degree_lt_iff_of_one_sub_X_pow_pow_mul_mk_eq (N := 1) (by rwa [pow_one]), one_mul]
+  simp_rw [natDegree_le_iff_coeff_eq_zero, Polynomial.degree_lt_iff_coeff_zero, Nat.succ_le_iff]
 
 /-- `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d` if and only if the forward
 difference of order `d + 1` of `f` vanishes. -/
@@ -113,10 +153,8 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
     (∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ↔
       ∀ n, Δ_[1]^[d + 1] f n = 0 := by
   refine ⟨fun ⟨P, hP, h⟩ ↦ (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq h).1 hP, fun h ↦ ?_⟩
-  obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff
-    (Q := (1 - Polynomial.X) ^ (d + 1)) (d := d + 1) (by compute_degree) f).2 fun n ↦ by
-      rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter, h]
-  rw [Polynomial.coe_one_sub_X_pow] at hP
+  obtain ⟨P, -, hP⟩ := (exists_one_sub_X_pow_pow_mul_mk_eq_iff f 1 (d + 1)).2 h
+  rw [pow_one] at hP
   exact ⟨P, (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq hP).2 h, hP⟩
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the

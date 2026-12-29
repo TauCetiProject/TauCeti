@@ -55,11 +55,14 @@ an integer.
 
 * `TauCeti.fwdDiff_iter_comp_addMonoidHom`: the iterated difference of a function composed with
   an additive homomorphism is the iterated difference with the image step, composed likewise.
+* `TauCeti.fwdDiff_iter_comp_natCast`: the iterated differences of the sequence `k ↦ f k` are the
+  values of the iterated differences of `f` at the natural numbers.
 * `TauCeti.fwdDiff_iter_comp_add_zsmul`: the iterated difference with step `1` of the restriction
   `k ↦ f (x + k • h)` to a line is the restriction of the iterated difference with step `h`.
 * `TauCeti.fwdDiff_iter_smul_const`: iterated differences of `y ↦ f y • g` for a constant `g`.
 * `TauCeti.fwdDiff_iter_natCast_mul`: the iterated differences of step `1` of the samples
   `ν ↦ f (ν * h)` of `f` on a grid are the iterated differences of `f` with step `h`.
+* `TauCeti.fwdDiff_iter_zero_step`: iterated differences of positive order with step `0` vanish.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -147,6 +150,12 @@ theorem fwdDiff_iter_comp_addMonoidHom {M' : Type*} [AddCommMonoid M'] (φ : M �
       funext y
       simp only [fwdDiff, map_add]
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hΔ, ih]
+
+/-- The iterated differences of the sequence `k ↦ f k` of values of `f` at the natural numbers are
+the values of the iterated differences of `f`. -/
+theorem fwdDiff_iter_comp_natCast {A : Type*} [AddCommMonoidWithOne A] (f : A → G) (s m n : ℕ) :
+    Δ_[s]^[m] (fun k : ℕ ↦ f k) n = Δ_[(s : A)]^[m] f n := by
+  simpa using fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom A) f s m n
 
 /-- The iterated difference with step `1` of the restriction `k ↦ f (x + k • h)` of `f` to a line is
 the restriction of the iterated difference of `f` with step `h`. -/
@@ -388,6 +397,10 @@ theorem fwdDiff_iter_eq_zero_of_le {h : M} {f : M → G} {m n : ℕ} (hf : Δ_[h
   rw [add_comm, Function.iterate_add_apply, hf]
   exact Function.iterate_fixed (by ext; simp [fwdDiff]) k
 
+/-- Iterated differences of positive order with step `0` vanish. -/
+theorem fwdDiff_iter_zero_step (f : M → G) {m : ℕ} (hm : m ≠ 0) : Δ_[(0 : M)]^[m] f = 0 :=
+  fwdDiff_iter_eq_zero_of_le (m := 1) (by ext; simp [fwdDiff]) (Nat.one_le_iff_ne_zero.2 hm)
+
 /-- **Truncated Gregory–Newton formula**: if `Δ_[h]^[d + 1]` annihilates `f`, then
 `f (y + n • h) = ∑ k ≤ d, (n choose k) • Δ_[h]^[k] f y` for every natural number `n`. -/
 theorem shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero {h : M} {f : M → G} {d : ℕ}
@@ -612,9 +625,7 @@ degree at most `d` is the constant `d!` times the coefficient of `X ^ d`. -/
 theorem fwdDiff_iter_eval_natCast_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
     (hp : p.natDegree ≤ d) (n : ℕ) :
     Δ_[1]^[d] (fun m : ℕ ↦ p.eval (m : R)) n = d.factorial * p.coeff d := by
-  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom R) p.eval 1 d n
-  simp only [Nat.coe_castAddMonoidHom, Nat.cast_one] at h
-  rw [h, fwdDiff_iter_eval_of_natDegree_le hp]
+  rw [TauCeti.fwdDiff_iter_comp_natCast p.eval, Nat.cast_one, fwdDiff_iter_eval_of_natDegree_le hp]
 
 /-- Forward differences of the sequence of polynomial values at natural numbers vanish
 above the natural degree. -/
