@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Group.Units.Equiv
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Homotopy.Monodromy.Quotient
 
 /-!
 # The fundamental group of the Klein bottle
@@ -133,10 +134,13 @@ private theorem toComplex_injective : Function.Injective toComplex := fun x y h 
   Prod.ext ((div_left_inj₀ (by positivity : (2 * π : ℝ) ≠ 0)).1 (congrArg Complex.im h))
     (congrArg Complex.re h)
 
+-- Field projections in `Prop` keep `toComplex` private under the module system.
 /-- `FlatKleinBottle.DeckGroup` acts on `ℝ × ℝ` by deck transformations of `angleCover`. -/
 instance : MulAction DeckGroup (ℝ × ℝ) where
-  one_smul x := by exact toComplex_injective (by simp only [toComplex_smul, one_smul])
-  mul_smul g h x := by exact toComplex_injective (by simp only [toComplex_smul, mul_smul])
+  one_smul := by
+    exact (Function.Injective.mulAction toComplex toComplex_injective toComplex_smul).one_smul
+  mul_smul := by
+    exact (Function.Injective.mulAction toComplex toComplex_injective toComplex_smul).mul_smul
 
 /-- Each element of `FlatKleinBottle.DeckGroup` acts continuously on `ℝ × ℝ`. -/
 instance : ContinuousConstSMul DeckGroup (ℝ × ℝ) where
@@ -158,20 +162,9 @@ instance : ProperlyDiscontinuousSMul DeckGroup (ℝ × ℝ) :=
 @[simp]
 theorem angleCover_smul (g : DeckGroup) (x : ℝ × ℝ) :
     angleCover (g • x) = angleCover x := by
-  have heq : g • x = ((-1) ^ g.right.toAdd * (x.1 + ((g.right.toAdd.negOnePow : ℤ) *
-      g.left.toAdd : ℤ) * (2 * π)), x.2 + g.right.toAdd) := by
-    apply Prod.ext
-    · simp only [fst_smul, Int.cast_negOnePow, Int.cast_mul]
-      calc (-1 : ℝ) ^ g.right.toAdd * x.1 + g.left.toAdd * (2 * π)
-          = (-1 : ℝ) ^ g.right.toAdd * x.1 +
-              ((-1 : ℝ) ^ g.right.toAdd * (-1 : ℝ) ^ g.right.toAdd) * (g.left.toAdd * (2 * π)) := by
-            rw [← mul_zpow]; simp
-        _ = (-1 : ℝ) ^ g.right.toAdd *
-              (x.1 + (-1 : ℝ) ^ g.right.toAdd * g.left.toAdd * (2 * π)) := by
-            ring
-    · rfl
-  rw [heq]
-  exact angleCover_deck g.right.toAdd ((g.right.toAdd.negOnePow : ℤ) * g.left.toAdd) x
+  rw [angleCover_apply, snd_smul, fst_smul, Int.cast_negOnePow,
+    mkAngle_add_intCast_mul_two_pi]
+  simpa [angleCover_apply] using angleCover_deck g.right.toAdd 0 x
 
 /-- **The fibres of the angular cover are the orbits of `DeckGroup`.** -/
 theorem angleCover_eq_angleCover_iff_mem_orbit {x y : ℝ × ℝ} :
@@ -205,14 +198,6 @@ def fundamentalGroupMulEquiv {x : KleinBottle} (e : angleCover ⁻¹' {x}) :
     FundamentalGroup KleinBottle x ≃* DeckGroup :=
   (isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e).trans DeckGroup.opMulEquiv.symm
 
--- Mathlib has no apply lemma for `IsQuotientCoveringMap.fundamentalGroupEquiv`; it is
--- `MulEquiv.ofBijective` of `fundamentalGroupToMulOpposite`, so its value agrees by `rfl`.
-private theorem fundamentalGroupEquiv_apply {x : KleinBottle} (e : angleCover ⁻¹' {x})
-    (γ : FundamentalGroup KleinBottle x) :
-    isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e γ =
-      isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite e γ :=
-  (rfl)
-
 /-- A loop class corresponds to `g : DeckGroup` exactly when its monodromy carries the chosen lift
 `e` to `(DeckGroup.opMulEquiv g).unop • e`. -/
 theorem fundamentalGroupMulEquiv_apply_eq_iff {x : KleinBottle} (e : angleCover ⁻¹' {x})
@@ -221,7 +206,8 @@ theorem fundamentalGroupMulEquiv_apply_eq_iff {x : KleinBottle} (e : angleCover 
       (DeckGroup.opMulEquiv g).unop • (e : ℝ × ℝ) =
         isCoveringMap_angleCover.monodromy γ.asHom e := by
   rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_eq,
-    fundamentalGroupEquiv_apply, IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff]
+    IsQuotientCoveringMap.fundamentalGroupEquiv_apply,
+    IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff]
 
 /-- The loop class of the projection of a path `Γ` in `ℝ × ℝ` from `e` to `h • e` corresponds to
 `DeckGroup.opMulEquiv.symm (.op h)` under `fundamentalGroupMulEquiv e`. -/
@@ -229,7 +215,8 @@ theorem fundamentalGroupMulEquiv_mk_eq {x : KleinBottle} {e : angleCover ⁻¹' 
     {h : DeckGroup} {Γ : C(unitInterval, ℝ × ℝ)} (hΓ : angleCover ∘ Γ = γ) (hΓ₀ : Γ 0 = e)
     (hΓ₁ : Γ 1 = h • (e : ℝ × ℝ)) :
     fundamentalGroupMulEquiv e (.of (.mk γ)) = DeckGroup.opMulEquiv.symm (.op h) := by
-  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, fundamentalGroupEquiv_apply,
+  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply,
+    IsQuotientCoveringMap.fundamentalGroupEquiv_apply,
     isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite_apply_mk_eq hΓ hΓ₀ hΓ₁]
 
 /-- The fundamental group of the Klein bottle is not commutative. -/
@@ -238,14 +225,10 @@ theorem not_isMulCommutative_fundamentalGroup (x : KleinBottle) :
   obtain ⟨y, rfl⟩ := angleCover_surjective x
   intro hcomm
   let e := fundamentalGroupMulEquiv ⟨y, rfl⟩
-  have hmul : (SemidirectProduct.inr (Multiplicative.ofAdd 1) : DeckGroup) *
-      SemidirectProduct.inl (Multiplicative.ofAdd 1) =
-      SemidirectProduct.inl (Multiplicative.ofAdd 1) *
-      SemidirectProduct.inr (Multiplicative.ofAdd 1) := by
-    apply e.symm.injective
-    simp only [map_mul]
-    exact mul_comm' _ _
-  have hleft := congrArg (fun g : DeckGroup ↦ g.left.toAdd) hmul
+  have : IsMulCommutative DeckGroup := e.surjective.isMulCommutative
+  have hbot : commutator DeckGroup = ⊥ := commutator_eq_bot DeckGroup
+  rw [DeckGroup.commutator_eq, Subgroup.zpowers_eq_bot] at hbot
+  have hleft := congrArg (fun g : DeckGroup ↦ g.left.toAdd) hbot
   simp at hleft
 
 /-- The Klein bottle is not simply connected. -/

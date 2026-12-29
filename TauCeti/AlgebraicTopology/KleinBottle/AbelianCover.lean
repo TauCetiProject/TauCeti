@@ -164,7 +164,7 @@ theorem fundamentalGroupLift_fiberLoop {G : Type*} [Group G] (ga gb : G)
 
 /-- Two homomorphisms out of `π₁(K)` agree if they agree on `a` (`sectionLoop`) and `b`
 (`fiberLoop`). -/
-theorem fundamentalGroup_hom_ext {G : Type*} [Group G]
+theorem fundamentalGroup_hom_ext {G : Type*} [Monoid G]
     {f g : FundamentalGroup KleinBottle
       (AbelianCover.toKleinBottle (AbelianCover.ofProd (0, 0))) →* G}
     (ha : f AbelianCover.sectionLoop = g AbelianCover.sectionLoop)
@@ -264,13 +264,6 @@ theorem monodromyHom_eq_abelianizeHom_comp :
     monodromyHom = DeckGroup.abelianizeHom.comp
       (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).toMonoidHom := by
   apply fundamentalGroup_hom_ext <;> simp
-
-/-- The monodromy homomorphism is surjective: every deck transformation in `ℤ × ℤ/2` is the
-monodromy of a loop of `K`. -/
-theorem monodromyHom_surjective : Function.Surjective monodromyHom :=
-  MulOpposite.opMulEquiv.symm.surjective.comp
-    (isAddQuotientCoveringMap_toKleinBottle.fundamentalGroupToMulOpposite_surjective
-      ⟨ofProd (0, 0), rfl⟩)
 
 /-- The kernel of `monodromyHom` is the cover subgroup of `C` in `π₁(K)`. -/
 theorem ker_monodromyHom_eq_range_mapOfEq :
@@ -470,7 +463,7 @@ def firstHomologyAddEquiv :
 
 /-- On the Hurewicz class of a loop `γ ∈ π₁(C)`, `firstHomologyAddEquiv` agrees with
 `fundamentalGroupMulEquiv`. -/
-@[simp]
+@[simp↓]
 theorem firstHomologyAddEquiv_hurewicz (γ : FundamentalGroup AbelianCover (ofProd (0, 0))) :
     firstHomologyAddEquiv
       (HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of AbelianCover)

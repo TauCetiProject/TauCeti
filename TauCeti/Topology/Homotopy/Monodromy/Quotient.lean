@@ -20,6 +20,9 @@ at `h • g • x = g • y`. So the monodromy of the loop on the whole fibre is
 
 ## Main declarations
 
+* `IsQuotientCoveringMap.fundamentalGroupEquiv_apply`,
+  `IsAddQuotientCoveringMap.fundamentalGroupEquiv_apply`: `fundamentalGroupEquiv` agrees pointwise
+  with `fundamentalGroupToMulOpposite`.
 * `IsQuotientCoveringMap.projLoop`, `IsAddQuotientCoveringMap.projLoop`: the loop of the base
   traced by a path of the cover from `x` to a translate of `x`.
 * `IsQuotientCoveringMap.monodromy_projLoop`, `IsAddQuotientCoveringMap.monodromy_projLoop`: for a
@@ -130,6 +133,13 @@ theorem quotientRangeMapOfEqMulEquiv_mk [PathConnectedSpace E] (hp : IsQuotientC
       hp.fundamentalGroupToMulOpposite e γ :=
   (rfl)
 
+/-- `fundamentalGroupEquiv` agrees pointwise with `fundamentalGroupToMulOpposite`. -/
+@[simp]
+theorem fundamentalGroupEquiv_apply [SimplyConnectedSpace E] (hp : IsQuotientCoveringMap p G)
+    {x : X} (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) :
+    hp.fundamentalGroupEquiv e γ = hp.fundamentalGroupToMulOpposite e γ :=
+  (rfl)
+
 end Kernel
 
 end IsQuotientCoveringMap
@@ -171,5 +181,12 @@ theorem quotientRangeMapOfEqMulEquiv_mk [PathConnectedSpace E] (hp : IsAddQuotie
     hp.quotientRangeMapOfEqMulEquiv e (QuotientGroup.mk γ) =
       hp.fundamentalGroupToMulOpposite e γ :=
   hp.toMultiplicative.quotientRangeMapOfEqMulEquiv_mk e γ
+
+/-- `fundamentalGroupEquiv` agrees pointwise with `fundamentalGroupToMulOpposite`. -/
+@[simp]
+theorem fundamentalGroupEquiv_apply [SimplyConnectedSpace E] (hp : IsAddQuotientCoveringMap p G)
+    {x : X} (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) :
+    hp.fundamentalGroupEquiv e γ = hp.fundamentalGroupToMulOpposite e γ :=
+  hp.toMultiplicative.fundamentalGroupEquiv_apply e γ
 
 end IsAddQuotientCoveringMap

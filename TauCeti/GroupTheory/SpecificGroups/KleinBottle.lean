@@ -128,13 +128,17 @@ theorem lift_inr {G : Type*} [Group G] (ga gb : G) (h : ga * gb * ga⁻¹ = gb�
 
 /-- Two homomorphisms out of `DeckGroup` agree if they agree on the two generators
 `a = inr (ofAdd 1)` and `b = inl (ofAdd 1)`. -/
-theorem hom_ext {G : Type*} [Group G] {f g : DeckGroup →* G}
+theorem hom_ext {G : Type*} [Monoid G] {f g : DeckGroup →* G}
     (ha : f (SemidirectProduct.inr (Multiplicative.ofAdd 1)) =
       g (SemidirectProduct.inr (Multiplicative.ofAdd 1)))
     (hb : f (SemidirectProduct.inl (Multiplicative.ofAdd 1)) =
       g (SemidirectProduct.inl (Multiplicative.ofAdd 1))) :
-    f = g :=
-  SemidirectProduct.hom_ext (MonoidHom.ext_mint hb) (MonoidHom.ext_mint ha)
+    f = g := by
+  have hl : f.comp SemidirectProduct.inl = g.comp SemidirectProduct.inl := MonoidHom.ext_mint hb
+  have hr : f.comp SemidirectProduct.inr = g.comp SemidirectProduct.inr := MonoidHom.ext_mint ha
+  ext x
+  rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul, map_mul]
+  exact congrArg₂ (· * ·) (DFunLike.congr_fun hl x.left) (DFunLike.congr_fun hr x.right)
 
 /-- The abelianization map `DeckGroup →* Multiplicative (ℤ × ZMod 2)`, sending `⟨m, k⟩` to
 `(k, m mod 2)`. -/

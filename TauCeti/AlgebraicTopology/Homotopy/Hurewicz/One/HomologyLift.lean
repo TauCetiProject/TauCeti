@@ -83,16 +83,8 @@ theorem homologyLift_surjective (x : X) (φ : FundamentalGroup X x →* Multipli
 
 /-- An abelianization homomorphism on the fundamental group induces a bijective homology lift. -/
 theorem homologyLift_bijective (x : X) (φ : FundamentalGroup X x →* Multiplicative H)
-    (hφ : Group.IsAbelianization φ) : Function.Bijective (homologyLift x φ) := by
-  have heq : homologyLift x φ =
-      (MulEquiv.toAdditiveLeft hφ.mulEquiv).toAddMonoidHom.comp
-        (hurewiczHomologyAddEquiv (X := TopCat.of X) x (.refl ℤ)).symm.toAddMonoidHom := by
-    apply Eq.symm
-    apply homologyLift_unique
-    intro g
-    simp [hφ.mulEquiv_of]
-  rw [heq]
-  exact (MulEquiv.toAdditiveLeft hφ.mulEquiv).bijective.comp
+    (hφ : Group.IsAbelianization φ) : Function.Bijective (homologyLift x φ) :=
+  (MulEquiv.toAdditiveLeft hφ.mulEquiv).bijective.comp
     (hurewiczHomologyAddEquiv (X := TopCat.of X) x (.refl ℤ)).symm.bijective
 
 end Lift
