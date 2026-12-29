@@ -23,17 +23,17 @@ nonzero, the slopes lie outside `π ℤ` and keep crossing multiples of `π`, an
 graded algebra of coefficients is concentrated in cohomological degrees `≤ 0`. The coefficients
 may then be any differential graded right module over it.
 
-The generators of the Floer complex of `a ‖z‖²` are its one-periodic orbits, graded by the Floer
-degree `-CZ`, minus the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`).
+The generators of the Floer complex of `a ‖z‖²` are its one-periodic orbits, graded by
+`-CZ`, minus the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`).
 This is the homological grading in which the constant orbit at a critical point `p` of a small
 Hamiltonian has degree `n - ind_p`
 (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), and the Floer
 complex of a small `C²` Hamiltonian `H` is the Morse complex of `-H` shifted by `n`. A
 continuation system (`TauCeti.ContinuationSystem`) over a preorder `ι` is **graded by the
 Hamiltonians `a i ‖z‖²`** (`TauCeti.ContinuationSystem.IsGradedByMulNormSq`) when every generator
-at `i` comes with a one-periodic orbit of `a i ‖z‖²` and has that orbit's Floer degree as its
-index. The twisting cocycles and the continuation cocycles are arbitrary: the conclusions hold for
-every choice of them, so in particular for the Floer counts.
+at `i` comes with a one-periodic orbit of `a i ‖z‖²` and has minus the Conley–Zehnder index of that
+orbit as its index. The twisting cocycles and the continuation cocycles are arbitrary: the
+conclusions hold for every choice of them, so in particular for the Floer counts.
 
 * **The generators.** For a slope `a ∉ π ℤ` the only one-periodic orbit of `a ‖z‖²` is the
   constant orbit at the origin, whose Conley–Zehnder index is `-n (2 ⌊a / π⌋ + 1)`
@@ -55,12 +55,14 @@ every choice of them, so in particular for the Floer counts.
   (`TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`,
   `TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X`) as well.
 
-This file does not build the Floer continuation system of the ball. If the Floer complexes of the
-Hamiltonians `a ‖z‖²`, for non-resonant slopes that keep crossing multiples of `π`, and their
-continuation cocycles, with coefficients in a differential graded local system `𝓕` over an
-algebra concentrated in degrees `≤ 0`, are assembled into a continuation system, that system is
-graded in this sense and its direct limit is `SH_*(D²ⁿ; 𝓕)`; the theorem then gives
-`SH_*(D²ⁿ; 𝓕) = 0`, with no boundedness hypothesis on the homology of `𝓕`.
+The Floer continuation system of the ball itself, made of the mod-two counts of Floer trajectories
+and continuation cylinders of the Hamiltonians `a ‖z‖²`, is built in
+`TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`
+(`TauCeti.ContinuationSystem.mulNormSq`). It is graded in this sense, so, when the slopes are
+unbounded along a directed index set, the theorem shows that its direct limit vanishes
+(`TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_mulNormSq`), with coefficients
+in any differential graded right module over a differential graded `ZMod 2`-algebra concentrated
+in degrees `≤ 0`, and with no boundedness hypothesis on the homology of the module.
 
 The hypotheses on the slopes and on the dimension matter. The constant system with one generator
 of index `n (2 ⌊a / π⌋ + 1)` and the Kronecker continuation cocycles is graded by the constant
@@ -72,7 +74,8 @@ its single twisted complex. On the zero space every orbit has index `0`; the bal
 ## Main definitions
 
 * `TauCeti.ContinuationSystem.IsGradedByMulNormSq`: a continuation system whose generators are
-  one-periodic orbits of the Hamiltonians `a i ‖z‖²`, with their Floer degrees as indices.
+  one-periodic orbits of the Hamiltonians `a i ‖z‖²`, with minus their Conley–Zehnder indices
+  as indices.
 
 ## Main results
 
@@ -118,9 +121,9 @@ variable (G) in
 /-- A continuation system `S` over `ι` is **graded by the Hamiltonians `a i ‖z‖²`** on `G`, for
 slopes `a : ι → ℝ`, when every generator `p` at `i` comes with a one-periodic orbit `γ` of the
 quadratic Hamiltonian `a i ‖z‖²`, for the symplectic form `Im ⟪·, ·⟫_ℂ`, and the index of `p` is
-the Floer degree `-CZ(γ)` of that orbit. These are the generators and the grading of the Floer
-complexes whose direct limit over the slopes is the symplectic homology of the ball; the twisting
-and continuation cocycles of `S` are not constrained. -/
+`-CZ(γ)`, minus the Conley–Zehnder index of that orbit. These are the generators and the grading of
+the Floer complexes whose direct limit over the slopes is the symplectic homology of the ball; the
+twisting and continuation cocycles of `S` are not constrained. -/
 def IsGradedByMulNormSq (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι) (a : ι → ℝ) : Prop :=
   ∀ i (p : S.P i), ∃ (γ : ℝ → G) (hγ : ∀ t, HasDerivAt γ
       ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a i * ‖y‖ ^ 2) (γ t)) t),
@@ -186,8 +189,8 @@ graded by the Hamiltonians `a i ‖z‖²` on a nonzero space, over a differenti
 concentrated in cohomological degrees `≤ 0`, with slopes outside `π ℤ`. If every slope `a i` is
 followed along `ι` by a slope `a j` across a multiple of `π`, as when the slopes are unbounded along
 `ι`, every colimit of the cohomology of `S` vanishes, in every degree and for every coefficient
-module. Once the Floer continuation system of the ball is built and shown to satisfy
-`IsGradedByMulNormSq`, this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
+module. In particular this applies to the Floer continuation system of the ball,
+`TauCeti.ContinuationSystem.mulNormSq`. -/
 theorem isZero_of_isColimit_homologyFunctor [Nontrivial G] (hS : S.IsGradedByMulNormSq G a)
     (ha : ∀ i (k : ℤ), a i ≠ k * Real.pi)
     (hcross : ∀ i, ∃ j, i ≤ j ∧ ⌊a i / Real.pi⌋ < ⌊a j / Real.pi⌋)
