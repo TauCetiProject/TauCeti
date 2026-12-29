@@ -287,18 +287,8 @@ private theorem exists_sum_smul_eq_of_mem_riemannRochSpace_six (hF : IsFunctionF
       (by norm_num)
     rw [hP, mul_one] at this
     simpa [Divisor.dim_def] using this
-  have hli : LinearIndependent k v := P.linearIndependent_of_injective_ord hv0 hinj
-  set v' : Fin 6 → riemannRochSpace ((6 : ℤ) • WeilDivisor.ofPoint P) := fun i ↦ ⟨v i, hmem i⟩
-    with hv'
-  have hli' : LinearIndependent k v' :=
-    LinearIndependent.of_comp (riemannRochSpace ((6 : ℤ) • WeilDivisor.ofPoint P)).subtype hli
-  have _ := finiteDimensional_riemannRochSpace hF ((6 : ℤ) • WeilDivisor.ofPoint P)
-  have hspan : Submodule.span k (Set.range v') = ⊤ :=
-    hli'.span_eq_top_of_card_eq_finrank' (by simp [hdim])
-  have hz' : (⟨z, hz⟩ : riemannRochSpace _) ∈ Submodule.span k (Set.range v') :=
-    hspan ▸ Submodule.mem_top
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp hz'
-  exact ⟨c, by simpa [hv'] using congrArg Subtype.val hc⟩
+  exact exists_sum_smul_eq_of_mem_riemannRochSpace hF hv0 hinj hmem
+    (by rw [Divisor.dim_def, hdim, Fintype.card_fin]) hz
 
 /-- **The relation in `L(6P)`**: for `x` and `y` with pole divisors `2P` and `3P` at a place `P` of
 degree one on a genus-one function field, `y²` is a `k`-linear combination of the six monomials
