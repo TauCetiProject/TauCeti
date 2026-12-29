@@ -9,8 +9,6 @@ public import Mathlib.Geometry.RingedSpace.OpenImmersion
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Quotient
-
 /-!
 # The kernel of a morphism of locally ringed spaces
 
@@ -98,29 +96,16 @@ theorem Hom.stalkIdeal_ker_le (f : X ⟶ Y) (x : X) :
 the kernel of `f` at a point `f x` is the kernel of the map of local rings
 `O_{Y,f(x)} ⟶ O_{X,x}`. -/
 theorem stalkIdeal_ker {f : X ⟶ Y} (hf : Topology.IsInducing f.base) (x : X) :
-    f.ker.stalkIdeal (R := Y.sheaf) (f.base x) = RingHom.ker (f.stalkMap x).hom := by
-  refine le_antisymm (f.stalkIdeal_ker_le x) fun a ha ↦ ?_
-  obtain ⟨U, hxU, s, rfl⟩ := Y.presheaf.exists_germ_eq a
-  have hgerm := (stalkMap_germ_apply f U x hxU s).symm.trans ha
-  obtain ⟨V, hVU, hxV, hs⟩ := exists_map_mem_sections_of_germ_eq_zero (𝒥 := f.ker) f
-    (fun _ _ ↦ f.mem_ker_sections_iff.mpr) hf hxU hgerm
-  rw [← TopCat.Presheaf.germ_res_apply Y.presheaf (homOfLE hVU) _ hxV]
-  exact germ_mem_stalkIdeal (R := Y.sheaf) hs hxV
+    f.ker.stalkIdeal (R := Y.sheaf) (f.base x) = RingHom.ker (f.stalkMap x).hom :=
+  stalkIdeal_eq_ker_of_isInducing (R := Y.sheaf) (S := X.sheaf) f.c
+    (fun _ _ ↦ f.mem_ker_sections_iff) hf _ fun U hx s ↦ stalkMap_germ_apply f U x hx s
 
 /-- The kernel of `f : X ⟶ Y` is the unit ideal at the points outside the closure of the image
 of `f`. -/
 theorem Hom.stalkIdeal_ker_eq_top (f : X ⟶ Y) {y : Y} (hy : y ∉ closure (Set.range f.base)) :
-    f.ker.stalkIdeal (R := Y.sheaf) y = ⊤ := by
-  let U : Opens Y := ⟨(closure (Set.range f.base))ᶜ, isClosed_closure.isOpen_compl⟩
-  have hU : (Opens.map f.base).obj U = ⊥ :=
-    Opens.ext (Set.eq_empty_of_forall_notMem fun z hz ↦ hz (subset_closure ⟨z, rfl⟩))
-  -- the sections of `O_X` over the empty open `f⁻¹ U` form the zero ring
-  have : Subsingleton (X.presheaf.obj (op ((Opens.map f.base).obj U))) :=
-    CommRingCat.subsingleton_of_isTerminal (X.sheaf.isTerminalOfEqEmpty hU)
-  have h1 : (1 : Y.presheaf.obj (op U)) ∈ f.ker.sections (op U) :=
-    f.mem_ker_sections_iff.mpr (this.elim _ _)
-  exact (Ideal.eq_top_iff_one _).mpr <|
-    map_one (Y.presheaf.germ U y hy).hom ▸ germ_mem_stalkIdeal (R := Y.sheaf) h1 hy
+    f.ker.stalkIdeal (R := Y.sheaf) y = ⊤ :=
+  stalkIdeal_eq_top_of_notMem_closure_range (R := Y.sheaf) (S := X.sheaf) f.c
+    (fun _ _ ↦ f.mem_ker_sections_iff) hy
 
 /-! ### Extension along a morphism -/
 

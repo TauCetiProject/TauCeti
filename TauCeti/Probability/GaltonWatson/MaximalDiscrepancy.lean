@@ -12,7 +12,6 @@ import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.HeightMaximum
 import TauCeti.Probability.GaltonWatson.HeightProcess
-import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.Modulus

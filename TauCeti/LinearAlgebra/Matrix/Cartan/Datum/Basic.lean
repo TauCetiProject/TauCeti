@@ -421,6 +421,26 @@ lemma pairing_root_linearCombination_eq_symmetrizer_mul (c : ι →₀ ℤ) (i :
       D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
   rw [pairing_root_linearCombination, simpleTorus_def, map_nsmul, nsmul_eq_mul]
 
+/-- Taking the linear combination of simple toral directions intertwines the simple
+reflections on the root and coweight lattices. -/
+theorem linearCombination_simpleTorus_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.simpleTorus (D.rootLatticeReflection i c) =
+      D.coreflection i (Finsupp.linearCombination ℤ D.simpleTorus c) := by
+  rw [coreflection_apply, pairing_root_linearCombination_eq_symmetrizer_mul,
+    pairing_linearCombination_root_coroot, mul_smul, smul_comm]
+  simp [rootLatticeReflection_apply, simpleTorus_def]
+
+/-- Taking the linear combination of simple toral directions carries a word of root lattice
+reflections to the corresponding product of coweight reflections. -/
+theorem linearCombination_simpleTorus_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.simpleTorus ((w.map D.rootLatticeReflection).prod c) =
+      (w.map D.coreflection).prod (Finsupp.linearCombination ℤ D.simpleTorus c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp,
+      D.linearCombination_simpleTorus_rootLatticeReflection, ih]
+
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
   Finsupp.linearCombination ℕ D.simpleTorus ν
