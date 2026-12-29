@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.PeriodLattice
 import Mathlib.Algebra.Group.Subgroup.Finsupp
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
 # The period lattice of the torus bundle `T*B/Λ` of a global frame

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -22,8 +24,8 @@ monodromy. Closedness gives smooth lattice frames
 a point supplies a finite index type there (`TauCeti.CotangentBundle.IsSmoothLatticeFamily.finite`).
 With the form descended from the canonical form of `T*B`, the projection of the torus bundle
 `T*B/Λ` to `B` is a regular Lagrangian torus fibration
-(`TauCeti.CotangentBundle.TorusBundle.isLagrangianTorusFibration_proj`), so it has
-a period lattice `Λ'_b ⊆ T*_b B` at every point
+(`TauCeti.CotangentBundle.TorusBundle.isLagrangianTorusFibration_proj`). When the base model
+is boundaryless, this gives a period lattice `Λ'_b ⊆ T*_b B` at every point
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice`). This file
 proves that it is the lattice family the bundle was built from:
 
@@ -31,10 +33,10 @@ proves that it is the lattice family the bundle was built from:
 
 (`TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`). So `T*B/Λ` is the torus bundle of its
 own period lattice. This is the general form, without a global frame, of
-`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`. Since a fibrewise
-symplectomorphism preserves period lattices
-(`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`),
-distinct closed lattice families have torus bundles which are not symplectomorphic over `B`
+`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`. For a base model with boundary,
+the same lattice can be read off from fixed points of the time-one maps of vertical Hamiltonian
+flows. A symplectomorphism over `B` conjugates these flows. This identifies the lattice family
+even when the generic period lattice construction is unavailable
 (`TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`).
 
 The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the vertical line
@@ -42,8 +44,8 @@ The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the ve
 (`TauCeti.CotangentBundle.isMIntegralCurve_hamiltonianVectorField_comp_proj`). If `g` is
 differentiable at `x`, the quotient map carries this line to an integral curve on `T*B/Λ`.
 The vertical flow comparison `IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`
-identifies this trajectory with the flow of a smooth representative of `dg_x`. Hence a
-covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
+identifies this trajectory with the flow of a smooth representative of `dg_x`. When the base
+model is boundaryless, a covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 (`TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`), which fixes a point exactly when
 `β ∈ Λ_b` (`TauCeti.CotangentBundle.TorusBundle.mk_mk_eq_mk_mk_iff`).
 
@@ -52,6 +54,10 @@ covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_mk`: the
   Hamiltonian flow of `g ∘ proj` on `T*B/Λ` exists for all time from `[x, p]` and sends it to
   `[x, p - t dg_x]` when `g` is differentiable at `x`.
+* `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_eq_iff`: this flow
+  fixes a class over `x` at time `t` exactly when `t dg_x ∈ Λ x`. The same criterion holds after
+  a fibrewise symplectomorphism to another regular Lagrangian torus fibration
+  (`TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff`).
 * `TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`: a covector `β` at `b` acts on the
   fibre over `b` by `[b, p] ↦ [b, p - β]`.
 * `TauCeti.CotangentBundle.TorusBundle.mem_periodLattice_iff`,
@@ -59,7 +65,7 @@ covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
   is `Λ_b`.
 * `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`: the torus bundles of two closed
   lattice families are symplectomorphic over `B` exactly when the families are equal. Their local
-  frames may have different index types.
+  frames may have different index types, and the base model may have boundary.
 
 ## References
 
@@ -105,6 +111,8 @@ private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk {g : B → 
   rw [proj_mk]
   exact hg
 
+section Projection
+
 variable [T2Space B]
 
 /-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** If `g` is differentiable at `x`, the
@@ -134,6 +142,28 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : Cotangen
   simpa only [zero_smul, sub_zero, hf] using hγ.flowOf_eq (fun _ ↦
     SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
       (hσ.isInvertible_flat _) ((f.contMDiff.comp (contMDiff_proj hΛ)).of_le (by simp) _)) t
+
+/-- The time-`t` map of the Hamiltonian flow of `g ∘ proj` fixes a point over `b` exactly when
+`t dg_b` belongs to the lattice there. This tests periods even on a base with boundary. -/
+theorem flowOf_hamiltonianVectorField_comp_proj_eq_iff {b : B} {g : B → ℝ}
+    (hg : MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hc.isSmoothLatticeFamily}
+    (hy : proj hc.isSmoothLatticeFamily y = b) (t : ℝ) :
+    let hΛ := hc.isSmoothLatticeFamily
+    letI := hΛ.finite b
+    flowOf ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) t y = y ↔
+      t • mvfderiv I g b ∈ Λ b := by
+  intro hΛ
+  have := hΛ.finite b
+  obtain ⟨⟨x, p⟩, rfl⟩ := mk_surjective hΛ y
+  rw [proj_mk] at hy
+  change x = b at hy
+  subst x
+  refine (Eq.congr_left (flowOf_hamiltonianVectorField_comp_proj_mk hc _ hg t).2).trans <|
+    (mk_mk_eq_mk_mk_iff hΛ).trans ?_
+  -- Read the displacement in the cotangent space where the lattice lives.
+  have h (q : TangentSpace I b →L[ℝ] ℝ) : p - q - p ∈ Λ b ↔ q ∈ Λ b := by
+    rw [sub_right_comm, sub_self, zero_sub, neg_mem_iff]
+  exact h _
 
 variable [I.Boundaryless]
 
@@ -165,15 +195,13 @@ theorem mem_periodLattice_iff (b : B) {β : E →L[ℝ] ℝ} :
         (isSymplectic_symplecticForm hΛ hc).isClosed b ↔ β ∈ Λ b := by
   intro hΛ
   have := hΛ.finite b
-  have hp : mk hΛ ⟨b, 0⟩ ∈ proj hΛ ⁻¹' {b} := proj_mk hΛ _
-  -- `β` lies in the period lattice exactly when it fixes the class of the zero covector.
-  refine ((isLagrangianTorusFibration_proj hΛ hc).mem_periodLattice_iff_fiberAction_eq _ b
-    ⟨_, hp⟩).trans <| (Subtype.ext_iff.trans <|
-      Eq.congr_left (coe_fiberAction_mk hc β 0)).trans <| (mk_mk_eq_mk_mk_iff hΛ).trans ?_
-  -- Read `β` in the cotangent space `T*_b B`, where the subgroup `Λ b` lives.
-  have h (q : TangentSpace I b →L[ℝ] ℝ) : 0 - q - 0 ∈ Λ b ↔ q ∈ Λ b := by
-    rw [sub_zero, zero_sub, neg_mem_iff]
-  exact h β
+  obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
+  have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
+  rw [(isLagrangianTorusFibration_proj hΛ hc).mem_periodLattice_iff_flowOf_eq _ b hg ⟨_, hp⟩]
+  have hfix := flowOf_hamiltonianVectorField_comp_proj_eq_iff hc
+    (g.contMDiff.mdifferentiableAt (by simp)) hp 1
+  rw [one_smul, hg] at hfix
+  exact hfix
 
 /-- **The period lattice of `T*B/Λ` is `Λ`**: the torus bundle of a closed lattice family is the
 torus bundle of its own period lattice. -/
@@ -185,14 +213,52 @@ theorem periodLattice_eq (b : B) :
         (isSymplectic_symplecticForm hΛ hc).isClosed b = Λ b :=
   AddSubgroup.ext fun _ ↦ mem_periodLattice_iff hc b
 
-variable [Finite ι] {κ : Type*} [Finite κ]
+end Projection
+
+variable [Finite ι]
+
+/-- A symplectomorphism over the base transports the fixed-point criterion to any regular
+Lagrangian torus fibration. Neither model needs to be boundaryless. -/
+theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
+    {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
+    [T2Space M] {σ : SmoothTwoForm J M} {hσ : σ.IsNondegenerate} {ρ : M → B}
+    (h : hσ.IsLagrangianTorusFibration I ρ)
+    {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), J⟯ M}
+    (hΨρ : ∀ y, ρ (Ψ y) = proj hc.isSmoothLatticeFamily y)
+    (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = symplecticForm hc.isSmoothLatticeFamily hc)
+    {b : B} {g : B → ℝ} (hg : MDifferentiableAt I 𝓘(ℝ) g b)
+    {y : TorusBundle Λ hc.isSmoothLatticeFamily}
+    (hy : proj hc.isSmoothLatticeFamily y = b) (t : ℝ) :
+    flowOf (σ.hamiltonianVectorField (g ∘ ρ)) t (Ψ y) = Ψ y ↔ t • mvfderiv I g b ∈ Λ b := by
+  have := h.t2Space_base
+  have : FiniteDimensional ℝ F :=
+    ((Ψ.symm.isLocalDiffeomorph (Ψ y)).finiteDimensional_iff (by simp)).2 inferInstance
+  -- Choose a smooth representative so the two Hamiltonian vector fields are related globally.
+  obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b 0 (mvfderiv I g b)
+  have hρy := (hΨρ y).trans hy
+  rw [h.flowOf_hamiltonianVectorField_comp_eq (g' := f) (by rw [hρy]; exact hg)
+    (f.contMDiff.mdifferentiableAt (by simp)) (by rw [hρy]; exact hf.symm), ← hf]
+  refine Iff.trans ?_ (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc
+    (f.contMDiff.mdifferentiableAt (by simp)) hy t)
+  have hΛ := (isSymplectic_symplecticForm hc.isSmoothLatticeFamily hc).isNondegenerate
+  have hcomp : f ∘ proj hc.isSmoothLatticeFamily = (f ∘ ρ) ∘ Ψ :=
+    funext fun x ↦ congrArg f (hΨρ x).symm
+  rw [hcomp, ← Ψ.apply_flowOf (by simp)
+    (h.contMDiff_hamiltonianVectorField_comp (f.contMDiff.of_le (by simp)))
+    (fun x ↦ hΛ.mfderiv_hamiltonianVectorField_comp hσ Ψ.contMDiff hΨσ
+      ((Ψ.isLocalDiffeomorph.isInvertible_mfderiv (by simp) x).surjective)
+      ((f.contMDiff.comp h.contMDiff).mdifferentiableAt (by simp)))]
+  exact Ψ.injective.eq_iff
+
+variable [T2Space B] {κ : Type*} [Finite κ]
   {Λ' : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hc' : IsClosedLatticeFamily κ Λ')
 
 /-- **Torus bundles classify closed lattice families.** The torus bundles `T*B/Λ` and `T*B/Λ'` of
 two closed lattice families are symplectomorphic over `B` exactly when `Λ = Λ'`: a fibrewise
-symplectomorphism preserves period lattices, and the period lattice of a torus bundle recovers its
-lattice family. The two families need not use the same index type for their local frames. -/
+symplectomorphism transports the time-one fixed-point criterion for lattice membership. This
+works with different frame index types and with a base model with boundary. -/
 theorem exists_diffeomorph_iff_eq :
     let hΛ := hc.isSmoothLatticeFamily
     let hΛ' := hc'.isSmoothLatticeFamily
@@ -202,11 +268,15 @@ theorem exists_diffeomorph_iff_eq :
           SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc) ↔
       Λ = Λ' := by
   intro hΛ hΛ'
-  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ (periodLattice_eq hc b).symm.trans <|
-    (((isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_diffeomorph
-      (isSymplectic_symplecticForm hΛ' hc').isClosed
-      Ψ hΨσ (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') b).symm.trans
-        (periodLattice_eq hc' b)), ?_⟩
+  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ AddSubgroup.ext fun β ↦ ?_, ?_⟩
+  · obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
+    have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
+    have hd := g.contMDiff.mdifferentiableAt (x := b) (by simp)
+    have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc
+      (isLagrangianTorusFibration_proj hΛ' hc') hΨπ hΨσ hd hp 1).symm.trans
+        (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' hd ((hΨπ _).trans hp) 1)
+    rw [one_smul, hg] at hfix
+    exact hfix
   rintro rfl
   exact exists_diffeomorph_of_same_lattice hc hc'
 

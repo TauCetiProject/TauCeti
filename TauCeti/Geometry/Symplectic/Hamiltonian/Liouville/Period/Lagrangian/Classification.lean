@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomor
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.PeriodLattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
 
 /-!
 # Torus bundle models of a regular Lagrangian torus fibration
@@ -28,10 +29,13 @@ models of `π`, that is, symplectomorphic to `M` over `B`:
 `IsLagrangianTorusFibration`). The vanishing of the Lagrangian class identifies `π` with the torus
 bundle of its own period lattice
 (`IsLagrangianTorusFibration.exists_periodTorusBundle_iff_lagrangianClass_eq_zero`); the point
-here is that no other torus bundle can be a model. Indeed a fibrewise symplectomorphism preserves
-the period lattice (`IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`), and the period
-lattice of `T*B/Λ` is `Λ` (`TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`), so a model
-`T*B/Λ` of `π` has `Λ = Λ_π` (`IsLagrangianTorusFibration.eq_periodLatticeFamily_of_torusBundle`).
+here is that no other torus bundle can be a model. A fibrewise symplectomorphism
+transports the time-one fixed-point criterion for membership in `Λ`
+(`TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff`).
+On `M` this is precisely membership in the period lattice of `π`
+(`IsLagrangianTorusFibration.mem_periodLattice_iff_flowOf_eq`), so `Λ = Λ_π`
+(`IsLagrangianTorusFibration.eq_periodLatticeFamily_of_torusBundle`). The base model may have
+boundary even though the points of `B` are interior.
 
 ## Main results
 
@@ -69,7 +73,7 @@ variable {E H M F H' B : Type*}
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ F H'} [J.Boundaryless] [TopologicalSpace B] [ChartedSpace H' B]
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
   [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -80,8 +84,8 @@ omit [FiniteDimensional ℝ E] in
 /-- **A torus bundle model of `π` is the torus bundle of its period lattice.** If a diffeomorphism
 `T*B/Λ ≃ M` over `B` pulls `σ` back to the symplectic form of `T*B/Λ`, then `Λ` is the period
 lattice of `π`. The inverse diffeomorphism supplies finite dimensionality of the model of `M`
-at any point over `b`; the pullback identity implies that `σ` is closed. A fibrewise
-symplectomorphism preserves period lattices, and the period lattice of `T*B/Λ` is `Λ`. -/
+at any point over `b`. The pullback identity implies that `σ` is closed. The time-one fixed-point
+criterion identifies the lattices without a boundary assumption on the base model. -/
 theorem eq_periodLatticeFamily_of_torusBundle
     {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M}
     (hΨπ : ∀ y, π (Ψ y) = TorusBundle.proj hc.isSmoothLatticeFamily y)
@@ -99,9 +103,15 @@ theorem eq_periodLatticeFamily_of_torusBundle
   have : FiniteDimensional ℝ E :=
     ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
       inferInstance
-  have hΛ := TorusBundle.isLagrangianTorusFibration_proj hc.isSmoothLatticeFamily hc
-  exact (TorusBundle.periodLattice_eq hc b).symm.trans
-    (hΛ.periodLattice_eq_of_diffeomorph hσc Ψ hΨσ (funext hΨπ) h b).symm
+  refine AddSubgroup.ext fun β ↦ ?_
+  obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := J) b (0 : ℝ) β
+  have hp : TorusBundle.proj hc.isSmoothLatticeFamily
+      (TorusBundle.mk hc.isSmoothLatticeFamily ⟨b, 0⟩) = b := TorusBundle.proj_mk _ _
+  refine Iff.trans ?_ (h.mem_periodLattice_iff_flowOf_eq hσc b hg ⟨_, (hΨπ _).trans hp⟩).symm
+  have hfix := (TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff
+    hc h hΨπ hΨσ (g.contMDiff.mdifferentiableAt (by simp)) hp 1).symm
+  rw [one_smul, hg] at hfix
+  exact hfix
 
 /-- **The torus bundle models of a regular Lagrangian torus fibration.** For a closed lattice
 family `Λ` on `B`, there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to the
