@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -379,11 +380,13 @@ theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [Contractib
   exact essSurj_pullbackFunctor_of_homotopic_id
     (ContinuousMap.HomotopyEquiv.prodContractible X T).left_inv
 
+omit [CompleteSpace 𝕜] in
 /-- **Bundles over a contractible space are trivial.** Over a contractible paracompact R₁ space,
 every bundle atlas is isomorphic to the trivial atlas of its rank. -/
 theorem nonempty_iso_trivial_of_contractibleSpace {X : Type*} [TopologicalSpace X] [R1Space X]
     [ParacompactSpace X] [ContractibleSpace X] (A : FiniteRankAtlas 𝕜 X) :
     Nonempty (A ≅ trivial 𝕜 X A.rank) := by
+  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   obtain ⟨x₀, h⟩ := id_nullhomotopic X
   obtain ⟨e⟩ := A.nonempty_pullback_iso_pullback_of_homotopic h
   -- The constant map factors through a point, over which every atlas is trivial, and a trivial

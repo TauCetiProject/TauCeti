@@ -50,7 +50,7 @@ clutched by a matrix, by means of frames.
   sides are clutched by matrices.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_blockSumGL_iso`: block sums clutch Whitney sums.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_iso_of_joined`: homotopic matrices clutch
-  isomorphic bundles.
+  isomorphic bundles, for `A` R₁ and `S` locally compact.
 * `TauCeti.FiniteRankAtlas.nonempty_whitneySum_matrixClutching_iso`: `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`.
 
 ## References
@@ -323,13 +323,14 @@ section Homotopy
 variable [R1Space A] [ParacompactSpace A] [RegularSpace B]
   (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
 
-/-- **Homotopic matrices clutch isomorphic bundles.** -/
+/-- **Homotopic matrices clutch isomorphic bundles**, for `A` R₁ and `S` locally compact. -/
 theorem nonempty_matrixClutching_iso_of_joined [LocallyCompactSpace S] {u v : GL (Fin n) C(S, 𝕜)}
     (h : Joined u v) : Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) :=
   nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq hm
     (finiteRankAtlasHomotopic_trivialGLIso h)
 
-/-- Matrices that differ by an element of the identity component clutch isomorphic bundles. -/
+/-- For `A` R₁ and `S` compact, matrices that differ by an element of the identity component clutch
+isomorphic bundles. -/
 theorem nonempty_matrixClutching_iso_of_inv_mul_mem_connectedComponentOfOne [CompactSpace S]
     {u v : GL (Fin n) C(S, 𝕜)}
     (h : u⁻¹ * v ∈ Subgroup.connectedComponentOfOne (GL (Fin n) C(S, 𝕜))) :
