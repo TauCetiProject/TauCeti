@@ -62,7 +62,9 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 Deterministic times increasing to infinity form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_coe`). On an index which may have a greatest element,
 there are deterministic localizing times each of which truncates the index at one of its elements
-(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`).
+(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence a process which has locally a
+property `p` has locally every property which holds for `0` and for the processes with `p` frozen at
+a deterministic time (`ProbabilityTheory.Locally.mono_of_comp_min`).
 
 Joint strong measurability of a process is stable under stopping
 (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
@@ -269,6 +271,26 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   convert hp n using 1
   ext t ω
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
+
+/-- Suppose that `atTop` is countably generated, that the zero process has the property `q`, and
+that freezing a process with the property `p` at any deterministic time `w` gives a process with the
+property `q`. Then every process which has `p` locally has `q` locally. -/
+theorem Locally.mono_of_comp_min [(atTop : Filter ι).IsCountablyGenerated]
+    {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P) (h0 : q 0)
+    (hpq : ∀ Y, p Y → ∀ w : ι, q fun t ↦ Y (min w t)) : Locally q ℱ X P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  obtain ⟨T, hT_loc, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P
+  refine locally_iff_stopIndicator.2 ⟨_, hT_loc.min hτ, fun n ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hT n
+  have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
+      stopIndicator (fun _ ↦ T n) (stopIndicator (τ n) X) :=
+    (stopIndicator_stopIndicator _ _ _).symm
+  rw [hstage]
+  by_cases hbot : ⊥ < T n
+  · convert hpq _ (h n) w using 1
+    ext t ω
+    rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
+  · rwa [not_bot_lt_iff.1 hbot, stopIndicator_const_bot]
 
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
 property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is
