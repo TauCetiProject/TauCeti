@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gibbs.Potential
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The invariant measure and the velocity part of the Langevin dynamics
@@ -40,6 +43,8 @@ the dynamics is hypocoercive rather than coercive.
 * `TauCeti.integral_velocityAverage`: averaging over the velocity preserves the integral.
 * `Continuous.velocityAverage`, `HasCompactSupport.velocityAverage`: the velocity average of a
   continuous function with compact support is continuous with compact support.
+* `TauCeti.langevinSym_clm_apply`, `TauCeti.velocityAverage_clm_apply`: for `f (x, ω) = L x ω`
+  linear in the velocity, `S f = -α f` and `f_S = 0`.
 * `TauCeti.langevinSym_eq_sum`: `S f` in terms of the derivatives of `f` on phase space.
 * `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`: `S f` is continuous for `f` of
   class `C²` and has compact support if `f` has.
@@ -122,6 +127,12 @@ theorem velocityAverage_smul (β c : ℝ) (f : X × EuclideanSpace ℝ ι → �
   ext x
   exact integral_const_mul c _
 
+/-- The velocity average of a function `f (x, ω) = L x ω` that is linear in the velocity is zero. -/
+theorem velocityAverage_clm_apply (β : ℝ) (L : X → EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    velocityAverage β (fun z ↦ L z.1 z.2) = 0 := by
+  ext x
+  exact ((L x).integral_comp_comm IsGaussian.integrable_id).trans (by simp)
+
 /-- Averaging over the velocity preserves the integral: the integral of `f_S` against the Gibbs law
 of the position is the integral of `f` against the invariant measure. -/
 theorem integral_velocityAverage [MeasureSpace X] {Φ : X → ℝ} {β : ℝ}
@@ -140,11 +151,8 @@ theorem _root_.Continuous.velocityAverage [TopologicalSpace X] [FirstCountableTo
 /-- The velocity average of a function with compact support has compact support. -/
 theorem _root_.HasCompactSupport.velocityAverage [TopologicalSpace X] [R1Space X] {β : ℝ}
     {f : X × EuclideanSpace ℝ ι → ℝ} (hf : HasCompactSupport f) :
-    HasCompactSupport (velocityAverage β f) := by
-  refine .intro (hf.isCompact.image continuous_fst) fun x hx ↦ ?_
-  have h (v : EuclideanSpace ℝ ι) : f (x, v) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun hv ↦ hx ⟨_, hv, rfl⟩
-  simp [velocityAverage_def, h]
+    HasCompactSupport (velocityAverage β f) :=
+  hasCompactSupport_integral_of_hasCompactSupport_uncurry (f := fun x v ↦ f (x, v)) hf
 
 end Measure
 
@@ -181,16 +189,22 @@ theorem langevinSym_add (α β : ℝ) {f g : X × EuclideanSpace ℝ ι → ℝ}
   simp only [langevinSym_def, Pi.add_apply, hΔ, hD, add_apply]
   ring
 
-/-- The symmetric part of the Langevin generator commutes with multiplication by a constant, on
-functions that are twice differentiable in the velocity. -/
-theorem langevinSym_smul (α β c : ℝ) {f : X × EuclideanSpace ℝ ι → ℝ} {z : X × EuclideanSpace ℝ ι}
-    (hf : ContDiffAt ℝ 2 (fun w ↦ f (z.1, w)) z.2) :
-    langevinSym α β (c • f) z = c * langevinSym α β f z := by
-  have hΔ := laplacian_smul c hf
-  have hD := fderiv_const_smul (hf.differentiableAt two_ne_zero) c
-  simp only [Pi.smul_def, smul_eq_mul] at hΔ hD
-  simp only [langevinSym_def, Pi.smul_apply, hΔ, hD, smul_apply, smul_eq_mul]
+/-- The symmetric part of the Langevin generator commutes with multiplication by a constant. -/
+@[simp]
+theorem langevinSym_smul (α β c : ℝ) (f : X × EuclideanSpace ℝ ι → ℝ) :
+    langevinSym α β (c • f) = c • langevinSym α β f := by
+  ext z
+  have hD : fderiv ℝ (fun w ↦ c * f (z.1, w)) = c • fderiv ℝ fun w ↦ f (z.1, w) :=
+    fderiv_const_smul_field c
+  simp only [langevinSym_def, laplacian_eq_traceL, Pi.smul_apply, smul_eq_mul, hD,
+    fderiv_const_smul_field, map_smul, smul_apply]
   ring
+
+/-- On a function `f (x, ω) = L x ω` that is linear in the velocity, `S f = -α f`. -/
+theorem langevinSym_clm_apply (α β : ℝ) (L : X → EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    langevinSym α β (fun z ↦ L z.1 z.2) = fun z ↦ -α * L z.1 z.2 := by
+  ext z
+  simp [langevinSym_def, ContinuousLinearMap.laplacian]
 
 /-- `S f z` depends only on the values of `f` near `z`. -/
 theorem langevinSym_congr [TopologicalSpace X] (α β : ℝ) {f g : X × EuclideanSpace ℝ ι → ℝ}

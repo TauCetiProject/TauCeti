@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gaussian.Stein.Factor
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -19,7 +21,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 # The Gaussian Poincaré inequality for `C¹` functions of polynomial growth
 
 For a standard Gaussian vector `Z` on a finite-dimensional real inner product space and a `C¹`
-function `f` whose derivative grows at most polynomially, `Var f(Z) ≤ E‖Df(Z)‖²`.
+function `f` whose derivative grows at most polynomially, `Var f(Z) ≤ E‖Df(Z)‖²`. By scaling, the
+law `N(m, v I)` satisfies the inequality with constant `v`.
 
 The canonical inequality `TauCeti.Probability.poincareInequality_stdGaussian` is stated for smooth
 test functions; this file reaches `C¹` functions directly, with no smoothing, which is what is
@@ -29,6 +32,8 @@ needed to apply the inequality to functions defined by Gaussian integrals, such 
 ## Main results
 
 * `ContDiff.variance_le_integral_norm_fderiv_sq_stdGaussian`: the Poincaré inequality.
+* `ContDiff.variance_le_mul_integral_norm_fderiv_sq_multivariateGaussian`: the Poincaré inequality
+  for `N(m, v I)`.
 
 ## Implementation notes
 
@@ -134,5 +139,32 @@ theorem _root_.ContDiff.variance_le_integral_norm_fderiv_sq_stdGaussian {f : E �
             mul_nonneg (exp_pos _).le (integral_nonneg fun x ↦ by positivity)
     _ = ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂γ := by
         rw [integral_mul_const, integral_exp_neg_Ioi_zero, one_mul]
+
+/-- **The Poincaré inequality for `N(m, v I)`**, `v ≥ 0`: `Var f ≤ v ∫ ‖Df‖²` for `f` of class `C¹`
+whose derivative grows at most polynomially. -/
+theorem _root_.ContDiff.variance_le_mul_integral_norm_fderiv_sq_multivariateGaussian {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {v : ℝ} (hv : 0 ≤ v) (m : EuclideanSpace ℝ ι)
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 1 f)
+    (hf' : ∃ (C : ℝ) (n : ℕ), ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ n) :
+    variance f (multivariateGaussian m (v • (1 : Matrix ι ι ℝ))) ≤
+      v * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) := by
+  obtain ⟨C, n, hC⟩ := hf'
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  have hf₁ : ContDiff ℝ 1 (fun y ↦ f (m + √v • y)) :=
+    hf.comp (contDiff_const.add (contDiff_const_smul _))
+  have h := hf₁.variance_le_integral_norm_fderiv_sq_stdGaussian
+    ⟨√v * (C * (1 + ‖m‖ + √v) ^ n), n, fun x ↦ by
+      rw [TauCeti.fderiv_comp_add_smul, norm_smul, Real.norm_of_nonneg (sqrt_nonneg v), mul_assoc,
+        mul_assoc, ← mul_pow]
+      gcongr
+      refine (hC _).trans ?_
+      gcongr
+      have := norm_add_le m (√v • x)
+      rw [norm_smul, Real.norm_of_nonneg (sqrt_nonneg v)] at this
+      nlinarith [sqrt_nonneg v, norm_nonneg x, norm_nonneg m]⟩
+  rw [integral_multivariateGaussian_smul_one hv, ← integral_const_mul,
+    multivariateGaussian_smul_one_eq_map hv, variance_map hf.continuous.aemeasurable (by fun_prop)]
+  simpa [TauCeti.fderiv_comp_add_smul, norm_smul, mul_pow, Real.sq_sqrt hv, Function.comp_def]
+    using h
 
 end TauCeti.Probability

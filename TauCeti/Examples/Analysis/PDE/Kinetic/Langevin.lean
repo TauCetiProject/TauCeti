@@ -14,8 +14,9 @@ import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 For a function `f (x, ω) = g(x) ωᵢ`, linear in the velocity, the velocity average is zero and
 `S f = -α f`. So at every position microscopic coercivity
-(`TauCeti.mul_integral_sub_velocityAverage_sq_le`) is an equality, and the friction `α` cannot be
-replaced by a larger constant.
+(`TauCeti.mul_integral_sub_velocityAverage_sq_le`) is an equality. If `β > 0` and
+`g(x) ≠ 0`, both sides are positive multiples of `α`, and the friction `α` cannot be replaced by a
+larger constant.
 -/
 
 public section
@@ -36,26 +37,26 @@ def velocityLinear (g : X → ℝ) (i : ι) (z : X × EuclideanSpace ℝ ι) : �
 theorem velocityLinear_apply (g : X → ℝ) (i : ι) (x : X) (v : EuclideanSpace ℝ ι) :
     velocityLinear g i (x, v) = g x * v i := (rfl)
 
+/-- `velocityLinear g i` is linear in the velocity. -/
+private theorem velocityLinear_eq (g : X → ℝ) (i : ι) :
+    velocityLinear g i = fun z ↦ (g z.1 • EuclideanSpace.proj (𝕜 := ℝ) i :
+      EuclideanSpace ℝ ι →L[ℝ] ℝ) z.2 := by
+  ext z
+  simp [velocityLinear]
+
 variable [Fintype ι]
 
 /-- `S f = -α f` for `f (x, ω) = g(x) ωᵢ`. -/
 theorem langevinSym_velocityLinear (α β : ℝ) (g : X → ℝ) (i : ι) (z : X × EuclideanSpace ℝ ι) :
     langevinSym α β (velocityLinear g i) z = -α * velocityLinear g i z := by
-  obtain ⟨x, v⟩ := z
-  have h : (fun w ↦ velocityLinear g i (x, w)) =
-      ⇑(g x • EuclideanSpace.proj (𝕜 := ℝ) i : EuclideanSpace ℝ ι →L[ℝ] ℝ) := by
-    ext w
-    simp
-  rw [langevinSym_def, h, ContinuousLinearMap.laplacian, ContinuousLinearMap.fderiv]
-  simp
+  rw [velocityLinear_eq, langevinSym_clm_apply α β fun x ↦ g x • EuclideanSpace.proj i]
 
 variable [DecidableEq ι]
 
 /-- The velocity average of `f (x, ω) = g(x) ωᵢ` is zero. -/
 theorem velocityAverage_velocityLinear (β : ℝ) (g : X → ℝ) (i : ι) :
     velocityAverage β (velocityLinear g i) = 0 := by
-  ext x
-  simp [velocityAverage_def, integral_const_mul]
+  rw [velocityLinear_eq, velocityAverage_clm_apply β fun x ↦ g x • EuclideanSpace.proj i]
 
 /-- For `f (x, ω) = g(x) ωᵢ` microscopic coercivity at a fixed position is an equality. -/
 theorem mul_integral_velocityLinear_sq_eq (α β : ℝ) (g : X → ℝ) (i : ι) (x : X) :
@@ -77,8 +78,8 @@ theorem integral_velocityLinear_sq {β : ℝ} (hβ : 0 ≤ β) (g : X → ℝ) (
   simp [mul_comm]
 
 /-- **The constant `α` in microscopic coercivity is optimal.** If the inequality holds with a
-constant `c` for the single function `f (x, ω) = g(x) ωᵢ` at a position with `g(x) ≠ 0`, then
-`c ≤ α`. -/
+constant `c` for the single function `f (x, ω) = g(x) ωᵢ`, at inverse temperature `β > 0` and a
+position with `g(x) ≠ 0`, then `c ≤ α`. -/
 theorem le_of_mul_integral_velocityLinear_sq_le {α β c : ℝ} (hβ : 0 < β) {g : X → ℝ} {i : ι} {x : X}
     (hx : g x ≠ 0)
     (h : c * ∫ v, (velocityLinear g i (x, v) - velocityAverage β (velocityLinear g i) x) ^ 2

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.MeasureTheory.Function.Lp.AverageProduct
 import TauCeti.Probability.OrnsteinUhlenbeck.Isotropic
 import TauCeti.Topology.Algebra.Support
 
@@ -66,19 +67,20 @@ private theorem langevinSym_eq_mul (f : X × EuclideanSpace ℝ ι → ℝ) (x :
   rw [langevinSym_def]
   ring
 
-/-- **Microscopic coercivity at a fixed position.** Let `α, β ≥ 0`, and let `v ↦ f (x, v)` be of
-class `C²` with second derivative of polynomial growth. Then
+/-- **Microscopic coercivity at a fixed position.** Let `α, β ≥ 0`, and let `v ↦ f (x, v)` be
+twice differentiable with second derivative of polynomial growth. Then
 `α ∫ (f(x, v) - f_S(x))² ≤ -∫ (S f)(x, v) f(x, v)`, for integrals over the Gaussian law
 `N(0, β⁻¹ I)` of the velocity `v`. -/
 theorem mul_integral_sub_velocityAverage_sq_le (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    {f : X × EuclideanSpace ℝ ι → ℝ} {x : X} (hf : ContDiff ℝ 2 fun v ↦ f (x, v)) {C : ℝ} {m : ℕ}
+    {f : X × EuclideanSpace ℝ ι → ℝ} {x : X} (hf : Differentiable ℝ fun v ↦ f (x, v))
+    (hf' : Differentiable ℝ (fderiv ℝ fun v ↦ f (x, v))) {C : ℝ} {m : ℕ}
     (hC : ∀ v, ‖iteratedFDeriv ℝ 2 (fun w ↦ f (x, w)) v‖ ≤ C * (1 + ‖v‖) ^ m) :
     α * ∫ v, (f (x, v) - velocityAverage β f x) ^ 2
         ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) ≤
       -∫ v, langevinSym α β f (x, v) * f (x, v)
         ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) := by
   have h := hf.variance_le_neg_integral_mul_laplacian_sub_fderiv_multivariateGaussian
-    (inv_nonneg.2 hβ) hC
+    (inv_nonneg.2 hβ) hf' hC
   rw [variance_eq_integral hf.continuous.aemeasurable, ← velocityAverage_def] at h
   refine (mul_le_mul_of_nonneg_left h hα).trans_eq ?_
   rw [mul_neg, ← integral_const_mul]
@@ -136,8 +138,9 @@ theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → �
     integral_mul_langevinSym α hβ Φ (hf.of_le (by norm_num)) hg hgc]
   simp_rw [real_inner_comm]
 
-/-- The symmetric part of the Langevin generator preserves the integral against the invariant
-measure: `∫ S f dμ_{Φ,β} = 0` for `f` of class `C²` with compact support. -/
+/-- The symmetric part of the Langevin generator has integral zero: `∫ S f dμ_{Φ,β} = 0` for `f`
+of class `C²` with compact support. So the invariant measure is infinitesimally invariant under
+`S`. -/
 theorem integral_langevinSym_eq_zero (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (hf : ContDiff ℝ 2 f)
     (hfc : HasCompactSupport f) : ∫ z, langevinSym α β f z ∂langevinMeasure Φ β = 0 := by
   simpa using integral_mul_langevinSym (g := fun _ ↦ 1) α hβ Φ contDiff_const hf hfc
@@ -149,25 +152,25 @@ theorem langevin_microscopic_coercivity (hα : 0 ≤ α) (hβ : 0 ≤ β) (Φ : 
     (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     α * ∫ z, (f z - velocityAverage β f z.1) ^ 2 ∂langevinMeasure Φ β ≤
       -∫ z, langevinSym α β f z * f z ∂langevinMeasure Φ β := by
-  obtain ⟨C, hC⟩ := hfc.exists_bound_of_continuous hf.continuous
-  have hav : Continuous (velocityAverage β f) := hf.continuous.velocityAverage hC
-  obtain ⟨C', hC'⟩ := hfc.velocityAverage.exists_bound_of_continuous hav
-  have hsq : Integrable (fun z ↦ (f z - velocityAverage β f z.1) ^ 2) (langevinMeasure Φ β) := by
-    refine .of_bound ((hf.continuous.sub (hav.comp continuous_fst)).pow 2).aestronglyMeasurable
-      ((C + C') ^ 2) (ae_of_all _ fun z ↦ ?_)
-    rw [norm_pow]
-    gcongr
-    exact (norm_sub_le _ _).trans (add_le_add (hC z) (hC' z.1))
   have hS : Integrable (fun z ↦ langevinSym α β f z * f z) (langevinMeasure Φ β) :=
     ((hf.continuous_langevinSym α β).mul hf.continuous).integrable_of_hasCompactSupport
       hfc.mul_left
-  rw [langevinMeasure_def] at hsq hS ⊢
+  rw [langevinMeasure_def] at hS ⊢
+  have hf₂ : MemLp f 2
+      ((gibbsMeasure Φ).prod (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)))) :=
+    hf.continuous.memLp_of_hasCompactSupport hfc
+  have hsq : Integrable (fun z ↦ (f z - velocityAverage β f z.1) ^ 2)
+      ((gibbsMeasure Φ).prod (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)))) := by
+    simpa only [velocityAverage_def, Pi.sub_apply] using
+      (hf₂.sub ((hf₂.integral_prod_left one_le_two).comp_fst _)).integrable_sq
   rw [integral_prod _ hsq, integral_prod _ hS, ← integral_const_mul, ← integral_neg]
   refine integral_mono (hsq.integral_prod_left.const_mul α) hS.integral_prod_left.neg fun x ↦ ?_
   have hfx : ContDiff ℝ 2 fun v ↦ f (x, v) := hf.comp (contDiff_prodMk_right x)
   obtain ⟨M, hM⟩ := ((hfc.comp_prodMk_right x).iteratedFDeriv 2).exists_bound_of_continuous
     (hfx.continuous_iteratedFDeriv le_rfl)
-  exact mul_integral_sub_velocityAverage_sq_le hα hβ hfx (C := M) (m := 0) (by simpa using hM)
+  exact mul_integral_sub_velocityAverage_sq_le hα hβ (hfx.differentiable two_ne_zero)
+    ((hfx.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) (C := M) (m := 0)
+    (by simpa using hM)
 
 end PhaseSpace
 
