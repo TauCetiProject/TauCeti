@@ -64,6 +64,16 @@ namespace TauCeti.SymplecticForm
 variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
+omit [FiniteDimensional ℝ V] in
+/-- Data `f(p, z, x)` that are smooth over `O × U × V`, for open sets `O` of parameters and `U` of
+the plane, are `Cⁿ` in all variables together at every point over `O × U`, for every finite `n`. -/
+theorem contDiffAt_of_contDiffOn_prod_prod_univ {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {O : Set P} {U : Set (ℝ × ℝ)} (hO : IsOpen O) (hU : IsOpen U)
+    {f : (P × (ℝ × ℝ)) × V → W} (hf : ContDiffOn ℝ (⊤ : ℕ∞) f ((O ×ˢ U) ×ˢ univ)) {p : P}
+    (hp : p ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (x : V) {n : ℕ} : ContDiffAt ℝ n f ((p, z), x) :=
+  (hf.contDiffAt (((hO.prod hU).prod isOpen_univ).mem_nhds ⟨⟨hp, hz⟩, mem_univ x⟩)).of_le
+    (mod_cast le_top)
+
 /-- The parameter derivative of a constant family of data is in every `Lʳ`. -/
 theorem memLp_floerParameterDeriv_const (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
     (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) (r : ℝ≥0∞) (μ : Measure (ℝ × ℝ)) :
@@ -206,20 +216,21 @@ private theorem floerParameterDeriv_eq_comp_inl (ω : SymplecticForm V) {z : ℝ
   rw [floerParameterDeriv_def, h]
   exact (hd.hasFDerivAt.comp p (hasFDerivAt_prodMk_left (𝕜 := ℝ) p x.2)).fderiv
 
-/-- The parameter derivative along a `C¹` map is in `Lʳ(U)` for every `r`, if it vanishes off a
-compact set `L ⊆ U` over which the data are `C¹` (with `C²` Hamiltonians) in all variables. -/
-theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hL : IsCompact L) (hLU : L ⊆ U)
+/-- The parameter derivative along a map `u` is in `Lʳ(U)` for every `r`, if on the measurable set
+`U` it vanishes off a compact set `L` near which `u` is `C¹` and over which the data are `C¹` (with
+`C²` Hamiltonians) in all variables. -/
+theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)} (hU : MeasurableSet U)
+    (hL : IsCompact L)
     (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
     (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
     (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
-    (hu : ContDiffOn ℝ 1 u U)
+    (hu : ∀ z ∈ L, ContDiffAt ℝ 1 u z)
     (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0) (r : ℝ≥0∞) :
     MemLp (ω.floerParameterDeriv J Ks Kt u p) r (volume.restrict U) := by
   have hc : ContinuousOn (ω.floerParameterDeriv J Ks Kt u p) L := by
     have hj (z : ℝ × ℝ) (hz : z ∈ L) : ContDiffAt ℝ 0 (fun z ↦ (p, u z,
         fderiv ℝ u z stdComplexLineReal, fderiv ℝ u z stdComplexLineImag)) z := by
-      have h := hu.contDiffAt (hU.mem_nhds (hLU hz))
+      have h := hu z hz
       have h' := h.fderiv_right (m := 0) (by simp)
       exact contDiffAt_const.prodMk ((h.of_le zero_le_one).prodMk
         ((h'.clm_apply contDiffAt_const).prodMk (h'.clm_apply contDiffAt_const)))
@@ -229,7 +240,7 @@ theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ
       (hj z hz) (by simp)).continuousAt.clm_comp continuousAt_const).continuousWithinAt
   have h := hc.memLp_restrict_of_subset_isCompact (μ := volume) hL hL.measurableSet subset_rfl r
   rw [← memLp_indicator_iff_restrict hL.measurableSet.nullMeasurableSet] at h
-  refine (h.restrict U).ae_eq ((ae_restrict_mem hU.measurableSet).mono fun z hz ↦ ?_)
+  refine (h.restrict U).ae_eq ((ae_restrict_mem hU).mono fun z hz ↦ ?_)
   by_cases hzL : z ∈ L
   · exact indicator_of_mem hzL _
   · rw [indicator_of_notMem hzL, hvan z hz hzL]
