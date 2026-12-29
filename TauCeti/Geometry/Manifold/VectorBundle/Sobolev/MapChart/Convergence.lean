@@ -5,24 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Exponential
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Uniform convergence in the exponential chart
 
-Let `u : S → N` be a smooth map from a compact Riemann surface to a Riemannian manifold. The maps
-near `u` are the maps `exp_u ξ : x ↦ exp_{u x} (ξ x)`, where `ξ` is a small section of `u^* TN` of
-class `W^{1,p}` with `2 < p` (`TauCeti.SobolevSection.expChart`). This file proves that the maps
-`exp_u ξ` converge to `u` locally uniformly as `ξ → 0` in `W^{1,p}`
+Let `u : M → N` be a smooth map from a closed manifold to a Riemannian manifold. The maps near `u`
+are the maps `exp_u ξ : x ↦ exp_{u x} (ξ x)`, where `ξ` is a small section of `u^* TN` of class
+`W^{1,p}` with `p` above the dimension of `M` (`TauCeti.SobolevSection.expChart`). This file proves
+that the maps `exp_u ξ` converge to `u` locally uniformly as `ξ → 0` in `W^{1,p}`
 (`TauCeti.SobolevSection.tendsto_expChart`), by the Sobolev embedding.
 
 In a bundle chart `i` of `u^* TN`, the map `exp_u ξ` is a composite `z ↦ Θ (z, ξ z)` of the
 coordinates of `ξ` with a fixed smooth map `Θ`, the exponential reading
 (`TauCeti.SobolevSection.expReading`). For any map `Θ` which is `C¹` at `(z₀, 0)`, and for small
-`ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small disc, and by the chain rule
+`ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small ball, and by the chain rule
 their weak derivatives are uniformly bounded in `L^p`
 (`TauCeti.SobolevSection.exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le`).
 
@@ -45,7 +45,7 @@ public section
 noncomputable section
 
 open Bundle Filter MeasureTheory Metric Module Set TopologicalSpace
-open scoped Manifold ContDiff ENNReal NNReal Topology TauCeti.ComplexManifold
+open scoped Manifold ContDiff ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -53,12 +53,13 @@ namespace SobolevSection
 
 section Graph
 
-variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℝ, ℂ) 1 S]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : S → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)]
-  {A : FiniteBundleAtlas ℂ S F V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {A : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
@@ -74,22 +75,21 @@ private theorem exists_forall_mem_ball_contDiffAt {Θ : F → G} {a : F} (hΘ : 
     ((hΘ.eventually (by simp)).and (hC.and (hΘ.continuousAt.eventually (closedBall_mem_nhds _ hr))))
   exact ⟨σ, hσ, _, hball⟩
 
-omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)] in
 /-- Let `Θ` be a map which is `C¹` at `(z₀, 0)`. On a ball about `z₀`, and for all small `ξ` in
 `W^{1,p}`, the composites `z ↦ Θ (z, ξ z)` are close to `Θ (z₀, 0)`, differ from `z ↦ Θ (z, 0)` by
 a multiple of `‖ξ‖`, and have weak derivatives bounded in `L^p`. -/
-theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
-    (h : HasContinuousRepresentatives A volume p 1) {i : Fin A.n} {z₀ : ℂ}
-    (hz₀ : z₀ ∈ A.image i) {Θ : ℂ × F → G} (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
-    ∃ ρ > 0, ball z₀ ρ ⊆ A.image i ∧ ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A volume p 1),
+theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le [IsManifold 𝓘(ℝ, E) 1 M]
+    (h : HasContinuousRepresentatives A μ p 1) {i : Fin A.n} {z₀ : E}
+    (hz₀ : z₀ ∈ A.image i) {Θ : E × F → G} (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
+    ∃ ρ > 0, ball z₀ ρ ⊆ A.image i ∧ ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A μ p 1),
       (∀ z ∈ ball z₀ ρ, dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z₀, 0)) ≤ r ∧
         dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z, 0)) ≤ C * ‖ξ‖) ∧
-      ∃ D : ℂ → ℂ →L[ℝ] G,
-        HasWeakFDerivOn volume (⟨ball z₀ ρ, isOpen_ball⟩ : Opens ℂ)
+      ∃ D : E → E →L[ℝ] G,
+        HasWeakFDerivOn μ (⟨ball z₀ ρ, isOpen_ball⟩ : Opens E)
           (fun z ↦ Θ (z, A.coord i (toSection ξ) z)) D ∧
-        eLpNorm D p (volume.restrict (ball z₀ ρ)) ≤ B := by
+        eLpNorm D p (μ.restrict (ball z₀ ρ)) ≤ B := by
   obtain ⟨σ, hσ, C, hball⟩ := exists_forall_mem_ball_contDiffAt hΘ hr
-  have hsub {z : ℂ} {w : F} (hz : z ∈ ball z₀ σ) (hw : ‖w‖ < σ) :
+  have hsub {z : E} {w : F} (hz : z ∈ ball z₀ σ) (hw : ‖w‖ < σ) :
       (z, w) ∈ ball (z₀, (0 : F)) σ := by
     rw [← ball_prod_same]
     exact ⟨hz, mem_ball_zero_iff.2 hw⟩
@@ -99,21 +99,21 @@ theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
     (closedBall_subset_ball ((min_le_right _ _).trans_lt (by linarith))).trans hρ'i
   have hρi' : ball z₀ ρ ⊆ A.image i := ball_subset_closedBall.trans hρi
   have hρσ : ball z₀ ρ ⊆ ball z₀ σ := ball_subset_ball (min_le_left _ _)
-  obtain ⟨M, hM⟩ := exists_norm_coord_toSection_le h i (isCompact_closedBall z₀ ρ) hρi
-  set N := (A.sectionChartData.chartDerivL volume p i)
-  set B : ℝ≥0∞ := C * (eLpNorm (fun _ : ℂ ↦ (1 : ℝ)) p (volume.restrict (ball z₀ ρ)) + ‖N‖₊)
+  obtain ⟨K, hK⟩ := exists_norm_coord_toSection_le h i (isCompact_closedBall z₀ ρ) hρi
+  set N := (A.sectionChartData.chartDerivL μ p i)
+  set B : ℝ≥0∞ := C * (eLpNorm (fun _ : E ↦ (1 : ℝ)) p (μ.restrict (ball z₀ ρ)) + ‖N‖₊)
   have hB : B ≠ ⊤ := by
-    have : IsFiniteMeasure (volume.restrict (ball z₀ ρ)) := ⟨by simp [measure_ball_lt_top]⟩
+    have : IsFiniteMeasure (μ.restrict (ball z₀ ρ)) := ⟨by simp [measure_ball_lt_top]⟩
     exact ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.add_ne_top.2 ⟨(memLp_const _).eLpNorm_ne_top, ENNReal.coe_ne_top⟩)
-  refine ⟨ρ, lt_min hσ (by positivity), hρi', B.toNNReal, C * M, ?_⟩
-  have h1 : Tendsto (fun ξ : SobolevSection A volume p 1 ↦ M * ‖ξ‖) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_norm_zero (E := SobolevSection A volume p 1)).const_mul (M : ℝ)
+  refine ⟨ρ, lt_min hσ (by positivity), hρi', B.toNNReal, C * K, ?_⟩
+  have h1 : Tendsto (fun ξ : SobolevSection A μ p 1 ↦ K * ‖ξ‖) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_norm_zero (E := SobolevSection A μ p 1)).const_mul (K : ℝ)
   filter_upwards [h1.eventually_lt_const hσ, tendsto_norm_zero.eventually_lt_const one_pos]
     with ξ hξσ hξ1
   set s := A.coord i (toSection ξ)
-  have hs {z : ℂ} (hz : z ∈ ball z₀ ρ) : ‖s z‖ ≤ M * ‖ξ‖ := hM ξ z (ball_subset_closedBall hz)
-  have hsW (z : ℂ) (hz : z ∈ ball z₀ ρ) : (z, s z) ∈ ball (z₀, (0 : F)) σ :=
+  have hs {z : E} (hz : z ∈ ball z₀ ρ) : ‖s z‖ ≤ K * ‖ξ‖ := hK ξ z (ball_subset_closedBall hz)
+  have hsW (z : E) (hz : z ∈ ball z₀ ρ) : (z, s z) ∈ ball (z₀, (0 : F)) σ :=
     hsub (hρσ hz) ((hs hz).trans_lt hξσ)
   refine ⟨fun z hz ↦ ⟨(hball _ (hsW z hz)).2.2, ?_⟩, ?_⟩
   · -- `Θ` is Lipschitz on the ball.
@@ -125,8 +125,8 @@ theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
       NNReal.coe_mul, mul_assoc]
     gcongr
     exact hs hz
-  · have hw : HasWeakFDerivOn volume (⟨ball z₀ ρ, isOpen_ball⟩ : Opens ℂ) s (N ξ) :=
-      ((A.sectionChartData.hasWeakFDerivOn_chartValueL volume p i ξ).congr_ae
+  · have hw : HasWeakFDerivOn μ (⟨ball z₀ ρ, isOpen_ball⟩ : Opens E) s (N ξ) :=
+      ((A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i ξ).congr_ae
         (chartValueL_ae_eq_coord_toSection h ξ i)).mono hρi'
     obtain ⟨D, hD, hDB⟩ := hw.exists_hasWeakFDerivOn_comp_graph_eLpNorm_le (p := p)
       ((A.continuousOn_coord (continuous_toSection h ξ) i).mono hρi') isOpen_ball
@@ -140,84 +140,58 @@ theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
 
 end Graph
 
-section Curves
+section ExpReading
 
-variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N] [T2Space N]
   [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)]
-  {u : C(S, N)} (hu : ContMDiff 𝓘(ℝ, ℂ) I' ∞ u)
-  {A : FiniteBundleAtlas ℂ S E' ((u : S → N) *ᵖ (TangentSpace I' : N → Type _))}
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] {U : Set N} {r : ℝ} (hU : IsOpen U)
+  {u : C(M, N)} (hu : ContMDiff 𝓘(ℝ, E) I' ∞ u)
+  {A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _))}
+  {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
 
 /-- The exponential map along `u` in the bundle chart `i`: the map
 `(z, w) ↦ exp_{u y} (v)` where `y` is the point with coordinate `z` and `v` the vector of
 `T_{u y} N` with coordinates `w`. -/
-def expReading (i : Fin A.n) (q : ℂ × E') : N :=
+def expReading (i : Fin A.n) (q : E × E') : N :=
   (Manifold.riemannianExpGraphTube hu hU hr
     ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm q.1, q.2))).2
 
-omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- The value of the exponential reading at `(z, w)` is `exp_{u y} (v)`, where `(y, v)` is the
 vector of `u^* TN` with coordinates `(z, w)` in the bundle chart `i`. -/
-theorem expReading_apply (i : Fin A.n) (z : ℂ) (w : E') :
+theorem expReading_apply (i : Fin A.n) (z : E) (w : E') :
     expReading hu hU hr i (z, w) =
       Manifold.riemannianExp I' N
         (u ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm z, w)).proj)
         ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm z, w)).snd := by
   rw [expReading, Manifold.riemannianExpGraphTube_apply]
 
-omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)] in
-/-- The vector over `y` with coordinates `0` in the bundle chart `i` is the zero vector. -/
-private theorem triv_symm_mk_zero {i : Fin A.n} {y : S} (hy : y ∈ (A.triv i).baseSet) :
-    (A.triv i).toOpenPartialHomeomorph.symm (y, (0 : E')) =
-      TotalSpace.mk' E' (E := (u : S → N) *ᵖ (TangentSpace I' : N → Type _)) y 0 :=
-  (congrArg (A.triv i).toOpenPartialHomeomorph.symm ((A.triv i).zeroSection ℝ hy).symm).trans
-    ((A.triv i).toOpenPartialHomeomorph.left_inv ((A.triv i).mem_source.2 hy))
-
-/-- At the coordinate `z` of a point `y` of the bundle chart `i`, the exponential reading of the
-coordinates of `ξ` is `exp_u ξ (y)`. -/
-theorem expReading_coord (h : HasContinuousRepresentatives A volume p 1) (i : Fin A.n)
-    (ξ : SobolevSection A volume p 1) {z : ℂ} (hz : z ∈ A.image i) :
-    expReading hu hU hr i (z, A.coord i (toSection ξ) z) =
-      expChart hu h hU hr ξ ((A.chart i).symm z) := by
-  have hb := A.dom_subset_baseSet i (A.symm_mem_dom hz)
-  have hz' : (A.triv i).toOpenPartialHomeomorph.symm
-      ((A.chart i).symm z, A.coord i (toSection ξ) z) =
-        TotalSpace.mk' E' (E := (u : S → N) *ᵖ (TangentSpace I' : N → Type _))
-          ((A.chart i).symm z) (toSection ξ ((A.chart i).symm z)) := by
-    rw [A.coord_def]
-    exact (congrArg (A.triv i).toOpenPartialHomeomorph.symm
-      ((A.triv i).mk_proj_snd' (x := ⟨_, toSection ξ ((A.chart i).symm z)⟩) hb)).trans
-        ((A.triv i).toOpenPartialHomeomorph.left_inv ((A.triv i).mem_source.2 hb))
-  rw [expReading_apply, hz', expChart_apply]
-
 /-- The exponential reading in the bundle chart `i` is smooth at the zero vector over every point of
 the domain of the chart. -/
-theorem contMDiffAt_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
+theorem contMDiffAt_expReading [IsManifold 𝓘(ℝ, E) ∞ M] (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : M}
     (hx : x ∈ A.dom i) :
-    ContMDiffAt 𝓘(ℝ, ℂ × E') I' ∞ (expReading hu hU hr i) (A.chart i x, 0) := by
-  have : ContMDiffVectorBundle ∞ E' ((u : S → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, ℂ) :=
+    ContMDiffAt 𝓘(ℝ, E × E') I' ∞ (expReading hu hU hr i) (A.chart i x, 0) := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu
   have hxs := A.dom_subset_chart_source i hx
   have hxb := A.dom_subset_baseSet i hx
-  have h1 : ContMDiffAt 𝓘(ℝ, ℂ × E') (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E')) ∞
-      (fun q : ℂ × E' ↦ ((A.chart i).symm q.1, q.2)) (A.chart i x, 0) :=
-    (((contMDiffOn_chart_symm (I := 𝓘(ℝ, ℂ)) (x := A.center i)).contMDiffAt
+  have h1 : ContMDiffAt 𝓘(ℝ, E × E') (𝓘(ℝ, E).prod 𝓘(ℝ, E')) ∞
+      (fun q : E × E' ↦ ((A.chart i).symm q.1, q.2)) (A.chart i x, 0) :=
+    (((contMDiffOn_chart_symm (I := 𝓘(ℝ, E)) (x := A.center i)).contMDiffAt
       ((A.chart i).open_target.mem_nhds ((A.chart i).map_source hxs))).comp (A.chart i x, (0 : E'))
         contDiff_fst.contMDiff.contMDiffAt).prodMk contDiff_snd.contMDiff.contMDiffAt
   have hmem : ((A.chart i).symm (A.chart i x), (0 : E')) ∈ (A.triv i).target :=
     (A.triv i).mem_target.2 (by rwa [(A.chart i).left_inv hxs])
-  have h2 := (((A.triv i).contMDiffOn_symm (IB := 𝓘(ℝ, ℂ)) (n := ∞)).contMDiffAt
+  have h2 := (((A.triv i).contMDiffOn_symm (IB := 𝓘(ℝ, E)) (n := ∞)).contMDiffAt
     ((A.triv i).open_target.mem_nhds hmem)).comp (A.chart i x, (0 : E')) h1
   have hzero : (A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm (A.chart i x), (0 : E')) =
-      TotalSpace.mk' E' (E := (u : S → N) *ᵖ (TangentSpace I' : N → Type _)) x 0 := by
-    rw [(A.chart i).left_inv hxs, triv_symm_mk_zero hxb]
+      TotalSpace.mk' E' (E := (u : M → N) *ᵖ (TangentSpace I' : N → Type _)) x 0 := by
+    rw [(A.chart i).left_inv hxs, ← (A.triv i).mk_symm hxb]
+    exact (A.triv i).mk_symm_zero ℝ hxb
   have hsrc : (A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm (A.chart i x), (0 : E')) ∈
       (Manifold.riemannianExpGraphTube hu hU hr).source := by
     rw [hzero, Manifold.mem_riemannianExpGraphTube_source]
@@ -227,31 +201,65 @@ theorem contMDiffAt_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
       (A.chart i x, (0 : E')) h2
   exact contMDiffAt_snd.comp (A.chart i x, (0 : E')) h3
 
-omit [IsManifold 𝓘(ℂ) ∞ S] in
-private theorem expReading_zero {i : Fin A.n} {z : ℂ}
+private theorem expReading_zero {i : Fin A.n} {z : E}
     (hz : z ∈ A.image i) : expReading hu hU hr i (z, 0) = u ((A.chart i).symm z) := by
-  rw [expReading_apply, triv_symm_mk_zero (A.dom_subset_baseSet i (A.symm_mem_dom hz))]
+  have hb := A.dom_subset_baseSet i (A.symm_mem_dom hz)
+  rw [expReading_apply, ← (A.triv i).mk_symm hb, (A.triv i).mk_symm_zero ℝ hb]
   exact Manifold.riemannianExp_zero _
 
-omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- The exponential reading in the bundle chart `i` sends the zero vector over a point `x` of the
 domain of the chart to `u x`. -/
 @[simp]
-theorem expReading_apply_zero {i : Fin A.n} {x : S}
+theorem expReading_apply_zero {i : Fin A.n} {x : M}
     (hx : x ∈ A.dom i) : expReading hu hU hr i (A.chart i x, 0) = u x := by
   rw [expReading_zero hu hU hr (A.mem_image.2 (mem_image_of_mem _ hx)),
     (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
 
+end ExpReading
+
+section ExpChart
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)]
+  {u : C(M, N)} (hu : ContMDiff 𝓘(ℝ, E) I' ∞ u)
+  {A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _))}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {U : Set N} {r : ℝ} (hU : IsOpen U)
+  (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
+
+/-- At the coordinate `z` of a point `y` of the bundle chart `i`, the exponential reading of the
+coordinates of `ξ` is `exp_u ξ (y)`. -/
+theorem expReading_coord [IsManifold 𝓘(ℝ, E) 1 M]
+    (h : HasContinuousRepresentatives A volume p 1) (i : Fin A.n)
+    (ξ : SobolevSection A volume p 1) {z : E} (hz : z ∈ A.image i) :
+    expReading hu hU hr i (z, A.coord i (toSection ξ) z) =
+      expChart hu h hU hr ξ ((A.chart i).symm z) := by
+  have hb := A.dom_subset_baseSet i (A.symm_mem_dom hz)
+  have hz' : (A.triv i).toOpenPartialHomeomorph.symm
+      ((A.chart i).symm z, A.coord i (toSection ξ) z) =
+        TotalSpace.mk' E' (E := (u : M → N) *ᵖ (TangentSpace I' : N → Type _))
+          ((A.chart i).symm z) (toSection ξ ((A.chart i).symm z)) := by
+    rw [A.coord_def]
+    exact (A.triv i).symm_apply_mk_proj (x := ⟨_, toSection ξ ((A.chart i).symm z)⟩)
+      ((A.triv i).mem_source.2 hb)
+  rw [expReading_apply, hz', expChart_apply]
+
 /-- **Uniform convergence in the exponential chart.** The maps `exp_u ξ` converge to `u` as `ξ → 0`
-in `W^{1,p}`, locally uniformly: `exp_u ξ (y)` is close to `u x` for `ξ` near `0` and `y` near
-`x`. -/
-theorem tendsto_expChart (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (huU : ∀ x, u x ∈ U) (x : S) :
-    Tendsto (fun q : SobolevSection A volume p 1 × S ↦
+in `W^{1,p}`, for `p` above the dimension of `M`, locally uniformly: `exp_u ξ (y)` is close to `u x`
+for `ξ` near `0` and `y` near `x`. -/
+theorem tendsto_expChart [IsManifold 𝓘(ℝ, E) ∞ M] (hp : (finrank ℝ E : ℝ≥0∞) < p)
+    (huU : ∀ x, u x ∈ U) (x : M) :
+    Tendsto (fun q : SobolevSection A volume p 1 × M ↦
       expChart hu (.of_finrank_lt hp) hU hr q.1 q.2) (𝓝 0 ×ˢ 𝓝 x) (𝓝 (u x)) := by
   obtain ⟨i, hx⟩ := A.exists_mem_dom x
   have hxs := A.dom_subset_chart_source i hx
   have hxi : A.chart i x ∈ A.image i := A.mem_image.2 (mem_image_of_mem _ hx)
-  have hc : Tendsto (fun q : SobolevSection A volume p 1 × S ↦ (q.1, A.chart i q.2))
+  have hc : Tendsto (fun q : SobolevSection A volume p 1 × M ↦ (q.1, A.chart i q.2))
       (𝓝 0 ×ˢ 𝓝 x) (𝓝 0 ×ˢ 𝓝 (A.chart i x)) :=
     tendsto_id.prodMap ((A.chart i).continuousAt hxs)
   have h := (contMDiffAt_expReading hu hU hr huU hx).continuousAt.tendsto.comp
@@ -264,7 +272,7 @@ theorem tendsto_expChart (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (huU : ∀ x,
   rw [expReading_coord hu hU hr (.of_finrank_lt hp) i q.1 (A.mem_image.2 (mem_image_of_mem _ hq)),
     (A.chart i).left_inv (A.dom_subset_chart_source i hq)]
 
-end Curves
+end ExpChart
 
 end SobolevSection
 

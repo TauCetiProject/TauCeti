@@ -88,33 +88,13 @@ theorem isPseudoholomorphicAt_totalStructure_iff {u : C → P × M} :
     IsPseudoholomorphicAt i (J.totalStructure j) u c ↔
       IsPseudoholomorphicAt i j (fun c ↦ (u c).1) c ∧
         IsPseudoholomorphicAt i (J.freezeSmooth (u c).1) (fun c ↦ (u c).2) c := by
-  constructor
-  · intro h
-    refine ⟨((J.isPseudoholomorphic_fst_totalStructure j).isPseudoholomorphicAt (u c)).comp h, ?_⟩
-    refine isPseudoholomorphicAt_of_hasMFDerivAt
-      ((hasMFDerivAt_snd (I := IP) (I' := I) _).comp c h.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
-    have h' := congrArg (fun a : TangentSpace (IP.prod I) (u c) ↦
-      (Manifold.tangentSpaceProdEquiv (u c) a).2) (h.mfderiv_apply_commute v)
-    simp only [totalStructure_apply, ContinuousLinearEquiv.apply_symm_apply] at h'
-    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs, read in the product tangent
-    -- space, and the differential of `Prod.snd` takes the second component; both are applied as
-    -- terms, since `rw` does not identify the two readings of the tangent space.
-    exact (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (u c) _)).symm.trans <|
-      h'.trans <| congrArg (J.freezeSmooth (u c).1 (u c).2)
-        (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (u c) _))
-  · rintro ⟨h₁, h₂⟩
-    refine isPseudoholomorphicAt_of_hasMFDerivAt
-      (h₁.mdifferentiableAt.hasMFDerivAt.prodMk h₂.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
-    refine Eq.trans ?_ (J.totalStructure_apply j (u c) _).symm
-    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs; as above, its evaluation
-    -- lemmas are applied as terms.
-    refine Eq.trans ?_ (Manifold.tangentSpaceProdEquiv_symm_apply (u c) _).symm
-    have hv := Manifold.tangentSpaceProdEquiv_apply (I := IP) (J := I) (u c)
-      ((mfderiv IC IP (fun c ↦ (u c).1) c).prod (mfderiv IC I (fun c ↦ (u c).2) c) v)
-    exact congrArg₂ Prod.mk
-      ((h₁.mfderiv_apply_commute v).trans (congrArg (j (u c).1) (congrArg Prod.fst hv).symm))
-      ((h₂.mfderiv_apply_commute v).trans
-        (congrArg (J.freezeSmooth (u c).1 (u c).2) (congrArg Prod.snd hv).symm))
+  -- At the point `u c`, the total structure is the product of `j` and the member over `(u c).1`.
+  have h : (J.totalStructure j).toEndomorphism (u c) =
+      (j.prod (J.freezeSmooth (u c).1)).toEndomorphism (u c) := by
+    ext v
+    exact (J.totalStructure_apply j (u c) v).trans (prod_apply j _ (u c) v).symm
+  exact ⟨fun hu ↦ isPseudoholomorphicAt_prod_iff.1 (hu.congr_target h),
+    fun hu ↦ (isPseudoholomorphicAt_prod_iff.2 hu).congr_target h.symm⟩
 
 /-- **Curves in a fibre.** A map `u` into the fibre over `p` is pseudoholomorphic for the total
 structure exactly when it is pseudoholomorphic for the member `J_p` of the family. -/

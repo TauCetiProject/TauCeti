@@ -55,21 +55,6 @@ namespace TauCeti
 
 namespace SobolevSection
 
-section Atlas
-
-variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
-  {F : Type*} [NormedAddCommGroup F]
-  {V : S → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] {A : FiniteBundleAtlas ℂ S F V}
-
-private theorem image_subset_extChartAt_target (i : Fin A.n) :
-    (A.image i : Set ℂ) ⊆ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).target := by
-  rw [extChartAt_target, modelWithCornersSelf_coe_symm, preimage_id, modelWithCornersSelf_coe,
-    range_id, inter_univ]
-  exact fun z hz ↦ (A.image_subset_target_inter_preimage_baseSet i hz).1
-
-end Atlas
-
 section Curves
 
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
@@ -82,35 +67,6 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
   {A : FiniteBundleAtlas ℂ S E' ((u : S → N) *ᵖ (TangentSpace I' : N → Type _))}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
-
-omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)] in
-/-- A pseudoholomorphic curve `f` read in a chart of `S` on an open set `Ω` and in the chart of `N`
-at `y`, into which it maps `Ω`, is a `C¹` solution of `∂ₛf + J_y(f) ∂ₜf = 0`. -/
-private theorem contDiffOn_and_fderiv_add_eq_zero {J : SmoothAlmostComplexStructure I' N}
-    {f : S → N} (hf : ContMDiff 𝓘(ℝ, ℂ) I' ∞ f)
-    (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    {c : S} {y : N} {Ω : Set ℂ} (hΩ : Ω ⊆ (extChartAt 𝓘(ℝ, ℂ) c).target)
-    (hfΩ : ∀ z ∈ Ω, f ((extChartAt 𝓘(ℝ, ℂ) c).symm z) ∈ (extChartAt I' y).source) :
-    ContDiffOn ℝ 1 (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) Ω ∧
-      ∀ z ∈ Ω, fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z 1 +
-        J.inChart y ((extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z)
-          (fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z Complex.I) = 0 := by
-  refine ⟨contMDiffOn_iff_contDiffOn.1 ?_, fun z hz ↦ ?_⟩
-  · refine ((contMDiffOn_extChartAt (I := I') (x := y) (n := 1)).comp
-      ((hf.of_le (by simp)).comp_contMDiffOn ((contMDiffOn_extChartAt_symm (n := 1) c).mono hΩ)) ?_)
-    intro z hz
-    exact extChartAt_source I' y ▸ hfΩ z hz
-  · have h := (hJ.isPseudoholomorphicAt _).cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem y
-      (hΩ hz) (hfΩ z hz)
-    have h1 := congrArg (fun T : ℂ →L[ℝ] E' ↦ T 1) h
-    simp only [cauchyRiemannOperator_apply,
-      SmoothAlmostComplexStructure.inChart_ofComplexManifold (hΩ hz), zero_apply,
-      _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one, sub_eq_zero] at h1
-    have hm : (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z ∈ (extChartAt I' y).target :=
-      (extChartAt I' y).map_source (hfΩ z hz)
-    rw [h1, J.inChart_inChart y hm, add_neg_cancel]
 
 private theorem contDiffAt_extChartAt_comp_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
     (hx : x ∈ A.dom i) :
@@ -180,11 +136,18 @@ private theorem exists_eventually_dist_reading_le_and_eLpNorm_fderiv_le
         (extChartAt I' (u x) ∘ expChart hu hc hU hr (0 : SobolevSection A volume p 1) ∘
           (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) z := by
     rw [← hread 0 hz, A.coord_eq_zero (hρ₁i hz) (congrFun (toSection_zero hc) _)]
-  obtain ⟨hf, hCR⟩ := contDiffOn_and_fderiv_add_eq_zero hsm hJξ
-    ((hsub₁.trans hρ₁i).trans (image_subset_extChartAt_target i)) fun z hz ↦ by
-      rw [extChartAt_model_symm_eq_chartAt_symm]
-      exact hsrc z (ball_subset_ball (min_le_right _ _) hz) (hρ₁i (hsub₁ hz))
-  refine ⟨hf, fun z hz ↦ ⟨?_, hCR z hz, ?_⟩, ?_⟩
+  have hΩ : ball (A.chart i x) (min ρ₁ ρ₂) ⊆ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).target :=
+    (hsub₁.trans hρ₁i).trans (A.image_subset_extChartAt_target i)
+  have hmem : ∀ z ∈ ball (A.chart i x) (min ρ₁ ρ₂), expChart hu hc hU hr ξ
+      ((extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm z) ∈ (extChartAt I' (u x)).source := fun z hz ↦ by
+    rw [extChartAt_model_symm_eq_chartAt_symm]
+    exact hsrc z (ball_subset_ball (min_le_right _ _) hz) (hρ₁i (hsub₁ hz))
+  have hsm₁ : ContMDiff 𝓘(ℝ, ℂ) I' 1 (expChart hu hc hU hr ξ) := hsm.of_le (by simp)
+  have hf := ((contMDiff_iff.1 hsm₁).2 (A.center i) (u x)).mono fun z hz ↦ ⟨hΩ hz, hmem z hz⟩
+  refine ⟨hf, fun z hz ↦ ⟨?_,
+    (hJξ.isPseudoholomorphicAt _).fderiv_extChartAt_comp_add_eq_zero_of_mem (u x) (hΩ hz)
+      (hmem z hz),
+    ?_⟩, ?_⟩
   · have h := (hξ z (hsub₁ hz)).1
     rwa [hread ξ (hsub₁ hz), hval] at h
   · have h := (hξ z (hsub₁ hz)).2

@@ -47,6 +47,8 @@ neighbourhood of `u(M)`
   target (`TauCeti.SobolevSection.zero_mem_expChart_source`,
   `TauCeti.SobolevSection.mem_expChart_target_self`).
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
+* `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
+  `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
   exponential charts at two smooth maps is smooth, on an open domain
   (`TauCeti.SobolevSection.isOpen_expChart_trans_symm_source`).
@@ -177,6 +179,31 @@ theorem expChart_zero : expChart hu h hU hr 0 = u := by
   rw [expChart_apply]
   exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
     (Manifold.riemannianExp_zero _)
+
+/-- The value at `exp_u ξ (x)` of a map `f` which is `C¹` at `u x` has a strict derivative at
+`ξ = 0`, which is `ξ ↦ df (ξ x)`. -/
+theorem hasStrictFDerivAt_comp_expChart_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : N → G} {x : M} (hf : ContMDiffAt J 𝓘(ℝ, G) 1 f (u x)) :
+    letI L : TangentSpace J (u x) →L[ℝ] G := mvfderiv J f (u x)
+    HasStrictFDerivAt (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x))
+      (L.comp (evalL h x)) 0 := by
+  let F : TangentSpace J (u x) → G := f ∘ Manifold.riemannianExp J N (u x)
+  have hF : ContDiffAt ℝ 1 F 0 := by
+    refine contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp (I' := J) (0 : TangentSpace J (u x))
+      ?_ ((Manifold.contMDiffAt_riemannianExp (Manifold.zero_mem_expDomain _)).of_le (by simp)))
+    rwa [Manifold.riemannianExp_zero]
+  have hF' : HasStrictFDerivAt F (mvfderiv J f (u x)) 0 :=
+    hF.hasStrictFDerivAt (Manifold.hasFDerivAt_comp_riemannianExp_zero
+      (hf.mdifferentiableAt one_ne_zero)) one_ne_zero
+  have h0 : evalL (A := A) h x (0 : SobolevSection A volume p 1) = 0 := map_zero _
+  have h1 := HasStrictFDerivAt.comp (f := evalL (A := A) h x) (g := F)
+    (0 : SobolevSection A volume p 1) (by rw [h0]; exact hF') (evalL h x).hasStrictFDerivAt
+  have hfun : (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x)) =
+      fun ξ ↦ F (evalL h x ξ) := funext fun ξ ↦
+    congrArg f ((expChart_apply hu h hU hr ξ x).trans
+      (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm))
+  rw [hfun]
+  exact h1
 
 /-- If `u(M) ⊆ U`, then the zero section lies in the source of the exponential chart. -/
 theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) :

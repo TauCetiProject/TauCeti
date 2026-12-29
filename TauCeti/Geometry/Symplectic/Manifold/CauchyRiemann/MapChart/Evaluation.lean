@@ -94,37 +94,6 @@ variable [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)]
   (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) {U : Set N} {r : ℝ} (hU : IsOpen U)
 
-omit [T2Space S] [FiniteDimensional ℝ P] in
-/-- The value of a function `h` on `N` at `exp_u ξ (y₀)` has a strict derivative at `ξ = 0`, which
-is `ξ ↦ dh (ξ y₀)`. -/
-private theorem hasStrictFDerivAt_comp_expChart_apply
-    (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r)) {y₀ : S} {h : N → P}
-    (hh : ContMDiffAt I' 𝓘(ℝ, P) 1 h (u y₀)) :
-    ∃ T' : SobolevSection A volume p 1 →L[ℝ] P,
-      HasStrictFDerivAt (fun ξ : SobolevSection A volume p 1 ↦ h (expChart (A := A) (p := p)
-        (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr ξ y₀)) T' 0 ∧
-      ∀ ξ, T' ξ = mvfderiv I' h (u y₀) (toSection ξ y₀) := by
-  have hc := HasContinuousRepresentatives.of_finrank_lt (A := A) (μ := volume) hp
-  let F : TangentSpace I' (u y₀) → P := h ∘ Manifold.riemannianExp I' N (u y₀)
-  have hF : ContDiffAt ℝ 1 F 0 := by
-    refine contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp (I' := I') (0 : TangentSpace I' (u y₀))
-      ?_ ((Manifold.contMDiffAt_riemannianExp (Manifold.zero_mem_expDomain _)).of_le (by simp)))
-    rwa [Manifold.riemannianExp_zero]
-  let L : TangentSpace I' (u y₀) →L[ℝ] P := mvfderiv I' h (u y₀)
-  have hF' : HasStrictFDerivAt F L 0 :=
-    hF.hasStrictFDerivAt (Manifold.hasFDerivAt_comp_riemannianExp_zero
-      (hh.mdifferentiableAt one_ne_zero)) one_ne_zero
-  have h0 : evalL (A := A) hc y₀ (0 : SobolevSection A volume p 1) = 0 := map_zero _
-  have h1 := HasStrictFDerivAt.comp (f := evalL (A := A) hc y₀) (g := F)
-    (0 : SobolevSection A volume p 1) (by rw [h0]; exact hF') (evalL hc y₀).hasStrictFDerivAt
-  have hfun : (fun ξ : SobolevSection A volume p 1 ↦ h (expChart (A := A) (p := p)
-      (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hc hU hr ξ y₀)) =
-        fun ξ ↦ F (evalL hc y₀ ξ) := funext fun ξ ↦
-    congrArg h ((expChart_apply (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hc hU hr ξ y₀).trans
-      (congrArg (Manifold.riemannianExp I' N (u y₀)) (evalL_apply hc y₀ ξ).symm))
-  exact ⟨L.comp (evalL hc y₀), by rw [hfun]; exact h1,
-    fun ξ ↦ congrArg L (evalL_apply hc y₀ ξ)⟩
-
 /-- In the exponential chart at a regular curve `u`, if the values `dh (ξ y₀)` of the solutions of
 the linearized equation fill `P`, then there are pseudoholomorphic curves near `u` on which
 `h ∘ ev_{y₀}` takes any prescribed value near `h (u y₀)`. -/
@@ -148,7 +117,13 @@ private theorem exists_tendsto_expChart_apply_eq
   have hp1 : 1 < p := lt_of_lt_of_le (by simp [Complex.finrank_real_complex]) hp.le
   obtain ⟨φ, _, W, -, -, hφ0, hφ, hφ', -, -, hev'⟩ :=
     exists_parametrization_expChart_isPseudoholomorphic A B hp hU hr hp_top huU hJ hsurj
-  obtain ⟨T', hT', hT'ev⟩ := hasStrictFDerivAt_comp_expChart_apply (A := A) hp hU hr hh
+  have hc := HasContinuousRepresentatives.of_finrank_lt (A := A) (μ := volume) hp
+  let L : TangentSpace I' (u y₀) →L[ℝ] P := mvfderiv I' h (u y₀)
+  set T' : SobolevSection A volume p 1 →L[ℝ] P := L.comp (evalL hc y₀)
+  have hT' := hasStrictFDerivAt_comp_expChart_apply (A := A) (u := ⟨u, u.contMDiff.continuous⟩)
+    u.contMDiff hc hU hr (x := y₀) hh
+  have hT'ev (ξ : SobolevSection A volume p 1) :
+      T' ξ = mvfderiv I' h (u y₀) (toSection ξ y₀) := congrArg L (evalL_apply hc y₀ ξ)
   rw [← hφ0] at hT'
   -- The composite of the parametrization with `h ∘ ev_{y₀}` has a surjective derivative onto the
   -- finite-dimensional space `P`, so it has a local right inverse `g` tending to `0`.

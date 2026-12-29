@@ -51,26 +51,27 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {ι E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+variable {𝕜 ι E H M E' H' N : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+  [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
   {l : Filter ι} {u : ι → M → N} {u₀ : M → N}
 
 section Local
 
-variable [IsManifold I 1 M] [IsManifold I' 1 N] {x c : M} {A : E →L[ℝ] E'}
+variable [IsManifold I 1 M] [IsManifold I' 1 N] {x c : M} {A : E →L[𝕜] E'}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
+omit [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 E'] in
 /-- Near `x`, for `i` near `l`, the derivative of the reading of `u i` in the charts at `c` and at
 `u₀ x` is injective if and only if the manifold derivative of `u i` is. -/
 private theorem eventually_injective_fderiv_iff_injective_mfderiv (hc : x ∈ (chartAt H c).source)
     (hu : Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hdiff : ∀ᶠ i in l, MDifferentiable I I' (u i)) :
     ∀ᶠ q : ι × M in l ×ˢ 𝓝 x,
-      Injective (fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm)
+      Injective (fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm)
         (extChartAt I c q.2)) ↔ Injective (mfderiv I I' (u q.1) q.2) := by
   filter_upwards [tendsto_snd.eventually ((chartAt H c).open_source.mem_nhds hc),
     hu.eventually ((chartAt H' (u₀ x)).open_source.mem_nhds (mem_chart_source H' (u₀ x))),
@@ -85,7 +86,7 @@ private theorem eventually_injective_mfderiv_and_eq (hc : x ∈ (chartAt H c).so
     (hu : Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hdiff : ∀ᶠ i in l, MDifferentiable I I' (u i)) (hA : Injective A)
     (hd : Tendsto (fun q : ι × E ↦
-      fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
+      fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
         (l ×ˢ 𝓝 (extChartAt I c x)) (𝓝 A)) :
     (∀ᶠ q : ι × M in l ×ˢ 𝓝 x, Injective (mfderiv I I' (u q.1) q.2)) ∧
       ∀ᶠ q : ι × (M × M) in l ×ˢ 𝓝 (x, x), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
@@ -128,9 +129,9 @@ theorem eventually_injective_and_forall_injective_mfderiv [IsManifold I 1 M] [Is
     (himm₀ : ∀ x, Injective (mfderiv I I' u₀ x)) (hdiff : ∀ᶠ i in l, MDifferentiable I I' (u i))
     (hu : ∀ x, Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hd : ∀ x, ∃ c, x ∈ (chartAt H c).source ∧
-      Tendsto (fun q : ι × E ↦ fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
+      Tendsto (fun q : ι × E ↦ fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
         (l ×ˢ 𝓝 (extChartAt I c x))
-        (𝓝 (fderiv ℝ (extChartAt I' (u₀ x) ∘ u₀ ∘ (extChartAt I c).symm) (extChartAt I c x)))) :
+        (𝓝 (fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u₀ ∘ (extChartAt I c).symm) (extChartAt I c x)))) :
     ∀ᶠ i in l, Injective (u i) ∧ ∀ x, Injective (mfderiv I I' (u i) x) := by
   have himm (x : M) : (∀ᶠ q : ι × M in l ×ˢ 𝓝 x, Injective (mfderiv I I' (u q.1) q.2)) ∧
       ∀ᶠ q : ι × (M × M) in l ×ˢ 𝓝 (x, x), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
@@ -159,9 +160,9 @@ theorem eventually_isSmoothEmbedding [I'.Boundaryless] {n : ℕ∞ω} (hn : 1 �
     (hdiff : ∀ᶠ i in l, ContMDiff I I' n (u i))
     (hu : ∀ x, Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hd : ∀ x, ∃ c, x ∈ (chartAt H c).source ∧
-      Tendsto (fun q : ι × E ↦ fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
+      Tendsto (fun q : ι × E ↦ fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2)
         (l ×ˢ 𝓝 (extChartAt I c x))
-        (𝓝 (fderiv ℝ (extChartAt I' (u₀ x) ∘ u₀ ∘ (extChartAt I c).symm) (extChartAt I c x)))) :
+        (𝓝 (fderiv 𝕜 (extChartAt I' (u₀ x) ∘ u₀ ∘ (extChartAt I c).symm) (extChartAt I c x)))) :
     ∀ᶠ i in l, IsSmoothEmbedding I I' n (u i) := by
   have : IsManifold I 1 M := .of_le hn
   have : IsManifold I' 1 N := .of_le hn
