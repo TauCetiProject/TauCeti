@@ -35,6 +35,8 @@ form, `𝐌₀(z) = −(2/π) ∫₀^{π/2} e^{−z cos θ} dθ` (DLMF 11.5.5).
 * `Complex.analyticOnNhd_struveK`, `Complex.analyticOnNhd_struveM`: holomorphy on the slit plane.
 * `Complex.struveK_ode`, `Complex.struveM_ode`: Struve's equation and the modified Struve
   equation on the slit plane.
+* `Complex.struveM_sub_one_sub_struveM_add_one`: the recurrence of `𝐌_ν` in the order, on the slit
+  plane.
 * `Complex.struveM_eq_integral`, `Complex.struveM_zero_eq_integral`: the integrals DLMF 11.5.4
   and 11.5.5.
 
@@ -128,6 +130,19 @@ theorem struveM_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     field_simp
     linear_combination besselI_ode ν hz
   linear_combination struveL_ode ν hz - hI0
+
+/-- The three-term recurrence of `𝐌_ν` on the slit plane, the common recurrence of `𝐋_ν` and
+`I_ν` (DLMF 11.4.25 and 10.29.1):
+`𝐌_{ν−1}(z) − 𝐌_{ν+1}(z) = (2ν/z) 𝐌_ν(z) + (z/2)^ν / (√π Γ(ν + 3/2))`. -/
+theorem struveM_sub_one_sub_struveM_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    struveM (ν - 1) z - struveM (ν + 1) z =
+      2 * ν / z * struveM ν z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
+  have hz0 := slitPlane_ne_zero hz
+  have hI : besselI (ν - 1) z - besselI (ν + 1) z = 2 * ν / z * besselI ν z := by
+    rw [div_mul_eq_mul_div, eq_div_iff hz0]
+    linear_combination -two_mul_self_mul_besselI ν z
+  simp only [struveM_def]
+  linear_combination struveL_sub_one_sub_struveL_add_one ν hz - hI
 
 /-- **The integral of `𝐌_ν`** (DLMF 11.5.4): for `Re ν > −1/2` and every `z`, with the
 principal power, `𝐌_ν(z) = −2(z/2)^ν/(√π Γ(ν + ½)) ∫₀¹ e^{−zt} (1 − t²)^{ν−1/2} dt`. -/
