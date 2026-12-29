@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import Mathlib.Tactic.NormNum.Prime
 
 /-!
@@ -144,16 +144,6 @@ theorem exists_prime_le_add_mul_rpow_of_dudek
   exact ⟨p, hp, h₁, h₂.trans (add_le_add_right
     (mul_le_mul hc (rpow_le_rpow_of_exponent_le hx hθ) (by positivity) (by linarith)) _)⟩
 
-/-- For real powers the tangent inequality is strict, keeping the right endpoint open. -/
-theorem add_mul_rpow_sub_one_lt_rpow_add_one {x k : ℝ} (hx : 0 < x) (hk : 1 < k) :
-    x ^ k + k * x ^ (k - 1) < (x + 1) ^ k := by
-  have h := one_add_mul_self_lt_rpow_one_add (s := x⁻¹) (by linarith [inv_pos.mpr hx])
-    (by positivity) hk
-  calc
-    _ = x ^ k * (1 + k * x⁻¹) := by rw [rpow_sub_one hx.ne']; ring
-    _ < x ^ k * (1 + x⁻¹) ^ k := mul_lt_mul_of_pos_left h (by positivity)
-    _ = _ := by rw [← mul_rpow hx.le (by positivity), mul_add, mul_one, mul_inv_cancel₀ hx.ne']
-
 /-- **Primes between consecutive real powers.** Dudek's backwards interval alone
 suffices, with no finite prime-gap assumption and no integrality restriction on `x` or `k`. -/
 theorem exists_prime_between_rpow_of_dudek
@@ -166,7 +156,9 @@ theorem exists_prime_between_rpow_of_dudek
   obtain ⟨p, hpr, hl, hu⟩ := exists_prime_le_add_mul_rpow_of_dudek h
     (one_le_rpow hx hk'.le) hk he
   rw [← rpow_mul hp.le, mul_div_cancel₀ _ hk'.ne'] at hu
-  exact ⟨p, hpr, hl, hu.trans_lt (add_mul_rpow_sub_one_lt_rpow_add_one hp (by linarith))⟩
+  refine ⟨p, hpr, hl, hu.trans_lt ?_⟩
+  simpa using Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow (p := k) (u := x + 1)
+    (v := x) (by linarith) (by positivity) hp.le (by linarith)
 
 /-- In particular, every pair of consecutive integer `k`-th powers starting at one
 strictly brackets a prime for each `k ≥ 3`. -/
