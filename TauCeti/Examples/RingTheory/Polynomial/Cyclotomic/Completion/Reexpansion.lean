@@ -9,10 +9,10 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
 
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
@@ -32,10 +32,10 @@ the orders one and two has an integral value at `-1`, so `(3 - 2q)⁻¹` does no
 
 Completeness of the coefficients is essential: no ring homomorphism `ℤ⟦X⟧ →+* ℤ` sends `X` to `-2`.
 
-Let `B` be a domain, complete and Hausdorff for an adic topology whose ideal of definition contains
-the prime `p`, and suppose that `B` has a primitive `n`-th root of unity. If `m` and `n` have the
-same prime-to-`p` part, then re-expansion relates each primitive `m`-th root of unity in `B` to some
-primitive `n`-th root.
+Let `B` be a domain, complete and Hausdorff for an adic topology in which the prime `p` is
+topologically nilpotent, and suppose that `B` has a primitive `n`-th root of unity. If `m` and `n`
+have the same prime-to-`p` part, then re-expansion relates each primitive `m`-th root of unity in
+`B` to some primitive `n`-th root.
 -/
 
 public section
@@ -54,8 +54,8 @@ example : IsAdic (Ideal.span {PowerSeries.C ((2 : ℕ) : ℤ_[2]), PowerSeries.X
     (Huber.PadicInt.isAdic_maximalIdeal (p := 2))
 
 private theorem hasEval_neg_two : PowerSeries.HasEval (-(2 : ℤ_[2])) := by
-  have h₂ : ((2 : ℕ) : ℤ_[2]) ∈ IsLocalRing.maximalIdeal ℤ_[2] :=
-    PadicInt.p_nonunit
+  have h₂ : IsTopologicallyNilpotent ((2 : ℕ) : ℤ_[2]) :=
+    Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl
   have hI := Huber.PadicInt.isAdic_maximalIdeal (p := 2)
   have h := hI.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
     h₂ Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
@@ -110,28 +110,25 @@ example (f : ℤ⟦X⟧ →+* ℤ) : f X ≠ -2 := fun hf ↦ by
   rw [map_sub, map_one, hf, Int.isUnit_iff] at this
   omega
 
-/-- Let `B` be a complete Hausdorff adic domain whose ideal of definition contains `p`, with a
+/-- Let `B` be a complete Hausdorff adic domain in which `p` is topologically nilpotent, with a
 primitive `n`-th root of unity. If `m` and `n` have the same prime-to-`p` part, the expansion of a
 completed element at a primitive `m`-th root of unity in `B` determines its expansion at a suitable
 primitive `n`-th root. -/
 example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
     [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsLinearTopology B B]
     [CompleteSpace B] [T2Space B]
-    {I : Ideal B} (hI : IsAdic I) {p : ℕ} (hpI : (p : B) ∈ I) (hp : p.Prime) {S : Set ℕ} {m n : ℕ}
-    (hm : m ∈ S) (hn : n ∈ S) (hm₀ : 0 < m) (hn₀ : 0 < n) (hmn : ordCompl[p] m = ordCompl[p] n)
-    {ζ ξ : B} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n)
-    (hζ₀ : Polynomial.aeval ζ (Polynomial.cyclotomic m R) = 0) :
-    ∃ (ζ' : B) (_ : IsPrimitiveRoot ζ' n)
-      (hζ' : Polynomial.aeval ζ' (Polynomial.cyclotomic n R) = 0)
-      (hclose : PowerSeries.HasEval (ζ' - ζ)), ∀ x : CycloCompletion R S,
-        taylorAt hn ζ' hζ' x = PowerSeries.taylorAlgHom hclose (taylorAt hm ζ hζ₀ x) := by
+    {I : Ideal B} (hI : IsAdic I) {p : ℕ} (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime)
+    {S : Set ℕ} {m n : ℕ} [NeZero m] [NeZero n] (hm : m ∈ S) (hn : n ∈ S)
+    (hmn : ordCompl[p] m = ordCompl[p] n)
+    {ζ ξ : B} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) :
+    ∃ (ζ' : B) (hζ' : IsPrimitiveRoot ζ' n) (hclose : PowerSeries.HasEval (ζ' - ζ)),
+      ∀ x : CycloCompletion R S, taylorAt hn ζ' hζ'.aeval_cyclotomic x =
+        PowerSeries.taylorAlgHom hclose (taylorAt hm ζ hζ.aeval_cyclotomic x) := by
   obtain ⟨ζ', hζ', h⟩ :=
-    (hI.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hpI hp hζ hξ hm₀.ne' hn₀.ne').mpr hmn
-  have h₀ : Polynomial.aeval ζ' (Polynomial.cyclotomic n R) = 0 := by
-    rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_cyclotomic]
-    exact (hζ'.isRoot_cyclotomic hn₀).eq_zero
+    (hI.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hpn hp hζ hξ (NeZero.ne m)
+      (NeZero.ne n)).mpr hmn
   have hclose : PowerSeries.HasEval (ζ' - ζ) := by simpa using h.neg
-  exact ⟨ζ', hζ', h₀, hclose, taylorAt_reexpansion hm hn hζ₀ h₀ hclose⟩
+  exact ⟨ζ', hζ', hclose, taylorAt_reexpansion hm hn _ _ hclose⟩
 
 /-- Summing the integral Kontsevich element's order-one Taylor series at `-2` in
 `ℤ_[2]` recovers the order-two value. -/

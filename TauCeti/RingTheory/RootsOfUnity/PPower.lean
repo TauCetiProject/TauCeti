@@ -96,11 +96,12 @@ theorem _root_.IsPrimitiveRoot.ordCompl_eq_of_pow_prime_pow_eq {M : Type*} [Comm
 
 /-- Let `ζ` be a primitive `m`-th and `ξ` a primitive `n`-th root of unity, where `m` and `n` have
 the same prime-to-`p` part. Then some primitive `n`-th root of unity has the same `p ^ e`-th power
-as `ζ`, for some `e`: the product of the `p`-free part of `ζ` and a power of `ξ`. -/
+as `ζ`, for some `e`. -/
 theorem _root_.IsPrimitiveRoot.exists_pow_prime_pow_eq_of_ordCompl_eq {M : Type*} [CommMonoid M]
     {ζ ξ : M} {m n p : ℕ} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n)
     (h : ordCompl[p] m = ordCompl[p] n) :
     ∃ ζ' : M, IsPrimitiveRoot ζ' n ∧ ∃ e, ζ ^ p ^ e = ζ' ^ p ^ e := by
+  -- Take the product of the `p`-free part of `ζ` and a power of `ξ` of order the `p`-part of `n`.
   have hs : IsPrimitiveRoot (pFreePart p ζ) (ordCompl[p] n) :=
     IsPrimitiveRoot.iff_orderOf.mpr (by rw [orderOf_pFreePart, ← hζ.eq_orderOf, h])
   have ht : IsPrimitiveRoot (ξ ^ ordCompl[p] n) (ordProj[p] n) := by
