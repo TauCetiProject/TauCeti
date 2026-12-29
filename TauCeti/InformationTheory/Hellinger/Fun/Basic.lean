@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The functions of the Hellinger divergences
@@ -20,8 +19,8 @@ For a real order `a ≠ 1`, the *Hellinger function* of order `a` is
 and at order `1` it is its limit `klFun x = x * log x + 1 - x`. The `f`-divergence of
 `hellingerFun a` is the Hellinger divergence of order `a`. The orders `1 / 2`, `1` and `2` give the
 squared Hellinger distance, the Kullback–Leibler divergence and the chi-squared divergence. The
-affine term `a * (x - 1)` makes the function nonnegative for `0 ≤ a`, with minimum `0` at `1`; it
-does not change the divergence between two measures of the same mass.
+affine term `a * (x - 1)` makes the function nonnegative on `[0, ∞)` for `0 ≤ a`, with minimum `0`
+at `1`; it does not change the divergence between two measures of the same mass.
 
 This file studies the real function. Its integral along a density is computed in
 `TauCeti.InformationTheory.Hellinger.Fun.Integral`.
@@ -33,17 +32,17 @@ This file studies the real function. Its integral along a density is computed in
 ## Main results
 
 * `TauCeti.hellingerFun_one_half`, `TauCeti.hellingerFun_two`: the function is `(√x - 1) ^ 2` at
-  order `1 / 2` and `(x - 1) ^ 2` at order `2`.
-* `TauCeti.hasDerivAt_deriv_hellingerFun`: at every order, the second derivative at `x ≠ 0` is
-  `a * x ^ (a - 2)`.
+  order `1 / 2`, for `0 ≤ x`, and `(x - 1) ^ 2` at order `2`.
+* `TauCeti.hasDerivAt_deriv_hellingerFun`: at every order, the second derivative at `x` is
+  `a * x ^ (a - 2)`, where `x ≠ 0` or `2 ≤ a`.
 * `TauCeti.strictConvexOn_hellingerFun`: it is strictly convex on `[0, ∞)` for `0 < a`.
-* `TauCeti.hellingerFun_nonneg`, `TauCeti.hellingerFun_eq_zero_iff`: it is nonnegative on `[0, ∞)`
-  and vanishes only at `1`.
+* `TauCeti.hellingerFun_nonneg`, `TauCeti.hellingerFun_eq_zero_iff`: on `[0, ∞)`, it is nonnegative
+  for `0 ≤ a`, and it vanishes only at `1` for `0 < a`.
 * `TauCeti.tendsto_hellingerFun_div_atTop_of_lt_one`,
   `TauCeti.tendsto_hellingerFun_div_atTop_of_one_le`: its slope at infinity is `a / (1 - a)` for
   `a < 1` and `∞` for `1 ≤ a`.
-* `TauCeti.mul_hellingerFun_inv`: `x * hellingerFun a x⁻¹ = a / (1 - a) * hellingerFun (1 - a) x`,
-  the identity behind the skew symmetry of the Hellinger divergences.
+* `TauCeti.mul_hellingerFun_inv`: `x * hellingerFun a x⁻¹ = a / (1 - a) * hellingerFun (1 - a) x`
+  for `0 < x` and `a ≠ 1`, the identity behind the skew symmetry of the Hellinger divergences.
 * `TauCeti.continuous_hellingerFun_left`: for `0 < x`, the value at `x` is continuous in the order,
   also at order `1`.
 
@@ -71,6 +70,11 @@ variable {a x : ℝ}
 `x * log x + 1 - x` for `a = 1`. -/
 noncomputable def hellingerFun (a x : ℝ) : ℝ :=
   if a = 1 then klFun x else (x ^ a - 1 - a * (x - 1)) / (a - 1)
+
+/-- The defining formula of the Hellinger function, at every order. -/
+theorem hellingerFun_def (a x : ℝ) :
+    hellingerFun a x = if a = 1 then klFun x else (x ^ a - 1 - a * (x - 1)) / (a - 1) :=
+  (rfl)
 
 /-! ### Values -/
 
@@ -106,8 +110,8 @@ theorem hellingerFun_zero_right (ha : a ≠ 0) : hellingerFun a 0 = 1 := by
   · rw [hellingerFun_of_ne_one ha1, zero_rpow ha, div_eq_one_iff_eq (sub_ne_zero.2 ha1)]
     ring
 
-/-- At order `1 / 2` the Hellinger function is `(√x - 1) ^ 2`, the function of the squared
-Hellinger distance. -/
+/-- At order `1 / 2` the Hellinger function is `(√x - 1) ^ 2` for `0 ≤ x`, the function of the
+squared Hellinger distance. -/
 theorem hellingerFun_one_half (hx : 0 ≤ x) : hellingerFun (1 / 2) x = (√x - 1) ^ 2 := by
   rw [hellingerFun_of_ne_one (by norm_num), ← sqrt_eq_rpow, sub_sq, sq_sqrt hx]
   ring
@@ -167,19 +171,18 @@ theorem continuous_hellingerFun_left (hx : 0 < x) : Continuous fun a ↦ helling
       field_simp
       ring
   rw [h]
-  refine Continuous.sub (continuous_iff_continuousAt.2 fun a ↦ ?_) continuous_const
-  rcases eq_or_ne a 1 with rfl | ha
-  · exact continuousAt_dslope_same.2 (hd 1).differentiableAt
-  · exact (continuousAt_dslope_of_ne ha).2 (hd a).continuousAt
+  refine Continuous.sub ?_ continuous_const
+  rw [← continuousOn_univ, continuousOn_dslope univ_mem]
+  exact ⟨(continuous_const_rpow hx.ne').continuousOn, (hd 1).differentiableAt⟩
 
 /-! ### Derivatives -/
 
-/-- The derivative of the Hellinger function of order `a ≠ 1` at `x ≠ 0`. At order `1` the
-derivative is `log x`, by `InformationTheory.hasDerivAt_klFun`. -/
-theorem hasDerivAt_hellingerFun (ha : a ≠ 1) (hx : x ≠ 0) :
+/-- The derivative of the Hellinger function of order `a ≠ 1` at `x`, where `x ≠ 0` or `1 ≤ a`. At
+order `1` and `x ≠ 0` the derivative is `log x`, by `InformationTheory.hasDerivAt_klFun`. -/
+theorem hasDerivAt_hellingerFun (ha : a ≠ 1) (hx : x ≠ 0 ∨ 1 ≤ a) :
     HasDerivAt (hellingerFun a) (a * (x ^ (a - 1) - 1) / (a - 1)) x := by
   rw [funext (hellingerFun_of_ne_one ha)]
-  refine ((((hasDerivAt_rpow_const (.inl hx)).sub_const 1).fun_sub
+  refine ((((hasDerivAt_rpow_const hx).sub_const 1).fun_sub
     (((hasDerivAt_id' x).sub_const 1).const_mul a)).div_const (a - 1)).congr_deriv ?_
   ring
 
@@ -187,21 +190,24 @@ theorem hasDerivAt_hellingerFun (ha : a ≠ 1) (hx : x ≠ 0) :
 theorem hasDerivAt_hellingerFun_one (a : ℝ) : HasDerivAt (hellingerFun a) 0 1 := by
   rcases eq_or_ne a 1 with rfl | ha
   · simpa using hasDerivAt_klFun one_ne_zero
-  · simpa using hasDerivAt_hellingerFun ha one_ne_zero
+  · simpa using hasDerivAt_hellingerFun ha (.inl one_ne_zero)
 
-/-- At every order, the second derivative of the Hellinger function at `x ≠ 0` is
-`a * x ^ (a - 2)`. -/
-theorem hasDerivAt_deriv_hellingerFun (a : ℝ) (hx : x ≠ 0) :
+/-- At every order `a`, the second derivative of the Hellinger function at `x` is `a * x ^ (a - 2)`,
+where `x ≠ 0` or `2 ≤ a`. -/
+theorem hasDerivAt_deriv_hellingerFun (a : ℝ) (hx : x ≠ 0 ∨ 2 ≤ a) :
     HasDerivAt (deriv (hellingerFun a)) (a * x ^ (a - 2)) x := by
   rcases eq_or_ne a 1 with rfl | ha
   · rw [hellingerFun_one_left, deriv_klFun, show (1 : ℝ) - 2 = -1 by norm_num, rpow_neg_one,
       one_mul]
-    exact hasDerivAt_log hx
+    exact hasDerivAt_log (hx.resolve_right (by norm_num))
   have h1 : a - 1 ≠ 0 := sub_ne_zero.2 ha
-  have h : deriv (hellingerFun a) =ᶠ[𝓝 x] fun y ↦ a * (y ^ (a - 1) - 1) / (a - 1) :=
-    (eventually_ne_nhds hx).mono fun y hy ↦ (hasDerivAt_hellingerFun ha hy).deriv
-  refine (((((hasDerivAt_rpow_const (.inl hx)).sub_const 1).const_mul a).div_const
-    (a - 1)).congr_deriv ?_).congr_of_eventuallyEq h
+  have h : deriv (hellingerFun a) =ᶠ[𝓝 x] fun y ↦ a * (y ^ (a - 1) - 1) / (a - 1) := by
+    have hy : ∀ᶠ y in 𝓝 x, y ≠ 0 ∨ 1 ≤ a := hx.elim
+      (fun hx ↦ (eventually_ne_nhds hx).mono fun _ ↦ .inl)
+      fun h2 ↦ .of_forall fun _ ↦ .inr (one_le_two.trans h2)
+    exact hy.mono fun y hy ↦ (hasDerivAt_hellingerFun ha hy).deriv
+  refine (((((hasDerivAt_rpow_const (hx.imp_right fun h2 ↦ by linarith)).sub_const 1).const_mul
+    a).div_const (a - 1)).congr_deriv ?_).congr_of_eventuallyEq h
   rw [show a - 1 - 1 = a - 2 by ring]
   field_simp
 
@@ -214,7 +220,7 @@ theorem strictConvexOn_hellingerFun (ha : 0 < a) :
     fun x hx ↦ ?_
   rw [interior_Ici, mem_Ioi] at hx
   rw [Function.iterate_succ_apply, Function.iterate_one,
-    (hasDerivAt_deriv_hellingerFun a hx.ne').deriv]
+    (hasDerivAt_deriv_hellingerFun a (.inl hx.ne')).deriv]
   exact mul_pos ha (rpow_pos_of_pos hx _)
 
 /-- The Hellinger function of order `0 ≤ a` is convex on `[0, ∞)`. -/

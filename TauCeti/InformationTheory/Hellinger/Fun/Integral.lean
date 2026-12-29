@@ -24,23 +24,25 @@ the masses of the measures. If `D` is the sum, then for all σ-finite measures, 
 * `H + (1 - a) D = (1 - a) ν(X) + a μ(X)` for `0 ≤ a < 1`;
 * `H + (a - 1) ν(X) = a μ(X) + (a - 1) D` for `1 ≤ a`.
 
-At the orders `1 / 2`, `1` and `2` the sum is the squared Hellinger distance, the Kullback–Leibler
-divergence and the chi-squared divergence.
+The sum is the Kullback–Leibler divergence at order `1`, for finite measures, and it is the squared
+Hellinger distance at order `1 / 2` and the chi-squared divergence at order `2`, for probability
+measures.
 
 ## Main results
 
 * `TauCeti.hellingerIntegral_add_mul_lintegral_hellingerFun`,
   `TauCeti.hellingerIntegral_add_mul_measure_univ`: the two identities above.
-* `TauCeti.integrable_hellingerFun_rnDeriv_iff`, `TauCeti.integral_hellingerFun_rnDeriv`: the
-  function is integrable along the density if and only if `(dμ/dν) ^ a` is, and the value of its
-  Bochner integral.
+* `TauCeti.integrable_hellingerFun_rnDeriv_iff`, `TauCeti.integral_hellingerFun_rnDeriv`: for finite
+  measures and `a ≠ 1`, the function is integrable along the density if and only if `(dμ/dν) ^ a`
+  is; if `(dμ/dν) ^ a` is integrable, the value of its Bochner integral.
 * `TauCeti.lintegral_hellingerFun_rnDeriv_ne_top`,
   `TauCeti.lintegral_hellingerFun_rnDeriv_add_top_mul_ne_top_iff`: for finite measures, the
   integral is finite if `0 ≤ a < 1`; for `1 < a` the sum is finite if and only if `μ ≪ ν` and
   `(dμ/dν) ^ a` is integrable.
 * `TauCeti.ofReal_sqHellinger_eq_lintegral_hellingerFun`,
   `TauCeti.klDiv_eq_lintegral_hellingerFun`, `TauCeti.chiSqDiv_eq_lintegral_hellingerFun`: the
-  orders `1 / 2`, `1` and `2`.
+  order `1 / 2` for probability measures, the order `1` for finite measures and the order `2` for
+  probability measures.
 
 ## Provenance
 
@@ -140,16 +142,18 @@ theorem hellingerIntegral_add_mul_measure_univ (μ ν : Measure X) [SigmaFinite 
   · simp
   have h1 : ENNReal.ofReal (a - 1) ≠ 0 := by simpa using ha
   by_cases hμν : μ ≪ ν
-  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hμν),
-      (Measure.singularPart_eq_zero μ ν).2 hμν, FunLike.coe_zero, Pi.zero_apply, mul_zero, add_zero,
-      ← Measure.lintegral_rnDeriv hμν,
-      ← lintegral_const_mul _ (measurable_ofReal_hellingerFun_rnDeriv a μ ν),
-      ← lintegral_const_mul _ (μ.measurable_rnDeriv ν), ← lintegral_const,
-      ← lintegral_add_left ((μ.measurable_rnDeriv ν).pow_const a),
-      ← lintegral_add_left ((μ.measurable_rnDeriv ν).const_mul _)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [μ.rnDeriv_ne_top ν] with x hx
-      using rpow_add_ofReal_eq_add_mul_hellingerFun ha hx
+  · -- The pointwise identity, integrated against `ν`.
+    have hint : ∫⁻ x, (μ.rnDeriv ν x ^ a + ENNReal.ofReal (a - 1)) ∂ν =
+        ∫⁻ x, (ENNReal.ofReal a * μ.rnDeriv ν x +
+          ENNReal.ofReal (a - 1) * ENNReal.ofReal (hellingerFun a (μ.rnDeriv ν x).toReal)) ∂ν := by
+      refine lintegral_congr_ae ?_
+      filter_upwards [μ.rnDeriv_ne_top ν] with x hx
+        using rpow_add_ofReal_eq_add_mul_hellingerFun ha hx
+    rw [lintegral_add_left (by fun_prop), lintegral_add_left (by fun_prop),
+      lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ (by fun_prop), lintegral_const,
+      Measure.lintegral_rnDeriv hμν] at hint
+    simpa [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hμν),
+      (Measure.singularPart_eq_zero μ ν).2 hμν] using hint
   · have hs : μ.singularPart ν univ ≠ 0 := by
       rwa [ne_eq, Measure.measure_univ_eq_zero, Measure.singularPart_eq_zero]
     rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous ha hμν, ENNReal.top_mul hs, add_top,
@@ -167,7 +171,8 @@ theorem integrable_hellingerFun_rnDeriv_iff [IsFiniteMeasure μ] [IsFiniteMeasur
     (integrable_const 1).add
       ((Measure.integrable_toReal_rnDeriv.sub (integrable_const 1)).const_mul a)
   simp only [hellingerFun_of_ne_one ha, div_eq_mul_inv, integrable_mul_const_iff h1, sub_sub]
-  exact ⟨fun h ↦ (h.add hp).congr (ae_of_all _ fun _ ↦ sub_add_cancel _ _), fun h ↦ h.sub hp⟩
+  simp only [sub_eq_add_neg (_ ^ a)]
+  exact integrable_add_iff_integrable_left' hp.neg
 
 /-- The Bochner integral of the Hellinger function of order `a ≠ 1` along the density `dμ/dν`, for
 finite measures such that `(dμ/dν) ^ a` is integrable. -/
@@ -234,14 +239,16 @@ theorem ofReal_sqHellinger_eq_lintegral_hellingerFun (μ ν : Measure X) [IsProb
     lintegral_hellingerFun_rnDeriv_ne_top (by norm_num) (by norm_num)
   set D := ∫⁻ x, ENNReal.ofReal (hellingerFun (1 / 2) (μ.rnDeriv ν x).toReal) ∂ν
   have hE : D + μ.singularPart ν univ ≠ ∞ := ENNReal.add_ne_top.2 ⟨hD, measure_ne_top _ _⟩
-  rw [hellingerIntegral_one_half, show (1 / 2 : ℝ) / (1 - 1 / 2) = 1 by norm_num,
-    show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ENNReal.ofReal_one, one_mul,
-    measure_univ (μ := μ), measure_univ (μ := ν), mul_one,
-    ← ENNReal.ofReal_add (by norm_num) (by norm_num), add_halves,
-    ← ENNReal.ofReal_toReal hE, ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_add (hellingerAffinity_nonneg μ ν) (by positivity),
-    ENNReal.ofReal_eq_ofReal_iff (add_nonneg (hellingerAffinity_nonneg μ ν) (by positivity))
-      zero_le_one] at h
+  have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  have hslope : (1 / 2 : ℝ) / (1 / 2) = 1 := by norm_num
+  simp only [hellingerIntegral_one_half, hhalf, hslope, ENNReal.ofReal_one, one_mul, measure_univ,
+    mul_one] at h
+  -- All the terms are finite, so the identity can be read in `ℝ`.
+  have hreal := congrArg ENNReal.toReal h
+  rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hE),
+    ENNReal.toReal_add ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (hellingerAffinity_nonneg μ ν),
+    ENNReal.toReal_ofReal one_half_pos.le] at hreal
   rw [← ENNReal.ofReal_toReal hE, sqHellinger_def]
   congr 1
   linarith
@@ -264,9 +271,11 @@ theorem chiSqDiv_eq_lintegral_hellingerFun (μ ν : Measure X) [IsProbabilityMea
     chiSqDiv μ ν = ∫⁻ x, ENNReal.ofReal (hellingerFun 2 (μ.rnDeriv ν x).toReal) ∂ν +
       ∞ * μ.singularPart ν univ := by
   have h := hellingerIntegral_add_mul_measure_univ μ ν one_le_two
-  rw [← one_add_chiSqDiv_eq_hellingerIntegral, show (2 : ℝ) - 1 = 1 by norm_num,
-    ENNReal.ofReal_one, one_mul, one_mul, measure_univ, measure_univ, mul_one, add_right_comm,
-    one_add_one_eq_two, ENNReal.ofReal_ofNat] at h
+  have hcoef : (2 : ℝ) - 1 = 1 := by norm_num
+  simp only [← one_add_chiSqDiv_eq_hellingerIntegral, hcoef, ENNReal.ofReal_one,
+    ENNReal.ofReal_ofNat, one_mul, mul_one, measure_univ] at h
+  -- `h` is `1 + chiSqDiv μ ν + 1 = 2 + _`.
+  rw [add_right_comm, one_add_one_eq_two] at h
   exact (ENNReal.add_right_inj ENNReal.ofNat_ne_top).1 h
 
 end TauCeti
