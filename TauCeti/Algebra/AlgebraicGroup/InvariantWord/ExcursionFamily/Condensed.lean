@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Discretization
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
-import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
@@ -250,9 +249,8 @@ theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ
     ∃ Θ : ExcursionFamily 𝐏[k, H] φ hφ q (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)),
       Θ.IsCondensed ∧ Θ.comap i rfl =
         ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i)) := by
-  have := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor (H := H)
+  obtain ⟨B, ⟨e⟩⟩ := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor (H := H)
     (fun R ↦ (φ R).comp (q.comp i)) fun _ _ b d g ↦ hφ b (q (i d)) g
-  obtain ⟨B, ⟨e⟩⟩ := this
   -- By definition, the value of the functor at `B` is this type of crossed cocycles.
   let c : CrossedCocycle ((φ B).comp (q.comp i)) := e.homEquiv (𝟙 B)
   obtain ⟨c', hc', hcc'⟩ := h.exists_isCondensedFamily B c

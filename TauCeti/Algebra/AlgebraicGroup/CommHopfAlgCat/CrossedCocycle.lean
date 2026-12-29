@@ -166,7 +166,7 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
 /-- **The crossed cocycles with values in an affine group form an affine scheme**: the functor of
 crossed cocycles is corepresentable, for each monoid `Θ` that is small relative to the universe of
 the coordinate ring. Here `Θ` acts on the functor of points of the affine group. -/
-theorem isCorepresentable_crossedCocycleFunctor_pointsFunctor [Small.{v} Θ] {H : Type v}
+instance isCorepresentable_crossedCocycleFunctor_pointsFunctor [Small.{v} Θ] {H : Type v}
     [CommRing H] [HopfAlgebra R H]
     (φ : ∀ S, Θ →* MulAut ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj S))
     (hφ : ∀ ⦃S T : CommAlgCat.{v} R⦄ (b : S ⟶ T) (θ : Θ)
@@ -181,7 +181,8 @@ theorem isCorepresentable_crossedCocycleFunctor_pointsFunctor [Small.{v} Θ] {H 
     (HopfAlgebra.pointsCorepresentableBy (R := R) H)).isCorepresentable
 
 /-- The functor of crossed cocycles is corepresentable for the action on the points that an action
-on the coordinate ring induces. -/
+on the coordinate ring induces. This is a case of the previous instance, which instance search does
+not find for `TauCeti.CommHopfAlgCat.cocycleFunctor`. -/
 instance isCorepresentable_cocycleFunctor [Small.{v} Θ] :
     (cocycleFunctor.{u, v, w, v} ρ).IsCorepresentable :=
   isCorepresentable_crossedCocycleFunctor_pointsFunctor _ _
