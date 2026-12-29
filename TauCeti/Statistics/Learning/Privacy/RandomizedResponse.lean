@@ -11,10 +11,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.Learning.Privacy.Basic
+public import TauCeti.Topology.Order.ProjIcc
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Probability.Moments.Variance
-import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.UnitInterval
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -49,15 +49,14 @@ the unbiased estimate `∑ Z_i / (n ρ_ε)` of the mean of `P`. Clipping to `[-1
 * `TauCeti.randomizedResponse_spec`: local privacy, the conditional mean, unbiasedness and both
   mean squared error bounds for `ε > 0`.
 
-The definitions `TauCeti.rrRate`, `TauCeti.randomizedResponse` and `TauCeti.clipUnit` come with
+The definitions `TauCeti.rrRate` and `TauCeti.randomizedResponse` come with
 their basic API: `TauCeti.rrRate_zero`, `TauCeti.abs_rrRate_lt_one`, `TauCeti.rrRate_pos`,
 `TauCeti.rrRate_nonneg`, `TauCeti.rrRate_ne_zero`, `TauCeti.one_add_rrRate`,
 `TauCeti.abs_rrRate_mul_le_one`, `TauCeti.isProbabilityMeasure_randomizedResponse`,
 `TauCeti.integral_randomizedResponse`, `TauCeti.ae_mem_Icc_randomizedResponse`,
-`TauCeti.isFiniteMeasure_randomizedResponse`, `TauCeti.memLp_id_randomizedResponse`,
-`TauCeti.measurable_randomizedResponse`, `TauCeti.clipUnit_eq_projIcc`,
-`TauCeti.clipUnit_mem_Icc`, `TauCeti.clipUnit_of_mem`, `TauCeti.continuous_clipUnit` and
-`TauCeti.abs_clipUnit_sub_clipUnit_le`.
+`TauCeti.isFiniteMeasure_randomizedResponse`, `TauCeti.memLp_id_randomizedResponse` and
+`TauCeti.measurable_randomizedResponse`. The clipping results come from
+`TauCeti.Topology.Order.ProjIcc`.
 
 ## References
 
@@ -254,38 +253,6 @@ theorem bind_randomizedResponse (ε : ℝ) {P : Measure ℝ} [IsProbabilityMeasu
   have hneg : |-(rrRate ε)| < 1 := by simpa using abs_rrRate_lt_one ε
   simp only [sub_eq_add_neg, ← neg_mul,
     key _ (abs_rrRate_lt_one ε), key _ hneg]
-
-/-! ### Clipping to `[-1, 1]` -/
-
-/-- **Clipping** to `[-1, 1]`: `clipUnit t = max (-1) (min 1 t)`. -/
-def clipUnit (t : ℝ) : ℝ := max (-1) (min 1 t)
-
-/-- The defining formula of `clipUnit`. -/
-theorem clipUnit_def (t : ℝ) : clipUnit t = max (-1) (min 1 t) := (rfl)
-
-/-- Clipping is the projection `Set.projIcc` to `[-1, 1]`, followed by the inclusion. -/
-theorem clipUnit_eq_projIcc (t : ℝ) : clipUnit t = projIcc (-1 : ℝ) 1 (by norm_num) t := by
-  rw [clipUnit_def, coe_projIcc]
-
-/-- Clipping takes values in `[-1, 1]`. -/
-theorem clipUnit_mem_Icc (t : ℝ) : clipUnit t ∈ Icc (-1 : ℝ) 1 := by
-  rw [clipUnit_eq_projIcc]
-  exact Subtype.coe_prop _
-
-/-- Clipping fixes the points of `[-1, 1]`. -/
-@[simp]
-theorem clipUnit_of_mem {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) : clipUnit t = t := by
-  rw [clipUnit_eq_projIcc, projIcc_of_mem _ ht]
-
-/-- Clipping is continuous. -/
-@[fun_prop]
-theorem continuous_clipUnit : Continuous clipUnit := by
-  simp only [funext clipUnit_eq_projIcc]
-  fun_prop
-
-/-- Clipping is `1`-Lipschitz: `|clipUnit s - clipUnit t| ≤ |s - t|`. -/
-theorem abs_clipUnit_sub_clipUnit_le (s t : ℝ) : |clipUnit s - clipUnit t| ≤ |s - t| := by
-  simpa only [clipUnit_eq_projIcc] using abs_projIcc_sub_projIcc (by norm_num : (-1 : ℝ) ≤ 1)
 
 /-! ### Estimating the mean from independent releases -/
 
