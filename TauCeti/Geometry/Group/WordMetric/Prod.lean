@@ -75,35 +75,15 @@ theorem wordLength_prod (x : G × H) :
     rw [one_mul, MonoidHom.inr_apply] at h₂
     calc (P.prod Q).wordLength x = (P.prod Q).wordLength ((x.1, 1) * (1, x.2)) := by simp
       _ ≤ _ := ((P.prod Q).wordLength_mul_le _ _).trans (add_le_add h₁ h₂)
-  · -- Each letter of a word in the product family changes only one coordinate.
-    obtain ⟨l, hl, rfl⟩ := (P.prod Q).exists_isGeodesic x
-    rw [hl.eq]
-    clear hl
-    induction l with
-    | nil => simp
-    | cons a l ih =>
-      obtain ⟨j, b⟩ := a
-      have hj : P.wordLength (cond b ((P.prod Q).val j) ((P.prod Q).val j)⁻¹).1 +
-          Q.wordLength (cond b ((P.prod Q).val j) ((P.prod Q).val j)⁻¹).2 ≤ 1 := by
-        cases j <;> cases b <;> simp [wordLength_val_le_one]
-      rw [wordProd_cons, Prod.fst_mul, Prod.snd_mul, List.length_cons]
-      have h₁ := P.wordLength_mul_le (cond b ((P.prod Q).val j) ((P.prod Q).val j)⁻¹).1
-        ((P.prod Q).wordProd l).1
-      have h₂ := Q.wordLength_mul_le (cond b ((P.prod Q).val j) ((P.prod Q).val j)⁻¹).2
-        ((P.prod Q).wordProd l).2
-      omega
-
-/-- The word length of the first coordinate is at most the word length in the product. -/
-@[to_additive /-- The word length of the first coordinate is at most the word length in the
-product. -/]
-theorem wordLength_fst_le (x : G × H) : P.wordLength x.1 ≤ (P.prod Q).wordLength x := by
-  simp
-
-/-- The word length of the second coordinate is at most the word length in the product. -/
-@[to_additive /-- The word length of the second coordinate is at most the word length in the
-product. -/]
-theorem wordLength_snd_le (x : G × H) : Q.wordLength x.2 ≤ (P.prod Q).wordLength x := by
-  simp
+  · -- The sum of the word lengths of the coordinates is a seminorm, at most `1` on the generators.
+    let N : GroupSeminorm (G × H) := P.groupNorm.toGroupSeminorm.comp (MonoidHom.fst G H) +
+      Q.groupNorm.toGroupSeminorm.comp (MonoidHom.snd G H)
+    let := N.toSeminormedGroup
+    have hN (y : G × H) : ‖y‖ = (P.wordLength y.1 + Q.wordLength y.2 : ℝ) := rfl -- by def. of `N`
+    have h := (P.prod Q).norm_map_le_mul_wordLength (MonoidHom.id (G × H)) (M := 1)
+      (fun j ↦ by cases j <;> simp [hN, wordLength_val_le_one]) x
+    rw [MonoidHom.id_apply, hN, one_mul] at h
+    exact_mod_cast h
 
 /-- The word metric of the product family is coarsely the product of the word metrics. -/
 @[to_additive isCoarseEquivalence_prod /-- The word metric of the product family is coarsely the
@@ -126,9 +106,9 @@ theorem isCoarseEquivalence_prod :
     fun S ↦ ⟨2 * S, fun x y hxy ↦ ?_⟩⟩, 0, fun y ↦ ⟨(P.prod Q).toWithWordMetric
       (P.toWithWordMetric.symm y.1, Q.toWithWordMetric.symm y.2), by simp⟩⟩
   · rw [hd]
-    rw [(P.prod Q).dist_eq_wordLength] at hxy
-    exact max_le ((Nat.cast_le.2 (P.wordLength_fst_le Q _)).trans hxy)
-      ((Nat.cast_le.2 (P.wordLength_snd_le Q _)).trans hxy)
+    rw [(P.prod Q).dist_eq_wordLength, wordLength_prod, Nat.cast_add] at hxy
+    exact max_le ((le_add_of_nonneg_right (Nat.cast_nonneg _)).trans hxy)
+      ((le_add_of_nonneg_left (Nat.cast_nonneg _)).trans hxy)
   · rw [hd, max_le_iff] at hxy
     rw [(P.prod Q).dist_eq_wordLength, wordLength_prod, Nat.cast_add]
     linarith [hxy.1, hxy.2]
