@@ -10,7 +10,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
+import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 
 /-!
 # A discrete Poincaré inequality for cell values
@@ -106,11 +107,11 @@ private theorem radial_flux_mul_sub_sq_le (i : Fin M.numCells) {B f : ℝ}
       exact add_le_add (mul_le_mul_of_nonneg_right hf (by positivity))
         (mul_le_mul_of_nonneg_right (hf.trans (le_mul_of_one_le_right hB h₁)) (sq_nonneg _))
     _ ≤ _ := by
-      have h := mul_nonneg hv.le (sq_nonneg (|x| / 2 - 2 * B * D / K.cellDiam * |x - y|))
-      rw [sub_sq, div_pow, mul_pow, sq_abs, sq_abs] at h
-      rw [← sub_nonneg]
-      convert! h using 1
-      ring
+      have h := mul_le_mul_of_nonneg_left
+        (two_mul_le_add_sq (|x| / 2) (2 * B * D / K.cellDiam * |x - y|)) hv.le
+      rw [div_pow, mul_pow, sq_abs, sq_abs] at h
+      convert! add_le_add_left h
+        (B * D * K.volume / K.cellDiam * (D / K.cellDiam) * (x - y) ^ 2) using 1 <;> ring
 
 -- On each interior facet only one orientation needs the flux estimate.
 private theorem sum_radial_flux_le (m : Fin M.numCells → ℝ)
@@ -207,14 +208,12 @@ theorem norm_sq_le_sum_jump_sq_add_sum_oscillation {σ : ℝ}
   refine Finset.sum_le_sum fun i _ ↦ ?_
   let K := M.cell i
   have hfin : volume K.closedInterior ≠ ⊤ := K.isCompact_closedInterior.measure_lt_top.ne
-  have := isFiniteMeasure_restrict.mpr hfin
   have hi := ((Lp.memLp q).mono_measure (M.restrict_closedInterior_le i)).ae_eq (hu i)
-  have he := (hi.sub (memLp_const (m i))).integral_add_const_mul_sq (memLp_const (m i)) 1
-  have hz : (∫ x in K.closedInterior, u i x - m i) = 0 := setAverage_sub_setAverage hfin _
-  simp only [Pi.sub_apply, one_mul, sub_add_cancel, integral_mul_const, one_pow,
-    setIntegral_const, smul_eq_mul] at he
-  rw [hz, zero_mul, mul_zero, add_zero,
-    ← K.volume_eq_volume_real_closedInterior finrank_euclideanSpace_fin, add_comm] at he
+  have he := setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add hfin
+    (hi.integrableOn_of_subset one_le_two subset_rfl hfin)
+    (hi.integrableOn_norm_sub_sq_of_subset subset_rfl hfin 0)
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at he
+  rw [← K.volume_eq_volume_real_closedInterior finrank_euclideanSpace_fin, add_comm] at he
   simp only [← sq]
   rw [he, ← mul_assoc (D ^ 2)]
   have hd : K.cellDiam ≤ D := K.cellDiam_def.trans_le
