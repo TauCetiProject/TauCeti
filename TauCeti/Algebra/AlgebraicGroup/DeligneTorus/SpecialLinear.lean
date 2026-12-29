@@ -57,7 +57,7 @@ theorem ofHom_comp_ne_ofHom_cocharacter_conjugationMap_comp_standardHom
     rw [← Iso.eq_comp_inv] at h
     rw [h, Category.assoc, Category.assoc, Cocharacter.pointsHom_apply,
       _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      ← Cocharacter.pointsHom_apply, SpecialLinear.pointsHom_conjugationMap_two_comp_neg_one,
+      ← Cocharacter.pointsHom_apply, SpecialLinear.pointsHom_conjugationMap_two_comp_eq_one _ neg_one_sq,
       map_one]
   have hμ : BialgHom.mapDomain (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom).hom
       (mu ℂ (-1)) = 1 := by

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
-import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
+import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
@@ -26,6 +26,8 @@ structure when the characteristic divides `n`. The morphism commutes with base c
 
 A class of invertible matrices over a commutative ring lifts to `SLₙ` exactly when its determinant
 is an `n`-th power (`TauCeti.SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff`).
+A cocharacter of `SL₂` becomes trivial in `PGL₂` at every unit of square one
+(`TauCeti.SpecialLinear.pointsHom_conjugationMap_two_comp_eq_one`).
 The morphism is surjective on algebraically closed field-valued points. That it is a central
 isogeny over a field is proved in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny`.
 
@@ -138,37 +140,49 @@ theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRin
   rw [ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, BialgHom.mapDomain_apply]
   exact pointsMulEquiv_conjugationMap n (CommAlgCat.of R B) g
 
-/-- **Involutions of `SL₂` are trivial in `PGL₂`**: over a ring without zero divisors in which
-`2 ≠ 0`, a point of `SL₂` with square `1` is `1` or `-1`, so `SL₂ → PGL₂` sends it to `1`. -/
-theorem mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one {R : Type u} [CommRing R]
-    {B : Type w} [CommRing B] [NoZeroDivisors B] [Algebra R B] (h2 : (2 : B) ≠ 0)
-    {g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R] B)} (hg : g * g = 1) :
-    BialgHom.mapDomain (conjugationMap 2 R).hom g = 1 := by
-  rw [mapDomain_conjugationMap, ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
+/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at every unit `u` with
+`u ^ 2 = 1`**, in particular at `-1`, on points with values in any commutative algebra. -/
+theorem pointsHom_conjugationMap_two_comp_eq_one {R : Type u} [CommRing R] {B : Type w}
+    [CommRing B] [Algebra R B]
+    (ν : coordinateHopfAlgebra R 2 ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R))
+    {u : Bˣ} (hu : u ^ 2 = 1) :
+    Cocharacter.pointsHom B (conjugationMap 2 R ≫ ν).hom u = 1 := by
+  have hinv : u⁻¹ = u := inv_eq_of_mul_eq_one_left (by rw [← sq, hu])
+  let M (w : Bˣ) := pointsMulEquiv (R := R) (A := B) 2 (Cocharacter.pointsHom B ν.hom w)
+  -- The matrix at `u` is its own inverse, that is, its adjugate, so its diagonal entries agree.
+  have hdiag : M u 0 0 = M u 1 1 := by
+    have h : M u = (M u)⁻¹ := by simp only [M, ← map_inv, hinv]
+    simpa [Matrix.adjugate_fin_two] using congrArg (fun N ↦ N.val 0 0) h
+  -- Inverting `T` negates an off-diagonal Laurent polynomial `p`. Its terms then cancel in pairs at
+  -- `u` and at `1`, except for the constant one, so `p` takes the same value at `u` and at `1`.
+  have hoff (i j : Fin 2) (hij : i ≠ j) : M u i j = 0 := by
+    let p := ν.hom ((GeneralLinear.genericMatrix R 2).map (coordinateMap R 2).hom i j)
+    have hM (w : Bˣ) : M w i j = laurentEval (R := R) w p := by
+      rw [coe_pointsMulEquiv_apply, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply,
+        ofConv_toConv, AlgHom.comp_apply, ofConv_toConv, BialgHom.coe_toAlgHom]
+    have hneg (N : Matrix.SpecialLinearGroup (Fin 2) (LaurentPolynomial R)) :
+        N⁻¹.val i j = -N.val i j := by
+      rw [Matrix.SpecialLinearGroup.SL2_inv_expl]
+      fin_cases i <;> fin_cases j <;> simp_all
+    have hp : LaurentPolynomial.invert p = -p := by
+      have h := congrArg (fun g ↦ (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2 g).val i j)
+        (Cocharacter.genericPoint_oppositeCocharacter (A := R) ν.hom)
+      simp only [BialgHom.genericPoint_self, map_inv, hneg] at h
+      rwa [coe_pointsMulEquiv_apply, coe_pointsMulEquiv_apply, ofConv_toConv, ofConv_toConv,
+        BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, BialgHom.oppositeCocharacter_apply] at h
+    have hval (w : Bˣ) (hw : w⁻¹ = w) : M w i j = -algebraMap R B (p.coeff 0) := by
+      have h := congrArg (laurentEval (R := R) w) (LaurentPolynomial.toLaurent_trunc_add_invert p)
+      simpa [hp, hw, ← hM] using h.symm
+    rw [hval u hinv, ← hval 1 inv_one]
+    simp [M, hij]
+  rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply, mapDomain_conjugationMap,
+    ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
     Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
-  have hA := congrArg (fun x ↦ (pointsMulEquiv (R := R) (A := B) 2 x).val) hg
-  simp only [map_mul, map_one, Matrix.SpecialLinearGroup.coe_mul,
-    Matrix.SpecialLinearGroup.coe_one] at hA
-  rcases (Matrix.det_eq_one_iff_of_mul_self_eq_one_fin_two hA h2).mp
-    (Matrix.SpecialLinearGroup.det_coe _) with h | h
-  · exact ⟨1, by rw [h, map_one]⟩
-  · exact ⟨-1, by rw [h, map_neg, map_one]⟩
-
-/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at `-1`**, on points with
-values in a ring without zero divisors. The characteristic may be two, where `-1 = 1`. -/
-theorem pointsHom_conjugationMap_two_comp_neg_one {R : Type u} [CommRing R] {B : Type w}
-    [CommRing B] [NoZeroDivisors B] [Algebra R B]
-    (ν : coordinateHopfAlgebra R 2 ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R)) :
-    Cocharacter.pointsHom B (conjugationMap 2 R ≫ ν).hom (-1) = 1 := by
-  by_cases h2 : (2 : B) = 0
-  · have h : (-1 : Bˣ) = 1 := Units.ext (by
-      rw [Units.val_neg, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two, h2])
-    rw [h, map_one]
-  · rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-      MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply]
-    apply mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one h2
-    rw [← map_mul, neg_mul_neg, one_mul, map_one]
+  refine ⟨M u 0 0, ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hoff, hdiag, M]
 
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quot
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Pure
-public import TauCeti.Geometry.Shimura.ShimuraData.GL2
+public import TauCeti.Geometry.Shimura.ShimuraData.GL2.Basic
 import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.SpecialLinear
 
 /-!
