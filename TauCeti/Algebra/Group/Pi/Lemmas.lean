@@ -40,8 +40,9 @@ range of `f`.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
-  `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
-  interacts with multiplying by a one-point family.
+  `Function.update_mul_mulSingle_eq_update_mul`, `Function.update_div_mulSingle_eq_update_div` and
+  their additive versions: how `Function.update` interacts with multiplying or dividing by a
+  one-point family.
 * `Function.uncurry_one`, `Function.uncurry_div` and their additive versions: uncurrying
   `α → β → M` commutes with the pointwise `1` and `/`.
 * `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
@@ -186,6 +187,13 @@ theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
     update f i x * Pi.mulSingle i b = update f i (x * b) := by
   funext j
   rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+/-- Dividing an update at `i` by a one-point family at `i` divides the updated value. -/
+@[to_additive (attr := simp) /-- Subtracting a one-point family at `i` from an update at `i`
+subtracts from the updated value. -/]
+theorem update_div_mulSingle_eq_update_div {G : Type*} [DivInvOneMonoid G] (f : ι → G) (i : ι)
+    (x b : G) : update f i x / Pi.mulSingle i b = update f i (x / b) := by
+  simpa only [Pi.mulSingle, div_one] using (update_div f (1 : ι → G) i x b).symm
 
 end Function
 

@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # `Lᵖ` seminorms of derivatives
@@ -23,7 +25,8 @@ The sum `‖u‖_{Lᵖ} + ‖Du‖_{Lᵖ}` of the `Lᵖ` seminorms of a function
 `W^{1,p}` seminorm of a differentiable function, satisfies the triangle inequality for
 differences of almost everywhere differentiable functions
 (`TauCeti.eLpNorm_sub_add_eLpNorm_fderiv_sub_le`). The `Lᵖ` seminorm of a directional derivative
-`x ↦ Du(x) v` is at most `‖v‖ ‖Du‖_{Lᵖ}` (`TauCeti.eLpNorm_fderiv_apply_le`).
+`x ↦ Du(x) v` is at most `‖v‖ ‖Du‖_{Lᵖ}` (`TauCeti.eLpNorm_fderiv_apply_le`), and that of a second
+directional derivative is at most `‖v‖ ‖w‖ ‖D²u‖_{Lᵖ}` (`TauCeti.eLpNorm_fderiv_fderiv_apply_le`).
 
 Let `a : E → (F →L[ℝ] F')` be a `C¹` field of operators that is `K`-Lipschitz. Its derivative is
 bounded by `K`, so for every direction `v` the multiplication operator `u ↦ (∂ᵥ a) u` is bounded on
@@ -41,6 +44,8 @@ of operators between Banach spaces is essentially bounded when `Ψ` and `U'` are
   seminorm `‖u‖_{Lᵖ} + ‖Du‖_{Lᵖ}` of almost everywhere differentiable functions.
 * `TauCeti.eLpNorm_fderiv_apply_le`: the `Lᵖ` bound `‖∂ᵥ u‖_{Lᵖ} ≤ ‖v‖ ‖Du‖_{Lᵖ}` for a
   directional derivative.
+* `TauCeti.eLpNorm_fderiv_fderiv_apply_le`: the `Lᵖ` bound `‖∂_w ∂ᵥ u‖_{Lᵖ} ≤ ‖v‖ ‖w‖ ‖D²u‖_{Lᵖ}`
+  for a second directional derivative.
 * `LipschitzWith.eLpNorm_fderiv_apply_apply_le`: the `Lᵖ` bound for the directional derivative of
   a `C¹` Lipschitz field of operators applied to a function.
 * `TauCeti.memLp_top_deriv_of_comp_eq_id`: the derivative of the pointwise inverse `Ψ` of a
@@ -83,6 +88,22 @@ theorem eLpNorm_fderiv_apply_le {ν : Measure E} {u : E → F}
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q ?_ (.of_forall fun x ↦ ?_)
   · exact (ContinuousLinearMap.apply 𝕜 F v).continuous.comp_aestronglyMeasurable hu
   · exact ((fderiv 𝕜 u x).le_opENorm v).trans_eq (mul_comm _ _)
+
+/-- The `Lᵖ` seminorm of the second directional derivative `∂_w ∂ᵥ u` is at most `‖v‖ ‖w‖` times the
+`Lᵖ` seminorm of the second derivative of `u`, if `Du` is differentiable almost everywhere. -/
+theorem eLpNorm_fderiv_fderiv_apply_le {ν : Measure E} {u : E → F}
+    (hu : ∀ᵐ x ∂ν, DifferentiableAt 𝕜 (fderiv 𝕜 u) x)
+    (hu' : AEStronglyMeasurable (fderiv 𝕜 (fderiv 𝕜 u)) ν) (v w : E) (q : ℝ≥0∞) :
+    eLpNorm (fun x ↦ fderiv 𝕜 (fun y ↦ fderiv 𝕜 u y v) x w) q ν ≤
+      ‖v‖ₑ * ‖w‖ₑ * eLpNorm (iteratedFDeriv 𝕜 2 u) q ν := by
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q ?_ (hu.mono fun x hx ↦ ?_)
+  · refine (((ContinuousLinearMap.apply 𝕜 F v).continuous.comp
+      (ContinuousLinearMap.apply 𝕜 (E →L[𝕜] F) w).continuous).comp_aestronglyMeasurable hu').congr
+      (hu.mono fun x hx ↦ ?_)
+    simp [fderiv_clm_apply_const_apply hx]
+  · rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
+      ← ENNReal.ofReal_mul (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal ((norm_fderiv_fderiv_apply_le hx v w).trans_eq (by ring))
 
 /-- The derivative of the pointwise two-sided inverse `Ψ` of a path `U` of operators between Banach
 spaces, differentiable on an open set `s`, is essentially bounded on `s` when `Ψ` and `U'` are. The

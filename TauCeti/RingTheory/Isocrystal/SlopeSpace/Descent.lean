@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -75,7 +76,7 @@ theorem mem_span_range_of_iterate_eq (hσπ : σ π = π) (hv : ∀ x, v (σ x) 
   have h := repr_iterate (d := fun j ↦ π ^ (a j * (N / s j : ℕ))) x heN i
   rw [hxN, map_smul, smul_apply, smul_eq_mul] at h
   have hvσ : v (σ^[N] (e.repr x i)) = v (e.repr x i) :=
-    congrFun (Function.iterate_invariant (funext hv) _) _
+    v.map_iterate_eq_of_forall_map_eq hv _ _
   have hac := v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hi hvσ
     (map_zpow₀ v π _) (map_zpow₀ v π _) h.symm
   rw [hac, mul_comm] at h

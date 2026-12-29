@@ -133,6 +133,16 @@ theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S
       baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
   partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
 
+/-- The partial Frobenius maps `Frob_S × id` of `S ×_k X'` and `S ×_k X` commute with `id_S × i`,
+for a morphism `i : X' ⟶ X` over `k`. -/
+@[reassoc]
+theorem partialFrobenius_comp_mapSnd {S X X' : Scheme.{u}} (s : S ⟶ Spec (.of k))
+    {f : X ⟶ Spec (.of k)} {f' : X' ⟶ Spec (.of k)} (i : X' ⟶ X) (hi : i ≫ f = f') :
+    partialFrobenius (IsPullback.of_hasPullback s f').flip ha ≫ Limits.pullback.mapSnd s f f' i hi =
+      Limits.pullback.mapSnd s f f' i hi ≫
+        partialFrobenius (IsPullback.of_hasPullback s f).flip ha :=
+  partialFrobenius_naturality _ ha _ (u := i) (v := 𝟙 S) (by simp) (by simp)
+
 open TauCeti.AlgebraicGeometry in
 /-- The partial Frobenius `Frob × id_X` of `S ×_k X` is the base change `φ × id_X` of the `q`-power
 Frobenius `φ` of `S`. -/
