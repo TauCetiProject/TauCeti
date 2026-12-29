@@ -38,7 +38,8 @@ variable [IsCMField (P.hostField (22 * D.e))]
   (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
 
 /-- The node `(i, j)` has trivial finite level when it lies in the first column of the
-ordinary grid, and has the kernel of reduction modulo the fixed deep level otherwise. -/
+ordinary grid, and otherwise has the kernel of reduction modulo the fixed auxiliary ideal power
+`D.auxiliaryIdeal ^ D.b`. -/
 noncomputable def gridNodeLevel (z : Bool) (i j : ℕ) :
     Subgroup (GL (D.GridIndex z i j) ((𝓞 E) ⧸ D.gridModulus ξ D.b)) :=
   if z = false ∧ i = 0 then ⊥
@@ -51,6 +52,20 @@ theorem gridNodeLevel_def (z : Bool) (i j : ℕ) :
       else (GeneralLinearGroup.map
         (Ideal.Quotient.factor ((D.gridModulus_eq_mul ξ D.b).le.trans Ideal.mul_le_left))).ker :=
   (rfl)
+
+/-- A change of basis lies in the finite level at a grid node when it is the identity, in the
+first column of the ordinary grid, and when it reduces to the identity modulo the fixed auxiliary
+ideal power, at every other node. -/
+theorem mem_gridNodeLevel_iff {z : Bool} {i j : ℕ}
+    {g : GL (D.GridIndex z i j) ((𝓞 E) ⧸ D.gridModulus ξ D.b)} :
+    g ∈ D.gridNodeLevel ξ z i j ↔ if z = false ∧ i = 0 then g = 1
+      else GeneralLinearGroup.map
+        (Ideal.Quotient.factor
+          ((D.gridModulus_eq_mul ξ D.b).le.trans Ideal.mul_le_left)) g = 1 := by
+  rw [gridNodeLevel_def]
+  split_ifs
+  · exact Subgroup.mem_bot
+  · exact MonoidHom.mem_ker
 
 /-- The finite level at a first-column node of the ordinary grid is trivial. -/
 @[simp] theorem gridNodeLevel_false_zero (j : ℕ) : D.gridNodeLevel ξ false 0 j = ⊥ := by
