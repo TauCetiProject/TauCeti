@@ -102,6 +102,13 @@ theorem one_sub_expNeg_le_min (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤
     EReal.neg_add (.inl (EReal.coe_ennreal_ne_bot _)) (.inr (EReal.coe_ennreal_ne_bot _)),
     sub_eq_add_neg, EReal.exp_add, toNNReal_mul]
 
+/-- The square of the negative exponential at the midpoint of `x` and `y` is the product of its
+values at `x` and `y`. Both points may be infinite. -/
+theorem expNeg_midpoint_sq (x y : ℝ≥0∞) :
+    expNeg (2⁻¹ * x + 2⁻¹ * y) ^ 2 = expNeg x * expNeg y := by
+  rw [sq, ← expNeg_add, ← expNeg_add, add_add_add_comm, ← add_mul, ← add_mul, inv_two_add_inv_two,
+    one_mul, one_mul]
+
 /-- A natural multiple becomes a power, including at infinity. -/
 @[simp] theorem expNeg_mul_natCast (x : ℝ≥0∞) (n : ℕ) :
     expNeg (x * n) = expNeg x ^ n := by
