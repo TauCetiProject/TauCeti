@@ -78,7 +78,8 @@ theorem ae_firstPassage_zero_eq_zero_of_map_eq_cauchyMeasure {Y : Ω → Cadlag 
       _ = p := by
           rw [cauchyMeasure_Ioi _ (mul_ne_zero ht.ne' hγ), zero_sub, NNReal.coe_mul, ← mul_neg,
             mul_div_mul_left _ _ (NNReal.coe_ne_zero.2 ht.ne')]
-  refine hY.ae_firstPassage_zero_eq_zero_of_not_tendsto fun h ↦ hp ?_
+  refine hY.hasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto
+    (Cadlag.measurable_iff_eval.2 hY.measurable) hY.ae_eval_zero fun h ↦ hp ?_
   exact tendsto_nhds_unique (tendsto_const_nhds.congr' <|
     eventually_mem_nhdsWithin.mono fun t ht ↦ (hpos t ht).symm) h
 

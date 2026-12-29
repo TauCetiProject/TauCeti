@@ -35,11 +35,12 @@ process is a Lévy process with this law at time `1`.
 * `TauCeti.IsLevyProcessInLaw.map_cadlag_eq`: the law of a random càdlàg path which is a Lévy
   process is determined by the law of its value at time `1`.
 * `TauCeti.IsLevyProcessInLaw.strongMarkov_restart`: the strong Markov property for a random càdlàg
-  path adapted to a filtration whose past is independent of the future increments. Restarted at an
-  almost surely finite stopping time of the right-continuous hull of the filtration, the path has
-  the law of the original one and is independent of the past at this time.
-* `TauCeti.IsLevyProcessInLaw.setLIntegral_prodMk_restart`: the strong Markov property for a random
-  càdlàg path, as an identity for functions of the past and of the restarted path.
+  path which is a Lévy process in law, adapted to a filtration whose past is independent of the
+  future increments. Restarted at an almost surely finite stopping time of the right-continuous hull
+  of the filtration, the path has the law of the original one and is independent of the past at this
+  time.
+* `TauCeti.IsLevyProcessInLaw.setLIntegral_prodMk_restart`: the same property, under the same
+  hypotheses, as an identity for functions of the past and of the restarted path.
 * `TauCeti.IsLevyProcess.eq_map_cadlag_iff`: the law of a random càdlàg path `Y` which is a Lévy
   process is the only one under which the coordinate process is a Lévy process with the law of `Y 1`
   at time `1`.
@@ -156,17 +157,18 @@ theorem IsLevyProcessInLaw.strongMarkov_restart {Y : Ω → Cadlag ℝ}
 
 /-- **The strong Markov property on the Skorokhod space, with a parameter from the past.** Let the
 random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`,
-`s ≤ t`, independent of `ℱ s`, and let `τ` be an almost surely finite stopping time of `ℱ`. On an
-event `A` of the σ-algebra of `τ`, the integral of a nonnegative measurable function of the path
-restarted at `τ` and of a random variable `Z` measurable for that σ-algebra is computed by replacing
-the restarted path by an independent copy of `Y`. Where `τ = ⊤`, the fixed time
-`(⊤ : WithTop ℝ≥0).untopA` replaces `τ`. -/
+`s ≤ t`, independent of `ℱ s`, and let `τ` be an almost surely finite stopping time of the
+right-continuous hull of `ℱ`, for instance of `ℱ` itself. On an event `A` of the σ-algebra of `τ`
+for this hull, the integral of a nonnegative measurable function of the path restarted at `τ` and of
+a random variable `Z` measurable for that σ-algebra is computed by replacing the restarted path by
+an independent copy of `Y`. Where `τ = ⊤`, the fixed time `(⊤ : WithTop ℝ≥0).untopA` replaces
+`τ`. -/
 theorem IsLevyProcessInLaw.setLIntegral_prodMk_restart {Y : Ω → Cadlag ℝ}
     (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) {ℱ : Filtration ℝ≥0 mΩ}
     (hℱ : StronglyAdapted ℱ fun t ω ↦ Y ω t)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (fun ω ↦ Y ω t - Y ω s) inferInstance) (ℱ s) P)
-    {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
+    {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ.rightCont τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
     {S : Type*} [MeasurableSpace S] {Z : Ω → S} (hZ : Measurable[hτ.measurableSpace] Z)
     {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A)
     {f : S × Cadlag ℝ → ℝ≥0∞} (hf : Measurable f) :
@@ -174,13 +176,9 @@ theorem IsLevyProcessInLaw.setLIntegral_prodMk_restart {Y : Ω → Cadlag ℝ}
       ∫⁻ ω in A, ∫⁻ ω', f (Z ω, Y ω') ∂P ∂P := by
   have := hY.isProbabilityMeasure
   have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 hY.measurable
-  -- `τ` is also a stopping time of the right-continuous hull, with a larger σ-algebra.
-  have hτ' : IsStoppingTime ℱ.rightCont τ := fun i ↦ ℱ.le_rightCont i _ (hτ i)
-  have hle : hτ.measurableSpace ≤ hτ'.measurableSpace := fun s hs ↦
-    ⟨iSup_mono ℱ.le_rightCont s hs.1, fun i ↦ ℱ.le_rightCont i _ (hs.2 i)⟩
-  obtain ⟨hlaw, hind⟩ := hY.strongMarkov_restart hℱ hindep hτ' hfin
+  obtain ⟨hlaw, hind⟩ := hY.strongMarkov_restart hℱ hindep hτ hfin
   rw [Probability.setLIntegral_comp_prodMk_of_indep hτ.measurableSpace_le hZ hlaw.aemeasurable_fst
-    (indep_of_indep_of_le_right hind hle) hA hf, hlaw.map_eq]
+    hind hA hf, hlaw.map_eq]
   exact lintegral_congr fun ω ↦ lintegral_map (hf.comp measurable_prodMk_left) hYm
 
 /-- If the random càdlàg path `Y` is a Lévy process, then its law is the only measure on

@@ -12,6 +12,8 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.ZeroOneLaw
 import TauCeti.Probability.LevyProcesses.CadlagLaw
+import TauCeti.Probability.Process.Filtration.Natural
+import TauCeti.Probability.Process.MonotoneAE
 
 /-!
 # First-passage times of Lévy processes
@@ -33,21 +35,26 @@ every given level.
 
 By a zero-one law, `τ 0 = 0` has probability `0` or `1`. It has probability `1` if `P (0 < Y t)`
 does not tend to `0` as `t` decreases to `0`, for instance if `Y t` has a symmetric law without
-atom at `0` for every `t > 0`. For a Poisson process it has probability `0`.
+atom at `0` for every `t > 0`. For a Poisson process it has probability `0`. These two results do
+not use that the increments are stationary: they hold for every random càdlàg path with independent
+increments that almost surely starts at `0`.
 
 ## Main results
 
 In the namespace `TauCeti.IsLevyProcessInLaw`:
 
 * `measure_firstPassage_add_lt_le`: `P (τ b + ε < τ (b + a)) ≤ P (ε < τ a)`.
-* `measure_firstPassage_zero_eq_zero_or_one`: the zero-one law for `τ 0 = 0`.
-* `ae_firstPassage_zero_eq_zero_of_not_tendsto`: a sufficient condition for `τ 0 = 0` almost surely.
 * `ae_continuousAt_firstPassage`: if `τ 0 = 0` almost surely, the first-passage time above every
   given level is almost surely J1-continuous at `Y`.
 * `forall_ae_continuousAt_firstPassage_iff`: the first-passage time above every given level is
   almost surely J1-continuous at `Y` if and only if `τ 0 = 0` almost surely. Level `0` alone
   suffices for the direct implication (`TauCeti.Cadlag.ae_continuousAt_firstPassage_iff`).
 * `tendstoInDistribution_firstPassage`: convergence in law of first-passage times.
+
+In the namespace `ProbabilityTheory.HasIndepIncrements`, for increments that need not be stationary:
+
+* `measure_firstPassage_zero_eq_zero_or_one`: the zero-one law for `τ 0 = 0`.
+* `ae_firstPassage_zero_eq_zero_of_not_tendsto`: a sufficient condition for `τ 0 = 0` almost surely.
 
 ## References
 
@@ -114,55 +121,48 @@ theorem measure_firstPassage_add_lt_le (hY : IsLevyProcessInLaw (fun t ω ↦ Y 
 
 /-! ### Immediate passage above the starting point -/
 
-/-- By right continuity, the values of a random càdlàg path along some sequence of positive times
-tending to `0` converge to its starting value. This is the form in which the zero-one law for
-processes with independent increments asks for it. -/
-private theorem exists_seq_ae_tendsto_eval_zero (Y : Ω → Cadlag ℝ) :
-    ∃ u : ℕ → ℝ≥0, (∀ n, 0 < u n) ∧ Tendsto u atTop (𝓝 0) ∧
-      ∀ᵐ ω ∂P, Tendsto (fun n ↦ Y ω (u n)) atTop (𝓝 (Y ω 0)) := by
-  obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictAnti_tendsto (0 : ℝ≥0)
-  exact ⟨u, hu, hlim, .of_forall fun ω ↦ ((Y ω).isCadlag.isRightContinuous 0).tendsto.comp <|
-    tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hu⟩⟩
-
-/-- **Zero-one law for immediate passage.** A Lévy process passes above its starting point `0`
-immediately, that is, it is positive at arbitrarily small times, with probability `0` or `1`. -/
-theorem measure_firstPassage_zero_eq_zero_or_one (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) :
+/-- **Zero-one law for immediate passage.** Let the random càdlàg path `Y` have independent
+increments and almost surely start at `0`, for instance let it be a Lévy process. It passes above
+`0` immediately, that is, it is positive at arbitrarily small times, with probability `0` or `1`.
+The increments need not be stationary. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.measure_firstPassage_zero_eq_zero_or_one
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : Measurable Y)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) :
     P {ω | (Y ω).firstPassage 0 = 0} = 0 ∨ P {ω | (Y ω).firstPassage 0 = 0} = 1 := by
   have := hY.isProbabilityMeasure
-  have hsm (t : ℝ≥0) := (hY.measurable t).stronglyMeasurable
+  have hsm (t : ℝ≥0) := (Cadlag.measurable_iff_eval.1 hYm t).stronglyMeasurable
   have hℱ := Filtration.stronglyAdapted_natural hsm
   have hpast : MeasurableSet[(Filtration.natural _ hsm).rightCont 0]
       {ω | (Y ω).firstPassage 0 = 0} := by
     -- A stopping time takes values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
     simpa only [WithTop.coe_zero, ← nonpos_iff_eq_zero] using!
       hℱ.adapted.isStoppingTime_firstPassage 0 0
-  have hpath : MeasurableSet[.comap (fun ω t ↦ Y ω t) inferInstance]
-      {ω | (Y ω).firstPassage 0 = 0} := by
-    let : MeasurableSpace Ω := .comap (fun ω t ↦ Y ω t) inferInstance
-    have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 fun t ↦
-      (measurable_pi_apply t).comp (comap_measurable _)
-    exact ((Cadlag.measurable_firstPassage 0).comp hYm) (measurableSet_singleton 0)
-  exact hℱ.adapted.measure_eq_zero_or_one_of_rightCont
-    (fun _ _ ↦ hY.hasIndepIncrements.indep_comap_sub_natural hsm hY.ae_eval_zero)
-    (exists_seq_ae_tendsto_eval_zero Y) hY.ae_eval_zero hpast hpath
+  refine hℱ.adapted.measure_eq_zero_or_one_of_rightCont
+    (fun _ _ ↦ hY.indep_comap_sub_natural hsm h0)
+    (Eventually.of_forall fun ω ↦ (Y ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+    h0 hpast ?_
+  rw [← Filtration.iSup_natural_eq_comap _ hsm]
+  exact ((Filtration.rightCont_le_of_lt _ zero_lt_one).trans (le_iSup _ 1)) _ hpast
 
-/-- If the probability that a Lévy process is positive at time `t` does not tend to `0` as `t`
-decreases to `0`, then the process almost surely passes above its starting point `0` immediately. -/
-theorem ae_firstPassage_zero_eq_zero_of_not_tendsto
-    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P)
+/-- Let the random càdlàg path `Y` have independent increments and almost surely start at `0`, for
+instance let it be a Lévy process. If the probability that it is positive at time `t` does not tend
+to `0` as `t` decreases to `0`, then it almost surely passes above `0` immediately. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : Measurable Y)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0)
     (h : ¬Tendsto (fun t ↦ P {ω | 0 < Y ω t}) (𝓝[>] 0) (𝓝 0)) :
     ∀ᵐ ω ∂P, (Y ω).firstPassage 0 = 0 := by
   have := hY.isProbabilityMeasure
-  have hsm (t : ℝ≥0) := (hY.measurable t).stronglyMeasurable
+  have hsm (t : ℝ≥0) := (Cadlag.measurable_iff_eval.1 hYm t).stronglyMeasurable
   -- The probability exceeds some `δ > 0` along a sequence of times `t n > 0` tending to `0`.
   obtain ⟨δ, hδ, hfreq⟩ : ∃ δ > 0, ∃ᶠ t in 𝓝[>] 0, δ < P {ω | 0 < Y ω t} := by
     simpa [ENNReal.tendsto_nhds_zero] using h
   obtain ⟨t, ht, htδ⟩ := exists_seq_forall_of_frequently hfreq
   have hvisit := (Filtration.stronglyAdapted_natural hsm).adapted
     |>.ae_frequently_mem_of_frequently_le_measure
-      (fun _ _ ↦ hY.hasIndepIncrements.indep_comap_sub_natural hsm hY.ae_eval_zero)
-      (exists_seq_ae_tendsto_eval_zero Y) hY.ae_eval_zero ht measurableSet_Ioi hδ.ne'
-      (.of_forall fun n ↦ (htδ n).le)
+      (fun _ _ ↦ hY.indep_comap_sub_natural hsm h0)
+      (Eventually.of_forall fun ω ↦ (Y ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+      h0 ht measurableSet_Ioi hδ.ne' (.of_forall fun n ↦ (htδ n).le)
   exact hvisit.mono fun _ hω ↦ Cadlag.firstPassage_eq_zero_iff.2 (ht.frequently hω)
 
 /-! ### Continuity at a Lévy process -/

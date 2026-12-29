@@ -111,8 +111,9 @@ theorem strongMarkov_rightCont (hX : IsLevyProcessInLaw X P)
         hτ.measurableSpace P := by
   have := hX.isProbabilityMeasure
   refine hX.strongMarkov hXm hrc (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t)) (fun s t hst ↦ ?_) hτ hfin
-  obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictAnti_tendsto s
-  exact hℱ.adapted.indep_comap_sub_rightCont hindep hst ⟨u, hu, hlim, hrc.mono fun ω hω ↦
-    (hω s).tendsto.comp <| tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hu⟩⟩
+  -- The increment over `[s, t]` is one coordinate of the process of all increments after `s`.
+  exact indep_of_indep_of_le_left
+    (hℱ.adapted.indep_comap_sub_Ici_rightCont hindep (hrc.mono fun _ hω ↦ hω s))
+    (MeasurableSpace.comap_le_comap_pi (g := fun (u : Set.Ici s) ω ↦ X u ω - X s ω) ⟨t, hst⟩)
 
 end TauCeti.IsLevyProcessInLaw
