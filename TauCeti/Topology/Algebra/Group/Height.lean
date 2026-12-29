@@ -37,6 +37,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
 * `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a seminormed
   ring.
+* `TauCeti.GroupHeight.comp`: the pullback of a height along a continuous homomorphism.
+* `TauCeti.GroupHeight.restrictFst`: the restriction of a height on a product to the first factor.
 
 ## Main results
 
@@ -45,6 +47,10 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
   translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
   and inversion therefore preserve the functions of rapid decay with respect to a height.
+* `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
+  by a bounded factor.
+* `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
+  product is comparable to its restriction to the first factor.
 -/
 
 public section
@@ -141,6 +147,67 @@ def ofMonoidHom [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ : G →* R)
 theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ : G →* R)
     (hρ : Continuous ρ) (x : G) : ofMonoidHom ρ hρ x = 1 + ‖ρ x‖ + ‖ρ x⁻¹‖ :=
   (rfl)
+
+/-- **The pullback of a height** along a continuous homomorphism. For the inclusion of a subgroup
+or of a factor of a product it is the restriction of the height. -/
+def comp {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G) (hφ : Continuous φ) :
+    GroupHeight G' where
+  toFun x := H (φ x)
+  continuous' := H.continuous.comp hφ
+  one_le' x := H.one_le (φ x)
+  exists_mul_le' := H.exists_mul_le'.imp fun _ h x y ↦ by rw [map_mul]; exact h _ _
+  exists_inv_le' :=
+    let ⟨C, N, h⟩ := H.exists_inv_le'
+    ⟨C, N, fun x ↦ by rw [map_inv]; exact h _⟩
+
+@[simp]
+theorem comp_apply {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G)
+    (hφ : Continuous φ) (x : G') : H.comp φ hφ x = H (φ x) :=
+  (rfl)
+
+/-- **The restriction of a height on a product** `G × G'` to the first factor, `x ↦ K (x, 1)`. -/
+def restrictFst {G' : Type*} [TopologicalSpace G'] [Group G'] (K : GroupHeight (G × G')) :
+    GroupHeight G :=
+  K.comp (.inl G G') (continuous_id.prodMk continuous_const)
+
+@[simp]
+theorem restrictFst_apply {G' : Type*} [TopologicalSpace G'] [Group G'] (K : GroupHeight (G × G'))
+    (x : G) : K.restrictFst x = K (x, 1) :=
+  (rfl)
+
+/-! ### Multiplication by a compact set -/
+
+/-- **Multiplication by a compact set changes a height by a bounded factor**, on either side. -/
+theorem exists_forall_mem_mul_le {K : Set G} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 < C ∧ ∀ k ∈ K, ∀ x, (H (k * x) ≤ C * H x ∧ H x ≤ C * H (k * x)) ∧
+      H (x * k) ≤ C * H x ∧ H x ≤ C * H (x * k) := by
+  obtain ⟨C, hC, hmul⟩ := H.exists_mul_le
+  obtain ⟨C', N, hC', hinv⟩ := H.exists_inv_le
+  obtain ⟨b, hb⟩ := hK.bddAbove_image H.continuous.continuousOn
+  let B := max b 1
+  let A := max B (C' * B ^ N)
+  have hA : 0 < A := lt_max_of_lt_left (lt_max_of_lt_right one_pos)
+  have hB {k : G} (hk : k ∈ K) : H k ≤ B := (hb (Set.mem_image_of_mem H hk)).trans (le_max_left _ _)
+  have h₁ {k : G} (hk : k ∈ K) : H k ≤ A := (hB hk).trans (le_max_left _ _)
+  have h₂ {k : G} (hk : k ∈ K) : H k⁻¹ ≤ A := (hinv k).trans <| (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (H.nonneg k) (hB hk) N) hC'.le).trans (le_max_right _ _)
+  have hl {k : G} (hk : H k ≤ A) (x : G) : H (k * x) ≤ C * A * H x := (hmul k x).trans <| by
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hk (H.nonneg x)) hC.le
+  have hr {k : G} (hk : H k ≤ A) (x : G) : H (x * k) ≤ C * A * H x := (hmul x k).trans <| by
+    rw [mul_assoc, mul_comm (H x)]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hk (H.nonneg x)) hC.le
+  exact ⟨C * A, mul_pos hC hA, fun k hk x ↦ ⟨⟨hl (h₁ hk) x, by simpa using hl (h₂ hk) (k * x)⟩,
+    hr (h₁ hk) x, by simpa using hr (h₂ hk) (x * k)⟩⟩
+
+/-- **A height on a product is comparable to its restriction to the first factor** as long as the
+second variable stays in a compact set. -/
+theorem exists_forall_mem_le_restrictFst {G' : Type*} [TopologicalSpace G'] [Group G']
+    (K : GroupHeight (G × G')) {S : Set G'} (hS : IsCompact S) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x, ∀ y ∈ S,
+      K (x, y) ≤ C * K.restrictFst x ∧ K.restrictFst x ≤ C * K (x, y) := by
+  obtain ⟨C, hC, h⟩ := K.exists_forall_mem_mul_le ((isCompact_singleton (x := (1 : G))).prod hS)
+  exact ⟨C, hC, fun x y hy ↦ by simpa using (h (1, y) ⟨rfl, hy⟩ (x, 1)).2⟩
 
 /-! ### Polynomial domination -/
 
