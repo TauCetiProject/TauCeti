@@ -97,7 +97,7 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObj
   [Preadditive C] [Preadditive D] [HasShift C ℤ] [HasShift D ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
   [Pretriangulated C] [Pretriangulated D] [IsTriangulated C] [MonoidalCategory C]
-  [MonoidalCategory D] [BraidedCategory C] [(curriedTensor C).CommShift₂Int]
+  [MonoidalCategory D] [(curriedTensor C).CommShift₂Int]
   [∀ X : C, (tensorLeft X).IsTriangulated] (S : MorphismProperty C) [S.IsTwistMultiplicative]
   (L : C ⥤ D) [hL : L.IsLocalization S.twists] [L.Monoidal] [L.CommShift ℤ] [L.IsTriangulated]
 

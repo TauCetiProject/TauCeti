@@ -12,10 +12,11 @@ public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 /-!
 # Localization at the twists of scalars
 
-Let `S` be a submonoid of the central ring `End (𝟙_ C)` of a braided monoidal category `C`. The
-localization of `C` at the twists `X ◁ r`, for `r ∈ S`, is a monoidal category whose central ring is
-the localization of `End (𝟙_ C)` at `S`. For example, inverting the integers prime to `p` in the
-perfect complexes of abelian groups gives a category with central ring `ℤ_(p)`.
+Let `S` be a submonoid of the central ring `End (𝟙_ C)` of a monoidal category `C`. If the
+localization of `C` at the twists `X ◁ r`, for `r ∈ S`, is monoidal, for example because `C` is
+braided, then its central ring is the localization of `End (𝟙_ C)` at `S`. For example, inverting
+the integers prime to `p` in the perfect complexes of abelian groups gives a category with central
+ring `ℤ_(p)`.
 
 ## Main definitions
 
@@ -96,7 +97,7 @@ namespace CategoryTheory.Functor
 
 open TauCeti Set
 
-variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [BraidedCategory C]
+variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
   {D : Type*} [Category* D] [MonoidalCategory D] [Preadditive D] (L : C ⥤ D)
   [L.Monoidal] [L.Additive] (S : Submonoid (End (𝟙_ C)))
   [L.IsLocalization (scalarMorphisms (S : Set (End (𝟙_ C)))).twists]

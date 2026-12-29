@@ -12,22 +12,23 @@ public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 /-!
 # Localization at the twists of morphisms from the unit
 
-Let `C` be a braided monoidal category and `S` a class of morphisms from the unit to invertible
-objects, for example the homogeneous elements in a multiplicative subset of the graded endomorphism
-ring of the unit. A morphism `s : 𝟙_ C ⟶ U` acts on every object `X` by the morphism
+Let `C` be a monoidal category and `S` a class of morphisms from the unit to invertible objects, for
+example the homogeneous elements in a multiplicative subset of the graded endomorphism ring of the
+unit. A morphism `s : 𝟙_ C ⟶ U` acts on every object `X` by the morphism
 `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U`. The composites of these morphisms with isomorphisms form the class
 `S.twists` of *twists* of `S`. This file shows that `S.twists` has a left and a right calculus of
-fractions if `S` is closed under tensor products. It also is a monoidal class of morphisms, so the
-localization of `C` at `S.twists` is again a monoidal category.
+fractions if `S` is closed under tensor products. If `C` is braided, then `S.twists` also is a
+monoidal class of morphisms, so the localization of `C` at `S.twists` is again a monoidal category.
 
 The assumptions on `S` are collected in `CategoryTheory.MorphismProperty.IsTwistMultiplicative`.
 They allow `S` to contain morphisms `X ⟶ Y` that do not start at the unit, as long as these are
 twists of members of `S` that do. In this way they include the homogeneous multiplicative systems of
 Dell'Ambrogio and Stevenson, see `TauCeti.CategoryTheory.Localization.Monoidal.CentralTwoRing`.
 
-The calculus of fractions rests on one fact: for an invertible object `U`, the two morphisms
-`U ⟶ U ⊗ U` given by `s : 𝟙_ C ⟶ U` differ by an automorphism of `U`, because the braiding of `U`
-with itself is a scalar.
+The calculus of fractions rests on one fact, which needs no braiding: for an invertible object `U`
+and `s : 𝟙_ C ⟶ U`, tensoring `U` with `s ⊗ s` on the right is the same as tensoring it with `s` on
+the left twice
+(`CategoryTheory.MonoidalCategory.rightUnitor_inv_comp_whiskerLeft_tensorHom_self`).
 
 ## Main definitions
 
@@ -38,7 +39,8 @@ with itself is a scalar.
 
 * `CategoryTheory.MorphismProperty.twists_le_iff_le`: a monoidal class of morphisms that respects
   isomorphisms contains `S.twists` exactly when it contains `S`.
-* `S.twists` has a left and a right calculus of fractions, and it is monoidal (instances).
+* `S.twists` has a left and a right calculus of fractions, and it is monoidal if `C` is braided
+  (instances).
 * `CategoryTheory.MorphismProperty.exists_comp_map_eq_map` and
   `CategoryTheory.MorphismProperty.map_eq_map_iff_exists_twist`: the morphisms of the localization
   are fractions with denominators in `S`.
@@ -139,11 +141,9 @@ instance : S.twists.IsMultiplicative where
     rw [comp_rightUnitor_inv_comp_whiskerLeft_assoc]
     simp [tensorHom_def, unitors_inv_equal]
 
-variable [BraidedCategory C]
+instance [BraidedCategory C] : S.twists.IsMonoidal :=
+  .of_whiskerLeft fun Z _ _ _ hf ↦ twists_whiskerLeft Z hf
 
-instance : S.twists.IsMonoidal := .of_whiskerLeft fun Z _ _ _ hf ↦ twists_whiskerLeft Z hf
-
-omit [BraidedCategory C] in
 /-- A monoidal class of morphisms that respects isomorphisms contains the twists of `S` exactly when
 it contains `S`. In a braided category `S.twists` is itself monoidal, so it is the smallest such
 class. -/
@@ -153,16 +153,27 @@ theorem twists_le_iff_le {W : MorphismProperty C} [W.IsMonoidal] [W.RespectsIso]
     twists_le_iff.2 fun X _ s hs ↦ W.whiskerLeft_mem X s (h s hs)⟩
 
 omit [S.IsTwistMultiplicative] in
-/-- The action of `s : 𝟙_ C ⟶ U` on `X ⊗ U` is the action on `X`, tensored with `U`, up to an
-automorphism of `U`. -/
-private lemma exists_twist_tensorObj (X : C) {U : C} [IsInvertible U] (s : 𝟙_ C ⟶ U) :
-    ∃ a : U ≅ U, (ρ_ (X ⊗ U)).inv ≫ (X ⊗ U) ◁ s = X ◁ a.hom ≫ ((ρ_ X).inv ≫ X ◁ s) ▷ U := by
-  have : IsIso (scalarRightHom U (.of (selfBraidingScalar U))).asHom :=
-    (isUnit_iff_isIso _).1 (((isUnit_iff_isIso _).2 (isIso_selfBraidingScalar U)).map _)
-  refine ⟨asIso (scalarRightHom U (.of (selfBraidingScalar U))).asHom, ?_⟩
-  have h := congr(X ◁ $(rightUnitor_inv_comp_whiskerLeft_eq_selfBraidingScalar_comp s) ≫
-    (α_ _ _ _).inv)
+/-- The action of `s ⊗ s` after a morphism `f : X ⊗ U ⟶ Y` depends only on the composite of `f` with
+the action of `s` on `X`. -/
+private lemma comp_twist_tensorHom_self {X Y U : C} [IsInvertible U] (s : 𝟙_ C ⟶ U)
+    (f : X ⊗ U ⟶ Y) : f ≫ (ρ_ Y).inv ≫ Y ◁ ((λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s)) =
+      ((ρ_ X).inv ≫ X ◁ s ≫ f) ▷ U ≫ Y ◁ ((λ_ U).inv ≫ s ▷ U) := by
+  rw [comp_rightUnitor_inv_comp_whiskerLeft]
+  have h := congr(X ◁ $(rightUnitor_inv_comp_whiskerLeft_tensorHom_self s) ≫
+    (α_ _ _ _).inv ≫ f ▷ (U ⊗ U))
+  rw [comp_whiskerRight, comp_whiskerRight, Category.assoc, Category.assoc, ← whisker_exchange]
   simpa using h
+
+omit [S.IsTwistMultiplicative] in
+/-- The action of `s ⊗ s` before a morphism `f : X ⊗ (U ⊗ U) ⟶ Y`, tensored with `U`, depends only
+on the composite of `f` with the action of `s` on `Y`. -/
+private lemma twist_tensorHom_self_comp_whiskerRight {X Y U : C} [IsInvertible U] (s : 𝟙_ C ⟶ U)
+    (f : X ⊗ (U ⊗ U) ⟶ Y) : ((ρ_ X).inv ≫ X ◁ ((λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s)) ≫ f) ▷ U =
+      X ◁ ((ρ_ U).inv ≫ U ◁ s) ≫ f ≫ (ρ_ Y).inv ≫ Y ◁ s := by
+  rw [comp_rightUnitor_inv_comp_whiskerLeft]
+  have h := congr(X ◁ ($(rightUnitor_inv_comp_whiskerLeft_tensorHom_self s) ≫ (α_ _ _ _).inv) ≫
+    (α_ _ _ _).inv ≫ f ▷ U)
+  simpa [tensorHom_def] using h.symm
 
 /-- The twists have a left calculus of fractions (Dell'Ambrogio–Stevenson 2014, Theorem 2.47). -/
 instance : S.twists.HasLeftCalculusOfFractions where
@@ -173,12 +184,12 @@ instance : S.twists.HasLeftCalculusOfFractions where
   ext Z X Y f₁ f₂ := by
     rintro _ ⟨U, s, e, hs, rfl⟩ h
     have := IsTwistMultiplicative.isInvertible s hs
-    obtain ⟨a, ha⟩ := exists_twist_tensorObj Z s
-    refine ⟨_, _, twists_rightUnitor_inv_comp Y hs, ?_⟩
-    have key (f : X ⟶ Y) : e.hom ≫ f ≫ (ρ_ Y).inv ≫ Y ◁ s =
-        Z ◁ a.hom ≫ (((ρ_ Z).inv ≫ Z ◁ s ≫ e.hom) ≫ f) ▷ U := by
-      rw [← Category.assoc, comp_rightUnitor_inv_comp_whiskerLeft, reassoc_of% ha]
-      simp
+    obtain ⟨W, i, ht⟩ := IsTwistMultiplicative.exists_tensorHom s s hs hs
+    refine ⟨_, _, twists_rightUnitor_inv_comp Y ht, ?_⟩
+    have key (f : X ⟶ Y) :
+        e.hom ≫ f ≫ (ρ_ Y).inv ≫ Y ◁ ((λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s) ≫ i.hom) =
+          (((ρ_ Z).inv ≫ Z ◁ s ≫ e.hom) ≫ f) ▷ U ≫ Y ◁ ((λ_ U).inv ≫ s ▷ U) ≫ Y ◁ i.hom := by
+      simpa using comp_twist_tensorHom_self s (e.hom ≫ f) =≫ Y ◁ i.hom
     rw [← cancel_epi e.hom, key, key, h]
 
 /-- The twists have a right calculus of fractions (Dell'Ambrogio–Stevenson 2014, Theorem 2.47). -/
@@ -194,16 +205,18 @@ instance : S.twists.HasRightCalculusOfFractions where
   ext X Y Z f₁ f₂ := by
     rintro _ ⟨U, s, e, hs, rfl⟩ h
     have := IsTwistMultiplicative.isInvertible s hs
-    let i : (tensorRight U).objPreimage X ⊗ U ≅ X := (tensorRight U).objObjPreimageIso X
-    obtain ⟨a, ha⟩ := exists_twist_tensorObj ((tensorRight U).objPreimage X) s
-    refine ⟨_, _, ⟨U, s, i, hs, rfl⟩, (tensorRight U).map_injective ?_⟩
-    have key (f : X ⟶ Y) : _ ◁ a.hom ≫ (((ρ_ _).inv ≫ _ ◁ s ≫ i.hom) ≫ f) ▷ U =
-        i.hom ≫ (f ≫ (ρ_ Y).inv ≫ Y ◁ s ≫ e.hom) ≫ e.inv := by
-      simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-      rw [← Category.assoc i.hom, comp_rightUnitor_inv_comp_whiskerLeft, reassoc_of% ha]
-      simp
+    obtain ⟨W, i, ht⟩ := IsTwistMultiplicative.exists_tensorHom s s hs hs
+    have := IsTwistMultiplicative.isInvertible _ ht
+    let P := (tensorRight W).objPreimage X
+    let j : P ⊗ W ≅ X := (tensorRight W).objObjPreimageIso X
+    refine ⟨_, _, ⟨W, _, j, ht, rfl⟩, (tensorRight U).map_injective ?_⟩
+    have key (f : X ⟶ Y) :
+        (((ρ_ P).inv ≫ P ◁ ((λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s) ≫ i.hom) ≫ j.hom) ≫ f) ▷ U =
+          P ◁ ((ρ_ U).inv ≫ U ◁ s) ≫ (P ◁ i.hom ≫ j.hom) ≫
+            (f ≫ (ρ_ Y).inv ≫ Y ◁ s ≫ e.hom) ≫ e.inv := by
+      simpa using twist_tensorHom_self_comp_whiskerRight s (P ◁ i.hom ≫ j.hom ≫ f)
     simp only [Functor.flip_obj_map, curriedTensor_map_app]
-    rw [← cancel_epi (_ ◁ a.hom), key, key, h]
+    rw [key, key, h]
 
 section Localization
 

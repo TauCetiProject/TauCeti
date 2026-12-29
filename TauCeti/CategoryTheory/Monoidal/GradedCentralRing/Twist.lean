@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 
 Let `φ : Discrete M ⥤ C` be a family of invertible objects of a monoidal category, and `S` a set of
 elements of its graded central ring `⨁ m, (𝟙_ C ⟶ φ m)`. The homogeneous elements of `S` are
-morphisms from the unit. If `S` is a submonoid, they form a twist multiplicative class. So if `C` is
-braided, it can be localized at their twists by a calculus of fractions
+morphisms from the unit. If `S` is a submonoid, they form a twist multiplicative class. So `C` can
+be localized at their twists by a calculus of fractions
 (`TauCeti.CategoryTheory.Localization.Monoidal.Twist`).
 
 ## Main definitions

@@ -14,10 +14,10 @@ public import TauCeti.CategoryTheory.Monoidal.CentralTwoRing
 
 Let `S` be a homogeneous multiplicative system in a central 2-ring `R` of a monoidal category `C`,
 see `TauCeti.CategoryTheory.Monoidal.CentralTwoRing`. Every member `s : X ⟶ Y` of `S` is the twist
-by `X` of a member `𝟙_ C ⟶ X⁻¹ ⊗ Y`, so `S` is twist multiplicative. If `C` is braided, the calculus
-of fractions of `TauCeti.CategoryTheory.Localization.Monoidal.Twist` applies. No new denominators
-appear between objects of `R`, so in this case the localization `S⁻¹R` is a full subcategory of the
-localization of `C` at the twists of `S`.
+by `X` of a member `𝟙_ C ⟶ X⁻¹ ⊗ Y`, so `S` is twist multiplicative and the calculus of fractions of
+`TauCeti.CategoryTheory.Localization.Monoidal.Twist` applies. No new denominators appear between
+objects of `R`, so the localization `S⁻¹R` is a full subcategory of the localization of `C` at the
+twists of `S`.
 
 ## Main results
 
@@ -117,8 +117,7 @@ theorem inverseImage_ι_twists (hS : S.IsHomogeneousMultiplicativeSystem R) :
 
 /-- The localization of `R` at `S` is a full subcategory of the localization of `C` at the twists of
 `S`. -/
-theorem isLocalizedFullyFaithful [BraidedCategory C]
-    (hS : S.IsHomogeneousMultiplicativeSystem R) :
+theorem isLocalizedFullyFaithful (hS : S.IsHomogeneousMultiplicativeSystem R) :
     (R.localizerMorphism S.twists).IsLocalizedFullyFaithful := by
   have := hS.isTwistMultiplicative
   refine ObjectProperty.isLocalizedFullyFaithful_localizerMorphism fun X Y f hf hX ↦ ?_
@@ -130,7 +129,7 @@ theorem isLocalizedFullyFaithful [BraidedCategory C]
 Let `L : C ⥤ D` be a localization functor for the twists of `S`. If the restriction of `L` to `R` is
 the composite of an essentially surjective functor `F : R ⥤ E` and a fully faithful functor `E ⥤ D`,
 for example the inclusion of the essential image, then `F` is a localization functor for `S`. -/
-theorem isLocalization_of_fullyFaithful [BraidedCategory C]
+theorem isLocalization_of_fullyFaithful
     (hS : S.IsHomogeneousMultiplicativeSystem R) {D E : Type*} [Category* D] [Category* E]
     {L : C ⥤ D} [L.IsLocalization S.twists] {F : R.FullSubcategory ⥤ E} {G : E ⥤ D} [G.Full]
     [G.Faithful] [F.EssSurj] (e : R.ι ⋙ L ≅ F ⋙ G) :
