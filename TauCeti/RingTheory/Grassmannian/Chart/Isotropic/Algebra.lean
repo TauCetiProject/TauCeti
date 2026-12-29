@@ -153,8 +153,8 @@ theorem isotropicChartQuotientEquivMvPolynomial_homEquiv {A : CommAlgCat.{max u 
       (isotropicChartCorepresentableBy b e hb).homEquiv g := by
   let Q := isotropicChartQuotientCorepresentableBy ω (fun j ↦ symplecticChartBasis b e (.inr j))
   let P := isotropicChartCorepresentableBy b e hb
-  rw [isotropicChartQuotientEquivMvPolynomial, CommAlgCat.ofHom_isoEquivAlgEquiv,
-    Q.homEquiv_comp, Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom, ← P.homEquiv_eq]
+  rw [isotropicChartQuotientEquivMvPolynomial, CommAlgCat.ofHom_isoEquivAlgEquiv]
+  exact Q.homEquiv_uniqueUpToIso_hom_comp P g
 
 /-- With no free block the correction below the diagonal is zero, so both triangular
 halves of the dual block give the same symmetric variables. -/

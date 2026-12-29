@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.ConstantSheaf
@@ -50,6 +51,8 @@ constant but not constructible.
 * `TopCat.Sheaf.IsFiniteConstantOn`: the restriction of the sheaf to a subset is finite constant.
 * `TopCat.Sheaf.IsConstructible`: a finite stratification by constructible locally closed subsets
   on which the sheaf is finite constant.
+* `TopCat.Sheaf.isConstructible_of_finite`: the same with a stratification indexed by any finite
+  type.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
@@ -226,6 +229,14 @@ theorem isConstructible_iff {F : X.Sheaf (ModuleCat.{u} Λ)} :
       Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, F.IsFiniteConstantOn (Z i) :=
   TauCeti.hasConstructibleStratification_iff_exists_fin
 
+/-- A finite partition into constructible locally closed sets on which `F` is finite constant shows
+that `F` is constructible. The partition can have any finite index type. -/
+theorem isConstructible_of_finite {F : X.Sheaf (ModuleCat.{u} Λ)} {ι : Type*} [Finite ι]
+    {Z : ι → Set X} (hZ : ∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i))
+    (hd : Pairwise (Disjoint on Z)) (hU : ⋃ i, Z i = Set.univ)
+    (hF : ∀ i, F.IsFiniteConstantOn (Z i)) : F.IsConstructible :=
+  TauCeti.HasConstructibleStratification.of_finite hZ hd hU hF
+
 /-- Constructibility is invariant under isomorphism of sheaves. -/
 theorem IsConstructible.of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G)
     (hF : F.IsConstructible) : G.IsConstructible :=
@@ -284,6 +295,17 @@ theorem not_isConstructible_constantSheaf_finsupp [Nonempty X] [Nontrivial Λ] :
     (stalkConstantSheafIso (ModuleCat.of Λ (ℕ →₀ Λ)) (Classical.arbitrary X)).toLinearEquiv
   have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ Λ (ℕ →₀ Λ))
   not_finite ℕ
+
+/-- Constructibility of sheaves of modules is invariant under isomorphism. -/
+instance isClosedUnderIsomorphisms_isConstructible : ObjectProperty.IsClosedUnderIsomorphisms
+    (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) :=
+  ⟨fun e h ↦ h.of_iso e⟩
+
+/-- The zero sheaf is constructible. -/
+instance containsZero_isConstructible : ObjectProperty.ContainsZero
+    (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) :=
+  have h := isZero_zero (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ))
+  ⟨_, h, isConstructible_of_isZero h⟩
 
 end Constructible
 
