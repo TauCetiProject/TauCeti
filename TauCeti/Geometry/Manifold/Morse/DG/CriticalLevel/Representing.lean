@@ -570,7 +570,8 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
     τ hW hpW u w hu hw
 
 include h in
-/-- **The fibration theorem for the DG Morse complex, with no hypothesis on cell chains**
+/-- **The fibration theorem for the DG Morse complex, for a twisting chain system extending to the
+Latour cells**
 (Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, over any commutative ring `k`). Let `θ : M → Y` be
 a weak homotopy equivalence sending the critical points to `y₀`, and `S` a twisting chain system on
 the trajectory spaces extending to the Latour cells, which exists by

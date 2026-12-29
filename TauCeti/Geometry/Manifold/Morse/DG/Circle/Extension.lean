@@ -24,7 +24,7 @@ that the twisting chain system `S` on the trajectory spaces extend to the Latour
 (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`). Over a ring whose only unit is `1` every
 chain system representing fundamental classes of the trajectory spaces does
 (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`). This file
-shows that over other rings, such as `ℤ`, it need not.
+shows that over rings with `2 ≠ 0`, such as `ℤ`, it need not.
 
 The example is the height function `circleCos` of the circle `S¹ = ℝ ⧸ 2πℤ`, with one maximum, of
 index `1`, and one minimum, of index `0`. Its trajectory space from the maximum to the minimum has

@@ -43,10 +43,10 @@ represent fundamental classes of the cells and have boundaries prescribed by `S`
 classes of the trajectory spaces which `S` represents have to be induced by orientations of the
 unstable manifolds. When `1` is the only unit, as in `ZMod 2`, there is no choice of
 orientation, and every `S` representing fundamental classes of the trajectory spaces extends
-(`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`). Over other
-rings the condition cannot be dropped: for the height function of the circle some `S` represents
-fundamental classes of the trajectory spaces, but its Barraud–Cornea cocycle is not that of a Brown
-model (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Extension`).
+(`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`). Over rings
+with `2 ≠ 0`, such as `ℤ`, the condition cannot be dropped: for the height function of the circle
+some `S` represents fundamental classes of the trajectory spaces, but its Barraud–Cornea cocycle is
+not that of a Brown model (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Extension`).
 
 ## Outline of the proof
 
