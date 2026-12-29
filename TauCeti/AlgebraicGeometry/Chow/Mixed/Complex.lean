@@ -31,7 +31,7 @@ the direct sum of the groups of bidegree `(n, m)` with `n + m = N`, and its diff
 * `Chow.mixedCubicalCycleModule`: the cubical abelian group of mixed cycles in simplex degree `m`;
 * `Chow.mixedCycleModule`: the simplicial object formed by these;
 * `Chow.mixedCycleBicomplex` and `Chow.mixedCycleComplex`: the bicomplex and its total complex;
-* `Chow.mixedCycleComplex_d_ιTotal_apply`: the signs in the differential;
+* `Chow.mixedCycleComplex_d_ιTotal_succ_succ_apply`: the signs in the differential;
 * `Chow.cubicalAxisι` and `Chow.simplicialAxisι`: the inclusions of the cube axis and of the simplex
   axis, given in each degree by the pullbacks `Chow.cubicalToMixed` and `Chow.simplicialToMixed`
   along the projections from the `0`-simplex and from the `0`-cube;
@@ -240,7 +240,7 @@ lemma coe_mixedCycleBicomplex_X_d_apply [IsLocallyNoetherian X]
 
 /-- **The total differential** on the summand of bidegree `(n + 1, m + 1)` is the cubical boundary
 plus `(-1)ⁿ⁺¹` times the simplicial boundary. -/
-theorem mixedCycleComplex_d_ιTotal_apply
+theorem mixedCycleComplex_d_ιTotal_succ_succ_apply
     (α : (mixedCubicalCycleModule k X j (m + 1)).normalized (n + 1)) :
     (mixedCycleComplex k X j).d (n + m + 2) (n + m + 1)
         ((mixedCycleBicomplex k X j).ιTotal (ComplexShape.down ℕ) (n + 1) (m + 1) (n + m + 2)
@@ -287,8 +287,10 @@ instance isIso_cubicalToMixed : IsIso (cubicalToMixed k X j) := by
       fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα
   have : IsIso ι := CubicalModule.isIso_ofSubmoduleι (mixedCycles_zero_right X j)
   have h : cubicalToMixed k X j ≫ ι =
-      cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl :=
-    CubicalModule.ofSubmoduleLift_ι _ _
+      cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl := by
+    rw [cubicalToMixed]
+    -- `mixedCubicalCycleModule` is, by definition, the `CubicalModule.ofSubmodule` of the lemma.
+    exact CubicalModule.ofSubmoduleLift_ι _ _
   have : IsIso (cubicalToMixed k X j ≫ ι) := h ▸ inferInstance
   exact IsIso.of_isIso_comp_right _ ι
 
@@ -395,6 +397,8 @@ lemma simplicialToMixedColumn_f_apply [IsLocallyNoetherian X] (α : simplicialCy
 instance isIso_simplicialToMixedColumn : IsIso (simplicialToMixedColumn k X j) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have (m : ℕ) : IsIso ((simplicialToMixedColumn k X j).f m) := by
+    -- The elements of the target are normalized mixed cycles, that is, elements of a submodule, by
+    -- the definition of `mixedCycleBicomplex` (`mixedCycleBicomplex_X_X`).
     refine (ConcreteCategory.isIso_iff_bijective _).mpr ⟨fun α β h ↦ ?_, fun β ↦ ?_⟩
     · exact (simplicialToMixed_bijective j m).1 <| congrArg Subtype.val <|
         ((simplicialToMixedColumn_f_apply k α).symm.trans h).trans

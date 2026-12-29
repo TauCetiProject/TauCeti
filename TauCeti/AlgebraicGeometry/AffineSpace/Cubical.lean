@@ -43,7 +43,8 @@ Noetherian base,
 passing from a point to the generic point of its fibre under a coordinate projection raises the
 dimension of its closure by one
 (`AlgebraicGeometry.AffineSpace.height_eq_height_cubeForget_add_one`). The same holds for the map
-which a coordinate projection induces on affine spaces over the two cubes
+which a coordinate projection induces on affine spaces with finitely many coordinates over the two
+cubes
 (`AlgebraicGeometry.AffineSpace.height_eq_height_map_cubeForget_add_one`).
 
 A connection on cubical cycles comes from the maps `AlgebraicGeometry.AffineSpace.cubeConn`, which
@@ -177,7 +178,8 @@ lemma cubeForget_cubeForget (i : Fin (n + 2)) (j : Fin (n + 1)) :
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
     Fin.succAbove_succAbove_succAbove_predAbove]
 
-/-- Deleting two coordinates `i ≤ l` of the smaller cube in either order. -/
+/-- For `i ≤ l`, the coordinates `i` and `l + 1` of the `(n + 2)`-cube can be deleted in either
+order. -/
 @[reassoc]
 lemma cubeForget_castSucc_cubeForget_of_le {i l : Fin (n + 1)} (h : i ≤ l) :
     cubeForget S i.castSucc ≫ cubeForget S l = cubeForget S l.succ ≫ cubeForget S i := by
@@ -529,8 +531,8 @@ lemma not_isFiberGenericPoint_of_comp_map_cubeForget_eq_id {σ : Type u} {i : Fi
     ← Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H] at h
 
 /-- **Dimension of a degenerate point, over an affine space.** Over a locally Noetherian base, the
-generic point `y` of a fibre of the map `π` induced by a coordinate projection on affine spaces over
-the cubes satisfies `dim {y}⁻ = dim {π y}⁻ + 1`. -/
+generic point `y` of a fibre of the map `π` induced by a coordinate projection on affine spaces with
+finitely many coordinates over the cubes satisfies `dim {y}⁻ = dim {π y}⁻ + 1`. -/
 theorem height_eq_height_map_cubeForget_add_one [IsLocallyNoetherian S] {σ : Type u} [Finite σ]
     (i : Fin (n + 1)) {y : 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S))}
     (hy : (map σ (cubeForget S i)).IsFiberGenericPoint y) :

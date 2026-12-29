@@ -81,18 +81,15 @@ theorem commIso_hom_map_over :
     (commIso σ τ S).hom ≫ map τ (𝔸(σ; S) ↘ S) = 𝔸(σ; 𝔸(τ; S)) ↘ 𝔸(τ; S) :=
   IsPullback.isoIsPullback_hom_fst ..
 
-/-- The inverse of the exchange of two affine factors is compatible with the projections to
-`𝔸(τ; S)`. -/
+/-- Exchanging two affine factors twice is the identity. -/
 @[reassoc (attr := simp)]
-theorem commIso_inv_over : (commIso σ τ S).inv ≫ 𝔸(σ; 𝔸(τ; S)) ↘ 𝔸(τ; S) = map τ (𝔸(σ; S) ↘ S) :=
-  IsPullback.isoIsPullback_inv_fst ..
+theorem commIso_hom_comp_commIso_hom : (commIso σ τ S).hom ≫ (commIso τ σ S).hom = 𝟙 _ := by
+  apply (isPullback_map (𝔸(τ; S) ↘ S)).hom_ext <;> simp
 
-/-- The inverse of the exchange of two affine factors is compatible with the projections to
-`𝔸(σ; S)`. -/
-@[reassoc (attr := simp)]
-theorem commIso_inv_map_over :
-    (commIso σ τ S).inv ≫ map σ (𝔸(τ; S) ↘ S) = 𝔸(τ; 𝔸(σ; S)) ↘ 𝔸(σ; S) :=
-  IsPullback.isoIsPullback_inv_snd ..
+/-- The inverse of the exchange of two affine factors is the exchange in the other order. -/
+@[simp]
+theorem commIso_inv : (commIso σ τ S).inv = (commIso τ σ S).hom :=
+  Iso.inv_ext commIso_hom_comp_commIso_hom
 
 /-- The exchange of two affine factors pulls the outer coordinates back to the inner ones. -/
 @[simp]
@@ -108,12 +105,6 @@ theorem commIso_hom_appTop_over_appTop_coord (s : σ) :
     (commIso σ τ S).hom.appTop ((𝔸(τ; 𝔸(σ; S)) ↘ 𝔸(σ; S)).appTop (coord S s)) =
       coord 𝔸(τ; S) s := by
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, commIso_hom_over, map_appTop_coord]
-
-/-- The inverse of the exchange of two affine factors is the exchange in the other order. -/
-@[simp]
-theorem commIso_symm : (commIso σ τ S).symm = commIso τ σ S := by
-  ext1
-  apply (isPullback_map (𝔸(τ; S) ↘ S)).hom_ext <;> simp
 
 /-- The exchange of two affine factors is natural in the base. -/
 @[reassoc]

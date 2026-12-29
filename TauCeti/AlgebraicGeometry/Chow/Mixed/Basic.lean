@@ -35,10 +35,10 @@ dimension `j + m + n`.
 ## Main declarations
 
 * `Chow.IsAdmissibleMixedSupport`: the condition on supports. It is preserved by inverse images
-  under the faces and the projections of the cube (`Chow.IsAdmissibleMixedSupport.preimage_cubeFace`
-  and `Chow.IsAdmissibleMixedSupport.preimage_cubeForget`), and, over a locally Noetherian base,
-  under the maps of simplices induced by order-preserving maps of vertices
-  (`Chow.IsAdmissibleMixedSupport.preimage_simplexMap`).
+  under the faces of the cube (`Chow.IsAdmissibleMixedSupport.preimage_cubeFace`) and, over a
+  locally Noetherian base, under the projections of the cube
+  (`Chow.IsAdmissibleMixedSupport.preimage_cubeForget`) and under the maps of simplices induced by
+  order-preserving maps of vertices (`Chow.IsAdmissibleMixedSupport.preimage_simplexMap`).
 * `Chow.mixedCycles`: the group of mixed cycles.
 * `Chow.mixedCyclesCodRestrict`: additive maps to the mixed cycles from maps to algebraic cycles.
 * `Chow.mixedCycles_zero_right`: on the `0`-simplex every cubical cycle is a mixed cycle.
@@ -61,7 +61,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
-variable {X : Scheme.{u}} {j : ℤ} {l m n r : ℕ}
+variable {X : Scheme.{u}} {j : ℤ} {l m n : ℕ}
 
 /-- A subset of the product of the `n`-cube and the `m`-simplex over `X` is admissible in dimension
 grading `j` if its intersection with the product of a face of the cube of dimension `r` and a face
@@ -79,14 +79,6 @@ lemma isAdmissibleMixedSupport_iff {Z : Set 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{
       IsAdmissibleCubeSupport 𝔸(ULift.{u} (Fin l); X) (j + l) n
         (AffineSpace.map _ (simplexMap X φ) ⁻¹' Z) :=
   Iff.rfl
-
-/-- Inverse images along the maps of cubes over simplices induced by maps of vertices compose. -/
-private lemma preimage_map_simplexMap_comp (φ : Fin (l + 1) → Fin (r + 1))
-    (ψ : Fin (r + 1) → Fin (m + 1)) (Z : Set 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X))) :
-    AffineSpace.map _ (simplexMap X (ψ ∘ φ)) ⁻¹' Z =
-      AffineSpace.map _ (simplexMap X φ) ⁻¹' (AffineSpace.map _ (simplexMap X ψ) ⁻¹' Z) := by
-  ext y
-  simp only [← simplexMap_comp, AffineSpace.map_comp, Set.mem_preimage, Scheme.Hom.comp_apply]
 
 namespace IsAdmissibleMixedSupport
 
@@ -137,7 +129,8 @@ lemma preimage_cubeFace {Z : Set 𝔸(ULift.{u} (Fin (n + 1)); 𝔸(ULift.{u} (F
   rw [MonoidWithZeroHom.map_ite_one_zero] at w
   rwa [Scheme.Hom.preimage_preimage_eq_of_comp_eq w]
 
-/-- Inverse images under the coordinate projections of the cube preserve admissibility. -/
+/-- Over a locally Noetherian scheme, inverse images under the coordinate projections of the cube
+preserve admissibility. -/
 lemma preimage_cubeForget [IsLocallyNoetherian X]
     {Z : Set 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X))}
     (hZ : IsAdmissibleMixedSupport X j n m Z) (i : Fin (n + 1)) :

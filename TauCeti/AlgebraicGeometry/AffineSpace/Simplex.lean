@@ -229,6 +229,15 @@ lemma simplexMap_comp (φ : Fin (l + 1) → Fin (m + 1)) (ψ : Fin (m + 1) → F
     map_sum, Function.comp_apply]
   simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_filter_univ]
 
+/-- For affine spaces over simplices, inverse images under the maps induced by maps of vertices
+compose. -/
+lemma preimage_map_simplexMap_comp (σ : Type u) (φ : Fin (l + 1) → Fin (m + 1))
+    (ψ : Fin (m + 1) → Fin (n + 1)) (Z : Set 𝔸(σ; 𝔸(ULift.{u} (Fin n); S))) :
+    map σ (simplexMap S (ψ ∘ φ)) ⁻¹' Z =
+      map σ (simplexMap S φ) ⁻¹' (map σ (simplexMap S ψ) ⁻¹' Z) := by
+  ext y
+  simp only [← simplexMap_comp, map_comp, Set.mem_preimage, Scheme.Hom.comp_apply]
+
 /-- The morphisms of simplices induced by maps of vertices commute with change of base. -/
 @[reassoc]
 lemma map_simplexMap (φ : Fin (m + 1) → Fin (n + 1)) (f : S ⟶ T) :
@@ -414,7 +423,7 @@ abbrev mixedSimplexCoord (σ : Type u) (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 
 
 /-- For affine spaces over simplices, the coordinate `t_i` pulls back to `t_j` if the vertex `i` has
 the single preimage `j` under the map of vertices. -/
-lemma map_simplexMap_appTop_mixedSimplexCoord (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
+lemma map_simplexMap_appTop_mixedSimplexCoord_of_iff (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
     {i : Fin (n + 1)} {j : Fin (m + 1)} (h : ∀ l, φ l = i ↔ l = j) :
     (map σ (simplexMap S φ)).appTop (mixedSimplexCoord σ S n i) = mixedSimplexCoord σ S m j := by
   rw [mixedSimplexCoord, mixedSimplexCoord, ← simplexMap_appTop_simplexCoord_of_iff (S := S) h,

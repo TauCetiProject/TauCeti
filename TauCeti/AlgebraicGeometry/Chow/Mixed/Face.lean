@@ -189,9 +189,9 @@ theorem mixedSimplexFace_mixedSimplexFace {i l : Fin (m + 2)} (h : i ≤ l)
       mixedSimplexFace k j n l (mixedSimplexFace k j n i.castSucc α) := by
   have hi : l.succ.succAbove i = i.castSucc := Fin.succAbove_succ_of_le _ _ h
   have hl : i.castSucc.succAbove l = l.succ := Fin.succAbove_castSucc_of_le _ _ h
-  have ei := map_simplexMap_appTop_mixedSimplexCoord (S := X) (ULift.{u} (Fin n))
+  have ei := map_simplexMap_appTop_mixedSimplexCoord_of_iff (S := X) (ULift.{u} (Fin n))
     (φ := l.succ.succAbove) (i := i.castSucc) (j := i) (by simp [← hi])
-  have el := map_simplexMap_appTop_mixedSimplexCoord (S := X) (ULift.{u} (Fin n))
+  have el := map_simplexMap_appTop_mixedSimplexCoord_of_iff (S := X) (ULift.{u} (Fin n))
     (φ := i.castSucc.succAbove) (i := l.succ) (j := l) (by simp [← hl])
   apply mixedCycles_ext
   rw [coe_mixedSimplexFace, coe_mixedSimplexFace, coe_mixedSimplexFace, coe_mixedSimplexFace, ← ei,
@@ -203,7 +203,7 @@ theorem mixedSimplexFace_mixedSimplexFace {i l : Fin (m + 2)} (h : i ≤ l)
   refine (isAdmissibleMixedSupport_iff.mp (mem_mixedCycles_iff.mp α.property v hv)
     (i.succAboveOrderEmb.trans l.succ.succAboveOrderEmb)).exists_height_le (y := z) ?_
   rw [RelEmbedding.coe_trans, Fin.coe_succAboveOrderEmb, Fin.coe_succAboveOrderEmb,
-    ← simplexMap_comp, AffineSpace.map_comp, Set.mem_preimage, Scheme.Hom.comp_apply]
+    preimage_map_simplexMap_comp, Set.mem_preimage, Set.mem_preimage]
   exact specializes_iff_mem_closure.mp hvz
 
 /-- The faces of the cube commute with the faces of the simplex. -/
@@ -272,7 +272,7 @@ private lemma mixedSimplexFace_mixedSimplexDegen_of_iff {l i : Fin (m + 2)} {i' 
       mixedSimplexDegen j n l' (mixedSimplexFace k j n i α) := by
   have H := isPullback_map_of_isPullback (ULift.{u} (Fin n))
     (isPullback_simplexMap_succAbove (S := X) h w)
-  have e := map_simplexMap_appTop_mixedSimplexCoord (S := X) (ULift.{u} (Fin n)) h
+  have e := map_simplexMap_appTop_mixedSimplexCoord_of_iff (S := X) (ULift.{u} (Fin n)) h
   simp only [simplexMap_predAbove] at H e
   apply mixedCycles_ext
   rw [coe_mixedSimplexFace, coe_mixedSimplexDegen, coe_mixedSimplexDegen, coe_mixedSimplexFace, ← e]
