@@ -161,6 +161,21 @@ theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
   have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
   exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
 
+/-- Reflection `(t, y) ↦ (2 φ y - t, y)` across the graph of an `L`-Lipschitz function `φ` with
+`φ 0 = 0` maps the cylinder of normal radius `a - 2 L b` and tangential radius `b` into the
+cylinder of radii `a` and `b`: over `‖y‖ < b` the graph height satisfies `|φ y| ≤ L b`. -/
+theorem toLp_two_mul_sub_mem_normalCylinder {a b : ℝ} {L : ℝ≥0} {φ : E → ℝ} (h0 : φ 0 = 0)
+    (hφ : LipschitzWith L φ) {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
+    WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∈ normalCylinder a b := by
+  rw [mem_normalCylinder] at hz ⊢
+  obtain ⟨h1, h2, h3⟩ := hz
+  have hheight : |φ z.snd| ≤ L * b := by
+    have := hφ.dist_le_mul z.snd 0
+    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
+    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
+
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
 theorem add_mem_normalCylinder {a b a' b' : ℝ} {p w : WithLp 2 (ℝ × E)} (ha : |p.fst| + a' ≤ a)
@@ -327,6 +342,20 @@ theorem mem_iff (hc : IsLipschitzChart Ω e γ K h r) {x : F} (hxC : e x ∈ nor
   rw [← e.injective.mem_set_image]
   exact ⟨fun hx => (hc.image_inter_normalCylinder.subset ⟨hx, hxC⟩).1,
     fun hx => (hc.image_inter_normalCylinder.superset ⟨hx, hxC⟩).1⟩
+
+/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
+corresponds to a segment of `Ω`. -/
+theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
+    {z w : WithLp 2 (ℝ × E)}
+    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
+    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
+  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
+    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
+  rw [← himage]
+  rintro _ ⟨u, hu, rfl⟩
+  obtain ⟨huC, hug⟩ := hzw u hu
+  rw [hc.mem_iff (by simpa using huC)]
+  simpa using hug
 
 /-- A point whose image lies in the cylinder of a Lipschitz chart belongs to the closure of `Ω`
 exactly when its image lies on or above the graph. -/

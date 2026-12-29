@@ -18,17 +18,18 @@ Let `f : X → Y` be a smooth map of manifolds without boundary modelled on fini
 inner product spaces, `V → Y` a smooth real vector bundle of finite rank, and `Γ` a cone of nonzero
 covectors of `Y`, closed in the complement of the zero section, which does not meet the normal set
 of `f`: no `η ∈ Γ` at a point `f x` has `η ∘ D f(x) = 0`. Every distributional section `T` of `V`
-with wave front set in `Γ` has a pullback `f^* T` (`TauCeti.BundleDistribution.bundlePullback`), a
-distributional section of the pullback bundle `f*V`, with wave front set in the fixed cone
-`f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` (`ContMDiffMap.covectorPullback`).
+with values in a field `𝕜` between `ℝ` and `ℂ` and wave front set in `Γ` has a pullback `f^* T`
+(`TauCeti.BundleDistribution.bundlePullback`), a distributional section of the pullback bundle
+`f*V`, with wave front set in the fixed cone `f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}`
+(`ContMDiffMap.covectorPullback`).
 
 This file proves that the pullback is continuous for the normal topologies
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.bundlePullbackCLM`):
 
-`f^* : 𝓓'_Γ(Y; V) →L[ℝ] 𝓓'_{f^* Γ}(X; f*V)`.
+`f^* : 𝓓'_Γ(Y; V) →L[𝕜] 𝓓'_{f^* Γ}(X; f*V)`.
 
 This is the continuity of the pullback in the normal topology (Brouder, Dang and Hélein,
-Theorem 6.3) for distributional sections of a vector bundle; the scalar case is
+Proposition 5.1) for distributional sections of a vector bundle; the scalar case is
 `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`.
 
 ## The argument
@@ -54,7 +55,7 @@ function, continuous by `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLef
 ## Main declarations
 
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.bundlePullbackCLM`: the pullback
-  `𝓓'_Γ(Y; V) →L[ℝ] 𝓓'_{f^* Γ}(X; f*V)`, with
+  `𝓓'_Γ(Y; V) →L[𝕜] 𝓓'_{f^* Γ}(X; f*V)`, with
   `TauCeti.BundleDistribution.BundleWaveFrontSpace.toBundleDistribution_bundlePullbackCLM`.
 
 ## References
@@ -64,7 +65,7 @@ function, continuous by `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLef
   on `𝓓'_Γ`) and §8.2 after it (the pullback on a manifold and for vector bundles).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -89,9 +90,10 @@ variable {E H X E' H' Y : Type*}
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
   {f : C^∞⟮I, X; J, Y⟯}
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 omit [J.Boundaryless] [LindelofSpace Y] [∀ y, IsTopologicalAddGroup (V y)]
-  [∀ y, ContinuousSMul ℝ (V y)] in
+  [∀ y, ContinuousSMul ℝ (V y)] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] in
 /-- **Contractions with the pullback bundle in a cut-off frame.** Let `eⱼ = ψ t⁻¹ bⱼ` be a cut-off
 frame of `V` with dual frame `εʲ = ψ bⱼ* ∘ t`, and `ρ` a smooth function on `X` supported where
 `ψ ∘ f = 1`. For every smooth section `ε` of the dual of `f*V`, contracting a distributional section
@@ -102,7 +104,7 @@ private theorem smulLeftDualCLM_mapCLM_eq_sum {y : Y} {ψ : C^∞⟮J, Y; ℝ⟯
     {ε : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] Trivial X ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
       (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] Trivial X ℝ x) x (ε x)))
-    (S : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V)) :
+    (S : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜) :
     BundleTest.smulLeftDualCLM ρ (mapCLM hε S) =
       ∑ j, BundleTest.smulLeftDualCLM
         (ρ * contractSection hε (((trivializationAt F V y).cutoffFrameSection ψ hψ
@@ -152,8 +154,8 @@ variable {Γ : Set (CotangentBundle J Y)}
 include hN in
 /-- The pullback of the elements of `𝓓'_Γ(Y; V)`, as a linear map into `𝓓'_{f^* Γ}(X; f*V)`. -/
 private def bundlePullbackₗ :
-    BundleWaveFrontSpace F V Γ →ₗ[ℝ]
-      BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) (f.covectorPullback Γ) where
+    BundleWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜]
+      BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 (f.covectorPullback Γ) where
   toFun u := mk (u.toBundleDistribution.bundlePullback f fun p hp ↦
       hN p (u.waveFrontSet_toBundleDistribution_subset hp))
     ((waveFrontSet_bundlePullback_subset f _).trans
@@ -166,7 +168,7 @@ private def bundlePullbackₗ :
     exact bundlePullback_smul f a _)
 
 include hN in
-private theorem toBundleDistribution_bundlePullbackₗ (u : BundleWaveFrontSpace F V Γ) :
+private theorem toBundleDistribution_bundlePullbackₗ (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (bundlePullbackₗ hN u).toBundleDistribution =
       u.toBundleDistribution.bundlePullback f fun p hp ↦
         hN p (u.waveFrontSet_toBundleDistribution_subset hp) :=
@@ -179,8 +181,8 @@ the normal set of `f`. Then the pullback `f^* T` of distributional sections of `
 (`TauCeti.BundleDistribution.bundlePullback`) is a continuous linear map from `𝓓'_Γ(Y; V)` to
 `𝓓'_{f^* Γ}(X; f*V)`, for the normal topologies. -/
 def bundlePullbackCLM :
-    BundleWaveFrontSpace F V Γ →L[ℝ]
-      BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) (f.covectorPullback Γ) :=
+    BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜]
+      BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 (f.covectorPullback Γ) :=
   ⟨bundlePullbackₗ hN, continuous_iff.2 fun ε hε ↦
     ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun x₀ ↦ by
       -- A cut-off frame of `V` around `f x₀`, with cutoff `ψ`.
@@ -216,7 +218,7 @@ include hΓ hcone hΓ0 hN in
 -- left-hand side, so the simpNF linter rejects it.
 /-- The underlying distributional section of the pullback in `𝓓'_{f^* Γ}(X; f*V)` is the pullback
 `f^* T`. -/
-theorem toBundleDistribution_bundlePullbackCLM (u : BundleWaveFrontSpace F V Γ) :
+theorem toBundleDistribution_bundlePullbackCLM (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (bundlePullbackCLM hΓ hcone hΓ0 hN u).toBundleDistribution =
       u.toBundleDistribution.bundlePullback f fun p hp ↦
         hN p (u.waveFrontSet_toBundleDistribution_subset hp) :=

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.LinearAlgebra.Exact
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Homology.Disk
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
@@ -18,7 +19,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Finiteness.Basic
-public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ModuleCat.Biprod
 
 /-!
 # Totally acyclic complexes and Gorenstein-projective modules
@@ -54,6 +55,9 @@ and `Z⁰(P)`.
   for `a * b = 0` and `b * a = 0`.
 
 ## Main results
+
+* `TauCeti.injective_alternatingMulRightComplex_X`: over a left self-injective ring,
+  each term of the alternating complex is injective.
 
 * `CochainComplex.IsTotallyAcyclic.of_iso` and `CochainComplex.IsTotallyAcyclic.shift`: total
   acyclicity is invariant under isomorphisms and shifts of complexes.
@@ -186,8 +190,7 @@ theorem biprod (hP : P.IsTotallyAcyclic) (hQ : Q.IsTotallyAcyclic) :
   finite n := by
     have := hP.finite n
     have := hQ.finite n
-    exact Module.Finite.equiv
-      (HomologicalComplex.biprodXIso P Q n ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+    exact HomologicalComplex.finite_X_biprod P Q n
   projective n := by
     have := hP.projective n
     have := hQ.projective n
@@ -236,6 +239,24 @@ cochain complexes. -/
 instance (A : Type u) [Ring A] : ObjectProperty.IsStableUnderShift
     (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) ℤ where
   isStableUnderShiftBy n := ⟨fun _ hP ↦ hP.shift n⟩
+
+open ZeroObject in
+/-- The zero complex is totally acyclic, giving zero objects both before and after
+passing to homotopy classes. -/
+instance (A : Type u) [Ring A] : ObjectProperty.ContainsZero
+    (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) where
+  exists_zero := by
+    let Z : CochainComplex (ModuleCat.{v} A) ℤ := 0
+    have hZ : IsZero Z := isZero_zero _
+    have hX (i : ℤ) : IsZero (Z.X i) := (HomologicalComplex.eval _ _ i).map_isZero hZ
+    refine ⟨Z, hZ, ?_, fun i ↦ (hX i).projective, HomologicalComplex.acyclic_of_isZero _ hZ, ?_⟩
+    · intro i
+      have := ModuleCat.subsingleton_of_isZero (hX i)
+      infer_instance
+    · intro i j k _ _ y
+      have := ModuleCat.subsingleton_of_isZero (hX j)
+      rw [Subsingleton.elim y 0]
+      exact ⟨fun _ ↦ ⟨0, map_zero _⟩, fun _ ↦ map_zero _⟩
 
 variable (A : Type u) [Ring A]
 
@@ -359,6 +380,12 @@ variable {a b} (hab : a * b = 0) (hba : b * a = 0)
 lemma alternatingMulRightComplex_X (n : ℤ) :
     (alternatingMulRightComplex a b hab hba).X n = ModuleCat.of A A :=
   rfl
+
+/-- Over a left self-injective ring, every term of the alternating complex is injective. -/
+instance injective_alternatingMulRightComplex_X [Module.Injective A A] (n : ℤ) :
+    Injective ((alternatingMulRightComplex a b hab hba).X n) := by
+  rw [alternatingMulRightComplex_X]
+  exact Module.injective_object_of_injective_module _ _
 
 /-- The differential of `TauCeti.alternatingMulRightComplex a b` out of degree `i` is right
 multiplication by `a` for even `i` and by `b` for odd `i`. -/

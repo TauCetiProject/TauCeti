@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Curves.Lift
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -36,11 +37,10 @@ over `Z` (`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullback
 residue field `κ(y)` of a closed point is finite over that of its image in `S`. So the curve
 would map to finitely many points, which is impossible
 (`AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`). Hence `π`
-is finite. Since `X ⟶ Γ` is injective on sections and the composite `X ⟶ Γ ⟶ Y` is `f`, the
-map `𝒪_Y ⟶ π_* 𝒪_Γ` is an isomorphism. So `π` is an affine contraction, hence an isomorphism
-(`TauCeti.AlgebraicGeometry.isContraction_iff_isIso`), and the factorization is
-`π⁻¹` followed by the projection to `Z`. Uniqueness holds because a contraction is an
-epimorphism.
+is finite, in particular affine, so `X ⟶ Γ` descends along `f` to a morphism `Y ⟶ Γ`
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isAffineHom`), and the
+factorization is its composite with the projection to `Z`. Uniqueness holds because a contraction is
+an epimorphism.
 
 No Noetherian hypothesis on `S` and no connectedness of the fibres of `f` is used; `Y` is assumed
 quasi-compact, so that finiteness of `π` can be tested over closed points.
@@ -143,26 +143,12 @@ theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFinite
   set π := φ.imageι ≫ pullback.fst p q
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   have : IsFinite π := isFinite_imageι_lift_comp_fst f p q g hg H
-  have := IsProper.pullback_lift hg
-  -- `X ⟶ Γ` is injective on sections, and `X ⟶ Γ ⟶ Y` is the contraction `f`, so `π` is a
-  -- contraction.
-  have : IsContraction π := by
-    refine { toIsProper := inferInstance, isIso_app := fun U ↦ ?_ }
-    have key : IsIso (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) := by
-      have h : IsIso ((φ.toImage ≫ π).app U) := by rw [hφ]; infer_instance
-      rwa [Scheme.Hom.comp_app] at h
-    have : Mono (φ.toImage.app (π ⁻¹ᵁ U)) :=
-      ConcreteCategory.mono_of_injective _ (φ.toImage.app_injective _)
-    have : IsSplitEpi (φ.toImage.app (π ⁻¹ᵁ U)) :=
-      .mk' ⟨inv (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) ≫ π.app U, by simp⟩
-    have : IsIso (φ.toImage.app (π ⁻¹ᵁ U)) := isIso_of_mono_of_isSplitEpi _
-    exact IsIso.of_isIso_comp_right (π.app U) (φ.toImage.app (π ⁻¹ᵁ U))
-  -- A finite contraction is an isomorphism.
-  have : IsIso π := (isContraction_iff_isIso π).mp this
-  refine ⟨inv π ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
-  · rw [← hφ]
-    simp [φ]
-  · rw [← cancel_epi f, hh, ← hφ]
+  -- `π` is affine, so `X ⟶ Γ` descends along `f` to a section of `π`.
+  obtain ⟨s, ⟨-, hs⟩, -⟩ := f.existsUnique_comp_eq_of_isAffineHom (𝟙 Y)
+    (fun _ ↦ IsContraction.isIso_app _) π φ.toImage (by rw [hφ, Category.comp_id])
+  refine ⟨s ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
+  · simp [reassoc_of% hs, φ]
+  · rw [← cancel_epi f, hh, reassoc_of% hs]
     simp [φ]
 
 /-- Two contractions `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂` over `S`, with `Y₁` and `Y₂` quasi-compact,

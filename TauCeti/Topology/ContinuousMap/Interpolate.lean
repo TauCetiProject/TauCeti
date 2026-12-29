@@ -23,6 +23,8 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 ## Main results
 
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
+* `TauCeti.monotoneOn_interpolate`, `TauCeti.antitoneOn_interpolate`: on a grid interval, the
+  interpolation is monotone if `f k ≤ f (k + 1)`, and antitone if `f (k + 1) ≤ f k`.
 * `TauCeti.interpolate_apply_of_mul_eq`, `TauCeti.interpolate_projIcc_div`: the interpolation takes
   the value `f k` at the grid point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
@@ -45,6 +47,9 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   converge to it uniformly.
 * `TauCeti.interpolate_apply_eq_linearInterpolate`: the interpolation at speed `n` is the
   interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
+* `TauCeti.abs_interpolate_comp_sub_apply_sub_interpolate_apply_le`: the same sequence run at two
+  speeds, once with a delay: if its increments are at most `K`, the distance is at most `K` times
+  the difference of the positions reached.
 * `TauCeti.interpolate_apply_congr`: the value at `s` depends only on the `f k` with `k ≤ ⌈n s⌉`.
 * `TauCeti.abs_interpolate_apply_sub_ceil_le`: the interpolation at `s` is within one increment of
   the value at the first grid point from `s` on.
@@ -58,7 +63,7 @@ public section
 noncomputable section
 
 open Filter Set unitInterval
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -126,6 +131,25 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
       (by exact_mod_cast hj.1) (by exact_mod_cast hj.2)
     push_cast at h
     simp [h]
+
+/-- The interpolation is monotone on the grid interval `[k / n, (k + 1) / n]` if
+`f k ≤ f (k + 1)`. -/
+theorem monotoneOn_interpolate {n k : ℕ} (f : ℕ → ℝ) (h : f k ≤ f (k + 1)) :
+    MonotoneOn (interpolate n f) {s : I | (n : ℝ) * s ∈ Set.Icc (k : ℝ) (k + 1)} := by
+  intro s hs t ht hst
+  rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht]
+  have := sub_nonneg.2 h
+  gcongr
+
+/-- The interpolation is antitone on the grid interval `[k / n, (k + 1) / n]` if
+`f (k + 1) ≤ f k`. -/
+theorem antitoneOn_interpolate {n k : ℕ} (f : ℕ → ℝ) (h : f (k + 1) ≤ f k) :
+    AntitoneOn (interpolate n f) {s : I | (n : ℝ) * s ∈ Set.Icc (k : ℝ) (k + 1)} := by
+  intro s hs t ht hst
+  rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht]
+  have hle : (n : ℝ) * s - k ≤ n * t - k := by gcongr
+  gcongr f k + ?_
+  exact mul_le_mul_of_nonpos_right hle (sub_nonpos.2 h)
 
 /-- For `k ≤ n` the grid point `k / n`, projected to `[0, 1]`, is the time `s` with `n * s = k`, as
 in `interpolate_apply_of_mul_eq` (for `n = 0`, where `k = 0`, it is `0`). -/
@@ -286,6 +310,21 @@ theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : 
     interpolate n f s = linearInterpolate f (n * s) := by
   rw [linearInterpolate_def]
   exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
+
+/-- **Changing the speed and the starting time.** Let consecutive terms of `f` differ by at most
+`K`. Run `f` on `[0, 1]` at speed `n`, and also at speed `m` after waiting `d` steps at `f 0`. At
+the time `s` the first path is at the position `n s` of the sequence and the second one at `m s - d`
+(at `0` if `m s ≤ d`), and their values differ by at most `K |m s - d - n s|`. -/
+theorem abs_interpolate_comp_sub_apply_sub_interpolate_apply_le {f : ℕ → ℝ} {K : ℝ}
+    (hf : ∀ k, |f (k + 1) - f k| ≤ K) (m n d : ℕ) (s : I) :
+    |interpolate m (fun k ↦ f (k - d)) s - interpolate n f s| ≤ K * |(m : ℝ) * s - d - n * s| := by
+  lift K to ℝ≥0 using (abs_nonneg _).trans (hf 0)
+  have hs (N : ℕ) : 0 ≤ (N : ℝ) * s := mul_nonneg N.cast_nonneg s.property.1
+  have hpos : |max ((m : ℝ) * s - d) 0 - n * s| ≤ |(m : ℝ) * s - d - n * s| := by
+    simpa [hs n] using abs_max_sub_max_le_abs ((m : ℝ) * s - d) (n * s) 0
+  rw [interpolate_apply_eq_linearInterpolate, interpolate_apply_eq_linearInterpolate,
+    linearInterpolate_comp_sub f d (hs m)]
+  exact (lipschitzWith_linearInterpolate_iff.2 hf).dist_le_mul_of_le hpos
 
 /-- The value of the interpolation at `s` depends only on the values `f k` at the grid points
 `k ≤ ⌈n s⌉`. -/

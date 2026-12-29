@@ -126,8 +126,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap` and
   `IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair`: a Morse–Smale family of pairs is a
   Morse–Smale homotopy, and conversely when the ends are Morse–Smale maps.
-* `HasTransverseEdges.isMorseSmaleMap`: the edges of a family with transverse edges are
-  Morse–Smale maps.
+* `HasTransverseEdges.isMorseSmaleMap` and `hasTransverseEdges_of_isMorseSmaleMap`: the edges of a
+  family with transverse edges are Morse–Smale maps, and conversely.
 * `IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmaleMap.Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty`: the index
   rises by at most one.
@@ -495,9 +495,56 @@ theorem HasTransverseEdges.isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f₀
   obtain rfl : μ = 0 := (Submodule.mem_bot ℝ).1 (Submodule.mem_prod.1 hv).1
   exact ⟨v, (Submodule.mem_prod.1 hv).2, ((hΨ y).mfderiv_uncurry_apply_zero_mk v).symm⟩
 
+/-- **A family with Morse–Smale ends has transverse edges.** If `Ψ 0` and `Ψ 1` are Morse–Smale maps
+and `(λ, y) ↦ Ψ λ y` is differentiable at the parameters `λ = 0` and `λ = 1`, then `Ψ` has
+transverse edges. This is the converse of
+`TauCeti.IsAdaptedPseudoGradient.HasTransverseEdges.isMorseSmaleMap`. -/
+theorem hasTransverseEdges_of_isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0))
+    (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1))
+    (hΨ : ∀ z : ℝ × M, z.1 = 0 ∨ z.1 = 1 →
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z) :
+    HasTransverseEdges hX₀ hX₁ Ψ := by
+  refine hasTransverseEdges_iff.2 ?_
+  rintro a b ⟨l, y⟩ hz (hl : l = 0 ∨ l = 1)
+  obtain ⟨-, hya, hyb⟩ := mem_parametrizedPairSlice.1 hz
+  have hm : IsMorseSmaleMap hX₀ hX₁ (Ψ l) := by
+    rcases hl with rfl | rfl
+    exacts [h0, h1]
+  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
+  refine eq_top_iff.2 ((hm ⟨hya, hyb⟩).symm.le.trans (sup_le_sup_right ?_ _))
+  rintro _ ⟨v, hv, rfl⟩
+  exact ⟨(0, v), Submodule.mem_prod.2 ⟨Submodule.zero_mem _, hv⟩,
+    (hΨ (l, y) hl).mfderiv_uncurry_apply_zero_mk v⟩
+
 namespace IsParametrizedMorseSmaleMap
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
+/-- **Transversality along a Morse–Smale homotopy with Morse–Smale ends.** If the ends `Ψ 0` and
+`Ψ 1` of a Morse–Smale homotopy are Morse–Smale maps and `(λ, y) ↦ Ψ λ y` is differentiable at the
+parameters `λ = 0` and `λ = 1`, then at a point `(λ, y)` with `0 ≤ λ ≤ 1`, `y ∈ W^u_{X₀}(a)` and
+`Ψ λ y ∈ W^s_{X₁}(b)` the derivative of `(λ, y) ↦ Ψ λ y` carries `T × T_y W^u_{X₀}(a)` onto a
+subspace which with the tangent space of `W^s_{X₁}(b)` spans the tangent space of `M'`. Here `T` is
+any subspace of the parameter direction that is everything when `0 < λ < 1`; at the ends the vectors
+`(0, v)` suffice. -/
+theorem map_prod_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
+    (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0)) (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1))
+    (hΨ : ∀ z : ℝ × M, z.1 = 0 ∨ z.1 = 1 →
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z)
+    {z : ℝ × M} (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Ψ a b) {T : Submodule ℝ ℝ}
+    (hT : z.1 ∈ Ioo 0 1 → T = ⊤) :
+    ((T.prod (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap :
+          Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Ψ z.1 z.2)) = ⊤ := by
+  obtain ⟨hl, hya, hyb⟩ := mem_parametrizedPairSlice.1 hz
+  obtain hl' | he := (or_assoc.2 (eq_endpoints_or_mem_Ioo_of_mem_Icc hl)).symm
+  · rw [hT hl']
+    exact h ⟨⟨hl', hya⟩, hyb⟩
+  -- At the ends the vectors `(0, v)` suffice.
+  exact eq_top_mono (sup_le_sup_right (Submodule.map_mono (Submodule.prod_mono bot_le le_rfl)) _)
+    ((hasTransverseEdges_of_isMorseSmaleMap h0 h1 hΨ).map_sup_span_mtangentConeAt_eq_top hz he)
 
 /-- **A Morse–Smale homotopy with Morse–Smale ends is a Morse–Smale family of pairs.** If the ends
 `Ψ 0` and `Ψ 1` of a Morse–Smale homotopy are Morse–Smale maps and `(λ, y) ↦ Ψ λ y` is
@@ -508,23 +555,9 @@ theorem isParametrizedMorseSmalePair (h : IsParametrizedMorseSmaleMap hX₀ hX�
     (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0)) (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1))
     (hΨ : ∀ z : ℝ × M, z.1 = 0 ∨ z.1 = 1 →
       MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z) :
-    IsParametrizedMorseSmalePair hX₀ hX₁ Ψ := by
-  refine isParametrizedMorseSmalePair_iff.2 ?_
-  rintro a b ⟨l, y⟩ hz
-  obtain ⟨hl, hya, hyb⟩ := mem_parametrizedPairSlice.1 hz
-  by_cases hl' : l ∈ Ioo 0 1
-  · exact h ⟨⟨hl', hya⟩, hyb⟩
-  have he : l = 0 ∨ l = 1 := by
-    by_contra hne
-    exact hl' ⟨hl.1.lt_of_ne fun h ↦ hne (Or.inl h.symm), hl.2.lt_of_ne fun h ↦ hne (Or.inr h)⟩
-  have hm : IsMorseSmaleMap hX₀ hX₁ (Ψ l) := by
-    rcases he with rfl | rfl
-    exacts [h0, h1]
-  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
-  refine eq_top_iff.2 ((hm ⟨hya, hyb⟩).symm.le.trans (sup_le_sup_right ?_ _))
-  rintro _ ⟨v, hv, rfl⟩
-  exact ⟨(0, v), Submodule.mem_prod.2 ⟨Submodule.mem_top, hv⟩,
-    (hΨ (l, y) he).mfderiv_uncurry_apply_zero_mk v⟩
+    IsParametrizedMorseSmalePair hX₀ hX₁ Ψ :=
+  isParametrizedMorseSmalePair_iff.2 fun _ _ _ hz ↦
+    h.map_prod_sup_span_mtangentConeAt_eq_top h0 h1 hΨ hz fun _ ↦ rfl
 
 /-- **The index rises by at most one along a Morse–Smale homotopy.** If some `(λ, y)` with
 `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has `Ψ λ y ∈ W^s_{X₁}(b)`, then the index of `b` for `f₁` is at

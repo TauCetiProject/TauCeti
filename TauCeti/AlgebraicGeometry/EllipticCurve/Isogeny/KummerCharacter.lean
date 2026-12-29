@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 -- Proof-only: the general Kummer character, and `F` integrally closed in `F(W)`.
 import TauCeti.FieldTheory.Kummer.Character
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 
 /-!
 # The Kummer character of an isogeny
@@ -115,7 +115,7 @@ theorem kummerCharacter_eq_one_of_mem_fieldRange {g : W₁.FunctionFieldˣ}
   (kummerCharacter_eq_one_iff _).mpr
     ((mem_translationFixedField_iff _ _).mpr fun _ hS ↦ mem_ker_iff.mp hS _ hmem)
 
-omit [DecidableEq F] [NeZero n] in
+omit [DecidableEq F] [NeZero n] [W₁.IsElliptic] in
 /-- **Whether `gⁿ` is pulled back along `φ` depends only on the divisor of `g`**: two functions
 with the same divisor differ by a constant, and the constants are pullbacks. -/
 theorem pow_mem_fieldRange_of_principal_eq {g g' : W₁.FunctionFieldˣ}

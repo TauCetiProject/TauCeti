@@ -161,20 +161,26 @@ theorem convolutionExistsAt_shiftCorrelation {k : ℝ → ℝ} {f : ℝ → X} {
     ContinuousLinearMap.lsmul_apply] using hi
 
 omit [CompleteSpace X] in
-/-- At each spatial point the generation is the single term on the cell containing that point.
-The half-open-cell convention includes every endpoint in precisely one cell. -/
-theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : support k ⊆ Ico 0 1)
-    (f : ℝ → X) (a x : ℝ) :
-    haarShiftGeneration k f a x = haarShiftTerm k f (a + ⌊x - a⌋) x := by
-  rw [haarShiftGeneration_def]
-  apply tsum_eq_single ⌊x - a⌋
-  intro n hn
+/-- A generator supported on the unit cell gives a zero shift term on every translate
+except the one containing the evaluation point. -/
+theorem haarShiftTerm_eq_zero_of_ne_floor {k : ℝ → ℝ} (hks : support k ⊆ Ico 0 1)
+    (f : ℝ → X) {a x : ℝ} {n : ℤ} (hn : n ≠ ⌊x - a⌋) :
+    haarShiftTerm k f (a + n) x = 0 := by
   have hk0 : k (x - (a + n)) = 0 := by
     by_contra hk0
     have hx := hks hk0
     have he : ⌊x - a⌋ = n := Int.floor_eq_iff.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
     exact hn he.symm
   simp [haarShiftTerm_def, hk0]
+
+omit [CompleteSpace X] in
+/-- At each spatial point the generation is the single term on the cell containing that point.
+The half-open-cell convention includes every endpoint in precisely one cell. -/
+theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : support k ⊆ Ico 0 1)
+    (f : ℝ → X) (a x : ℝ) :
+    haarShiftGeneration k f a x = haarShiftTerm k f (a + ⌊x - a⌋) x := by
+  rw [haarShiftGeneration_def]
+  exact tsum_eq_single ⌊x - a⌋ fun _ hn ↦ haarShiftTerm_eq_zero_of_ne_floor hks f hn
 
 omit [CompleteSpace X] in
 /-- Replacing the Haar step by a generator supported on the unit cell multiplies each

@@ -46,23 +46,32 @@ from the contracting homotopy `c ⊗ 1 + e ⊗ c` of `C(Δ[p]; R') ⊗ C(Δ[q]; 
 
 * `SSet.prodChainComplexHomotopy`: two natural families of chain maps on the simplicial chains of
   products which agree in degree zero are chain homotopic.
-* `SSet.prodChainComplexHomotopy_hom_naturality`: the homotopy is natural in both simplicial sets.
+* `SSet.prodChainComplexHomotopy_hom_naturality`,
+  `SSet.prodChainComplexHomotopy_hom_coefficient_naturality`: the homotopy is natural in both
+  simplicial sets and in the coefficients.
 * `SSet.alexanderWhitney_shuffle_f_zero`: the Alexander–Whitney map followed by the shuffle map is
   the identity in degree zero.
 * `SSet.alexanderWhitneyShuffleHomotopy`: the Alexander–Whitney map followed by the shuffle map is
-  chain homotopic to the identity.
+  chain homotopic to the identity.  The homotopy is natural in both simplicial sets
+  (`SSet.alexanderWhitneyShuffleHomotopy_hom_naturality`) and in both coefficient objects
+  (`SSet.alexanderWhitneyShuffleHomotopy_hom_coefficient_naturality`).
 * `SSet.stdSimplex.tensorConeChain`: the contracting homotopy of `C(Δ[a]; R) ⊗ C(Δ[b]; S)` in
   positive degrees, with `SSet.stdSimplex.tensorConeChain_d` its boundary formula.
 * `SSet.tensorChainComplexHomotopy`: two natural families of chain maps on tensor products of
-  simplicial chains which agree in degree zero are chain homotopic, and
-  `SSet.tensorChainComplexHomotopy_hom_naturality`: the homotopy is natural.
+  simplicial chains which agree in degree zero are chain homotopic, through a homotopy natural in
+  both simplicial sets (`SSet.tensorChainComplexHomotopy_hom_naturality`) and in the coefficients
+  (`SSet.tensorChainComplexHomotopy_hom_coefficient_naturality`).
 * `SSet.shuffle_alexanderWhitney_f_zero`: the shuffle map followed by the Alexander–Whitney map is
   the identity in degree zero.
 * `SSet.shuffleAlexanderWhitneyHomotopy`: the shuffle map followed by the Alexander–Whitney map is
-  chain homotopic to the identity, and `SSet.shuffleAlexanderWhitneyHomotopy_hom_naturality`: the
-  homotopy is natural.
+  chain homotopic to the identity.  The homotopy is natural in both simplicial sets
+  (`SSet.shuffleAlexanderWhitneyHomotopy_hom_naturality`) and in both coefficient objects
+  (`SSet.shuffleAlexanderWhitneyHomotopy_hom_coefficient_naturality`).
 * `SSet.eilenbergZilberHomotopyEquiv`: the Alexander–Whitney map is a chain homotopy equivalence
   with homotopy inverse the shuffle map.
+
+The theorem for arbitrary simplicial objects, deduced from this one by means of these naturality
+properties, is `CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`.
 
 ## References
 
@@ -172,6 +181,35 @@ private def modelHom : (n : ℕ) → (T ⟶ (((Δ[n] : SSet.{w}) ⊗ Δ[n]).chai
           (((Δ[n + 1] : SSet.{w}) ⊗ Δ[n + 1]).chainComplex T).d (n + 1) n ≫
             extend (modelHom n) (Δ[n + 1]) (Δ[n + 1])) ≫
         stdSimplex.prodConeChain (n + 1) (n + 1) T' (n + 1)
+
+/-- The natural extension of a chain is natural in the coefficients. -/
+@[reassoc]
+private lemma chainComplexFunctor_map_app_f_extend {T₁ T₁' : C} (u : T ⟶ T₁) (u' : T' ⟶ T₁')
+    {n : ℕ} {c : T ⟶ (((Δ[n] : SSet.{w}) ⊗ Δ[n]).chainComplex T').X (n + 1)}
+    {c₁ : T₁ ⟶ (((Δ[n] : SSet.{w}) ⊗ Δ[n]).chainComplex T₁').X (n + 1)}
+    (hc : u ≫ c₁ = c ≫ (((chainComplexFunctor C).map u').app _).f (n + 1)) (K L : SSet.{w}) :
+    (((chainComplexFunctor C).map u).app (K ⊗ L)).f n ≫ extend c₁ K L =
+      extend c K L ≫ (((chainComplexFunctor C).map u').app (K ⊗ L)).f (n + 1) := by
+  ext x
+  rw [ιChainComplex_chainComplexFunctor_map_app_f_assoc, ιChainComplex_extend, reassoc_of% hc,
+    ιChainComplex_extend_assoc, chainComplexMap_f_chainComplexFunctor_map_app_f]
+
+variable {θ} in
+/-- The model values of the homotopy are natural in the coefficients. -/
+private lemma comp_modelHom {T₁ T₁' : C} (u : T ⟶ T₁) (u' : T' ⟶ T₁')
+    {θ₁ : ∀ K L : SSet.{w}, (K ⊗ L).chainComplex T₁ ⟶ (K ⊗ L).chainComplex T₁'}
+    (hu : ∀ K L : SSet.{w}, ((chainComplexFunctor C).map u).app (K ⊗ L) ≫ θ₁ K L =
+      θ K L ≫ ((chainComplexFunctor C).map u').app (K ⊗ L)) (n : ℕ) :
+    u ≫ modelHom θ₁ n = modelHom θ n ≫ (((chainComplexFunctor C).map u').app _).f (n + 1) := by
+  induction n with
+  | zero => simp only [modelHom, comp_zero, zero_comp]
+  | succ n ih =>
+    have hu' := HomologicalComplex.congr_hom (hu Δ[n + 1] Δ[n + 1]) (n + 1)
+    simp only [HomologicalComplex.comp_f] at hu'
+    simp only [modelHom, Category.assoc, ← ιChainComplex_chainComplexFunctor_map_app_f_assoc,
+      stdSimplex.prodConeChain_chainComplexFunctor_map_app_f, Preadditive.comp_sub,
+      Preadditive.sub_comp, reassoc_of% hu', Hom.comm_assoc,
+      chainComplexFunctor_map_app_f_extend_assoc u u' ih]
 
 variable {θ}
 
@@ -285,6 +323,35 @@ lemma prodChainComplexHomotopy_hom_naturality {K K' L L' : SSet.{w}} (f : K ⟶ 
     exact chainComplexMap_f_extend _ f g
   · rw [comp_zero, zero_comp]
 
+variable {φ ψ} in
+/-- The homotopy of `SSet.prodChainComplexHomotopy` is natural in the coefficients: morphisms
+`u : T ⟶ T₁` and `u' : T' ⟶ T₁'` which intertwine `φ` with `φ₁` and `ψ` with `ψ₁` intertwine the
+homotopies. -/
+@[reassoc]
+lemma prodChainComplexHomotopy_hom_coefficient_naturality {T₁ T₁' : C} (u : T ⟶ T₁) (u' : T' ⟶ T₁')
+    {φ₁ ψ₁ : ∀ K L : SSet.{w}, (K ⊗ L).chainComplex T₁ ⟶ (K ⊗ L).chainComplex T₁'}
+    (hφ₁ : ∀ ⦃K K' L L' : SSet.{w}⦄ (f : K ⟶ K') (g : L ⟶ L'),
+      chainComplexMap (f ⊗ₘ g) T₁ ≫ φ₁ K' L' = φ₁ K L ≫ chainComplexMap (f ⊗ₘ g) T₁')
+    (hψ₁ : ∀ ⦃K K' L L' : SSet.{w}⦄ (f : K ⟶ K') (g : L ⟶ L'),
+      chainComplexMap (f ⊗ₘ g) T₁ ≫ ψ₁ K' L' = ψ₁ K L ≫ chainComplexMap (f ⊗ₘ g) T₁')
+    (h₁ : ∀ K L : SSet.{w}, (φ₁ K L).f 0 = (ψ₁ K L).f 0)
+    (huφ : ∀ K L : SSet.{w}, ((chainComplexFunctor C).map u).app (K ⊗ L) ≫ φ₁ K L =
+      φ K L ≫ ((chainComplexFunctor C).map u').app (K ⊗ L))
+    (huψ : ∀ K L : SSet.{w}, ((chainComplexFunctor C).map u).app (K ⊗ L) ≫ ψ₁ K L =
+      ψ K L ≫ ((chainComplexFunctor C).map u').app (K ⊗ L))
+    (K L : SSet.{w}) (i j : ℕ) :
+    (((chainComplexFunctor C).map u).app (K ⊗ L)).f i ≫
+        (prodChainComplexHomotopy φ₁ ψ₁ hφ₁ hψ₁ h₁ K L).hom i j =
+      (prodChainComplexHomotopy φ ψ hφ hψ h₀ K L).hom i j ≫
+        (((chainComplexFunctor C).map u').app (K ⊗ L)).f j := by
+  simp only [prodChainComplexHomotopy]
+  split_ifs with h
+  · subst h
+    simp only [eqToHom_refl, Category.comp_id]
+    exact chainComplexFunctor_map_app_f_extend u u' (comp_modelHom u u' (fun K L ↦ by
+      rw [Preadditive.comp_sub, Preadditive.sub_comp, huφ, huψ]) i) K L
+  · rw [comp_zero, zero_comp]
+
 end Homotopy
 
 section EilenbergZilber
@@ -319,6 +386,31 @@ def alexanderWhitneyShuffleHomotopy :
       rw [alexanderWhitney_naturality_assoc, shuffle_naturality, Category.assoc])
     (fun _ _ _ _ _ _ ↦ by rw [Category.comp_id, Category.id_comp])
     (fun _ _ ↦ by simp) K L
+
+variable {K L} in
+/-- The homotopy `SSet.alexanderWhitneyShuffleHomotopy` is natural in both simplicial sets. -/
+@[reassoc]
+lemma alexanderWhitneyShuffleHomotopy_hom_naturality {K' L' : SSet.{w}} (f : K ⟶ K')
+    (g : L ⟶ L') (i j : ℕ) :
+    (chainComplexMap (f ⊗ₘ g) (R ⊗ S)).f i ≫
+        (alexanderWhitneyShuffleHomotopy K' L' R S).hom i j =
+      (alexanderWhitneyShuffleHomotopy K L R S).hom i j ≫
+        (chainComplexMap (f ⊗ₘ g) (R ⊗ S)).f j :=
+  prodChainComplexHomotopy_hom_naturality _ _ _ _ _ f g i j
+
+variable {R S} in
+/-- The homotopy `SSet.alexanderWhitneyShuffleHomotopy` is natural in both coefficient objects. -/
+@[reassoc]
+lemma alexanderWhitneyShuffleHomotopy_hom_coefficient_naturality {R' S' : C} (f : R ⟶ R')
+    (g : S ⟶ S') (i j : ℕ) :
+    (((chainComplexFunctor C).map (f ⊗ₘ g)).app (K ⊗ L)).f i ≫
+        (alexanderWhitneyShuffleHomotopy K L R' S').hom i j =
+      (alexanderWhitneyShuffleHomotopy K L R S).hom i j ≫
+        (((chainComplexFunctor C).map (f ⊗ₘ g)).app (K ⊗ L)).f j :=
+  prodChainComplexHomotopy_hom_coefficient_naturality _ _ _ _ _ _ _ _
+    (fun K L ↦ by rw [alexanderWhitney_coefficient_naturality_assoc,
+      shuffle_coefficient_naturality, Category.assoc])
+    (fun _ _ ↦ by rw [Category.comp_id, Category.id_comp]) K L i j
 
 end EilenbergZilber
 
@@ -458,6 +550,27 @@ lemma tensorConeChain_d (n : ℕ) :
         mul_neg_one, neg_smul]
       abel
 
+variable {R S} in
+/-- The cone on `C(Δ[a]; R) ⊗ C(Δ[b]; S)` is natural in both coefficient objects. -/
+@[reassoc]
+lemma tensorConeChain_chainComplexFunctor_map_app_f {R' S' : C} (f : R ⟶ R') (g : S ⟶ S')
+    (n : ℕ) :
+    tensorConeChain a b R S n ≫
+        (((chainComplexFunctor C).map f).app Δ[a] ⊗ₘ
+          ((chainComplexFunctor C).map g).app Δ[b]).f (n + 1) =
+      (((chainComplexFunctor C).map f).app Δ[a] ⊗ₘ ((chainComplexFunctor C).map g).app Δ[b]).f n ≫
+        tensorConeChain a b R' S' n := by
+  refine mapBifunctor.hom_ext fun r s h ↦ ?_
+  rcases r with _ | r
+  · rw [ι_tensorHom_f_assoc, ι_tensorConeChain_zero, ι_tensorConeChain_zero_assoc]
+    simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc, ι_tensorHom_f,
+      tensorHom_comp_whiskerRight_assoc, whiskerRight_comp_tensorHom_assoc,
+      tensorHom_comp_tensorHom_assoc, coneChain_chainComplexFunctor_map_app_f,
+      constZeroChain_chainComplexFunctor_map_app_f]
+  · rw [ι_tensorHom_f_assoc, ι_tensorConeChain_succ, ι_tensorConeChain_succ_assoc]
+    simp only [ι_tensorHom_f, tensorHom_comp_whiskerRight_assoc,
+      whiskerRight_comp_tensorHom_assoc, coneChain_chainComplexFunctor_map_app_f]
+
 end TensorCone
 
 end stdSimplex
@@ -581,6 +694,53 @@ private def tensorModelHom : (n : ℕ) → ∀ p q : ℕ, p + q = n →
           ((Δ[p] : SSet.{w}).chainComplex R ⊗ (Δ[q] : SSet.{w}).chainComplex S).d (n + 1) n ≫
             tensorExtend (tensorModelHom n) (Δ[p]) (Δ[q])) ≫
         stdSimplex.tensorConeChain p q R' S' (n + 1)
+
+/-- The natural extension of a family of chains is natural in the coefficients. -/
+@[reassoc]
+private lemma chainComplexFunctor_map_app_tensorHom_f_tensorExtend {R₁ S₁ R₁' S₁' : C}
+    (u : R ⟶ R₁) (v : S ⟶ S₁) (u' : R' ⟶ R₁') (v' : S' ⟶ S₁') {n : ℕ}
+    {c : ∀ p q : ℕ, p + q = n →
+      (R ⊗ S ⟶ ((Δ[p] : SSet.{w}).chainComplex R' ⊗ (Δ[q] : SSet.{w}).chainComplex S').X (n + 1))}
+    {c₁ : ∀ p q : ℕ, p + q = n → (R₁ ⊗ S₁ ⟶
+      ((Δ[p] : SSet.{w}).chainComplex R₁' ⊗ (Δ[q] : SSet.{w}).chainComplex S₁').X (n + 1))}
+    (hc : ∀ p q h, (u ⊗ₘ v) ≫ c₁ p q h = c p q h ≫
+      (((chainComplexFunctor C).map u').app _ ⊗ₘ ((chainComplexFunctor C).map v').app _).f (n + 1))
+    (K L : SSet.{w}) :
+    (((chainComplexFunctor C).map u).app K ⊗ₘ ((chainComplexFunctor C).map v).app L).f n ≫
+        tensorExtend c₁ K L =
+      tensorExtend c K L ≫
+        (((chainComplexFunctor C).map u').app K ⊗ₘ
+          ((chainComplexFunctor C).map v').app L).f (n + 1) := by
+  refine mapBifunctor.hom_ext fun p q h ↦ tensorChainComplexX_hom_ext fun x y ↦ ?_
+  rw [ι_tensorHom_f_assoc, tensorHom_comp_tensorHom_assoc,
+    ιChainComplex_chainComplexFunctor_map_app_f, ιChainComplex_chainComplexFunctor_map_app_f,
+    ← tensorHom_comp_tensorHom_assoc, ι_tensorExtend, reassoc_of% hc, ι_tensorExtend_assoc]
+  simp only [← HomologicalComplex.comp_f, tensorHom_comp_tensorHom, NatTrans.naturality]
+
+variable {θ} in
+/-- The model values of the homotopy are natural in the coefficients. -/
+private lemma tensorHom_comp_tensorModelHom {R₁ S₁ R₁' S₁' : C}
+    (u : R ⟶ R₁) (v : S ⟶ S₁) (u' : R' ⟶ R₁') (v' : S' ⟶ S₁')
+    {θ₁ : ∀ K L : SSet.{w},
+      K.chainComplex R₁ ⊗ L.chainComplex S₁ ⟶ K.chainComplex R₁' ⊗ L.chainComplex S₁'}
+    (hu : ∀ K L : SSet.{w},
+      (((chainComplexFunctor C).map u).app K ⊗ₘ ((chainComplexFunctor C).map v).app L) ≫ θ₁ K L =
+        θ K L ≫ (((chainComplexFunctor C).map u').app K ⊗ₘ ((chainComplexFunctor C).map v').app L))
+    (n : ℕ) : ∀ p q h, (u ⊗ₘ v) ≫ tensorModelHom θ₁ n p q h = tensorModelHom θ n p q h ≫
+      (((chainComplexFunctor C).map u').app _ ⊗ₘ
+        ((chainComplexFunctor C).map v').app _).f (n + 1) := by
+  induction n with
+  | zero => intro p q h; simp only [tensorModelHom, comp_zero, zero_comp]
+  | succ n ih =>
+    intro p q h
+    have hu' := HomologicalComplex.congr_hom (hu Δ[p] Δ[q]) (n + 1)
+    simp only [HomologicalComplex.comp_f] at hu'
+    simp only [tensorModelHom, Category.assoc, tensorHom_comp_tensorHom_assoc,
+      ← ιChainComplex_chainComplexFunctor_map_app_f]
+    simp only [← tensorHom_comp_tensorHom_assoc, ← ι_tensorHom_f_assoc,
+      stdSimplex.tensorConeChain_chainComplexFunctor_map_app_f, Preadditive.comp_sub,
+      Preadditive.sub_comp, Category.assoc, reassoc_of% hu', Hom.comm_assoc,
+      chainComplexFunctor_map_app_tensorHom_f_tensorExtend_assoc u v u' v' ih]
 
 variable {θ}
 
@@ -714,6 +874,41 @@ lemma tensorChainComplexHomotopy_hom_naturality {K K' L L' : SSet.{w}} (f : K �
     exact tensorHom_f_tensorExtend _ f g
   · rw [comp_zero, zero_comp]
 
+variable {φ ψ} in
+/-- The homotopy of `SSet.tensorChainComplexHomotopy` is natural in the coefficients: morphisms of
+coefficient objects which intertwine `φ` with `φ₁` and `ψ` with `ψ₁` intertwine the homotopies. -/
+@[reassoc]
+lemma tensorChainComplexHomotopy_hom_coefficient_naturality {R₁ S₁ R₁' S₁' : C}
+    (u : R ⟶ R₁) (v : S ⟶ S₁) (u' : R' ⟶ R₁') (v' : S' ⟶ S₁')
+    {φ₁ ψ₁ : ∀ K L : SSet.{w},
+      K.chainComplex R₁ ⊗ L.chainComplex S₁ ⟶ K.chainComplex R₁' ⊗ L.chainComplex S₁'}
+    (hφ₁ : ∀ ⦃K K' L L' : SSet.{w}⦄ (f : K ⟶ K') (g : L ⟶ L'),
+      (chainComplexMap f R₁ ⊗ₘ chainComplexMap g S₁) ≫ φ₁ K' L' =
+        φ₁ K L ≫ (chainComplexMap f R₁' ⊗ₘ chainComplexMap g S₁'))
+    (hψ₁ : ∀ ⦃K K' L L' : SSet.{w}⦄ (f : K ⟶ K') (g : L ⟶ L'),
+      (chainComplexMap f R₁ ⊗ₘ chainComplexMap g S₁) ≫ ψ₁ K' L' =
+        ψ₁ K L ≫ (chainComplexMap f R₁' ⊗ₘ chainComplexMap g S₁'))
+    (h₁ : ∀ K L : SSet.{w}, (φ₁ K L).f 0 = (ψ₁ K L).f 0)
+    (huφ : ∀ K L : SSet.{w},
+      (((chainComplexFunctor C).map u).app K ⊗ₘ ((chainComplexFunctor C).map v).app L) ≫ φ₁ K L =
+        φ K L ≫ (((chainComplexFunctor C).map u').app K ⊗ₘ ((chainComplexFunctor C).map v').app L))
+    (huψ : ∀ K L : SSet.{w},
+      (((chainComplexFunctor C).map u).app K ⊗ₘ ((chainComplexFunctor C).map v).app L) ≫ ψ₁ K L =
+        ψ K L ≫ (((chainComplexFunctor C).map u').app K ⊗ₘ ((chainComplexFunctor C).map v').app L))
+    (K L : SSet.{w}) (i j : ℕ) :
+    (((chainComplexFunctor C).map u).app K ⊗ₘ ((chainComplexFunctor C).map v).app L).f i ≫
+        (tensorChainComplexHomotopy φ₁ ψ₁ hφ₁ hψ₁ h₁ K L).hom i j =
+      (tensorChainComplexHomotopy φ ψ hφ hψ h₀ K L).hom i j ≫
+        (((chainComplexFunctor C).map u').app K ⊗ₘ ((chainComplexFunctor C).map v').app L).f j := by
+  simp only [tensorChainComplexHomotopy]
+  split_ifs with h
+  · subst h
+    simp only [eqToHom_refl, Category.comp_id]
+    exact chainComplexFunctor_map_app_tensorHom_f_tensorExtend u v u' v'
+      (tensorHom_comp_tensorModelHom u v u' v' (fun K L ↦ by
+        rw [Preadditive.comp_sub, Preadditive.sub_comp, huφ, huψ]) i) K L
+  · rw [comp_zero, zero_comp]
+
 end TensorHomotopy
 
 section EilenbergZilberTensor
@@ -764,6 +959,20 @@ lemma shuffleAlexanderWhitneyHomotopy_hom_naturality {K' L' : SSet.{w}} (f : K �
       (shuffleAlexanderWhitneyHomotopy K L R S).hom i j ≫
         (chainComplexMap f R ⊗ₘ chainComplexMap g S).f j :=
   tensorChainComplexHomotopy_hom_naturality _ _ _ _ _ f g i j
+
+variable {R S} in
+/-- The homotopy `SSet.shuffleAlexanderWhitneyHomotopy` is natural in both coefficient objects. -/
+@[reassoc]
+lemma shuffleAlexanderWhitneyHomotopy_hom_coefficient_naturality {R' S' : C} (f : R ⟶ R')
+    (g : S ⟶ S') (i j : ℕ) :
+    (((chainComplexFunctor C).map f).app K ⊗ₘ ((chainComplexFunctor C).map g).app L).f i ≫
+        (shuffleAlexanderWhitneyHomotopy K L R' S').hom i j =
+      (shuffleAlexanderWhitneyHomotopy K L R S).hom i j ≫
+        (((chainComplexFunctor C).map f).app K ⊗ₘ ((chainComplexFunctor C).map g).app L).f j :=
+  tensorChainComplexHomotopy_hom_coefficient_naturality _ _ _ f g f g _ _ _
+    (fun K L ↦ by rw [shuffle_coefficient_naturality_assoc,
+      alexanderWhitney_coefficient_naturality, Category.assoc])
+    (fun _ _ ↦ by rw [Category.comp_id, Category.id_comp]) K L i j
 
 /-- **The Eilenberg–Zilber theorem**: the Alexander–Whitney map
 `C(K × L; R ⊗ S) ⟶ C(K; R) ⊗ C(L; S)` is a chain homotopy equivalence, with homotopy inverse the

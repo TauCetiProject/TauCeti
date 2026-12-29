@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Module.GradedModule.Finite.Rank
@@ -147,6 +148,24 @@ theorem lift_one_formalCharacter {X : Type*} [AddMonoid X] [DecidableEq X]
   simp
 
 end Free
+
+/-- An endomorphism acting by a scalar on each free piece has trace given by evaluating
+the formal character at those scalars. -/
+theorem trace_eq_map_formalCharacter {M : Type*} [CommSemiring K] [StrongRankCondition K]
+    [AddCommMonoid M] [Module K M] [Module.Finite K M] (G : InternalGrading K M X)
+    [∀ μ, Module.Free K (G.piece μ)] (f : M →ₗ[K] M) (φ : AddMonoidAlgebra ℤ X →+ K)
+    (hf : ∀ ⦃μ⦄ ⦃m⦄, m ∈ G.piece μ → f m = φ (AddMonoidAlgebra.single μ 1) • m) :
+    LinearMap.trace K M f = φ G.formalCharacter := by
+  classical
+  let b := G.isInternal.collectedBasis fun μ ↦ Module.Free.chooseBasis K (G.piece μ)
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite (Σ μ, Module.Free.ChooseBasisIndex K (G.piece μ))
+  have hb (a) : b a ∈ G.piece a.1 := G.isInternal.collectedBasis_mem _ a
+  rw [LinearMap.trace_eq_matrix_trace K b, Matrix.trace,
+    G.formalCharacter_eq_sum_of_basis b Sigma.fst hb, map_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hf (hb a)]
+  simp
 
 section Exact
 

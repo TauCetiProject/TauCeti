@@ -69,9 +69,9 @@ private theorem exists_norm_toBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E))
   obtain ⟨C, -, hC⟩ := exists_norm_weightedDyadicBlocks_le_and_norm_le (F := F) hφ' φ s
   refine ⟨C, fun u ↦ ?_⟩
   -- The weighted blocks of `u` for `φ'` are those of its image.
-  have hu : weightedDyadicBlocks hφ' u =
+  have hu : weightedDyadicBlocks hφ'.toIsDyadicFamily u =
       (u.memBesov_toDistr.of_bump φ').toBesovSpace.weightedBlocks :=
-    (weightedDyadicBlocks_eq_iff hφ').2 fun j ↦ by
+    (weightedDyadicBlocks_eq_iff _).2 fun j ↦ by
       rw [coe_weightedBlocks_apply, MemBesov.toDistr_toBesovSpace, littlewoodPaleyBlock_apply]
   rw [← norm_weightedBlocks, ← hu]
   exact (hC u).1

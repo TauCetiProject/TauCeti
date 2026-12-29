@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 
 /-!
 # Root groups of a split maximal torus
@@ -38,6 +39,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
   groups, for algebras in any universe.
+* `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
+  order.
 
 ## References
 
@@ -139,8 +142,7 @@ theorem corootPoints_mul_rootPoints (i j : ι) (c : Aˣ) (a : A) :
 theorem mapValue_rootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (i : ι)
     (a : A) :
     AlgHom.mapValue φ (D.rootPoints i (.ofAdd a)) = D.rootPoints i (.ofAdd (φ a)) := by
-  rw [rootPoints_ofAdd, rootPoints_ofAdd, ← BialgHom.mapDomain_mapValue_apply,
-    mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd]
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm]
 
 /-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
 `x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/
@@ -149,34 +151,25 @@ theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
       D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) * T.corootPoints P i c *
         D.rootPoints i (.ofAdd (↑c⁻¹ * a)) := by
   -- The field of `RootGroups` concerns algebras in the universe of `R`. Apply it to the universal
-  -- ring `R[X, Y][(1 + XY)⁻¹]` and specialize `(X, Y)` to `(a, b)`.
-  let s : MvPolynomial (Fin 2) R := 1 + .X 0 * .X 1
-  have he : MvPolynomial.aeval ![a, b] s = (c : A) := by simp [s, hc]
-  have hs : IsUnit (MvPolynomial.aeval ![a, b] s) := he ▸ c.isUnit
-  let φ : Localization.Away s →ₐ[R] A :=
-    IsLocalization.Away.liftAlgHom s (f := MvPolynomial.aeval ![a, b]) hs
-  have hφ (p : MvPolynomial (Fin 2) R) :
-      φ (algebraMap _ (Localization.Away s) p) = MvPolynomial.aeval ![a, b] p := by
-    simp only [φ, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  let u : (Localization.Away s)ˣ := (IsLocalization.Away.algebraMap_isUnit s).unit
-  have hu : Units.map φ.toMonoidHom u = c := by
-    ext
-    simp only [Units.coe_map, u, IsUnit.unit_spec]
-    exact (hφ s).trans he
-  have hinv : φ ↑u⁻¹ = ↑c⁻¹ := by
-    rw [← hu]
-    exact (Units.coe_map_inv φ.toMonoidHom u).symm
-  have h := congrArg (AlgHom.mapValue φ) <|
-    D.mapDomain_mul_opposite i (Localization.Away s)
-      (algebraMap _ _ (.X 0 : MvPolynomial (Fin 2) R))
-      (algebraMap _ _ (.X 1 : MvPolynomial (Fin 2) R)) u (by simp [u, s])
-  have hx (j : ι) (z : Localization.Away s) :
-      AlgHom.mapValue φ ((D.rootHom j).hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd z))) =
-        D.rootPoints j (.ofAdd (φ z)) := by
-    rw [← rootPoints_ofAdd, mapValue_rootPoints]
-  simpa only [map_mul, hx, mapValue_corootPoints, hφ, hu, hinv,
-    MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] using h
+  -- ring `R[U, V][(1 + UV)⁻¹]`.
+  have h : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
+      (T.cocharacter P (P.coroot i)) (algebraMap R (Localization.Away
+        (1 + .C 1 * (.X 0 * .X 1) : MvPolynomial (Fin 2) R)) 1) := by
+    rw [map_one (algebraMap R _), BialgHom.hasOppositeRootRelation_one_iff]
+    intro u v p hp
+    simpa only [corootPoints_def] using D.mapDomain_mul_opposite i _ u v p hp
+  have key := h.of_localizationAway (Algebra.ofId R A)
+  rw [map_one, BialgHom.hasOppositeRootRelation_one_iff] at key
+  simpa only [rootPoints_ofAdd, corootPoints_def] using key a b c hc
+
+/-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
+`x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/
+theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 + a * b) :
+    D.rootPoints (P.reflectionPerm i i) (.ofAdd b) * D.rootPoints i (.ofAdd a) =
+      D.rootPoints i (.ofAdd (↑c⁻¹ * a)) * (T.corootPoints P i c)⁻¹ *
+        D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
+  have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
+  simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
 
 end RootGroups
 
