@@ -115,15 +115,7 @@ theorem eval_laguerre_eq_regularizedHGFun {α : ℂ} (hα : ∀ m : ℕ, α + 1 
     (laguerre α n).eval z = (ascPochhammer ℂ n).eval (α + 1) / n ! *
       (Gamma (α + 1) * regularizedHGFun {-(n : ℂ)} {α + 1} z) := by
   rw [div_mul_eq_mul_div,
-    ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hα, sum_div,
-    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n))]
-  refine sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hkn, Nat.cast_choose ℂ hkn, neg_pow z]
-  simp only [eq_ratCast, Rat.cast_div, Rat.cast_one, Rat.cast_mul, Rat.cast_natCast]
-  -- Match the shifted Pochhammer arguments after expanding the Laguerre coefficient.
-  rw [show α + 1 + k = α + k + 1 by ring]
-  have hn0 : (n ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  field_simp
+    ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hα,
+    ← factorial_mul_eval_laguerre, mul_div_cancel_left₀ _ (by exact_mod_cast n.factorial_ne_zero)]
 
 end Complex

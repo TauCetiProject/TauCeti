@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # The generalized Laguerre polynomials
@@ -254,15 +255,12 @@ private theorem sum_neg_one_pow_mul_two_pow_div (l m : ℕ) :
   have hterm : ∀ i ∈ Finset.range (m + 1),
       (-1 : ℚ) ^ (l + i) * (1 / ((m - i)! * (l + i)!)) * ((l + i)! * 2 ^ (l + i)) *
           ((-1) ^ l * (1 / (i ! * l !))) =
-        2 ^ l / (m ! * l !) * ((-2) ^ i * 1 ^ (m - i) * m.choose i) := by
-    intro i hi
-    have him : i ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-    rw [Nat.cast_choose ℚ him, show (-2 : ℚ) ^ i = (-1) ^ i * 2 ^ i by rw [← mul_pow]; norm_num,
-      pow_add, pow_add]
+        2 ^ l / l ! * ((-2) ^ i / (i ! * (m - i)!)) := by
+    intro i _
+    rw [show (-2 : ℚ) ^ i = (-1) ^ i * 2 ^ i by rw [← mul_pow]; norm_num, pow_add, pow_add]
     field_simp
     linear_combination hsq
-  have hbin := (Commute.one_right (-2 : ℚ)).add_pow m
-  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hbin]
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, Nat.sum_range_pow_div_factorial_mul_factorial]
   norm_num
   ring
 
@@ -286,10 +284,9 @@ theorem sum_coeff_laguerre_mul_eval_laguerre (α x : R) (k : ℕ) :
     simp_rw [← mul_assoc]
     rw [← Finset.sum_mul, key]
   -- Only the indices `j = l + i` with `i ≤ m` contribute.
-  rw [Finset.range_eq_Ico, ← Finset.sum_Ico_consecutive _ (Nat.zero_le l) (by omega),
+  rw [Nat.add_assoc l m 1, Finset.sum_range_add _ l (m + 1),
     Finset.sum_eq_zero fun j hj ↦ by
-      rw [coeff_laguerre_of_lt α (Finset.mem_Ico.1 hj).2, mul_zero],
-    zero_add, Finset.sum_Ico_eq_sum_range, show l + m + 1 - l = m + 1 by omega]
+      rw [coeff_laguerre_of_lt α (Finset.mem_range.mp hj), mul_zero], zero_add]
   have hterm : ∀ i ∈ Finset.range (m + 1),
       (laguerre α (l + m)).coeff (l + i) * (l + i)! * 2 ^ (l + i) *
           (laguerre α (l + i)).coeff l =

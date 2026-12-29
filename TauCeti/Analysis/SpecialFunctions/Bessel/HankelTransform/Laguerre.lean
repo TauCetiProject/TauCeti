@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Gaussian
 
 /-!
 # The Laguerre functions are eigenfunctions of the Hankel transform
@@ -21,6 +21,7 @@ H_ν(x^ν e^{−x²/2} L_k^{(ν)}(x²))(λ) = (−1)^k λ^ν e^{−λ²/2} L_k^{
 ```
 
 for every real `λ`, with the principal powers; for real `ν > −1` and `λ ≥ 0` all of it is real.
+At zero, Mathlib gives `0^ν` and `J_ν(0)` the value `1` if `ν = 0` and `0` otherwise.
 
 Expanding `L_k^{(ν)}(x²)` by its coefficients `cⱼ`, the transform is a finite combination of the
 Gaussian moments `∫₀^∞ J_ν(λ x) e^{−x²/2} x^{ν+2j+1} dx = 2ʲ j! λ^ν e^{−λ²/2} L_j^{(ν)}(λ²/2)`
@@ -44,8 +45,9 @@ Gaussian moments `∫₀^∞ J_ν(λ x) e^{−x²/2} x^{ν+2j+1} dx = 2ʲ j! λ^
 * B. Braams, `lean-SFVK`, file `SFVK/MotionGroups/Hankel.lean` (`hankelTransform_laguerre`),
   <https://github.com/bjbraams/lean-SFVK>, and B. Braams, `lean-DLMF`, file
   `DLMF/OrthogonalPolynomials/Integrals/LaguerreHankel.lean`
-  (`integral_laguerreExtended_hankel`), <https://github.com/bjbraams/lean-DLMF>: an earlier
-  formalization by the Kummer-function route; the proof here follows the moment route instead.
+  (`integral_laguerreExtended_hankel`), <https://github.com/bjbraams/lean-DLMF>: both proofs
+  expand into moments and apply the dilation-two identity. Here we integrate in `t` instead of
+  `t²` and prove the finite identity by comparing coefficients over a rational algebra.
 -/
 
 public section
@@ -105,8 +107,12 @@ theorem hankelTransform_cpow_mul_exp_mul_eval_laguerre {ν : ℂ} (hν : -1 < ν
     field_simp
   rw [hankelTransform_def, setIntegral_congr_fun measurableSet_Ioi fun r _ ↦
       hankelIntegrand_laguerre_eq_sum ν k lam r,
-    integral_finsetSum _ fun j _ ↦ (integrableOn_besselJ_mul_exp_neg_mul_sq_mul_cpow lam
-      (by norm_num) (hνj j)).const_mul _]
+    integral_finsetSum _ fun j _ ↦ by
+      rw [show ν + 2 * j + 1 = ν + 2 * j + 2 - 1 by ring]
+      exact (integrableOn_besselJ_mul_exp_neg_mul_sq_mul_cpow (lam : ℂ) (by norm_num)
+        (μ := ν + 2 * j + 2) (ν := ν) (by
+          simp only [add_re, mul_re, re_ofNat, im_ofNat, natCast_re, natCast_im, zero_mul, sub_zero]
+          linarith [hνj j])).const_mul _]
   simp only [integral_const_mul, hmom]
   -- The finite identity DLMF 18.18.12 at dilation two.
   have h := sum_coeff_laguerre_mul_eval_laguerre ν ((lam : ℂ) ^ 2 / 2) k

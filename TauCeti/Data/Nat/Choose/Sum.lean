@@ -83,6 +83,7 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{k ≤ n} C(m + k, k) xᵏ (x + y)ⁿ⁻ᵏ = ∑_{i ≤ n} C(m + n + 1, i) xⁱ yⁿ⁻ⁱ`.
 * `Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow`: its case `x = y`, `m = n`,
   `∑_{k ≤ n} C(n + k, k) yᵏ (2y)ⁿ⁻ᵏ = (4y)ⁿ`.
+* `Nat.sum_range_pow_div_factorial_mul_factorial`: the binomial expansion divided by `N!`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
@@ -424,13 +425,12 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
 
-/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
-`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
-theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
-    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
-  have h2 : (2 : K) ^ N = ∑ j ∈ range (N + 1), (N.choose j : K) := by
-    exact_mod_cast (Nat.sum_range_choose N).symm
-  rw [eq_div_iff (Nat.cast_ne_zero.2 N.factorial_ne_zero), sum_mul, h2]
+/-- The binomial expansion of `(1 + x)^N` divided by `N!`. -/
+theorem sum_range_pow_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
+    (N : ℕ) (x : K) :
+    ∑ j ∈ range (N + 1), x ^ j / ((j ! : K) * (N - j)!) = (1 + x) ^ N / N ! := by
+  rw [eq_div_iff (Nat.cast_ne_zero.2 N.factorial_ne_zero), sum_mul, add_comm 1 x,
+    (Commute.one_right x).add_pow]
   refine sum_congr rfl fun j hj => ?_
   have hjN : j ≤ N := Nat.lt_succ_iff.1 (mem_range.1 hj)
   have hx : (j ! : K) * (N - j)! ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 j.factorial_ne_zero)
@@ -440,7 +440,14 @@ theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring 
       rw [← Nat.choose_mul_factorial_mul_factorial hjN]
       ring
     exact_mod_cast h
-  rw [hN, one_div, inv_mul_cancel_left₀ hx]
+  rw [hN, div_eq_mul_inv, mul_assoc, inv_mul_cancel_left₀ hx, one_pow, mul_one]
+
+/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
+`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
+theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
+    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
+  simpa only [one_pow, one_add_one_eq_two] using
+    sum_range_pow_div_factorial_mul_factorial N (1 : K)
 
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
 zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the

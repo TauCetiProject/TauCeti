@@ -26,8 +26,6 @@ the pointwise inversion theorem and of the Parseval relation for the Hankel tran
 
 * `TauCeti.exists_sqrt_mul_norm_besselJ_le`: the kernel bound `sup_{x > 0} x^{1/2} |J_ν(x)| < ∞`,
   and `TauCeti.exists_nonneg_sqrt_mul_norm_besselJ_le`, the same with a nonnegative constant.
-* `TauCeti.exists_norm_besselJEntire_sq_le`: for every complex `ν`, the entire function `E_ν`
-  with `J_ν(x) = x^ν E_ν(x²)` satisfies `‖E_ν(x²)‖ ≤ M + C x^{−(Re ν + 1/2)}` for `x ≥ 0`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sqrt_mul`, `TauCeti.integrableOn_sqrt_mul_norm`:
   the hypothesis `r^{1/2} f ∈ L¹(0, ∞)` makes `f` measurable and `r^{1/2} |f(r)|` integrable.
 * `TauCeti.aestronglyMeasurable_hankelIntegrand`, `TauCeti.norm_hankelIntegrand_le`: measurability
@@ -93,43 +91,6 @@ theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.r
     ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
   obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   exact ⟨A, (mul_nonneg (Real.sqrt_nonneg 1) (norm_nonneg _)).trans (hA 1 one_pos), hA⟩
-
-/-- **The growth of `E_ν` on the positive axis**: for every complex order `ν` there are constants
-`M` and `C` with `‖E_ν(x²)‖ ≤ M + C x^{−(Re ν + 1/2)}` for every real `x ≥ 0`, where
-`J_ν(x) = x^ν E_ν(x²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). -/
-theorem exists_norm_besselJEntire_sq_le (ν : ℂ) :
-    ∃ M C : ℝ, ∀ x : ℝ, 0 ≤ x →
-      ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M + C * x ^ (-(ν.re + 1 / 2)) := by
-  -- Beyond `X ≥ 1`, `|J_ν(x)| ≤ C x^{−1/2}`.
-  obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
-  obtain ⟨X₀, hX₀⟩ := eventually_atTop.1 hC
-  set X := max X₀ 1
-  -- On `[0, X]`, the entire function `E_ν` is bounded by `M`.
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
-    (differentiable_besselJEntire ν).continuous.continuousOn
-  refine ⟨max M 0, max C 0, fun x hx ↦ ?_⟩
-  have hpow : 0 ≤ max C 0 * x ^ (-(ν.re + 1 / 2)) :=
-    mul_nonneg (le_max_right _ _) (Real.rpow_nonneg hx _)
-  rcases le_or_gt X x with hxX | hxX
-  · have hx0 : 0 < x := lt_of_lt_of_le one_pos ((le_max_right X₀ 1).trans hxX)
-    have h := hX₀ x ((le_max_left X₀ 1).trans hxX)
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx _), besselJ_eq_cpow_mul_besselJEntire,
-      norm_mul, norm_cpow_eq_rpow_re_of_pos hx0] at h
-    have hxν : 0 < x ^ ν.re := Real.rpow_pos_of_pos hx0 _
-    refine le_add_of_nonneg_of_le (le_max_right _ _) ?_
-    calc ‖besselJEntire ν ((x : ℂ) ^ 2)‖
-        = x ^ ν.re * ‖besselJEntire ν ((x : ℂ) ^ 2)‖ * x ^ (-ν.re) := by
-          rw [Real.rpow_neg hx, mul_right_comm, mul_inv_cancel₀ hxν.ne', one_mul]
-      _ ≤ C * x ^ (-(1 / 2) : ℝ) * x ^ (-ν.re) := by gcongr
-      _ ≤ max C 0 * x ^ (-(1 / 2) : ℝ) * x ^ (-ν.re) := by gcongr; exact le_max_left _ _
-      _ = max C 0 * x ^ (-(ν.re + 1 / 2)) := by
-          rw [mul_assoc, ← Real.rpow_add hx0]
-          ring_nf
-  · have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
-      refine hM _ (mem_closedBall_zero_iff.2 ?_)
-      rw [norm_pow, norm_real, Real.norm_of_nonneg hx]
-      exact pow_le_pow_left₀ hx hxX.le 2
-    exact (hE.trans (le_max_left _ _)).trans (le_add_of_nonneg_right hpow)
 
 /-! ### The hypothesis `r^{1/2} f ∈ L¹(0, ∞)` -/
 
