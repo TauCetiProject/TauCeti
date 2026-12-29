@@ -67,13 +67,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {k : ℕ} {x : M} {U U' : Set (TangentSpace I x)} {r ρ : ℝ}
   [MeasurableSpace (TangentSpace I x)]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace (TangentSpace I x)] in
-variable (I M) in
-/-- A smooth Riemannian metric is continuous. -/
-local instance isContinuousRiemannianBundle_tangentSpace :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+-- The Riemannian exponential map is defined for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-! ### Definition and algebraic properties -/
 
