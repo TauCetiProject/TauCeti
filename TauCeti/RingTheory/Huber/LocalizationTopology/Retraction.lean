@@ -22,6 +22,8 @@ uniformity descends along these.
 
 ## Main results
 
+* `TauCeti.Huber.exists_retraction_completionLocMap`: a continuous linear splitting induces a
+  continuous additive splitting on completed rational localizations.
 * `TauCeti.Huber.IsStablyUniform.of_retraction`: stable uniformity descends along a continuous
   homomorphism of Tate rings with a continuous linear retraction.
 
@@ -88,7 +90,7 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
   let N := locIdealImage P T s S n
   refine ⟨m, fun x hx b hb ↦ hn ?_⟩
   rw [mul_comm, ← Algebra.smul_def, ← Subring.smul_def b]
-  refine Submodule.map_smul_mem_of_mem_span r N.toAddSubmonoid (P'.idealOfDefinition ^ m) ?_
+  refine AddMonoidHom.map_smul_mem_of_mem_span r N.toAddSubmonoid (P'.idealOfDefinition ^ m) ?_
     (locSubring_subset_span_image P P' T s S S' hx) b hb
   intro z hz i hi
   obtain ⟨a, ha, rfl⟩ := hz
@@ -101,7 +103,7 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
 
 /-- A continuous linear retraction `σ : B → A` induces a continuous retraction of the rational
 localization `A⟨T/s⟩ → B⟨φ(T)/φ(s)⟩`. -/
-private theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
+theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     (P' : PairOfDefinition B) (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) (S' : Type*) [CommRing S']
     [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']

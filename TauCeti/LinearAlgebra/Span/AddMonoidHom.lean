@@ -26,7 +26,7 @@ subgroup it generates.
   equal.
 * `Submodule.exists_intCast_eq_of_mem_span_int`: an additive map with integer values on `s` has
   integer values on the `ℤ`-span of `s`.
-* `Submodule.map_smul_mem_of_mem_span`: for additive `f`, an additive submonoid `W` and a
+* `AddMonoidHom.map_smul_mem_of_mem_span`: for additive `f`, an additive submonoid `W` and a
   two-sided ideal `J`, `f (b • x) ∈ W` for every `b ∈ J` extends from `X` to its `R`-span.
 
 ## Provenance
@@ -70,7 +70,7 @@ theorem Submodule.exists_intCast_eq_of_mem_span_int {X A F : Type*} [AddCommGrou
 /-- Let `f : M →+ B` be additive, `W` an additive submonoid of `B` and `J` a two-sided ideal of `R`.
 If `f (b • x) ∈ W` for every `x ∈ X` and `b ∈ J`, the same holds for every `x` in the
 `R`-span of `X`. -/
-theorem Submodule.map_smul_mem_of_mem_span {R M B : Type*} [Semiring R] [AddCommMonoid M]
+theorem AddMonoidHom.map_smul_mem_of_mem_span {R M B : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [AddMonoid B] (f : M →+ B) (W : AddSubmonoid B) (J : Ideal R)
     [J.IsTwoSided] {X : Set M}
     (h : ∀ x ∈ X, ∀ b ∈ J, f (b • x) ∈ W) {x : M} (hx : x ∈ Submodule.span R X) :
