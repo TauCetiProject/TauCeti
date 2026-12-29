@@ -60,16 +60,16 @@ theorem IsLocalRing.pow_dvd_mul_of_smul_D_eq_zero {R A : Type*} [CommRing R] [Is
     rw [bot_sup_eq] at hay
     exact ⟨g, (hfg g).trans (Ideal.Quotient.eq.mpr hay).symm⟩
   have hd (g : R[X]) (hg : f g = 0) : f (mkDerivation R (X : R[X]) g) = 0 := by
-    rw [mkDerivation_apply, smul_eq_mul, mul_comm, hf0, map_mul, aeval_X]
-    exact IsLocalRing.pow_dvd_mul_aeval_derivative hn ((hf0 g).mp hg)
+    rw [hf0]
+    simpa [mkDerivation_apply, mul_comm] using
+      IsLocalRing.pow_dvd_mul_aeval_derivative hn ((hf0 g).mp hg)
   have hδ := Derivation.liftOfSurjective_apply hf hd X
-  rw [mkDerivation_X, hfg, aeval_X] at hδ
+  simp only [mkDerivation_X, hfg, aeval_X] at hδ
   have h := congrArg
     ((Derivation.liftOfSurjective hf hd).compAlgebraMap A).liftKaehlerDifferential hc
-  rw [map_smul, map_zero, Derivation.liftKaehlerDifferential_comp_D,
-    Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq, hδ, Algebra.smul_def,
-    Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_dvd, mul_comm] at h
-  exact h
+  -- Applying `δ` to `c dπ = 0` gives `c π = 0` in `A ⧸ (π ^ n)`.
+  rw [← Ideal.Quotient.eq_zero_iff_dvd]
+  simpa [hδ, Algebra.smul_def, mul_comm] using h
 
 /-- Let `R` be a local ring, let `A` be a discrete valuation ring over `R` with the residue field of
 `R`, and let `π` be a uniformizer of `A`. Then `π` times the annihilator of `dπ` in `Ω[A⁄R]` is

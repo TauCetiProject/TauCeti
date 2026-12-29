@@ -127,8 +127,7 @@ theorem logResidue_dlog_of_irreducible {b : nonZeroDivisors A} (hb : Irreducible
 theorem logResidue_smul_dlog_eq_zero_iff {b : nonZeroDivisors A} (hb : Irreducible (b : A))
     (a : A) :
     logResidue R (a • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul b)) = 0 ↔ (b : A) ∣ a := by
-  rw [map_smul, logResidue_dlog_of_irreducible R hb, Algebra.smul_def, mul_one,
-    ResidueField.algebraMap_eq, hb.residue_eq_zero_iff_dvd]
+  simp [logResidue_dlog_of_irreducible R hb, Algebra.smul_def, hb.residue_eq_zero_iff_dvd]
 
 /-- The residue vanishes on ordinary differentials. -/
 theorem logResidue_comp_ofKaehlerDifferential :

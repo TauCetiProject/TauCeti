@@ -212,8 +212,9 @@ theorem span_pow_eq_top [Module.Finite R A]
     Submodule.span R
       (Set.range fun i : Fin ((maximalIdeal A).ramificationIdx R) => π ^ (i : ℕ)) = ⊤ := by
   have hone : Submodule.span (ResidueField R) (Set.range (residue A ∘ fun _ : Unit ↦ 1)) = ⊤ := by
-    rw [Set.range_comp, Set.range_const, Set.image_singleton, map_one, ← Submodule.one_eq_span,
-      Submodule.one_eq_range]
+    -- The span of `1` is the image of the residue field of `R`.
+    have h : Set.range (residue A ∘ fun _ : Unit ↦ 1) = {1} := by simp [Function.comp_def]
+    rw [h, ← Submodule.one_eq_span, Submodule.one_eq_range]
     exact LinearMap.range_eq_top.mpr hres
   rw [← span_range_pow_mul_eq_top hπ hone]
   congr 1

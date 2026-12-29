@@ -336,8 +336,8 @@ theorem fittingIdeal_kaehlerDifferential :
   have he (g : R[X]) : e (AdjoinRoot.mk _ g) = aeval pb.gen g := by
     rw [← AlgEquiv.eq_symm_apply, AdjoinRoot.equiv'_symm_apply, pb.lift_aeval, AdjoinRoot.aeval_eq]
   rw [fittingIdeal_kaehlerDifferential_eq_map_algEquiv e,
-    fittingIdeal_kaehlerDifferential_adjoinRoot, Ideal.map_span, Set.image_singleton,
-    RingHom.coe_coe, he]
+    fittingIdeal_kaehlerDifferential_adjoinRoot]
+  simp [Ideal.map_span, he]
 
 /-- **The differentials of an algebra with a power basis.** If `x` generates a power basis of `A`
 over `R`, with minimal polynomial `f`, then the annihilator of `dx`, which generates `Ω[A⁄R]`
