@@ -39,7 +39,8 @@ of `G` on this lattice.
   subcomodules. `TauCeti.Subcomodule.exists_finite_le_span_eq_top_of_exists_mem` is the version for
   a comodule in which every element lies in a finitely generated `C`-subcomodule.
 * `TauCeti.Subcomodule.exists_le_isFullLattice`: the existence of stable full lattices over a
-  noetherian domain.
+  noetherian domain. `TauCeti.Subcomodule.exists_le_isFullLattice_of_exists_mem` is the version for
+  a comodule over any domain in which every element lies in a finitely generated `C`-subcomodule.
 * `TauCeti.Comodule.exists_finite_subcomodule_surjective_baseChange`: a finite comodule over
   `A ⊗[R] C` is a quotient of the scalar extension of a finite comodule over `C`, for `C` projective
   over `R`. The version with the suffix `_of_exists_mem` is for a flat `C` and a comodule in which
@@ -100,20 +101,32 @@ end Existence
 
 section FullLattice
 
-variable {O C V : Type*} (K : Type*) [CommRing O] [IsNoetherianRing O] [Field K] [Algebra O K]
-  [IsFractionRing O K] [AddCommMonoid C] [Module O C] [Coalgebra O C] [Module.Flat O C]
+variable {O C V : Type*} (K : Type*) [CommRing O] [Field K] [Algebra O K] [IsFractionRing O K]
+  [AddCommMonoid C] [Module O C] [Coalgebra O C]
   [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V] [Comodule O C V]
+  [Module.Finite K V] {P : Submodule O V}
+
+/-- **Existence of stable lattices**, for a locally finite comodule. Let `C` be a coalgebra over a
+domain `O` with fraction field `K`, and `V` a finite-dimensional `K`-vector space with a
+`C`-comodule structure over `O`, such that every element of `V` lies in a subcomodule that is
+finitely generated over `O`. Then every finitely generated `O`-submodule `P` of `V` is contained in
+a full `O`-lattice of `V` that is a subcomodule. The assumption on elements holds if `C` is
+projective over `O` (`TauCeti.Subcomodule.exists_finite_subcomodule_mem`). -/
+theorem exists_le_isFullLattice_of_exists_mem
+    (hV : ∀ v : V, ∃ N : Subcomodule O C V, Module.Finite O N.toSubmodule ∧ v ∈ N) (hP : P.FG) :
+    ∃ L : Subcomodule O C V, P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K := by
+  obtain ⟨L, hL, hPL, hspan⟩ := exists_finite_le_span_eq_top_of_exists_mem (A := K) hV hP
+  have := Submodule.IsLattice.of_fg K (Module.Finite.iff_fg.mp hL)
+  exact ⟨L, hPL, ⟨hspan⟩⟩
 
 /-- **Existence of stable lattices.** Let `C` be a flat coalgebra over a noetherian domain `O` with
 fraction field `K`, and `V` a finite-dimensional `K`-vector space with a `C`-comodule structure over
 `O`. Every finitely generated `O`-submodule `P` of `V` is contained in a full `O`-lattice of `V`
 that is a subcomodule. For a comodule over `K ⊗[O] C`, use the structure
 `TauCeti.Comodule.restrictScalars`. -/
-theorem exists_le_isFullLattice [Module.Finite K V] {P : Submodule O V} (hP : P.FG) :
-    ∃ L : Subcomodule O C V, P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K := by
-  obtain ⟨L, hL, hPL, hspan⟩ := exists_finite_le_span_eq_top (A := K) (C := C) hP
-  have := Submodule.IsLattice.of_fg K (Module.Finite.iff_fg.mp hL)
-  exact ⟨L, hPL, ⟨hspan⟩⟩
+theorem exists_le_isFullLattice [IsNoetherianRing O] [Module.Flat O C] (hP : P.FG) :
+    ∃ L : Subcomodule O C V, P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K :=
+  exists_le_isFullLattice_of_exists_mem K exists_finite_subcomodule_mem_of_flat hP
 
 end FullLattice
 

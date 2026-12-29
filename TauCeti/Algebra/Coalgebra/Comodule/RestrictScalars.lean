@@ -21,7 +21,8 @@ restriction to the original field.
 The restricted coaction is `A`-linear, and an `A`-linear map that respects the restricted
 coactions is a morphism of comodules over `A ⊗[R] C` (`Comodule.Hom.ofRestrictScalars`).
 Scalar extension of comodules is left adjoint to restriction of scalars
-(`Comodule.Hom.liftBaseChangeEquiv`).
+(`Comodule.Hom.liftBaseChangeEquiv`), naturally in both comodules
+(`Comodule.Hom.liftBaseChangeEquiv_comp` and `Comodule.Hom.comp_liftBaseChangeEquiv`).
 
 `ComoduleCat.restrictScalars` packages the construction as a functor between the
 categories of all comodules. It restricts the module action along `algebraMap R A`
@@ -324,6 +325,33 @@ theorem Hom.liftBaseChangeEquiv_symm_apply
   let := Comodule.baseChange (R := R) (H := C) (M := V) A
   rw [← Hom.coe_toLinearMap, liftBaseChangeEquiv_symm_toLinearMap,
     LinearMap.liftBaseChangeEquiv_symm_apply, Hom.coe_toLinearMap]
+
+/-- The adjunction `Hom.liftBaseChangeEquiv` is natural in the comodule over `C`. -/
+theorem Hom.liftBaseChangeEquiv_comp {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M)
+    (h : Hom R C W V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    letI := Comodule.baseChange (R := R) (H := C) (M := W) A
+    liftBaseChangeEquiv (f.comp h) = (liftBaseChangeEquiv f).comp (Hom.baseChange A h) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  let := Comodule.baseChange (R := R) (H := C) (M := W) A
+  refine Hom.toLinearMap_injective (TensorProduct.AlgebraTensorModule.ext fun a w ↦ ?_)
+  simp
+
+/-- The adjunction `Hom.liftBaseChangeEquiv` is natural in the comodule over `A ⊗[R] C`. -/
+theorem Hom.comp_liftBaseChangeEquiv (g : Hom A (A ⊗[R] C) M N)
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    g.comp (liftBaseChangeEquiv f) = liftBaseChangeEquiv ((g.restrictScalars (R := R)).comp f) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  refine Hom.toLinearMap_injective (TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_)
+  simp
 
 end LiftBaseChange
 
