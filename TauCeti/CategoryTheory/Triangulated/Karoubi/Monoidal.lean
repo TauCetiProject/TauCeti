@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
 public import TauCeti.CategoryTheory.Shift.CommShift.Retract
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 import TauCeti.CategoryTheory.Monoidal.Shift
@@ -27,13 +27,11 @@ the idempotent completion of a tensor triangulated category a tensor triangulate
 `toKaroubi C` a fully faithful tensor triangulated functor.
 
 For an object `P = (X, p)` of `Karoubi C`, the functor `P ⊗ -` is a retract of the extension of
-`X ⊗ -` to `Karoubi C`. The structures and properties of `P ⊗ -` come from this retract.
+`X ⊗ -` to `Karoubi C` (`CategoryTheory.Idempotents.Karoubi.retractTensorLeft`). The structures and
+properties of `P ⊗ -` come from this retract.
 
 ## Main declarations
 
-* `CategoryTheory.Idempotents.Karoubi.retractTensorLeft` and
-  `CategoryTheory.Idempotents.Karoubi.retractTensorRight`: the functors `P ⊗ -` and `- ⊗ P` as
-  retracts;
 * `CategoryTheory.Idempotents.Karoubi.instCommShift₂IntCurriedTensor`: the tensor product of
   `Karoubi C` commutes with the shifts in both variables;
 * `CategoryTheory.Idempotents.Karoubi.isTriangulated_tensorLeft` and
@@ -61,87 +59,6 @@ open Limits MonoidalCategory
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
 namespace Karoubi
-
-/-! ### Tensoring with a formal direct factor -/
-
-/-- For an object `P = (X, p)` of `Karoubi C`, the functor `P ⊗ -` is a retract of the extension of
-`X ⊗ -` to `Karoubi C`. The section and the retraction are given by `p`. -/
-def retractTensorLeft (P : Karoubi C) :
-    Retract (tensorLeft P) ((functorExtension₂ C C).obj (tensorLeft P.X)) where
-  i :=
-    { app Q := ⟨P.p ⊗ₘ Q.p, by simp [tensorHom_comp_whiskerLeft]⟩
-      naturality _ _ _ := by ext; simp [tensorHom_comp_whiskerLeft] }
-  r :=
-    { app Q := ⟨P.p ⊗ₘ Q.p, by simp [whiskerLeft_comp_tensorHom]⟩
-      naturality _ _ _ := by ext; simp [whiskerLeft_comp_tensorHom] }
-  retract := by ext; simp
-
-@[simp]
-lemma retractTensorLeft_i_app_f (P Q : Karoubi C) :
-    ((retractTensorLeft P).i.app Q).f = P.p ⊗ₘ Q.p :=
-  (rfl)
-
-@[simp]
-lemma retractTensorLeft_r_app_f (P Q : Karoubi C) :
-    ((retractTensorLeft P).r.app Q).f = P.p ⊗ₘ Q.p :=
-  (rfl)
-
-/-- For an object `P = (X, p)` of `Karoubi C`, the functor `- ⊗ P` is a retract of the extension of
-`- ⊗ X` to `Karoubi C`. The section and the retraction are given by `p`. -/
-def retractTensorRight (P : Karoubi C) :
-    Retract (tensorRight P) ((functorExtension₂ C C).obj (tensorRight P.X)) where
-  i :=
-    { app Q := ⟨Q.p ⊗ₘ P.p, by simp [tensorHom_comp_whiskerRight]⟩
-      naturality _ _ _ := by ext; simp [tensorHom_comp_whiskerRight] }
-  r :=
-    { app Q := ⟨Q.p ⊗ₘ P.p, by simp [whiskerRight_comp_tensorHom]⟩
-      naturality _ _ _ := by ext; simp [whiskerRight_comp_tensorHom] }
-  retract := by ext; simp
-
-@[simp]
-lemma retractTensorRight_i_app_f (P Q : Karoubi C) :
-    ((retractTensorRight P).i.app Q).f = Q.p ⊗ₘ P.p :=
-  (rfl)
-
-@[simp]
-lemma retractTensorRight_r_app_f (P Q : Karoubi C) :
-    ((retractTensorRight P).r.app Q).f = Q.p ⊗ₘ P.p :=
-  (rfl)
-
-/-- Whiskering with a morphism `f` of `Karoubi C` in the first variable is induced by whiskering
-with the underlying morphism of `f`. -/
-lemma retractTensorLeft_r_comp_map_comp_i {P Q : Karoubi C} (f : P ⟶ Q) :
-    (retractTensorLeft P).r ≫ (curriedTensor (Karoubi C)).map f ≫ (retractTensorLeft Q).i =
-      (functorExtension₂ C C).map ((curriedTensor C).map f.f) := by
-  ext
-  simp [← tensorHom_def]
-
-/-- Whiskering with a morphism `f` of `Karoubi C` in the second variable is induced by whiskering
-with the underlying morphism of `f`. -/
-lemma retractTensorRight_r_comp_map_comp_i {P Q : Karoubi C} (f : P ⟶ Q) :
-    (retractTensorRight P).r ≫ (curriedTensor (Karoubi C)).flip.map f ≫
-        (retractTensorRight Q).i =
-      (functorExtension₂ C C).map ((curriedTensor C).flip.map f.f) := by
-  ext
-  simp [← tensorHom_def']
-
-/-- For an object `P = (X, p)` of `Karoubi C`, if `X ⊗ -` is additive, then so is `P ⊗ -`. -/
-instance additive_tensorLeft [Preadditive C] (P : Karoubi C)
-    [(tensorLeft P.X).Additive] : (tensorLeft P).Additive where
-  map_add {Q R f g} := by
-    have h := (tensorLeft P.X).map_add (f := f.f) (g := g.f)
-    dsimp at h
-    ext
-    simp [tensorHom_def, h]
-
-/-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is additive, then so is `- ⊗ P`. -/
-instance additive_tensorRight [Preadditive C] (P : Karoubi C)
-    [(tensorRight P.X).Additive] : (tensorRight P).Additive where
-  map_add {Q R f g} := by
-    have h := (tensorRight P.X).map_add (f := f.f) (g := g.f)
-    dsimp at h
-    ext
-    simp [tensorHom_def, h]
 
 /-! ### The tensor product and the shifts -/
 

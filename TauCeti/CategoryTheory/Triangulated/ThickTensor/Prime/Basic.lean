@@ -22,7 +22,8 @@ the ideal, the smallest radical thick tensor ideal that contains it.
 
 The existence of primes needs a braiding and the exactness of the functors `X ⊗ -`. The octahedral
 axiom is not needed. The extension of primes along a dense full subcategory needs a braiding, and
-functors `X ⊗ -` that are additive and commute with the shifts. Without a braiding, the ideals of this file are left ideals.
+functors `X ⊗ -` that are additive and commute with the shifts. Without a braiding, the ideals of
+this file are left ideals.
 
 ## Main declarations
 
@@ -161,9 +162,8 @@ theorem isPrimeThickTensorIdeal_retractClosure_map [∀ X : C, (tensorLeft X).Co
     obtain ⟨W, hW⟩ := key Y
     have hV' : Q V ↔ (Q.map F).retractClosure X := by simpa using hV (𝟭 C)
     have hW' : Q W ↔ (Q.map F).retractClosure Y := by simpa using hW (𝟭 C)
-    refine (IsPrimeThickTensorIdeal.prop_or_prop
-      ((Q.prop_retractClosure_map_obj_iff F).1 (prop_of_iso _ (Functor.Monoidal.μIso F V W) ?_))).imp
-        hV'.1 hW'.1
+    refine (IsPrimeThickTensorIdeal.prop_or_prop ((Q.prop_retractClosure_map_obj_iff F).1
+      (prop_of_iso _ (Functor.Monoidal.μIso F V W) ?_))).imp hV'.1 hW'.1
     have h₁ : (Q.map F).retractClosure (Y ⊗ F.obj V) :=
       (hV (tensorLeft Y)).2 (prop_of_iso _ (β_ X Y) h)
     exact (hW (tensorLeft (F.obj V))).2 (prop_of_iso _ (β_ Y (F.obj V)) h₁)

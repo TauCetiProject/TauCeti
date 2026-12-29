@@ -163,6 +163,14 @@ lemma homeomorphRestriction_symm_apply_asIdeal_obj
   rw [Homeomorph.symm_apply_apply, coe_homeomorphRestriction_apply, comap_asIdeal,
     prop_inverseImage_iff, Functor.comp_obj]
 
+/-- The form of `homeomorphRestriction_symm_apply_asIdeal_obj` for `(restrictionFunctor U).obj X`,
+for rewriting. -/
+lemma homeomorphRestriction_symm_apply_asIdeal_restrictionFunctor_obj
+    (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (P : U) (X : C) :
+    ((homeomorphRestriction U hU).symm P).asIdeal ((restrictionFunctor U).obj X) ↔
+      P.val.asIdeal X := by
+  rw [Functor.comp_obj, homeomorphRestriction_symm_apply_asIdeal_obj]
+
 /-- Under the homeomorphism of `Spc C(U)` with `U`, the support of the restriction of an object is
 the preimage of its original support along the inclusion of `U`. -/
 theorem image_homeomorphRestriction_supp (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (X : C) :
@@ -170,7 +178,7 @@ theorem image_homeomorphRestriction_supp (hU : ∃ J : ObjectProperty C, classSu
       Subtype.val ⁻¹' supp X := by
   ext P
   rw [Homeomorph.image_eq_preimage_symm, mem_preimage, mem_preimage, mem_supp_iff,
-    mem_supp_iff, Functor.comp_obj, homeomorphRestriction_symm_apply_asIdeal_obj]
+    mem_supp_iff, homeomorphRestriction_symm_apply_asIdeal_restrictionFunctor_obj]
 
 /-- The map of spectra given by the restriction to `U` has image `U` precisely when the complement
 of `U` is the support of a class of objects. -/
