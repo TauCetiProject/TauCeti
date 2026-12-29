@@ -50,6 +50,8 @@ gradient, then `Δᵢ = 0`.
 
 * `MvPolynomial.asymptoticForm_zero`, `MvPolynomial.asymptoticForm_one`,
   `MvPolynomial.two_smul_asymptoticForm_two`: the asymptotic forms of order at most two.
+* `MvPolynomial.asymptoticCoeff_eq_neg_flatnessVector`: the coefficients of `2 g₂` are, up to sign,
+  flatness polynomials of `P`.
 * `MvPolynomial.totalDegree_asymptoticCoeff_le`,
   `MvPolynomial.totalDegree_asymptoticDiscriminant_le`:
   the coefficients of `2 g₂` have total degree at most `3 deg P - 4`, and `Δᵢ` has total degree at
@@ -109,6 +111,13 @@ theorem asymptoticCoeff_def (P : MvPolynomial (Fin 3) R) (m n : Fin 3) :
     asymptoticCoeff P m n =
       (Pi.single m 1 ⨯₃ polyGradient P) ⬝ᵥ hessian pderiv P *ᵥ (Pi.single n 1 ⨯₃ polyGradient P) :=
   (rfl)
+
+/-- The coefficients of the second fundamental form are, up to sign, the flatness polynomials of
+`P`, the components of `MvPolynomial.flatnessVector`. -/
+theorem asymptoticCoeff_eq_neg_flatnessVector (P : MvPolynomial (Fin 3) R) (m n : Fin 3) :
+    asymptoticCoeff P m n = -flatnessVector P n m := by
+  rw [asymptoticCoeff_def, dotProduct_comm, dotProduct_cross_eq_neg, single_one_dotProduct,
+    flatnessVector_def]
 
 /-- The discriminant `b² - a c` of the second fundamental form `a α₀² + 2 b α₀ α₁ + c α₁²` of `P` in
 the chart `i`. -/
@@ -212,13 +221,8 @@ theorem map_asymptoticCoeff {S : Type*} [CommRing S] (f : MvPolynomial (Fin 3) R
 /-- The coefficients of the second fundamental form have total degree at most `3 deg P - 4`. -/
 theorem totalDegree_asymptoticCoeff_le (P : MvPolynomial (Fin 3) R) (m n : Fin 3) :
     (asymptoticCoeff P m n).totalDegree ≤ 3 * P.totalDegree - 4 := by
-  have h : (asymptoticCoeff P m n).totalDegree ≤
-      (P.totalDegree - 1) + ((P.totalDegree - 1 - 1) + (P.totalDegree - 1)) := by
-    rw [asymptoticCoeff_def, dotProduct]
-    exact totalDegree_finsetSum_le fun a _ ↦ (totalDegree_mul _ _).trans <|
-      add_le_add (totalDegree_single_cross_polyGradient_apply_le P m a)
-        (totalDegree_hessian_mulVec_single_cross_apply_le P n a)
-  omega
+  rw [asymptoticCoeff_eq_neg_flatnessVector, totalDegree_neg]
+  exact totalDegree_flatnessVector_apply_le P n m
 
 /-- The asymptotic discriminant has total degree at most `6 deg P - 8`. -/
 theorem totalDegree_asymptoticDiscriminant_le (P : MvPolynomial (Fin 3) R) (i : Fin 3) :
@@ -252,8 +256,7 @@ theorem asymptoticDiscriminant_eq_zero_of_dotProduct_eq_zero [IsDomain R]
     {P : MvPolynomial (Fin 3) R} {u : Fin 3 → R} (hu : u ≠ 0)
     (h : (C ∘ u) ⬝ᵥ polyGradient P = 0) (i : Fin 3) : asymptoticDiscriminant P i = 0 := by
   have hu' : (C ∘ u : Fin 3 → MvPolynomial (Fin 3) R) ≠ 0 := by
-    obtain ⟨a, ha⟩ := Function.ne_iff.1 hu
-    exact Function.ne_iff.2 ⟨a, by simpa using ha⟩
+    simpa [Function.comp_def, funext_iff] using (C_injective (Fin 3) R).comp_left.ne hu
   -- Differentiating `u ⬝ᵥ ∇P = 0` shows that `u` lies in the kernel of the Hessian matrix.
   have hH : hessian pderiv P *ᵥ (C ∘ u) = 0 := by
     ext1 a

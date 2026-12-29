@@ -41,9 +41,8 @@ theorem asymptoticCoeff_quadric :
     asymptoticCoeff (X 0 * X 1 - X 2 : MvPolynomial (Fin 3) R) 0 0 = 0 ∧
       asymptoticCoeff (X 0 * X 1 - X 2 : MvPolynomial (Fin 3) R) 0 1 = -1 ∧
         asymptoticCoeff (X 0 * X 1 - X 2 : MvPolynomial (Fin 3) R) 1 1 = 0 := by
-  simp only [asymptoticCoeff_def, FlatnessVector.polyGradient_quadric,
-    FlatnessVector.hessian_quadric]
-  simp [cross_apply, dotProduct, mulVec, Fin.sum_univ_three]
+  simp [asymptoticCoeff_eq_neg_flatnessVector, FlatnessVector.flatnessVector_quadric_zero,
+    FlatnessVector.flatnessVector_quadric_one]
 
 /-- For `x y - z`, twice the asymptotic form of order two in the chart `2` is `-2 α₀ α₁`. -/
 theorem two_smul_asymptoticForm_quadric :
