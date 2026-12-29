@@ -63,9 +63,10 @@ theorem OrderIso.card_eq_of_finpartition (hs : s.Nonempty) (ht : t.Nonempty)
   rw [← hC.ncard_eq_card_of_finpartition hs, ← (hC.image e).ncard_eq_card_of_finpartition ht,
     Set.ncard_image_of_injective _ e.injective]
 
-/-- If a finite product of the partition lattices of finite sets `s i` is isomorphic to one of the
-partition lattices of finite sets `t j`, then `∑ i, (#(s i) - 1) = ∑ j, (#(t j) - 1)`. The sets may
-be empty: the empty set has one partition, and its summand is `0`. -/
+/-- If the finite product of the partition lattices of finite sets `s i` is isomorphic to the finite
+product of the partition lattices of finite sets `t j`, then
+`∑ i, (#(s i) - 1) = ∑ j, (#(t j) - 1)`. The sets may be empty: the empty set has one partition, and
+its summand is `0`. -/
 theorem OrderIso.sum_card_sub_one_eq_of_pi_finpartition {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : ι → Type*} {β : κ → Type*} [∀ i, DecidableEq (α i)] [∀ j, DecidableEq (β j)]
     {s : ∀ i, Finset (α i)} {t : ∀ j, Finset (β j)}
