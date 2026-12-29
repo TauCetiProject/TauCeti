@@ -116,18 +116,18 @@ theorem finiteCoefficientPairing_add_right {R ι : Type*} [NonUnitalNonAssocSemi
   simp only [finiteCoefficientPairing_eq, Pi.add_apply, dotProduct_add,
     Finset.sum_add_distrib]
 
-/-- Over a commutative semiring, the finite coefficient pairing is homogeneous in its first
-argument. -/
-theorem finiteCoefficientPairing_smul_left {R ι : Type*} [CommSemiring R] [Fintype ι]
-    (p q : ℤ) (r : R) (a b : ℤ → ι → R) :
+/-- The finite coefficient pairing is homogeneous in its first argument. -/
+theorem finiteCoefficientPairing_smul_left {S R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [IsScalarTower S R R] [Fintype ι]
+    (p q : ℤ) (r : S) (a b : ℤ → ι → R) :
     finiteCoefficientPairing p q (r • a) b = r • finiteCoefficientPairing p q a b := by
   classical
   simp only [finiteCoefficientPairing_eq, Pi.smul_apply, smul_dotProduct, Finset.smul_sum]
 
-/-- Over a commutative semiring, the finite coefficient pairing is homogeneous in its second
-argument. -/
-theorem finiteCoefficientPairing_smul_right {R ι : Type*} [CommSemiring R] [Fintype ι]
-    (p q : ℤ) (r : R) (a b : ℤ → ι → R) :
+/-- The finite coefficient pairing is homogeneous in its second argument. -/
+theorem finiteCoefficientPairing_smul_right {S R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [SMulCommClass S R R] [Fintype ι]
+    (p q : ℤ) (r : S) (a b : ℤ → ι → R) :
     finiteCoefficientPairing p q a (r • b) = r • finiteCoefficientPairing p q a b := by
   classical
   simp only [finiteCoefficientPairing_eq, Pi.smul_apply, dotProduct_smul, Finset.smul_sum]

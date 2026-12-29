@@ -62,25 +62,24 @@ theorem smul_slash_eq_mulVec {s : ℍ → ℂ} (τ : ℍ) (hs : (s ∣[r] γ) τ
     simp only [Pi.mul_apply, smul_eq_mul]
   rw [h, mul_slash_SL2, Pi.mul_apply, hs, hF i, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
 
-/-- Complementary vector transformation laws give a weight-two scalar slash invariant. -/
-theorem dotProduct_slash_eq [DecidableEq ι] (F G : ℍ → ι → ℂ)
-    (ρ : SL(2, ℤ) → Matrix ι ι ℂ) (k : ℤ)
-    (hF : ∀ (γ : SL(2, ℤ)) (τ : ℍ), F (γ • τ) =
-      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k) • (ρ γ *ᵥ F τ))
-    (hG : ∀ (γ : SL(2, ℤ)) (τ : ℍ), G (γ • τ) =
-      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ (2 - k)) •
-        (((ρ γ)⁻¹)ᵀ *ᵥ G τ))
-    (γ : SL(2, ℤ)) :
-    (fun τ ↦ F τ ⬝ᵥ G τ) ∣[(2 : ℤ)] γ = fun τ ↦ F τ ⬝ᵥ G τ := by
-  by_cases hunit : IsUnit (ρ γ).det
+/-- If `F` transforms under `γ` with weight `k` and matrix `A`, and `G` transforms under `γ`
+with weight `l` and the inverse transpose of `A`, then their dot product is invariant under the
+weight-`k + l` slash by `γ`. -/
+theorem dotProduct_slash_eq [DecidableEq ι] {l : ℤ}
+    (hF : ∀ τ : ℍ, F (γ • τ) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k) • (A *ᵥ F τ))
+    (hG : ∀ τ : ℍ, G (γ • τ) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ l) • ((A⁻¹)ᵀ *ᵥ G τ)) :
+    (fun τ ↦ F τ ⬝ᵥ G τ) ∣[k + l] γ = fun τ ↦ F τ ⬝ᵥ G τ := by
+  by_cases hunit : IsUnit A.det
   · funext τ
-    apply (ModularForm.slash_action_eq'_iff 2 _ γ τ).mpr
+    apply (ModularForm.slash_action_eq'_iff (k + l) _ γ τ).mpr
     rw [← ModularGroup.denom_apply, ← Matrix.SpecialLinearGroup.mapGL_eq_toGL,
-      ← algebraMap_int_eq, Matrix.SpecialLinearGroup.mapGL_map_algebraMap, hF γ τ, hG γ τ,
-      zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec (ρ γ) hunit
-        _ (denom_ne_zero _ τ) k (2 - k), show k + (2 - k) = 2 by omega]
+      ← algebraMap_int_eq, Matrix.SpecialLinearGroup.mapGL_map_algebraMap, hF τ, hG τ,
+      zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec A hunit
+        _ (denom_ne_zero _ τ) k l]
   · have hGzero (z : ℍ) : G z = 0 := by
-      have h := hG γ (γ⁻¹ • z)
+      have h := hG (γ⁻¹ • z)
       rw [smul_inv_smul, Matrix.nonsing_inv_apply_not_isUnit _ hunit,
         Matrix.transpose_zero, Matrix.zero_mulVec, smul_zero] at h
       exact h

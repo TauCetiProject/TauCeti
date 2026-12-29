@@ -40,8 +40,9 @@ open scoped Manifold MatrixGroups
 
 namespace TauCeti.VectorValuedModularForm
 
-/-- Complementary full-group vector weights whose scalar cusp function is meromorphic give a
-scalar weak weight-two form. -/
+/-- Holomorphic full-group vectors with contragredient transformation laws of complementary
+weights `k` and `2 - k`, whose scalar cusp function is meromorphic, give a scalar weak weight-two
+form. -/
 private theorem isWeakForm_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
     (ρ : SL(2, ℤ) → Matrix ι ι ℂ) (k : ℤ) (F G : ℍ → ι → ℂ)
     (hFhol : ∀ i, MDiff (fun τ ↦ F τ i)) (hGhol : ∀ i, MDiff (fun τ ↦ G τ i))
@@ -55,10 +56,12 @@ private theorem isWeakForm_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
   apply TauCeti.isWeakForm_top_of_meromorphicAt_cuspFunction
   · simpa only [dotProduct, Finset.sum_fn, Finset.sum_apply, Pi.mul_apply] using
       MDifferentiable.sum (t := Finset.univ) (fun i _ ↦ (hFhol i).mul (hGhol i))
-  · exact dotProduct_slash_eq F G ρ k hFaut hGaut
+  · intro γ
+    simpa only [add_sub_cancel] using dotProduct_slash_eq (hFaut γ) (hGaut γ)
   · exact hmero
 
-/-- Opposite exponential gauges give a meromorphic scalar cusp germ. -/
+/-- Opposite exponential gauges with normalized parts `U` and `V` meromorphic at `0` give a
+meromorphic scalar cusp germ. -/
 private theorem meromorphicAt_cuspFunction_dotProduct_of_exp_gauges {ι : Type*}
     [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℂ) (F G : ℍ → ι → ℂ) (U V : ℂ → ι → ℂ)
@@ -102,9 +105,10 @@ theorem isWeakForm_dotProduct_of_exp_gauges {ι : Type*} [Fintype ι] [Decidable
   apply isWeakForm_dotProduct ρ k F G hFhol hGhol hFaut hGaut
   exact meromorphicAt_cuspFunction_dotProduct_of_exp_gauges A F G U V hU hV hF hG
 
-/-- Actual full-group vectors with contragredient complementary-weight laws and opposite cusp
-gauges with meromorphic normalized parts determine a meromorphic differential, holomorphic in
-the interior, with the native pullback and normalized cusp coefficients. -/
+/-- Holomorphic full-group vectors with contragredient transformation laws of complementary
+weights `k` and `2 - k`, and opposite exponential cusp gauges with meromorphic normalized parts,
+determine a meromorphic differential, holomorphic in the interior, with the native pullback and
+normalized cusp coefficients. -/
 theorem exists_oneForm_pullbackCoeff_eq_dotProduct
     {ι : Type*} [Fintype ι] [DecidableEq ι] (ρ : SL(2, ℤ) → Matrix ι ι ℂ)
     (k : ℤ) (A : Matrix ι ι ℂ) (F G : ℍ → ι → ℂ) (U V : ℂ → ι → ℂ)
@@ -121,8 +125,7 @@ theorem exists_oneForm_pullbackCoeff_eq_dotProduct
         U (Function.Periodic.qParam 1 z))
     (hG : ∀ᶠ z in Filter.comap Complex.im atTop,
       G (ofComplex z) = NormedSpace.exp (-((2 * Real.pi * I * z / (1 : ℂ)) • A)ᵀ) *ᵥ
-        V (Function.Periodic.qParam 1 z))
-:
+        V (Function.Periodic.qParam 1 z)) :
     ∃ ω : OneForm psl2zToPSL2R.range.CompactifiedQuotient,
       (∀ x, ω.MeromorphicAt x) ∧
       (∀ q : orbitRel.Quotient psl2zToPSL2R.range ℍ, ω.HolomorphicAt (ofQuotient q)) ∧
@@ -134,9 +137,10 @@ theorem exists_oneForm_pullbackCoeff_eq_dotProduct
     hU hV hF hG
   exact hw.exists_weightTwoDifferential
 
-/-- Assume full-group vectors have opposite exponential cusp gauges with meromorphic normalized
-parts, whose coefficients `a` and `b` vanish below `-N` and below `0`, respectively.
-Then the degree-zero-inclusive pairing over `-N ≤ n ≤ 0` vanishes. -/
+/-- Assume holomorphic full-group vectors `F` and `G` satisfy contragredient transformation laws
+of complementary weights `k` and `2 - k`, and have opposite exponential cusp gauges with
+meromorphic normalized parts whose coefficients `a` and `b` vanish below `-N` and below `0`,
+respectively. Then the degree-zero-inclusive pairing over `-N ≤ n ≤ 0` vanishes. -/
 theorem finiteCoefficientPairing_eq_zero_of_fullGroup_gauges
     {ι : Type*} [Fintype ι] [DecidableEq ι] (ρ : SL(2, ℤ) → Matrix ι ι ℂ)
     (k : ℤ) (A : Matrix ι ι ℂ) (F G : ℍ → ι → ℂ) (U V : ℂ → ι → ℂ)

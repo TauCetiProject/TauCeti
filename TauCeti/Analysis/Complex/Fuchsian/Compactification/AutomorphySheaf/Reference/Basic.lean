@@ -260,13 +260,11 @@ theorem pullbackCoeff_eq_coeff_ellipticChart_mul_deriv (η : OneForm Γ.Compacti
   have hopen := Subgroup.isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out
   have he (z : ℍ) (hz : dist z q.out < Subgroup.chartRadius Γ q.out) :
       e (π₀ z) = (discCoordinate q.out z : ℂ) ^ m := by
-    -- Expose the locally chosen chart so the canonical chart transition rewrites apply.
-    rw [show e = chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient) from rfl,
-      chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotientChart_ofQuotient]
+    simp only [e]
+    rw [chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotientChart_ofQuotient]
     exact Subgroup.stabilizerBallQuotientChart_mk hε hopen hz
   have hs : π₀ τ ∈ e.source := by
-    -- Expand the same local chart abbreviation in its source membership statement.
-    change π₀ τ ∈ (chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient)).source
+    simp only [e]
     rw [chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotient_mem_ofQuotientChart_source_iff]
     apply (Subgroup.mem_stabilizerBallQuotientChart_source_iff hε hopen).2
     exact ⟨1, by simpa only [one_smul] using hτ⟩

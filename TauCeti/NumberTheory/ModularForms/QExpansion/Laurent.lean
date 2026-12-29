@@ -437,9 +437,7 @@ theorem laurentQExpansion_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → �
     have hs : ∀ k ∈ s, MeromorphicAt (cuspFunction h (F k)) 0 :=
       fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
     rw [Finset.sum_insert hi, Finset.sum_insert hi, laurentQExpansion_add
-      (hF i (Finset.mem_insert_self i s)) (Finset.sum_induction _
-        (fun f ↦ MeromorphicAt (cuspFunction h f) 0) (fun _ _ ↦ meromorphicAt_cuspFunction_add)
-        (meromorphicAt_cuspFunction_const 0) hs), ih hs]
+      (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_sum hs), ih hs]
 
 /-- The Laurent `q`-expansion of a finite sum of products `∑ Gᵢ Fᵢ` is computed termwise. -/
 theorem laurentQExpansion_sum_mul {ι : Type*} {s : Finset ι} {G F : ι → ℍ → ℂ}

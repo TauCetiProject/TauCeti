@@ -41,13 +41,10 @@ theorem exists_weightTwoDifferential {f : ℍ → ℂ}
   classical
   have hcov (g : psl2zToPSL2R.range) (τ : ℍ) :
       f (g • τ) * smulDeriv (g : PSL(2, ℝ)) τ = f τ := by
-    let b : PSL(2, ℝ) := ↑g
-    have hg : b ∈ sl2zToPSL2R.range :=
+    have hg : (g : PSL(2, ℝ)) ∈ sl2zToPSL2R.range :=
       range_sl2zToPSL2R_eq_range_psl2zToPSL2R.symm ▸ g.property
     obtain ⟨a, ha⟩ := hg
-    -- Expose the effective-group action to apply the lift and derivative identities.
-    change f (b • τ) * smulDeriv b τ = f τ
-    rw [← ha, UpperHalfPlane.sl2zToPSL2R_smul,
+    rw [Subgroup.smul_def, ← ha, UpperHalfPlane.sl2zToPSL2R_smul,
       sl2zToPSL2R_apply, Matrix.SpecialLinearGroup.smulDeriv_coe]
     rw [Matrix.SpecialLinearGroup.mapGL_eq_toGL]
     have h := congrFun (hf.slash_eq a (Subgroup.mem_top _)) τ

@@ -75,10 +75,9 @@ private theorem ratio_invariant
   have hF : ∀ g ∈ Γ.comap p, ∀ z : ℍ,
       f (g • z) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z ^ (2 * (1 : ℤ)) * f z := by
     intro g hg z
-    have h := hf ⟨(g : PSL(2, ℝ)), hg⟩ z
-    -- Expose the effective-group coercion so the native PSL action lemma can rewrite it.
-    change f ((g : PSL(2, ℝ)) • z) * smulDeriv (g : PSL(2, ℝ)) z = f z at h
-    rw [UpperHalfPlane.pslMk_smul, Matrix.SpecialLinearGroup.smulDeriv_coe] at h
+    have hg' : (g : PSL(2, ℝ)) ∈ Γ := Subgroup.mem_comap.mp hg
+    have h := hf ⟨(g : PSL(2, ℝ)), hg'⟩ z
+    rw [Subgroup.mk_smul, UpperHalfPlane.pslMk_smul, Matrix.SpecialLinearGroup.smulDeriv_coe] at h
     have hd := pow_ne_zero 2 (denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ g) z)
     have heq := (div_eq_iff hd).mp (by simpa only [div_eq_mul_inv] using h)
     simpa only [mul_one, one_mul, zpow_ofNat, mul_comm] using heq
@@ -95,9 +94,7 @@ private theorem rawForm_pullback_eventuallyEq
   filter_upwards [eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ τ] with z hz
   rw [pullbackCoeff_eq_mul_of_apply_eq_smul ω (η := rawForm f ω) (c := f z / pullbackCoeff ω z)
     (by
-      -- Unfold the local raw form only to apply the canonical descent evaluation identity.
-      change descend (Γ := Γ) (f / pullbackCoeff ω) (π₀ z) • ω (π₀ z) = _
-      rw [descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply]),
+      rw [rawForm, Pi.smul_apply', descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply]),
     div_mul_cancel₀ _ hz.1]
 
 private theorem rawForm_cusp_eventuallyEq
@@ -131,14 +128,9 @@ private theorem rawForm_cusp_eventuallyEq
       (q * (2 * (Real.pi : ℂ) * I / D.width) * smulDeriv D.scaling τ) := by
     rw [pullbackCoeff_eq_coeff_cuspChart_mul ω D le_rfl hτ,
       TauCeti.Subgroup.CuspDatum.differentialFrame_def, pow_one, hframe, hcoord]
-  rw [rawForm, OneForm.coeff_smul, Pi.mul_apply, Function.comp_apply, heq, hdesc, hpull]
-  -- Expand the local chart abbreviations after the coordinate and frame identities.
-  change f τ / (ω.coeff e q *
-      (q * (2 * (Real.pi : ℂ) * I / D.width) * smulDeriv D.scaling τ)) * ω.coeff e q =
-    (D.width : ℂ) / (2 * (Real.pi : ℂ) * I) * (f τ * smulDeriv D.scaling⁻¹ z) / q
-  -- The meromorphic nonvanishing statement uses the same chart, named locally as e.
-  change ω.coeff e q ≠ 0 at hωq
-  rw [hinv]
+  rw [rawForm, OneForm.coeff_smul, Pi.mul_apply, Function.comp_apply, heq, hdesc, hpull,
+    weightTwoCuspCoeff_def, hinv]
+  simp only [e, τ, z] at hscale ⊢
   field_simp [hωq, hq₀, hwidth, hscale, Complex.two_pi_I_ne_zero]
 
 private theorem rawForm_meromorphic
@@ -154,8 +146,7 @@ private theorem rawForm_meromorphic
   | ofQuotient q =>
     induction q using Quotient.inductionOn with
     | h τ =>
-      -- Expose rawForm as a scalar multiple to use native meromorphic multiplication.
-      change (descend (Γ := Γ) (f / pullbackCoeff ω) • ω).MeromorphicAt _
+      rw [rawForm]
       apply OneForm.MeromorphicAt.smul _ (hω _)
       rw [meromorphicAt_ofQuotient_mk_iff, descend_comp_ofQuotient_mk (ratio_invariant ω hf)]
       rw [div_eq_mul_inv]
@@ -186,8 +177,7 @@ private theorem rawForm_order_nonneg {τ : ℍ}
     rw [← ho]
     exact meromorphicOrderAt_nonneg_of_continuousAt (hhol τ).continuousAt
   have hm' : 0 < (m : ℤ) := by exact_mod_cast hm
-  change (((0 : ℤ) : WithTop ℤ) ≤ (rawForm f ω).order (π₀ τ))
-  rw [← neg_zero, ← Int.ediv_eq_zero_of_lt (by omega : 0 ≤ (m : ℤ) - 1)
+  rw [← WithTop.coe_zero, ← neg_zero, ← Int.ediv_eq_zero_of_lt (by omega : 0 ≤ (m : ℤ) - 1)
     (by omega : (m : ℤ) - 1 < m),
     WithTop.coe_neg_ediv_le_iff_mul_add_nonneg hm']
   simpa only [WithTop.coe_natCast, mul_comm] using h
@@ -212,8 +202,7 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
   let B := -θ.divisor
   have hB (x : Γ.CompactifiedQuotient) : ((-B x : ℤ) : WithTop ℤ) ≤ θ.order x := by
     simp only [B, neg_apply, neg_neg]
-    change ((θ.divisor.coeff x : ℤ) : WithTop ℤ) ≤ θ.order x
-    rw [OneForm.coeff_divisor hθ]
+    rw [← AlgebraicGeometry.WeilDivisor.coeff_eq_apply, OneForm.coeff_divisor hθ]
     exact WithTop.coe_untopD_le (θ.order x) 0
   let s := differentialSections.normalize B θ hθ hB
   let η := differentialSections.toOneForm B s
@@ -226,12 +215,8 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
     | h τ =>
       apply (hη _).holomorphicAt
       have hx := rawForm_order_nonneg ω hω hω₀ hf hhol (hθ (π₀ τ))
-      -- B is the negative divisor of θ; expose that local definition in the section bound.
-      change -θ.divisor (π₀ τ) ≤ 0
-      rw [neg_nonpos]
-      -- Divisor evaluation is its coefficient accessor, needed by coeff_divisor.
-      change 0 ≤ θ.divisor.coeff (π₀ τ)
-      rw [OneForm.coeff_divisor hθ]
+      simp only [B, neg_apply, neg_nonpos]
+      rw [← AlgebraicGeometry.WeilDivisor.coeff_eq_apply, OneForm.coeff_divisor hθ]
       exact WithTop.untop₀_nonneg.mpr hx
   refine ⟨η, fun x ↦ (hη x).meromorphicAt, hηhol, ?_, ?_⟩
   · funext τ
@@ -245,9 +230,7 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
     refine EventuallyEq.trans ?_ (rawForm_cusp_eventuallyEq ω hω hω₀ hf D)
     filter_upwards [(tendsto_cuspChart_symm_nhdsNE D le_rfl).eventually
       (heq (ofCusp D.cuspOrbit))] with q hq
-    -- Unfold the local abbreviations η and θ only to expose their chart coefficient values.
-    change η.coeff (cuspChart D le_rfl) q = θ.coeff (cuspChart D le_rfl) q
-    simp only [OneForm.coeff, hq]
+    simp only [OneForm.coeff, hq, θ]
 
 
 end Subgroup.CompactifiedQuotient
