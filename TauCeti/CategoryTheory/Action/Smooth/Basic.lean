@@ -52,18 +52,17 @@ abbrev SmoothSet.forgetToType : SmoothSet G ⥤ Type u :=
 
 variable {G}
 
+/-- The forgetful functor acts on elements by the underlying equivariant map. -/
+theorem SmoothSet.forgetToType_map_apply {X Y : SmoothSet G} (f : X ⟶ Y) (x : X.obj.V) :
+    (forgetToType G).map f x = f.hom.toMulActionHom x := by
+  -- The inclusion of smooth actions followed by Action.forget retains the underlying map.
+  change f.hom.hom x = f.hom.toMulActionHom x
+  exact (Action.Hom.toMulActionHom_apply f.hom x).symm
+
 /-- A `G`-set is smooth exactly when the stabilizer of every point is open. -/
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
-
-/-- Each orbit of a smooth set is smooth with the restricted action. -/
-theorem SmoothSet.isSmooth_orbit {Z : SmoothSet G} (z : Z.obj.V) :
-    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
-  have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
-    rw [TauCeti.stabilizer_orbit_coe]
-    exact (isSmooth_iff Z.obj).mp Z.property w.val
-  exact (isSmooth_iff _).2 h
 
 /-- The left action on the cosets of an open subgroup is smooth. -/
 theorem _root_.OpenSubgroup.isSmooth_ofMulAction_quotient [ContinuousConstSMul (ConjAct G) G]
