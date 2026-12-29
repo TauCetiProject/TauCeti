@@ -160,6 +160,11 @@ theorem blockSigma_le_isonormalSigma (W : T → Ω → ℝ) (S : Set T) :
   rw [isonormalSigma_def]
   exact Probability.blockSigma_mono (Set.subset_univ S)
 
+/-- Restricting `W` to a set of indices makes the generated σ-algebra smaller. -/
+theorem isonormalSigma_restrict_le (W : T → Ω → ℝ) (S : Set T) :
+    isonormalSigma (fun s : S ↦ W s) ≤ isonormalSigma W :=
+  (isonormalSigma_restrict W S).trans_le (blockSigma_le_isonormalSigma W S)
+
 end Sigma
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]

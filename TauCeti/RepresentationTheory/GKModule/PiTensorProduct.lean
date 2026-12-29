@@ -40,6 +40,7 @@ variable {ι : Type*} {k K L : Type*} [CommRing k] [Monoid K] [LieRing L] [LieAl
   {G 𝔤 : ι → Type*} [∀ i, Monoid (G i)] [∀ i, LieRing (𝔤 i)] [∀ i, LieAlgebra k (𝔤 i)]
 
 /-- A map to a product of pairs respecting the adjoint actions. -/
+@[ext]
 structure ProductHom (Ad : Representation k K L)
     (α : ∀ i, Representation k (G i) (𝔤 i)) where
   /-- The multiplicative coordinates, applied to compact groups in the real case. -/
@@ -154,7 +155,7 @@ theorem tensor_ρ :
 
 /-- The action on a pure tensor is the tensor of the local actions. -/
 @[simp]
-theorem tensor_tprod (g : K) (v : ∀ i, V i) :
+theorem tensor_ρ_apply_tprod (g : K) (v : ∀ i, V i) :
     letI := p.lieRingModule V
     letI := p.lieModule V
     (p.tensor M).ρ g (PiTensorProduct.tprod k v) =

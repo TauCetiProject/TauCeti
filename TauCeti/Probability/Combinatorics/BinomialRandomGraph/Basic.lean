@@ -34,6 +34,7 @@ the graphs obtained from it by restriction, relabelling and complementation.
   of pairs controls the probability of having at least `m` edges.
 * Relabelling along an equivalence preserves the law, and the complement of `G(V, p)` is
   `G(V, 1 - p)`.
+* The probability of an increasing event, one preserved by adding edges, is nondecreasing in `p`.
 
 These are the exact finite-pattern probabilities consumed by the witness-count laws of extension
 requests: a vertex outside a request is a witness when a prescribed set of pairs are edges and a
@@ -47,6 +48,7 @@ disjoint prescribed set are not.
   subgraph of `G`;
 * `SimpleGraph.binomialRandom_map_edgeSet` — the edge set of `G(V, p)` is
   `setBer(Sym2.diagSetᶜ, p)`;
+* `SimpleGraph.stochasticLE_binomialRandom` — `G(V, p)` is stochastically nondecreasing in `p`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
@@ -140,6 +142,14 @@ theorem binomialRandom_eq_map_infinitePi :
   rw [binomialRandom_eq_map, setBernoulli_eq_map,
     Measure.map_map measurable_fromEdgeSet measurable_setOfPred]
   simp only [Set.mem_compl_iff, Sym2.mem_diagSet, Function.comp_def]
+
+/-- **Increasing events are monotone in the edge probability.** For `p ≤ q`, the graph `G(V, p)` is
+stochastically dominated by `G(V, q)`: every measurable event preserved by adding edges is at most
+as likely for `G(V, p)` as for `G(V, q)`. -/
+theorem stochasticLE_binomialRandom {p q : I} (hpq : p ≤ q) :
+    TauCeti.StochasticLE G(V, p) G(V, q) := by
+  rw [binomialRandom_eq_map, binomialRandom_eq_map]
+  exact (stochasticLE_setBernoulli hpq).map measurable_fromEdgeSet fun _ _ => fromEdgeSet_mono
 
 /-- The edge indicators of `G(V, p)` have joint law the product of the Bernoulli laws with
 parameter `p` on the non-diagonal pairs; on the diagonal they are certainly false. -/

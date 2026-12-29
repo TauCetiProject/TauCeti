@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Independence.RestrictedLaw
 
 /-!
 # Conditioning a function of a known and an independent variable
@@ -91,14 +93,8 @@ independent of `m` is the product of the law of `X` under `μ.restrict A` and th
 theorem map_restrict_prodMk_eq_prod_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
     (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {A : Set Ω} (hA : MeasurableSet[m] A) :
     (μ.restrict A).map (fun ω ↦ (X ω, Y ω)) = ((μ.restrict A).map X).prod (μ.map Y) := by
-  have hX' : Measurable X := hX.mono hm le_rfl
-  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
-  simp only [Measure.map_apply (hX'.prodMk hY) (hs.prod ht), Measure.map_apply hX' hs,
-    Measure.map_apply hY ht, Measure.restrict_apply' (hm A hA), Set.mk_preimage_prod]
-  -- The event `{X ∈ s} ∩ A` lies in `m`, so it is independent of `{Y ∈ t}`.
-  rw [mul_comm, ← (Indep_iff _ _ μ).1 hindep _ _ ⟨t, ht, rfl⟩ ((hX hs).inter hA)]
-  congr 1
-  ac_rfl
+  simpa using map_restrict_prodMk_eq_prod_of_forall_hasLaw_restrict_inter (F := .univ) hm
+    (fun B hB ↦ by simpa using hindep.hasLaw_restrict ⟨hY.aemeasurable, rfl⟩ hB) hX hA
 
 /-- **Freezing the known variable.** If `X` is `m`-measurable and `Y` is independent of `m`, then
 for `f` a.e. strongly measurable under the joint law of `X` and `Y`, with `f (X, Y)` integrable, the

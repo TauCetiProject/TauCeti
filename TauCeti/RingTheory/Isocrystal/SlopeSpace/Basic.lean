@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard

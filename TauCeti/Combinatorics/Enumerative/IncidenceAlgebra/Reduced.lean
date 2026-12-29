@@ -417,6 +417,12 @@ theorem reducedEquivPowerSeries_zeta (h : IsBinomialPoset P B) [DecidableLE P] :
   rw [h.reducedEquivPowerSeries_eq_mk (a := 1) fun s t hst ↦ zeta_of_le hst]
   simp [Algebra.algebraMap_eq_smul_one]
 
+omit [DecidableEq P] in
+/-- The series `∑ n, X ^ n / B n` has constant coefficient `1`. -/
+theorem constantCoeff_mk_inv_factorial (h : IsBinomialPoset P B) :
+    constantCoeff (.mk fun n ↦ algebraMap ℚ K (B n : ℚ)⁻¹) = 1 := by
+  rw [constantCoeff_mk, h.factorial_zero, Nat.cast_one, inv_one, map_one]
+
 end CommSemiring
 
 /-- The power series of the Möbius function of a binomial poset with factorial function `B` is the

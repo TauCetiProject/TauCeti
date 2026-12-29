@@ -9,6 +9,7 @@ public import TauCeti.Probability.Approximation.Poisson.TriangleCount
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 
 /-!
 # Checks for the Poisson approximation of the triangle count
@@ -26,6 +27,9 @@ compared with the exact total variation distance in the first two.
 At the edge probability `1 / (n + 1)`, where `n p → 1`, the number of triangles of `G(n, p)` is
 asymptotically Poisson with mean `1 / 6`: the probabilities of no triangle and of exactly one
 triangle tend to `e^(-1/6)` and `e^(-1/6) / 6`.
+
+At the edge probability `TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to `[0, 1]`,
+the bound is asymptotically `6 c² (1 - e^(-c³ / 6)) / n`.
 -/
 
 public section
@@ -132,5 +136,17 @@ theorem tendsto_triangleCount_eq_one_edgeProbability :
       (𝓝 (Real.exp (-(1 / 6)) / 6)) := by
   simpa [div_eq_mul_inv] using tendsto_binomialRandom_real_setOf_triangleCount_eq
     (tendsto_id.congr (by simp)) tendsto_card_mul_edgeProbability 1
+
+/-- The Poisson approximation bound for the number of triangles of `G(n, c / n)`, multiplied by `n`,
+tends to `6 c² (1 - e^(-c³ / 6))`. -/
+example {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) *
+      (2 * (1 - Real.exp (-(n.choose 3 * (RandomGraph.edgeProb c n : ℝ) ^ 3))) *
+        ((RandomGraph.edgeProb c n : ℝ) ^ 3 +
+          3 * ((n : ℝ) - 3) * (RandomGraph.edgeProb c n : ℝ) ^ 2 *
+            (1 - RandomGraph.edgeProb c n)))) atTop
+      (𝓝 (6 * c ^ 2 * (1 - Real.exp (-(c ^ 3 / 6))))) :=
+  tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add tendsto_id
+    (RandomGraph.tendsto_natCast_mul_edgeProb hc)
 
 end TauCeti.Examples.PoissonTriangleCount

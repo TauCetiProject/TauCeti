@@ -26,9 +26,9 @@ closedness and universal specialization test base changes along adic morphisms f
 stably sheafy spaces only, the base changes along which fibre products are known to exist.
 
 Closed maps are specializing, so a proper morphism is partially proper
-(`TauCeti.AdicSpace.IsProper.isPartiallyProper`; one direction of Huber 1996, Lemma 1.3.4). The
-converse needs quasi-compactness: the open unit disc over a complete nonarchimedean field is
-partially proper but not quasi-compact, hence not proper.
+(`TauCeti.AdicSpace.IsProper.isPartiallyProper`), and a quasi-compact partially proper morphism
+is proper, so properness is partial properness together with quasi-compactness
+(`TauCeti.AdicSpace.isProper_iff_isPartiallyProper_and_quasiCompact`; Huber 1996, Lemma 1.3.4).
 
 ## Main definitions
 
@@ -46,6 +46,12 @@ partially proper but not quasi-compact, hence not proper.
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
   stably sheafy adic space has specializing underlying map.
 * `TauCeti.AdicSpace.IsProper.isPartiallyProper`: proper morphisms are partially proper.
+* `TauCeti.AdicSpace.IsSeparated.isProper_of_universallyClosed_comp_of_surjective`:
+  if `f ≫ g` is universally
+  closed and `f` is surjective on points, then `g` is proper as soon as it is separated,
+  quasi-compact and locally of +weakly finite type.
+* `TauCeti.AdicSpace.isProper_iff_isPartiallyProper_and_quasiCompact`: a morphism is proper if
+  and only if it is partially proper and quasi-compact.
 * `TauCeti.AdicSpace.isProper_eq`, `TauCeti.AdicSpace.isPartiallyProper_eq`: both notions as
   infima of morphism properties.
 * `TauCeti.AdicSpace.IsProper.respectsIso`, `TauCeti.AdicSpace.IsPartiallyProper.respectsIso`:
@@ -171,6 +177,15 @@ theorem IsProper.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsProper f :=
   ⟨QuasiCompact.of_isEmpty f, (LocallyOfFiniteType.of_isEmpty f).locallyOfPlusWeaklyFiniteType,
     IsSeparated.of_isEmpty f, UniversallyClosed.of_isEmpty f⟩
 
+/-- **Properness descends along surjections**: let `f : X ⟶ Y` be surjective on points and let
+`g : Y ⟶ Z` be separated, quasi-compact and locally of +weakly finite type. If `f ≫ g` is
+universally closed, then `g` is proper. -/
+theorem IsSeparated.isProper_of_universallyClosed_comp_of_surjective
+    {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hg : IsSeparated g) (hqc : QuasiCompact g) (hft : LocallyOfPlusWeaklyFiniteType g)
+    (hfg : UniversallyClosed (f ≫ g)) (hf : Function.Surjective f.hom.base) : IsProper g :=
+  ⟨hqc, hft, hg, hfg.of_comp_of_surjective hg.locallyOfWeaklyFiniteType hf⟩
+
 /-! ### Partially proper morphisms -/
 
 /-- **Partially proper morphisms of adic spaces** (Huber 1996, Definition 1.3.3(ii)):
@@ -225,6 +240,19 @@ theorem IsPartiallyProper.specializingMap {f : X ⟶ Y} (hf : IsPartiallyProper 
 /-- **Proper morphisms are partially proper** (one direction of Huber 1996, Lemma 1.3.4). -/
 theorem IsProper.isPartiallyProper {f : X ⟶ Y} (hf : IsProper f) : IsPartiallyProper f :=
   ⟨hf.locallyOfPlusWeaklyFiniteType, hf.isSeparated, hf.universallySpecializing⟩
+
+/-- **A quasi-compact partially proper morphism is proper** (Huber 1996, Lemma 1.3.4): a
+quasi-compact universally specializing morphism is universally closed. -/
+theorem IsPartiallyProper.isProper {f : X ⟶ Y} (hf : IsPartiallyProper f) (hqc : QuasiCompact f) :
+    IsProper f :=
+  ⟨hqc, hf.locallyOfPlusWeaklyFiniteType, hf.isSeparated,
+    hf.universallySpecializing.universallyClosed hqc⟩
+
+/-- **Proper equals partially proper and quasi-compact** (Huber 1996, Lemma 1.3.4), for any
+morphism of adic spaces, with no analyticity hypothesis. -/
+theorem isProper_iff_isPartiallyProper_and_quasiCompact (f : X ⟶ Y) :
+    IsProper f ↔ IsPartiallyProper f ∧ QuasiCompact f :=
+  ⟨fun hf ↦ ⟨hf.isPartiallyProper, hf.quasiCompact⟩, fun hf ↦ hf.1.isProper hf.2⟩
 
 /-- `TauCeti.AdicSpace.IsPartiallyProper` as an infimum of morphism properties. -/
 theorem isPartiallyProper_eq : @IsPartiallyProper.{u} = (LocallyOfPlusWeaklyFiniteType ⊓

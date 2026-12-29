@@ -103,7 +103,9 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_baseChange_apply`: `φ ⊗ id` after the base change of a linear map
   `L` is the base change of `L` after `φ ⊗ id`.
 * `Algebra.TensorProduct.map_assoc_tmul_one`: applying `f : B ⊗[R] C → D` after
-  reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`.
+  reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`. For `f` the identity,
+  `TensorProduct.assoc_symm_map_id_includeLeft` says that the base change of `b ↦ b ⊗ 1` is
+  `y ↦ y ⊗ 1`.
 * `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeLeft`,
   `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeRight`,
   `Algebra.TensorProduct.assoc_comp_includeRight`: the associator restricted to each of the three
@@ -536,15 +538,32 @@ theorem liftRingHom_assoc_symm_tmul {R A B C T : Type*} [CommSemiring R]
 variable {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Algebra R A]
   [Semiring B] [Algebra R B]
 
-/-- Reassociating `y ⊗ 1 ∈ (A ⊗[R] B) ⊗[R] C` and applying `f : B ⊗[R] C → D` to the last two
+section AssocTower
+
+variable {R S T A B C D : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [CommSemiring T]
+  [Algebra R T] [Algebra S T] [Semiring A] [Algebra R A] [Algebra S A]
+  [Algebra T A] [IsScalarTower R S A] [IsScalarTower R T A] [IsScalarTower S T A] [Semiring B]
+  [Algebra R B] [Algebra S B] [IsScalarTower R S B] [Semiring C] [Algebra R C] [Semiring D]
+  [Algebra S D]
+
+/-- Reassociating `y ⊗ 1 ∈ (A ⊗[S] B) ⊗[R] C` and applying `f : B ⊗[R] C → D` to the last two
 factors is the base change of `b ↦ f (b ⊗ 1)`. -/
-theorem map_assoc_tmul_one {C D : Type*} [Semiring C] [Algebra R C] [Semiring D] [Algebra R D]
-    (f : B ⊗[R] C →ₐ[R] D) (y : A ⊗[R] B) :
-    map (AlgHom.id R A) f (Algebra.TensorProduct.assoc R R R A B C (y ⊗ₜ 1)) =
-      map (AlgHom.id R A) (f.comp includeLeft) y := by
+theorem map_assoc_tmul_one (f : B ⊗[R] C →ₐ[S] D) (y : A ⊗[S] B) :
+    map (AlgHom.id T A) f (Algebra.TensorProduct.assoc R S T A B C (y ⊗ₜ 1)) =
+      map (AlgHom.id T A) (f.comp includeLeft) y := by
   induction y using TensorProduct.inductionOn with
   | tmul a b => simp
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+
+/-- After reassociation, the base change of `b ↦ b ⊗ₜ 1` is `y ↦ y ⊗ₜ 1`. -/
+@[simp]
+theorem _root_.TensorProduct.assoc_symm_map_id_includeLeft (y : A ⊗[S] B) :
+    (Algebra.TensorProduct.assoc R S T A B C).symm
+        (map (AlgHom.id T A) (includeLeft : B →ₐ[S] B ⊗[R] C) y) = y ⊗ₜ 1 := by
+  rw [AlgEquiv.symm_apply_eq, ← AlgHom.id_comp includeLeft, ← map_assoc_tmul_one, map_id,
+    AlgHom.id_apply]
+
+end AssocTower
 
 /-- Applying `g ⊗ φ` after `f ⊗ id`, for algebra maps `g, φ` and a linear map `f` into the source
 of `g`, is applying `id ⊗ φ` and then `(g ∘ f) ⊗ id`. For `g` the identity this lets tensor

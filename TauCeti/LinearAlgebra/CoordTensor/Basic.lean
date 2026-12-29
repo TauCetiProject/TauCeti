@@ -71,10 +71,16 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
   products of the matrices.
-* `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`: the sum of
-  the absolute values of the coordinates is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.sum_map_coeff_mul`, `TauCeti.CoordTensor.sum_map_coeff_npowRec`: for a
+  multiplicative map `f`, the sum of the values of `f` at the coordinates is multiplicative under
+  the Kronecker product, and so compatible with Kronecker powers when `f` is a monoid homomorphism.
+* `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`,
+  `TauCeti.CoordTensor.sum_coeff_mul_sq`: the cases of the absolute value, also for Kronecker
+  powers, and of the square.
 * `TauCeti.CoordTensor.exists_coeff_npowRec_eq_pow`: every power `t_x ^ n` of a coordinate is a
   coordinate of the Kronecker power `npowRec n t`.
+* `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
+  submonoid containing those of `t`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -274,7 +280,38 @@ theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
     exact ⟨fun p => finProdFinEquiv (y p, x p), by
       simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]⟩
 
+/-- If every coordinate of `t` lies in a submonoid `A`, so does every coordinate of the Kronecker
+power `npowRec n t`: each is a product of coordinates of `t`. -/
+theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S F] {A : S}
+    {t : CoordTensor F ι} (ht : ∀ x, t.coeff x ∈ A) (n : ℕ) (x : ∀ p, Fin ((npowRec n t).dim p)) :
+    (npowRec n t).coeff x ∈ A := by
+  -- `npowRec 0 t = 1` and `npowRec (n + 1) t = npowRec n t * t` by definition, and the
+  -- coordinates of `1` and of a product are `1` and products by definition (`coeff_one`,
+  -- `coeff_mul`).
+  induction n with
+  | zero => exact one_mem A
+  | succ n ih => exact mul_mem (ih _) (ht _)
+
 end Operations
+
+/-- For a multiplicative map `f`, the sum of the values of `f` at the coordinates of a Kronecker
+product is the product of those sums for the factors. -/
+theorem sum_map_coeff_mul {R G : Type*} [Mul F] [NonUnitalNonAssocSemiring R] [FunLike G F R]
+    [MulHomClass G F R] [Fintype ι] [DecidableEq ι] (f : G) (s t : CoordTensor F ι) :
+    ∑ x, f ((s * t).coeff x) = (∑ x, f (s.coeff x)) * ∑ y, f (t.coeff y) := by
+  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
+    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
+  simp [coeff_mul, finProdFinEquiv_symm_apply]
+
+/-- For a monoid homomorphism `f`, the sum of the values of `f` at the coordinates of the Kronecker
+power `npowRec n t` is the `n`-th power of that of `t`. -/
+theorem sum_map_coeff_npowRec {R G : Type*} [MulOneClass F] [Semiring R] [FunLike G F R]
+    [MonoidHomClass G F R] [Fintype ι] [DecidableEq ι] (f : G) (t : CoordTensor F ι) (n : ℕ) :
+    ∑ x, f ((npowRec n t).coeff x) = (∑ x, f (t.coeff x)) ^ n := by
+  induction n with
+  | zero => rw [npowRec, pow_zero]; simp
+  | succ n ih => rw [npowRec, sum_map_coeff_mul, ih, pow_succ]
 
 section Abs
 
@@ -283,21 +320,23 @@ variable [Ring F] [LinearOrder F] [IsOrderedRing F] [Fintype ι] [DecidableEq ι
 /-- The sum of the absolute values of the coordinates of a Kronecker product is the product of
 those of the factors. -/
 theorem sum_abs_coeff_mul (s t : CoordTensor F ι) :
-    ∑ x, |(s * t).coeff x| = (∑ x, |s.coeff x|) * ∑ y, |t.coeff y| := by
-  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
-  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
-    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
-  simp [coeff_mul, abs_mul, finProdFinEquiv_symm_apply]
+    ∑ x, |(s * t).coeff x| = (∑ x, |s.coeff x|) * ∑ y, |t.coeff y| :=
+  sum_map_coeff_mul (absHom : F →*₀ F) s t
 
 /-- The sum of the absolute values of the coordinates of the Kronecker power `npowRec n t` is the
 `n`-th power of that of `t`. -/
 theorem sum_abs_coeff_npowRec (t : CoordTensor F ι) (n : ℕ) :
     ∑ x, |(npowRec n t).coeff x| = (∑ x, |t.coeff x|) ^ n := by
-  induction n with
-  | zero => rw [npowRec, pow_zero]; simp
-  | succ n ih => rw [npowRec, sum_abs_coeff_mul, ih, pow_succ]
+  -- `absHom` applies `|·|`, by definition; Mathlib proves `abs_prod` from it the same way.
+  exact sum_map_coeff_npowRec absHom t n
 
 end Abs
+
+/-- The sum of the squares of the coordinates of a Kronecker product is the product of those of the
+factors. -/
+theorem sum_coeff_mul_sq [CommSemiring F] [Fintype ι] [DecidableEq ι] (s t : CoordTensor F ι) :
+    ∑ x, (s * t).coeff x ^ 2 = (∑ x, s.coeff x ^ 2) * ∑ y, t.coeff y ^ 2 :=
+  sum_map_coeff_mul (powMonoidHom 2 : F →* F) s t
 
 section Decomposition
 

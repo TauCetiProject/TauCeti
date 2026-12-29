@@ -38,12 +38,18 @@ value and derivative of `G · X` be jointly Gaussian and centred at each point. 
 functions, or a random power series, whose coefficient of the constant function `1` is independent
 of the others.
 
+If the independent summand is `p(t) η` instead, with `p` differentiable and without zeros, one
+divides by `p`. This changes neither the zeros nor the expression for the intensity.
+
 ## Main results
 
 * `TauCeti.lintegral_encard_levelSet_eq_of_indepFun`: the Kac–Rice formula at an independent
   random level.
 * `TauCeti.lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`: the zeros of a Gaussian function
   on the line with an independent Gaussian summand that does not depend on the point.
+* `TauCeti.zeroIntensity_mul`: the Edelman–Kostlan expression, formed from the covariances of the
+  value and the derivative of a random function, does not change when the function is multiplied by
+  a deterministic one.
 
 ## References
 
@@ -178,5 +184,39 @@ theorem lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal {P : Measure Ω} {X
   simp [← toSpanSingleton_deriv]
 
 end Gaussian
+
+/-! ### Multiplying by a function -/
+
+/-- **The Edelman–Kostlan expression is unchanged by multiplying by a function.** Let `X` and `Y` be
+square-integrable, for instance the value and the derivative at a point of a random function, and
+let `p ≠ 0` and `q` be the value and the derivative there of a deterministic function. Then `p X`
+and `q X + p Y` are the value and the derivative of the product, and the expression
+`(Var X Var Y - cov(X, Y)²) ^ (1/2) / (π Var X)` is the same for both pairs.
+
+This is an identity between covariances. The expression is the intensity of the zeros under further
+hypotheses, such as those of `lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`, where the value
+and the derivative are jointly Gaussian and centred. -/
+theorem zeroIntensity_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) {p : ℝ} (hp : p ≠ 0) (q : ℝ) :
+    √(cov[fun ω ↦ p * X ω, fun ω ↦ p * X ω; P] *
+            cov[fun ω ↦ q * X ω + p * Y ω, fun ω ↦ q * X ω + p * Y ω; P] -
+          cov[fun ω ↦ p * X ω, fun ω ↦ q * X ω + p * Y ω; P] ^ 2) /
+        (Real.pi * cov[fun ω ↦ p * X ω, fun ω ↦ p * X ω; P]) =
+      √(cov[X, X; P] * cov[Y, Y; P] - cov[X, Y; P] ^ 2) / (Real.pi * cov[X, X; P]) := by
+  have hpX := hX.const_mul p
+  have hqX := hX.const_mul q
+  have hpY := hY.const_mul p
+  have hadd : (fun ω ↦ q * X ω + p * Y ω) = (fun ω ↦ q * X ω) + fun ω ↦ p * Y ω := rfl
+  rw [hadd, covariance_add_left hqX hpY (hqX.add hpY), covariance_add_right hqX hqX hpY,
+    covariance_add_right hpY hqX hpY, covariance_add_right hpX hqX hpY]
+  simp only [covariance_const_mul_left, covariance_const_mul_right, covariance_comm Y X]
+  set α := cov[X, X; P]
+  set β := cov[X, Y; P]
+  set γ := cov[Y, Y; P]
+  rw [show p * (p * α) * (q * (q * α) + p * (q * β) + (q * (p * β) + p * (p * γ))) -
+      (q * (p * α) + p * (p * β)) ^ 2 = (p ^ 2) ^ 2 * (α * γ - β ^ 2) by ring,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg p),
+    show Real.pi * (p * (p * α)) = p ^ 2 * (Real.pi * α) by ring,
+    mul_div_mul_left _ _ (pow_ne_zero 2 hp)]
 
 end TauCeti

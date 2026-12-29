@@ -139,6 +139,11 @@ theorem cohomologyMap_injective {M N : X.Modules} (f : M ⟶ N) [Mono f] :
     Function.Injective (cohomologyMap f 0) :=
   CategoryTheory.Sheaf.H.map_injective ((toSheaf X).map f)
 
+/-- An isomorphism of sheaves of modules induces a bijection on cohomology in every degree. -/
+theorem cohomologyMap_bijective_of_isIso {M N : X.Modules} (f : M ⟶ N) [IsIso f] (n : ℕ) :
+    Function.Bijective (cohomologyMap f n) :=
+  CategoryTheory.Sheaf.H.map_bijective_of_isIso ((toSheaf X).map f) n
+
 /-- Multiplication by a global function on cohomology is the map induced by multiplication by
 that function on the coefficient sheaf. -/
 @[simp]

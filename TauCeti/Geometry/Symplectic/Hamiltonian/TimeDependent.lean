@@ -85,8 +85,9 @@ the autonomous Hamiltonian vector field.
   `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`: the
   same for the Hamiltonian `H_a(t) = H(t + a)` whose time origin is moved by `a`, along the
   rotated orbit `x_a(t) = x(t + a)`.
-* `TauCeti.SymplecticForm.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt`: if all
-  one-periodic orbits with values in a compact set are nondegenerate, there are finitely many.
+* `TauCeti.SymplecticForm.periodicOrbitsIn`: the set of one-periodic orbits with values in a given
+  set. `TauCeti.SymplecticForm.finite_periodicOrbitsIn`: if all one-periodic orbits with values in a
+  compact set are nondegenerate, there are finitely many.
 
 See McDuff--Salamon, *Introduction to Symplectic Topology*, the discussion of time-dependent
 Hamiltonian vector fields and flows.
@@ -457,6 +458,52 @@ theorem periodic_iff_isFixedPt_timeDependentHamiltonianFlow (omega : SymplecticF
     (fun t ↦ by simp only [hH t]) hx 0, zero_add, IsFixedPt,
     ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
 
+section PeriodicOrbitsIn
+
+/-! ### The one-periodic orbits with values in a set -/
+
+/-- The set of **one-periodic orbits** of the time-dependent Hamiltonian `H` with values in `C`. -/
+def periodicOrbitsIn (omega : SymplecticForm V) (H : ℝ → V → ℝ) (C : Set V) : Set (ℝ → V) :=
+  {x | Periodic x 1 ∧
+    (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C}
+
+/-- The set of one-periodic orbits with values in `C`, written out. -/
+theorem periodicOrbitsIn_def (omega : SymplecticForm V) (H : ℝ → V → ℝ) (C : Set V) :
+    omega.periodicOrbitsIn H C = {x | Periodic x 1 ∧
+      (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C} :=
+  (rfl)
+
+variable {omega : SymplecticForm V} {H : ℝ → V → ℝ} {C : Set V}
+
+@[simp]
+theorem mem_periodicOrbitsIn {x : ℝ → V} :
+    x ∈ omega.periodicOrbitsIn H C ↔ Periodic x 1 ∧
+      (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C :=
+  Iff.rfl
+
+namespace periodicOrbitsIn
+
+/-- An orbit in `C` has period one. -/
+theorem periodic (x : omega.periodicOrbitsIn H C) : Periodic x.val 1 :=
+  (mem_periodicOrbitsIn.1 x.property).1
+
+/-- An orbit in `C` solves the Hamiltonian equation. -/
+theorem hasDerivAt (x : omega.periodicOrbitsIn H C) (t : ℝ) :
+    HasDerivAt x.val (omega.hamiltonianVectorField (H t) (x.val t)) t :=
+  (mem_periodicOrbitsIn.1 x.property).2.1 t
+
+/-- An orbit in `C` takes values in `C`. -/
+theorem apply_mem (x : omega.periodicOrbitsIn H C) (t : ℝ) : x.val t ∈ C :=
+  (mem_periodicOrbitsIn.1 x.property).2.2 t
+
+/-- An orbit in `C` is continuous. -/
+theorem continuous (x : omega.periodicOrbitsIn H C) : Continuous x.val :=
+  continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt x t).continuousAt
+
+end periodicOrbitsIn
+
+end PeriodicOrbitsIn
+
 section Nondegenerate
 
 /-! ### Nondegenerate one-periodic orbits -/
@@ -497,14 +544,14 @@ theorem exists_pos_forall_eq_of_isNondegenerateFixedPt_reverse (omega : Symplect
 /-- **Finitely many nondegenerate orbits in a compact set.** If every one-periodic orbit of `H`
 with values in a compact set `C` starts at a nondegenerate fixed point of the time-one map, then
 there are only finitely many one-periodic orbits with values in `C`. -/
-theorem finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt (omega : SymplecticForm V)
+theorem finite_periodicOrbitsIn (omega : SymplecticForm V)
     {H : ℝ → V → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
     {C : Set V} (hC : IsCompact C)
     (hnd : ∀ x : ℝ → V, Periodic x 1 →
       (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ C) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
-    {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C}.Finite := by
+    (omega.periodicOrbitsIn H C).Finite := by
+  rw [periodicOrbitsIn_def]
   set O := {x : ℝ → V | Periodic x 1 ∧
     (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C}
   have hflow (t : ℝ) : Continuous fun p : V ↦ omega.timeDependentHamiltonianFlow H hX 0 t p :=

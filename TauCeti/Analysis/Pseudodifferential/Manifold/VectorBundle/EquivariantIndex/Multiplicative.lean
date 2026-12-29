@@ -31,7 +31,7 @@ classical operator `R` of order `1` with principal symbol `A_χ` has
 in the representation ring of `G × H`, where `⊠` is the external tensor product of representations
 (`TauCeti.contRepRingExternalTensor`).
 
-For `P`, `Q` and `R` of any orders `≥ 0`, see the file `Multiplicative/ArbitraryOrder.lean`.
+For `P`, `Q` and `R` of any real orders, see the file `Multiplicative/RealOrder.lean`.
 
 The proof compares `R` with the even-to-odd block of the graded external product,
 
