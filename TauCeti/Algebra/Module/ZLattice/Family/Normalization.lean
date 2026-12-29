@@ -155,12 +155,15 @@ theorem cyclicCorrection_sub_period_eq_of_mk_eq_mk
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P
       Quotient.mk (AddAction.orbitRel Λ (Y × E)) (y, β' y) = Quotient.mk _ (y, β y))
-    {m : ℕ} (hm : (m : 𝕜) ≠ 0) {l l' : Λ}
+    {m : ℕ} {l l' : Λ}
     (hsum : ∀ y, birkhoffSum r β m y = P y l)
     (hsum' : ∀ y, birkhoffSum r β' m y = P y l') :
     cyclicCorrection 𝕜 r (fun y ↦ β' y - (m : 𝕜)⁻¹ • P y l') m =
       cyclicCorrection 𝕜 r (fun y ↦ β y - (m : 𝕜)⁻¹ • P y l) m := by
   funext y
+  -- If `m` vanishes in `𝕜`, then so does `(m : 𝕜)⁻¹`, and both corrections are zero.
+  rcases eq_or_ne (m : 𝕜) 0 with hm | hm
+  · simp [cyclicCorrection_apply, hm]
   have : Nonempty Y := ⟨y⟩
   obtain ⟨μ, hμ, hl⟩ := exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk
     P hcont hinj r hP hβ hβ' heq hsum hsum'
