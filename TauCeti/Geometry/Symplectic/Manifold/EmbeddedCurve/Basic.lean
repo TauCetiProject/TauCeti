@@ -155,6 +155,24 @@ def toContinuousMap : C(C.carrier, X) :=
 theorem coe_toContinuousMap : ⇑C.toContinuousMap = C.toFun :=
   (rfl)
 
+/-- As `D` is injective, the points it maps into `C` are as many as the common points of the
+images. -/
+theorem ncard_preimage_range (D : EmbeddedPseudoholomorphicCurve J) :
+    (D.toContinuousMap ⁻¹' range C.toFun).ncard = (range C.toFun ∩ range D.toFun).ncard := by
+  rw [coe_toContinuousMap, inter_comm, ← image_preimage_eq_range_inter,
+    ncard_image_of_injective _ D.injective]
+
+/-- The parametrization of an embedded curve, as a continuous map, is of class `C¹`. -/
+theorem contMDiff_toContinuousMap : ContMDiff 𝓘(ℝ, ℂ) I 1 C.toContinuousMap := by
+  rw [coe_toContinuousMap]
+  exact C.isImmersion.contMDiff
+
+/-- The parametrization of an embedded curve, as a continuous map, is pseudoholomorphic. -/
+theorem isPseudoholomorphic_toContinuousMap :
+    IsPseudoholomorphic (ofComplexManifold ℂ C.carrier) J C.toContinuousMap := by
+  rw [coe_toContinuousMap]
+  exact C.isPseudoholomorphic
+
 /-- The **homology class** `u_*[Σ] ∈ H₂(X; ℤ)` of an embedded pseudoholomorphic curve: the image
 of the fundamental class of the parametrizing Riemann surface, for its complex orientation. -/
 def homologyClass : secondHomology X :=
