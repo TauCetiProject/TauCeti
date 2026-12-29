@@ -187,8 +187,8 @@ theorem toSubmodule_bialynickiBirulaEquiv_smul (hξ : IsUnit (algebraMap B K ξ)
       (isMinusculeModification_standard_map_smul_iff g).2 h⟩).toSubmodule =
       (bialynickiBirulaEquiv k hξ ⟨Λ, h⟩).toSubmodule.map
         ((g : Matrix n n B).map (Ideal.Quotient.mk (Ideal.span {ξ}))).mulVecLin := by
-  rw [toSubmodule_bialynickiBirulaEquiv, toSubmodule_bialynickiBirulaEquiv, toSubmodule_GL_smul]
-  exact Submodule.latticeFiltration_map_mulVecLin g _ hξ 0
+  rw [toSubmodule_bialynickiBirulaEquiv, toSubmodule_bialynickiBirulaEquiv, toSubmodule_GL_smul,
+    GeneralLinearGroup.val_map_apply, Submodule.latticeFiltration_map_mulVecLin]
 
 end Equivariance
 
@@ -207,6 +207,17 @@ theorem IsMinusculeModification.baseChange_standard {Λ : ProjectiveLattice B K 
       (Λ.baseChange B' S (.finitePow n (.linearMap K K'))) := by
   rw [← ProjectiveLattice.baseChange_standard (K := K) S n]
   exact h.baseChange S _
+
+omit [FaithfulSMul B K] [Algebra B B'] in
+/-- The base change along a ring map `f : B → B'` of a minuscule modification of `Bⁿ ⊆ B[1/m]ⁿ` is
+a minuscule modification of `B'ⁿ ⊆ B'[1/m]ⁿ`, for a natural number `m`. -/
+theorem IsMinusculeModification.awayNatCastBaseChange_standard {m : ℕ}
+    [FaithfulSMul B (Localization.Away (m : B))] [FaithfulSMul B' (Localization.Away (m : B'))]
+    {Λ : ProjectiveLattice B (Localization.Away (m : B)) (n → Localization.Away (m : B))}
+    (h : IsMinusculeModification ξ k (standard B (Localization.Away (m : B)) n) Λ) (f : B →+* B') :
+    IsMinusculeModification (f ξ) k (standard B' (Localization.Away (m : B')) n)
+      (Λ.awayNatCastBaseChange f) := by
+  simpa only [ProjectiveLattice.awayNatCastBaseChange_standard] using h.awayNatCastBaseChange f
 
 /-- **Base change.** Let `B → B'` be a map of commutative rings, `K` the localization of `B` at `S`
 and `K'` the localization of `B'` at the image of `S`, with `B' → K'` injective. The point attached
@@ -327,6 +338,7 @@ theorem isMinusculeModification_standard_iff_hasRelativePosition [IsLocalRing B]
       (bialynickiBirulaEquiv _ hξ ⟨Λ, h⟩)
     obtain ⟨u, rfl⟩ := GeneralLinearGroup.map_surjective (Ideal.Quotient.mk (Ideal.span {ξ}))
       Ideal.Quotient.mk_surjective u
+    rw [GeneralLinearGroup.val_map_apply] at hu
     exact ⟨u, hu⟩
   refine ⟨u, ?_⟩
   set D := (bialynickiBirulaEquiv (K := K) _ hξ).symm

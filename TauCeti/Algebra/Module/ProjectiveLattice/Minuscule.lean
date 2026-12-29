@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Grassmannian
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
-import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Ideal.Colon
 
 /-!
@@ -44,6 +44,8 @@ corresponds to the image of `Λ'` in `Λ ⧸ ϖ Λ`, and a point of the Grassman
 * `TauCeti.ProjectiveLattice.isMinusculeModification_map_iff`,
   `TauCeti.ProjectiveLattice.IsMinusculeModification.baseChange`: compatibility with linear
   equivalences and, if `K` is a localization of `B`, with base change of lattices along `B → B'`.
+  `TauCeti.ProjectiveLattice.IsMinusculeModification.awayNatCastBaseChange` is the case of a ring
+  map `B → B'` and lattices in `B[1/m]^ι`.
 
 ## References
 
@@ -169,8 +171,8 @@ theorem map {W : Type*} [AddCommGroup W] [Module B W] [Module K W] [IsScalarTowe
     (h : IsMinusculeModification ϖ k Λ Λ') (e : V ≃ₗ[K] W) :
     IsMinusculeModification ϖ k (Λ.map e) (Λ'.map e) := by
   let f : RelQuotient (Λ.map e) (Λ'.map e) ≃ₗ[B] RelQuotient Λ Λ' :=
-    (Submodule.subquotientEquivOfEq _ _ _ _ (toSubmodule_map e Λ') (toSubmodule_map e Λ)).trans
-      (LinearMap.mapSubquotientEquivOfInjective _ (e.restrictScalars B).injective _ _)
+    (Submodule.Subquotient.congr (e.restrictScalars B) (toSubmodule_map e Λ).symm
+      (toSubmodule_map e Λ').symm).symm
   let f' := f.baseChange B (B ⧸ Ideal.span {ϖ})
   have := h.projective
   refine ⟨(map_le_map_iff e).2 h.le, fun v hv ↦ ?_, .of_equiv' f'.symm,
@@ -192,8 +194,8 @@ open Matrix in
 @[simp]
 theorem isMinusculeModification_GL_smul_iff {ι : Type*} [Fintype ι] [DecidableEq ι] (g : GL ι K)
     {Λ Λ' : ProjectiveLattice B K (ι → K)} :
-    IsMinusculeModification ϖ k (g • Λ) (g • Λ') ↔ IsMinusculeModification ϖ k Λ Λ' :=
-  isMinusculeModification_map_iff _
+    IsMinusculeModification ϖ k (g • Λ) (g • Λ') ↔ IsMinusculeModification ϖ k Λ Λ' := by
+  rw [GL_smul_def, GL_smul_def, isMinusculeModification_map_iff]
 
 section Equiv
 
@@ -266,6 +268,22 @@ theorem IsMinusculeModification.baseChange (h : IsMinusculeModification ϖ k Λ 
   refine ⟨baseChange_mono S hf h.le, fun w hw ↦ smul_mem_baseChange S hf h.smul_mem hw,
     .of_equiv' e.symm, fun 𝔭 ↦ ?_⟩
   rw [rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, h.rankAtStalk_eq]
+
+omit [Algebra B B'] in
+/-- Base change along a ring map `f : B → B'` of lattices in `B[1/m]^ι`, for a natural number `m`
+with `B' → B'[1/m]` injective, carries minuscule modifications with respect to `ϖ` to minuscule
+modifications of the same rank with respect to `f ϖ`. -/
+theorem IsMinusculeModification.awayNatCastBaseChange {m : ℕ} {ι : Type*} [Finite ι]
+    {Λ Λ' : ProjectiveLattice B (Localization.Away (m : B)) (ι → Localization.Away (m : B))}
+    (h : IsMinusculeModification ϖ k Λ Λ') (f : B →+* B')
+    [FaithfulSMul B' (Localization.Away (m : B'))] :
+    IsMinusculeModification (f ϖ) k (Λ.awayNatCastBaseChange f) (Λ'.awayNatCastBaseChange f) := by
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap m f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap m f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast m f
+  rw [awayNatCastBaseChange_eq_baseChange, awayNatCastBaseChange_eq_baseChange]
+  simpa only [RingHom.algebraMap_toAlgebra] using h.baseChange (B' := B') _ _
 
 end BaseChange
 
