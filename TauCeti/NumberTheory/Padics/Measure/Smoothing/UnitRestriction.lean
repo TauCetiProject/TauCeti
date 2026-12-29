@@ -72,9 +72,11 @@ private theorem psiSeries_sum_binomialSeries_pow {u : ℤ_[p]} (hu : IsUnit u) :
   rw [map_sum, sum_eq_single_of_mem 0 (mem_range.2 hp.pos)]
   · simp
   · intro j hj hj0
-    rw [← binomialSeries_nsmul, nsmul_eq_mul, psiSeries_binomialSeries_of_not_dvd]
-    -- the side condition `¬ p ∣ j * u`
-    rw [hu.dvd_mul_right, ← pow_one (p : ℤ_[p]), PadicInt.pow_p_dvd_natCast_iff, pow_one]
+    rw [← binomialPow_one_add_X, pow_binomialPow (by simp), binomialPow_one_add_X,
+      psiSeries_binomialSeries_of_not_dvd]
+    -- the side condition `¬ p ∣ j • u`
+    rw [nsmul_eq_mul, hu.dvd_mul_right, ← pow_one (p : ℤ_[p]), PadicInt.pow_p_dvd_natCast_iff,
+      pow_one]
     exact fun h ↦ hj0 (Nat.eq_zero_of_dvd_of_lt h (mem_range.1 hj))
 
 /-- `ψ` sends the binomial cyclotomic series `q_(p u)` to `q_u`, for every `u ∈ ℤ_p`. -/
@@ -94,7 +96,8 @@ theorem psiSeries_binomialSmoothingSeries {u : ℤ_[p]} (hu : IsUnit (algebraMap
   set S : ℤ_[p]⟦X⟧ := ∑ j ∈ range p, binomialSeries ℤ_[p] u ^ j
   -- `(1 + T) ^ (p u) - 1 = S ((1 + T) ^ u - 1)`, hence `q_(p u) = S q_u`
   have hS : S * (binomialSeries ℤ_[p] u - 1) = binomialSeries ℤ_[p] ((p : ℤ_[p]) * u) - 1 := by
-    rw [geom_sum_mul, ← binomialSeries_nsmul, nsmul_eq_mul]
+    rw [geom_sum_mul, ← binomialPow_one_add_X, pow_binomialPow (by simp), binomialPow_one_add_X,
+      nsmul_eq_mul]
   have hSq : S * binomialCyclotomicSeries ℤ_[p] u =
       binomialCyclotomicSeries ℤ_[p] ((p : ℤ_[p]) * u) := X_mul_cancel <| by
     rw [mul_left_comm, X_mul_binomialCyclotomicSeries, hS, X_mul_binomialCyclotomicSeries]
