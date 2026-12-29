@@ -30,6 +30,16 @@ directions which meets the fibre near `0` only in `0`.
   `(im A)^σ = im A + ℂ^J`.
 * `TauCeti.exists_submodule_eventually_eq_zero`: the slice `ℂ^J ⊕ Q` spans `ℂⁿ` together with the
   image of `A`, and meets the fibre near `0` only in `0`.
+
+## References
+
+The dimension count is part of Delzant's proof that the fibres of the moment map of a symplectic
+toric manifold are orbits.
+
+* T. Delzant, *Hamiltoniens périodiques et images convexes de l'application moment*, Bull. Soc.
+  Math. France 116 (1988), 315–339.
+* A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
+  Springer, 2001, Sections 27–28.
 -/
 
 public section
