@@ -28,8 +28,10 @@ and `A ∩ B` has at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
 ## Main results
 
 * `SimpleGraph.exists_forall_isFlap_finsum_le_half`: the separator theorem, for flaps.
-* `SimpleGraph.forall_isFlap_finsum_le_iff_exists_separation`: for nonnegative weights, every
-  `X`-flap has weight at most `2 * W / 3` if and only if `X = A ∩ B` for a separation as above.
+* `SimpleGraph.forall_isFlap_finsum_le_iff_exists_separation`: for nonnegative weights with total
+  `W`, every `X`-flap has weight at most `2 * W / 3` if and only if `X = A ∩ B` for sets `A` and `B`
+  that cover the vertices, have no edge between `A \ B` and `B \ A`, and leave weight at most
+  `2 * W / 3` in each of these differences.
 * `SimpleGraph.exists_separation_finsum_le`: the separator theorem, for separations.
 
 ## References
@@ -99,11 +101,13 @@ private theorem exists_closed_finsum_le (hw : 0 ≤ w)
     ⟨disjoint_union_right.mpr ⟨hXT, hCX.disjoint⟩, ?_, ?_⟩ subset_union_left (.inr (hvC rfl))))
   · rintro u (hu | hu) x hx hux
     exacts [.inl (hadj u hu x hx hux), .inr (hCX.mem_of_adj hu hux hx)]
-  · linarith [finsum_mem_union_le (toFinite T) (toFinite C) fun v _ ↦ hw v, hC C hCX]
+  · linarith [finsum_mem_union_le (s := T) (t := C) (toFinite _) (toFinite _) fun v _ ↦ hw v,
+      hC C hCX]
 
-/-- For nonnegative weights, every `X`-flap has at most two thirds of the total weight if and only
-if `X = A ∩ B` for sets `A` and `B` that cover all vertices, have no edge between `A \ B` and
-`B \ A`, and leave at most two thirds of the total weight in each of these differences. -/
+/-- For nonnegative weights on a finite vertex set, every `X`-flap has at most two thirds of the
+total weight if and only if `X = A ∩ B` for sets `A` and `B` that cover all vertices, have no edge
+between `A \ B` and `B \ A`, and leave at most two thirds of the total weight in each of these
+differences. -/
 theorem forall_isFlap_finsum_le_iff_exists_separation (hw : 0 ≤ w) :
     (∀ C, G.IsFlap X C → ∑ᶠ v ∈ C, w v ≤ 2 * (∑ᶠ v, w v) / 3) ↔
       ∃ A B : Set V, A ∪ B = univ ∧ A ∩ B = X ∧ (∀ a ∈ A \ B, ∀ b ∈ B \ A, ¬G.Adj a b) ∧

@@ -30,8 +30,8 @@ of order `h ^ (3 / 2) * n ^ (1 / 2)` has a covey with `h` members.
 
 ## Main results
 
-* `SimpleGraph.exists_isCovey_card_eq_iff`: coveys with `h` members and systems of branch sets
-  indexed by `Fin h`.
+* `SimpleGraph.exists_isCovey_card_eq_iff`: a graph has a covey with `h` members if and only if it
+  has a system of branch sets, indexed by `Fin h`, of a complete minor on `h` vertices.
 * `SimpleGraph.IsHaven.exists_isCovey_card_eq`: a haven of order `h ^ (3 / 2) * n ^ (1 / 2)` gives
   a covey with `h` members.
 
@@ -178,7 +178,8 @@ private theorem IsNest.ncard_le_mul [Finite V] (hX : IsNest G β s X 𝒞) :
         exact_mod_cast (ncard_le_ncard hsub).trans (𝒞.set_ncard_biUnion_le fun B ↦ X ∩ B)
     _ ≤ 𝒞.card * s := by simpa using Finset.sum_le_card_nsmul _ _ _ hX.ncard_le
 
-/-- A small connected set `T` in `β X` joined to every member can be added to the covey. -/
+/-- A connected set `T` in `β X` of at most `s` vertices that is joined to every member can be added
+to `X` and to the covey if `X ∪ T` has at most `κ` vertices, and this decreases the size. -/
 private theorem IsNest.isNest_insert [Finite V] [DecidableEq (Set V)] (hβ : G.IsHaven κ β)
     (hX : IsNest G β s X 𝒞) (hT : (G.induce T).Connected) (hTs : (T.ncard : ℝ) ≤ s)
     (hTβ : T ⊆ β X) (hadj : ∀ B ∈ 𝒞, ∃ x ∈ T, ∃ y ∈ B, G.Adj x y)
@@ -209,7 +210,7 @@ private theorem IsNest.isNest_insert [Finite V] [DecidableEq (Set V)] (hβ : G.I
     simp only [nestSize]
     lia
 
-/-- A member that `X` does not meet can be dropped. -/
+/-- A member that `X` does not meet can be dropped, and this decreases the size. -/
 private theorem IsNest.isNest_erase [DecidableEq (Set V)] (hX : IsNest G β s X 𝒞) (hB : B ∈ 𝒞)
     (hXB : Disjoint X B) :
     IsNest G β s X (𝒞.erase B) ∧ nestSize β X (𝒞.erase B) < nestSize β X 𝒞 := by
@@ -223,8 +224,9 @@ private theorem IsNest.isNest_erase [DecidableEq (Set V)] (hX : IsNest G β s X 
     simp only [nestSize]
     lia
 
-/-- The flap after replacing the member `B` by a maximal connected set `D` avoiding the other
-members and `β (X ∪ Z)`. -/
+/-- Suppose that no edge joins `B` to `β (X ∪ Z)`, and let `D` contain `B` and be a maximal
+connected set avoiding `β (X ∪ Z)` and the members other than `B`. Then the flap chosen for
+`Z ∩ D ∪ X \ B` lies in `β X` and avoids `D`. -/
 private theorem IsNest.haven_replace [Finite V] {D X' : Set V} (hβ : G.IsHaven κ β)
     (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ)
     (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y)
@@ -267,8 +269,9 @@ private theorem IsNest.haven_replace [Finite V] {D X' : Set V} (hβ : G.IsHaven 
     exact hmem _ (.inr ⟨hbX, fun hbB ↦ hbD (hBD hbB)⟩)
   exact ⟨fun v hv ↦ (key v hv).1, disjoint_right.mpr fun v hv ↦ (key v hv).2⟩
 
-/-- If `X` meets the member `B`, then replacing `B` by a maximal connected set `D` avoiding the
-other members and `β (X ∪ Z)` decreases the size. -/
+/-- Suppose that `X` meets the member `B`, that `Z ⊆ β X` has at most `s` vertices, and that no edge
+joins `B` to `β (X ∪ Z)`. Let `D` contain `B` and be a maximal connected set avoiding `β (X ∪ Z)`
+and the other members. Then replacing `X` by `Z ∩ D ∪ X \ B` and `B` by `D` decreases the size. -/
 private theorem IsNest.replace [Finite V] [DecidableEq (Set V)] {D : Set V}
     (hβ : G.IsHaven κ β) (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ) (hB : B ∈ 𝒞)
     (hZβ : Z ⊆ β X) (hZs : (Z.ncard : ℝ) ≤ s) (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y)
@@ -319,7 +322,8 @@ private theorem IsNest.replace [Finite V] [DecidableEq (Set V)] {D : Set V}
     simp only [nestSize]
     lia
 
-/-- The second alternative of the connecting lemma gives a smaller nest. -/
+/-- If `Z ⊆ β X` has at most `s` vertices and no edge joins the member `B` to `β (X ∪ Z)`, then
+there is a smaller nest whose covey has no more members. -/
 private theorem IsNest.exists_lt_of_separator [Finite V] (hβ : G.IsHaven κ β)
     (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ) (hB : B ∈ 𝒞) (hZβ : Z ⊆ β X)
     (hZs : (Z.ncard : ℝ) ≤ s) (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y) :
@@ -357,7 +361,8 @@ private theorem IsHaven.exists_forall_not_adj [Finite V] (hβ : G.IsHaven κ β)
   rintro _ ⟨x, hx, rfl⟩ y hy hxy
   exact hB.notMem_of_mem_left ⟨y, hy, hxy⟩ (hSC hx)
 
-/-- While the covey has fewer than `h` members, there is a smaller nest. -/
+/-- While the covey has fewer than `h` members, there is a smaller nest whose covey has at most `h`
+members. -/
 private theorem IsNest.exists_lt [Finite V] {h : ℕ} (hs : 1 ≤ s) (hhs : h * Nat.card V ≤ s * s)
     (hβ : G.IsHaven (h * s) β) (hX : IsNest G β s X 𝒞) (hcard : 𝒞.card < h) :
     ∃ X' 𝒞', IsNest G β s X' 𝒞' ∧ 𝒞'.card ≤ h ∧ nestSize β X' 𝒞' < nestSize β X 𝒞 := by

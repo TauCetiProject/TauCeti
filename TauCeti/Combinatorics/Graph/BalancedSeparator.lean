@@ -16,8 +16,8 @@ import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Basic
 Give the vertices of a finite multigraph `G` nonnegative weights with total `W`. A set `X` of
 vertices is a balanced vertex separator when every component of `G - X` has weight at most `W / 2`.
 This file transfers the theorem of Alon, Seymour and Thomas on graphs without a complete minor from
-simple graphs to multigraphs. Loops and parallel edges play no role, since `G - X` and the simple
-graph underlying `G` have the same components away from `X`.
+simple graphs to multigraphs. Loops and parallel edges play no role, since the components of `G - X`
+depend only on which vertices are adjacent.
 
 ## Main definitions
 
@@ -26,17 +26,19 @@ graph underlying `G` have the same components away from `X`.
 
 ## Main results
 
-* `Graph.flapsWeighAtMost_iff`: the components of `G - X` are the flaps of `X` in the simple graph
-  underlying `G`.
+* `Graph.flapsWeighAtMost_iff`: the components of `G - X` have weight at most `a` if and only if the
+  flaps of `X` in the simple graph underlying `G` do.
 * `Graph.FlapsWeighAtMost.superset`: for nonnegative weights on a finite vertex set, the condition
   persists when the deleted set grows.
-* `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W`, every
-  component of `G - X` has weight at most `2 * W / 3` if and only if `X = A ∩ B` for sets `A` and
-  `B` that cover the vertices, have no edge between `A \ B` and `B \ A`, and leave weight at most
-  `2 * W / 3` in each of these differences.
+* `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W` and a set
+  `X` of vertices, every component of `G - X` has weight at most `2 * W / 3` if and only if
+  `X = A ∩ B` for sets `A` and `B` of vertices that cover all vertices, have no edge between `A \ B`
+  and `B \ A`, and leave weight at most `2 * W / 3` in each of these differences.
 * `Graph.exists_balanced_vertex_separator`: a multigraph on `n` vertices without a complete minor
   on `h` vertices has a balanced vertex separator of at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
-* `Graph.exists_separation_finsum_le`: the same theorem for separations.
+* `Graph.exists_separation_finsum_le`: such a multigraph is covered by two sets `A` and `B` of
+  vertices with at most `h ^ (3 / 2) * n ^ (1 / 2)` common vertices, with no edge between `A \ B`
+  and `B \ A`, and with weight at most `2 * W / 3` in each of these differences.
 
 ## References
 
@@ -113,10 +115,10 @@ theorem FlapsWeighAtMost.superset [Finite V(G)] (h : G.FlapsWeighAtMost w X a)
 theorem flapsWeighAtMost_vertexSet : G.FlapsWeighAtMost w V(G) a := by
   simp [flapsWeighAtMost_iff]
 
-/-- For nonnegative weights on a finite vertex set, every component of `G - X` has at most two
-thirds of the total weight if and only if `X = A ∩ B` for sets `A` and `B` that cover all vertices,
-have no edge between `A \ B` and `B \ A`, and leave at most two thirds of the total weight in each
-of these differences. -/
+/-- For nonnegative weights on a finite vertex set and a set `X` of vertices of `G`, every component
+of `G - X` has at most two thirds of the total weight if and only if `X = A ∩ B` for sets `A` and
+`B` of vertices that cover all vertices, have no edge between `A \ B` and `B \ A`, and leave at most
+two thirds of the total weight in each of these differences. -/
 theorem flapsWeighAtMost_iff_exists_separation [Finite V(G)] (hw : ∀ v ∈ V(G), 0 ≤ w v)
     (hX : X ⊆ V(G)) : G.FlapsWeighAtMost w X (2 * G.totalWeight w / 3) ↔
       ∃ A B : Set V, A ∪ B = V(G) ∧ A ∩ B = X ∧ (∀ a ∈ A \ B, ∀ b ∈ B \ A, ¬G.Adj a b) ∧
