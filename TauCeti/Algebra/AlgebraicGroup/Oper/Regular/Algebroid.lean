@@ -12,21 +12,25 @@ public import TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid
 # The algebroid fibre of a regular oper
 
 Let `D + A` be a connection with an oper symbol on the trivial `G`-torsor over the formal disc
-`Spec S⟦t⟧`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid`. There the anchor maps the
-algebroid fibre at `D + A`, the kernel of `∇_ad : (𝔤/𝔫) ⊗ S⟦t⟧ → (𝔤/𝔟) ⊗ S⟦t⟧`, to the cokernel of
-`∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧`. This cokernel classifies the first-order deformations of `A` with the
-same constant symbol, modulo **infinitesimal gauge transformations** by `N = U_G(2ρ^∨)`: the points
-of `N` over the dual numbers `S⟦t⟧[ε]` that reduce to the identity modulo `ε`. In this file
-**deformations** of the oper are always meant in this sense: the symbol is fixed, and neither the
-torus nor the points of `N(S⟦t⟧)` that fix `D + A` are divided out. The file computes the kernel and
-the image of the anchor over the disc, and compares both modules with those of the restriction of
-`D + A` to the punctured disc `Spec S⸨t⸩`.
+`Spec S⟦t⟧`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid`. **Throughout this file, no
+adjoint weight of the torus is allowed to pair to `-1` with `2ρ^∨`** (the hypothesis `hodd`). This
+holds, for example, when the roots span the character lattice of the torus. It ensures that the
+adjoint connection `∇_ad` maps `𝔫 ⊗ S⟦t⟧` into `𝔟 ⊗ S⟦t⟧`, without which neither the algebroid fibre
+nor its anchor is defined. The anchor maps the algebroid fibre at `D + A`, the kernel of
+`∇_ad : (𝔤/𝔫) ⊗ S⟦t⟧ → (𝔤/𝔟) ⊗ S⟦t⟧`, to the cokernel of `∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧`. This cokernel
+classifies the first-order deformations of `A` with the same constant symbol, modulo **infinitesimal
+gauge transformations** by `N = U_G(2ρ^∨)`: the points of `N` over the dual numbers `S⟦t⟧[ε]` that
+reduce to the identity modulo `ε`. In this file **deformations** of the oper are always meant in
+this sense: the symbol is fixed, and neither the torus nor the points of `N(S⟦t⟧)` that fix `D + A`
+are divided out. The file computes the kernel and the image of the anchor over the disc, and
+compares both modules with those of the restriction of `D + A` to the punctured disc `Spec S⸨t⸩`.
 
 **On the disc**, over a `ℚ`-algebra `S`, connections have no nontrivial deformations, and the
 infinitesimal automorphisms of each are `Lie(G)(S)`, by evaluation at `t = 0`. So the anchor is
-surjective, and its kernel is the image of `Lie(G)(S)`. For an oper over a base field, when `∑ᵢ fᵢ`
-belongs to an `sl₂`-triple whose neutral element is the differential of `2ρ^∨`, this gives a short
-exact sequence
+surjective, and its kernel is the image of `Lie(G)(S)`. Suppose moreover that the base ring is a
+field, that `D + A` is an oper, that is, its symbol consists of units, and that `∑ᵢ fᵢ` belongs to
+an `sl₂`-triple whose neutral element is the differential of `2ρ^∨`. Then this gives a short exact
+sequence
 
 ```text
 0 → Lie(G)(S) → ker (∇_ad on (𝔤/𝔫) ⊗ S⟦t⟧) → coker (∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧) → 0.
@@ -38,10 +42,11 @@ restricted oper comes from the disc exactly when its anchor is a deformation tha
 disc.
 
 **Geometric interpretation.** Let the base ring be a field of characteristic zero, `G` of finite
-type and the root datum adjoint, that is, the roots span the character lattice of the torus, and
-suppose that `∑ᵢ fᵢ` belongs to an `sl₂`-triple as above. Then every oper can be normalized to have
-symbol `1`, and normalized opers are isomorphic as opers exactly when a point of `N` relates them,
-see `TauCeti.Algebra.AlgebraicGroup.Oper.Normalization`. Moreover an oper has only the identity
+type and the root datum adjoint, that is, the roots span the character lattice of the torus (so the
+standing hypothesis on the weights holds), and suppose that `∑ᵢ fᵢ` belongs to an `sl₂`-triple as
+above. Then every oper can be normalized to have symbol `1`, and normalized opers are isomorphic as
+opers exactly when a point of `N` relates them, see
+`TauCeti.Algebra.AlgebraicGroup.Oper.Normalization`. Moreover an oper has only the identity
 automorphism (`IsSl2Triple.subsingleton_operGroupoid_hom`), so every isomorphism between two
 first-order deformations of a normalized oper `D + A` is the identity modulo `ε`. Hence the
 deformations above are the tangent vectors at `D + A` to the space of opers up to isomorphism. The
@@ -49,8 +54,8 @@ exact sequence is then the fibre at `D + A` of the one that expresses the Lie al
 regular isomonodromy groupoid as an extension of the tangent bundle of the space of regular opers by
 the adjoint bundle of its universal `G`-torsor, and the statement about restriction says that this
 algebroid consists of the elements of the algebroid over all opers whose anchor is tangent to the
-regular ones. Without these hypotheses the results below hold as stated, but the deformations need
-not be such tangent vectors.
+regular ones. Without these further hypotheses the results below hold as stated, but the
+deformations need not be such tangent vectors.
 
 ## Main definitions
 
@@ -62,8 +67,8 @@ not be such tangent vectors.
 * `Derivation.HasOperSymbol.operAnchor_powerSeries_surjective`: the anchor is surjective on the
   disc, for a `ℚ`-algebra `S`.
 * `Derivation.HasOperSymbol.exact_regularIsotropyMap_operAnchor`,
-  `IsSl2Triple.regularIsotropyMap_injective`: exactness of the sequence, the second for an
-  `sl₂`-triple as above.
+  `IsSl2Triple.regularIsotropyMap_injective`: exactness of the sequence for a `ℚ`-algebra `S`, the
+  second for an oper over a base field and an `sl₂`-triple as above.
 * `Derivation.HasOperSymbol.algebroidMap_ofPowerSeriesAlg_injective`,
   `Derivation.HasOperSymbol.deformationMap_ofPowerSeriesAlg_injective`: injectivity of the
   restriction to the punctured disc, on deformations when `S` has no additive torsion.
@@ -205,7 +210,8 @@ variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k]
 include t
 
 /-- **The infinitesimal automorphisms `Lie(G)(S)` embed into the algebroid fibre at an oper on the
-disc**, when `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the differential of
+disc**, over a base field and for a `ℚ`-algebra `S`, when no adjoint weight pairs to `-1` with
+`2ρ^∨` and `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the differential of
 `2ρ^∨`. -/
 theorem regularIsotropyMap_injective (h : HasOperSymbol e A fun i ↦ ψ i)
     (hodd : ∀ χ : Multiplicative M,

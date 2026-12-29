@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.RingTheory.Derivation.Comp
 
 /-!
 # Naturality of the tangent and adjoint actions in the coefficient algebra
@@ -218,9 +219,9 @@ theorem eq_of_forall_mapValue_eq {ι : Type*} {C : ι → Type*} [∀ i, Semirin
 /-- Change of coefficients along an injective linear map is injective on counit-valued
 derivations. -/
 theorem mapValueLinear_injective {f : B →ₗ[R] C} (hf : Function.Injective f) :
-    Function.Injective (mapValueLinear (A := A) f) := fun d d' h ↦ ext fun a ↦
-  (Bialgebra.CounitAlgebra.algEquivSelf R A B).injective <| hf <| by
-    rw [← algEquivSelf_mapValueLinear_apply, h, algEquivSelf_mapValueLinear_apply]
+    Function.Injective (mapValueLinear (A := A) f) := by
+  rw [mapValueLinear, LinearMap.coe_restrictScalars]
+  exact LinearMap.compDer_injective (Bialgebra.CounitAlgebra.mapLinear_injective hf)
 
 /-- Change of coefficients along an injective algebra homomorphism is injective on counit-valued
 derivations. -/
@@ -234,30 +235,13 @@ theorem mem_range_mapValueLinear_iff {f : B →ₗ[R] C} (hf : Function.Injectiv
     {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
     d ∈ LinearMap.range (mapValueLinear (A := A) f) ↔
       ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ LinearMap.range f := by
-  constructor
-  · rintro ⟨d, rfl⟩ a
-    exact ⟨_, (algEquivSelf_mapValueLinear_apply f d a).symm⟩
-  · intro hd
-    -- `f` is linear over `A` on the counit coefficients, so its inverse on the image is too.
-    let g := Bialgebra.CounitAlgebra.mapLinear (A := A) f
-    have hg : Function.Injective g := fun x y h ↦
-      (Bialgebra.CounitAlgebra.algEquivSelf R A B).injective <| hf <| by
-        rw [← Bialgebra.CounitAlgebra.algEquivSelf_mapLinear, h,
-          Bialgebra.CounitAlgebra.algEquivSelf_mapLinear]
-    have hdg (a : A) : d a ∈ LinearMap.range g := by
-      obtain ⟨b, hb⟩ := hd a
-      refine ⟨(Bialgebra.CounitAlgebra.algEquivSelf R A B).symm b,
-        (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective ?_⟩
-      rw [Bialgebra.CounitAlgebra.algEquivSelf_mapLinear, AlgEquiv.apply_symm_apply, hb]
-    let T : A →ₗ[R] Bialgebra.CounitAlgebra R A B :=
-      LinearMap.codRestrictOfInjective d.toLinearMap (g.restrictScalars R) hg hdg
-    have hT (a : A) : g (T a) = d a :=
-      LinearMap.codRestrictOfInjective_comp_apply d.toLinearMap (g.restrictScalars R) hg hdg a
-    refine ⟨⟨T, hg ?_, fun a b ↦ hg ?_⟩, ext fun a ↦ ?_⟩
-    · rw [hT, map_one_eq_zero, map_zero]
-    · rw [hT, leibniz, map_add, LinearMap.map_smul, LinearMap.map_smul, hT, hT]
-    · exact (mapValueLinear_apply f _ a).trans <|
-        (Bialgebra.CounitAlgebra.mapLinear_apply f (T a)).symm.trans (hT a)
+  rw [mapValueLinear, LinearMap.range_restrictScalars, Submodule.restrictScalars_mem,
+    LinearMap.mem_range_compDer_iff (Bialgebra.CounitAlgebra.mapLinear_injective hf)]
+  refine forall_congr' fun a ↦ ?_
+  rw [LinearMap.mem_range, LinearMap.mem_range,
+    (Bialgebra.CounitAlgebra.algEquivSelf R A B).surjective.exists]
+  simp only [← Bialgebra.CounitAlgebra.algEquivSelf_mapLinear,
+    (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective.eq_iff]
 
 /-- For an injective algebra homomorphism `φ : B → C`, a `C`-valued tangent vector comes from a
 `B`-valued one exactly when all its values lie in the image of `φ`. -/
