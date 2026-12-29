@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 # Gaussian representation of the Riesz gas kernel
 
 For `-2 < s` the real representative of the gas kernel is a normalized scale integral of
-compensated Gaussians. At the origin both sides vanish. For `s < 0` the integrand there
+compensated Gaussians. At radius zero both sides vanish. For `s < 0` the integrand there
 is zero. For `0 ≤ s` the scale integral diverges there and its Bochner integral is zero.
 For positive exponents the Gamma integral suffices. At zero we subtract a
 reference Gaussian to obtain the logarithm. For `-2 < s < 0` we subtract
@@ -139,11 +139,11 @@ private theorem not_integrableOn_compensatedGaussian_zero :
     (sub_le_sub_left (exp_le_exp.mpr (neg_le_neg (le_mul_of_one_le_right pi_pos.le ht.le))) _)
     (by positivity)
 
-variable {E : Type*} [NormedAddGroup E]
+variable {E : Type*}
 
 /-- For `-2 < s`, all three kernels have the same Mellin normalization.
-At the origin both sides are zero, by the convention for divergent integrals when `0 ≤ s`. -/
-theorem integral_compensatedGaussian {s : ℝ} (hs : -2 < s) (x : E) :
+At radius zero both sides vanish, by the convention for divergent integrals when `0 ≤ s`. -/
+theorem integral_compensatedGaussian [SeminormedAddGroup E] {s : ℝ} (hs : -2 < s) (x : E) :
     ∫ t in Ioi (0 : ℝ), compensatedGaussian s ‖x‖ t =
       gaussianConstant s * (gasKernel s x).toReal := by
   rw [gaussianConstant_def]
@@ -155,14 +155,13 @@ theorem integral_compensatedGaussian {s : ℝ} (hs : -2 < s) (x : E) :
       Real.sq_rpow_div_two (norm_nonneg x) (-s),
       show 1 - -s / 2 / 1 = s / 2 + 1 by ring, neg_div]
     field_simp
-  · by_cases hx0 : x = 0
-    · subst x
-      rw [norm_zero, integral_undef not_integrableOn_compensatedGaussian_zero,
-        toReal_gasKernel_apply_zero, mul_zero]
+  · rw [toReal_gasKernel_zero]
+    by_cases hx0 : ‖x‖ = 0
+    · rw [hx0, integral_undef not_integrableOn_compensatedGaussian_zero, log_zero, neg_zero,
+        mul_zero]
     rw [funext (compensatedGaussian_zero ‖x‖),
       integral_Ioi_inv_mul_exp_neg_mul_sub (by positivity) pi_pos,
-      gasKernel_zero_apply_of_ne_zero hx0, EReal.toReal_coe, log_div pi_pos.ne' (by positivity),
-      log_mul pi_pos.ne' (by positivity), log_pow]
+      log_div pi_pos.ne' (by positivity), log_mul pi_pos.ne' (by positivity), log_pow]
     norm_num
   · rw [funext (compensatedGaussian_of_pos h ‖x‖),
       integral_rpow_mul_exp_neg_pi_mul_Ioi h (norm_nonneg x),
@@ -204,7 +203,7 @@ theorem abs_integral_compensatedGaussian (s r : ℝ) :
   · rw [abs_of_nonpos (setIntegral_nonpos measurableSet_Ioi h), ← integral_neg]
     exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonpos (h t ht)).symm
 
-variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {s : ℝ}
+variable [NormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {s : ℝ}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 
 /-- For `-2 < s`, integrability of the kernel-weighted test implies joint integrability
