@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
 public import TauCeti.Analysis.RoughPath.Sewing.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Controlled paths and the rough integral
@@ -129,16 +130,14 @@ theorem IsControlled.of_exponent_le {α β T : ℝ} {X : ℝ → Vec d} {Y : ℝ
   have hpow {n C a b s t : ℝ} (hba : b ≤ a) (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T)
       (hn : s = t → n = 0) (h : n ≤ C * |t - s| ^ a) : n ≤ |C| * T ^ (a - b) * |t - s| ^ b := by
     have hT : |t - s| ≤ T := by
-      rw [abs_sub_le_iff]
-      constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
+      simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2
     have hT0 : 0 ≤ T := hs.1.trans hs.2
     rcases eq_or_ne s t with hst | hst
     · rw [hn hst]
       positivity
     have hpos : 0 < |t - s| := abs_pos.2 (sub_ne_zero.2 hst.symm)
-    have hle : |t - s| ^ a ≤ T ^ (a - b) * |t - s| ^ b := by
-      rw [← sub_add_cancel a b, Real.rpow_add hpos, add_sub_cancel_right]
-      gcongr
+    have hle : |t - s| ^ a ≤ T ^ (a - b) * |t - s| ^ b :=
+      Real.rpow_le_rpow_sub_mul_rpow hpos (Real.rpow_le_rpow hpos.le hT (sub_nonneg.2 hba))
     rw [mul_assoc]
     exact h.trans (mul_le_mul (le_abs_self C) hle (by positivity) (abs_nonneg C))
   obtain ⟨Cd, hCd⟩ := hY.deriv_holder

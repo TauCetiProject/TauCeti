@@ -16,17 +16,18 @@ import TauCeti.Topology.MetricSpace.Holder
 
 For a path `X : ℝ → ℝ^d` of class `C¹`, the rough integral against its canonical lift
 `canonicalLift X s t = ∫_s^t (X r - X s) ⊗ X' r dr` is the Riemann integral: for every integrand
-`Y` controlled by `X` on `[0, T]`, whatever its Gubinelli derivative `Y'`,
+`Y` controlled by `X` on `[0, T]` with exponent `0 < α`, whatever its Gubinelli derivative `Y'`,
 `∫_s^t Y dX = ∫_s^t Y r (X' r) dr` for `0 ≤ s ≤ t ≤ T`. More generally, for the lift
 `canonicalLift X s t + (t - s) A` with a fixed second-level tensor `A` the rough integral acquires
 the area correction `∫_s^t contract2 (Y' r) A dr`. The identity holds for every `A`; antisymmetry
 of `A` matters only for the perturbed lift to be weakly geometric, which is not used here.
 
-The proof uses the uniqueness half of the sewing lemma, `TauCeti.eq_sewing`: the right-hand side
-is additive, and it differs from the compensated increment
+We first lower the control exponent to `β = min α 1`. Since `X` is Lipschitz on `[0, T]`,
+both `Y` and `Y'` are `β`-Hölder there. The proof uses the uniqueness half of the sewing lemma,
+`TauCeti.eq_sewing`. The right-hand side is additive and differs from the compensated increment
 `Y u (X v - X u) + contract2 (Y' u) (canonicalLift X u v + (v - u) A)` by
-`O((v - u) ^ (1 + α))`. Indeed, `Y` and `Y'` are `α`-Hölder on `[0, T]`, so
-`Y u (X v - X u)` and `(v - u) contract2 (Y' u) A` are within `O((v - u) ^ (1 + α))` of the
+`O((v - u) ^ (1 + β))`. Indeed,
+`Y u (X v - X u)` and `(v - u) contract2 (Y' u) A` are within `O((v - u) ^ (1 + β))` of the
 corresponding integrals over `[u, v]`, and the canonical lift is `O((v - u) ^ 2)` because `X` is
 Lipschitz on `[0, T]`.
 
@@ -92,16 +93,16 @@ private theorem norm_integral_sub_roughIncrement_le {α T CY Cd M Kxx : ℝ} (h�
     (hCd : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖Y' t - Y' s‖ ≤ Cd * |t - s| ^ α)
     (hM : ∀ r ∈ Icc 0 T, ‖deriv X r‖ ≤ M)
     (hKxx : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖canonicalLift X s t‖ ≤ Kxx * |t - s| ^ (2 * 1 : ℝ))
-    {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ T) :
+    {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ T)
+    (hYX : IntervalIntegrable (fun r ↦ Y r (deriv X r)) MeasureTheory.volume u v)
+    (hYA : IntervalIntegrable (fun r ↦ contract2 (Y' r) A) MeasureTheory.volume u v) :
     ‖(∫ r in u..v, Y r (deriv X r)) + (∫ r in u..v, contract2 (Y' r) A) -
         roughIncrement X (fun u v ↦ canonicalLift X u v + (v - u) • A) Y Y' u v‖ ≤
       (|CY| * |M| + d ^ 2 * |Cd| * ‖A‖ + d ^ 2 * (‖Y' 0‖ + |Cd| * T ^ α) * |Kxx| * T ^ (1 - α)) *
         (v - u) ^ (1 + α) := by
   have huI : u ∈ Icc 0 T := ⟨hu, huv.trans hv⟩
-  have hvI : v ∈ Icc 0 T := ⟨hu.trans huv, hv⟩
   have hvu : 0 ≤ v - u := sub_nonneg.2 huv
   have hIcc {r : ℝ} (hr : r ∈ Icc u v) : r ∈ Icc 0 T := ⟨hu.trans hr.1, hr.2.trans hv⟩
-  have hsub : uIcc u v ⊆ Icc 0 T := uIcc_subset_Icc huI hvI
   -- A Hölder bound based at `u` is a bound by `(v - u) ^ α` on `[u, v]`.
   have hpow {C : ℝ} {r : ℝ} (hr : r ∈ Icc u v) : C * |r - u| ^ α ≤ |C| * (v - u) ^ α := by
     rw [abs_of_nonneg (sub_nonneg.2 hr.1)]
@@ -110,17 +111,12 @@ private theorem norm_integral_sub_roughIncrement_le {α T CY Cd M Kxx : ℝ} (h�
   have hX' : ContinuousOn (deriv X) (uIcc u v) := (hX.continuous_deriv le_rfl).continuousOn
   have h₁ := norm_apply_sub_sub_intervalIntegral_le (X' := deriv X) huv
     hX.continuous.continuousOn (fun r _ ↦ ((hX.differentiable one_ne_zero) r).hasDerivAt)
-    hX'.intervalIntegrable
-    (((continuousOn_of_norm_sub_le_mul_rpow hα hCY).mono hsub).clm_apply hX').intervalIntegrable
+    hX'.intervalIntegrable hYX
     (fun r hr ↦ (hCY u huI r (hIcc hr)).trans (hpow hr))
     (fun r hr ↦ (hM r (hIcc hr)).trans (le_abs_self M))
-  have hcA : Continuous fun B : Vec d →L[ℝ] Vec d →L[ℝ] W ↦ contract2 B A :=
-    continuous_contract2.comp (continuous_id.prodMk continuous_const)
   have h₂ : ‖(∫ r in u..v, contract2 (Y' r) A) - (v - u) • contract2 (Y' u) A‖ ≤
       d ^ 2 * (|Cd| * (v - u) ^ α) * ‖A‖ * (v - u) := by
-    have hYA : ContinuousOn (fun r ↦ contract2 (Y' r) A) (uIcc u v) :=
-      hcA.comp_continuousOn ((continuousOn_of_norm_sub_le_mul_rpow (f := Y') hα hCd).mono hsub)
-    rw [← integral_const, ← integral_sub hYA.intervalIntegrable intervalIntegrable_const]
+    rw [← integral_const, ← integral_sub hYA intervalIntegrable_const]
     refine (norm_integral_le_of_norm_le_const fun r hr ↦ ?_).trans_eq
       (by rw [abs_of_nonneg hvu])
     have hr' : r ∈ Icc u v := Ioc_subset_Icc_self (by rwa [uIoc_of_le huv] at hr)
@@ -173,7 +169,8 @@ theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α)
   rw [roughIntegral_def]
   refine (eq_sewing (a := 0) (b := T) (γ := 1 + α) (by linarith)
     (fun u w v hu huw hwv hv ↦ ?_)
-    (fun u v hu huv hv ↦ norm_integral_sub_roughIncrement_le hα hα1 hX A hCY hCd hM hKxx hu huv hv)
+    (fun u v hu huv hv ↦ norm_integral_sub_roughIncrement_le hα hα1 hX A hCY hCd hM hKxx hu huv hv
+      (hint hYX hu hv huv) (hint hYA hu hv huv))
     hs hst ht).symm
   rw [← integral_add_adjacent_intervals (hint hYX hu (hwv.trans hv) huw)
       (hint hYX (hu.trans huw) hv hwv),
