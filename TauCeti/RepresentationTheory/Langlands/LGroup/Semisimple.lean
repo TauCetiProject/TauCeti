@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.Group.Hom.Powers
@@ -61,6 +62,10 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them.
+* `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_ne_zero`: if `(g, w)` is semisimple, then
+  `w` acts on `G` with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
+  elements, if `K` is perfect.
 
 ## References
 
@@ -149,19 +154,48 @@ theorem isSemisimple_zpow_iff {n : ℤ} (hn : (n : K) ≠ 0) (x : LGroup σ K) :
   · rw [zpow_natCast, isSemisimple_pow_iff (by simpa using hn)]
   · rw [zpow_neg, zpow_natCast, isSemisimple_inv_iff, isSemisimple_pow_iff (by simpa using hn)]
 
+/-- If `(g, w)` is a semisimple element of the L-group, then the order of the automorphism by which
+`w` acts on `G` is nonzero in `K`. -/
+theorem IsSemisimple.natCast_orderOf_ne_zero {x : LGroup σ K} (hx : IsSemisimple x) :
+    (orderOf (σ x.right) : K) ≠ 0 := by
+  -- The projection of the finite form to the constant group takes `x` to the constant point of `w`,
+  -- which is therefore semisimple.
+  let π := (ConstantGroup.action σ.range.subtype).coordinateRightHom.hom
+  let c := ((BialgHom.mapDomain (A := K) π).comp
+    (ConstantGroup.semidirectPoint σ.range.subtype K)).comp inr
+  have hπ (y) := ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint (A := K)
+    σ.range.subtype y
+  have hc : Function.Injective c := fun q q' h ↦
+    (ConstantGroup.ofId_comp_eval_bijective (R := k) (S := K)).1 <| toConv_injective <|
+      (hπ (inr q)).symm.trans <| h.trans (hπ (inr q'))
+  have hx' : BialgHom.mapDomain π (toFiniteForm σ.subtype_comp_rangeRestrict x) =
+      c (σ.rangeRestrict x.right) := by
+    rw [toFiniteForm_apply]
+    exact (hπ _).trans (hπ (inr (σ.rangeRestrict x.right))).symm
+  have hs := ((isSemisimple_def x).mp hx).mapDomain π
+  rw [hx'] at hs
+  have hs' : (orderOf (c (σ.rangeRestrict x.right)) : K) ≠ 0 :=
+    hs.natCast_orderOf_ne_zero (c.isOfFinOrder (isOfFinOrder_of_finite _))
+  rwa [orderOf_injective c hc, ← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict] at hs'
+
 /-- The element `(1, w)` of the L-group is semisimple exactly when the order of the automorphism by
 which `w` acts on `G` is nonzero in `K`. -/
 theorem isSemisimple_inr_iff (w : W) :
     IsSemisimple (inr w : LGroup σ K) ↔ (orderOf (σ w) : K) ≠ 0 := by
-  have ho : orderOf (toFiniteForm σ.subtype_comp_rangeRestrict (inr w : LGroup σ K)) =
-      orderOf (σ w) := by
-    rw [toFiniteForm_inr, orderOf_injective _ (ConstantGroup.semidirectPoint_injective _),
-      orderOf_injective _ inr_injective, ← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict]
-  rw [isSemisimple_def, ← ho]
-  refine ⟨fun hs ↦ hs.natCast_orderOf_ne_zero ?_, fun hn ↦
-    isSemisimplePoint_of_pow_eq_one hn (pow_orderOf_eq_one _)⟩
-  rw [← orderOf_pos_iff, ho, ← MonoidHom.coe_rangeRestrict, Subgroup.orderOf_coe]
-  exact orderOf_pos _
+  refine ⟨fun hs ↦ hs.natCast_orderOf_ne_zero, fun hn ↦ ?_⟩
+  have hw : σ.rangeRestrict (w ^ orderOf (σ w)) = 1 :=
+    Subtype.ext (by simp [pow_orderOf_eq_one])
+  rw [isSemisimple_def]
+  refine isSemisimplePoint_of_pow_eq_one hn ?_
+  rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
+
+/-- **Change of coefficients preserves semisimple elements** of the L-group, if the field `K` is
+perfect. -/
+theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
+    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
+  rw [isSemisimple_def, toFiniteForm_apply, mapValue_left, mapValue_right,
+    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype f ⟨x.left, _⟩, ← toFiniteForm_apply]
+  exact ((isSemisimple_def x).mp hx).mapValue f
 
 /-- If the order of `σ(W)` is nonzero in `K`, then the elements `(1, w)` of the L-group are
 semisimple. -/
@@ -299,17 +333,16 @@ private theorem isSemisimple_map_iff_twistedNorm {n : ℕ} (hn : (n : K) ≠ 0) 
     MonoidHom.map_twistedNorm _ fun g ↦ ?_]
   rw [MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, mapDomain_pointsAction φ (h x.right)]
 
-/-- **Homomorphisms of L-groups preserve semisimple elements.** This applies to the homomorphism
-induced by an equivariant homomorphism of affine groups and to restriction along a homomorphism
-`f : W →* W'`. The orders of the automorphisms by which `w` acts on `G` and `f w` acts on `G'` are
-assumed to be nonzero in `K`, which is automatic in characteristic zero. -/
+/-- **Homomorphisms of L-groups preserve semisimple elements**, if `K` is perfect. This applies to
+the homomorphism induced by an equivariant homomorphism of affine groups and to restriction along a
+homomorphism `f : W →* W'`. The order of the automorphism by which `f w` acts on `G'` is assumed to
+be nonzero in `K`, which is automatic in characteristic zero. -/
 theorem IsSemisimple.map {x : LGroup σ K} (hx : IsSemisimple x)
-    (hσ : (orderOf (σ x.right) : K) ≠ 0) (hσ' : (orderOf (σ' (f x.right)) : K) ≠ 0) :
-    IsSemisimple (map φ f h K x) := by
+    (hσ' : (orderOf (σ' (f x.right)) : K) ≠ 0) : IsSemisimple (map φ f h K x) := by
   -- For the product `n` of the two orders, `w ^ n` acts trivially on both groups.
   have hn : ((orderOf (σ x.right) * orderOf (σ' (f x.right)) : ℕ) : K) ≠ 0 := by
     rw [Nat.cast_mul]
-    exact mul_ne_zero hσ hσ'
+    exact mul_ne_zero hx.natCast_orderOf_ne_zero hσ'
   rw [isSemisimple_map_iff_twistedNorm h hn (by
     rw [mul_comm, pow_mul, pow_orderOf_eq_one, one_pow])]
   exact ((isSemisimple_iff_twistedNorm hn (by
