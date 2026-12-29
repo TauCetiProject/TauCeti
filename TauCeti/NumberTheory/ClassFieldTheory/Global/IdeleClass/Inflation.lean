@@ -177,8 +177,8 @@ private theorem ideleClassCohomologyEquiv_symm_ideleClassInfl
     induction c using Additive.rec with | ofMul c => ?_
     have h := ideleClassEquiv_ideleClassExtension L M (e := (φ : L ≃+* E)) (f := (φ' : M ≃+* E'))
       (K' := E) (L' := E') (fun x ↦ Subtype.ext (hφ x)) c
-    -- Evaluate the composite of coefficient maps on the left at the idele class `c`. The carriers of
-    -- the composed maps agree only by definition, so `Function.comp_apply` does not rewrite here.
+    -- Evaluate the composite of coefficient maps on the left at the idele class `c`. The carriers
+    -- of the composed maps agree only by definition, so `Function.comp_apply` does not rewrite.
     refine (congrArg (fun y : Additive (IdeleClassGroup (𝓞 M) M) ↦
       (ideleClassLevelEquiv hE' (.ofMul (ideleClassEquiv (φ' : M ≃+* E') y.toMul)) :
         (globalFormation K).toRep.V)) (ideleClassInflHom_hom_apply K L M (.ofMul c))).trans ?_

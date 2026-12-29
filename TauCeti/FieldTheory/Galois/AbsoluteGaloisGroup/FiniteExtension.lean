@@ -683,12 +683,9 @@ theorem fixingOpenNormalSubgroup_le_of_isScalarTower (M : Type*) [Field M] [Alge
   have h : normalClosure K L (SeparableClosure K) ≤ normalClosure K M (SeparableClosure K) := by
     refine normalClosure_le_iff.2 fun f ↦ ?_
     -- Every embedding `f` of `L` into `Kˢ` extends to `M`.
-    let _ := f.toRingHom.toAlgebra
-    have : IsScalarTower K L (SeparableClosure K) := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
-    let g : M →ₐ[L] SeparableClosure K := IsSepClosed.lift
-    refine le_trans ?_ (AlgHom.fieldRange_le_normalClosure (g.restrictScalars K))
+    obtain ⟨g, rfl⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (E := M) L f
     rintro _ ⟨x, rfl⟩
-    exact ⟨algebraMap L M x, g.commutes x⟩
+    exact g.fieldRange_le_normalClosure ⟨algebraMap L M x, rfl⟩
   -- The subgroup underlying `fixingOpenNormalSubgroup` is by definition the fixing subgroup of the
   -- normal closure; the lemma that states this assumes that the extension is normal.
   exact IntermediateField.fixingSubgroup_antitone h

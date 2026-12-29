@@ -188,12 +188,11 @@ theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j 
         exact k.property⟩
       rightInverse_rightHom := fun k ↦ Subtype.ext <| by
         rw [restrict_rightHom, h.rightHom_apply, hσ] }
+  have hτσ (k) : (τ k : E') = φ (σ k) := by rw [Section.coe_mk]
   have hτ : (T.restrict r.ker).transfer x' = ∏ k, a k :=
     τ.transfer_eq_prod fun k ↦ Subtype.ext <| by
-      rw [Subgroup.coe_mul, Subgroup.coe_mul, restrict_inl, ← ha]
-      -- Evaluate the section `τ` and the element `x'`.
-      change φ (σ k) * φ x = φ (z k) * φ (σ (k * y))
-      rw [← map_mul, ← map_mul, hz]
+      rw [Subgroup.coe_mul, Subgroup.coe_mul, restrict_inl, ← ha, hτσ, hτσ, ← map_mul, ← map_mul,
+        hz]
   rw [MonoidHom.comp_apply, h'.map_eq_transfer x' b hb, hτ, map_prod,
     transfer_restrict_ker_comp q r σ hσ x y z hz]
   exact Fintype.prod_congr _ _ hia

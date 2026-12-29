@@ -94,7 +94,8 @@ theorem Section.toMapFactorSetHom_section (q : Q) :
 @[simp]
 theorem Section.right_toMapFactorSetHom (e : E) :
     (s.toMapFactorSetHom hs f hf e).right = S.rightHom e :=
-  (FactorSet.rightHom_apply _ _).symm.trans <| DFunLike.congr_fun (f := (FactorSet.rightHom _).comp (s.toMapFactorSetHom hs f hf))
+  (FactorSet.rightHom_apply _ _).symm.trans <| DFunLike.congr_fun
+    (f := (FactorSet.rightHom _).comp (s.toMapFactorSetHom hs f hf))
     (s.hom_ext (fun d ↦ by simp) fun q ↦ by simp) e
 
 end toMapFactorSetHom
