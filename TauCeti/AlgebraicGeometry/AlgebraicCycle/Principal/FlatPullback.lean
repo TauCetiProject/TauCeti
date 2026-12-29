@@ -145,9 +145,10 @@ private lemma ord_functionFieldMap_algebraMap (f : X ⟶ W) (I : X.IdealSheafDat
       (algebraMap (W.presheaf.stalk (f (I.subschemeι x'))) W.functionField c) =
       algebraMap _ _ ((I.subschemeι ≫ f).stalkMap x' c) :=
     functionFieldMap_algebraMap_stalk (I.subschemeι ≫ f) x' c
-  rw [hc, ord_algebraMap_stalk hx', Scheme.Hom.stalkMap_comp,
-    ← TauCeti.Ring.ord_ringEquiv (I.stalkQuotientStalkIdealEquiv x'),
-    stalkQuotientStalkIdealEquiv_mk]
+  have hker := I.subschemeι.ker_stalkMap_of_isClosedImmersion x'
+  rw [ker_subschemeι] at hker
+  rw [hc, ← I.subschemeι.ord_algebraMap_stalkMap (I.subschemeι.stalkMap_surjective x') hx' hker,
+    Scheme.Hom.stalkMap_comp]
   -- The stalk map of `V(I) ⟶ X ⟶ W` at `x'` is the composite of the two stalk maps; `rw` does
   -- not see this application of a composite, whose source is the stalk at `(V(I) ⟶ W) x'`.
   rfl

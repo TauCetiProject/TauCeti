@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -37,6 +39,8 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 * `TauCeti.locallyIntegrable_tailFn`: the tail of a finite measure is locally integrable.
 * `TauCeti.laplaceTransform_eq_sub_mul_integral_tailFn`: the Laplace transform in terms of the
   tail.
+* `TauCeti.setIntegral_rpow_le_mul_integral_tailFn`: the layer-cake bound
+  `∫_{u ≤ y} u ^ t dμ ≤ t ∫₀^y z ^ (t - 1) μ((z, ∞)) dz` for a truncated moment of order `t > 0`.
 
 ## References
 
@@ -47,7 +51,7 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 public section
 
 open MeasureTheory Filter Set Topology
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -165,5 +169,47 @@ theorem laplaceTransform_eq_sub_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFi
       (integrableOn_massFunction_mul_exp_neg_mul ht (integrable_exp_neg_mul μ ht.le)),
     integral_const_mul, hint, mul_sub, mul_left_comm, mul_inv_cancel₀ ht.ne', mul_one,
     sub_sub_cancel]
+
+/-- **The layer-cake bound for a truncated moment.** For a finite measure `μ` on `ℝ≥0`, `t > 0` and
+`y ≥ 0`, `∫_{u ≤ y} u ^ t dμ ≤ t ∫_0^y z ^ (t - 1) μ((z, ∞)) dz`. -/
+theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ]
+    {t y : ℝ} (ht : 0 < t) (hy : 0 ≤ y) :
+    ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂μ ≤
+      t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z := by
+  have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
+    measurableSet_le measurable_coe_nnreal_real measurable_const
+  have hnn : ∀ z, 0 ≤ z → 0 ≤ z ^ (t - 1) * tailFn μ z := fun z hz ↦
+    mul_nonneg (Real.rpow_nonneg hz _) (tailFn_nonneg μ z)
+  have hint : IntegrableOn (fun z ↦ z ^ (t - 1) * tailFn μ z) (Ioc 0 y) := by
+    simpa only [tailFn_def, mul_comm] using
+      integrableOn_weighted_tail_Ioc (μ := μ) (b := y) (fun u : ℝ≥0 ↦ (u : ℝ)) ht
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun u ↦ Real.rpow_nonneg u.coe_nonneg t)
+    (measurable_coe_nnreal_real.pow_const t).aestronglyMeasurable]
+  refine ENNReal.toReal_le_of_le_ofReal
+    (mul_nonneg ht.le (intervalIntegral.integral_nonneg hy fun z hz ↦ hnn z hz.1)) ?_
+  calc ∫⁻ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, ENNReal.ofReal ((u : ℝ) ^ t) ∂μ
+      ≤ ∫⁻ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, min (u : ℝ≥0∞) y.toNNReal ^ t ∂μ := by
+        -- On `{u ≤ y}` the cap at `y` is not active.
+        refine setLIntegral_mono' hS fun u (hu : (u : ℝ) ≤ y) ↦ ?_
+        rw [min_eq_left (ENNReal.coe_le_coe.2 (NNReal.le_toNNReal_of_coe_le hu)),
+          ← ENNReal.ofReal_rpow_of_nonneg u.coe_nonneg ht.le, ENNReal.ofReal_coe_nnreal]
+    _ ≤ ∫⁻ u, min (u : ℝ≥0∞) y.toNNReal ^ t ∂μ := setLIntegral_le_lintegral _ _
+    _ = ENNReal.ofReal t * ∫⁻ z in Ioo 0 y,
+          μ {u : ℝ≥0 | ENNReal.ofReal z < u} * ENNReal.ofReal (z ^ (t - 1)) := by
+        rw [μ.lintegral_min_rpow_eq measurable_coe_nnreal_ennreal.aemeasurable _ ht,
+          Real.coe_toNNReal y hy]
+    _ = ENNReal.ofReal t * ∫⁻ z in Ioo 0 y, ENNReal.ofReal (z ^ (t - 1) * tailFn μ z) := by
+        congr 1
+        refine setLIntegral_congr_fun measurableSet_Ioo fun z hz ↦ ?_
+        have hset : {u : ℝ≥0 | ENNReal.ofReal z < u} = {u : ℝ≥0 | z < u} := by
+          ext u
+          simp [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hz.1.le]
+        rw [hset, ENNReal.ofReal_mul (Real.rpow_nonneg hz.1.le _), tailFn_def,
+          ofReal_measureReal, mul_comm]
+    _ = ENNReal.ofReal (t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z) := by
+        rw [ENNReal.ofReal_mul ht.le, intervalIntegral.integral_of_le hy,
+          ofReal_integral_eq_lintegral_ofReal hint
+            ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun z hz ↦ hnn z hz.1.le)),
+          setLIntegral_congr Ioo_ae_eq_Ioc]
 
 end TauCeti

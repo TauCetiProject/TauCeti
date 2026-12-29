@@ -280,17 +280,27 @@ theorem isConjDual_iff_hodgeShift_add (a : EmbeddingWeight ι n) (c : ι → ι)
   simp only [isConjDual_iff, DominantWeight.hodgeShift_apply, Fin.natCast_val_rev]
   exact forall₂_congr fun τ i => by omega
 
+/-- The reflection of the unordered Hodge–Tate numbers characterizes conjugate
+duality, without any chosen matching of the entries at conjugate labels. -/
+theorem isConjDual_iff_hodgeMultiset (a : EmbeddingWeight ι n) (c : ι → ι) (w : ℤ) :
+    a.IsConjDual c w ↔ ∀ τ,
+      (a (c τ)).hodgeMultiset = (a τ).hodgeMultiset.map (fun x => w + ((n : ℤ) - 1) - x) := by
+  rw [isConjDual_iff_apply_eq_dual_shift]
+  refine forall_congr' fun τ => ?_
+  rw [← DominantWeight.hodgeMultiset_inj, DominantWeight.hodgeMultiset_shift,
+    DominantWeight.hodgeMultiset_dual, Multiset.map_map]
+  apply iff_of_eq
+  congr 2
+  funext x
+  simp only [Function.comp_apply]
+  ring
+
 /-- The Hodge–Tate numbers at conjugate embeddings pair off to sum to `w + n - 1`, so they are
 reflections of each other about `(w + n - 1)/2`: `HT_{c τ}(a) = {w + n - 1 - h : h ∈ HT_τ(a)}`. -/
 theorem IsConjDual.hodgeMultiset_apply {a : EmbeddingWeight ι n} {c : ι → ι} {w : ℤ}
     (h : a.IsConjDual c w) (τ : ι) :
-    (a (c τ)).hodgeMultiset = (a τ).hodgeMultiset.map (fun x => w + ((n : ℤ) - 1) - x) := by
-  rw [h.apply_eq, DominantWeight.hodgeMultiset_shift, DominantWeight.hodgeMultiset_dual,
-    Multiset.map_map]
-  congr 1
-  funext x
-  simp only [Function.comp_apply]
-  ring
+    (a (c τ)).hodgeMultiset = (a τ).hodgeMultiset.map (fun x => w + ((n : ℤ) - 1) - x) :=
+  (a.isConjDual_iff_hodgeMultiset c w).mp h τ
 
 section Complex
 

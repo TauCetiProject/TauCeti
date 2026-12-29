@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Int.Interval
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Detection
 public import TauCeti.Algebra.Polynomial.Laurent.Symmetric
@@ -12,6 +13,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
@@ -52,6 +54,11 @@ classical specialization at `v = 1` at the same time.
   power `v^d` of the parameter `v` of `K`.
 * `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
   parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
+  `TauCeti.map_algebraMap_laurentPolynomial_rat` is the same for `ℚ[v, v⁻¹]`, for a map
+  `ℚ[v, v⁻¹] → K` which sends the variable to `v`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int_mem_range`,
+  `TauCeti.map_algebraMap_laurentPolynomial_rat_mem_range`: under these conditions it preserves the
+  images of `ℤ[v, v⁻¹]` and `ℚ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -61,6 +68,8 @@ classical specialization at `v = 1` at the same time.
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
   with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.laurentQuantumInteger_two_mul_add_one_eq_sum_Icc`: the balanced expansion
+  `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`.
 * `TauCeti.laurentEval_laurentQuantumInteger_of_sq_eq_one`: the value of `[m]_v` at a unit `w` with
   `w² = 1` is `w^(1 - m) m`.
 * `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
@@ -174,6 +183,12 @@ theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
     Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- **The balanced expansion of an odd quantum integer**: `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`. -/
+theorem laurentQuantumInteger_two_mul_add_one_eq_sum_Icc (n : ℕ) :
+    laurentQuantumInteger (2 * n + 1) = ∑ i ∈ Finset.Icc (-(n : ℤ)) n, T (2 * i) := by
+  rw [Finset.sum_Icc_neg_natCast_eq_sum_range]
+  convert laurentQuantumInteger_natCast_eq_sum (2 * n + 1) using 3 <;> push_cast <;> ring
 
 /-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
 `w^(1 - m)` and `m`. -/
@@ -322,10 +337,33 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 `ℤ[v, v⁻¹]`. -/
 theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
     (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
-    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
-  induction a using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | C_mul_T n a => simp [hσ]
+    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) :=
+  map_algebraMap_eq_algebraMap_invert (fun r => by simp) (by simp [hσ]) a
+
+/-- A ring endomorphism of `K` which inverts the parameter preserves the image of `ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int_mem_range {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_int hσ a).symm⟩
+
+/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
+`ℚ[v, v⁻¹]`, for a map `ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
+theorem map_algebraMap_laurentPolynomial_rat [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
+    (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℚ[T;T⁻¹]) :
+    σ (algebraMap ℚ[T;T⁻¹] K a) = algebraMap ℚ[T;T⁻¹] K (invert a) :=
+  map_algebraMap_eq_algebraMap_invert
+    (DFunLike.congr_fun (Subsingleton.elim (σ.comp ((algebraMap ℚ[T;T⁻¹] K).comp C))
+      ((algebraMap ℚ[T;T⁻¹] K).comp C)))
+    (by rw [algebraMap_T_zpow (-1), hT, hσ, zpow_neg_one]) a
+
+/-- A ring endomorphism of `K` which inverts `v` preserves the image of `ℚ[v, v⁻¹]`, for a map
+`ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
+theorem map_algebraMap_laurentPolynomial_rat_mem_range [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
+    (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℚ[T;T⁻¹]) :
+    σ (algebraMap ℚ[T;T⁻¹] K a) ∈ (algebraMap ℚ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the

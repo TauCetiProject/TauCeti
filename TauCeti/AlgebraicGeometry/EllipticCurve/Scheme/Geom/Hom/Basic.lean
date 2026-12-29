@@ -111,6 +111,12 @@ theorem isIso_iff_isIso_hom_hom_hom_left {f : E.toCommGrp ⟶ E'.toCommGrp} :
   exact ⟨fun _ ↦ F.map_isIso f, fun h ↦ have : IsIso (F.map f) := h; isIso_of_reflects_iso f F⟩
 
 variable {E} in
+/-- The morphism of schemes underlying an isomorphism of elliptic curves is an isomorphism. -/
+instance isIso_hom_hom_hom_left (f : E.toCommGrp ⟶ E'.toCommGrp) [IsIso f] :
+    IsIso f.hom.hom.hom.left :=
+  isIso_iff_isIso_hom_hom_hom_left.mp inferInstance
+
+variable {E} in
 /-- **Homomorphisms of elliptic curves are locally of finite presentation**: the underlying
 morphism of schemes is a morphism over `S` between schemes smooth over `S`. -/
 instance locallyOfFinitePresentation_hom_hom_hom_left (f : E.toCommGrp ⟶ E'.toCommGrp) :
