@@ -382,11 +382,13 @@ def rightUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) : UnitCo
   (existsUnique_isRightUnit h1 S).choose
 
 /-- The chosen left unit is a left unit. -/
+@[simp]
 theorem isLeftUnit_leftUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     IsLeftUnit (leftUnit h1 S) S :=
   (existsUnique_isLeftUnit h1 S).choose_spec.1
 
 /-- The chosen right unit is a right unit. -/
+@[simp]
 theorem isRightUnit_rightUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     IsRightUnit S (rightUnit h1 S) :=
   (existsUnique_isRightUnit h1 S).choose_spec.1

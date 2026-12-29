@@ -133,6 +133,12 @@ theorem objEquiv_apply (E : UnitConstituent C) : objEquiv C E = (of C).obj E := 
 theorem objEquiv_symm_of_obj (E : UnitConstituent C) : (objEquiv C).symm ((of C).obj E) = E :=
   (objEquiv C).symm_apply_apply E
 
+/-- Every object is the one defined by the unit constituent which `objEquiv` recovers from it. -/
+@[simp]
+theorem of_obj_objEquiv_symm (x : UniversalGradingGroupoid C) :
+    (of C).obj ((objEquiv C).symm x) = x :=
+  (objEquiv C).apply_symm_apply x
+
 /-- **Degrees multiply along tensor constituents**: if `U` is a constituent of `S ⊗ T`, the
 universal degree of `U` is the composite of those of `S` and `T`. -/
 @[reassoc]
@@ -583,6 +589,12 @@ theorem equivFunctor_symm_apply (h1 : IsSemisimpleObject (𝟙_ C))
 theorem map_universal_equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) (d : GroupoidGrading C G) :
     (universal h1).map (equivFunctor h1 d) = d :=
   (equivFunctor h1).symm_apply_apply d
+
+/-- The functor defined by the image of the universal grading under a functor is that functor. -/
+@[simp]
+theorem equivFunctor_map_universal (h1 : IsSemisimpleObject (𝟙_ C))
+    (F : UniversalGradingGroupoid C ⥤ G) : equivFunctor h1 ((universal h1).map F) = F :=
+  (equivFunctor h1).apply_symm_apply F
 
 /-- The functor defined by the image of a grading under `F` is the composite with `F`. -/
 theorem equivFunctor_map {H : Type*} [Groupoid H] (h1 : IsSemisimpleObject (𝟙_ C))
