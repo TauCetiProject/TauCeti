@@ -48,7 +48,7 @@ variable {C : Type u} [Category.{v} C]
 section General
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-  {S : Type w} [CommRing S] {I : Ideal S} {Φ : C ⥤ ModuleCat.{w} S}
+  {S : Type*} [CommRing S] {I : Ideal S} {Φ : C ⥤ ModuleCat.{w} S}
   {N G : C ⥤ AddCommGrpCat.{w}} {a : S} {q : Functor.moduleCoeff Φ ⟶ G} {n : ℕ}
 
 /-- **Finiteness lifting for derived-complete functor cohomology.** If `0 → Φ —a→ Φ —q→ G → 0` is
@@ -80,8 +80,8 @@ end General
 
 section Padic
 
-variable [HasExt.{t} (C ⥤ AddCommGrpCat.{0})] {p : ℕ} [Fact p.Prime] {Φp : C ⥤ ModuleCat.{0} ℤ_[p]}
-  {Np Gp : C ⥤ AddCommGrpCat.{0}} {qp : Functor.moduleCoeff Φp ⟶ Gp} {n : ℕ}
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {p : ℕ} [Fact p.Prime] {Φp : C ⥤ ModuleCat.{w} ℤ_[p]}
+  {Np Gp : C ⥤ AddCommGrpCat.{w}} {qp : Functor.moduleCoeff Φp ⟶ Gp} {n : ℕ}
 
 /-- If `0 → Φp —p→ Φp —qp→ Gp → 0` is a short exact reduction sequence (`ModShortExact p qp`),
 `Extⁿ(Np, Φp)` is derived `p`-complete, and `Extⁿ(Np, Gp)` is finite, then `Extⁿ(Np, Φp)` is a
