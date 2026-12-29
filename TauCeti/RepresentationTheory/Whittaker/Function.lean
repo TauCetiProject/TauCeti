@@ -31,7 +31,7 @@ smoothness or growth.
 ## References
 
 * J. W. Cogdell, *Lectures on L-functions, converse theorems, and functoriality for GLₙ*, in
-  *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lectures 1 and 6.
+  *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lecture 6.
 -/
 
 public section
