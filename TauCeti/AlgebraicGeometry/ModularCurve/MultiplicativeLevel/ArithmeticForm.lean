@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateCurve
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -33,6 +35,13 @@ If `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the 
 `K⸨X⸩` and at the parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(ℤ)`
 (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff`,
 `TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_iff`).
+
+For `d ∣ N` a weak form of level `d` gives one of level `N`, by restriction of markings from `μ_N`
+to `μ_d`. The conditions at the cusps hold for one if and only if they hold for the other
+(`TauCeti.IsWeakArithmeticForm.isArithmeticForm_comp_restrict_iff`,
+`TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_comp_restrict_iff`). So restriction of markings
+gives maps `TauCeti.arithmeticFormsRestrict` and `TauCeti.arithmeticCuspFormsRestrict` from the
+forms of level `d` to those of level `N`.
 
 The condition also bounds the expansion at the Tate curve with parameter `q` itself and the
 canonical marking `μ_N ⊆ 𝔾_m`, over fields which contain a primitive `N`-th root of unity
@@ -222,12 +231,7 @@ theorem IsWeakArithmeticForm.exists_apply_tateMarkedCurve_eq_mapRingHom
     ∃ γ : SL(2, ℤ), f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu) =
       HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
   obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (algebraMap K L) hζ hξ hu
-  -- `HahnSeries.mapAlgHom` is for `HahnSeries.instAlgebra`, which is not by definition the algebra
-  -- structure `HahnSeries.powerSeriesAlgebra` which `K⸨X⸩` and `L⸨X⸩` carry here
-  let φ : K⸨X⸩ →ₐ[K] L⸨X⸩ :=
-    { toRingHom := HahnSeries.mapRingHom (algebraMap K L)
-      commutes' := fun a ↦ by simp [algebraMap_eq_C_comp] }
-  exact ⟨γ, he ▸ hf.apply_map (A := .of K K⸨X⸩) (B := .of K L⸨X⸩) φ _⟩
+  exact ⟨γ, he ▸ hf.apply_map_mapRingHom (Algebra.ofId K L) _⟩
 
 /-- **The criterion at the cusps for modular forms.** If `K` contains a primitive `N`-th root of
 unity `ζ`, a weak form is an arithmetic modular form exactly when its Tate expansions over `K` with
@@ -288,6 +292,141 @@ theorem IsArithmeticCuspForm.zero_lt_orderTop_canonicalTateMarkedCurveOfRoot
   have h := cuspTateMarkedCurve_def hζ 1 ▸ hf.zero_lt_orderTop L _ _ _
   rwa [← hf.expand_apply_canonicalTateMarkedCurveOfRoot, _root_.LaurentSeries.orderTop_expand,
     nsmul_pos_iff (PNat.ne_zero _)] at h
+
+/-! ### Restriction of the marking -/
+
+section Restrict
+
+variable {d : ℕ} [NeZero d] {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A d → A}
+
+omit [NeZero N] [NeZero (N : K)] in
+-- The order of a Tate expansion over `L` is that of one at a cusp over any extension `L'` of `L`
+-- which contains a primitive root of unity.
+private theorem exists_orderTop_apply_tateMarkedCurve_eq_of_algHom (hf : IsWeakArithmeticForm k f)
+    {L L' : Type u} [Field L] [Algebra K L] [Field L'] [Algebra K L'] (σ : L →ₐ[K] L') {ζ : L'}
+    (hζ : IsPrimitiveRoot ζ d) {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) d).X}
+    (hξ : IsPrimitiveSection ξ) {u : L⸨X⸩ˣ}
+    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ d : L⸨X⸩ˣ)) = d) :
+    ∃ γ : SL(2, ℤ), HahnSeries.orderTop (f (.of K L⸨X⸩) (tateMarkedCurve hξ d u hu)) =
+      HahnSeries.orderTop (f (.of K L'⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  obtain ⟨γ, hγ⟩ := exists_map_tateMarkedCurve_eq_cuspTateMarkedCurve (σ : L →+* L') hζ hξ hu
+  refine ⟨γ, ?_⟩
+  rw [← hγ, hf.apply_map_mapRingHom,
+    HahnSeries.orderTop_mapRingHom_of_injective _ (σ : L →+* L').injective]
+
+omit [NeZero N] [NeZero (N : K)] in
+/-- **Tate expansions and restriction of the marking.** Let `f` be a weak form of level `d` and `ζ`
+a primitive `d m`-th root of unity. At the cusp of `γ` the Tate expansion of the form of level
+`d * m` given by `f` is obtained from the one of `f`, for the root `ζ ^ m`, by `X ↦ X ^ m`. -/
+theorem IsWeakArithmeticForm.apply_restrict_cuspTateMarkedCurve (hf : IsWeakArithmeticForm k f)
+    {m : ℕ} [NeZero m] {L : Type u} [Field L] [Algebra K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ (d * m)) {ζ' : L} (hζ' : IsPrimitiveRoot ζ' d) (h : ζ' = ζ ^ m)
+    (γ : SL(2, ℤ)) :
+    f (.of K L⸨X⸩) ((cuspTateMarkedCurve hζ γ).restrict (dvd_mul_right d m)) =
+      _root_.LaurentSeries.expand L m.toPNat' (f (.of K L⸨X⸩) (cuspTateMarkedCurve hζ' γ)) := by
+  rw [restrict_cuspTateMarkedCurve hζ hζ' h]
+  exact hf.apply_map (A := .of K L⸨X⸩) (B := .of K L⸨X⸩)
+    ((_root_.LaurentSeries.expand L m.toPNat').restrictScalars K) _
+
+-- A condition `P` on the orders of the Tate expansions which does not change when the order is
+-- multiplied by a positive integer holds for a form of level `d` if and only if it holds for the
+-- form of level `N` which it gives.
+private theorem forall_orderTop_apply_restrict_iff (hf : IsWeakArithmeticForm k f) (h : d ∣ N)
+    {P : WithTop ℤ → Prop} (hP : ∀ (m : ℕ) (x : WithTop ℤ), m ≠ 0 → (P (m • x) ↔ P x)) :
+    (∀ (L : Type u) [Field L] [Algebra K L]
+      {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ : IsPrimitiveSection ξ)
+      (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N),
+      P (HahnSeries.orderTop (f (.of K L⸨X⸩) ((tateMarkedCurve hξ N u hu).restrict h)))) ↔
+    ∀ (L : Type u) [Field L] [Algebra K L]
+      {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) d).X} (hξ : IsPrimitiveSection ξ)
+      (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ d : L⸨X⸩ˣ)) = d),
+      P (HahnSeries.orderTop (f (.of K L⸨X⸩) (tateMarkedCurve hξ d u hu))) := by
+  obtain ⟨m, rfl⟩ := h
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (d * m))⟩
+  have hcusp {L : Type u} [Field L] [Algebra K L] {ζ : L} (hζ : IsPrimitiveRoot ζ (d * m))
+      (γ : SL(2, ℤ)) : P (HahnSeries.orderTop (f (.of K L⸨X⸩)
+        ((cuspTateMarkedCurve hζ γ).restrict (dvd_mul_right d m)))) ↔
+      P (HahnSeries.orderTop (f (.of K L⸨X⸩)
+        (cuspTateMarkedCurve (hζ.pow (NeZero.pos _) (mul_comm d m)) γ))) := by
+    rw [hf.apply_restrict_cuspTateMarkedCurve hζ _ rfl, _root_.LaurentSeries.orderTop_expand,
+      PNat.toPNat'_coe (NeZero.pos m), hP m _ (NeZero.ne m)]
+  -- both conditions may be checked at the cusps, over an algebraic closure
+  have hroot (L : Type u) [Field L] [Algebra K L] :
+      ∃ ζ : AlgebraicClosure L, IsPrimitiveRoot ζ (d * m) := by
+    have : NeZero ((d * m : ℕ) : AlgebraicClosure L) :=
+      NeZero.nat_of_injective (algebraMap K (AlgebraicClosure L)).injective
+    exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _
+  refine ⟨fun H L _ _ ξ hξ u hu ↦ ?_, fun H L _ _ ξ hξ u hu ↦ ?_⟩ <;>
+    obtain ⟨ζ, hζ⟩ := hroot L
+  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_of_algHom hf
+      (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) (hζ.pow (NeZero.pos _) (mul_comm d m)) hξ hu
+    rw [hγ, ← hcusp hζ, cuspTateMarkedCurve_def]
+    exact H _ _ _ _
+  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_of_algHom
+      (hf.comp_restrict (dvd_mul_right d m)) (IsScalarTower.toAlgHom K L (AlgebraicClosure L))
+      hζ hξ hu
+    rw [hγ, hcusp hζ, cuspTateMarkedCurve_def]
+    exact H _ _ _ _
+
+variable [NeZero (d : K)]
+
+/-- **The conditions at the cusps do not depend on the level.** For `d ∣ N`, a weak form of level
+`d` is an arithmetic modular form if and only if the form of level `N` which it gives is one. -/
+theorem IsWeakArithmeticForm.isArithmeticForm_comp_restrict_iff (hf : IsWeakArithmeticForm k f)
+    (h : d ∣ N) :
+    IsArithmeticForm k (fun A (X : MuMarkedWeierstrassCurve A N) ↦ f A (X.restrict h)) ↔
+      IsArithmeticForm k f := by
+  have key := forall_orderTop_apply_restrict_iff hf h (P := (0 ≤ ·))
+    fun m x hm ↦ nsmul_nonneg_iff hm
+  exact ⟨fun H ↦ ⟨hf, key.mp H.zero_le_orderTop⟩,
+    fun H ↦ ⟨hf.comp_restrict h, key.mpr H.zero_le_orderTop⟩⟩
+
+/-- **The conditions at the cusps do not depend on the level.** For `d ∣ N`, a weak form of level
+`d` is an arithmetic cusp form if and only if the form of level `N` which it gives is one. -/
+theorem IsWeakArithmeticForm.isArithmeticCuspForm_comp_restrict_iff (hf : IsWeakArithmeticForm k f)
+    (h : d ∣ N) :
+    IsArithmeticCuspForm k (fun A (X : MuMarkedWeierstrassCurve A N) ↦ f A (X.restrict h)) ↔
+      IsArithmeticCuspForm k f := by
+  have key := forall_orderTop_apply_restrict_iff hf h (P := (0 < ·))
+    fun m x hm ↦ nsmul_pos_iff hm
+  exact ⟨fun H ↦ ⟨hf, key.mp H.zero_lt_orderTop⟩,
+    fun H ↦ ⟨hf.comp_restrict h, key.mpr H.zero_lt_orderTop⟩⟩
+
+variable (K) in
+/-- **Restriction of the marking on arithmetic modular forms**: for `d ∣ N`, the `K`-linear map from
+forms of level `d` to forms of level `N` which precomposes with the restriction of markings from
+`μ_N` to `μ_d`. -/
+noncomputable def arithmeticFormsRestrict (h : d ∣ N) (k : ℤ) :
+    arithmeticForms K d k →ₗ[K] arithmeticForms K N k where
+  toFun f := ⟨fun A X ↦ f.val A (X.restrict h), mem_arithmeticForms.mpr <|
+    (f.property.toIsWeakArithmeticForm.isArithmeticForm_comp_restrict_iff h).mpr f.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The rule underlying the restriction of an arithmetic modular form `f` sends a marked curve to
+the value of `f` at its restriction. -/
+@[simp]
+theorem coe_arithmeticFormsRestrict (h : d ∣ N) (f : arithmeticForms K d k) :
+    (arithmeticFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
+
+variable (K) in
+/-- **Restriction of the marking on arithmetic cusp forms**: for `d ∣ N`, the `K`-linear map from
+cusp forms of level `d` to cusp forms of level `N` which precomposes with the restriction of
+markings from `μ_N` to `μ_d`. -/
+noncomputable def arithmeticCuspFormsRestrict (h : d ∣ N) (k : ℤ) :
+    arithmeticCuspForms K d k →ₗ[K] arithmeticCuspForms K N k where
+  toFun f := ⟨fun A X ↦ f.val A (X.restrict h), mem_arithmeticCuspForms.mpr <|
+    (f.property.toIsWeakArithmeticForm.isArithmeticCuspForm_comp_restrict_iff h).mpr f.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The rule underlying the restriction of an arithmetic cusp form `f` sends a marked curve to the
+value of `f` at its restriction. -/
+@[simp]
+theorem coe_arithmeticCuspFormsRestrict (h : d ∣ N) (f : arithmeticCuspForms K d k) :
+    (arithmeticCuspFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
+
+end Restrict
 
 /-! ### Forms of level one -/
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
+public import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.HopfAlgebroid
 
 /-!
@@ -50,6 +51,7 @@ form a product of rings and inherit its algebraic structure.
 public section
 
 open TauCeti.WeierstrassCurve WeierstrassCurve
+open scoped LaurentSeries
 
 universe u
 
@@ -153,6 +155,21 @@ end MuMarkedWeierstrassCurve
 instance : SetLike.GradedMonoid (weakArithmeticForms K N) where
   one_mem := .one
   mul_mem _ _ _ _ := .mul
+
+/-- A weak arithmetic modular form commutes with the application of a homomorphism `σ : A → B` of
+`K`-algebras to the coefficients of Laurent series. -/
+theorem IsWeakArithmeticForm.apply_map_mapRingHom
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A} (hf : IsWeakArithmeticForm k f)
+    {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B] (σ : A →ₐ[K] B)
+    (X : MuMarkedWeierstrassCurve A⸨X⸩ N) :
+    f (.of K B⸨X⸩) (X.map (HahnSeries.mapRingHom (σ : A →+* B))) =
+      HahnSeries.mapRingHom (σ : A →+* B) (f (.of K A⸨X⸩) X) :=
+  -- `HahnSeries.mapAlgHom` is for `HahnSeries.instAlgebra`, which is not by definition the algebra
+  -- structure `HahnSeries.powerSeriesAlgebra` which `A⸨X⸩` and `B⸨X⸩` carry here
+  let φ : A⸨X⸩ →ₐ[K] B⸨X⸩ :=
+    { toRingHom := HahnSeries.mapRingHom (σ : A →+* B)
+      commutes' := fun a ↦ by simp [LaurentSeries.algebraMap_eq_C_comp] }
+  hf.apply_map (A := .of K A⸨X⸩) (B := .of K B⸨X⸩) φ X
 
 /-! ### Forms of level one -/
 
