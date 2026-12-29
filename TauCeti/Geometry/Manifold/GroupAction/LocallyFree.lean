@@ -47,8 +47,6 @@ stabilizer is a circle.
 * `TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`: for a smooth action of a
   compact Lie group, a point with nontrivial isotropy algebra is fixed by an element `g ≠ 1` with
   `g ^ 2 = 1`.
-* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a smooth action of a
-  compact Lie group, each nontrivial stabilizer contains a nonidentity element of finite order.
 * `TauCeti.Lie.exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy`: for a smooth action
   of a compact Lie group, a point whose isotropy algebra contains an element `ξ` with `ξ_M ≠ 0` is
   fixed by an element of finite order that moves some point of `M`.
@@ -80,7 +78,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [FiniteDimensional ℝ E]
+  [CompleteSpace E]
 
 section Action
 
@@ -97,50 +95,15 @@ theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x :
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥) :
     ∃ g : G, g ^ 2 = 1 ∧ g ≠ 1 ∧ g • x = x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  obtain ⟨ξ, hξ, hξ0⟩ : ∃ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ξ ≠ 0 := by
-    by_contra! h
-    exact hx ((LieSubalgebra.eq_bot_iff _).2 h)
-  have hle : closedOneParameterSubgroup ξ ≤ stabilizer G x :=
-    (mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le (I' := I')).1 hξ
-  -- `T_ξ` is a nontrivial torus, since `exp (t ξ) ≠ 1` for some `t`.
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, mulInvariantExp (I := I) (t • ξ) ≠ 1 := by
-    by_contra! h
-    exact hξ0 (forall_mulInvariantExp_smul_eq_one_iff.1 h)
-  have hne : closedOneParameterSubgroup ξ ≠ ⊥ := fun h ↦ ht (Subgroup.mem_bot.1
-    (h ▸ mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t))
-  obtain ⟨g, hg, hg2, hg1⟩ := (isTorus_closedOneParameterSubgroup ξ).exists_sq_eq_one_ne_one I hne
-  exact ⟨g, hg2, hg1, hle hg⟩
-
-omit [FiniteDimensional ℝ E] in
-include I I' in
-variable (I) in
-/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
-a compact Lie group on a possibly non-Hausdorff Banach manifold, a point with nontrivial
-stabilizer is fixed by an element `g ≠ 1` of finite order. If the isotropy algebra is trivial, the
-stabilizer is compact and discrete, hence finite. Otherwise an involution fixes the point. -/
-theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
-    {x : M} (hx : stabilizer G x ≠ ⊥) :
-    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have := FiniteDimensional.of_locallyCompact_manifold G I
-  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
-  · have : T1Space M := I'.t1Space M
-    have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp
-      (isClosed_stabilizer
-        (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous).isCompact
-    have : DiscreteTopology (stabilizer G x) :=
-      discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hiso
-    have : Finite (stabilizer G x) := finite_of_compact_of_discrete
-    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
-    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
-      fun h ↦ hg (Subtype.ext h), g.property⟩
-  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
-    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
+  have : T1Space M := I'.t1Space M
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  obtain ⟨g, hg, hg2, hg1⟩ :=
+    (stabilizer G x).exists_mem_sq_eq_one_ne_one_of_not_discreteTopology I
+      (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
+      (mt discreteTopology_stabilizer_iff_isotropy_eq_bot.1 hx)
+  exact ⟨g, hg2, hg1, hg⟩
 
-omit [FiniteDimensional ℝ E] in
-variable [CompleteSpace E] in
 /-- **A point with isotropy beyond the kernel is fixed by a nontrivially acting element of finite
 order.** For a smooth action of a compact Lie group, if `ξ_M(x) = 0` for some `ξ` whose vector
 field `ξ_M` does not vanish identically, then some element `g` of finite order fixes `x` and moves

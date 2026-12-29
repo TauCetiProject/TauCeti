@@ -39,16 +39,18 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [FiniteDimensional ℝ E] [IsMulCommutative G]
+  [CompactSpace G] [IsMulCommutative G]
 
-variable (I) in
-include I in
+variable (I)
+include I
+
 /-- **A compact commutative Lie group has finitely many elements of order dividing `n`**, for
 `n ≠ 0`. They form a closed subgroup with trivial Lie algebra, since
 `exp (t ξ / n) ^ n = exp (t ξ)`, so it is discrete and compact, hence finite. -/
-theorem finite_setOf_pow_eq_one [CompactSpace G] {n : ℕ} (hn : n ≠ 0) :
+theorem finite_setOf_pow_eq_one {n : ℕ} (hn : n ≠ 0) :
     {g : G | g ^ n = 1}.Finite := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold G I
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   -- The elements of order dividing `n` form the kernel of the `n`-th power homomorphism.
@@ -73,11 +75,9 @@ theorem finite_setOf_pow_eq_one [CompactSpace G] {n : ℕ} (hn : n ≠ 0) :
   rw [← hKset]
   exact hK.isCompact.finite (isDiscrete_iff_discreteTopology.2 this)
 
-variable (I) in
-include I in
 /-- **A compact commutative Lie group has countably many elements of finite order**, finitely many
 of each order. -/
-theorem countable_setOf_isOfFinOrder [CompactSpace G] : {g : G | IsOfFinOrder g}.Countable := by
+theorem countable_setOf_isOfFinOrder : {g : G | IsOfFinOrder g}.Countable := by
   refine (Set.countable_iUnion fun n : ℕ ↦
     (finite_setOf_pow_eq_one I (Nat.add_one_ne_zero n)).countable).mono fun g hg ↦ ?_
   obtain ⟨n, hn, hgn⟩ := isOfFinOrder_iff_pow_eq_one.1 hg
