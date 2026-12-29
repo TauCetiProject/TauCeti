@@ -140,7 +140,7 @@ theorem exists_nonneg_sum_smul_eq_and_linearIndepOn (g : κ → E) {c : κ → �
     obtain ⟨k₀, hk₀⟩ := Function.ne_iff.1 ha
     rcases hk₀.lt_or_gt with h | h
     · exact ⟨-a, by simp, by simp [hs], ⟨k₀, by simpa using h⟩, by simp⟩
-    · exact ⟨a, by simp, hs, ⟨k₀, h⟩, by simp⟩) hc
+    · exact ⟨a, by simp, hs, ⟨k₀, by simpa using h⟩, by simp⟩) hc
   exact ⟨c', h₀, hzero, hsum, hli⟩
 
 /-- **Carathéodory's theorem for cones, with the total weight.** Suppose that `0` is only trivially

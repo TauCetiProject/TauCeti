@@ -11,11 +11,11 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Algebra.MvPolynomial.Division
-import TauCeti.Algebra.MonoidAlgebra.Ideal
 import TauCeti.Data.Finsupp.Diagram
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Data.Finsupp.WellQuasiOrder
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 
@@ -171,16 +171,19 @@ theorem isMonomial_span_X_image (s : Set σ) :
   have h := isMonomial_span_monomial (R := R) ((fun i ↦ Finsupp.single i 1) '' s)
   rwa [Set.image_image] at h
 
-/-- The product of two monomial ideals is monomial. -/
-theorem IsMonomial.mul (hI : I.IsMonomial) (hJ : J.IsMonomial) : (I * J).IsMonomial := by
-  -- `I * J` is spanned by the monomials whose exponent is a sum of exponents from `I` and `J`
-  have h : I * J = span ((fun s ↦ monomial s (1 : R)) ''
+/-- The product of two monomial ideals is spanned by the monomials whose exponent is a sum of
+exponents of monomials of the two ideals. -/
+private theorem IsMonomial.mul_eq_span (hI : I.IsMonomial) (hJ : J.IsMonomial) :
+    I * J = span ((fun s ↦ monomial s (1 : R)) ''
       {s | ∃ a, monomial a 1 ∈ I ∧ ∃ b, monomial b 1 ∈ J ∧ a + b = s}) := by
-    conv_lhs => rw [hI.eq_span, hJ.eq_span, span_mul_span]
-    congr 1
-    ext p
-    simp [Set.mem_mul, monomial_mul_monomial]
-  exact h ▸ isMonomial_span_monomial _
+  conv_lhs => rw [hI.eq_span, hJ.eq_span, span_mul_span]
+  congr 1
+  ext p
+  simp [Set.mem_mul, monomial_mul_monomial]
+
+/-- The product of two monomial ideals is monomial. -/
+theorem IsMonomial.mul (hI : I.IsMonomial) (hJ : J.IsMonomial) : (I * J).IsMonomial :=
+  hI.mul_eq_span hJ ▸ isMonomial_span_monomial _
 
 /-- The powers of a monomial ideal are monomial. -/
 theorem IsMonomial.pow (hI : I.IsMonomial) (n : ℕ) : (I ^ n).IsMonomial := by
@@ -193,20 +196,11 @@ product of a monomial of each. -/
 theorem IsMonomial.monomial_mem_mul_iff (hI : I.IsMonomial) (hJ : J.IsMonomial) {s : σ →₀ ℕ} :
     monomial s (1 : R) ∈ I * J ↔
       ∃ a, monomial a (1 : R) ∈ I ∧ ∃ b, monomial b (1 : R) ∈ J ∧ a + b ≤ s := by
-  refine ⟨fun h ↦ ?_, fun ⟨a, ha, b, hb, hab⟩ ↦ ?_⟩
-  · cases subsingleton_or_nontrivial R
-    · exact ⟨0, by simp [Subsingleton.elim (1 : R) 0], 0, by simp [Subsingleton.elim (1 : R) 0],
-        by simp⟩
-    have hmul := AddMonoidAlgebra.ideal_span_of'_image_add (R := R)
-      {a : σ →₀ ℕ | monomial a (1 : R) ∈ I} {b | monomial b (1 : R) ∈ J}
-    rw [hI.eq_span, hJ.eq_span] at h
-    obtain ⟨_, ⟨a, ha, b, hb, rfl⟩, hab⟩ :=
-      mem_ideal_span_monomial_image.1 (hmul.ge h) s
-        (by classical simp [mem_support_iff, coeff_monomial])
-    exact ⟨a, ha, b, hb, hab⟩
-  · refine (I * J).mem_of_dvd (monomial_dvd_monomial.2 ⟨Or.inr hab, dvd_rfl⟩) ?_
-    rw [← mul_one (1 : R), ← monomial_mul_monomial]
-    exact Ideal.mul_mem_mul ha hb
+  cases subsingleton_or_nontrivial R
+  · simp only [Subsingleton.elim (1 : R) 0, map_zero, Submodule.zero_mem, true_and, true_iff]
+    exact ⟨0, 0, by simp⟩
+  · rw [hI.mul_eq_span hJ, monomial_one_mem_ideal_span_monomial_image_iff]
+    simp
 
 /-- A monomial `X ^ s` lies in the `n`-th power of a monomial ideal exactly when `s` dominates a sum
 of `n` exponents, with repetitions allowed, of monomials of the ideal. -/

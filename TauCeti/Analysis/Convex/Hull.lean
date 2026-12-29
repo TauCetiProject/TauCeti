@@ -13,10 +13,14 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 
 /-!
-# Convex hulls equal to the whole space
+# Convex hulls of integers and natural numbers, and hulls equal to the whole space
 
 The convex hull of the integers in an archimedean linearly ordered field is the whole field:
 every scalar `y` lies on the segment between an integer below `y` and an integer above it.
+Likewise the convex hull of the natural numbers is the ray of nonnegative elements: every `y ≥ 0`
+lies on the segment between `0` and a natural number above it. Taken in each coordinate, this shows
+that the exponents of all monomials in finitely many variables have the nonnegative orthant as
+convex hull, which is the Newton polyhedron of the unit ideal of a polynomial ring.
 
 In a nontrivial finite-dimensional real normed space, the convex hull of a set `A` is the whole
 space exactly when every nonzero continuous linear functional is unbounded above on `A`. One
@@ -45,6 +49,7 @@ namespace TauCeti
 
 /-- In an archimedean linearly ordered field, for instance `ℝ`, the convex hull of the integers is
 the whole field. -/
+@[simp]
 theorem convexHull_range_intCast {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [Archimedean 𝕜] : convexHull 𝕜 (range ((↑) : ℤ → 𝕜)) = univ := by
   refine eq_univ_of_forall fun y ↦ ?_
@@ -57,6 +62,7 @@ theorem convexHull_range_intCast {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] 
 
 /-- In an archimedean linearly ordered field, for instance `ℝ`, the convex hull of the natural
 numbers is the set of nonnegative elements. -/
+@[simp]
 theorem convexHull_range_natCast {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [Archimedean 𝕜] : convexHull 𝕜 (range ((↑) : ℕ → 𝕜)) = Ici 0 := by
   refine (convexHull_min (range_subset_iff.2 fun n ↦ n.cast_nonneg) (convex_Ici 0)).antisymm
