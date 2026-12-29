@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.SpecialFunctions.MultiplicativeTheta
 import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
-import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Data.Int.MulPred
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -127,11 +127,6 @@ private theorem norm_quintupleProduct_term_le {q z : 𝕜} {ρ r R : ℝ} (hρ :
     have h : (pentagonal (-n) : ℤ) = pentagonal n + n := mul_left_cancel₀ two_ne_zero <| by
       linear_combination two_mul_natCast_pentagonal_neg n - two_mul_natCast_pentagonal n
     exact natCast_pentagonal n ▸ h ▸ Int.natCast_nonneg _
-  have hz (m : ℤ) : ‖z‖ ^ m ≤ r ^ m + R ^ m := by
-    have h := norm_zpow_le_max_of_norm_le (z := ‖z‖) (z₁ := R) hr.ne'
-      (by simpa [abs_of_pos hr] using hrz) (by simpa [abs_of_pos hR] using hzR) m
-    simp only [norm_zpow, norm_norm, Real.norm_of_nonneg hr.le, Real.norm_of_nonneg hR.le] at h
-    exact h.trans (max_le_add_of_nonneg (by positivity) (by positivity))
   have hreal {x : ℝ} (hx : 0 < x) :
       ‖(-1) ^ n * ρ ^ (n * (3 * n - 1) / 2) * x ^ (3 * n) * (1 + x * ρ ^ n)‖ =
         ρ ^ (n * (3 * n - 1) / 2) * x ^ (3 * n) +
@@ -154,7 +149,8 @@ private theorem norm_quintupleProduct_term_le {q z : 𝕜} {ρ r R : ℝ} (hρ :
         have h₁ := zpow_le_zpow_left₀ he (norm_nonneg q) hqρ
         have h₂ := zpow_le_zpow_left₀ he' (norm_nonneg q) hqρ
         gcongr
-        exacts [hz _, hz _]
+        exacts [zpow_le_add_zpow_of_le_of_le hr hrz hzR _,
+          zpow_le_add_zpow_of_le_of_le hr hrz hzR _]
     _ = _ := by ring
 
 /-! ### The theta-addition form -/
