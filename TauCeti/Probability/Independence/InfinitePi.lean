@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.ProductMeasure.Prod
 
@@ -336,11 +337,12 @@ theorem ae_eval_ne_eval_infinitePi {ι β : Type*} [MeasurableSpace β] [Measura
 theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace β] [MeasurableEq β]
     (P : ι → Measure β) [∀ i, IsProbabilityMeasure (P i)] [∀ i, NullSingletonClass (P i)] :
     ∀ᵐ x ∂Measure.infinitePi P, Function.Injective x := by
-  simp only [Function.injective_iff_pairwise_ne, Pairwise]
-  refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
-  by_cases hij : i = j
-  · exact Filter.Eventually.of_forall fun _ h ↦ (h hij).elim
-  · exact (ae_eval_ne_eval_infinitePi P hij).mono fun _ h _ ↦ h
+  have (i : ι) : NullSingletonClass ((Measure.infinitePi P).map fun x ↦ x i) := by
+    rw [Measure.infinitePi_map_eval]
+    infer_instance
+  exact ae_injective_of_pairwise_indepFun
+    (fun _ _ hij ↦ (iIndepFun_eval_infinitePi P).indepFun hij)
+    fun i ↦ (measurable_pi_apply i).aemeasurable
 
 /-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
 coordinates almost everywhere. Each factor is equivalent to a probability measure with null

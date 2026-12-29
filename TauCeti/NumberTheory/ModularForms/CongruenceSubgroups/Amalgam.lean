@@ -57,6 +57,9 @@ fundamental domain, and Serre's theorem applies.
   `γ A = A g`.
 * `TauCeti.gammaAwayEdgeHom_true_eq_iff_map_eq_conj`: the second embedding is conjugation by `A` on
   rational matrices.
+* `TauCeti.mem_range_gammaAwayEdgeHom_false_iff`, `TauCeti.mem_range_gammaAwayEdgeHom_true_iff`:
+  the images of the two embeddings are the matrices of `Γ(N)` whose lower-left, respectively
+  upper-right, entry is divisible by `p`.
 * `TauCeti.gammaAwayVertexHom_mem_gammaOver`: both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map
   `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
@@ -147,6 +150,35 @@ theorem gammaAwayEdgeHom_true_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N)
     ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
   simp only [← Matrix.ext_iff, Fin.forall_fin_two]
   simp [field]
+
+/-- The image of the first embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, the inclusion, consists of the
+matrices whose lower-left entry is divisible by `p`. -/
+theorem mem_range_gammaAwayEdgeHom_false_iff (hpN : p.Coprime N) {γ : Gamma N} :
+    γ ∈ (gammaAwayEdgeHom hpN false).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 1 0 := by
+  refine ⟨?_, fun h => ⟨⟨γ, γ.property, mem_Gamma0_iff_dvd.2 h⟩,
+    Subtype.ext (coe_gammaAwayEdgeHom_false hpN _)⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [coe_gammaAwayEdgeHom_false]
+  exact mem_Gamma0_iff_dvd.1 g.property.2
+
+/-- The image of the second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, `g ↦ A g A⁻¹` for
+`A = diag(p, 1)`, consists of the matrices whose upper-right entry is divisible by `p`. The
+preimage of `(a, p b; c, d)` is `A⁻¹ (a, p b; c, d) A = (a, b; p c, d)`. -/
+theorem mem_range_gammaAwayEdgeHom_true_iff [NeZero p] (hpN : p.Coprime N) {γ : Gamma N} :
+    γ ∈ (gammaAwayEdgeHom hpN true).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    simp
+  rintro ⟨b, hb⟩
+  obtain ⟨h₀₀, h₀₁, h₁₀, h₁₁⟩ := Gamma_mem.1 γ.property
+  have hb' : (b : ZMod N) = 0 := by
+    rw [hb, Int.cast_mul, Int.cast_natCast] at h₀₁
+    exact ((ZMod.isUnit_iff_coprime p N).2 hpN).mul_right_eq_zero.1 h₀₁
+  have hg : conjInvScale p γ b hb ∈ Gamma N ⊓ Gamma0 p :=
+    ⟨Gamma_mem.2 (by simp [h₀₀, h₁₀, h₁₁, hb']), mem_Gamma0_iff_dvd.2 (by simp)⟩
+  refine ⟨⟨_, hg⟩, (gammaAwayEdgeHom_true_eq_iff hpN).2 ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hb, mul_comm]
 
 variable (p) (R : Type*) [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
 
