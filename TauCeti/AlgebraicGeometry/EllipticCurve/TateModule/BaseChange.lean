@@ -19,7 +19,7 @@ and let `f : K → Ω` be an `F`-algebra homomorphism from a field `K` over `F` 
 closures. Applying `f` to coordinates maps the points of `W` over `K` to the points of `W⁄L` over
 `Ω` (`WeierstrassCurve.pointBaseChange`), and hence `T_ℓ W` to `T_ℓ (W⁄L)`.
 
-If `K` is separably closed, `ℓ` is invertible in `K` and `W` is an elliptic curve, this is an
+If `K` is separably closed, `ℓ` is invertible in `K` and `W⁄K` is an elliptic curve, this is an
 isomorphism, for every field `Ω`: the `ℓ ^ n`-torsion points of `W` over `Ω` all come from `K`
 (`WeierstrassCurve.torsionMapAlong_bijective`). If `F` and `L` are fields, it intertwines
 `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`, so the restriction of the `ℓ`-adic
@@ -78,12 +78,12 @@ theorem coe_proj_tateModuleBaseChange (x : TateModule ℓ (W⁄K).toAffine.Point
 theorem tateModuleBaseChange_injective : Function.Injective (W.tateModuleBaseChange L f ℓ) :=
   TateModule.mapLinearMap_injective (W.pointBaseChange_injective L f)
 
-variable [W.IsElliptic] [IsSepClosed K] {ℓ}
+variable [(W⁄K).IsElliptic] [IsSepClosed K] {ℓ}
 
 omit [Fact ℓ.Prime] in
 /-- **Torsion points do not change under extension of a separably closed field**: for `K`
 separably closed and `ℓ` invertible in `K`, an embedding `f : K → Ω` into any field is a bijection
-on the `ℓ ^ n`-torsion points of an elliptic curve. -/
+on the `ℓ ^ n`-torsion points of `W` when `W⁄K` is an elliptic curve. -/
 theorem levelMap_pointBaseChange_bijective (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Function.Bijective (TateModule.levelMap (p := ℓ) (W.pointBaseChange L f) n) := by
   -- The level map is `torsionMapAlong`, followed by the identification of its target curve
@@ -94,17 +94,15 @@ theorem levelMap_pointBaseChange_bijective (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
       AddEquiv.torsionByCongr c ((ℓ ^ n : ℕ) : ℤ) ∘
         (W⁄K).torsionMapAlong (f : K →+* Ω) ((ℓ ^ n : ℕ) : ℤ) := by
     refine funext fun x ↦ Subtype.ext ?_
-    rw [TateModule.levelMap_apply, pointBaseChange_apply, Affine.Point.map_eq_cast_mapAlong,
-      AddEquiv.cast_apply, cast_cast, Function.comp_apply, AddEquiv.torsionByCongr_apply_coe,
-      AddEquiv.cast_apply]
-    exact congrArg _ ((W⁄K).coe_torsionMapAlong_apply (f : K →+* Ω) _ x).symm
+    rw [TateModule.levelMap_apply, pointBaseChange_eq_cast_mapAlong, Function.comp_apply,
+      AddEquiv.torsionByCongr_apply_coe, coe_torsionMapAlong_apply]
   rw [h]
   exact (AddEquiv.bijective _).comp
     ((W⁄K).torsionMapAlong_bijective (f : K →+* Ω) (by simpa using pow_ne_zero n hℓ))
 
 /-- **The Tate module does not change under extension of a separably closed field**: for `K`
-separably closed and `ℓ` invertible in `K`, the base-change map `T_ℓ W → T_ℓ (W⁄L)` of an
-elliptic curve is bijective. -/
+separably closed and `ℓ` invertible in `K`, the base-change map `T_ℓ W → T_ℓ (W⁄L)` is
+bijective when `W⁄K` is an elliptic curve. -/
 theorem tateModuleBaseChange_bijective (hℓ : (ℓ : K) ≠ 0) :
     Function.Bijective (W.tateModuleBaseChange L f ℓ) :=
   TateModule.mapLinearMap_bijective_of_levelMap_bijective

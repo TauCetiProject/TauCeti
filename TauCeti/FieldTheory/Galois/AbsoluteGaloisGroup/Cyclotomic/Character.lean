@@ -17,6 +17,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Prolongation
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
@@ -144,10 +145,9 @@ theorem localCyclotomicCharacter_mapOfProlongation
     localCyclotomicCharacter p K (Field.absoluteGaloisGroup.mapOfProlongation e g) =
       localCyclotomicCharacter p L g := by
   let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := e.toAlgebra
-  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L) :=
-    .of_algebraMap_eq fun a ↦ (e.commutes a).symm
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L) := .of_algHom e
   have he : IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L) = e :=
-    AlgHom.ext fun _ ↦ rfl
+    AlgHom.ext fun x ↦ by rw [IsScalarTower.toAlgHom_apply, e.algebraMap_toAlgebra_apply]
   rw [← localCyclotomicCharacter_mapOfAlgebra p K L g,
     ← Field.absoluteGaloisGroup.mapOfProlongation_toAlgHom, he]
 

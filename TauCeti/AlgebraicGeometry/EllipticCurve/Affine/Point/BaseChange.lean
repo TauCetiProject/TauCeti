@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 
 /-!
 # Points of a Weierstrass curve along an extension of the base ring
@@ -26,6 +26,8 @@ with `(W⁄L)⁄Ω`.
 
 ## Main results
 
+* `WeierstrassCurve.pointBaseChange_eq_cast_mapAlong`: it is `WeierstrassCurve.Affine.Point.mapAlong`
+  along `f`, read on `W⁄L`.
 * `WeierstrassCurve.pointBaseChange_injective`, `WeierstrassCurve.pointBaseChange_surjective`: it
   is injective, and surjective if `f` is.
 * `WeierstrassCurve.pointBaseChange_map`: it is Galois-equivariant.
@@ -59,6 +61,16 @@ theorem pointBaseChange_apply (P : (W⁄K).toAffine.Point) :
         (W.baseChange_baseChange (A := L) Ω).symm (Affine.Point.map f P) :=
   (rfl)
 
+/-- `pointBaseChange` is `WeierstrassCurve.Affine.Point.mapAlong` along `f`, read on `W⁄L` through
+the identification of `(W⁄K).map f` with `(W⁄L)⁄Ω`. -/
+theorem pointBaseChange_eq_cast_mapAlong (P : (W⁄K).toAffine.Point) :
+    W.pointBaseChange L f P =
+      AddEquiv.cast (M := fun V : WeierstrassCurve Ω ↦ V.toAffine.Point)
+        ((W.map_baseChange f).trans (W.baseChange_baseChange (A := L) Ω).symm)
+        (P.mapAlong (f : K →+* Ω) f.injective) := by
+  rw [pointBaseChange_apply, Affine.Point.map_eq_cast_mapAlong, AddEquiv.cast_apply,
+    AddEquiv.cast_apply, cast_cast]
+
 /-- `pointBaseChange` applies `f` to the coordinates of a point. -/
 @[simp]
 theorem pointBaseChange_some {x y : K} (h : (W⁄K).toAffine.Nonsingular x y) :
@@ -77,12 +89,9 @@ variable {f} in
 /-- `pointBaseChange` is surjective if `f` is. -/
 theorem pointBaseChange_surjective (hf : Function.Surjective f) :
     Function.Surjective (W.pointBaseChange L f) := by
-  have hmap : Function.Surjective (Affine.Point.map (W' := W) f) := by
-    rw [funext (Affine.Point.map_eq_cast_mapAlong f)]
-    exact (cast_bijective _).2.comp
-      (Affine.Point.mapAlong_surjective (f : K →+* Ω) f.injective hf)
-  rw [pointBaseChange, AddMonoidHom.coe_comp]
-  exact (AddEquiv.surjective _).comp hmap
+  rw [funext (W.pointBaseChange_eq_cast_mapAlong L f)]
+  exact (AddEquiv.surjective _).comp
+    (Affine.Point.mapAlong_surjective (f : K →+* Ω) f.injective hf)
 
 variable {f} in
 /-- `pointBaseChange` is Galois-equivariant: it intertwines `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)`

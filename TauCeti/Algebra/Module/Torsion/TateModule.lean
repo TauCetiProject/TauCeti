@@ -14,6 +14,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.RootsOfUnity.Congruence
 
 /-!
@@ -76,8 +77,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   `p^n T_p A`. So `T_p A` has no `p`-torsion (`TauCeti.TateModule.eq_zero_of_pow_nsmul_eq_zero`)
   and only `0` is divisible by every power of `p`
   (`TauCeti.TateModule.eq_zero_of_forall_exists_eq_pow_nsmul`). As a subgroup statement this is
-  `TauCeti.TateModule.ker_proj`; when the transition maps are surjective, the projection induces
-  `T_p A / p^n ≅ A[p^n]` (`TauCeti.TateModule.quotientEquivLevel`).
+  `TauCeti.TateModule.ker_proj`, and in terms of the maximal ideal of `ℤ_p` it is
+  `TauCeti.TateModule.mem_maximalIdeal_pow_smul_top_iff`; when the transition maps are surjective,
+  the projection induces `T_p A / p^n ≅ A[p^n]` (`TauCeti.TateModule.quotientEquivLevel`).
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
   endomorphism of finite order of `T_p A` inducing the identity on `A[p^k]`, with `p^k ≥ 3`, is the
   identity.
@@ -904,6 +906,15 @@ theorem proj_eq_zero_iff {x : TateModule p A} {n : ℕ} :
   · rintro ⟨y, rfl⟩
     rw [map_nsmul]
     exact AddSubgroup.torsionBy.nsmul _
+
+/-- **The kernel of the projection to `A[p ^ n]` is `𝔪 ^ n T_p A`**, for the maximal ideal `𝔪` of
+`ℤ_p`. -/
+theorem mem_maximalIdeal_pow_smul_top_iff [Fact p.Prime] {x : TateModule p A} {n : ℕ} :
+    x ∈ (IsLocalRing.maximalIdeal ℤ_[p] ^ n • ⊤ : Submodule ℤ_[p] (TateModule p A)) ↔
+      proj n x = 0 := by
+  rw [PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+    Submodule.mem_span_singleton_smul_top_iff, proj_eq_zero_iff]
+  simp [eq_comm, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
 
 /-- **The kernel of the projection to `A[p ^ n]` is the subgroup `p ^ n T_p A`.** -/
 theorem ker_proj (n : ℕ) :

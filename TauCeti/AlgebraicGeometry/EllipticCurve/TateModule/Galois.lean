@@ -184,18 +184,10 @@ theorem range_tateModuleGaloisRepresentation_sub_one_le_iff [IsSepClosed K] [W.I
     LinearMap.range (W.tateModuleGaloisRepresentation ℓ σ - 1) ≤
         IsLocalRing.maximalIdeal ℤ_[ℓ] ^ n • ⊤ ↔
       ∀ P : (W⁄K).toAffine.Point, ℓ ^ n • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
-  -- Membership in `ℓ ^ n T_ℓ E` is the vanishing of the component in `E[ℓ ^ n]`.
-  have hmem (x : TateModule ℓ (W⁄K).toAffine.Point) :
-      x ∈ (IsLocalRing.maximalIdeal ℤ_[ℓ] ^ n • ⊤ :
-        Submodule ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point)) ↔ TateModule.proj n x = 0 := by
-    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
-      Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists,
-      TateModule.proj_eq_zero_iff]
-    simp [eq_comm, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
   rw [← forall_proj_tateModuleGaloisRepresentation_eq_iff hℓ, LinearMap.range_le_iff_comap,
     Submodule.eq_top_iff']
-  simp only [Submodule.mem_comap, hmem, LinearMap.sub_apply, one_apply_eq_self, map_sub,
-    sub_eq_zero]
+  simp only [Submodule.mem_comap, TateModule.mem_maximalIdeal_pow_smul_top_iff,
+    LinearMap.sub_apply, one_apply_eq_self, map_sub, sub_eq_zero]
 
 end Representation
 

@@ -63,9 +63,7 @@ curve has `(ℓ ^ n) ^ 2` elements. -/
 theorem natCard_tateModuleLevel [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Nat.card (TateModuleLevel ℓ W.toAffine.Point n) = (ℓ ^ n) ^ 2 := by
   have h := W.natCard_torsionBy (n := ((ℓ ^ n : ℕ) : ℤ)) (by simpa using pow_ne_zero n hℓ)
-  rw [Int.natAbs_natCast] at h
-  -- The count of the torsion is stated with the classical decidable equality on `K`.
-  convert h
+  rwa [Int.natAbs_natCast] at h
 
 /-- Over a separably closed field in which the natural number `ℓ` is invertible, every point of
 `E[ℓ ^ n]` is the `n`-th component of a point of the Tate module `T_ℓ E`. -/
