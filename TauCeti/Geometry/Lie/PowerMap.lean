@@ -90,14 +90,26 @@ theorem hasStrictFDerivAt_extChartAt_pow (h₁ : I.IsInteriorPoint (1 : G)) (n :
     · filter_upwards [eventually_pow_mem_extChartAt_source I G n] with a ha
       rw [(e).left_inv ha, id_eq, pow_succ]
 
-/-- If the identity is interior and `‖p‖ < 1`, every element sufficiently close to the
+include I in
+/-- If `‖p‖ < 1`, every element sufficiently close to the
 identity tends to the identity under iteration of the p-th power map. -/
-theorem eventually_tendsto_pow_pow (h₁ : I.IsInteriorPoint (1 : G))
+theorem eventually_tendsto_pow_pow
     {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
     ∀ᶠ g : G in 𝓝 1, Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  by_cases hp : p = 0
+  · subst p
+    refine Eventually.of_forall fun g ↦ tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    simp [zero_pow hn.ne']
+  have h𝕜 : ¬ IsRCLikeNormedField 𝕜 := by
+    intro h
+    let := h.rclike 𝕜
+    rw [RCLike.norm_natCast] at hlt
+    exact hlt.not_ge (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hp)
+  have : I.Boundaryless := ⟨I.range_eq_univ_of_not_isRCLikeNormedField h𝕜⟩
   obtain ⟨c, hc, hc1⟩ := exists_between hlt
   have hc0 := (norm_nonneg _).trans hc.le
-  have hd := I.hasStrictFDerivAt_extChartAt_pow G h₁ p
+  have hd := I.hasStrictFDerivAt_extChartAt_pow G BoundarylessManifold.isInteriorPoint p
   obtain ⟨s, hs, h⟩ := hd.exists_lipschitzOnWith_of_nnNorm_lt ⟨c, hc0⟩ (by
     apply NNReal.coe_lt_coe.mp
     rw [coe_nnNorm, norm_smul]

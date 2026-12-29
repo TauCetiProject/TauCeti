@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Geometry.Lie.Subgroup.Ultrametric
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.ExtChartAt.Ultrametric
+import TauCeti.Geometry.Manifold.ExtChartAt.ZeroDimensional
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
 /-!
@@ -72,7 +72,7 @@ theorem eventually_exists_isPowerful_isProP [CompleteSpace E]
       rw [show (4 : ℕ) = 2 ^ 2 by rfl, Nat.cast_pow]
       exact pow_ne_zero _ hp
     · exact hp
-  have ht := I.eventually_tendsto_pow_pow G BoundarylessManifold.isInteriorPoint hlt
+  have ht := I.eventually_tendsto_pow_pow G hlt
   have hs := extChartAt_preimage_mem_nhds (I := I) ht
   filter_upwards [eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall I G,
     eventually_nhdsWithin_of_eventually_nhds (eventually_closedBall_subset hs),
@@ -95,7 +95,9 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
     [CompactSpace G] (hlt : ‖(p : 𝕜)‖ < 1) : IsCompactPAdicAnalytic p G := by
   have := LocallyCompactSpace.of_locallyCompact_manifold G I
   have := IsLeftUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace E
-  have : TotallySeparatedSpace G := totallySeparatedSpace_of_isUltrametricDist I G
+  have : ZeroDimensionalSpace E := ZeroDimensionalSpace.of_hasBasis fun x ↦
+    ⟨ℝ, (0 < ·), ball x, fun r _ ↦ IsUltrametricDist.isClopen_ball x r, nhds_basis_ball⟩
+  have : TotallySeparatedSpace G := totallySeparatedSpace_of_zeroDimensionalSpace I G
   have hp : (p : 𝕜) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   obtain ⟨r, ⟨U, hU, hpow, hpro⟩, hr, him⟩ :=
     ((eventually_exists_isPowerful_isProP I G hp hlt).and
