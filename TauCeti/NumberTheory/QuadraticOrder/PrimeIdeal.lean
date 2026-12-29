@@ -10,6 +10,10 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
+import Mathlib.Algebra.Field.Equiv
+import Mathlib.RingTheory.Ideal.Int
+import TauCeti.Algebra.QuadraticAlgebra.Trichotomy
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Primes above a rational prime in an integral quadratic algebra
@@ -60,29 +64,20 @@ namespace QuadraticAlgebra
 
 variable {a b : ℤ} {p : ℕ} {r : ℤ}
 
-private theorem map_span_natCast_eq :
-    (Ideal.span {(p : ℤ)}).map (algebraMap ℤ (QuadraticAlgebra ℤ a b)) =
-      Ideal.span {(p : QuadraticAlgebra ℤ a b)} := by
-  rw [Ideal.map_span, Set.image_singleton, map_natCast]
-
 private theorem map_span_natCast_sup_span_omega_sub :
     (Ideal.span {(p : ℤ)}).map (algebraMap ℤ (QuadraticAlgebra ℤ a b)) ⊔
         Ideal.span {ω - algebraMap ℤ (QuadraticAlgebra ℤ a b) r} =
       Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
-  rw [map_span_natCast_eq, ← Ideal.span_union, Set.singleton_union]
+  rw [Ideal.map_span_natCast, ← Ideal.span_union, Set.singleton_union]
   simp
 
 variable [Fact p.Prime]
-
-private theorem isMaximal_span_intCast_prime : (Ideal.span {(p : ℤ)}).IsMaximal :=
-  PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp Fact.out).irreducible
 
 /-- **The prime `(p, ω - r)`.** For a rational prime `p`, the ideal `(p, ω - r)` of `ℤ[ω]` is
 maximal if and only if `r` is a root of `X² - b X - a` modulo `p`. -/
 theorem isMaximal_span_natCast_omega_sub_iff :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)}).IsMaximal ↔
       (p : ℤ) ∣ r ^ 2 - b * r - a := by
-  have := isMaximal_span_intCast_prime (p := p)
   rw [← map_span_natCast_sup_span_omega_sub, isMaximal_map_sup_span_omega_sub_iff_mem,
     Ideal.mem_span_singleton]
 
@@ -100,7 +95,7 @@ theorem span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff
   obtain ⟨m, hm⟩ := hr
   have hsq : (p : ℤ) ^ 2 ∣ r ^ 2 - b * r - a ↔ (p : ℤ) ∣ m := by
     rw [hm, sq, mul_dvd_mul_iff_left hp0]
-  have hmax := isMaximal_span_intCast_prime (p := p)
+  have hmax := Int.ideal_span_isMaximal_of_prime p
   have hgen := span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff
     (a := a) (b := b) (isRegular_iff_ne_zero.mpr hp0) hm
   simp only [eq_intCast, Int.cast_natCast] at hgen
@@ -146,20 +141,11 @@ theorem span_two_omega_sub_one_sq_eq_span_two_iff {d : ℤ} :
   · constructor
     · intro hsq
       have htop : Ideal.span {(2 : QuadraticAlgebra ℤ d 0), ω - 1} = ⊤ := by
-        rw [Ideal.eq_top_iff_one]
-        have h1d : (1 - d : QuadraticAlgebra ℤ d 0) ∈
-            Ideal.span {(2 : QuadraticAlgebra ℤ d 0), ω - 1} := by
-          have hprod : (1 - d : QuadraticAlgebra ℤ d 0) = -((ω - 1) * (ω + 1)) := by
-            ext <;> simp; ring
-          rw [hprod]
-          exact neg_mem (Ideal.mul_mem_right _ _ (Ideal.subset_span (by simp)))
-        have hd2 : (2 : ℤ) ∣ d := by norm_num at hd; omega
-        obtain ⟨k, hk⟩ := hd2
-        have hdmem : (d : QuadraticAlgebra ℤ d 0) ∈
-            Ideal.span {(2 : QuadraticAlgebra ℤ d 0), ω - 1} := by
-          rw [hk, Int.cast_mul, Int.cast_ofNat]
-          exact Ideal.mul_mem_right _ _ (Ideal.subset_span (by simp))
-        simpa using add_mem h1d hdmem
+        have h := (map_sup_span_omega_sub_eq_top_iff_notMem (a := d) (b := 0)
+          (M := Ideal.span {((2 : ℕ) : ℤ)}) (r := 1)).mpr
+          (by simpa [Ideal.mem_span_singleton] using hd)
+        rw [map_span_natCast_sup_span_omega_sub] at h
+        simpa using h
       rw [htop, sq, Ideal.mul_top] at hsq
       have h1 : (1 : QuadraticAlgebra ℤ d 0) ∈ Ideal.span {((2 : ℕ) : QuadraticAlgebra ℤ d 0)} := by
         rw [Nat.cast_ofNat, ← hsq]
@@ -178,9 +164,8 @@ theorem eq_or_eq_of_natCast_mem (hr : (p : ℤ) ∣ r ^ 2 - b * r - a)
     P = Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ∨
       P = Ideal.span {(p : QuadraticAlgebra ℤ a b),
         ω - ((b - r : ℤ) : QuadraticAlgebra ℤ a b)} := by
-  have := isMaximal_span_intCast_prime (p := p)
   have h := eq_or_eq_of_map_le (a := a) (b := b) (Ideal.mem_span_singleton.mpr hr)
-    (by rw [map_span_natCast_eq, Ideal.span_singleton_le_iff_mem]; exact hP)
+    (by rw [Ideal.map_span_natCast, Ideal.span_singleton_le_iff_mem]; exact hP)
   simpa only [map_span_natCast_sup_span_omega_sub] using h
 
 /-- **The inert case.** The ideal `(p)` of `ℤ[ω]` is maximal, that is, `p` is inert, exactly when
@@ -188,23 +173,17 @@ theorem eq_or_eq_of_natCast_mem (hr : (p : ℤ) ∣ r ^ 2 - b * r - a)
 theorem isMaximal_span_natCast_iff :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b)}).IsMaximal ↔
       ∀ r : ℤ, ¬ (p : ℤ) ∣ r ^ 2 - b * r - a := by
-  rw [← map_span_natCast_eq, isMaximal_map_algebraMap_iff,
-    and_iff_right isMaximal_span_intCast_prime]
+  rw [← Ideal.map_span_natCast (algebraMap ℤ (QuadraticAlgebra ℤ a b)),
+    isMaximal_map_algebraMap_iff, and_iff_right (Int.ideal_span_isMaximal_of_prime p)]
   simp only [Ideal.mem_span_singleton]
 
 /-- **The inert case in `ℤ[√r]`.** The ideal `(p)` of `ℤ[√r] = QuadraticAlgebra ℤ r 0` is maximal
 exactly when `r` is not a square modulo `p`. This is `isMaximal_span_natCast_iff` at `X² - r`. -/
 theorem isMaximal_span_natCast_iff_not_isSquare :
     (Ideal.span {(p : QuadraticAlgebra ℤ r 0)}).IsMaximal ↔ ¬IsSquare (r : ZMod p) := by
-  rw [isMaximal_span_natCast_iff, ← not_exists]
-  refine not_congr ⟨fun ⟨s, hs⟩ ↦ ⟨s, ?_⟩, fun ⟨t, ht⟩ ↦ ?_⟩
-  · have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hs
-    push_cast at h
-    grind
-  · obtain ⟨s, rfl⟩ := ZMod.intCast_surjective t
-    refine ⟨s, (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp ?_⟩
-    push_cast
-    grind
+  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient,
+    (quotientSpanNatCastEquiv r 0 p).toMulEquiv.isField_congr, Int.cast_zero,
+    isField_iff_not_isSquare]
 
 /-- **When the two primes above `p` coincide.** For a root `r` of `X² - b X - a` modulo `p`, the
 ideals `(p, ω - r)` and `(p, ω - (b - r))` coincide exactly when `p` divides the discriminant
@@ -216,7 +195,7 @@ theorem span_natCast_omega_sub_eq_span_natCast_omega_sub_iff
       (p : ℤ) ∣ b ^ 2 + 4 * a := by
   rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
     map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff
-      isMaximal_span_intCast_prime.isPrime.isRadical (Ideal.mem_span_singleton.mpr hr),
+      (Int.ideal_span_isMaximal_of_prime p).isPrime.isRadical (Ideal.mem_span_singleton.mpr hr),
     Ideal.mem_span_singleton]
 
 /-- **The primes above `p`.** A prime ideal `P` of `ℤ[ω]` contains the rational prime `p` exactly
@@ -229,10 +208,9 @@ theorem isPrime_and_natCast_mem_iff {P : Ideal (QuadraticAlgebra ℤ a b)} :
           ∀ r : ℤ, ¬ (p : ℤ) ∣ r ^ 2 - b * r - a) ∨
         ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - b * r - a ∧
           P = Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
-  have := isMaximal_span_intCast_prime (p := p)
   have h := isPrime_and_map_le_iff (a := a) (b := b) (M := Ideal.span {(p : ℤ)}) (P := P)
   simp only [map_span_natCast_sup_span_omega_sub] at h
-  simpa only [map_span_natCast_eq, Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton]
+  simpa only [Ideal.map_span_natCast, Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton]
     using h
 
 end QuadraticAlgebra

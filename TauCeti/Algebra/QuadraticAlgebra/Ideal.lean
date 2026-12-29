@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Field.Equiv
 import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -247,20 +248,14 @@ theorem map_sup_span_omega_sub_eq_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r 
       h ▸ Ideal.mem_sup_right (Ideal.subset_span rfl)
     rw [mem_map_sup_span_omega_sub_iff hr] at hs
     simpa [sub_eq_add_neg, add_comm] using hs
-  · have hstep {u v : R} (huv : u - v ∈ I) :
-        I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
-            Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) v} ≤
-          I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
-            Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) u} := by
-      refine sup_le le_sup_left ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
-      have heq : ω - algebraMap R (QuadraticAlgebra R a b) v =
-          algebraMap R (QuadraticAlgebra R a b) (u - v) +
-            (ω - algebraMap R (QuadraticAlgebra R a b) u) := by
-        rw [map_sub]
-        ring
-      rw [heq]
-      exact Submodule.add_mem_sup (Ideal.mem_map_of_mem _ huv) (Ideal.subset_span rfl)
-    exact le_antisymm (hstep h) (hstep (by simpa using neg_mem h))
+  · refine Submodule.sup_span_singleton_eq_of_sub_mem ?_
+    have heq : (ω - algebraMap R (QuadraticAlgebra R a b) s) -
+        (ω - algebraMap R (QuadraticAlgebra R a b) r) =
+        algebraMap R (QuadraticAlgebra R a b) (r - s) := by
+      rw [map_sub]
+      ring
+    rw [heq]
+    exact Ideal.mem_map_of_mem _ h
 
 /-- For a root `r` of `X² - b X - a` modulo `I`, `I R[ω] + (ω - r) = ⊤` iff `I = ⊤`. -/
 theorem map_sup_span_omega_sub_eq_top_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I) :
@@ -285,20 +280,9 @@ theorem isPrime_map_sup_span_omega_sub_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b
     (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
         Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsPrime ↔
       I.IsPrime := by
-  refine ⟨fun hP ↦ ⟨fun htop ↦ hP.ne_top ((map_sup_span_omega_sub_eq_top_iff hr).mpr htop),
-    fun {x y} hxy ↦ ?_⟩, fun hI ↦ ?_⟩
-  · have hmem : algebraMap R (QuadraticAlgebra R a b) x *
-        algebraMap R (QuadraticAlgebra R a b) y ∈
-        I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
-          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} := by
-      rw [← map_mul, mem_map_sup_span_omega_sub_iff hr]
-      simpa using hxy
-    rcases hP.mem_or_mem hmem with hx | hy
-    · exact Or.inl (by simpa using (mem_map_sup_span_omega_sub_iff hr).mp hx)
-    · exact Or.inr (by simpa using (mem_map_sup_span_omega_sub_iff hr).mp hy)
-  · have := (Ideal.Quotient.isDomain_iff_prime I).mpr hI
-    rw [← ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr)]
-    exact RingHom.ker_isPrime _
+  rw [← Ideal.Quotient.isDomain_iff_prime,
+    (quotientMapSupSpanOmegaSubEquiv hr).toMulEquiv.isDomain_iff,
+    Ideal.Quotient.isDomain_iff_prime]
 
 /-- **When the two root ideals coincide.** For a radical ideal `I` of `R` and a root `r` of
 `X² - b X - a` modulo `I`, `I R[ω] + (ω - r)` and `I R[ω] + (ω - (b - r))` coincide iff the
@@ -383,9 +367,7 @@ theorem span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff {p r m : R}
       Ideal.span {p, 2 * r - b, m} = ⊤ := by
   rw [span_pair_omega_sub_mul_span_pair_omega_sub hm]
   have hreg : IsSMulRegular (QuadraticAlgebra R a b) (algebraMap R (QuadraticAlgebra R a b) p) :=
-    fun x y hxy ↦ QuadraticAlgebra.ext
-      (hp.left (by simpa [smul_eq_mul] using congrArg re hxy))
-      (hp.left (by simpa [smul_eq_mul] using congrArg im hxy))
+    (isSMulRegular_algebraMap_iff _).mpr hp.isSMulRegular
   have hiff := hreg.span_singleton_mul_right_inj
     (I := (Ideal.span {p, 2 * r - b, m}).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
       Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) (J := ⊤)
@@ -393,21 +375,15 @@ theorem span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff {p r m : R}
   exact hiff.trans (map_sup_span_omega_sub_eq_top_iff
     (hm ▸ Ideal.mul_mem_right m _ (Ideal.subset_span (by simp))))
 
-/-- **Maximality of `M R[ω] + (ω - r)` above a maximal ideal `M`.** For a maximal ideal `M` of
-`R`, the ideal `M R[ω] + (ω - r)` is maximal if and only if `r` is a root of `X² - b X - a`
-modulo `M`. -/
-theorem isMaximal_map_sup_span_omega_sub_iff_mem {M : Ideal R} [M.IsMaximal] {r : R} :
-    (M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
-        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsMaximal ↔
-      r ^ 2 - b * r - a ∈ M := by
-  refine ⟨fun hmax ↦ by_contra fun hnot ↦ hmax.ne_top ?_,
-    fun hr ↦ (isMaximal_map_sup_span_omega_sub_iff hr).mpr inferInstance⟩
-  have htop : M ⊔ Ideal.span {r ^ 2 - b * r - a} = ⊤ := by
-    by_contra hne
-    have hle := Ideal.IsMaximal.eq_of_le inferInstance hne le_sup_left
-    exact hnot (hle ▸ Ideal.mem_sup_right (Ideal.subset_span rfl))
-  obtain ⟨m, hm, y, hy, h1⟩ := Submodule.mem_sup.mp (htop.symm ▸ Submodule.mem_top : (1 : R) ∈ _)
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hy
+/-- For a maximal ideal `M` of `R`, `M R[ω] + (ω - r)` is the unit ideal if and only if `r` is
+not a root of `X² - b X - a` modulo `M`. -/
+theorem map_sup_span_omega_sub_eq_top_iff_notMem {M : Ideal R} [M.IsMaximal] {r : R} :
+    M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} = ⊤ ↔
+      r ^ 2 - b * r - a ∉ M := by
+  refine ⟨fun htop hr ↦ Ideal.IsMaximal.ne_top inferInstance
+      ((map_sup_span_omega_sub_eq_top_iff hr).mp htop), fun hnot ↦ ?_⟩
+  obtain ⟨c, m, hm, h1⟩ := Ideal.IsMaximal.exists_inv inferInstance hnot
   rw [Ideal.eq_top_iff_one]
   have h1' : (1 : QuadraticAlgebra R a b) =
       algebraMap R (QuadraticAlgebra R a b) m -
@@ -415,11 +391,22 @@ theorem isMaximal_map_sup_span_omega_sub_iff_mem {M : Ideal R} [M.IsMaximal] {r 
           ((ω - algebraMap R (QuadraticAlgebra R a b) r) *
             (ω - algebraMap R (QuadraticAlgebra R a b) (b - r))) := by
     rw [omega_sub_algebraMap_mul_omega_sub_algebraMap, mul_neg, sub_neg_eq_add, ← map_mul,
-      ← map_add, mul_comm c, h1, map_one]
+      ← map_add, add_comm m, h1, map_one]
   rw [h1']
   exact sub_mem (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hm))
     (Ideal.mem_sup_right (Ideal.mul_mem_left _ _
       (Ideal.mul_mem_right _ _ (Ideal.subset_span rfl))))
+
+/-- **Maximality of `M R[ω] + (ω - r)` above a maximal ideal `M`.** For a maximal ideal `M` of
+`R`, the ideal `M R[ω] + (ω - r)` is maximal if and only if `r` is a root of `X² - b X - a`
+modulo `M`. -/
+theorem isMaximal_map_sup_span_omega_sub_iff_mem {M : Ideal R} [M.IsMaximal] {r : R} :
+    (M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsMaximal ↔
+      r ^ 2 - b * r - a ∈ M :=
+  ⟨fun hmax ↦ by_contra fun hnot ↦
+      hmax.ne_top (map_sup_span_omega_sub_eq_top_iff_notMem.mpr hnot),
+    fun hr ↦ (isMaximal_map_sup_span_omega_sub_iff hr).mpr inferInstance⟩
 
 /-- **The primes above a split or ramified maximal ideal.** If `M` is maximal in `R` and `r` is a
 root of `X² - b X - a` modulo `M`, every prime ideal of `R[ω]` containing `M R[ω]` is

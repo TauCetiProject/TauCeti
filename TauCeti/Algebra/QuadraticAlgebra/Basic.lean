@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -181,17 +182,7 @@ theorem isField_iff {R : Type*} [CommRing R] {a b : R} :
     IsField (QuadraticAlgebra R a b) ↔ IsField R ∧ ∀ r : R, r ^ 2 ≠ a + b * r := by
   refine ⟨fun h ↦ ?_, fun ⟨hR, hroot⟩ ↦ ?_⟩
   · have hR : IsField R :=
-      { exists_pair_ne := by
-          obtain ⟨x, y, hxy⟩ := h.exists_pair_ne
-          by_cases hre : x.re = y.re
-          · exact ⟨x.im, y.im, fun him ↦ hxy (QuadraticAlgebra.ext hre him)⟩
-          · exact ⟨x.re, y.re, hre⟩
-        mul_comm := mul_comm
-        mul_inv_cancel := fun {r} hr ↦ by
-          have hne : algebraMap R (QuadraticAlgebra R a b) r ≠ 0 := fun h0 ↦
-            hr (by simpa using congrArg re h0)
-          obtain ⟨z, hz⟩ := h.mul_inv_cancel hne
-          exact ⟨z.re, by simpa using congrArg re hz⟩ }
+      isField_of_isIntegral_of_isField QuadraticAlgebra.algebraMap_injective h
     refine ⟨hR, fun r hr ↦ ?_⟩
     have hmul : (ω - algebraMap R (QuadraticAlgebra R a b) r) *
         (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) = 0 := by
