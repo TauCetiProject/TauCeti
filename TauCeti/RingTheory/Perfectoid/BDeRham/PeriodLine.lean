@@ -9,7 +9,8 @@ public import TauCeti.RingTheory.Localization.PeriodLine
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.TateModule
 import Mathlib.LinearAlgebra.TensorProduct.Lift
-import TauCeti.RingTheory.Perfectoid.ACris.BDeRhamPlus
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
 
 /-!
 # The de Rham period line
@@ -128,7 +129,8 @@ theorem bDeRhamTateLogarithm_smul (h : (RingHom.ker (fontaineTheta O p)).IsPrinc
     have hreg := (isRegular_natCast_xi ε
       hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular
     rw [Algebra.smul_def, algebraMap_bDeRhamPlus_padicInt]
-    exact bDeRhamLogarithm_eq_mul (hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ) hreg _ _ _ _ c
+    exact Perfectoid.Canonical.bDeRhamLogarithm_eq_mul p
+      ⟨_, hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ, hreg⟩ _ _ _ _ c
       (eq_smul_iff_untilt_iterate.mp rfl)
   · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
     rw [Subsingleton.elim x 0, smul_zero, map_zero, smul_zero]

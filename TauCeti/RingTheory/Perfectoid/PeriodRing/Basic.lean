@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.Localization.Away.NatCastAlgebra
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
+public import TauCeti.RingTheory.Perfectoid.PreTilt.PadicInt
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope
 
 /-!
