@@ -93,6 +93,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.abs_arg_lt_three_mul_pi_div_four_iff`: for `z ≠ 0`, `|arg z| < 3π/4` exactly when
+  `−Re z < |Im z|`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
 * `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
@@ -465,6 +467,34 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
       (arg_nonneg_iff.2 hw.le).lt_of_ne' fun h ↦ hw.ne' (arg_eq_zero_iff.1 h).2
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
+
+/-- A nonzero complex number lies in the open sector `|arg z| < 3π/4` exactly when it lies outside
+the closed sector `|Im z| ≤ −Re z` about the negative real axis. -/
+theorem abs_arg_lt_three_mul_pi_div_four_iff {z : ℂ} (hz : z ≠ 0) :
+    |arg z| < 3 * π / 4 ↔ -z.re < |z.im| := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · refine iff_of_true (by linarith [abs_arg_le_pi_div_two_iff.2 hre, Real.pi_pos])
+      (not_le.1 fun h ↦ hz ?_)
+    have him := abs_nonneg z.im
+    exact Complex.ext (by rw [zero_re]; linarith) (abs_eq_zero.1 (by linarith))
+  · have hcos : Real.cos (3 * π / 4) = -(√2 / 2) := by
+      rw [← Real.cos_pi_div_four, ← Real.cos_pi_sub]
+      ring_nf
+    have hre' : 0 ≤ -z.re := neg_nonneg.2 hre.le
+    have hcmp : |arg z| < 3 * π / 4 ↔ -z.re < √2 / 2 * ‖z‖ := by
+      rw [← Real.strictAntiOn_cos.lt_iff_gt ⟨by positivity, by linarith [Real.pi_pos]⟩
+        ⟨abs_nonneg _, abs_arg_le_pi z⟩, hcos, Real.cos_abs, cos_arg hz,
+        lt_div_iff₀ (norm_pos_iff.2 hz), neg_mul, neg_lt]
+    have hnorm : -z.re < √2 / 2 * ‖z‖ ↔ (-z.re) ^ 2 < (√2 / 2 * ‖z‖) ^ 2 :=
+      (sq_lt_sq₀ hre' (by positivity)).symm
+    have him : -z.re < |z.im| ↔ (-z.re) ^ 2 < |z.im| ^ 2 := (sq_lt_sq₀ hre' (abs_nonneg _)).symm
+    -- both squared inequalities say that `(Re z)² < (Im z)²`
+    have hsq : (√2 / 2 * ‖z‖) ^ 2 = (z.re ^ 2 + z.im ^ 2) / 2 := by
+      simp only [mul_pow, div_pow, Real.sq_sqrt zero_le_two, Complex.sq_norm, normSq_apply]
+      ring
+    rw [hcmp, hnorm, him, hsq]
+    simp only [neg_sq, sq_abs]
+    constructor <;> intro h <;> linarith
 
 /-- On the right half-plane the principal argument is an arctangent:
 `arg w = arctan (im w / re w)` for `re w > 0`. -/
