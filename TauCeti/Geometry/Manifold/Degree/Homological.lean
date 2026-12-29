@@ -41,7 +41,7 @@ orientations at the only point `x` of its fibre carries the local orientation of
 that of `N` at `f x` (`TauCeti.Manifold.Orientation.`
 `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`). Out of a product, with
 the product orientation, it carries the product of the local orientations of the factors to the
-Koszul sign times the local orientation of the target (`TauCeti.Manifold.Orientation.`
+local orientation of the target (`TauCeti.Manifold.Orientation.`
 `localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt`).
 Reading the preferred
 charts at `x` and `f x` in the Euclidean model `ℝⁿ⁺¹` along linear equivalences matching the
@@ -52,8 +52,10 @@ Only differentiability at `x` is used; it already makes `x` isolated in its fibr
 
 The fibre of a proper map over a regular value `y` is compact and, by this isolation, discrete,
 hence finite (`TauCeti.IsRegularValue.finite_preimage_of_isProperMap`). Summing over it, the
-homological degree of a proper map onto a preconnected manifold is the signed count of preimages
+homological local degree of a proper map at `y` is the signed count of preimages
 `TauCeti.degreeAtRegularValue o o' f y`
+(`TauCeti.Manifold.Orientation.localDegree_toHomologicalOrientation`). If `N` is preconnected, this
+is the homological degree of the map
 (`TauCeti.Manifold.Orientation.degree_toHomologicalOrientation`). For a map between compact
 manifolds, with `N` preconnected, this reads
 `f_*[M] = (degreeAtRegularValue o o' f y) • [N]` in `Hₙ₊₁(N; ℤ)`
@@ -91,12 +93,14 @@ disc.
 
 * `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`: at a point of invertible
   derivative the local index is the orientation sign.
+* `TauCeti.Manifold.Orientation.localDegree_toHomologicalOrientation`: the local degree of a proper
+  map at a regular value is the signed count of preimages.
 * `TauCeti.Manifold.Orientation.`
   `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`: a map preserving the
   orientations at the only point of its fibre carries local orientation to local orientation.
 * `TauCeti.Manifold.Orientation.`
   `localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt`: the same out of a
-  product, for the product of the local orientations, up to the Koszul sign.
+  product, for the product of the local orientations.
 * `TauCeti.Manifold.Orientation.degree_toHomologicalOrientation`: the degree of a proper map onto
   a preconnected manifold is the signed count of preimages of any regular value.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
@@ -332,6 +336,22 @@ theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt (
     HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
   rw [hi, one_smul]
 
+/-- **The local degree is the signed count of preimages.** For a proper map `f : M → N` and a
+regular value `y` of `f`, the local degree of `f` at `y` with respect to the homological
+orientations of `o` and `o'` is `degreeAtRegularValue o o' f y`. The target need not be
+connected. -/
+theorem localDegree_toHomologicalOrientation {f : C(M, N)} (hf : IsProperMap f) {y : N}
+    (hy : IsRegularValue I J f y) :
+    (o.toHomologicalOrientation hE).localDegree (o'.toHomologicalOrientation hF) hE f y =
+      degreeAtRegularValue o o' f y := by
+  have hdim : finrank ℝ E = finrank ℝ F := hE.trans hF.symm
+  have hfin := hy.finite_preimage_of_isProperMap hdim hf
+  rw [HomologicalOrientation.localDegree_eq_sum_localIndex _ _ hE hF f hfin,
+    degreeAtRegularValue_eq_sum_of_finite hfin]
+  exact Finset.sum_congr rfl fun x hx ↦ localIndex_toHomologicalOrientation hE hF o o' f
+    ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
+      (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
+
 /-- **The homological degree is the signed count of preimages.** For a proper map `f : M → N`
 onto a preconnected manifold and a regular value `y` of `f`, the degree of `f` with respect to the
 homological orientations of `o` and `o'` is `degreeAtRegularValue o o' f y`. -/
@@ -339,13 +359,8 @@ theorem degree_toHomologicalOrientation [PreconnectedSpace N] {f : C(M, N)} (hf 
     {y : N} (hy : IsRegularValue I J f y) :
     (o.toHomologicalOrientation hE).degree (o'.toHomologicalOrientation hF) hE f =
       degreeAtRegularValue o o' f y := by
-  have hdim : finrank ℝ E = finrank ℝ F := hE.trans hF.symm
-  have hfin := hy.finite_preimage_of_isProperMap hdim hf
-  rw [HomologicalOrientation.degree_eq_sum_localIndex _ _ hE hF hf hfin,
-    degreeAtRegularValue_eq_sum_of_finite hfin]
-  exact Finset.sum_congr rfl fun x hx ↦ localIndex_toHomologicalOrientation hE hF o o' f
-    ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
-      (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
+  rw [← HomologicalOrientation.localDegree_eq_degree _ _ hE hF hf y,
+    localDegree_toHomologicalOrientation hE hF o o' hf hy]
 
 /-- The homological degree of a `C¹` self-diffeomorphism of a positive-dimensional preconnected
 boundaryless manifold equals its orientation sign at any point. -/
@@ -390,38 +405,31 @@ theorem singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul [Co
   -- degree is pulled out of the change of coefficients.
   exact hint.symm.trans (map_zsmul (ModuleCat.Hom.hom _) _ _)
 
-/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A `C^k`
-diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `N` preconnected, preserving
-the orientations `o` and `o'` at every point, carries the fundamental class of `M` to that of
-`N`. -/
+/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A
+diffeomorphism `Φ : M ≃ N` between compact manifolds preserving the orientations `o` and `o'` at
+every point carries the fundamental class of `M` to that of `N`. The manifolds need not be
+connected. -/
 theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [CompactSpace M]
-    [CompactSpace N] [PreconnectedSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    [CompactSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N)
     (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
     (o.toHomologicalOrientation hE).mapFundamentalClass hE Φ.toHomeomorph.toContinuousMap =
-      (o'.toHomologicalOrientation hF).fundamentalClass hF := by
-  rcases isEmpty_or_nonempty N with hN | ⟨⟨y⟩⟩
-  · -- Over an empty manifold every class satisfies the local characterization vacuously.
-    exact HomologicalOrientation.eq_fundamentalClass _ _ fun y ↦ isEmptyElim y
-  -- Every value is regular, with the single preimage `Φ.symm y`, where `Φ` preserves orientation.
-  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} :=
-    (Φ.toEquiv.image_symm_eq_preimage {y}).symm.trans Set.image_singleton
-  have hdeg : degreeAtRegularValue o o' Φ y = 1 := by
-    rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hΦ x, hfib, Set.ncard_singleton, Nat.cast_one]
-  refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
-    (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
-  rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
+      (o'.toHomologicalOrientation hF).fundamentalClass hF :=
+  (o.toHomologicalOrientation hE).mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap hE
+    (o'.toHomologicalOrientation hF) hF Φ.toHomeomorph fun x hx ↦
+      localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' _ rfl hx
+        (hΦ x)
 
 /-- **Inverses of orientation-preserving diffeomorphisms preserve fundamental classes.** If a
-`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `M` preconnected
-preserves the orientations `o` and `o'` at every point, then its inverse carries the fundamental
-class of `N` to that of `M`. -/
+`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds preserves the orientations
+`o` and `o'` at every point, then its inverse carries the fundamental class of `N` to that of
+`M`. -/
 theorem _root_.Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation [CompactSpace M]
-    [CompactSpace N] [PreconnectedSpace M] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    [CompactSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
     (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
     (o'.toHomologicalOrientation hF).mapFundamentalClass hF Φ.toHomeomorph.symm.toContinuousMap =
       (o.toHomologicalOrientation hE).fundamentalClass hE := by
   rw [← Diffeomorph.symm_toHomeomorph]
-  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o hk
+  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o
     fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm hk
 
 end General
@@ -443,14 +451,12 @@ variable {M₁ M₂ N E₁ E₂ F H₁ H₂ H' : Type}
   {m k : ℕ}
 
 /-- **Orientation-preserving maps out of a product carry the product of the local orientations
-to the local orientation, up to the Koszul sign.** Let `o₁` and `o₂` orient an `(m + 1)`-manifold
+to the local orientation.** Let `o₁` and `o₂` orient an `(m + 1)`-manifold
 `M₁` and a `(k + 1)`-manifold `M₂`. If `f : M₁ × M₂ → N` preserves the orientations at `(x₁, x₂)`
 for the product orientation `o₁.prod o₂`, and `(x₁, x₂)` is the only point sent to
 `y = f (x₁, x₂)`, then `f` carries the product of the homological orientations of `o₁` and `o₂` at
 `(x₁, x₂)`, the restricted local cross product of their local orientations
-(`TauCeti.HomologicalOrientation.coe_prod_apply`), to `(-1) ^ ((m + 1) (k + 1))` times the local
-orientation of `N` at `y`: the product orientation lists the tangent directions of `M₁` first,
-the local cross product its homology degrees. -/
+(`TauCeti.HomologicalOrientation.coe_prod_apply`), to the local orientation of `N` at `y`. -/
 theorem localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt
     (h₁ : finrank ℝ E₁ = m + 1) (h₂ : finrank ℝ E₂ = k + 1) (hF : finrank ℝ F = m + 1 + k + 1)
     (o₁ : Manifold.Orientation I₁ M₁ (Fin (m + 1)))
@@ -460,12 +466,12 @@ theorem localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservin
     (hf : IsOrientationPreservingAt (o₁.prod o₂) o' f (x₁, x₂)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (m + 1 + (k + 1))
         ((o₁.toHomologicalOrientation h₁).prod h₁ (o₂.toHomologicalOrientation h₂) (x₁, x₂)).val =
-      ((-1 : ℤ) ^ ((m + 1) * (k + 1))) • (o'.toHomologicalOrientation hF y).val := by
+      (o'.toHomologicalOrientation hF y).val := by
   have h₁₂ : finrank ℝ (E₁ × E₂) = m + 1 + k + 1 := by rw [finrank_prod, h₁, h₂]; omega
-  rw [coe_prod_toHomologicalOrientation_apply h₁ h₂ o₁ o₂ (x₁, x₂), map_zsmul]
+  rw [← toHomologicalOrientation_prod h₁ h₂ h₁₂ o₁ o₂]
   -- The degree `m + 1 + (k + 1)` is `m + 1 + k + 1` only by unfolding the addition.
-  exact congrArg _ (localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt h₁₂ hF
-    (o₁.prod o₂) o' f hxy h hf)
+  exact localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt h₁₂ hF
+    (o₁.prod o₂) o' f hxy h hf
 
 end Product
 

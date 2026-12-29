@@ -43,7 +43,9 @@ hypothesis.
   base ring.
 * `TauCeti.GeneralLinear.adjoin_range_map_genericMatrix`: the images of the generic entries
   generate the target of a surjective morphism once they generate the inverse image matrix.
-* `TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra`: its finite-type package.
+* `TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra`: its finite-type package, which is
+  `FiniteTypeCommHopfAlgCat.of` of `coordinateHopfAlgebra`
+  (`TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra_eq_of`).
 
 ## References
 
@@ -763,6 +765,13 @@ instance instAlgebraFiniteTypeCoordinateHopfAlgebra :
   rw [← finiteTypeCoordinateHopfAlgebra_obj R n]
   exact (finiteTypeCommHopfAlgProperty_iff _).mp
     (finiteTypeCoordinateHopfAlgebra R n).property
+
+/-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R n =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R n) :=
+  CategoryTheory.ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj R n)
 
 end GeneralLinear
 

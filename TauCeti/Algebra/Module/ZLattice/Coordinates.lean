@@ -16,6 +16,10 @@ the inverse coordinate map to the ambient space. We use Mathlib's
 `Module.Basis.ofZLatticeBasis`, its coordinate formula
 `Module.Basis.ofZLatticeBasis_repr_apply` and
 `LinearMap.exists_leftInverse_of_injective` for this construction.
+
+For two full lattices with bases indexed by equivalent types, the real linear equivalence of the
+ambient spaces matching the bases carries one lattice onto the other
+(`Submodule.map_equiv_ofZLatticeBasis`).
 -/
 
 public section
@@ -52,5 +56,17 @@ theorem exists_integral_coordinates :
     obtain ⟨y, rfl⟩ := b.equivFun.surjective v
     rw [hb]
     exact (ZLattice.mem_comap ℝ L W.subtype).mp y.property
+
+/-- **Linear maps matching lattice bases.** Let `b` and `b'` be bases of full lattices `L` in `E`
+and `L'` in `E'`. The real linear equivalence `E ≃ E'` which carries `b` to `b'` along a bijection
+of the index types carries `L` onto `L'`. -/
+theorem map_equiv_ofZLatticeBasis {E' ι ι' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] [IsZLattice ℝ L] (L' : Submodule ℤ E') [DiscreteTopology L']
+    [IsZLattice ℝ L']
+    (b : Basis ι ℤ L) (b' : Basis ι' ℤ L') (e : ι ≃ ι') :
+    L.map (((b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') e).restrictScalars ℤ :
+      E →ₗ[ℤ] E') = L' := by
+  refine (congrArg _ (b.ofZLatticeBasis_span ℝ L).symm).trans ?_
+  rw [ZSpan.map, Basis.map_equiv, Basis.range_reindex, b'.ofZLatticeBasis_span ℝ L']
 
 end Submodule

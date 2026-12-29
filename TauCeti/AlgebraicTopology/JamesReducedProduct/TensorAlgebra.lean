@@ -18,7 +18,7 @@ import TauCeti.CategoryTheory.Limits.Pi
 
 Let `X` be a space whose basepoint `x₀` is closed and has a neighbourhood that deforms into it
 (`TauCeti.NeighborhoodDeformation`), and let `k` be a commutative ring such that the reduced
-homology `H_*(X, x₀; k)` is projective, for instance a field. This file computes the homology of
+homology `H_*(X, x₀; k)` is flat, for instance a field. This file computes the homology of
 the James reduced product: multiplying letters is an isomorphism of graded modules
 
 `⨁ᵣ H_*(X, x₀; k)^{⊗ r} ≅ H_*(J X; k)`
@@ -278,8 +278,8 @@ letters is the isomorphism `reducedHomologyTensorPowIso`. -/
 @[reassoc]
 theorem tensorPowToHomology_succ_comp_gradedSingularHomologyπ (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    [∀ q, Projective ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
-      (ModuleCat.of k k) q)] (r : ℕ) :
+    [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+      (ModuleCat.of k k) q : ModuleCat.{u} k)] (r : ℕ) :
     tensorPowToHomology X x₀ k (r + 1) ≫
       gradedSingularHomologyπ (ModuleCat.of k k) (filtrationPair X x₀ r) =
         (reducedHomologyTensorPowIso h hx₀ k r).hom := by
@@ -418,8 +418,8 @@ section Iso
 
 variable (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    [∀ q, Projective ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
-      (ModuleCat.of k k) q)]
+    [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+      (ModuleCat.of k k) q : ModuleCat.{u} k)]
 
 /-- **The homology of a stage**: `H_*(J_(r+1) X; k)` is the direct sum of `H_*(J_r X; k)` and the
 `(r + 1)`-st tensor power of `H_*(X, x₀; k)`, through the inclusion of `J_r X` and the
@@ -475,7 +475,7 @@ def isColimitHomologyFiltrationSucc (r : ℕ) : IsColimit (BinaryCofan.mk
 
 include h hx₀ in
 /-- **The homology of the James reduced product.** If the basepoint of `X` is closed and has a
-neighbourhood that deforms into it, and `H_*(X, x₀; k)` is projective, then multiplying letters is
+neighbourhood that deforms into it, and `H_*(X, x₀; k)` is flat, then multiplying letters is
 an isomorphism of graded modules from the tensor algebra of `H_*(X, x₀; k)` to `H_*(J X; k)`. -/
 theorem isIso_tensorAlgebraToHomology : IsIso (tensorAlgebraToHomology X x₀ k) := by
   let F := TopCat.subspaceDiagram (filtration_monotone (X := X) (x₀ := x₀)) ⋙

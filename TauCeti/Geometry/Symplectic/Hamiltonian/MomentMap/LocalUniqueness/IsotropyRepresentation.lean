@@ -235,7 +235,8 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
       (by simpa using hg),
     card_le_finrank_isotropy_of_continuousLinearEquiv h hσ hdim L hL hequivL, hcone⟩
 
-omit [CompactSpace G] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
+omit [CompactSpace G] [T2Space M] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M]
+
 /-- The real weights `βₖ` of a weight chart of `G_x` at `x` read off the elements of `𝔤_x` that
 exponentiate to `1`: `exp ξ = 1` exactly when every `βₖ(ξ)` lies in `2πℤ`. -/
 private theorem mulInvariantExp_eq_one_iff {n : ℕ} {x : M}
@@ -246,8 +247,7 @@ private theorem mulInvariantExp_eq_one_iff {n : ℕ} {x : M}
     (heff : ∀ g : MulAction.stabilizer G x, (∀ k, χ k g = 1) → g = 1) {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) :
     mulInvariantExp ξ = 1 ↔ ∀ k, (2 * π)⁻¹ * β k ξ ∈ range Int.cast := by
-  have hmem : mulInvariantExp ξ ∈ MulAction.stabilizer G x := by
-    simpa using mulInvariantExp_smul_mem_stabilizer (I' := 𝓘(ℝ, E')) ⟨ξ, hξ⟩ 1
+  have hmem := mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E')) (p := x) ⟨ξ, hξ⟩
   have hχξ (k : Fin n) : χ k ⟨_, hmem⟩ = Circle.exp (β k ξ) := hχ k _ ξ hξ rfl
   refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
   · have h1 : (⟨_, hmem⟩ : MulAction.stabilizer G x) = 1 := Subtype.ext h
@@ -257,7 +257,6 @@ private theorem mulInvariantExp_eq_one_iff {n : ℕ} {x : M}
     obtain ⟨m, hm⟩ := h k
     rw [hχξ k, show β k ξ = m * (2 * π) by rw [hm]; field_simp, Circle.exp_int_mul_two_pi]
 
-omit [CompactSpace G] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
 /-- The real weights of a weight chart of `G_x` at `x` separate the points of `𝔤_x`. -/
 private theorem eq_zero_of_forall_weight_eq_zero {n : ℕ} {x : M}
     {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle} {β : Fin n → StrongDual ℝ E}
@@ -271,7 +270,6 @@ private theorem eq_zero_of_forall_weight_eq_zero {n : ℕ} {x : M}
     (mulInvariantExp_eq_one_iff hχ heff (Submodule.smul_mem _ t hξ)).2 fun k ↦ ⟨0, ?_⟩
   rw [apply_smul_groupLieAlgebra, h0 k, mul_zero, mul_zero, Int.cast_zero]
 
-omit [CompactSpace G] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
 /-- A weight `βₖ` of a weight chart of `G_x` at `x` which does not vanish on `𝔤_x` belongs to a
 nontrivial character `χₖ`: some `exp ξ`, `ξ ∈ 𝔤_x`, has `βₖ(ξ) = π`, so `χₖ(exp ξ) = -1`. -/
 private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
@@ -287,8 +285,7 @@ private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
   have hβ : β k ξ' = π := by
     rw [apply_smul_groupLieAlgebra]
     field_simp
-  have hmem : mulInvariantExp ξ' ∈ MulAction.stabilizer G x := by
-    simpa using mulInvariantExp_smul_mem_stabilizer (I' := 𝓘(ℝ, E')) ⟨ξ', hξ'⟩ 1
+  have hmem := mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E')) (p := x) ⟨ξ', hξ'⟩
   refine ⟨⟨_, hmem⟩, fun h ↦ ?_⟩
   rw [hχ k _ ξ' hξ' rfl, hβ] at h
   obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 h
