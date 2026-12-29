@@ -239,7 +239,7 @@ theorem stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer {R : Type*}
         qPochhammer PowerSeries.X PowerSeries.X μ.card =
       ∑ T : StandardYoungTableau μ, PowerSeries.X ^ T.majorIndex := by
   rw [qPochhammer_self, stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
-      (fun _ _ => YoungDiagram.bottomUpLabel_lt_of_row)
+      (fun _ _ h h' => (YoungDiagram.bottomUpLabel_lt_of_row h h').not_gt)
       fun _ _ _ => YoungDiagram.bottomUpLabel_lt_of_lt,
     ← YoungDiagram.sum_X_pow_comajorIndex, YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex]
 

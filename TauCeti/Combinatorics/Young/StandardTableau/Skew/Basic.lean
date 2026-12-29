@@ -425,7 +425,8 @@ theorem coe_labeling_symm_botEquiv_symm (T : StandardYoungTableau outer)
     (k : Fin (outer.card - (⊥ : YoungDiagram).card)) :
     (((botEquiv outer).symm T).labeling.symm k : ℕ × ℕ) =
       T.toTableau.symm (k.cast (by simp [YoungDiagram.card])) :=
-  (rfl)
+  -- By definition the cell labelled `k` is carried back along `sdiffBotCellsEquiv`.
+  congrArg Subtype.val (outer.sdiffBotCellsEquiv_symm_apply _)
 
 /-- The semistandard tableau underlying the inverse straight-shape comparison has the
 original numeric labels. -/
