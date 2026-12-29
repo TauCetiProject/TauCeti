@@ -182,7 +182,7 @@ original number; this builds unit parameters from positive reals.
   `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.one_lt_sqrt_add_one_div_sqrt_sub_one`: `1 < (√x + 1) / (√x - 1)` for `1 < x`.
-* `Real.add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
+* `Real.add_div_sub_eq_add_inv_div_two`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
   `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, `0 < a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
@@ -1038,7 +1038,7 @@ theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
 
 /-- For `0 < a`, `0 ≤ b` and `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, the ratio `(b + a) / (b - a)` is
 `(ρ + ρ⁻¹) / 2`. For `a = b` both sides are `0`, by the convention `x / 0 = 0`. -/
-theorem add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
+theorem add_div_sub_eq_add_inv_div_two {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
     (b + a) / (b - a) = ((√(b / a) + 1) / (√(b / a) - 1) +
       ((√(b / a) + 1) / (√(b / a) - 1))⁻¹) / 2 := by
   set r := √(b / a) with hr

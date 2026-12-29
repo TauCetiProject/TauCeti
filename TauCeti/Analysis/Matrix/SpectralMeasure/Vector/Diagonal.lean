@@ -26,8 +26,8 @@ statements about Krylov methods are tested on prescribed eigenvalues and weights
 ## Main results
 
 * `Matrix.vectorSpectralMeasure_diagonal`: the scalar spectral measure of a diagonal matrix.
-* `Matrix.vectorSpectralMeasure_diagonal_real`: the same for a real diagonal matrix, without the
-  coercion of its entries to `𝕜`.
+* `Matrix.IsHermitian.vectorSpectralMeasure_diagonal_real`: the same for a real diagonal matrix,
+  without the coercion of its entries to `𝕜`.
 -/
 
 public section
@@ -67,8 +67,8 @@ theorem vectorSpectralMeasure_diagonal {ι 𝕜 : Type*} [Fintype ι] [Decidable
 /-- The scalar spectral measure of the real diagonal matrix with entries `d i` at a real vector `b`
 is `∑ i, (b i)² δ_(d i)`. This is `Matrix.vectorSpectralMeasure_diagonal` for `𝕜 = ℝ`, without the
 coercion `ℝ → 𝕜` on the entries of the matrix. -/
-theorem vectorSpectralMeasure_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq ι] {d : ι → ℝ}
-    (hA : (diagonal d).IsHermitian) (b : ι → ℝ) :
+theorem IsHermitian.vectorSpectralMeasure_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {d : ι → ℝ} (hA : (diagonal d).IsHermitian) (b : ι → ℝ) :
     hA.vectorSpectralMeasure b = ∑ i, ENNReal.ofReal (b i ^ 2) • Measure.dirac (d i) := by
   simpa only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs] using
     vectorSpectralMeasure_diagonal (𝕜 := ℝ) d b

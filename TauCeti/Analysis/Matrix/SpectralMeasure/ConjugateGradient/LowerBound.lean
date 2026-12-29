@@ -207,7 +207,7 @@ theorem exists_posDef_forall_isCGIterate_energyNorm_eq {α β : ℝ} (hα : 0 < 
   have hμ : hA.isHermitian.vectorSpectralMeasure (0 - A⁻¹ *ᵥ (-(A *ᵥ e))) =
       ∑ j ∈ range (k + 1), ENNReal.ofReal
         (1 * |Lagrange.nodalWeight (range (k + 1)) t j| / t j ^ 2) • Measure.dirac (t j) := by
-    rw [he₀, sum_range, vectorSpectralMeasure_diagonal_real]
+    rw [he₀, sum_range, IsHermitian.vectorSpectralMeasure_diagonal_real]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [div_pow, Real.sq_sqrt (abs_nonneg _), one_mul]
   have hL := lebesgueFunction_range_node_Icc_zero hα.le hαβ k
