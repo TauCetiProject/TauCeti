@@ -357,7 +357,7 @@ theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensional ℝ
 
 namespace IsDelzant
 
-variable (hΔ : IsDelzant i u c)
+variable [Finite ι] (hΔ : IsDelzant i u c)
 include hΔ
 
 /-! ### Polygons -/
@@ -368,7 +368,7 @@ which runs along the facet `j` and has lattice length `t = ⟨w, u m⟩ - c m`. 
 triangle with apex `x₀` over this edge has area `|⟨x₀, u j⟩ - c j| t / 2` for the
 lattice-normalized measure: half its base, measured in the lattice, times the lattice distance of
 `x₀` from the line of the facet `j`. -/
-theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
+theorem dualMeasure_convexJoin_facetFace (hi : IsIntegralLattice i)
     (hn : finrank ℤ N = 2) (v : (facetPolyhedron i u c).extremePoints ℝ)
     (m : activeSet (facetPairing i u) c v) {j : ι} (hj : j ∈ activeSet (facetPairing i u) c v)
     (hjm : j ≠ m) (x₀ : StrongDual ℝ V) :

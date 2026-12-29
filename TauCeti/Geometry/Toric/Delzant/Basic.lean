@@ -174,17 +174,20 @@ constraints active at `x` form a basis of the lattice `N`. -/
 def IsSmoothVertex (x : StrongDual ℝ V) : Prop :=
   ∃ b : Module.Basis (activeSet (facetPairing i u) c x) ℤ N, ∀ j, b j = u j
 
-/-- The facet presentation `(u, c)` in the integral lattice `i : N →+ V` describes a *Delzant
+/-- The finite facet presentation `(u, c)` in the integral lattice `i : N →+ V` describes a *Delzant
 polytope*: the polyhedron is bounded, the active normals at each vertex form a basis of `N`, and
 each constraint is the only active one at some point of the polyhedron, so that it contributes a
 facet.
+
+The family of constraints is finite, by the assumption `[Finite ι]`. The three conditions do not
+imply this: a compact convex set in `ℝ³` with infinitely many facets and vertices can satisfy them.
 
 The predicate does not include `IsIntegralLattice i`: results that need the lattice assume it
 separately. Without it a presentation can satisfy the predicate while the rank of `N` differs from
 the dimension of `V` (for example `i = 0 : ℤ →+ 0` with `u = 1`, `c = 0`), or describe a polytope
 that is not simple (the octahedron, via a non-injective map `ℤ⁴ →+ ℝ³`). -/
-structure IsDelzant : Prop where
-  /-- The polyhedron is bounded, hence a polytope. -/
+structure IsDelzant [Finite ι] : Prop where
+  /-- The polyhedron is bounded, hence a polytope since `ι` is finite. -/
   isBounded : Bornology.IsBounded (facetPolyhedron i u c)
   /-- At each vertex, the active normals form a basis of the lattice. -/
   isSmoothVertex : ∀ x ∈ (facetPolyhedron i u c).extremePoints ℝ, IsSmoothVertex i u c x
@@ -486,7 +489,7 @@ theorem exists_activeSet_eq_empty_of_irredundant
 
 namespace IsDelzant
 
-variable (hΔ : IsDelzant i u c)
+variable [Finite ι] (hΔ : IsDelzant i u c)
 include hΔ
 
 /-- A Delzant polytope is nonempty. -/
@@ -640,7 +643,7 @@ theorem exists_activeSet_facetPairing_add_eq_singleton {j : ι}
   exact vadd_mem_vadd_set hx
 
 /-- Translating a facet presentation preserves the Delzant property. -/
-theorem isDelzant_add_iff :
+theorem isDelzant_add_iff [Finite ι] :
     IsDelzant i u (fun j ↦ c j + y (i (u j))) ↔ IsDelzant i u c := by
   constructor
   · intro h
@@ -714,7 +717,7 @@ theorem isSmoothVertex_nsmul_iff (hm : ∀ j, m j ≠ 0) {y : StrongDual ℝ V} 
 /-- **Labelled Delzant presentations.** The labelled presentation with normals `m j • u j` and
 support constants `m j * c j` is Delzant exactly when every label is one and `(u, c)` is Delzant:
 each facet of a Delzant polytope contains a vertex, where its label must be one. -/
-theorem isDelzant_nsmul_iff [FiniteDimensional ℝ V] (hm : ∀ j, m j ≠ 0) :
+theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] (hm : ∀ j, m j ≠ 0) :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧ IsDelzant i u c := by
   have hP := facetPolyhedron_nsmul (i := i) (u := u) (c := c) hm
   have hirr : (∀ j, ∃ y ∈ facetPolyhedron i (fun j ↦ m j • u j) (fun j ↦ m j * c j),

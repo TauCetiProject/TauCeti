@@ -292,7 +292,7 @@ end IsSmoothVertex
 
 namespace IsDelzant
 
-variable (hΔ : IsDelzant i u c)
+variable [Finite ι] (hΔ : IsDelzant i u c)
 include hΔ
 
 /-- **Normal cones determine the facets.** For points `x` and `y` of a Delzant polytope, the
@@ -350,8 +350,6 @@ theorem primitiveGenerator_normalCone (hi : IsIntegralLattice i)
   refine (IsPrimitiveGenerator.eq_primitiveGenerator ?_ hi hσ).symm
   exact isPrimitiveGenerator_iff.2
     ⟨(hΔ.apply_mem_iff_toricRayEquivActiveSet hi hx ρ _).2 rfl, hΔ.isPrimitive _⟩
-
-variable [Finite ι]
 
 /-- Distinct vertices of a Delzant polytope have distinct normal cones. -/
 theorem injOn_normalCone (hi : IsIntegralLattice i) :

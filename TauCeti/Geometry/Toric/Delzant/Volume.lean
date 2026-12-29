@@ -136,8 +136,8 @@ theorem IsSmoothVertex.addHaar_edgeBasis [Finite ι] {x : StrongDual ℝ V}
 namespace IsDelzant
 
 /-- A Delzant polytope has finite volume, being compact. -/
-theorem dualMeasure_facetPolyhedron_lt_top (hΔ : IsDelzant i u c) (h : IsIntegralLattice i) :
-    h.dualMeasure (facetPolyhedron i u c) < ∞ := by
+theorem dualMeasure_facetPolyhedron_lt_top [Finite ι] (hΔ : IsDelzant i u c)
+    (h : IsIntegralLattice i) : h.dualMeasure (facetPolyhedron i u c) < ∞ := by
   have := h.finiteDimensional
   exact hΔ.isCompact.measure_lt_top
 

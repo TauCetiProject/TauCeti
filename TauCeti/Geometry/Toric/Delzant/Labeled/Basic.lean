@@ -264,7 +264,7 @@ structure IsRationalSimple : Prop where
 variable {i u c}
 
 /-- A Delzant presentation is rational simple. -/
-theorem IsDelzant.isRationalSimple [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) :
+theorem IsDelzant.isRationalSimple [Finite ι] [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) :
     IsRationalSimple i u c where
   isBounded := hΔ.isBounded
   ncard_activeSet x hx := (hΔ.isSmoothVertex x hx).ncard_activeSet

@@ -112,7 +112,7 @@ theorem normalCone_cornerChop_of_none_notMem
 /-- The ray generators of the star subdivision of the normal cone at `v` along all its rays are the
 normals of the polytope chopped at `v`: the normal `u j` of a facet `j` through `v` at its ray, and
 the new normal `∑ j ∈ s, u j` at `none`. -/
-private theorem starSubdivisionGenerator_normalCone (hi : IsIntegralLattice i)
+private theorem starSubdivisionGenerator_normalCone [Finite ι] (hi : IsIntegralLattice i)
     (hΔ : IsDelzant i u c) (hv : v ∈ facetPolyhedron i u c)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
     (hσ : IsToricCone i (normalCone i u c v))
@@ -137,7 +137,7 @@ private theorem starSubdivisionGenerator_normalCone (hi : IsIntegralLattice i)
 subdivision of the normal cone at `v` along all its rays are the cones spanned by the normals of the
 polytope chopped at `v` indexed by the sets of facets that contain no old facet outside `s` and omit
 some facet in `s`. -/
-private theorem mem_starSubdivision_normalCone_cones_iff (hi : IsIntegralLattice i)
+private theorem mem_starSubdivision_normalCone_cones_iff [Finite ι] (hi : IsIntegralLattice i)
     (hΔ : IsDelzant i u c) (hv : v ∈ facetPolyhedron i u c)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
     (hσ : IsRegularCone i (normalCone i u c v))

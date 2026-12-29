@@ -224,6 +224,8 @@ theorem isBounded_facetPolyhedron_prod_iff (hne : (facetPolyhedron i u c).Nonemp
 
 namespace IsDelzant
 
+variable [Finite ι] [Finite ι']
+
 /-- **Factors of a Delzant product.** For finite-dimensional spaces, if the product presentation
 `(prodNormal u u', Sum.elim c c')` is Delzant, then so are both factors. -/
 theorem of_prod [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
@@ -279,7 +281,8 @@ end IsDelzant
 /-- **Products of Delzant polytopes.** For injective lattice maps into finite-dimensional spaces,
 the product presentation `(prodNormal u u', Sum.elim c c')` is Delzant exactly when both factors
 are. -/
-theorem isDelzant_prod_iff [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
+theorem isDelzant_prod_iff [Finite ι] [Finite ι'] [FiniteDimensional ℝ V]
+    [FiniteDimensional ℝ V']
     (hi : Function.Injective i) (hi' : Function.Injective i') :
     IsDelzant (i.prodMap i') (prodNormal u u') (Sum.elim c c') ↔
       IsDelzant i u c ∧ IsDelzant i' u' c' :=

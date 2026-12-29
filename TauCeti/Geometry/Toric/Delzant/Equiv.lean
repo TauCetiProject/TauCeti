@@ -125,7 +125,7 @@ theorem exists_activeSet_facetPairing_comp_eq_singleton {e : ι' → ι}
   rw [activeSet_facetPairing_comp, hxj, ← image_singleton, he.preimage_image]
 
 /-- Relabelling the facets along a bijection preserves the Delzant property. -/
-theorem IsDelzant.comp_equiv (hΔ : IsDelzant i u c) (e : ι' ≃ ι) :
+theorem IsDelzant.comp_equiv [Finite ι] [Finite ι'] (hΔ : IsDelzant i u c) (e : ι' ≃ ι) :
     IsDelzant i (u ∘ e) (c ∘ e) := by
   refine ⟨isBounded_facetPolyhedron_comp e.surjective hΔ.isBounded, fun x hx ↦ ?_,
     fun j ↦ exists_activeSet_facetPairing_comp_eq_singleton e.injective (hΔ.irredundant (e j))⟩
@@ -135,7 +135,7 @@ theorem IsDelzant.comp_equiv (hΔ : IsDelzant i u c) (e : ι' ≃ ι) :
 /-- Relabelling the facets along a bijection does not change whether the presentation is
 Delzant. -/
 @[simp]
-theorem isDelzant_comp_equiv_iff (e : ι' ≃ ι) :
+theorem isDelzant_comp_equiv_iff [Finite ι] [Finite ι'] (e : ι' ≃ ι) :
     IsDelzant i (u ∘ e) (c ∘ e) ↔ IsDelzant i u c :=
   ⟨fun h ↦ by simpa [Function.comp_assoc] using h.comp_equiv e.symm, fun h ↦ h.comp_equiv e⟩
 
@@ -225,7 +225,8 @@ theorem exists_activeSet_facetPairing_comp_left_eq_singleton (hfg : ∀ n, g (i 
 /-- **Delzant presentations under lattice isomorphisms.** For an isomorphism `f : N ≃+ N'` of
 lattices and a compatible real-linear isomorphism `g : V ≃L[ℝ] V'`, the presentation `(f ∘ u, c)`
 is Delzant when `(u, c)` is. -/
-theorem IsDelzant.map (hΔ : IsDelzant i u c) (f : N ≃+ N') (hfg : ∀ n, g (i n) = i' (f n)) :
+theorem IsDelzant.map [Finite ι] (hΔ : IsDelzant i u c) (f : N ≃+ N')
+    (hfg : ∀ n, g (i n) = i' (f n)) :
     IsDelzant i' (f ∘ u) c := by
   refine ⟨isBounded_facetPolyhedron_comp_left (f := ⇑f) g hfg hΔ.isBounded, fun y hy ↦ ?_,
     fun j ↦ exists_activeSet_facetPairing_comp_left_eq_singleton (f := ⇑f) g hfg
@@ -235,7 +236,7 @@ theorem IsDelzant.map (hΔ : IsDelzant i u c) (f : N ≃+ N') (hfg : ∀ n, g (i
 
 /-- For an isomorphism `f : N ≃+ N'` of lattices and a compatible real-linear isomorphism
 `g : V ≃L[ℝ] V'`, the presentation `(u, c)` is Delzant exactly when `(f ∘ u, c)` is. -/
-theorem isDelzant_congr (f : N ≃+ N') (hfg : ∀ n, g (i n) = i' (f n)) :
+theorem isDelzant_congr [Finite ι] (f : N ≃+ N') (hfg : ∀ n, g (i n) = i' (f n)) :
     IsDelzant i u c ↔ IsDelzant i' (f ∘ u) c := by
   refine ⟨fun h ↦ h.map g f hfg, fun h ↦ ?_⟩
   have hfg' : ∀ n, g.symm (i' n) = i (f.symm n) := fun n ↦ by
