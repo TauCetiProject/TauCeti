@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Finiteness.Finsupp
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The index under a single exponent shift
@@ -145,9 +146,8 @@ theorem ker_lowerPoleDegree (j : ι) :
 
 /-- The constant principal part determines the inserted coefficient. -/
 theorem principalPartConstant_injective (j : ι) :
-    Injective (principalPartConstant j) := by
-  intro t u h
-  simpa using congrArg (fun p : ι → ℕ →₀ ℂ ↦ p j 0) h
+    Injective (principalPartConstant j) :=
+  (Pi.single_injective (M := fun _ : ι ↦ ℕ →₀ ℂ) j).comp (Finsupp.single_injective 0)
 
 private def principalPartConstantEquiv (j : ι) : ℂ ≃ₗ[ℂ] ker (lowerPoleDegree j) :=
   (show Exact (principalPartConstant j) (lowerPoleDegree j) from
@@ -242,10 +242,8 @@ theorem gaugeCokernelLower_mk (p : ι → ℕ →₀ ℂ) :
 
 /-- The map from the shifted cokernel to the old cokernel is surjective. -/
 theorem gaugeCokernelLower_surjective :
-    Surjective (gaugeCokernelLower (k := k) hη j) := by
-  unfold gaugeCokernelLower Submodule.mapQ
-  exact surjective_range_liftQ _
-    ((range P).mkQ_surjective.comp (LeftInverse.surjective (lowerPoleDegree_raisePoleDegree j)))
+    Surjective (gaugeCokernelLower (k := k) hη j) :=
+  Submodule.mapQ_surjective _ _ _ _ (LeftInverse.surjective (lowerPoleDegree_raisePoleDegree j))
 
 /-- The kernel inclusion associated with increasing one exponent. -/
 theorem ker_gaugePrincipalMap_add_single_one_le :
