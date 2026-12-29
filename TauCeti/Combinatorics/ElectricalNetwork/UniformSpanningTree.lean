@@ -372,7 +372,7 @@ theorem ust_unitNetwork_singleton [Fintype G.edgeSet] {T : Finset (Sym2 V)}
   -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
   have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := fun T hT =>
     G.unitNetwork.prod_edgeCond_eq_one_of_cond_eq_one (fun x y h => by simpa using h)
-      (mem_spanningTrees.1 (hS ▸ hT)).1
+      (Set.subset_toFinset.1 (mem_spanningTrees.1 (hS ▸ hT)).1)
   have hpos : (0 : ℝ) < G.numSpanningTrees :=
     Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 (spanningTrees_nonempty_iff.1 ⟨T, hT⟩))
   rw [G.unitNetwork.ust_singleton_of_mem (hS ▸ hT), hS, hw T hT, sum_congr rfl hw, sum_const,

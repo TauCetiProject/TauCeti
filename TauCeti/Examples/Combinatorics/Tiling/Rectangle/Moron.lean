@@ -289,7 +289,8 @@ theorem card_filter_rootedForests_smithNetwork (p : tiling.SmithVertex) :
     (segmentEquiv.injective.ne (by decide : (5 : Fin 6) ≠ 0)) p
   rw [sum_prod_edgeCond_smithNetwork, sum_congr rfl fun F hF =>
     tiling.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one cond_eq_one
-      (mem_rootedForests.1 (mem_filter.1 hF).1).1, sum_const, nsmul_one] at h
+      (Set.subset_toFinset.1 (mem_rootedForests.1 (mem_filter.1 hF).1).1), sum_const,
+    nsmul_one] at h
   rw [level_eq, h]
   ring
 

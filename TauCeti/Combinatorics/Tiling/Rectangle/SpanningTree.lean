@@ -181,15 +181,16 @@ theorem a_div_W_eq_aspectRatio_div_cond_mul_integral_pathCrossing {i₀ j₀ : �
       ∫ T, (pathCrossing T (D.topOf i₀) (D.bottomOf j₀) (D.topOf i) (D.bottomOf i) : ℝ)
         ∂D.smithNetwork.ust := by
   have hc : D.smithNetwork.cond (D.topOf i) (D.bottomOf i) ≠ 0 :=
-    (D.smithNetwork.graph_adj.1 (D.smithNetwork_adj_topOf_bottomOf i)).2.ne'
+    (D.smithNetwork.cond_pos_of_adj (D.smithNetwork_adj_topOf_bottomOf i)).ne'
   -- The height of the tile is the drop of the level, so of `W` times the voltage, across it.
   have hb : D.b i = D.level (D.topOf i) - D.level (D.bottomOf i) := by simp
-  rw [D.level_eq_mul_voltage hi₀ hj₀, D.level_eq_mul_voltage hi₀ hj₀ (D.bottomOf i),
-    ← mul_sub] at hb
+  rw [D.level_eq_mul_voltage hi₀ hj₀, D.level_eq_mul_voltage hi₀ hj₀ (D.bottomOf i)] at hb
+  have ha : D.aspectRatio i * D.b i = D.a i := by
+    rw [aspectRatio_apply, div_mul_cancel₀ _ (D.b_pos i).ne']
   rw [← ElectricalNetwork.transferCurrent_eq_integral_pathCrossing,
     ElectricalNetwork.transferCurrent_apply, ← mul_assoc, div_mul_cancel₀ _ hc,
-    div_eq_iff D.W_pos.ne', mul_assoc, mul_comm _ D.W, ← hb, aspectRatio_apply,
-    div_mul_cancel₀ _ (D.b_pos i).ne']
+    div_eq_iff D.W_pos.ne']
+  linear_combination D.aspectRatio i * hb - ha
 
 /-- **Kirchhoff's count for a perfect squared rectangle.** In a tiling by squares of pairwise
 distinct sides, the side of a square divided by the width of the rectangle is the expected signed
@@ -218,14 +219,14 @@ theorem a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W [DecidableRel D.smithNe
         pathCrossing T (D.topOf i₀) (D.bottomOf j₀) (D.topOf i) (D.bottomOf i) : ℤ) * D.W := by
   have hc ⦃p q : D.SmithVertex⦄ (h : D.smithNetwork.graph.Adj p q) :=
     D.smithNetwork_cond_eq_one_of_adj hD hinj h
-  have hC := D.smithNetwork.sum_prod_edgeCond_pos_iff.2 D.smithNetwork_connected
-  rw [D.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one hc] at hC
+  have hC : (0 : ℝ) < D.smithNetwork.graph.numSpanningTrees :=
+    Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 D.smithNetwork_connected)
   rw [← div_eq_div_iff D.W_pos.ne' hC.ne', D.a_div_W_eq_integral_pathCrossing hD hinj hi₀ hj₀,
     ElectricalNetwork.integral_ust,
     D.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one hc, Int.cast_sum, sum_div]
   refine sum_congr rfl fun T hT => ?_
-  rw [D.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one hc (mem_spanningTrees.1 hT).1,
-    smul_eq_mul, one_div_mul_eq_div]
+  rw [D.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one hc
+    (Set.subset_toFinset.1 (mem_spanningTrees.1 hT).1), smul_eq_mul, one_div_mul_eq_div]
 
 end RectTiling
 
