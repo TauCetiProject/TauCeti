@@ -42,6 +42,14 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
   and `TauCeti.BundleDistribution.extendComplexCLM_constSMulCLM`: `(c u)_ℂ = c u_ℂ`.
 * `TauCeti.BundleDistribution.mapCLM_fiberSMulCLM_extendComplexCLM`: the bundle map `v ↦ c v` acts
   on `u_ℂ` as multiplication of its values by `c`.
+* `TauCeti.BundleDistribution.mem_range_extendComplexCLM_iff`: the functionals `u_ℂ` are those on
+  which this action of `i` is multiplication of the values by `i`.
+* `TauCeti.BundleDistribution.extendComplexCLM_mapCLM`: `(A u)_ℂ = A u_ℂ` for complex-linear bundle
+  maps `A`.
+* `TauCeti.BundleDistribution.mapCLM_ofReal_mapCLM_re_extendComplexCLM_add` and
+  `TauCeti.BundleDistribution.mapCLM_re_mapCLM_ofReal_add`: on the trivial complex line bundle,
+  `u_ℂ` is recovered from its contraction `w` with the real part as `w - i (i w)`, and every scalar
+  complex distribution `w` arises in this way.
 * `TauCeti.BundleTest.mapCLM_I_smul_eq_neg`: a conjugate-linear bundle map from a bundle to its
   dual-density bundle turns multiplication of tests by `i` into minus the complex structure of
   dual-density tests.
@@ -243,19 +251,45 @@ section MapCLM
 
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℂ F]
 
+omit [FiniteDimensional ℂ F] in
+/-- **Complex-linear bundle maps and complex-linear extensions**: a smooth bundle map `A : V → W`
+with `A (i v) = i A v` satisfies `(A u)_ℂ = A u_ℂ`. -/
+theorem extendComplexCLM_mapCLM {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)]
+    [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W] [ContMDiffVectorBundle ∞ G W I]
+    {A : ∀ x, V x →L[ℝ] W x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (A x)))
+    (hAI : ∀ x v, A x (Complex.I • v) = Complex.I • A x v) (u : BundleDistribution I M F V) :
+    extendComplexCLM (mapCLM hA u) = mapCLM hA (extendComplexCLM u) := by
+  ext τ
+  have h : precompCLM hA (precompCLM (contMDiff_fiberSMulCLM G W Complex.I) τ) =
+      precompCLM (contMDiff_fiberSMulCLM F V Complex.I) (precompCLM hA τ) :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [hAI]
+  rw [mapCLM_apply, extendComplexCLM_apply, extendComplexCLM_apply, mapCLM_apply, mapCLM_apply, h]
+
 /-- The bundle map `v ↦ c v` acts on `u_ℂ` as multiplication of its values by `c`. -/
 @[simp]
 theorem mapCLM_fiberSMulCLM_extendComplexCLM (c : ℂ) (u : BundleDistribution I M F V) :
     mapCLM (contMDiff_fiberSMulCLM F V c) (extendComplexCLM u) = c • extendComplexCLM u := by
-  rw [← extendComplexCLM_constSMulCLM]
-  ext τ
-  have h : precompCLM (contMDiff_fiberSMulCLM F V Complex.I)
-      (precompCLM (contMDiff_fiberSMulCLM F V c) τ) =
-        precompCLM (contMDiff_fiberSMulCLM F V c)
-          (precompCLM (contMDiff_fiberSMulCLM F V Complex.I) τ) :=
-    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, mul_comm]
-  rw [mapCLM_apply, extendComplexCLM_apply, extendComplexCLM_apply, constSMulCLM_apply,
-    constSMulCLM_apply, h]
+  rw [← extendComplexCLM_mapCLM (contMDiff_fiberSMulCLM F V c)
+    (fun x v ↦ by simp [smul_smul, mul_comm]) u, ← constSMulCLM_eq_mapCLM,
+    extendComplexCLM_constSMulCLM]
+
+/-- **The complex-linear functionals are the `u_ℂ`.** A complex-valued distributional section `S` of
+a complex bundle is the complex-linear extension `u_ℂ` of some distributional section `u` exactly
+when multiplication by `i` on the fibres acts on it as multiplication of its values by `i`. -/
+theorem mem_range_extendComplexCLM_iff {S : BundleDistribution I M F V ℂ} :
+    S ∈ Set.range (extendComplexCLM : BundleDistribution I M F V →L[ℝ] _) ↔
+      mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S = Complex.I • S := by
+  refine ⟨?_, fun h ↦ ⟨_, (eq_extendComplexCLM fun τ ↦ ?_).symm⟩⟩
+  · rintro ⟨u, rfl⟩
+    exact mapCLM_fiberSMulCLM_extendComplexCLM Complex.I u
+  · have hτ := DFunLike.congr_fun h τ
+    rwa [mapCLM_apply, _root_.smul_apply, smul_eq_mul] at hτ
 
 /-- **The complex-linear extension through the bundle map `v ↦ i v`**: `u_ℂ = u - i (i u)`, where
 `u` is read with complex values, the inner `i` acts on the fibres and the outer one on the
@@ -284,6 +318,60 @@ theorem two_inv_smul_extendComplexCLM_add_smul_mapCLM (u : BundleDistribution I 
     (2⁻¹ : ℂ) • (extendComplexCLM u + (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM F V Complex.I)
       (extendComplexCLM u)) = extendComplexCLM u := by
   rw [extendComplexCLM_add_smul_mapCLM, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- **Complex-linear functionals on the trivial complex line bundle.** The functional `u_ℂ` is
+recovered from its contraction `w = ⟨u_ℂ, Re⟩` with the real part as `w - i (i w)`, where `w` is
+read on the trivial complex line bundle through `ℝ ⊆ ℂ`, the inner `i` acts on the fibres and the
+outer one on the values. -/
+theorem mapCLM_ofReal_mapCLM_re_extendComplexCLM_add
+    (u : BundleDistribution I M ℂ (Trivial M ℂ)) :
+    mapCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
+        (mapCLM (contMDiff_const_trivialHom Complex.reCLM) (extendComplexCLM u)) +
+      (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I)
+        (mapCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
+          (mapCLM (contMDiff_const_trivialHom Complex.reCLM) (extendComplexCLM u))) =
+      extendComplexCLM u := by
+  ext τ
+  -- Write `z = Re z - i Re (i z)`.
+  have h : τ = precompCLM (contMDiff_const_trivialHom Complex.reCLM)
+        (precompCLM (contMDiff_const_trivialHom Complex.ofRealCLM) τ) -
+      precompCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I)
+        (precompCLM (contMDiff_const_trivialHom Complex.reCLM)
+          (precompCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
+            (precompCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I) τ))) := by
+    refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun z ↦ ?_
+    simp only [BundleTest.sub_apply, precompCLM_apply, _root_.sub_apply,
+      ContinuousLinearMap.comp_apply, fiberSMulCLM_apply, ← map_sub]
+    congr 1
+    apply Complex.ext <;> simp
+  conv_rhs => rw [h, map_sub, extendComplexCLM_precompCLM_I]
+  simp only [_root_.add_apply, _root_.smul_apply, mapCLM_apply, smul_eq_mul, sub_eq_add_neg,
+    neg_mul]
+
+/-- Reading a scalar complex distribution `w` on the trivial complex line bundle as `w - i (i w)`
+and contracting with the real part gives back `w`. Here `w` is read on the trivial complex line
+bundle through `ℝ ⊆ ℂ`, the inner `i` acts on the fibres and the outer one on the values. -/
+theorem mapCLM_re_mapCLM_ofReal_add (w : BundleDistribution I M ℝ (Trivial M ℝ) ℂ) :
+    mapCLM (contMDiff_const_trivialHom Complex.reCLM)
+      (mapCLM (contMDiff_const_trivialHom Complex.ofRealCLM) w +
+        (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I)
+          (mapCLM (contMDiff_const_trivialHom Complex.ofRealCLM) w)) = w := by
+  ext τ
+  have h₁ : precompCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
+      (precompCLM (contMDiff_const_trivialHom Complex.reCLM) τ) = τ :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun (r : ℝ) ↦ by
+      have hr : Complex.reCLM (Complex.ofRealCLM r) = r := by simp
+      simp only [precompCLM_apply, ContinuousLinearMap.comp_apply, hr]
+  have h₂ : precompCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
+      (precompCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I)
+        (precompCLM (contMDiff_const_trivialHom Complex.reCLM) τ)) = 0 :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun (r : ℝ) ↦ by
+      have hr : Complex.reCLM (Complex.I • Complex.ofRealCLM r) = 0 := by simp
+      rw [BundleTest.zero_apply, _root_.zero_apply]
+      simp only [precompCLM_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply, hr,
+        map_zero]
+  simp only [map_add, mapCLM_smul, _root_.add_apply, _root_.smul_apply, mapCLM_apply, h₁, h₂,
+    map_zero, smul_zero, add_zero]
 
 end MapCLM
 
