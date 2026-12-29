@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.InnerProductSpace.RangeProjection
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Finite-dimensional projections through Euclidean spaces
@@ -29,13 +30,7 @@ theorem Submodule.exists_linearIsometry_comp_adjoint_eq_starProjection {𝕜 V :
     [FiniteDimensional 𝕜 U] :
     ∃ (n : ℕ) (W : EuclideanSpace 𝕜 (Fin n) →ₗᵢ[𝕜] V),
       W.toContinuousLinearMap ∘L adjoint W.toContinuousLinearMap = U.starProjection := by
-  let W := U.subtypeₗᵢ.comp (stdOrthonormalBasis 𝕜 U).repr.symm.toLinearIsometry
-  refine ⟨_, W, ?_⟩
-  have hrange : W.toContinuousLinearMap.range = U := by
-    -- Forget the isometry structure to apply the range formula for linear equivalences.
-    change LinearMap.range
-      (U.subtype.comp (stdOrthonormalBasis 𝕜 U).repr.symm.toLinearEquiv.toLinearMap) = U
-    rw [LinearEquiv.range_comp, Submodule.range_subtype]
-  have h := ContinuousLinearMap.comp_adjoint_eq_starProjection_range
-    (B := W.toContinuousLinearMap) W.isometry
-  simpa only [hrange] using h
+  let b := stdOrthonormalBasis 𝕜 U
+  have hb : Orthonormal 𝕜 fun i ↦ (b i : V) := b.orthonormal.comp_linearIsometry U.subtypeₗᵢ
+  exact ⟨_, hb.synthesisMapIsometry,
+    hb.synthesisMapIsometry_comp_adjoint (by simpa using b.toBasis.span_range_coe)⟩
