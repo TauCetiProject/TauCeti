@@ -65,6 +65,7 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
   multiplies a given element into a given open subring.
 * `TauCeti.Huber.IsTateRing.of_continuous`: a continuous homomorphism out of a Tate ring makes a
   Huber target Tate.
+* `TauCeti.Huber.IsPseudoUniformizer.of_pow`: a root of a pseudouniformiser is a pseudouniformiser.
 * `TauCeti.Huber.IsBounded.image_of_isPseudoUniformizer` and
   `TauCeti.Huber.IsPowerBounded.map_of_isPseudoUniformizer`: out of a topological monoid with zero
   admitting a pseudouniformiser, any morphism continuous at zero preserves boundedness and
@@ -228,6 +229,14 @@ theorem IsPseudoUniformizer.mul {A : Type*} [CommMonoidWithZero A] [TopologicalS
   isPseudoUniformizer_iff.mpr ⟨ha.isUnit.mul hb.isUnit,
     (IsPowerBounded.of_isTopologicallyNilpotent
       ha.isTopologicallyNilpotent).isTopologicallyNilpotent_mul hb.isTopologicallyNilpotent⟩
+
+/-- **A root of a pseudouniformiser is a pseudouniformiser**: if `a ^ n` is a pseudouniformiser for
+some `n ≠ 0`, then so is `a`. -/
+theorem IsPseudoUniformizer.of_pow {A : Type*} [MonoidWithZero A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] {a : A} {n : ℕ} (hn : n ≠ 0) (ha : IsPseudoUniformizer (a ^ n)) :
+    IsPseudoUniformizer a :=
+  isPseudoUniformizer_iff.mpr ⟨(isUnit_pow_iff hn).mp ha.isUnit,
+    (isTopologicallyNilpotent_pow_iff hn).mp ha.isTopologicallyNilpotent⟩
 
 /-- **Out of a topological monoid with zero admitting a pseudouniformiser, any morphism continuous
 at zero sends bounded sets to bounded sets.** -/
