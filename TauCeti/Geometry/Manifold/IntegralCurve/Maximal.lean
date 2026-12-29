@@ -58,6 +58,9 @@ arbitrary initial time is recovered by translating the parameter with
   nonnegative time, the selected curve eventually equals its initial point, for any field.
   The analogous result in backward time is
   `TauCeti.maximalIntegralCurve_eventuallyEq_of_not_Iic_subset`.
+* `TauCeti.Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt` and
+  `TauCeti.Iic_subset_maximalIntegralCurveInterval_of_mapClusterPt`: for any field, a forward or
+  backward cluster point at a zero of the field gives existence on the corresponding ray.
 
 For the solution and comparison results below assume a Hausdorff `C¹` manifold unless otherwise
 specified. These results allow boundaries.
@@ -363,6 +366,40 @@ theorem _root_.IsMIntegralCurve.maximalIntegralCurveInterval_eq_univ (hγ : IsMI
     exact (hγ.isMIntegralCurveOn (Ioo (-(|t| + 1)) (|t| + 1))).subset_maximalIntegralCurveInterval
       ⟨by linarith, by linarith⟩ hx ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
 
+namespace TauCeti
+
+-- Missing a time on the ray forces eventual constancy. The cluster point must therefore be
+-- the initial point, where a constant solution gives global existence.
+private theorem subset_maximalIntegralCurveInterval_of_mapClusterPt
+    {p : M} {l : Filter ℝ} {s : Set ℝ} (hvp : v p = 0)
+    (hp : MapClusterPt p l (maximalIntegralCurve v x))
+    (heq : ¬ s ⊆ maximalIntegralCurveInterval v x → maximalIntegralCurve v x =ᶠ[l] fun _ ↦ x) :
+    s ⊆ maximalIntegralCurveInterval v x := by
+  have : T1Space M := I.t1Space M
+  by_contra hsub
+  have hpx : p ∈ ({x} : Set M) := isClosed_singleton.mem_of_mapClusterPt hp
+    ((heq hsub).mono fun _ ht ↦ mem_singleton_iff.mpr ht)
+  rw [mem_singleton_iff.mp hpx] at hvp
+  exact hsub ((isMIntegralCurve_const hvp).maximalIntegralCurveInterval_eq_univ rfl ▸ subset_univ _)
+
+/-- A maximal integral curve with a zero of the field as a forward cluster point exists for
+all nonnegative time, without regularity assumptions on the field. -/
+theorem Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt {p : M} (hvp : v p = 0)
+    (hp : MapClusterPt p atTop (maximalIntegralCurve v x)) :
+    Ici 0 ⊆ maximalIntegralCurveInterval v x :=
+  subset_maximalIntegralCurveInterval_of_mapClusterPt hvp hp
+    maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
+
+/-- A maximal integral curve with a zero of the field as a backward cluster point exists for
+all nonpositive time, without regularity assumptions on the field. -/
+theorem Iic_subset_maximalIntegralCurveInterval_of_mapClusterPt {p : M} (hvp : v p = 0)
+    (hp : MapClusterPt p atBot (maximalIntegralCurve v x)) :
+    Iic 0 ⊆ maximalIntegralCurveInterval v x :=
+  subset_maximalIntegralCurveInterval_of_mapClusterPt hvp hp
+    maximalIntegralCurve_eventuallyEq_of_not_Iic_subset
+
+end TauCeti
+
 /-- The maximal integral curve through a zero of the field is constant if the field is C¹
 at that point. -/
 theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
@@ -649,25 +686,6 @@ theorem Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [Complete
     Iic 0 ⊆ maximalIntegralCurveInterval v x := fun _ ht ↦
   mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hv hK ht
     (hmem.mono_left (inter_subset_inter_right _ Ioc_subset_Iic_self))
-
-namespace TauCeti
-
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
-/-- **A maximal integral curve with a zero of the field as a forward cluster point exists
-for all nonnegative time.** Otherwise the curve is eventually constant at its initial point
-`x`, so the cluster point must be `x` and the constant solution gives global existence. -/
-theorem Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt {p : M} (hvp : v p = 0)
-    (hp : MapClusterPt p atTop (maximalIntegralCurve v x)) :
-    Ici 0 ⊆ maximalIntegralCurveInterval v x := by
-  have : T1Space M := I.t1Space M
-  by_contra hsub
-  have heq := maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hsub
-  have hpx : p ∈ ({x} : Set M) := isClosed_singleton.mem_of_mapClusterPt hp
-    (heq.mono fun _ ht ↦ mem_singleton_iff.mpr ht)
-  rw [mem_singleton_iff.mp hpx] at hvp
-  exact hsub ((isMIntegralCurve_const hvp).maximalIntegralCurveInterval_eq_univ rfl ▸ subset_univ _)
-
-end TauCeti
 
 /-- **A maximal integral curve confined to a compact set over every bounded time interval is
 defined for all time.** The compact set may grow with the length of the time interval, as for a

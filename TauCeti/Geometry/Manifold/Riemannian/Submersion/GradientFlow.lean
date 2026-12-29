@@ -197,7 +197,7 @@ theorem maximalIntegralCurveInterval_subset {z : M}
 
 -- After finite escape downstairs both default extensions return to their starting points.
 private theorem exists_tendsto_of_not_subset_maximalIntegralCurveInterval
-    [T2Space N] (hg : ∀ z, MDifferentiableAt J 𝓘(ℝ) g (f z))
+    (hg : ∀ z, MDifferentiableAt J 𝓘(ℝ) g (f z))
     {s : Set ℝ} {l : Filter ℝ} [l.NeBot]
     {x : N} {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 x))
     (hray : ¬ s ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z))
@@ -207,6 +207,7 @@ private theorem exists_tendsto_of_not_subset_maximalIntegralCurveInterval
     ∃ p ∈ f ⁻¹' {x}, Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 p) := by
   have hsub := h.maximalIntegralCurveInterval_subset (g := g) (z := z)
     fun {γ _ _} _ _ _ t _ ↦ hg (γ t)
+  have : T1Space N := J.t1Space N
   have hzx := tendsto_const_nhds_iff.mp (hconv.congr' hbase)
   have heq := hlift fun hfull ↦ hray (hfull.trans hsub)
   exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
@@ -272,8 +273,7 @@ theorem apply_maximalIntegralCurve {z : M} {t : ℝ}
     rw [maximalIntegralCurve_eq_of_not_mem hmem, maximalIntegralCurve_eq_of_not_mem (mt ht hmem)]
   obtain ⟨γ, a, b, -, -, -, ht', heq, -, -, hproj⟩ :=
     h.exists_regular_projection hmem (hseg hmem)
-  rw [heq]
-  exact (hproj ht').symm
+  rw [heq, hproj ht', comp_apply]
 
 /-- **Projection at all times.** A lift projects to the base trajectory if it exists throughout
 the base interval and `g` is `C²` along projected solution segments in the lift's interval. -/
@@ -352,7 +352,8 @@ theorem tendsto_maximalIntegralCurve_of_tendsto
     (hγ : Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')) :
     Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) := by
   refine ((h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ).congr' ?_
-  filter_upwards [hseg, hdom] with t hs ht using h.apply_maximalIntegralCurve hs ht
+  filter_upwards [hseg, hdom] with t hs ht
+  rw [comp_apply, h.apply_maximalIntegralCurve hs ht]
 
 -- On a full ray the lift supplies both the domain and the limit downstairs.
 private theorem subset_and_tendsto_maximalIntegralCurve
@@ -472,7 +473,7 @@ def liftIntegralCurveEquiv :
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     exact h.isMIntegralCurve_comp (fun t ↦ (hg (γ.val t)).mdifferentiableAt two_ne_zero)
       γ.property⟩,
-    ⟨γ.val 0, mem_preimage.mpr (mem_singleton_iff.mpr rfl)⟩⟩
+    ⟨γ.val 0, mem_preimage.mpr (mem_singleton_iff.mpr comp_apply.symm)⟩⟩
   invFun p := ⟨maximalIntegralCurve (-mgradient I (g ∘ f)) p.2,
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     isMIntegralCurve_maximalIntegralCurve_of_eq_univ
@@ -563,7 +564,8 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     obtain ⟨γ, a, b, -, -, -, ht', -, hg, hp, heq⟩ :=
       h.exists_regular_projection hmem ((hT t ht).1 hmem)
     refine ⟨(hp.congr heq).isMIntegralCurveAt (isOpen_Ioo.mem_nhds ht'), ?_⟩
-    rw [show c t = f (γ t) from heq ht']
+    unfold c
+    rw [heq ht', comp_apply]
     exact ⟨(hg t ht').mdifferentiableAt two_ne_zero, mem_range_self _⟩
   have hc : IsMIntegralCurveOn c (-mgradient J g) (Ici T) :=
     IsMIntegralCurveAt.isMIntegralCurveOn fun u hu ↦ (hreg u hu).1
@@ -646,9 +648,11 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
   have hgf := h.contMDiff_comp hg
   have hIci := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem hgf
   let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
-  have hproj : MapClusterPt x atTop (f ∘ γ) :=
-    hcl.congrFun ((eventually_ge_atTop 0).mono fun _ ht ↦
-      (h.apply_maximalIntegralCurve (fun _ δ _ _ v _ ↦ hg (δ v)) (fun _ ↦ hIci ht)).symm)
+  have hproj : MapClusterPt x atTop (f ∘ γ) := by
+    refine hcl.congrFun ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [comp_apply]
+    exact (h.apply_maximalIntegralCurve (fun _ δ _ _ v _ ↦ hg (δ v)) (fun _ ↦ hIci ht)).symm
   obtain ⟨p, hpK, hp, hfp⟩ := hK.exists_mapClusterPt_of_comp
     ((eventually_ge_atTop 0).mono fun _ ht ↦ hmem ⟨hIci ht, ht⟩)
     h.isSubmersion.contMDiff.continuous.continuousOn hproj
@@ -707,15 +711,16 @@ private theorem reverse_trapped_lift :
     MapsTo (maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z)
       (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K ∧
     maximalIntegralCurve (-mgradient I (g ∘ f)) z =ᶠ[atBot]
-      fun t ↦ maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z (-t) := by
+      maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z ∘ Neg.neg := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have hV := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
   have hIic := Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo hV hK hmem
   let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
   let δ := maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z
   have hrev : IsMIntegralCurveOn (fun t ↦ γ (-t)) (-mgradient I ((-g) ∘ f)) (Ici 0) := by
-    have hfield : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) :=
-      funext fun _ ↦ mgradient_neg (f := g ∘ f)
+    have hfield : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
+      funext y
+      rw [Pi.neg_comp, mgradient_neg, Pi.neg_apply]
     rw [hfield]
     exact (isMIntegralCurveOn_maximalIntegralCurve hV).comp_neg.mono
       fun t ht ↦ Set.mem_neg.mpr (hIic (neg_nonpos.mpr ht))
@@ -726,7 +731,8 @@ private theorem reverse_trapped_lift :
     (by simp [γ, maximalIntegralCurve_zero])
   have hK' : MapsTo δ (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K := by
     rintro t ⟨ht, ht0⟩
-    rw [show δ t = γ (-t) from heq ⟨ht0, ht⟩]
+    unfold δ
+    rw [heq ⟨ht0, ht⟩]
     exact hmem ⟨hIic (neg_nonpos.mpr ht0), neg_nonpos.mpr ht0⟩
   have hIci := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hK' hgf'
   have hcl' : MapClusterPt x atTop (maximalIntegralCurve (-mgradient J g) (f z) ∘ Neg.neg) := by
@@ -739,7 +745,7 @@ private theorem reverse_trapped_lift :
     exact congrArg f (heq ⟨ht, hIci ht⟩).symm
   · filter_upwards [eventually_le_atBot 0] with t ht
     have ht' : -t ∈ Ici (0 : ℝ) := neg_nonneg.mpr ht
-    simpa only [neg_neg] using (heq ⟨ht', hIci ht'⟩).symm
+    simpa only [comp_apply, neg_neg] using (heq ⟨ht', hIci ht'⟩).symm
 
 /-- **Convergence of a backward lift.** Suppose `M` is boundaryless and `g` is `C²` at each image
 point. Suppose a Łojasiewicz inequality with exponent below one holds near a backward base
@@ -776,7 +782,7 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
         simpa only [Pi.neg_apply, neg_sub_neg, neg_le_neg_iff, mgradient_neg, norm_neg] using hloj)
   refine ⟨p, hpK, hfp, (hp.comp tendsto_neg_atBot_atTop).congr' heq.symm, μ, hμ, C, hC, ?_⟩
   filter_upwards [heq, tendsto_neg_atBot_atTop.eventually hrate] with t ht hbound
-  rw [ht]
+  rw [ht, comp_apply]
   simpa only [mul_neg, neg_neg] using hbound
 
 end Backward

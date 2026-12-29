@@ -291,10 +291,11 @@ theorem IsMorse.exists_mul_abs_sub_le_norm_mgradient_sq (hf : IsMorse I f) (p : 
       hcrit).exists_mul_abs_sub_le_norm_mgradient_sq
   have hne : mgradient I f p ≠ 0 := by rwa [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints]
   refine ⟨1, one_pos, ?_⟩
-  have hlt := (hf.contMDiff.continuous.sub continuous_const).abs.continuousAt.eventually_lt
+  have hsub := hf.contMDiff.continuous.sub (continuous_const (y := f p))
+  have hlt := hsub.abs.continuousAt.eventually_lt
     (continuous_norm_sq_mgradient (hf.contMDiff.of_le (by norm_cast))).continuousAt
-    (y₀ := p) (show |f p - f p| < ‖mgradient I f p‖ ^ 2 by
-      simpa only [sub_self, abs_zero] using pow_pos (norm_pos_iff.2 hne) 2)
+    (y₀ := p) (by
+      simpa only [Pi.sub_apply, sub_self, abs_zero] using pow_pos (norm_pos_iff.2 hne) 2)
   exact hlt.mono fun _ hy ↦ by simpa only [one_mul, Pi.sub_apply] using hy.le
 
 end Lojasiewicz
