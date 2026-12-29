@@ -138,6 +138,49 @@ theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinder
       (contDiff_of_mem_floerCylinderSet hu) hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn
       hδm hLp hHp₃ hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp⟩
 
+/-- **The index inequality for a cylinder with surjective stabilization.** Under the hypotheses of
+`TauCeti.SymplecticForm.`
+`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the extension
+`(ξ, η) ↦ D_u ξ + S η` of the linearized operator of a Floer cylinder from the orbit `x₋` of `H₋` to
+the orbit `x₊` of `H₊` by a finite-dimensional space `S₀` is surjective, then
+`CZ(x₋) ≤ CZ(x₊) + dim S₀`. -/
+theorem orbitConleyZehnderIndex_le_add_finrank_of_mem_floerCylinderSet
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    {S₀ : Type*} [NormedAddCommGroup S₀] [NormedSpace ℝ S₀] [FiniteDimensional ℝ S₀]
+    {S : S₀ →L[ℝ] MeasureTheory.Lp F 2 StripSobolev.stripMeasure}
+    (hsurj : Surjective ((ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).coprod S)) :
+    ω.orbitConleyZehnderIndex hHm (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ≤
+      ω.orbitConleyZehnderIndex hHp (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) +
+        Module.finrank ℝ S₀ := by
+  obtain ⟨hfred, hidx⟩ :=
+    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
+      hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup
+  have := hfred.finite_ker
+  have := hfred.finite_coker
+  have hnonneg : (0 : ℝ) ≤ ((ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) +
+        Module.finrank ℝ S₀ := mod_cast (Int.natCast_nonneg _).trans_eq
+    (ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ S hsurj)
+  rw [hidx] at hnonneg
+  linarith
+
 /-- **A regular continuation cylinder does not lower the Conley–Zehnder index.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
 `isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the linearized
@@ -166,10 +209,12 @@ theorem orbitConleyZehnderIndex_le_of_mem_floerCylinderSet
     ω.orbitConleyZehnderIndex hHm (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ≤
       ω.orbitConleyZehnderIndex hHp
         (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) := by
-  have hidx := (isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl
-    hKs hKt hJ hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup).2
-  rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast] at hidx
-  exact sub_nonneg.1 (hidx ▸ Nat.cast_nonneg _)
+  -- This is the case of the stabilization by the zero space.
+  have := orbitConleyZehnderIndex_le_add_finrank_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
+    hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup
+    (S := (0 : Unit →L[ℝ] MeasureTheory.Lp F 2 StripSobolev.stripMeasure))
+    fun y ↦ (hsurj y).elim fun ξ hξ ↦ ⟨(ξ, ()), by simpa using hξ⟩
+  rwa [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero] at this
 
 /-- **A regular continuation cylinder of index zero has a bijective linearized operator.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -272,19 +317,17 @@ theorem eq_and_eq_and_injective_coprod_of_reflTransGen
     (hKt.of_le (hle (n := 3)))
   obtain ⟨hJp₂, hHp₃⟩ := hcyl.contDiff_endData_pos (hJ.of_le (hle (n := 2)))
     (hKt.of_le (hle (n := 3)))
+  have hndym := hndm ym (periodic_of_tendsto_of_mem_floerCylinderSet hv hvm.tendsto_at) hym
+    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at)
+  have hndyp := hndp yp (periodic_of_tendsto_of_mem_floerCylinderSet hv hvp.tendsto_at) hyp
+    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at)
   obtain ⟨hfred, hidx⟩ :=
     isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
-      hKsper hKtper hHm hHp hB hJc hLm hLp hym hyp
-      (hndm ym (periodic_of_tendsto_of_mem_floerCylinderSet hv hvm.tendsto_at) hym
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at))
-      (hndp yp (periodic_of_tendsto_of_mem_floerCylinderSet hv hvp.tendsto_at) hyp
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at)) hv hvm hvp
+      hKsper hKtper hHm hHp hB hJc hLm hLp hym hyp hndym hndyp hv hvm hvp
   have := hfred.finite_ker
   have := hfred.finite_coker
-  have hnonneg : (0 : ℝ) ≤ ((ω.floerSobolevOperator 2
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v).index : ℝ) +
-        Module.finrank ℝ S₀ := mod_cast (Int.natCast_nonneg _).trans_eq
-    (ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ S hsurj)
+  have hle' := orbitConleyZehnderIndex_le_add_finrank_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
+    hKsper hKtper hHm hHp hB hJc hLm hLp hym hyp hndym hndyp hv hvm hvp hsurj
   -- The chains raise the index, and the index of the extension is not negative.
   have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃
     (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper)
@@ -294,7 +337,6 @@ theorem eq_and_eq_and_injective_coprod_of_reflTransGen
     (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper)
     hB.isClosed (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
       (mem_univ x)) hLp hndp hregp hxp hyp hcp
-  rw [hidx] at hnonneg
   rcases hm with rfl | hm <;> rcases hp with rfl | hp
   · refine ⟨rfl, rfl, (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _
       (ContinuousLinearMap.finiteDimensional_ker_coprod _ S) hsurj ?_).injective⟩
