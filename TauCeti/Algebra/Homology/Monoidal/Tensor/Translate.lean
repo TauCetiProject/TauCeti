@@ -46,17 +46,20 @@ and changing the lift of the first factor regrades it up to the signs `(-1)^(k q
 
 * `ChainComplex.tensorRestrictionDownAdd₁Iso`: the isomorphism between the tensor product of the
   regrading of `K` along `i ↦ i + k` with `L` and the regrading of `K ⊗ L`, given by the sign
-  `ε (k q)` on the summand `Kₚ₊ₖ ⊗ L_q` (`ChainComplex.ι_tensorRestrictionDownAdd₁Iso_hom_f`).
+  `ε (k q)` on the summand `Kₚ₊ₖ ⊗ L_q` (`ChainComplex.ι_tensorRestrictionDownAdd₁Hom_f`).
 * `ChainComplex.tensorRestrictionDownAdd₂Iso`: the isomorphism between the tensor product of `K`
   with the regrading of `L` and the regrading of `K ⊗ L`, given by the identity on the summand
-  `Kₚ ⊗ L_{q + k}` (`ChainComplex.ι_tensorRestrictionDownAdd₂Iso_hom_f`).
+  `Kₚ ⊗ L_{q + k}` (`ChainComplex.ι_tensorRestrictionDownAdd₂Hom_f`).
 
 ## Main results
 
 * `ChainComplex.ι_tensorRestrictionDownAdd₁Iso_inv_f`,
-  `ChainComplex.ι_tensorRestrictionDownAdd₂Iso_inv_f`: the inverses on summands.
-* `ChainComplex.tensorRestrictionDownAdd₁Iso_hom_naturality`,
-  `ChainComplex.tensorRestrictionDownAdd₂Iso_hom_naturality`: both isomorphisms are natural in
+  `ChainComplex.ι_tensorRestrictionDownAdd₂Iso_inv_f`: the inverses on summands, and
+  `ChainComplex.ι_embeddingDownAdd_comp_tensorRestrictionDownAdd₁Iso_inv_f`,
+  `ChainComplex.ι_embeddingDownAdd_comp_tensorRestrictionDownAdd₂Iso_inv_f`: the same, written in
+  the indices of the regraded factor.
+* `ChainComplex.tensorRestrictionDownAdd₁Hom_naturality`,
+  `ChainComplex.tensorRestrictionDownAdd₂Hom_naturality`: both isomorphisms are natural in
   `K` and `L`.
 -/
 
@@ -92,6 +95,20 @@ private lemma add_embeddingDownAdd_f {p q n : A} (h : p + q = n) :
     p + (embeddingDownAdd k).f q = (embeddingDownAdd k).f n := by
   rw [embeddingDownAdd_f, embeddingDownAdd_f, ← h, add_assoc]
 
+/-- Lowering the first index of a summand of total degree `n + k` by `k`: `p + q = n + k` gives
+`(p - k) + q = n`. -/
+private lemma sub_add_of_add_eq_embeddingDownAdd_f {p q n : A}
+    (h : p + q = (embeddingDownAdd k).f n) : p - k + q = n := by
+  rw [embeddingDownAdd_f] at h
+  rw [sub_add_eq_add_sub, h, add_sub_cancel_right]
+
+/-- Lowering the second index of a summand of total degree `n + k` by `k`: `p + q = n + k` gives
+`p + (q - k) = n`. -/
+private lemma add_sub_of_add_eq_embeddingDownAdd_f {p q n : A}
+    (h : p + q = (embeddingDownAdd k).f n) : p + (q - k) = n := by
+  rw [embeddingDownAdd_f] at h
+  rw [← add_sub_assoc, h, add_sub_cancel_right]
+
 end Index
 
 variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
@@ -109,9 +126,8 @@ instance [K.HasTensor L] : (K.restriction (embeddingDownAdd k)).HasTensor L := f
         simpa only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add] using
           embeddingDownAdd_f_add k x.property⟩
       invFun y := ⟨(y.val.1 - k, y.val.2), by
-        have hy : y.val.1 + y.val.2 = n + k := by simpa using y.property
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add]
-        rw [sub_add_eq_add_sub, hy, add_sub_cancel_right]⟩
+        simpa only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add] using
+          sub_add_of_add_eq_embeddingDownAdd_f k (by simpa using y.property)⟩
       left_inv x := by ext <;> simp
       right_inv y := by ext <;> simp }
     (fun _ ↦ Iso.refl _)
@@ -127,9 +143,8 @@ instance [K.HasTensor L] : K.HasTensor (L.restriction (embeddingDownAdd k)) := f
         simpa only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add] using
           add_embeddingDownAdd_f k x.property⟩
       invFun y := ⟨(y.val.1, y.val.2 - k), by
-        have hy : y.val.1 + y.val.2 = n + k := by simpa using y.property
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add]
-        rw [← add_sub_assoc, hy, add_sub_cancel_right]⟩
+        simpa only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add] using
+          add_sub_of_add_eq_embeddingDownAdd_f k (by simpa using y.property)⟩
       left_inv x := by ext <;> simp
       right_inv y := by ext <;> simp }
     (fun _ ↦ Iso.refl _)
@@ -146,7 +161,7 @@ noncomputable def tensorRestrictionDownAdd₁Summand (p q n : A) (h : p + q = n)
       ((tensorObj K L).restriction (embeddingDownAdd k)).X n :=
   (down A).ε (k * q) •
     ιTensorObj K L ((embeddingDownAdd k).f p) q ((embeddingDownAdd k).f n)
-      (by rw [embeddingDownAdd_f, embeddingDownAdd_f, ← h, add_right_comm])
+      (embeddingDownAdd_f_add k h)
 
 /-- `ChainComplex.tensorRestrictionDownAdd₁Summand` is the inclusion of the summand
 `Kₚ₊ₖ ⊗ L_q` of `K ⊗ L`, with the sign `ε (k q)`. -/
@@ -230,9 +245,8 @@ noncomputable def tensorRestrictionDownAdd₁InvSummand (p q n : A)
   (down A).ε (k * q) •
     (((K.restrictionXIso (embeddingDownAdd k) (by rw [embeddingDownAdd_f, sub_add_cancel])).inv ▷
         L.X q) ≫
-      ιTensorObj (K.restriction (embeddingDownAdd k)) L (p - k) q n (by
-        rw [embeddingDownAdd_f] at h
-        rw [sub_add_eq_add_sub, h, add_sub_cancel_right]))
+      ιTensorObj (K.restriction (embeddingDownAdd k)) L (p - k) q n
+        (sub_add_of_add_eq_embeddingDownAdd_f k h))
 
 /-- `ChainComplex.tensorRestrictionDownAdd₁InvSummand` is the identification of `Kₚ` with the term
 of the regrading of `K` in degree `p - k`, followed by the inclusion of the summand, with the sign
@@ -285,7 +299,7 @@ private lemma restrictionXIso_inv_whiskerRight_ιTensorObj_restriction {i a : A}
 
 /-- The tensor product of the regrading of `K` along `i ↦ i + k` with `L` is isomorphic to the
 regrading of `K ⊗ L`. On the summand `Kₚ₊ₖ ⊗ L_q` the isomorphism is the identity twisted by the
-sign `ε (k q)` (`ChainComplex.ι_tensorRestrictionDownAdd₁Iso_hom_f`), which is `(-1)^(k q)` for
+sign `ε (k q)` (`ChainComplex.ι_tensorRestrictionDownAdd₁Hom_f`), which is `(-1)^(k q)` for
 complexes indexed by `ℤ` or `ZMod (2 m)`. -/
 noncomputable def tensorRestrictionDownAdd₁Iso :
     tensorObj (K.restriction (embeddingDownAdd k)) L ≅
@@ -295,17 +309,17 @@ noncomputable def tensorRestrictionDownAdd₁Iso :
       { hom := (tensorRestrictionDownAdd₁Hom k K L).f n
         inv := tensorRestrictionDownAdd₁InvF k K L n
         hom_inv_id := mapBifunctor.hom_ext fun p q h ↦ by
-          rw [ι_tensorRestrictionDownAdd₁Hom_f_assoc, tensorRestrictionDownAdd₁Summand_def,
-            Linear.units_smul_comp, ι_tensorRestrictionDownAdd₁InvF,
-            tensorRestrictionDownAdd₁InvSummand_def, smul_smul, Int.units_mul_self, one_smul,
-            restrictionXIso_inv_whiskerRight_ιTensorObj_restriction, Category.comp_id]
+          simp only [ι_tensorRestrictionDownAdd₁Hom_f_assoc, tensorRestrictionDownAdd₁Summand_def,
+            ι_tensorRestrictionDownAdd₁InvF, tensorRestrictionDownAdd₁InvSummand_def,
+            Linear.units_smul_comp, smul_smul, Int.units_mul_self, one_smul, Category.comp_id]
+          exact restrictionXIso_inv_whiskerRight_ιTensorObj_restriction k K L _ q n _ _
         inv_hom_id := mapBifunctor.hom_ext fun p q h ↦ by
-          refine Eq.trans ?_ (Category.comp_id _).symm
-          rw [ι_tensorRestrictionDownAdd₁InvF_assoc,
-            tensorRestrictionDownAdd₁InvSummand_def, Linear.units_smul_comp, Category.assoc,
-            ι_tensorRestrictionDownAdd₁Hom_f, tensorRestrictionDownAdd₁Summand_def,
-            Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
-            restrictionXIso_inv_whiskerRight_ιTensorObj] })
+          simp only [ι_tensorRestrictionDownAdd₁InvF_assoc, tensorRestrictionDownAdd₁InvSummand_def,
+            Category.assoc, ι_tensorRestrictionDownAdd₁Hom_f, tensorRestrictionDownAdd₁Summand_def,
+            Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self,
+            one_smul]
+          exact (restrictionXIso_inv_whiskerRight_ιTensorObj k K L _ q _ _ _).trans
+            (Category.comp_id _).symm })
     (fun i j _ ↦ (tensorRestrictionDownAdd₁Hom k K L).comm i j)
 
 /-- The isomorphism `ChainComplex.tensorRestrictionDownAdd₁Iso` is the morphism
@@ -314,15 +328,6 @@ noncomputable def tensorRestrictionDownAdd₁Iso :
 lemma tensorRestrictionDownAdd₁Iso_hom :
     (tensorRestrictionDownAdd₁Iso k K L).hom = tensorRestrictionDownAdd₁Hom k K L :=
   (rfl)
-
-/-- On the summand `Kₚ₊ₖ ⊗ L_q`, the isomorphism `ChainComplex.tensorRestrictionDownAdd₁Iso` is
-the inclusion into `(K ⊗ L)ₙ₊ₖ` with the sign `ε (k q)`. -/
-@[reassoc]
-lemma ι_tensorRestrictionDownAdd₁Iso_hom_f (p q n : A) (h : p + q = n) :
-    ιTensorObj (K.restriction (embeddingDownAdd k)) L p q n h ≫
-        (tensorRestrictionDownAdd₁Iso k K L).hom.f n =
-      tensorRestrictionDownAdd₁Summand k K L p q n h :=
-  ι_tensorRestrictionDownAdd₁Hom_f k K L p q n h
 
 /-- On the summand `Kₚ ⊗ L_q` of `K ⊗ L` in degree `n + k`, the inverse of
 `ChainComplex.tensorRestrictionDownAdd₁Iso` is `ChainComplex.tensorRestrictionDownAdd₁InvSummand`.
@@ -334,18 +339,29 @@ lemma ι_tensorRestrictionDownAdd₁Iso_inv_f (p q n : A) (h : p + q = (embeddin
       tensorRestrictionDownAdd₁InvSummand k K L p q n h :=
   ι_tensorRestrictionDownAdd₁InvF k K L p q n h
 
-variable {k K L} in
-/-- The isomorphism `ChainComplex.tensorRestrictionDownAdd₁Iso` is natural in both complexes. -/
+/-- On the summand `Kₚ₊ₖ ⊗ L_q` of `K ⊗ L` in degree `n + k`, the inverse of
+`ChainComplex.tensorRestrictionDownAdd₁Iso` is the inclusion of the summand `Kₚ₊ₖ ⊗ L_q` of the
+tensor product of the regrading of `K` with `L`, with the sign `ε (k q)`. -/
 @[reassoc]
-lemma tensorRestrictionDownAdd₁Iso_hom_naturality {K₂ L₂ : ChainComplex C A} [K₂.HasTensor L₂]
+lemma ι_embeddingDownAdd_comp_tensorRestrictionDownAdd₁Iso_inv_f (p q n : A) (h : p + q = n)
+    (h' : (embeddingDownAdd k).f p + q = (embeddingDownAdd k).f n) :
+    ιTensorObj K L ((embeddingDownAdd k).f p) q ((embeddingDownAdd k).f n) h' ≫
+        (tensorRestrictionDownAdd₁Iso k K L).inv.f n =
+      (down A).ε (k * q) • ιTensorObj (K.restriction (embeddingDownAdd k)) L p q n h := by
+  rw [ι_tensorRestrictionDownAdd₁Iso_inv_f, tensorRestrictionDownAdd₁InvSummand_def,
+    restrictionXIso_inv_whiskerRight_ιTensorObj_restriction]
+
+variable {k K L} in
+/-- The morphism `ChainComplex.tensorRestrictionDownAdd₁Hom` is natural in both complexes. -/
+@[reassoc]
+lemma tensorRestrictionDownAdd₁Hom_naturality {K₂ L₂ : ChainComplex C A} [K₂.HasTensor L₂]
     (φ : K ⟶ K₂) (ψ : L ⟶ L₂) :
-    tensorHom (restrictionMap φ (embeddingDownAdd k)) ψ ≫
-        (tensorRestrictionDownAdd₁Iso k K₂ L₂).hom =
-      (tensorRestrictionDownAdd₁Iso k K L).hom ≫
+    tensorHom (restrictionMap φ (embeddingDownAdd k)) ψ ≫ tensorRestrictionDownAdd₁Hom k K₂ L₂ =
+      tensorRestrictionDownAdd₁Hom k K L ≫
         restrictionMap (tensorHom φ ψ) (embeddingDownAdd k) := by
   ext n p q h
-  rw [comp_f, comp_f, ι_tensorHom_assoc, ι_tensorRestrictionDownAdd₁Iso_hom_f,
-    ι_tensorRestrictionDownAdd₁Iso_hom_f_assoc, restrictionMap_f, restrictionMap_f,
+  rw [comp_f, comp_f, ι_tensorHom_assoc, ι_tensorRestrictionDownAdd₁Hom_f,
+    ι_tensorRestrictionDownAdd₁Hom_f_assoc, restrictionMap_f, restrictionMap_f,
     tensorRestrictionDownAdd₁Summand_def, tensorRestrictionDownAdd₁Summand_def,
     Linear.comp_units_smul, Linear.units_smul_comp]
   -- The terms of the regraded complexes and morphisms are those of `K`, `K ⊗ L`, `φ` and
@@ -363,7 +379,7 @@ noncomputable def tensorRestrictionDownAdd₂Summand (p q n : A) (h : p + q = n)
     K.X p ⊗ (L.restriction (embeddingDownAdd k)).X q ⟶
       ((tensorObj K L).restriction (embeddingDownAdd k)).X n :=
   ιTensorObj K L p ((embeddingDownAdd k).f q) ((embeddingDownAdd k).f n)
-    (by rw [embeddingDownAdd_f, embeddingDownAdd_f, ← h, add_assoc])
+    (add_embeddingDownAdd_f k h)
 
 /-- `ChainComplex.tensorRestrictionDownAdd₂Summand` is the inclusion of the summand
 `Kₚ ⊗ L_{q + k}` of `K ⊗ L`. -/
@@ -436,9 +452,8 @@ noncomputable def tensorRestrictionDownAdd₂InvSummand (p q n : A)
     K.X p ⊗ L.X q ⟶ (tensorObj K (L.restriction (embeddingDownAdd k))).X n :=
   (K.X p ◁ (L.restrictionXIso (embeddingDownAdd k)
       (by rw [embeddingDownAdd_f, sub_add_cancel])).inv) ≫
-    ιTensorObj K (L.restriction (embeddingDownAdd k)) p (q - k) n (by
-      rw [embeddingDownAdd_f] at h
-      rw [← add_sub_assoc, h, add_sub_cancel_right])
+    ιTensorObj K (L.restriction (embeddingDownAdd k)) p (q - k) n
+      (add_sub_of_add_eq_embeddingDownAdd_f k h)
 
 /-- `ChainComplex.tensorRestrictionDownAdd₂InvSummand` is the identification of `L_q` with the term
 of the regrading of `L` in degree `q - k`, followed by the inclusion of the summand. -/
@@ -490,7 +505,7 @@ private lemma whiskerLeft_restrictionXIso_inv_ιTensorObj_restriction {i b : A}
 
 /-- The tensor product of `K` with the regrading of `L` along `i ↦ i + k` is isomorphic to the
 regrading of `K ⊗ L`. On the summand `Kₚ ⊗ L_{q + k}` the isomorphism is the identity
-(`ChainComplex.ι_tensorRestrictionDownAdd₂Iso_hom_f`), with no sign, since the Koszul sign of
+(`ChainComplex.ι_tensorRestrictionDownAdd₂Hom_f`), with no sign, since the Koszul sign of
 `K ⊗ L` only depends on the degree of `K`. -/
 noncomputable def tensorRestrictionDownAdd₂Iso :
     tensorObj K (L.restriction (embeddingDownAdd k)) ≅
@@ -500,15 +515,15 @@ noncomputable def tensorRestrictionDownAdd₂Iso :
       { hom := (tensorRestrictionDownAdd₂Hom k K L).f n
         inv := tensorRestrictionDownAdd₂InvF k K L n
         hom_inv_id := mapBifunctor.hom_ext fun p q h ↦ by
-          rw [Category.comp_id, ι_tensorRestrictionDownAdd₂Hom_f_assoc,
-            tensorRestrictionDownAdd₂Summand_def, ι_tensorRestrictionDownAdd₂InvF,
-            tensorRestrictionDownAdd₂InvSummand_def,
-            whiskerLeft_restrictionXIso_inv_ιTensorObj_restriction]
+          simp only [ι_tensorRestrictionDownAdd₂Hom_f_assoc, tensorRestrictionDownAdd₂Summand_def,
+            ι_tensorRestrictionDownAdd₂InvF, tensorRestrictionDownAdd₂InvSummand_def,
+            Category.comp_id]
+          exact whiskerLeft_restrictionXIso_inv_ιTensorObj_restriction k K L _ p n _ _
         inv_hom_id := mapBifunctor.hom_ext fun p q h ↦ by
-          refine Eq.trans ?_ (Category.comp_id _).symm
-          rw [ι_tensorRestrictionDownAdd₂InvF_assoc, tensorRestrictionDownAdd₂InvSummand_def,
-            Category.assoc, ι_tensorRestrictionDownAdd₂Hom_f,
-            tensorRestrictionDownAdd₂Summand_def, whiskerLeft_restrictionXIso_inv_ιTensorObj] })
+          simp only [ι_tensorRestrictionDownAdd₂InvF_assoc, tensorRestrictionDownAdd₂InvSummand_def,
+            Category.assoc, ι_tensorRestrictionDownAdd₂Hom_f, tensorRestrictionDownAdd₂Summand_def]
+          exact (whiskerLeft_restrictionXIso_inv_ιTensorObj k K L _ p _ _ _).trans
+            (Category.comp_id _).symm })
     (fun i j _ ↦ (tensorRestrictionDownAdd₂Hom k K L).comm i j)
 
 /-- The isomorphism `ChainComplex.tensorRestrictionDownAdd₂Iso` is the morphism
@@ -517,15 +532,6 @@ noncomputable def tensorRestrictionDownAdd₂Iso :
 lemma tensorRestrictionDownAdd₂Iso_hom :
     (tensorRestrictionDownAdd₂Iso k K L).hom = tensorRestrictionDownAdd₂Hom k K L :=
   (rfl)
-
-/-- On the summand `Kₚ ⊗ L_{q + k}`, the isomorphism `ChainComplex.tensorRestrictionDownAdd₂Iso` is
-the inclusion into `(K ⊗ L)ₙ₊ₖ`. -/
-@[reassoc]
-lemma ι_tensorRestrictionDownAdd₂Iso_hom_f (p q n : A) (h : p + q = n) :
-    ιTensorObj K (L.restriction (embeddingDownAdd k)) p q n h ≫
-        (tensorRestrictionDownAdd₂Iso k K L).hom.f n =
-      tensorRestrictionDownAdd₂Summand k K L p q n h :=
-  ι_tensorRestrictionDownAdd₂Hom_f k K L p q n h
 
 /-- On the summand `Kₚ ⊗ L_q` of `K ⊗ L` in degree `n + k`, the inverse of
 `ChainComplex.tensorRestrictionDownAdd₂Iso` is `ChainComplex.tensorRestrictionDownAdd₂InvSummand`.
@@ -537,18 +543,29 @@ lemma ι_tensorRestrictionDownAdd₂Iso_inv_f (p q n : A) (h : p + q = (embeddin
       tensorRestrictionDownAdd₂InvSummand k K L p q n h :=
   ι_tensorRestrictionDownAdd₂InvF k K L p q n h
 
-variable {k K L} in
-/-- The isomorphism `ChainComplex.tensorRestrictionDownAdd₂Iso` is natural in both complexes. -/
+/-- On the summand `Kₚ ⊗ L_{q + k}` of `K ⊗ L` in degree `n + k`, the inverse of
+`ChainComplex.tensorRestrictionDownAdd₂Iso` is the inclusion of the summand `Kₚ ⊗ L_{q + k}` of
+the tensor product of `K` with the regrading of `L`. -/
 @[reassoc]
-lemma tensorRestrictionDownAdd₂Iso_hom_naturality {K₂ L₂ : ChainComplex C A} [K₂.HasTensor L₂]
+lemma ι_embeddingDownAdd_comp_tensorRestrictionDownAdd₂Iso_inv_f (p q n : A) (h : p + q = n)
+    (h' : p + (embeddingDownAdd k).f q = (embeddingDownAdd k).f n) :
+    ιTensorObj K L p ((embeddingDownAdd k).f q) ((embeddingDownAdd k).f n) h' ≫
+        (tensorRestrictionDownAdd₂Iso k K L).inv.f n =
+      ιTensorObj K (L.restriction (embeddingDownAdd k)) p q n h := by
+  rw [ι_tensorRestrictionDownAdd₂Iso_inv_f, tensorRestrictionDownAdd₂InvSummand_def]
+  exact whiskerLeft_restrictionXIso_inv_ιTensorObj_restriction k K L _ p n _ h
+
+variable {k K L} in
+/-- The morphism `ChainComplex.tensorRestrictionDownAdd₂Hom` is natural in both complexes. -/
+@[reassoc]
+lemma tensorRestrictionDownAdd₂Hom_naturality {K₂ L₂ : ChainComplex C A} [K₂.HasTensor L₂]
     (φ : K ⟶ K₂) (ψ : L ⟶ L₂) :
-    tensorHom φ (restrictionMap ψ (embeddingDownAdd k)) ≫
-        (tensorRestrictionDownAdd₂Iso k K₂ L₂).hom =
-      (tensorRestrictionDownAdd₂Iso k K L).hom ≫
+    tensorHom φ (restrictionMap ψ (embeddingDownAdd k)) ≫ tensorRestrictionDownAdd₂Hom k K₂ L₂ =
+      tensorRestrictionDownAdd₂Hom k K L ≫
         restrictionMap (tensorHom φ ψ) (embeddingDownAdd k) := by
   ext n p q h
-  rw [comp_f, comp_f, ι_tensorHom_assoc, ι_tensorRestrictionDownAdd₂Iso_hom_f,
-    ι_tensorRestrictionDownAdd₂Iso_hom_f_assoc, restrictionMap_f, restrictionMap_f,
+  rw [comp_f, comp_f, ι_tensorHom_assoc, ι_tensorRestrictionDownAdd₂Hom_f,
+    ι_tensorRestrictionDownAdd₂Hom_f_assoc, restrictionMap_f, restrictionMap_f,
     tensorRestrictionDownAdd₂Summand_def, tensorRestrictionDownAdd₂Summand_def]
   -- The terms of the regraded complexes and morphisms are those of `L`, `K ⊗ L`, `ψ` and
   -- `tensorHom φ ψ` by definition of `HomologicalComplex.restriction`.
