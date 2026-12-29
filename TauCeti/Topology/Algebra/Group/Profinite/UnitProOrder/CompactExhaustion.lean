@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.Separation
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Compact exhaustions from contracting conjugations
@@ -73,16 +74,11 @@ theorem Topology.IsClosedEmbedding.exists_monotone_compactSpace_hasUnitProOrder_
   refine ⟨K, hmono, eq_top_iff.mpr fun u _ ↦ ?_, fun m ↦ ⟨?_, ?_⟩⟩
   · obtain ⟨m, hm⟩ := eventually_atTop.mp (ht u)
     exact Subgroup.mem_iSup_of_mem m ((hK m u).mpr fun k hk ↦ (hc k u).symm ▸ hm k hk)
-  · have hclosed : IsClosed (K m : Set Γ) := by
-      have : (K m : Set Γ) = ⋂ k ≥ m, c k ⁻¹' (J : Set G) := by
-        ext x
-        simp [hK]
-      rw [this]
-      exact isClosed_iInter fun k ↦ isClosed_iInter fun _ ↦
-        hJc.isClosed.preimage (hcemb k).continuous
-    exact isCompact_iff_compactSpace.mp <|
-      ((hcemb m).isCompact_preimage hJc).of_isClosed_subset hclosed
-        fun x hx ↦ (hK m x).mp hx m le_rfl
+  · have : T2Space Γ := hf.isEmbedding.t2Space
+    refine isCompact_iff_compactSpace.mp ?_
+    simp only [K, Subgroup.coe_iInf, Subgroup.coe_comap]
+    exact TauCeti.isCompact_biInter (s := Set.Ici m) Set.nonempty_Ici
+      fun k _ ↦ (hcemb k).isCompact_preimage hJc
   · exact hJ.of_isEmbedding
       (f := ((c m).comp (K m).subtype).codRestrict J fun x ↦ (hK m x).mp x.property m le_rfl)
       (((hcemb m).isEmbedding.comp .subtypeVal).codRestrict _ _)

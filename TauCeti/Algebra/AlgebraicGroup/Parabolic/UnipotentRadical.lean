@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 
@@ -82,32 +83,27 @@ theorem IsParabolic.unipotentRadical_le_unipotentRadical (hI : IsParabolic k G.o
   let P := FiniteTypeCommHopfAlgCat.quotient G I
   let f : G ⟶ Q := FiniteTypeCommHopfAlgCat.mkQuotient G J
   let q : G ⟶ P := FiniteTypeCommHopfAlgCat.mkQuotient G I
-  have hq : Function.Surjective q.hom.hom := CommHopfAlgCat.mkQuotient_surjective _ _
+  have hIR : I ≤ J.unipotentRadical := hI.le_unipotentRadical_of_le hJI
   -- `U` cuts out `R_u(Q)` as a closed subgroup of `P`.
   let U : HopfIdeal k P := J.unipotentRadical.map q.hom.hom
-  have hU : U.comapOfSurjective q.hom.hom hq = J.unipotentRadical :=
-    comapOfSurjective_map_mkBialgHom (hI.le_unipotentRadical_of_le hJI)
-  let e := q.hom.quotientIsoOfSurjective hq U
-  rw [hU] at e
+  let e := q.hom.quotientIsoQuotientQuotient rfl hIR
   -- It is normal in `P` because `R_u(Q)` is normal in `Q`.
   have hnormal : U.IsNormal := by
     have hR : J.unipotentRadical.map f.hom.hom =
         FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q := by
       rw [unipotentRadical_def]
       exact map_comapOfSurjective _ _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-    have h := (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal Q).map
-      (CommHopfAlgCat.quotientMapOfLe G.obj hJI).hom
-    rw [← hR, map_map] at h
-    convert h using 1
-    exact congrArg (fun g : G.obj ⟶ P.obj ↦ J.unipotentRadical.map g.hom)
-      (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe G.obj hJI).symm
+    have hnormalQ := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal Q
+    rw [← hR] at hnormalQ
+    exact isNormal_map_of_normalizer_le
+      ((normalizer_le_of_isNormal_map J.le_unipotentRadical hnormalQ).trans hJI)
   have hcandidate : IsUnipotentRadicalCandidate P U := .mk hnormal
     ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e
       J.geometricallyConnected_unipotentRadical)
     ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e)
       J.smoothUnipotent_unipotentRadical)
-  rw [unipotentRadical_def I, ← hU]
-  exact comapOfSurjective_mono _ hq
+  rw [unipotentRadical_def I, ← comapOfSurjective_map_mkBialgHom hIR]
+  exact comapOfSurjective_mono _ (CommHopfAlgCat.mkQuotient_surjective _ _)
     (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le P U hcandidate)
 
 /-- If `P ⊆ Q` are closed subgroups and `P` is parabolic, then `R_u(Q)(k) ⊆ R_u(P)(k)`. -/

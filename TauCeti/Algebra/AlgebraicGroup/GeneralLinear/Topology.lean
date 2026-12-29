@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Instances.Matrix
 
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 

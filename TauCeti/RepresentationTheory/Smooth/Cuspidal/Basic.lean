@@ -50,7 +50,8 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
   nonarchimedean local field, this covers the characters that are trivial on every compact subgroup,
   by `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`.
 * `Representation.isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le`: it suffices to test
-  a set of parabolic subgroups such that every proper one is contained in a conjugate of a member.
+  a set of proper parabolic subgroups such that every proper parabolic subgroup is contained in a
+  conjugate of a member.
 * `Representation.IsQuasiCuspidal.of_torus`: every smooth representation of a torus is
   quasi-cuspidal.
 * `Representation.isQuasiCuspidal_iff_of_isTrivial`: a nonzero trivial representation is
@@ -296,9 +297,7 @@ theorem _root_.TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_iff (hχ : Is
     IsQuasiCuspidal (charTwist χ ρ) ↔ IsQuasiCuspidal ρ := by
   rw [isQuasiCuspidal_iff, isQuasiCuspidal_iff, hχ.isSmooth_charTwist_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun I ↦ forall₂_congr fun hI hI' ↦ ?_
-  have h₁ : χ.comp I.unipotentRadicalPoints.subtype = 1 :=
-    MonoidHom.ext fun n ↦ h I hI hI' n n.property
-  rw [charTwist_comp, h₁, charTwist_one]
+  rw [charTwist_comp_subtype_of_le_ker χ ρ (h I hI hI')]
 
 /-- Twisting by a smooth character that is trivial on the unipotent radicals of the proper parabolic
 subgroups preserves and reflects cuspidality. -/

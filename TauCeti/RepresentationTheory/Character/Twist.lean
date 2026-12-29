@@ -94,6 +94,8 @@ representation need neither.
   twist restricts to `ρ`.
 * `Representation.asAlgebraHom_charTwist`: on the group algebra, the twist acts through the
   algebra automorphism `MonoidAlgebra.charTwist χ` of `k[G]`.
+* `Representation.finite_asModule_charTwist_iff`: twisting preserves and reflects finite generation
+  over the group algebra.
 * `Representation.span_range_charTwist`: twisting does not change the linear span of the operators.
 * `Representation.lsmul_equivariant_of_smul_twist`: scalar multiplication `Algebra.lsmul F F V`
   is `G`-equivariant from `(ρ_μ, ρ)` to a character twist `ρ'` (`ρ' g v = μ g • ρ g v`).
@@ -113,7 +115,7 @@ representation need neither.
 
 public section
 
-open scoped TensorProduct
+open scoped MonoidAlgebra TensorProduct
 
 namespace Representation
 
@@ -188,6 +190,25 @@ element `x : k[G]` acts on `charTwist χ ρ` as `MonoidAlgebra.charTwist χ x` a
 theorem asAlgebraHom_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
     (charTwist χ ρ).asAlgebraHom = ρ.asAlgebraHom.comp (MonoidAlgebra.charTwist χ).toAlgHom :=
   MonoidAlgebra.algHom_ext (fun g ↦ by simp) (AlgHom.ext fun a ↦ by simp)
+
+/-- Twisting a representation by a character preserves and reflects finite generation over the group
+algebra. -/
+@[simp]
+theorem finite_asModule_charTwist_iff (χ : G →* kˣ) (ρ : Representation k G V) :
+    Module.Finite k[G] (charTwist χ ρ).asModule ↔ Module.Finite k[G] ρ.asModule := by
+  have key (χ : G →* kˣ) (ρ : Representation k G V) [Module.Finite k[G] ρ.asModule] :
+      Module.Finite k[G] (charTwist χ ρ).asModule :=
+    -- The identity of `V` is semilinear for the twist of the group algebra.
+    let f : ρ.asModule →ₛₗ[((MonoidAlgebra.charTwist χ).symm : k[G] →+* k[G])]
+        (charTwist χ ρ).asModule :=
+      { toFun x := (charTwist χ ρ).asModuleEquiv.symm (ρ.asModuleEquiv x)
+        map_add' x y := by simp only [map_add]
+        map_smul' r x := (charTwist χ ρ).asModuleEquiv.injective <| by
+          rw [LinearEquiv.apply_symm_apply, asModuleEquiv_map_smul, asModuleEquiv_map_smul,
+            LinearEquiv.apply_symm_apply, asAlgebraHom_charTwist]
+          simp [-MonoidAlgebra.charTwist_symm] }
+    .of_surjective f ((charTwist χ ρ).asModuleEquiv.symm.surjective.comp ρ.asModuleEquiv.surjective)
+  exact ⟨fun _ ↦ charTwist_inv_charTwist χ ρ ▸ key χ⁻¹ (charTwist χ ρ), fun _ ↦ key χ ρ⟩
 
 /-- Twisting by a unit-valued character does not change the linear span of the operators. -/
 @[simp]

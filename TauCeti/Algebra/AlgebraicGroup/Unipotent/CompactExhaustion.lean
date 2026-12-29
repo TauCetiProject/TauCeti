@@ -13,7 +13,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Group.Profinite.CompactExhaustion
+import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic

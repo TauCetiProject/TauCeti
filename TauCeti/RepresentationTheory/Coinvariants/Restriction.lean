@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
 # Coinvariants and restriction of the acting monoid
@@ -190,13 +191,13 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
     [Module k V] (ρ : Representation k G V) (g : G) (N : Subgroup G) :
     (Coinvariants.ker (ρ.comp N.subtype)).map (ρ g) =
       Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) := by
-  have hle (g : G) (N : Subgroup G) : (Coinvariants.ker (ρ.comp N.subtype)).map (ρ g) ≤
-      Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) :=
-    coinvariantsKer_map_le (k := k) (K := k) (ρ := ρ.comp N.subtype)
-      (fun n ↦ ⟨MulAut.conj g • (n : G), Subgroup.smul_mem_pointwise_smul _ _ _ n.property⟩)
-      (ρ g) fun n x ↦ by simp [← mul_apply_eq_comp, ← map_mul]
-  refine le_antisymm (hle g N) fun v hv ↦ ⟨ρ g⁻¹ v, ?_, by simp⟩
-  have h := hle g⁻¹ (MulAut.conj g • N) (Submodule.mem_map_of_mem hv)
-  rwa [map_inv, inv_smul_smul] at h
+  let e := ρ.compConjEquiv N.subtype g
+  have he : e.toIntertwiningMap.toLinearMap = ρ g :=
+    LinearMap.ext (ρ.compConjEquiv_apply N.subtype g)
+  have hN : (MulAut.conj g).toMonoidHom.comp N.subtype = (MulAut.conj g • N).subtype.comp
+      (Subgroup.equivSMul (MulAut.conj g) N).toMonoidHom := by ext; simp
+  rw [← he, e.toIntertwiningMap.map_coinvariantsKer_of_surjective e.surjective, hN,
+    ← MonoidHom.comp_assoc]
+  exact coinvariantsKer_comp_of_surjective _ _ (Subgroup.equivSMul _ N).surjective
 
 end Representation

@@ -217,8 +217,8 @@ theorem subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B) [N
     ⟨fun h Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective (h.eq_of_src _ _),
       fun h ↦ (Limits.IsZero.iff_id_eq_zero _).mpr ?_⟩
   -- Test on the map adjoint to the identity of the coinvariants.
-  let Z : SmoothRep.{max v w} A (B ⧸ N) := ⟨(Rep.res B.subtype X.obj).quotientToCoinvariants N,
-    inferInstanceAs (IsSmooth (Representation.quotientToCoinvariants (X.obj.ρ.comp B.subtype) N))⟩
+  let Z : SmoothRep.{max v w} A (B ⧸ N) := (quotientToCoinvariantsFunctor A N).obj
+    ((resFunctor A (⟨B.subtype, continuous_subtypeVal⟩ : B →ₜ* G)).obj X)
   exact (quotientToCoinvariantsIndHomEquiv N (Z := Z)).injective ((h Z _).trans (h Z _).symm)
 
 end TauCeti.SmoothRep

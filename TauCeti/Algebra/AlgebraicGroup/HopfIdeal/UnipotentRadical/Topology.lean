@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
-# Rational points modulo the unipotent radical, as topological groups
+# The continuous quotient homomorphism by the unipotent radical
 
 Let `G` be an affine group of finite type over a field `F` with a topology, and let `B` be a closed
 subgroup with unipotent radical `N`. The rational points `N(F)` form a normal subgroup of `B(F)`.
