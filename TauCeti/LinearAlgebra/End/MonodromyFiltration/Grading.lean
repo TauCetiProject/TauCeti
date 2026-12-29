@@ -50,6 +50,8 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
 * `Module.End.IsMonodromyGrading.eq_of_le_iSup_inf`: two monodromy gradings of the same
   endomorphism with the same centre are equal if the pieces of one are sums of their intersections
   with the pieces of the other.
+* `Module.End.IsMonodromyGrading.of_surjective_of_injective`: a grading that receives a surjection
+  from a monodromy grading and embeds in another one, with the same centre, is a monodromy grading.
 
 ## References
 
@@ -234,5 +236,44 @@ theorem IsMonodromyGrading.eq_of_le_iSup_inf [Module.Finite R V] (h : N.IsMonodr
   · exact (hdisj h'.isInternal.submodule_iSupIndep (fun a ↦ (hF a).symm) hkj).le_bot.trans bot_le
   · exact inf_le_right
   · exact (hdisj h.isInternal.submodule_iSupIndep hF hjk).symm.le_bot.trans bot_le
+
+/-- **Monodromy gradings between a quotient and a subobject.** Let `p : V₁ → V` be a surjection and
+`i : V → V₂` an injection which intertwine the endomorphisms `N₁`, `N` and `N₂` and respect the
+families `G₁`, `G` and `G₂`. If `G₁` and `G₂` are monodromy gradings centred at `c`, then so is `G`.
+Surjectivity of `N ^ j : G (c + j) → G (c - j)` comes from `V₁` and its injectivity from `V₂`.
+Neither map is enough alone: for `N₁ = E₁₂` on `R²`, graded with `N₁` lowering the degree from `1`
+to `-1`, the quotient by the image of `N₁` lies in degree `1` and is not centred at `0`. -/
+theorem IsMonodromyGrading.of_surjective_of_injective {V₁ V₂ : Type*} [AddCommGroup V₁]
+    [Module R V₁] [AddCommGroup V₂] [Module R V₂] {N₁ : Module.End R V₁} {N₂ : Module.End R V₂}
+    {G₁ : ℤ → Submodule R V₁} {G₂ : ℤ → Submodule R V₂} (h₁ : N₁.IsMonodromyGrading c G₁)
+    (h₂ : N₂.IsMonodromyGrading c G₂) {p : V₁ →ₗ[R] V} (hp : Function.Surjective p)
+    (hpN : p ∘ₗ N₁ = N ∘ₗ p) (hpG : ∀ k, (G₁ k).map p ≤ G k) {i : V →ₗ[R] V₂}
+    (hi : Function.Injective i) (hiN : i ∘ₗ N = N₂ ∘ₗ i) (hiG : ∀ k, (G k).map i ≤ G₂ k) :
+    N.IsMonodromyGrading c G := by
+  have hind : iSupIndep G := fun k ↦ disjoint_def.2 fun x hx hx' ↦ hi <| by
+    have hix := mem_map_of_mem (f := i) hx'
+    simp only [Submodule.map_iSup] at hix
+    rw [map_zero]
+    exact disjoint_def.1 (h₂.isInternal.submodule_iSupIndep k) _ (hiG k (mem_map_of_mem hx))
+      (iSup₂_mono (fun j _ ↦ hiG j) hix)
+  have htop : ⨆ k, (G₁ k).map p = ⊤ := by
+    rw [← Submodule.map_iSup, h₁.isInternal.submodule_iSup_eq_top, Submodule.map_top,
+      LinearMap.range_eq_top.2 hp]
+  -- The pieces of `G` are the images of those of `G₁`.
+  have hG (k : ℤ) : (G₁ k).map p = G k :=
+    congr_fun ((hind.le_iff_eq_of_iSup_eq_top htop).1 hpG) k
+  have hpow (j : ℕ) : (N ^ j) ∘ₗ p = p ∘ₗ (N₁ ^ j) := commute_pow_left_of_commute hpN.symm j
+  have hipow (j : ℕ) : (N₂ ^ j) ∘ₗ i = i ∘ₗ (N ^ j) := commute_pow_left_of_commute hiN.symm j
+  refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind
+    (by simpa only [hG] using htop), fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+  · rw [← hG, ← hG, ← Submodule.map_comp, ← hpN, Submodule.map_comp]
+    exact Submodule.map_mono (h₁.map_le k)
+  · rw [← hG, ← hG, ← Submodule.map_comp, hpow, Submodule.map_comp]
+    exact Submodule.map_mono (h₁.le_map_pow j)
+  · refine disjoint_def.2 fun x hx hNx ↦ hi ?_
+    rw [map_zero]
+    refine disjoint_def.1 (h₂.disjoint_ker_pow j) _ (hiG _ (mem_map_of_mem hx)) ?_
+    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hipow, LinearMap.comp_apply,
+      LinearMap.mem_ker.1 hNx, map_zero]
 
 end Module.End

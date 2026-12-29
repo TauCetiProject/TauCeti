@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.End.Invariant
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.TensorProduct.Subquotient
 import TauCeti.NumberTheory.WeilNumber.Power
 import TauCeti.NumberTheory.WeilNumber.Twist
 
@@ -82,6 +83,8 @@ the weight parts of `φ` to be such a grading.
   pure graded pieces is the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
+* `TauCeti.isGradedPure_baseChange_iff`: purity on the graded pieces is preserved and reflected by
+  extension of the coefficient field.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
   the product filtration exactly when both factors are.
 * `TauCeti.IsGradedPure.tensorProduct`, `TauCeti.IsGradedPure.dualMap`: graded purity of tensor
@@ -463,6 +466,39 @@ theorem isGradedPure_conj_iff (e : V ≃ₗ[K] W) :
   simpa [hF] using h.conj e.symm
 
 end Conj
+
+section BaseChange
+
+open scoped TensorProduct
+
+/-- **Purity on the graded pieces is preserved and reflected by extension of scalars** to any field
+`L` over `K`. The graded pieces of the extended filtration are the scalar extensions of those of
+`F`. -/
+theorem isGradedPure_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
+    IsGradedPure q w (fun a ↦ (F a).baseChange L) (φ.baseChange L) ↔ IsGradedPure q w F φ := by
+  have hle : (∀ a, (F a).baseChange L ≤ ((F a).baseChange L).comap (φ.baseChange L)) ↔
+      ∀ a, F a ≤ (F a).comap φ := by
+    simp only [← Submodule.baseChange_comap_of_flat, Submodule.baseChange_le_iff]
+  have key (hφ : ∀ a, F a ≤ (F a).comap φ) (a n : ℤ) :
+      IsPure q n (GradedPiece.map (F := fun a ↦ (F a).baseChange L)
+        (G := fun a ↦ (F a).baseChange L) (φ.baseChange L) (hle.2 hφ) a) ↔
+        IsPure q n (GradedPiece.map φ hφ a) := by
+    let e := Submodule.baseChangeSubquotientEquivOfFlat L (F a) (F (a - 1))
+    -- The equivalence intertwines the base change of the map induced by `φ` with the map induced by
+    -- the base change of `φ`.
+    have he : GradedPiece.map (F := fun a ↦ (F a).baseChange L)
+        (G := fun a ↦ (F a).baseChange L) (φ.baseChange L) (hle.2 hφ) a ∘ₗ e.toLinearMap =
+          e.toLinearMap ∘ₗ (GradedPiece.map φ hφ a).baseChange L := by
+      refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext fun l ↦
+        LinearMap.ext fun x ↦ ?_)
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      simp [e]
+    rw [← isPure_baseChange_iff (F := GradedPiece.map φ hφ a) L, ← isPure_conj_iff e,
+      LinearEquiv.conj_apply, ← he, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+  exact ⟨fun h ↦ ⟨hle.1 h.le_comap, fun a ↦ (key _ a _).1 (h.isPure a)⟩,
+    fun h ↦ ⟨hle.2 h.le_comap, fun a ↦ (key _ a _).2 (h.isPure a)⟩⟩
+
+end BaseChange
 
 section Prod
 
