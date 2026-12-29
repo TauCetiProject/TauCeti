@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Bottom
 
 For a right Koszul algebra with semisimple degree-zero ring `S`, the diagonal Ext group
 in degree `n` is the right `S`-linear dual of the degree-`n` component of the canonical
-`n`th syzygy. To evaluate the product `ψ φ`, lift the representative of `φ` through the
-presentations and apply `ψ` to the resulting generator. This works in degree zero too.
+`n`th syzygy. To evaluate the `k`-bilinear product `ψ φ`, lift the representative of `φ`
+through the presentations and apply `ψ` to the resulting generator. This works in degree zero too.
 
 Adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 For the comparison with the quadratic dual, see Beilinson, Ginzburg and Soergel,
@@ -101,20 +101,9 @@ def liftGenerators (φ : D p) : (T (p + q)).generators G →ₗ[S₀ᵐᵒᵖ] (
       (liftRepresentative G h p (representativeEquiv G h p φ) q).hom w.val := by
   rw [liftGenerators, rightPieceMap_val]
 
-/-- With no presentations to lift through, the image is the original head coefficient. -/
-@[simp↓] theorem liftGenerators_zero_val (φ : D p) (w : (T p).generators G) :
-    (liftGenerators G h p 0 φ w).val =
-      G.rightHeadCoordinate h.piece_eq_bot_of_neg (φ w) := by
-  rw [liftGenerators_val, liftRepresentative_zero]
-  exact representativeEquiv_apply_val G h p φ w
+local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) (p : ℤ)
 
-/-- Product of functionals in composition order, with the right factor acting first. -/
-def functionalProduct (ψ : D q) (φ : D p) : D (p + q) :=
-  ψ.comp (liftGenerators G h p q φ)
-
-/-- The coefficient of the product is the second evaluation on the lifted generator. -/
-@[simp] theorem functionalProduct_apply (ψ : D q) (φ : D p) (w : (T (p + q)).generators G) :
-    functionalProduct G h p q ψ φ w = ψ (liftGenerators G h p q φ w) := (rfl)
+section
 
 variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
 
@@ -134,12 +123,8 @@ theorem dualEquivExt_symm_apply (n : ℕ) (e : Ext.{w} H ((H).shiftObj n) n)
       (((diagonalEquiv G h n).symm e).hom w.val) := by
   rw [dualEquivExt, LinearEquiv.symm_trans_apply, representativeEquiv_symm_apply]
 
-local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) (p : ℤ)
-
-/-- The product on functionals computes shifted Yoneda composition, with the two
-shifts combined into the single shift by the total degree. -/
-theorem functionalProduct_yoneda (ψ : D q) (φ : D p) :
-    dualEquivExt G h (p + q) (functionalProduct G h p q ψ φ) =
+private theorem dualEquivExt_comp_liftGenerators (ψ : D q) (φ : D p) :
+    dualEquivExt G h (p + q) (ψ.comp (liftGenerators G h p q φ)) =
       ((dualEquivExt G h p φ).comp ((dualEquivExt G h q ψ).mapExactFunctor F) rfl).comp
         (Ext.mk₀ (totalShift G p q).hom) (add_zero _) := by
   simp only [dualEquivExt, LinearEquiv.trans_apply, diagonalEquiv_comp_shift]
@@ -148,9 +133,40 @@ theorem functionalProduct_yoneda (ψ : D q) (φ : D p) :
   rw [LinearEquiv.symm_apply_apply]
   apply LinearMap.ext
   intro w
-  rw [functionalProduct_apply, representativeEquiv_symm_apply]
+  rw [LinearMap.comp_apply, representativeEquiv_symm_apply]
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shiftFunctor_map]
   rw [← liftGenerators_val, representativeEquiv_apply_val, totalShift_apply G p q,
     LinearEquiv.symm_apply_apply]
+
+end
+
+/-- The `k`-bilinear product of functionals in composition order, with the right factor
+acting first. -/
+def functionalProduct : D q →ₗ[k] D p →ₗ[k] D (p + q) := by
+  -- Linearity in the lifted argument follows from linearity of Yoneda composition.
+  let := HasExt.standard (GradedModuleCat.{u} G.opposite.piece)
+  refine LinearMap.mk₂ k (fun ψ φ => ψ.comp (liftGenerators G h p q φ))
+    (fun _ _ _ => LinearMap.add_comp _ _ _) (fun _ _ _ => LinearMap.smul_comp _ _ _) ?_ ?_
+  · intro ψ φ φ'
+    apply (dualEquivExt G h (p + q)).injective
+    simp only [map_add, dualEquivExt_comp_liftGenerators, Ext.add_comp]
+  · intro c ψ φ
+    apply (dualEquivExt G h (p + q)).injective
+    simp only [map_smul, dualEquivExt_comp_liftGenerators, Ext.smul_comp]
+
+/-- The coefficient of the product is the second evaluation on the lifted generator. -/
+@[simp] theorem functionalProduct_apply (ψ : D q) (φ : D p) (w : (T (p + q)).generators G) :
+    functionalProduct G h p q ψ φ w = ψ (liftGenerators G h p q φ w) := by
+  rw [functionalProduct, LinearMap.mk₂_apply, LinearMap.comp_apply]
+
+variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
+
+/-- The product on functionals computes shifted Yoneda composition, with the two
+shifts combined into the single shift by the total degree. -/
+theorem functionalProduct_yoneda (ψ : D q) (φ : D p) :
+    dualEquivExt G h (p + q) (functionalProduct G h p q ψ φ) =
+      ((dualEquivExt G h p φ).comp ((dualEquivExt G h q ψ).mapExactFunctor F) rfl).comp
+        (Ext.mk₀ (totalShift G p q).hom) (add_zero _) := by
+  rw [functionalProduct, LinearMap.mk₂_apply, dualEquivExt_comp_liftGenerators]
 
 end TauCeti.InternalGrading.RightInduced
