@@ -29,7 +29,9 @@ the smooth contact vector fields of `∂∞M`:
 
 * `X_F` projects at infinity to exactly one vector field on `∂∞M`, which is smooth and preserves the
   contact structure
-  (`TauCeti.IsHomogeneousAtInfinity.exists_forall_projectsAtInfinity_openMk_iff`);
+  (`TauCeti.IsHomogeneousAtInfinity.exists_forall_projectsAtInfinity_openMk_iff`), and is the
+  contact Hamiltonian field of minus the boundary profile of `F`
+  (`TauCeti.IsHomogeneousAtInfinity.projectsAtInfinity_openMk_iff`);
 * if `X_F` and `X_G` project to the same vector field, then `F = G` outside a compact set
   (`TauCeti.IsHomogeneousAtInfinity.eventuallyEq_of_projectsAtInfinity_openMk`);
 * every smooth contact vector field on `∂∞M` is the projection of `X_F` for a function `F` which is
@@ -259,6 +261,29 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   (hZα : RoughForm.interior Z ω.val = α.val)
 
 include h hZα
+
+/-- The Hamiltonian field of a function linear at infinity (homogeneous of degree `1`) and
+differentiable outside a compact set projects at infinity to exactly one vector field on the ideal
+contact boundary, the contact Hamiltonian field of minus its boundary profile. The smooth structure
+and the contact form are those of a boundaryless section of the flow, and the boundary profile is
+the one on that section, transported to `∂∞M`. -/
+theorem IsHomogeneousAtInfinity.projectsAtInfinity_openMk_iff
+    (hF : IsHomogeneousAtInfinity Z 1 F)
+    (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
+    letI := hσ.chartedSpace hZ hc
+    haveI := hσ.isManifold_chartedSpace hZ hc
+    ∀ V : (q : IdealContactBoundary Z) → TangentSpace J q,
+      ProjectsAtInfinity (IdealContactBoundary.openMk (Z := Z)) (ω.hamiltonianVectorField F) V ↔
+        V = (hσ.idealContactForm hZ hc α).contactHamiltonianVectorField
+          (-(liouvilleBoundaryProfile Z ι 1 F ∘ (hσ.idealBoundaryDiffeomorph hZ hc).symm)) := by
+  let := hσ.chartedSpace hZ hc
+  have := hσ.isManifold_chartedSpace hZ hc
+  have := hσ.boundarylessManifold_chartedSpace hZ hc
+  intro V
+  simpa only [hσ.openProjection_comp_idealBoundaryDiffeomorph_symm hZ hc,
+    hσ.mpullback_comp_idealBoundaryDiffeomorph_symm hZ hc, liouvilleBoundaryProfile_comp] using
+    hF.projectsAtInfinity_hamiltonianVectorField_iff
+      (hσ.isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm hZ hc) h hZα hFd (V := V)
 
 /-- **The Hamiltonian field of a function linear at infinity induces a contact vector field on the
 ideal contact boundary.** If `F` is linear at infinity (homogeneous of degree `1`) and smooth

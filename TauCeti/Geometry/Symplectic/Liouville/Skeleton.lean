@@ -129,7 +129,7 @@ theorem mem_liouvilleSkeleton :
 variable (Z) in
 /-- The **open submanifold off the skeleton**: the interior of the complement of the skeleton. It is
 the whole complement when the skeleton is closed
-(`TauCeti.mem_liouvilleSkeletonCompl_iff`), as on a completion of a Liouville domain. -/
+(`TauCeti.mem_liouvilleSkeletonCompl_iff_notMem`), as on a completion of a Liouville domain. -/
 def liouvilleSkeletonCompl : TopologicalSpace.Opens M :=
   ⟨interior (liouvilleSkeleton Z)ᶜ, isOpen_interior⟩
 
@@ -139,16 +139,23 @@ theorem coe_liouvilleSkeletonCompl :
     (liouvilleSkeletonCompl Z : Set M) = interior (liouvilleSkeleton Z)ᶜ :=
   (rfl)
 
+/-- The points of the open submanifold off the skeleton are the interior points of the complement of
+the skeleton. -/
+@[simp]
+theorem mem_liouvilleSkeletonCompl :
+    x ∈ liouvilleSkeletonCompl Z ↔ x ∈ interior (liouvilleSkeleton Z)ᶜ := by
+  rw [← SetLike.mem_coe, coe_liouvilleSkeletonCompl]
+
 /-- The points of the open submanifold off the skeleton do not lie in the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl
     (hx : x ∈ liouvilleSkeletonCompl Z) : x ∉ liouvilleSkeleton Z :=
-  interior_subset (coe_liouvilleSkeletonCompl (Z := Z) ▸ SetLike.mem_coe.2 hx)
+  interior_subset (mem_liouvilleSkeletonCompl.1 hx)
 
 /-- If the skeleton is closed, the open submanifold off the skeleton consists of all points off the
 skeleton. -/
-theorem mem_liouvilleSkeletonCompl_iff (h : IsClosed (liouvilleSkeleton Z)) :
+theorem mem_liouvilleSkeletonCompl_iff_notMem (h : IsClosed (liouvilleSkeleton Z)) :
     x ∈ liouvilleSkeletonCompl Z ↔ x ∉ liouvilleSkeleton Z := by
-  rw [← SetLike.mem_coe, coe_liouvilleSkeletonCompl, h.isOpen_compl.interior_eq, mem_compl_iff]
+  rw [mem_liouvilleSkeletonCompl, h.isOpen_compl.interior_eq, mem_compl_iff]
 
 /-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
 compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
@@ -428,7 +435,7 @@ theorem frequently_exists_flowOf_eq (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ liouvilleSkeleton Z) :
     ∃ᶠ y in cocompact M, y ∈ liouvilleSkeletonCompl Z ∧ ∃ t, flowOf Z t x = y :=
   ((h.notMem_liouvilleSkeleton_iff hZ).1 hx).frequently <| .of_forall fun t ↦
-    ⟨(mem_liouvilleSkeletonCompl_iff (h.isCompact_liouvilleSkeleton hZ).isClosed).2
+    ⟨(mem_liouvilleSkeletonCompl_iff_notMem (h.isCompact_liouvilleSkeleton hZ).isClosed).2
       ((flowOf_mem_liouvilleSkeleton_iff
         ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) t).not.2 hx), t, rfl⟩
 

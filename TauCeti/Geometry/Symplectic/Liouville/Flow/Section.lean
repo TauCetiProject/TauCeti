@@ -484,7 +484,7 @@ theorem mfderiv_openProjection_mfderiv_flowOf_comp {p : ℝ × S}
     (flowOf_mem_liouvilleSkeleton_iff hZ1 p.1).not.2 (hσ.notMem_liouvilleSkeleton p.2)
   have hcl := isOpen_compl_iff.1 (hσ.isOpen_compl_liouvilleSkeleton hZ hc)
   let g : ℝ × S → liouvilleSkeletonCompl Z := fun p ↦
-    ⟨_, (mem_liouvilleSkeletonCompl_iff hcl).2 (hmem p)⟩
+    ⟨_, (mem_liouvilleSkeletonCompl_iff_notMem hcl).2 (hmem p)⟩
   have hg : ContMDiff (𝓘(ℝ).prod J) I (⊤ : ℕ∞) g :=
     (ContMDiff.subtypeVal_comp_iff _ g).1 (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).contMDiff
   have hval : mfderiv (𝓘(ℝ).prod J) I (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) p v =
