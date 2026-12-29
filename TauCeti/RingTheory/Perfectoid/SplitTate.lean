@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.FiniteEtaleSplitRoot
+public import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Root
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 
 /-!
