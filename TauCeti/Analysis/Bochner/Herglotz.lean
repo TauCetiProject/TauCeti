@@ -323,9 +323,7 @@ theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_circle_po
         (𝓝 (∫ z : Circle, (z : ℂ) ^ n ∂(μ : Measure Circle))) := by
   have hcont (n : ℕ) : Continuous fun ν : FiniteMeasure Circle ↦
       ∫ z : Circle, (z : ℂ) ^ n ∂(ν : Measure Circle) :=
-    continuous_iff_continuousAt.2 fun ν ↦
-      (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 tendsto_id
-        (.mkOfCompact ⟨fun z : Circle ↦ (z : ℂ) ^ n, by fun_prop⟩)
+    FiniteMeasure.continuous_integral_of_continuous_of_compactSpace (by fun_prop)
   refine ⟨fun h n ↦ ((hcont n).tendsto μ).comp h, fun h ↦
     FiniteMeasure.tendsto_of_forall_tendsto_of_separating hcont (fun ν hν ↦
       FiniteMeasure.toMeasure_injective (Measure.ext_of_forall_integral_circle_pow_eq hν)) ?_ h⟩

@@ -217,7 +217,7 @@ theorem eval_reversedPoly_natDegree_ne_zero {p : ℂ[X]} (hp : ∀ z, p.IsRoot z
     simpa using hp0
   · rw [eval_reversedPoly_of_ne_zero le_rfl hw0]
     refine mul_ne_zero (pow_ne_zero _ hw0) ((_root_.map_ne_zero _).2 fun h ↦ ?_)
-    have h1 := hp _ h
+    have h1 := hp _ (IsRoot.def.2 h)
     rw [norm_inv, Complex.norm_conj] at h1
     exact h1.not_ge ((one_le_inv₀ (norm_pos_iff.2 hw0)).2 hw)
 
@@ -228,7 +228,7 @@ theorem isCoprime_reversedPoly_natDegree {p : ℂ[X]} (hp : ∀ z, p.IsRoot z �
   refine (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun z ↦ ?_
   simp only [coe_aeval_eq_eval]
   exact or_iff_not_imp_left.2 fun hz ↦
-    eval_reversedPoly_natDegree_ne_zero hp (hp z (not_not.1 hz)).le
+    eval_reversedPoly_natDegree_ne_zero hp (hp z (IsRoot.def.2 (not_not.1 hz))).le
 
 variable {ι : Type*}
 
