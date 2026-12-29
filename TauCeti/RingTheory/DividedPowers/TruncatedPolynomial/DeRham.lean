@@ -20,8 +20,10 @@ envelope of `(z ^ n)` in `W[z]`; in general it is not, and the statements below 
 By Griffiths transversality `d/dz` maps `N i` to `N (i - 1)`, with truncated subtraction, so that
 `N i → N (i - 1) dz` is a filtered version of the complex `D → D dz`, which is the case `i = 0` and
 which is the divided power de Rham complex if `W` has no `ℤ`-torsion. With `z` and `dz` in degree
-`1`, it is graded, and this file computes its homogeneous parts of positive degree `j + 1`. The
-differential is injective on them, for every `W`. If `W` has no `ℤ`-torsion and `n, p ≥ 1`, then
+`1`, it is graded for `n ≥ 1`, and the degree `j` part of `D` is spanned over `W` by
+`z ^ j / ⌊j / n⌋!`. This file computes the homogeneous parts of the complex of positive degree
+`j + 1`. The differential is injective on them, for every `W`. If `W` has no `ℤ`-torsion and
+`n, p ≥ 1`, then
 
 `H¹(N i → N (i - 1) dz)_{j + 1} ≃ W / p ^ ε(i, j + 1) {j + 1, n}`,
 
@@ -30,6 +32,10 @@ and `0` otherwise. So the order of `H¹` in degree `j` grows by the factor `|W /
 passing from `i = 0` to `i`, and by `|W / p| ^ (i (n - 1))` in total over the degrees `1 ≤ j < i n`.
 In degrees `j ≥ i n` the inclusion of `N i` in `N 0` induces an isomorphism.
 
+The definitions use the `W`-span of `z ^ j / ⌊j / n⌋!` for every `n`. For `n = 0` this is the span of
+`z ^ j`, which is in general smaller than the degree `j` part of `D`. The statements which do not
+assume `n ≥ 1` are then about these spans.
+
 For the Witt vectors `W` of a finite field of characteristic `p` these are the groups which
 Antieau, Krause and Nikolaus use to compute the quotient of the orders of the K-groups
 `K_{2i-1}` and `K_{2i-2}` of a finite chain ring. The comparison with prismatic cohomology is not
@@ -37,19 +43,20 @@ formalized here.
 
 ## Main definitions
 
-* `TauCeti.truncatedPDEnvelope.filtrationPart W n p i j`: the degree `j` part of `N i`.
-* `TauCeti.truncatedPDEnvelope.gradedDifferential W n p i j`: the degree `j + 1` part of the
+* `TauCeti.truncatedPDPreEnvelope.filtrationPart W n p i j`: the degree `j` part of `N i`, for `n ≥ 1`.
+* `TauCeti.truncatedPDPreEnvelope.gradedDifferential W n p i j`: the degree `j + 1` part of the
   differential.
-* `TauCeti.truncatedPDEnvelope.GradedH1 W n p i j`: its cokernel, the degree `j + 1` part of `H¹`.
-* `TauCeti.truncatedPDEnvelope.gradedH1Map`: the maps between the cokernels for varying `i`.
+* `TauCeti.truncatedPDPreEnvelope.GradedH1 W n p i j`: its cokernel, which is the degree `j + 1` part
+  of `H¹` for `n ≥ 1`.
+* `TauCeti.truncatedPDPreEnvelope.gradedH1Map`: the maps between the cokernels for varying `i`.
 
 ## Main results
 
-* `TauCeti.truncatedPDEnvelope.gradedDifferential_injective`: the differential is injective.
-* `TauCeti.truncatedPDEnvelope.gradedH1Equiv`: the cokernel is
+* `TauCeti.truncatedPDPreEnvelope.gradedDifferential_injective`: the differential is injective.
+* `TauCeti.truncatedPDPreEnvelope.gradedH1Equiv`: the cokernel is
   `W / p ^ ε(i, j + 1) {j + 1, n}`.
-* `TauCeti.truncatedPDEnvelope.gradedH1Map_bijective`: the comparison in degrees `≥ i n`.
-* `TauCeti.truncatedPDEnvelope.prod_natCard_gradedH1`: the total order over the degrees
+* `TauCeti.truncatedPDPreEnvelope.gradedH1Map_bijective`: the comparison in degrees `≥ i n`.
+* `TauCeti.truncatedPDPreEnvelope.prod_natCard_gradedH1`: the total order over the degrees
   below `i n`.
 
 ## References
@@ -63,19 +70,21 @@ public section
 open Polynomial Submodule
 open scoped Nat TensorProduct
 
-namespace TauCeti.truncatedPDEnvelope
+namespace TauCeti.truncatedPDPreEnvelope
 
 open rationalPDPreEnvelope FiniteChainRing
 
 variable (W : Type*) [CommRing W] (n p : ℕ)
 
-/-- The degree `j` part of step `i` of the product filtration. -/
-noncomputable def filtrationPart (i j : ℕ) : Submodule W (truncatedPDEnvelope W n) :=
+/-- The intersection of step `i` of the product filtration with the `W`-span of `z ^ j / ⌊j / n⌋!`.
+For `n ≥ 1` this is the degree `j` part of step `i`. For `n = 0` the degree `j` part is in
+general larger. -/
+noncomputable def filtrationPart (i j : ℕ) : Submodule W (truncatedPDPreEnvelope W n) :=
   (filtration W n p i).restrictScalars W ⊓ W ∙ divMonomial W n j
 
 variable {W n p}
 
-theorem mem_filtrationPart_iff {i j : ℕ} {x : truncatedPDEnvelope W n} :
+theorem mem_filtrationPart_iff {i j : ℕ} {x : truncatedPDPreEnvelope W n} :
     x ∈ filtrationPart W n p i j ↔ x ∈ filtration W n p i ∧ x ∈ W ∙ divMonomial W n j := by
   rw [filtrationPart, mem_inf, restrictScalars_mem]
 
@@ -84,7 +93,7 @@ theorem filtrationPart_antitone (j : ℕ) : Antitone (filtrationPart W n p · j)
   rw [mem_filtrationPart_iff, mem_filtrationPart_iff]
   exact And.imp_left fun hx ↦ filtration_antitone p h hx
 
-/-- For `j ≥ i n`, the degree `j` part of step `i` is the whole degree `j` part of the envelope. -/
+/-- For `j ≥ i n`, step `i` contains the whole `W`-span of `z ^ j / ⌊j / n⌋!`. -/
 theorem filtrationPart_of_mul_le {i j : ℕ} (h : i * n ≤ j) :
     filtrationPart W n p i j = W ∙ divMonomial W n j :=
   inf_eq_right.2 <| (span_singleton_le_iff_mem _ _).2 (divMonomial_mem_filtration h)
@@ -106,10 +115,10 @@ theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
     split_ifs with hl
     · simp [hl, X_pow_eq_monomial]
     · simp [coeff_X_pow, Ne.symm hl]
-  let v : truncatedPDEnvelope W n →ₗ[W] W[X] ⊗[ℤ] ℚ :=
-    ((truncatedPDEnvelope W n).val.restrictScalars W).toLinearMap
+  let v : truncatedPDPreEnvelope W n →ₗ[W] W[X] ⊗[ℤ] ℚ :=
+    ((truncatedPDPreEnvelope W n).val.restrictScalars W).toLinearMap
   -- `v` is the inclusion by definition; the proof below uses it only through this equation
-  have hv (x : truncatedPDEnvelope W n) : v x = x.val := rfl
+  have hv (x : truncatedPDPreEnvelope W n) : v x = x.val := rfl
   have hle : (span W (Set.range fun l ↦ (p : W) ^ (i - l / n) • divMonomial W n l)).map
       (π.comp v) ≤ (W ∙ ((p : W) ^ (i - j / n) • divMonomial W n j)).map v := by
     refine (map_span_le _ _ _).2 ?_
@@ -132,7 +141,7 @@ theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
 /-- An element lies in a step of the product filtration if and only if all its homogeneous
 components do: the filtration is the direct sum of its homogeneous parts. -/
 theorem mem_filtration_iff_forall_mem_filtrationPart [Module.IsTorsionFree ℤ W] [NeZero n] {i : ℕ}
-    {x : truncatedPDEnvelope W n} : x ∈ filtration W n p i ↔
+    {x : truncatedPDPreEnvelope W n} : x ∈ filtration W n p i ↔
       ∀ j, (basis W n).repr x j • divMonomial W n j ∈ filtrationPart W n p i j := by
   refine mem_filtration_iff.trans (forall_congr' fun j ↦ ?_)
   rw [mem_filtrationPart_iff, and_iff_left (mem_span_singleton.2 ⟨_, rfl⟩), mem_filtration_iff]
@@ -142,10 +151,12 @@ theorem mem_filtration_iff_forall_mem_filtrationPart [Module.IsTorsionFree ℤ W
     split_ifs with hl
     · exact hl ▸ h
     · exact dvd_zero _
-  · simpa [-map_smul, LinearEquiv.map_smul] using h j
+  · have h' := h j
+    rwa [LinearEquiv.map_smul, basis_repr_divMonomial, Finsupp.smul_single, smul_eq_mul, mul_one,
+      Finsupp.single_eq_same] at h'
 
 /-- `d/dz` maps the degree `j + 1` part of step `i` to the degree `j` part of step `i - 1`. -/
-theorem derivation_mem_filtrationPart {i j : ℕ} {x : truncatedPDEnvelope W n}
+theorem derivation_mem_filtrationPart {i j : ℕ} {x : truncatedPDPreEnvelope W n}
     (hx : x ∈ filtrationPart W n p i (j + 1)) :
     derivation W n x ∈ filtrationPart W n p (i - 1) j := by
   rw [mem_filtrationPart_iff] at hx ⊢
@@ -158,16 +169,16 @@ variable (W n p) in
 /-- The degree `j + 1` part of the differential. -/
 noncomputable def gradedDifferential (i j : ℕ) :
     filtrationPart W n p i (j + 1) →ₗ[W] filtrationPart W n p (i - 1) j :=
-  (derivation W n : truncatedPDEnvelope W n →ₗ[W] truncatedPDEnvelope W n).restrict
+  (derivation W n : truncatedPDPreEnvelope W n →ₗ[W] truncatedPDPreEnvelope W n).restrict
     fun _ ↦ derivation_mem_filtrationPart
 
 @[simp]
 theorem coe_gradedDifferential (i j : ℕ) (x : filtrationPart W n p i (j + 1)) :
-    (gradedDifferential W n p i j x : truncatedPDEnvelope W n) = derivation W n x := (rfl)
+    (gradedDifferential W n p i j x : truncatedPDPreEnvelope W n) = derivation W n x := (rfl)
 
 /-- The differential is injective in positive degrees, so that the complex has no cohomology in
 cohomological degree zero there. If `W` has `ℤ`-torsion, this is a statement about the subalgebra
-`truncatedPDEnvelope W n` of `W[z] ⊗ ℚ`, not about the divided power envelope of `(z ^ n)`. -/
+`truncatedPDPreEnvelope W n` of `W[z] ⊗ ℚ`, not about the divided power envelope of `(z ^ n)`. -/
 theorem gradedDifferential_injective (i j : ℕ) :
     Function.Injective (gradedDifferential W n p i j) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
@@ -175,12 +186,12 @@ theorem gradedDifferential_injective (i j : ℕ) :
   obtain ⟨c, rfl⟩ := mem_span_singleton.1 (mem_filtrationPart_iff.1 hx).2
   have h := congrArg Subtype.val h
   rw [coe_gradedDifferential, Derivation.map_smul, derivation_divMonomial_succ, smul_comm,
-    ← Nat.cast_smul_eq_nsmul (truncatedPDEnvelope W n)] at h
+    ← Nat.cast_smul_eq_nsmul (truncatedPDPreEnvelope W n)] at h
   -- the envelope has no `ℤ`-torsion, so `c z ^ j = 0` and hence `c z ^ (j + 1) = 0`
   have h₀ : c • divMonomial W n j = 0 :=
     isSMulRegular_natCast (by simp) (h.trans (smul_zero _).symm)
   refine Subtype.ext (isSMulRegular_natCast ((j + 1) / n).factorial_ne_zero ?_)
-  calc (((j + 1) / n)! : truncatedPDEnvelope W n) * c • divMonomial W n (j + 1)
+  calc (((j + 1) / n)! : truncatedPDPreEnvelope W n) * c • divMonomial W n (j + 1)
       = c • algebraMap W[X] _ (X ^ (j + 1)) := by rw [mul_smul_comm, factorial_mul_divMonomial]
     _ = c • (algebraMap W[X] _ (X ^ j) * algebraMap W[X] _ X) := by rw [pow_succ, map_mul]
     _ = ((j / n)! * c • divMonomial W n j) * algebraMap W[X] _ X := by
@@ -188,8 +199,8 @@ theorem gradedDifferential_injective (i j : ℕ) :
     _ = ((j + 1) / n)! * 0 := by simp [h₀]
 
 variable (W n p) in
-/-- The degree `j + 1` part of the first cohomology `H¹` of the complex `N i → N (i - 1) dz`, where
-`N` is the product filtration. -/
+/-- The cokernel of `gradedDifferential W n p i j`. For `n ≥ 1` it is the degree `j + 1` part of the
+first cohomology `H¹` of the complex `N i → N (i - 1) dz`, where `N` is the product filtration. -/
 abbrev GradedH1 (i j : ℕ) : Type _ :=
   filtrationPart W n p (i - 1) j ⧸ LinearMap.range (gradedDifferential W n p i j)
 
@@ -250,27 +261,28 @@ section TorsionFree
 variable [Module.IsTorsionFree ℤ W] [NeZero n] [NeZero p]
 
 variable (W n p) in
+private theorem toSpanSingleton_pow_smul_divMonomial_injective (i j : ℕ) : Function.Injective
+    (LinearMap.toSpanSingleton W _ ((p : W) ^ (i - j / n) • divMonomial W n j)) := by
+  intro a b h
+  have h' := congrArg (fun y ↦ (basis W n).repr y j) h
+  simp only [LinearMap.toSpanSingleton_apply, LinearEquiv.map_smul, basis_repr_divMonomial,
+    Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h'
+  have : HasUniqueDiv W := .of_isTorsionFree ℤ W
+  exact ((isRegular_natCast_of_ne_zero (NeZero.ne p)).pow _).right h'
+
+variable (W n p) in
 /-- The generator `p ^ (i - ⌊j / n⌋) z ^ j / ⌊j / n⌋!` identifies the degree `j` part of step `i`
 of the filtration with `W`. -/
 noncomputable def filtrationPartEquiv (i j : ℕ) : W ≃ₗ[W] filtrationPart W n p i j :=
-  .ofBijective ((LinearMap.toSpanSingleton W _
-    ((p : W) ^ (i - j / n) • divMonomial W n j)).codRestrict _ fun c ↦ by
-      rw [filtrationPart_eq_span]
-      exact mem_span_singleton.2 ⟨c, rfl⟩) <| by
-    refine ⟨fun a b h ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · have h' := congrArg (fun y : filtrationPart W n p i j ↦ (basis W n).repr y j) h
-      simp only [LinearMap.codRestrict_apply, LinearMap.toSpanSingleton_apply, LinearEquiv.map_smul,
-        basis_repr_divMonomial, Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul,
-        mul_one] at h'
-      have : HasUniqueDiv W := .of_isTorsionFree ℤ W
-      exact ((isRegular_natCast_of_ne_zero (NeZero.ne p)).pow _).right h'
-    · rw [filtrationPart_eq_span] at hx
-      exact (mem_span_singleton.1 hx).imp fun c hc ↦ Subtype.ext (by simpa using hc)
+  (LinearEquiv.ofInjective _ (toSpanSingleton_pow_smul_divMonomial_injective W n p i j)).trans <|
+    LinearEquiv.ofEq _ _ <| by rw [LinearMap.range_toSpanSingleton, filtrationPart_eq_span]
 
 @[simp]
 theorem coe_filtrationPartEquiv (i j : ℕ) (c : W) :
-    (filtrationPartEquiv W n p i j c : truncatedPDEnvelope W n) =
-      c • (p : W) ^ (i - j / n) • divMonomial W n j := (rfl)
+    (filtrationPartEquiv W n p i j c : truncatedPDPreEnvelope W n) =
+      c • (p : W) ^ (i - j / n) • divMonomial W n j := by
+  rw [filtrationPartEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply, LinearMap.toSpanSingleton_apply]
 
 /-- In terms of the generators, the inclusion of step `i` in step `i' ≤ i` is multiplication by the
 quotient of the powers of `p`. -/
@@ -322,7 +334,9 @@ noncomputable def gradedH1Equiv (i j : ℕ) : GradedH1 W n p i j ≃ₗ[W]
 @[simp]
 theorem gradedH1Equiv_symm_mk (i j : ℕ) (c : W) :
     (gradedH1Equiv W n p i j).symm (Ideal.Quotient.mk _ c) =
-      Submodule.Quotient.mk (filtrationPartEquiv W n p (i - 1) j c) := (rfl)
+      Submodule.Quotient.mk (filtrationPartEquiv W n p (i - 1) j c) := by
+  rw [gradedH1Equiv, LinearEquiv.symm_symm, ← Ideal.Quotient.mk_eq_mk,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem gradedH1Equiv_mk (i j : ℕ) (c : W) :
@@ -376,4 +390,4 @@ theorem prod_natCard_gradedH1 (i : ℕ) :
 
 end TorsionFree
 
-end TauCeti.truncatedPDEnvelope
+end TauCeti.truncatedPDPreEnvelope

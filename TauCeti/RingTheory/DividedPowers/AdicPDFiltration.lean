@@ -28,8 +28,8 @@ so the filtration extends to divided power de Rham complexes.
 ## Main results
 
 * `DividedPowers.adicPDFiltration_mul_le`: the filtration is multiplicative.
-* `DividedPowers.IsDPDerivation.apply_mem_pdFiltration_smul`,
-  `DividedPowers.IsDPDerivation.apply_mem_adicPDFiltration_smul`: Griffiths transversality for the
+* `DividedPowers.IsDPDerivation.apply_mem_pdFiltration_smul_top`,
+  `DividedPowers.IsDPDerivation.apply_mem_adicPDFiltration_smul_top`: Griffiths transversality for the
   divided power filtration and for the product filtration.
 
 ## References
@@ -126,7 +126,7 @@ private theorem IsDPDerivation.apply_list_prod_mem (hθ : hI.IsDPDerivation θ)
 
 /-- **Griffiths transversality** for the divided power filtration: a divided power derivation maps
 `I^[k + 1]` to `I^[k] • M`. -/
-theorem IsDPDerivation.apply_mem_pdFiltration_smul (hθ : hI.IsDPDerivation θ) {k : ℕ} {x : B}
+theorem IsDPDerivation.apply_mem_pdFiltration_smul_top (hθ : hI.IsDPDerivation θ) {k : ℕ} {x : B}
     (hx : x ∈ hI.pdFiltration (k + 1)) :
     θ x ∈ hI.pdFiltration k • (⊤ : Submodule B M) := by
   rw [pdFiltration_def, Ideal.span] at hx
@@ -145,7 +145,7 @@ theorem IsDPDerivation.apply_mem_pdFiltration_smul (hθ : hI.IsDPDerivation θ) 
 
 /-- **Griffiths transversality** for the product of the `K`-adic filtration and the divided power
 filtration: a divided power derivation maps step `i + 1` to step `i`. -/
-theorem IsDPDerivation.apply_mem_adicPDFiltration_smul (hθ : hI.IsDPDerivation θ) {K : Ideal B}
+theorem IsDPDerivation.apply_mem_adicPDFiltration_smul_top (hθ : hI.IsDPDerivation θ) {K : Ideal B}
     {i : ℕ} {x : B} (hx : x ∈ hI.adicPDFiltration K (i + 1)) :
     θ x ∈ hI.adicPDFiltration K i • (⊤ : Submodule B M) := by
   rw [adicPDFiltration_def] at hx
@@ -164,7 +164,7 @@ theorem IsDPDerivation.apply_mem_adicPDFiltration_smul (hθ : hI.IsDPDerivation 
         · refine Submodule.smul_mono_left (hI.pow_mul_pdFiltration_le_adicPDFiltration
             (K := K) (a := i + 1 - (k + 1)) (k := k) (by omega)) ?_
           rw [Submodule.mul_smul]
-          exact Submodule.smul_mem_smul hb (hθ.apply_mem_pdFiltration_smul hy)
+          exact Submodule.smul_mem_smul hb (hθ.apply_mem_pdFiltration_smul_top hy)
       · obtain hk | hk := Nat.lt_or_ge i k
         · exact Submodule.smul_mem_smul (hI.adicPDFiltration_antitone hk.le
             (hI.pdFiltration_le_adicPDFiltration _ hy)) trivial
