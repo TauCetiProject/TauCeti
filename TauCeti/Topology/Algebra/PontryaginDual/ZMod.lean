@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.PontryaginDual.MulShift
 
 The standard pairing on residues realizes the Pontryagin self-duality of the
 discrete additive group of residues modulo a nonzero natural number.
-By `ZMod.pontryaginDualEquiv_map_mulCastHom`, restricting a character to the cyclic
+By `ZMod.map_mulCastHom_pontryaginDualEquiv`, restricting a character to the cyclic
 subgroup of order `m` reduces its parameter modulo `m`.
 -/
 
@@ -50,7 +50,7 @@ theorem _root_.ZMod.pontryaginDualEquiv_apply_apply (n : ℕ) [NeZero n]
 
 /-- Under cyclic self-duality, restriction along multiplication by `n / m` sends a character
 parameter modulo `n` to its reduction modulo `m`. -/
-theorem _root_.ZMod.pontryaginDualEquiv_map_mulCastHom {m n : ℕ} [NeZero n]
+theorem _root_.ZMod.map_mulCastHom_pontryaginDualEquiv {m n : ℕ} [NeZero n]
     (h : m ∣ n) (a : Multiplicative (ZMod n)) :
     let _ : NeZero m := ⟨(Nat.pos_of_dvd_of_pos h (NeZero.pos n)).ne'⟩
     PontryaginDual.map

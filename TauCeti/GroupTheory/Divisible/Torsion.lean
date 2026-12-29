@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Divisible.Basic
 public import TauCeti.Algebra.Group.Primary.Basic
 
 import TauCeti.GroupTheory.Divisible.Prime
-import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Torsion subgroups of divisible abelian groups
