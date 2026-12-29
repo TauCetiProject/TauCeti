@@ -104,11 +104,12 @@ theorem continuous_amiceTransformEquiv_symm :
     (amiceRadiusIoo p (h + 1))).continuous.norm.tendsto 0
   simpa using hr.const_mul (p : ℝ)
 
-/-- **The Amice transform is an isomorphism of Fréchet algebras.** When `K` is a complete
-ultrametric normed `ℚ_p`-algebra, the Amice transform is an isomorphism of topological `K`-algebras
-from the locally analytic distributions on `ℤ_p` under convolution, with the projective-limit
-topology of the stage seminorms, onto the power series converging on the open unit disc, with the
-topology of the Gauss norms at all radii below `1`. -/
+/-- **The Amice transform is an isomorphism of Fréchet algebras.** When `K` is a nontrivially normed
+field which is a complete ultrametric normed `ℚ_p`-algebra, with contractive `ℤ_p`-action, the Amice
+transform is an isomorphism of topological `K`-algebras from the locally analytic distributions on
+`ℤ_p` under convolution, with the projective-limit topology of the stage seminorms, onto the power
+series converging on the open unit disc, with the topology of the Gauss norms at all radii below
+`1`. -/
 noncomputable def amiceTransformContinuousAlgEquiv :
     LocallyAnalyticDistribution p K ≃A[K] _root_.PowerSeries.OnOpenDisc.subring K 1 where
   toAlgEquiv := amiceTransformAlgEquiv

@@ -32,6 +32,8 @@ identities, since composition of simplicial maps is strictly associative.
 * `SSet.Homotopy.homotopyClass₂_eq_id`, `SSet.Homotopy.homotopyClass₂_comp_eq_id_iff`: a constant
   homotopy represents the identity, and the resulting criterion for a vertical composite to be
   the identity.
+* `SSet.Homotopy.homotopyClass₂_comp_eq_of_h_eq`: composition with a constant homotopy whose
+  ends are only propositionally equal does not change the class.
 -/
 
 public section
@@ -124,12 +126,6 @@ lemma homotopyClass₂_surjective : Function.Surjective (homotopyClass₂ (f := 
       eqToHom (homEquiv_eq_mk g).symm :=
     (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
   exact (Category.assoc _ _ _).symm.trans hα.symm
-
-/-- Each 2-morphism is the class of an edge in the internal hom. -/
-lemma homotopyClass₂_ihomEdgeEquiv_surjective :
-    Function.Surjective (fun e ↦ homotopyClass₂ (f := f) (g := g)
-      (ihomEdgeEquiv f.hom g.hom e)) :=
-  homotopyClass₂_surjective.comp (ihomEdgeEquiv f.hom g.hom).surjective
 
 -- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure, so
 -- `ihomObj₀Equiv_symm_eq_unitHomEquiv` identifies the endpoints below.
@@ -254,6 +250,20 @@ lemma homotopyClass₂_eq_id (H : Homotopy f.hom f.hom)
 lemma homotopyClass₂_id :
     homotopyClass₂ (f := f) (g := f) (ihomEdgeEquiv f.hom f.hom (Edge.id _)) = 𝟙 f :=
   homotopyClass₂_eq_id _ (ihomEdgeEquiv_id_h f.hom)
+
+/-- Composing with the class of a constant homotopy `J` does not change the class of `H`. The two
+ends `g` and `h` of `J` are only propositionally equal, so the statement compares underlying
+maps. -/
+lemma homotopyClass₂_comp_eq_of_h_eq (H : Homotopy f.hom g.hom)
+    (J : Homotopy g.hom h.hom) (hJ : J.h = CartesianMonoidalCategory.fst _ _ ≫ h.hom)
+    (K : Homotopy f.hom h.hom) (hK : H.h = K.h) :
+    homotopyClass₂ H ≫ homotopyClass₂ J = homotopyClass₂ K := by
+  have hg : g = h := by
+    ext1
+    rw [← H.h₁, hK, K.h₁]
+  subst hg
+  obtain rfl : H = K := RelativeMorphism.Homotopy.ext hK
+  rw [homotopyClass₂_eq_id J hJ, Category.comp_id]
 
 /-- A vertical composite of represented 2-morphisms is the identity exactly when the
 composite of the corresponding edge classes is the identity. -/

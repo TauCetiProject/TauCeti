@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -46,6 +47,11 @@ the right action of `Γ.op`.
 * `Subgroup.measurePreserving_quotient_mk_cutoffMeasure`: for a discrete subgroup acting by left
   multiplication, `π` carries `Γ.cutoffMeasure μ` to the quotient measure.
 
+The first two results have additive versions. For the others, the additive form is a property of
+`MeasureTheory.Measure.addQuotientMeasure`, which is the image of the cutoff measure in `H \ X`; see
+`TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, and `QuotientMeasure/Discrete.lean` for
+the comparison with Mathlib's quotient measure.
+
 ## References
 
 * N. Bourbaki, *Intégration*, chapitre VII, Hermann, 1963.
@@ -67,6 +73,10 @@ variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [Measurable
 /-- **Cutoffs compute the quotient measure.** For an orbit cutoff `β` of a countable group `H`
 with counting measure, an `H`-invariant measure `μ` and a fundamental domain `s` of `H` for `μ`,
 the quotient map `π : X → H \ X` carries `β μ` to the quotient measure `ν`. -/
+@[to_additive /-- **Cutoffs compute the quotient measure.** For an additive orbit cutoff `β` of a
+countable additive group `H` with counting measure, an `H`-invariant measure `μ` and a fundamental
+domain `s` of `H` for `μ`, the quotient map `π : X → H \ X` carries `β μ` to the quotient measure
+`ν`. -/]
 theorem IsOrbitCutoff.measurePreserving_quotient_mk {β : X → ℝ≥0∞}
     (hβ : IsOrbitCutoff (count : Measure H) β) {s : Set X} (hs : IsFundamentalDomain H s μ) :
     MeasurePreserving (Quotient.mk (orbitRel H X)) (μ.withDensity β) ν := by
@@ -86,6 +96,11 @@ variable [HasOrbitCutoff (count : Measure H) X] [HasFundamentalDomain H X μ]
 has an orbit cutoff for counting measure and a fundamental domain for an `H`-invariant measure `μ`,
 the quotient map `π : X → H \ X` carries `(count : Measure H).cutoffMeasure μ` to the quotient
 measure `ν`. -/
+@[to_additive measurePreserving_quotient_mk_addCutoffMeasure /-- **The cutoff measure computes the
+quotient measure.** For a countable additive group `H` whose additive action has an additive orbit
+cutoff for counting measure and a fundamental domain for an `H`-invariant measure `μ`, the quotient
+map `π : X → H \ X` carries `(count : Measure H).addCutoffMeasure μ` to the quotient measure
+`ν`. -/]
 theorem measurePreserving_quotient_mk_cutoffMeasure :
     MeasurePreserving (Quotient.mk (orbitRel H X)) ((count : Measure H).cutoffMeasure μ) ν := by
   obtain ⟨s, hs⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := H) (α := X) (ν := μ)

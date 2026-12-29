@@ -235,4 +235,12 @@ theorem appendFromMap_op_smul (ω : MooreLoopSpace B b) (x : Fiber p b) (δ : Mo
     appendFromMap p b (op ω • x, δ) = appendFromMap p b (x, ω • δ) := by
   rw [appendFromMap_apply, appendFromMap_apply, op_smul_eq_act, act_appendFrom]
 
+/-- **Appending a path from `b` is natural in maps over `B`**: for `h : E → E'` over `B`, appending
+after the map of fibres induced by `h` is appending, followed by the map of replacements induced by
+`h`. -/
+theorem mapOver_comp_appendFromMap {p' : C(E', B)} (h : C(E, E')) (hh : p'.comp h = p) :
+    (mapOver h hh).comp (appendFromMap p b) =
+      (appendFromMap p' b).comp ((map h hh).prodMap (.id _)) :=
+  ContinuousMap.ext fun q ↦ MooreReplacement.ext (by simp) (by simp)
+
 end TauCeti.MooreReplacement.Fiber

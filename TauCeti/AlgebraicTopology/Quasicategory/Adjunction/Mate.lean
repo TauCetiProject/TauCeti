@@ -13,8 +13,9 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.TwoMorphi
 
 A square `g ≫ l₂ ⟶ l₁ ≫ h` between left adjoints in the bicategory of quasicategories
 has right mate `r₁ ≫ g ⟶ h ≫ r₂` by `Bicategory.mateEquiv`. The mate is a homotopy class.
-An edge of the functor quasicategory represents it by
-`SSet.Homotopy.homotopyClass₂_ihomEdgeEquiv_surjective`. The choice is made square by square.
+For a mate `α : f ⟶ g`, choose a homotopy `H` representing it by
+`SSet.Homotopy.homotopyClass₂_surjective`. The corresponding edge of the functor
+quasicategory is `(ihomEdgeEquiv f.hom g.hom).symm H`. The choice is made square by square.
 The comparison for pasting concerns classes in the homotopy bicategory.
 
 ## Main results
@@ -58,8 +59,10 @@ lemma homotopyClass₂_vcomp_eq_iff
   have hq := homotopyClass₂_precomp (f := r₂ ≫ g₂) (g := h₂ ≫ r₃) H₂ h₁
   have hc := homotopyClass₂_comp_eq_iff (f := r₁ ≫ (g₁ ≫ g₂)) (g := h₁ ≫ (r₂ ≫ g₂))
     (h := (h₁ ≫ h₂) ≫ r₃) (H₁.postcomp g₂.hom) (H₂.precomp h₁.hom) N
+  -- The whiskered endpoints agree by strict associativity of composition in QCat.
   erw [hp, hq] at hc
   simp only [rightAdjointSquare.vcomp, QCat.associator_hom_eq_id, QCat.associator_inv_eq_id]
+  -- The associator identities have endpoints with different parenthesizations.
   erw [Category.id_comp, Category.id_comp, Category.comp_id]
   exact hc
 

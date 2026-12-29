@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Algebra.GCDMonoid.Nat
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -48,7 +49,7 @@ root of unity placed in any single coordinate is one, and different coordinates 
 elements.
 
 A group isomorphism preserves the `n`-torsion elements, so an infinite product of circles is not
-isomorphic, even as an abstract group, to a finite one (`Circle.isEmpty_mulEquiv_pi`). In
+isomorphic, even as an abstract group, to a finite one (`Circle.isEmpty_pi_mulEquiv_pi`). In
 particular the product `ℕ → S¹` of countably many circles is not isomorphic as a topological group
 to any torus `(S¹)ʳ` (`Circle.not_exists_continuousMulEquiv_pi_fin`). It is nevertheless a compact
 connected commutative topological group, and it is aspherical (`Circle.isAspherical_pi`), so it
@@ -56,6 +57,11 @@ shows that the torus criterion for compact connected Lie groups
 (`TauCeti.Lie.isAspherical_iff_exists_continuousMulEquiv_torus`) needs its Lie group hypothesis.
 For `n = 2` the argument compares the subgroup `{±1}ᶥ` of elements of order dividing `2` with the
 finite group `{±1}ʳ`.
+
+A nontrivial free abelian group has a circle-valued character of infinite order
+(`AddChar.exists_not_isOfFinOrder`): send a basis vector to a point of infinite order of the circle.
+For a lattice in a real vector space, such a character is the holonomy of a flat unitary line no
+positive power of which is trivial.
 
 ## Main results
 
@@ -68,12 +74,12 @@ finite group `{±1}ʳ`.
   are dense.
 * `Circle.finite_setOf_pow_eq_one`, `Circle.finite_setOf_pow_eq_one_pi`: for `n ≠ 0` the
   `n`-torsion of the circle, and of a finite product of circles, is finite.
+* `AddChar.exists_not_isOfFinOrder`: a nontrivial free abelian group has a circle-valued character
+  of infinite order.
 * `Circle.instFiniteMonoidHom`: a finite type with multiplication and one has finitely many
   circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
   circles is infinite.
-* `Circle.isEmpty_mulEquiv_pi`: an infinite product of circles is not isomorphic as a group to a
-  finite one.
 * `Circle.not_exists_continuousMulEquiv_pi_fin`: an infinite product of circles is not isomorphic
   as a topological group to a torus `(S¹)ʳ`.
 
@@ -143,23 +149,11 @@ theorem infinite_setOf_pow_eq_one_pi {ι : Type*} [Infinite ι] {n : ℕ} (hn : 
   exact infinite_of_injective_forall_mem (Pi.mulSingle_left_injective (hζ.ne_one (by omega)))
     fun i ↦ by simp [← Pi.mulSingle_pow, hζ.pow_eq_one]
 
-/-- **An infinite product of circles is not a finite one.** For an infinite index type `ι` and a
-finite index type `κ`, the products `ι → S¹` and `κ → S¹` are not isomorphic as groups: the former
-has infinitely many elements whose square is `1`, the latter finitely many. -/
-theorem isEmpty_mulEquiv_pi {ι κ : Type*} [Infinite ι] [Finite κ] :
-    IsEmpty ((ι → Circle) ≃* (κ → Circle)) := by
-  refine ⟨fun e ↦ infinite_setOf_pow_eq_one_pi (ι := ι) le_rfl ?_⟩
-  have h : {f : ι → Circle | f ^ 2 = 1} = e ⁻¹' {g : κ → Circle | g ^ 2 = 1} := by
-    ext f
-    simp [← map_pow, map_eq_one_iff e e.injective]
-  rw [h]
-  exact (finite_setOf_pow_eq_one_pi two_ne_zero).preimage e.injective.injOn
-
 /-- **An infinite product of circles is not a torus.** For an infinite index type `ι`, for instance
 `ℕ`, the product `ι → S¹` is not isomorphic as a topological group to any torus `(S¹)ʳ`. -/
 theorem not_exists_continuousMulEquiv_pi_fin {ι : Type*} [Infinite ι] :
     ¬∃ r : ℕ, Nonempty ((ι → Circle) ≃ₜ* (Fin r → Circle)) :=
-  fun ⟨_, ⟨e⟩⟩ ↦ isEmpty_mulEquiv_pi.false e.toMulEquiv
+  fun ⟨_, ⟨e⟩⟩ ↦ isEmpty_pi_mulEquiv_pi.false e.toMulEquiv
 
 /-! ### Rational rotations and the subgroups they generate -/
 
@@ -208,3 +202,23 @@ theorem natCard_closure (s : Finset Circle) :
     exact ⟨x, hx, orderOf_eq_zero hx'⟩
 
 end Circle
+
+/-- **Circle-valued characters of infinite order.** A nontrivial free abelian group has a
+circle-valued character no positive power of which is trivial. -/
+theorem AddChar.exists_not_isOfFinOrder {A : Type*} [AddCommGroup A] [Module.Free ℤ A]
+    [Nontrivial A] : ∃ ψ : AddChar A Circle, ¬IsOfFinOrder ψ := by
+  let b := Module.Free.chooseBasis ℤ A
+  have : Nonempty (Module.Free.ChooseBasisIndex ℤ A) := b.index_nonempty
+  let i := Classical.arbitrary (Module.Free.ChooseBasisIndex ℤ A)
+  obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
+  -- Raise a point `c` of infinite order to the `i`-th coordinate, so that `b i` is sent to `c`
+  -- and the other basis vectors to `1`.
+  let ψ : AddChar A Circle :=
+    { toFun γ := c ^ b.repr γ i
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' γ γ' := by simp [zpow_add] }
+  refine ⟨ψ, fun h ↦ hc ?_⟩
+  obtain ⟨n, hn, hψ⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+  have hi : ψ (b i) = c := (congrArg (c ^ ·) (by simp)).trans (zpow_one c)
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩
+  rw [← hi, ← pow_apply, hψ, one_apply]

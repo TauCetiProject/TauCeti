@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.Power
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -38,7 +39,8 @@ whose zero scheme is the pullback of the image of `s`, the canonical section of 
 On every proper fibre over a field `k`, the pullback of `𝒪(n s)` has degree `n`
 (`TauCeti.AlgebraicGeometry.eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback`): the
 divisor `n s` is finite of rank `n` over the base, and degree is computed by Euler
-characteristics. Nothing here assumes that the curve has genus one.
+characteristics. Over an affine base, `eulerDegree_residueFiber_sectionDivisorLineBundle`
+gives this formula for the residue fibre at every prime. Neither statement requires genus one.
 
 ## References
 
@@ -87,6 +89,13 @@ theorem mk_sectionDivisorLineBundle :
     LineBundleClass.mk (sectionDivisorLineBundle hs n) =
       (LineBundleClass.mk (sectionDivisorLineBundle hs 1)) ^ n := by
   rw [mk_sectionDivisorLineBundle_eq_inv_pow, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one]
+
+/-- The line bundle `𝒪(n s)` is isomorphic to the nth tensor power of `𝒪(s)`. -/
+theorem nonempty_iso_sectionDivisorLineBundle_tensorPow :
+    Nonempty ((sectionDivisorLineBundle hs n).obj ≅
+      TauCeti.tensorPow (C := X.Modules) (sectionDivisorLineBundle hs 1).obj n) :=
+  LineBundleClass.mk_eq_mk_iff.mp ((mk_sectionDivisorLineBundle hs n).trans
+    (LineBundleClass.mk_objTensorPow (sectionDivisorLineBundle hs 1) n).symm)
 
 section BaseChange
 
@@ -208,5 +217,32 @@ theorem eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback (k : Type u)
     hD'.isEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf k _ default,
     D.finrank_comap_of_isPullback π g _ t H]
   exact_mod_cast hrank
+
+/-- On the residue fibre at any prime of the affine base of a smooth proper curve,
+the line bundle of the multiple `n s` of a section has degree `n`. -/
+@[simp]
+theorem eulerDegree_residueFiber_sectionDivisorLineBundle
+    {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [IsProper (X ↘ Spec (.of R))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))]
+    {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _) (n : ℕ) (p : PrimeSpectrum R) :
+    ((sectionDivisorLineBundle hs n).residueFiber p).eulerDegree p.asIdeal.ResidueField = n := by
+  let K := p.asIdeal.ResidueField
+  let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
+  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
+  rw [InvertibleSheaf.residueFiber_def]
+  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n K H
+
+/-- On every proper field-valued fibre, the nth tensor power of `𝒪(s)` has degree `n`. -/
+theorem eulerDegree_pullback_objTensorPow_sectionDivisorLineBundle_of_isPullback
+    (k : Type u) [Field k]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
+    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
+    ((InvertibleSheaf.pullback g).obj
+      ((sectionDivisorLineBundle hs 1).objTensorPow n)).eulerDegree k = n := by
+  obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs n
+  have he := eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
+  exact (InvertibleSheaf.eulerDegree_congr k ((Scheme.Modules.pullback g).mapIso e)).symm.trans he
 
 end TauCeti.AlgebraicGeometry

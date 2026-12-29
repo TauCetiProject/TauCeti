@@ -30,6 +30,8 @@ makes the incidence algebra of a lattice of set partitions available.
   exactly one part of `Q` below it.
 * `Finpartition.card_filter_subset_bot`: the partition of `s` into singletons has `#B` parts inside
   `B ⊆ s`.
+* `Finpartition.exists_pairPartition_le`: a partition of a finite set other than the partition into
+  singletons is refined by one whose only part with several points is a pair.
 
 ## References
 
@@ -103,5 +105,17 @@ theorem eq_iff_forall_card_filter_le_eq_one {α : Type*} [Lattice α] [OrderBot 
 theorem card_filter_subset_bot {α : Type*} [DecidableEq α] {s B : Finset α} (hB : B ⊆ s) :
     #{C ∈ (⊥ : Finpartition s).parts | C ⊆ B} = #B := by
   simp [parts_bot, filter_map, filter_mem_eq_inter, inter_eq_right.2 hB]
+
+/-- A partition other than the partition into singletons is refined by a partition with a single
+pair part. -/
+theorem exists_pairPartition_le {α : Type*} [DecidableEq α] {s : Finset α} {P : Finpartition s}
+    (hP : P ≠ ⊥) :
+    ∃ i j, ∃ hij : {i, j} ⊆ s, i ≠ j ∧ pairPartition s i j hij ≤ P := by
+  obtain ⟨B, hB, hB1⟩ : ∃ B ∈ P.parts, #B ≠ 1 := by
+    simpa [eq_bot_iff_forall_card_eq_one] using hP
+  obtain ⟨i, hi, j, hj, hij⟩ := one_lt_card.1
+    ((one_le_card.2 (P.nonempty_of_mem_parts hB)).lt_of_ne hB1.symm)
+  exact ⟨i, j, insert_subset (P.le hB hi) (singleton_subset_iff.2 (P.le hB hj)), hij,
+    pairPartition_le_iff.2 (P.part_eq_of_mem hB hi ▸ hj)⟩
 
 end Finpartition

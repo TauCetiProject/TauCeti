@@ -57,6 +57,10 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   along a continuous homomorphism `ι`, and `TauCeti.Deformation.ContinuousLift.restrictEquiv hι h`:
   restriction along a quotient map `ι` is a bijection when every continuous lift of `ρ₀ ∘ ι` is
   trivial on the kernel of `ι`.
+* `TauCeti.Deformation.ContinuousLift.conj Q hQ ρ`: the conjugate `Q * ρ * Q⁻¹` of a continuous lift
+  by a matrix over `A`, and `TauCeti.Deformation.ContinuousLift.conjEquiv Q hQ`: conjugation by `Q`
+  as a bijection from the continuous lifts of `ρbar` to those of its conjugate by the reduction
+  of `Q`.
 
 ## Main results
 
@@ -266,6 +270,77 @@ theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar
 
 end Restrict
 
+section Conj
+
+variable {ρbar' : G →* GL n k} (Q : GL n A.obj.left)
+  (hQ : ∀ g, ρbar' g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q * ρbar g *
+    (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q)⁻¹)
+
+/-- The conjugate `g ↦ Q * ρ g * Q⁻¹` of a continuous lift `ρ` of `ρbar` to `A` by a matrix `Q` over
+`A`, a continuous lift of the conjugate of `ρbar` by the reduction of `Q`. -/
+def conj (ρ : ContinuousLift ρbar A) : ContinuousLift ρbar' A where
+  toMonoidHom := (MulAut.conj Q).toMonoidHom.comp ρ.toMonoidHom
+  isLocallyConstant_map_mk' m := by
+    simpa [Function.comp_def] using (ρ.isLocallyConstant_map_mk m).comp
+      (MulAut.conj (GeneralLinearGroup.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))
+        Q))
+  map_augmentation_comp' := MonoidHom.ext fun g ↦ by simp [hQ g]
+
+/-- The conjugate of `ρ` by `Q` takes the value `Q * ρ g * Q⁻¹` at `g`. -/
+@[simp]
+theorem conj_apply (ρ : ContinuousLift ρbar A) (g : G) : ρ.conj Q hQ g = Q * ρ g * Q⁻¹ :=
+  (rfl)
+
+/-- Conjugation by the identity matrix is the identity. -/
+@[simp]
+theorem conj_one (hQ : ∀ g, ρbar g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) 1 *
+    ρbar g * (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) 1)⁻¹)
+    (ρ : ContinuousLift ρbar A) : ρ.conj 1 hQ = ρ :=
+  ext fun g ↦ by simp
+
+/-- Conjugating by `Q` and then by `Q'` is conjugating by `Q' * Q`. -/
+@[simp]
+theorem conj_conj {ρbar'' : G →* GL n k} (Q' : GL n A.obj.left)
+    (hQ' : ∀ g, ρbar'' g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q' *
+      ρbar' g * (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q')⁻¹)
+    (ρ : ContinuousLift ρbar A) :
+    (ρ.conj Q hQ).conj Q' hQ' =
+      ρ.conj (Q' * Q) fun g ↦ by simp only [hQ', hQ, map_mul, _root_.mul_inv_rev, mul_assoc] :=
+  ext fun g ↦ by simp [mul_assoc]
+
+/-- Conjugation commutes with restriction along a continuous homomorphism `ι`. -/
+theorem restrict_conj {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G)
+    (ρ : ContinuousLift ρbar A) :
+    (ρ.conj Q hQ).restrict ι = (ρ.restrict ι).conj Q fun h ↦ hQ (ι h) :=
+  ext fun h ↦ by simp
+
+/-- Conjugation commutes with pushforward along a morphism `f` of `\hat{C}_Λ`: the pushforward of
+the conjugate by `Q` is the conjugate of the pushforward by the image of `Q`. -/
+theorem map_conj (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
+    (ρ.conj Q hQ).map f =
+      (ρ.map f).conj (GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) Q)
+        (by simpa using hQ) :=
+  ext fun g ↦ by simp
+
+/-- **Change of basis.** Conjugation by a matrix `Q` over `A` identifies the continuous lifts of
+`ρbar` to `A` with those of the conjugate of `ρbar` by the reduction of `Q`. -/
+def conjEquiv : ContinuousLift ρbar A ≃ ContinuousLift ρbar' A where
+  toFun := conj Q hQ
+  invFun := conj Q⁻¹ fun g ↦ by simp [hQ g, mul_assoc]
+  left_inv ρ := by simp
+  right_inv ρ := by simp
+
+@[simp]
+theorem conjEquiv_apply (ρ : ContinuousLift ρbar A) : conjEquiv Q hQ ρ = ρ.conj Q hQ :=
+  (rfl)
+
+@[simp]
+theorem conjEquiv_symm_apply (ρ : ContinuousLift ρbar' A) :
+    (conjEquiv Q hQ).symm ρ = ρ.conj Q⁻¹ fun g ↦ by simp [hQ g, mul_assoc] :=
+  (rfl)
+
+end Conj
+
 end ContinuousLift
 
 section Artinian
@@ -354,6 +429,16 @@ theorem truncation_apply_eq_map (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G) 
     ρ.truncation m g = GeneralLinearGroup.map
       (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) (ρ g) :=
   GeneralLinearGroup.ext fun i j ↦ truncation_apply ρ m g i j
+
+/-- The matrix of the truncation at level `m` is the image of the matrix of `ρ` under the quotient
+map `f`, regarded as a map of `Λ`-algebras to the ring underlying `A.truncation m`. With `f` in this
+form, ring identities between matrices over `A` can be transported to the truncation. -/
+theorem coe_truncation_apply (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G)
+    (f : A.obj.left →ₐ[Λ] (A.truncation m).obj.left)
+    (hf : ∀ x, f x = Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) x) :
+    (ρ.truncation m g : Matrix n n (A.truncation m).obj.left) =
+      (ρ g : Matrix n n A.obj.left).map f :=
+  Matrix.ext fun i j ↦ by rw [truncation_apply, Matrix.map_apply, hf]
 
 /-- The truncations of a continuous lift are compatible with the transition morphisms between the
 truncations of `A`. -/

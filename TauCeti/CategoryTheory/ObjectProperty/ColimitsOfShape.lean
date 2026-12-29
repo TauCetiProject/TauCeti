@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
-public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsClosure
 
 import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import Mathlib.CategoryTheory.Limits.FullSubcategory
@@ -34,6 +33,10 @@ When colimits of a shape exist, closure under them can be checked on the chosen 
 (`CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit`), and in
 this form it transfers along an equivalence of categories
 (`CategoryTheory.Equivalence.forall_prop_colimit_iff`).
+
+The closure of a property under colimits of a family of shapes is contained in a property closed
+under isomorphisms and under these colimits exactly when the original property is
+(`CategoryTheory.ObjectProperty.colimitsClosure_le_iff`).
 -/
 
 public section
@@ -124,6 +127,13 @@ lemma isClosedUnderColimitsOfShape_iff_forall_prop_colimit (P : ObjectProperty C
     P.IsClosedUnderColimitsOfShape J ↔ ∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F) :=
   ⟨fun _ F hF ↦ P.prop_colimit F hF, fun h ↦ ⟨fun _ ⟨c⟩ ↦ P.prop_of_iso
     ((colimit.isColimit c.diag).coconePointUniqueUpToIso c.isColimit) (h _ c.prop_diag_obj)⟩⟩
+
+/-- The colimit closure of `P` is contained in a property `Q` that is closed under isomorphisms and
+under the same colimits if and only if `P` is contained in `Q`. -/
+lemma colimitsClosure_le_iff {α : Type*} {J : α → Type*} [∀ a, Category* (J a)]
+    {P Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms]
+    [∀ a, Q.IsClosedUnderColimitsOfShape (J a)] : P.colimitsClosure J ≤ Q ↔ P ≤ Q :=
+  ⟨(P.le_colimitsClosure J).trans, colimitsClosure_le⟩
 
 end CategoryTheory.ObjectProperty
 
