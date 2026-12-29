@@ -17,14 +17,17 @@ import TauCeti.Data.Set.Image
 # Open subspaces as étale adic spaces
 
 For an analytic adic space `X`, the inclusion `opensToSmallEtale` of open subspaces into
-the small étale category is continuous, fully faithful and preserves limits.
-Its left adjoint sends
-an étale space to its open image. The image detects joint surjectivity of families with
-open target, relating covers in the analytic topology to families in the étale category.
+the category of ordinary adic spaces étale over `X` is continuous, fully faithful and preserves
+limits. Its left adjoint sends an étale space to its open image. The image detects joint
+surjectivity of families with open target, relating covers in the analytic topology to families
+in the étale category.
 
-We use the local description of étale morphisms of Kedlaya and Liu, *Relative p-adic Hodge
-theory: foundations*, §8.2, Definitions 8.2.16 and 8.2.19. The image adjunction adapts the
-scheme proof `AlgebraicGeometry.Scheme.etaleToOpensAdjunction` in
+For the local description of étale morphisms, see Kedlaya and Liu, *Relative p-adic Hodge
+theory: foundations*, §8.2, Definition 8.2.16. For locally strongly sheafy `X`, the target
+describes the étale site discussed after Definition 8.2.19.
+
+The image adjunction adapts the scheme proof
+`AlgebraicGeometry.Scheme.etaleToOpensAdjunction` in
 [Tau Ceti's scheme comparison](https://github.com/TauCetiProject/TauCeti/blob/735efb9ba5457d29a01b4d6bbb1be679095c6c41/TauCeti/AlgebraicGeometry/Sites/Etale/Opens.lean).
 -/
 
