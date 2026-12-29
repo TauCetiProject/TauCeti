@@ -395,11 +395,12 @@ theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hC : IsCompact
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- The integrated curvature is bounded over `C` and `B`, and so is the energy.
   obtain ⟨A, -, hA⟩ :=
-    ω.exists_forall_mem_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm hO
-      (K := K) (fun v ↦ (((hKs.of_le (hle (n := 1))).const_smul v.re).add
+    ω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact hO
+      (K := K) (H := fun _ ↦ H) (fun v ↦ (((hKs.of_le (hle (n := 1))).const_smul v.re).add
         ((hKt.of_le (hle (n := 1))).const_smul v.im)).congr fun q _ ↦
           (K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2).apply_eq_re_smul_one_add_im_smul_I v)
-      (fun p hp ↦ hKH p (hCO hp)) hH (fun q ↦ (hHs q).of_le (by norm_num)) hC hCO hB
+      hC hCO (fun p hp ↦ hKH p (hCO hp)) (fun _ _ ↦ hH)
+      (fun _ _ q ↦ (hHs q).of_le (by norm_num)) hB
   have hx (r : Puncture) := hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (H := H)
     (periodicOrbitsIn.hasDerivAt (x r))
   obtain rfl | ⟨p₀, hp₀⟩ := C.eq_empty_or_nonempty
