@@ -58,16 +58,14 @@ global continuous sections has trivial monodromy (`TauCeti.latticeMonodromyHom_e
 Two continuous sections with values in `L` which agree at one point agree on every preconnected
 set on which they are continuous (`TauCeti.eqOn_of_continuousOn_of_mem_lattice`).
 
-Conversely, over a path-connected, locally path-connected base, trivial monodromy gives global
-frames. If monodromy around every loop at `x` is trivial, the lifting criterion gives a continuous
-section of the lattice bundle through every vector of `L x`
-(`TauCeti.exists_continuous_section_of_latticeMonodromyHom_eq_one`). When every `L b` is a full
-lattice, spanned over `ℤ` by `n` linearly independent vectors, the sections through a basis of
-`L x` form a global continuous frame spanning `L` at every point: transport along a path from `x`
-to `b` is a group isomorphism `L x ≃+ L b` carrying the values of the sections at `x` to their
-values at `b` (`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`). So for a family of full
-lattices, the linear monodromy is trivial exactly when the family is spanned by a global
-continuous frame (`TauCeti.latticeMonodromyHom_eq_one_iff_exists_frame`).
+Conversely, over a path-connected, locally path-connected base, trivial monodromy gives a
+continuous section through every vector of `L x`
+(`TauCeti.exists_continuous_section_of_latticeMonodromyHom_eq_one`). The sections through any
+generating family of `L x` generate every `L b`, since transport along a path from `x` to `b` is
+a group isomorphism carrying the values of the sections at `x` to their values at `b`
+(`TauCeti.latticeMonodromyHom_eq_one_iff_exists_generators`). If the family is finite and has at
+most as many vectors as the dimension of the real span of each `L b`, these sections are also
+linearly independent at every point (`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`).
 
 The motivating example is the period lattice `Λ ⊆ T*B` of a regular Lagrangian torus fibration,
 which is locally spanned by the differentials of action coordinates; there `T*B/Λ` is the
@@ -573,70 +571,60 @@ theorem exists_continuous_section_of_latticeMonodromyHom_eq_one [PathConnectedSp
     rw [show (⟨s x, hproj x⟩ : latticeProj F L ⁻¹' {x}) = e from Subtype.ext hsx,
       Equiv.apply_symm_apply]
 
-/-- **Trivial monodromy gives a global frame.** Let `L` be a family of full lattices of rank
-`|ι|`: every `L b` is spanned over `ℤ` by a linearly independent family indexed by `ι`. Over a
-path-connected, locally path-connected base, if the linear monodromy at `x` is trivial, then there
-are continuous sections `sᵢ` of `E`, `i ∈ ι`, which at every point `b` are linearly independent
-and span `L b` over `ℤ`. -/
-theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
-    [LocallyPathConnectedSpace B] {ι : Type*} [Finite ι]
-    (hLb : ∀ b, ∃ t : ι → E b, LinearIndependent ℝ t ∧ L b = AddSubgroup.closure (range t))
-    {x : B} (hx : latticeMonodromyHom hL x = 1) :
-    ∃ s : ι → ∀ b, E b, (∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b)) ∧
-      ∀ b, LinearIndependent ℝ (fun i ↦ s i b) ∧
-        L b = AddSubgroup.closure (range fun i ↦ s i b) := by
-  have := Fintype.ofFinite ι
-  obtain ⟨t, -, htL⟩ := hLb x
-  have htmem (i : ι) : t i ∈ L x := htL ▸ AddSubgroup.subset_closure (mem_range_self i)
-  choose s hs hsL hsx using fun i ↦
-    exists_continuous_section_of_latticeMonodromyHom_eq_one hL hx ⟨t i, htmem i⟩
-  -- Transport along a path from `x` to `b` carries the generators `t i = s i x` of `L x` to the
-  -- values `s i b`, so these generate `L b`.
-  have hclosure (b : B) : L b = AddSubgroup.closure (range fun i ↦ s i b) := by
-    refine le_antisymm (fun v hv ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
-    · set m := latticeMonodromy hL (.mk (PathConnectedSpace.somePath x b))
-      have hm (i : ι) : m ⟨t i, htmem i⟩ = ⟨s i b, hsL i b⟩ := by
-        have h := latticeMonodromy_mk_of_continuousOn hL (hs i).continuousOn
-          (fun b _ ↦ hsL i b) (PathConnectedSpace.somePath x b) fun _ ↦ mem_univ _
-        simp only [hsx] at h
-        exact h
-      obtain ⟨k, hk⟩ := AddSubgroup.mem_closure_range_iff_of_fintype.1
-        (htL.le (m.symm ⟨v, hv⟩).property)
-      have hk' : m.symm ⟨v, hv⟩ = ∑ i, k i • (⟨t i, htmem i⟩ : L x) :=
-        Subtype.ext (by simpa using hk)
-      have hv' : (⟨v, hv⟩ : L b) = ∑ i, k i • (⟨s i b, hsL i b⟩ : L b) := by
-        rw [← m.apply_symm_apply ⟨v, hv⟩, hk', map_sum]
-        simp only [map_zsmul, hm]
-      exact AddSubgroup.mem_closure_range_iff_of_fintype.2
-        ⟨k, by simpa using congrArg Subtype.val hv'⟩
-    · rintro _ ⟨i, rfl⟩
-      exact hsL i b
-  refine ⟨s, hs, fun b ↦ ⟨?_, hclosure b⟩⟩
-  -- The real span of generators of `L b` is the real span of a basis of the full lattice `L b`.
-  obtain ⟨t', ht', ht'L⟩ := hLb b
-  have hspan : Submodule.span ℝ (range fun i ↦ s i b) = Submodule.span ℝ (range t') := by
-    rw [← Submodule.span_span_of_tower ℤ ℝ (range fun i ↦ s i b),
-      ← Submodule.span_span_of_tower ℤ ℝ (range t'), ← Submodule.coe_toAddSubgroup,
-      ← Submodule.coe_toAddSubgroup (Submodule.span ℤ (range t')),
-      Submodule.span_int_eq_addSubgroupClosure, Submodule.span_int_eq_addSubgroupClosure,
-      (hclosure b).symm.trans ht'L]
-  rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, hspan, finrank_span_eq_card ht']
-
-/-- **The linear monodromy of a family of full lattices is trivial exactly when the family has a
-global frame.** Over a path-connected, locally path-connected base, for a family of full lattices
-of rank `|ι|`, the linear monodromy at `x` is trivial if and only if there are continuous sections
-`sᵢ`, `i ∈ ι`, spanning `L b` over `ℤ` at every point `b`. -/
-theorem latticeMonodromyHom_eq_one_iff_exists_frame [PathConnectedSpace B]
-    [LocallyPathConnectedSpace B] {ι : Type*} [Finite ι]
-    (hLb : ∀ b, ∃ t : ι → E b, LinearIndependent ℝ t ∧ L b = AddSubgroup.closure (range t))
-    (x : B) :
+/-- **Trivial linear monodromy is equivalent to continuous global generators.** Over a
+path-connected, locally path-connected base, suppose `L x` is generated by a family indexed by
+`ι`. Trivial monodromy at `x` is equivalent to the existence of a continuous family of sections
+indexed by `ι` generating each `L b`. The generators need not be independent or finite. -/
+theorem latticeMonodromyHom_eq_one_iff_exists_generators [PathConnectedSpace B]
+    [LocallyPathConnectedSpace B] {ι : Type*} {x : B}
+    (hgen : ∃ t : ι → E x, L x = AddSubgroup.closure (range t)) :
     latticeMonodromyHom hL x = 1 ↔ ∃ s : ι → ∀ b, E b,
       (∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b)) ∧
         ∀ b, L b = AddSubgroup.closure (range fun i ↦ s i b) := by
   refine ⟨fun hx ↦ ?_, fun ⟨s, hs, hsL⟩ ↦ latticeMonodromyHom_eq_one hL hs
     (fun i b ↦ (hsL b).ge (AddSubgroup.subset_closure ⟨i, rfl⟩)) (hsL x)⟩
-  obtain ⟨s, hs, hsL⟩ := exists_frame_of_latticeMonodromyHom_eq_one hL hLb hx
-  exact ⟨s, hs, fun b ↦ (hsL b).2⟩
+  obtain ⟨t, htL⟩ := hgen
+  let g : ι → L x := fun i ↦ ⟨t i, htL.ge (AddSubgroup.subset_closure (mem_range_self i))⟩
+  have hg : AddSubgroup.closure (range g) = ⊤ := by
+    apply AddSubgroup.map_injective (L x).subtype_injective
+    rw [AddMonoidHom.map_closure, ← range_comp, AddSubgroup.map_top, AddSubgroup.range_subtype]
+    exact htL.symm
+  choose s hs hsL hsx using fun i ↦
+    exists_continuous_section_of_latticeMonodromyHom_eq_one hL hx (g i)
+  refine ⟨s, hs, fun b ↦ ?_⟩
+  -- Transport takes the generators at `x` to the section values at `b` and preserves their span.
+  let γ := PathConnectedSpace.somePath x b
+  let m := latticeMonodromy hL (.mk γ)
+  have hm : (L b).subtype ∘ m.toAddMonoidHom ∘ g = fun i ↦ s i b := by
+    funext i
+    have hi : m (g i) = ⟨s i b, hsL i b⟩ := by
+      simpa only [hsx] using latticeMonodromy_mk_of_continuousOn hL (hs i).continuousOn
+        (fun b _ ↦ hsL i b) γ (fun _ ↦ mem_univ _)
+    exact congrArg Subtype.val hi
+  rw [← hm, range_comp, ← AddMonoidHom.map_closure, range_comp,
+    ← AddMonoidHom.map_closure, hg, AddSubgroup.map_top_of_surjective _ m.surjective,
+    AddSubgroup.map_top, AddSubgroup.range_subtype]
+
+/-- **Trivial monodromy gives a global frame.** Suppose the lattice at `x` has a finite family of
+generators of size at most the dimension of the real span of every fibre lattice. Over a
+path-connected, locally path-connected base with trivial linear monodromy at `x`, there are
+continuous sections which are linearly independent over `ℝ` and generate the lattice over `ℤ`
+at every point. -/
+theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
+    [LocallyPathConnectedSpace B] {ι : Type*} [Finite ι] {x : B}
+    (hgen : ∃ t : ι → E x, L x = AddSubgroup.closure (range t))
+    (hcard : ∀ b, Nat.card ι ≤ finrank ℝ (Submodule.span ℝ (L b : Set (E b))))
+    (hx : latticeMonodromyHom hL x = 1) :
+    ∃ s : ι → ∀ b, E b, (∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b)) ∧
+      ∀ b, LinearIndependent ℝ (fun i ↦ s i b) ∧
+        L b = AddSubgroup.closure (range fun i ↦ s i b) := by
+  obtain ⟨s, hs, hsL⟩ := (latticeMonodromyHom_eq_one_iff_exists_generators hL hgen).1 hx
+  refine ⟨s, hs, fun b ↦ ⟨?_, hsL b⟩⟩
+  have := Fintype.ofFinite ι
+  rw [linearIndependent_iff_card_le_finrank_span, Set.finrank,
+    ← Submodule.span_span_of_tower ℤ ℝ, ← Submodule.coe_toAddSubgroup,
+    Submodule.span_int_eq_addSubgroupClosure, ← hsL b, ← Nat.card_eq_fintype_card]
+  exact hcard b
 
 end Monodromy
 

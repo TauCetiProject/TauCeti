@@ -220,14 +220,15 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
   have : Nonempty B := ⟨x⟩
   have := J.locallyPathConnectedSpace_of_chartedSpace B
   have := J.pathConnectedSpace B
-  -- Every period lattice is a full lattice, spanned by `2π` times differentials of actions.
-  have hLb (b : B) : ∃ t : Fin n → TangentSpace J b →L[ℝ] ℝ,
-      LinearIndependent ℝ t ∧ h.periodLattice hσc b = AddSubgroup.closure (range t) := by
-    obtain ⟨a, V, -, hb, -, -, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc b
-    exact ⟨_, h.linearIndependent_of_periodLattice_le_closure hσc (by simp [n]) (hΛ b hb).le,
-      hΛ b hb⟩
+  -- Choose action coordinates at just one point. Each period lattice spans the cotangent space.
+  obtain ⟨a, V, -, hxV, -, -, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc x
+  have hgen : ∃ t : Fin n → TangentSpace J x →L[ℝ] ℝ,
+      h.periodLattice hσc x = AddSubgroup.closure (range t) := ⟨_, hΛ x hxV⟩
+  have hcard (b : B) : Nat.card (Fin n) ≤ finrank ℝ
+      (Submodule.span ℝ ((h.periodLattice hσc b).toIntSubmodule : Set (F →L[ℝ] ℝ))) := by
+    rw [IsZLattice.span_top, finrank_top, ContinuousLinearMap.dual_finrank_eq, Nat.card_fin]
   obtain ⟨s, hs, hsL⟩ := TauCeti.exists_frame_of_latticeMonodromyHom_eq_one
-    (h.isCoveringMap_latticeProj_periodLattice hσc) hLb hx
+    (h.isCoveringMap_latticeProj_periodLattice hσc) hgen hcard hx
   have hsmem (i : Fin n) (b : B) : s i b ∈ h.periodLattice hσc b :=
     (hsL b).2 ▸ AddSubgroup.subset_closure ⟨i, rfl⟩
   have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuousOn hσc

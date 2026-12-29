@@ -287,15 +287,21 @@ theorem _root_.Manifold.IsSubmersion.diffeomorph_comp {E' H' M' : Type*} [Normed
     ContinuousLinearMap.coe_comp, ← Φ.mfderivToContinuousLinearEquiv_coe hn0]
   exact (Φ.mfderivToContinuousLinearEquiv hn0 _).surjective.comp (hf.surjective_mfderiv hn0 x)
 
-/-- **A local diffeomorphism is a submersion.** A `C^n` local diffeomorphism (`1 ≤ n`) from a
-finite-dimensional manifold with boundaryless model is a submersion: each of its differentials is
-a linear isomorphism. The two manifolds may have different models. -/
-theorem _root_.IsLocalDiffeomorph.isSubmersion (hf : IsLocalDiffeomorph I J n f) (hn : 1 ≤ n) :
-    IsSubmersion I J n f := by
+omit [FiniteDimensional 𝕜 E] in
+/-- **A local diffeomorphism is a submersion.** For a `C^n` local diffeomorphism (`1 ≤ n`) from a
+manifold with boundaryless Banach model, every differential is an isomorphism. Thus we can take
+the zero space as a common complement, even for different source and target models. -/
+theorem _root_.IsLocalDiffeomorph.isSubmersion [CompleteSpace E]
+    (hf : IsLocalDiffeomorph I J n f) (hn : 1 ≤ n) : IsSubmersion I J n f := by
   have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
-  refine (hf.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv hn fun y ↦ ?_).isSubmersion
-  rw [← hf.mfderivToContinuousLinearEquiv_coe hn0 y]
-  exact (hf.mfderivToContinuousLinearEquiv hn0 y).surjective
+  refine IsSubmersionOfComplement.isSubmersion (F := (⊥ : Submodule 𝕜 E)) ?_
+  refine (hf.contMDiff.isSubmersionOfComplement_iff hn).2 fun x ↦ ?_
+  rw [← hf.mfderivToContinuousLinearEquiv_coe hn0 x]
+  let D : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn0 x
+  refine ⟨D.hasRightInverse, ?_⟩
+  change Nonempty ((⊥ : Submodule 𝕜 E) ≃L[𝕜] D.toContinuousLinearMap.ker)
+  rw [show D.toContinuousLinearMap.ker = ⊥ from LinearMap.ker_eq_bot.2 D.injective]
+  exact ⟨.refl _ _⟩
 
 omit [IsManifold J n N] in
 /-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite
@@ -339,10 +345,11 @@ theorem _root_.ContDiffAt.isSubmersionAt_of_surjective_fderiv (hf : ContDiffAt �
   exact (hfu.mono hUu).isSubmersionAt_of_surjective_fderiv hU hxU le_rfl hs
 
 /-- A surjective continuous linear map from a finite-dimensional real or complex normed space is a
-`C^n` submersion for every `1 ≤ n`. -/
+`C^n` submersion for every order `n`, including zero. -/
 theorem _root_.ContinuousLinearMap.isSubmersion_of_surjective {L : E →L[𝕜] F}
-    (hL : Function.Surjective L) (hn : 1 ≤ n) : IsSubmersion 𝓘(𝕜, E) 𝓘(𝕜, F) n L := by
-  exact (L.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv hn fun y ↦ by
+    (hL : Function.Surjective L) : IsSubmersion 𝓘(𝕜, E) 𝓘(𝕜, F) n L := by
+  refine IsSubmersion.of_le ?_ le_top
+  exact (L.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv le_top fun y ↦ by
     rwa [L.mfderiv_eq]).isSubmersion
 
 end NormedSpace
