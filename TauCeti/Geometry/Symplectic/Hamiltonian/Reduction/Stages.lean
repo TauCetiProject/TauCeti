@@ -110,7 +110,7 @@ variable {E H M EZ HZ Z EQ HQ Q EZ₁ HZ₁ Z₁ EQ₁ HQ₁ Q₁ EZ₂ HZ₂ Z�
   [NormedAddCommGroup EZ₂] [NormedSpace ℝ EZ₂] [TopologicalSpace HZ₂]
   {IZ₂ : ModelWithCorners ℝ EZ₂ HZ₂} [TopologicalSpace Z₂] [ChartedSpace HZ₂ Z₂]
   [IsManifold IZ₂ ∞ Z₂]
-  [NormedAddCommGroup EQ₂] [NormedSpace ℝ EQ₂] [TopologicalSpace HQ₂]
+  [NormedAddCommGroup EQ₂] [NormedSpace ℝ EQ₂] [FiniteDimensional ℝ EQ₂] [TopologicalSpace HQ₂]
   {IQ₂ : ModelWithCorners ℝ EQ₂ HQ₂} [TopologicalSpace Q₂] [ChartedSpace HQ₂ Q₂]
   [IsManifold IQ₂ ∞ Q₂]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ}
@@ -185,7 +185,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace HQ₁] {IQ₁ : ModelWithCorners ℝ EQ₁ HQ₁} [IQ₁.Boundaryless]
   {Q₁ : Type*} [TopologicalSpace Q₁] [ChartedSpace HQ₁ Q₁] [IsManifold IQ₁ ∞ Q₁]
   [MulAction L Q₁] [ContMDiffSMul IL IQ₁ ∞ L Q₁]
-  {EQ₂ HQ₂ : Type*} [NormedAddCommGroup EQ₂] [NormedSpace ℝ EQ₂]
+  {EQ₂ HQ₂ : Type*} [NormedAddCommGroup EQ₂] [NormedSpace ℝ EQ₂] [FiniteDimensional ℝ EQ₂]
   [TopologicalSpace HQ₂] {IQ₂ : ModelWithCorners ℝ EQ₂ HQ₂}
   {Q₂ : Type*} [TopologicalSpace Q₂] [ChartedSpace HQ₂ Q₂] [IsManifold IQ₂ ∞ Q₂]
   {EQ HQ : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ]

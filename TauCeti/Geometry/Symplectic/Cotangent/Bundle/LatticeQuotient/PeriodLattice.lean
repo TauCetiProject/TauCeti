@@ -74,7 +74,6 @@ theorem periodLattice_eq_closure (b : B) :
         (isSymplectic_symplecticForm hα hclosed).isClosed b =
       AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : E →L[ℝ] ℝ)) :=
   ((isLagrangianTorusFibration_proj hα hclosed).periodLattice_eq_of_diffeomorph
-      (isSymplectic_symplecticForm hα hclosed).isClosed
       (TorusBundle.isSymplectic_symplecticForm _
         (isClosedLatticeFamily_closure_range hα hclosed)).isClosed
       (diffeomorphTorusBundle hα) (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)

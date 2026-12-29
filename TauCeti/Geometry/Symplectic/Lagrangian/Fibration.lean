@@ -341,7 +341,7 @@ omit h in
 and `π₂` is a Lagrangian fibration of `(M₂, σ₂)`, then `π₂ ∘ ψ` is a Lagrangian fibration of
 `(M, σ)`: the differential of `ψ` is a linear symplectomorphism carrying the vertical spaces of
 `π₂ ∘ ψ` onto those of `π₂`. -/
-theorem comp_diffeomorph [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.Boundaryless]
     [IsManifold J ∞ B] (h : hσ₂.IsLagrangianFibration J π₂) (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
     (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
     hσ.IsLagrangianFibration J (π₂ ∘ ψ) where
@@ -368,7 +368,7 @@ namespace IsLagrangianTorusFibration
 /-- **Transport by symplectomorphisms.** If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`
 and `π₂` is a regular Lagrangian torus fibration of `(M₂, σ₂)`, then so is `π₂ ∘ ψ` for
 `(M, σ)`. -/
-theorem comp_diffeomorph [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.Boundaryless]
     [IsManifold J ∞ B] (h : hσ₂.IsLagrangianTorusFibration J π₂) (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
     (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
     hσ.IsLagrangianTorusFibration J (π₂ ∘ ψ) where

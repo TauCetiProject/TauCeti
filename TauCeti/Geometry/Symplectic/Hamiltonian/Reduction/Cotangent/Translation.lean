@@ -136,7 +136,7 @@ def translationReducedSpaceDiffeomorph (hρ : Surjective ρ) (hker : ρ.ker = W)
         ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, W) (Multiplicative W)).stabilizer 0)
         (h.levelSubMulAction 0) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
         𝓘(ℝ, B).prod 𝓘(ℝ, B →L[ℝ] ℝ)⟯ CotangentBundle 𝓘(ℝ, B) B :=
-  orbitSubmersionReducedSpaceDiffeomorph h hreg hn d (ρ.isSubmersion_of_surjective hρ) hρ
+  orbitSubmersionReducedSpaceDiffeomorph h hreg hn d (ρ.isSubmersion_of_surjective hρ (by simp)) hρ
     ((ρ : V →ₗ[ℝ] B).apply_eq_apply_iff_exists_smul_eq hker)
 
 /-- `translationReducedSpaceDiffeomorph` sends the orbit of a covector at `q` to a covector at
@@ -166,7 +166,7 @@ theorem translationReducedSpaceDiffeomorph_mk_snd_apply (hρ : Surjective ρ) (h
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   -- The differential of the linear map `ρ` is `ρ`.
   have := orbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv hreg hn d
-    (ρ.isSubmersion_of_surjective hρ) hρ
+    (ρ.isSubmersion_of_surjective hρ (by simp)) hρ
     ((ρ : V →ₗ[ℝ] B).apply_eq_apply_iff_exists_smul_eq hker) z v
   rwa [ContinuousLinearMap.mfderiv_eq] at this
 

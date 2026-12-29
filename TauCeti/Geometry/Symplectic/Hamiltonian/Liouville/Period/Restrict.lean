@@ -13,18 +13,20 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 import TauCeti.Topology.Connected.Basic
 
 /-!
 # Restricting a regular Lagrangian torus fibration to an open subset of the base
 
-Let `σ` be a nondegenerate two-form on `M` with boundaryless model `I` and `π : M → B` be a regular
+Let `σ` be a nondegenerate two-form on `M` and `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
 (`IsLagrangianTorusFibration.restrictPreimage`): it is a proper submersion, with the same
-Lagrangian fibres. Its fibrewise action of the cotangent spaces is the restriction of that of `π`
+Lagrangian fibres. This works also for manifolds with boundary. For finite-dimensional
+boundaryless source model and Hausdorff total space, the fibrewise action of the restriction is
+the restriction of that of `π`
 (`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`), since the inclusion of `π⁻¹(V)` is
 a symplectic map over the inclusion of `V`, whose differential is the identity; so the two
 fibrations have the same period lattices
@@ -74,9 +76,8 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
 variable {E H M F H' B : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
@@ -90,15 +91,11 @@ theorem restrictPreimage (V : Opens B) :
       (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) := by
   set W := V.comap ⟨π, h.contMDiff.continuous⟩
   set πV : W → V := fun x ↦ ⟨π x, x.property⟩
-  have hπs : ContMDiff I J ∞ πV := ContMDiff.restrictPreimage h.contMDiff V
   have hdπ (x : W) (v : TangentSpace I x) : mfderiv I J πV x v = mfderiv I J π x v :=
     Manifold.mfderiv_restrictPreimage_apply h.contMDiff.continuous V v
-  have hsurj (x : W) : Surjective (mfderiv I J πV x) := fun w ↦ by
-    obtain ⟨v, hv⟩ := h.surjective_mfderiv x w
-    exact ⟨v, (hdπ x v).trans hv⟩
   refine
     { isSubmersion :=
-        (hπs.isSubmersionOfComplement_of_surjective_mfderiv (by simp) hsurj).isSubmersion
+        (h.isSubmersion.isSubmersionOfComplement_complement.restrictPreimage V).isSubmersion
       isLagrangian_ker_mfderiv := fun x ↦ ?_
       isProperMap := h.isProperMap.restrictPreimage (V : Set B)
       isConnected_preimage_singleton := fun b ↦ ?_ }
@@ -133,20 +130,20 @@ def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     V.comap ⟨π, h.contMDiff.continuous⟩ :=
   ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
+omit [IsManifold J ∞ B] in
 /-- The point `restrictSection hs b` of `π⁻¹(V)` is `s b`. -/
 @[simp]
 theorem coe_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     (h.restrictSection hs b : M) = s b :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
+omit [IsManifold J ∞ B] in
 /-- `restrictSection hs` is a section of the restriction `π⁻¹(V) → V` of `π`. -/
 theorem proj_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     (⟨π (h.restrictSection hs b), (h.restrictSection hs b).property⟩ : V) = b :=
   Subtype.ext (hs b b.property)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
+omit [IsManifold J ∞ B] in
 /-- A section of `π` smooth on `V` gives a smooth section of the restriction over `V`. -/
 theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) :
     ContMDiff J I ∞ (h.restrictSection hs) := fun b ↦
@@ -155,7 +152,7 @@ theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b �
 
 end RestrictSection
 
-variable [T2Space M] (hσc : σ.IsClosed) (V : Opens B)
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] (hσc : σ.IsClosed) (V : Opens B)
 
 /-- **The fibre action of the restriction.** Over an open set `V` of the base, the action of a
 covector `α` at `b ∈ V` on the fibre of the restriction `π⁻¹(V) → V` is the action of `α` on the
@@ -166,7 +163,7 @@ theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
     (((h.restrictPreimage V).fiberAction (hσc.mpullback _ _) b α x :
         V.comap ⟨π, h.contMDiff.continuous⟩) : M) =
       h.fiberAction hσc b α ⟨x, congrArg Subtype.val x.property⟩ := by
-  have := (h.restrictPreimage V).apply_fiberAction_comp_mfderiv (hσc.mpullback _ _) hσc
+  have := (h.restrictPreimage V).apply_fiberAction_comp_mfderiv hσc
     contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective) rfl h b α x
     ⟨x, congrArg Subtype.val x.property⟩ rfl
   have hα : (α.comp (mfderiv J J (Subtype.val : V → B) b) : F →L[ℝ] ℝ) = α :=
@@ -178,7 +175,7 @@ theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
 @[simp]
 theorem periodLattice_restrictPreimage (b : V) :
     (h.restrictPreimage V).periodLattice (hσc.mpullback _ _) b = h.periodLattice hσc b := by
-  have := (h.restrictPreimage V).periodLattice_eq_comap (hσc.mpullback _ _) hσc
+  have := (h.restrictPreimage V).periodLattice_eq_comap hσc
     contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective)
     (g := (Subtype.val : V → B)) rfl h (b := b) Subtype.val_injective.injOn
   rw [this]

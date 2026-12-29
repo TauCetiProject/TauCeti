@@ -154,7 +154,7 @@ theorem forall_apply_eq_iff_fst_extend_eq {π : Y → M} {ι F : Type*}
 
 variable [IsManifold IY n Y] [IsManifold IM n M]
   [IY.Boundaryless]
-  [FiniteDimensional ℝ EY]
+  [FiniteDimensional ℝ EY] [FiniteDimensional ℝ EM]
 
 /-- **Local projection normal form for `IteratedFiberProduct`.** Around every point
 `y : IteratedFiberProduct π (m + 1)`, there exist maximal-atlas charts `φ i` of `Y` around `y.1 i`
@@ -188,7 +188,7 @@ theorem exists_submersionCharts_iteratedFiberProduct {π : Y → M} (hn : 1 ≤ 
     (ψ := chartAt HM (IteratedFiberProduct.baseProj y)) (L := fun i ↦ (L i))
     hφsub (fun i _ hw ↦ hφeq i _ hw) (fun i ↦ hz i trivial)
 
-variable [FiniteDimensional ℝ EM] [IM.Boundaryless]
+variable [IM.Boundaryless]
 
 /-- **Manifold structure and smooth embedding of iterated submersion fibre products.** For a `C^n`
 submersion `π : Y → M` (`1 ≤ n`) between finite-dimensional boundaryless real manifolds, the

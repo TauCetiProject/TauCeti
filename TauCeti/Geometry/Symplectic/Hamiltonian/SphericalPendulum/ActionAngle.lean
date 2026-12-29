@@ -184,7 +184,7 @@ theorem not_exists_actionAngle_sphericalPendulumEnergyMomentumMapVec
   -- Fibrewise injective coordinates frame the period lattices by the exact forms `p • daⱼ`.
   exact not_forall_periodLattice_eq_closure_sphericalPendulum hU ℓ hℓU hℓ p
     ((h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff).of_le (by simp))
-    (fun b ↦ h.periodLattice_eq_closure_of_actionAngle p _ hΦ hΦσ hΦa b
+    (fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hΦ hΦσ hΦa b
       ((hΦi b).mono fun y hy ↦ congrArg (Subtype.val : U → Fin 2 → ℝ) hy))
 
 variable {r : ℝ}

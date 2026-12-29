@@ -171,7 +171,7 @@ theorem exists_diffeomorph_iff_eq :
       Λ = Λ' := by
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ (periodLattice_eq hΛ hc b).symm.trans <|
     (((isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_diffeomorph
-      (isSymplectic_symplecticForm hΛ hc).isClosed (isSymplectic_symplecticForm hΛ' hc').isClosed
+      (isSymplectic_symplecticForm hΛ' hc').isClosed
       Ψ hΨσ (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') b).symm.trans
         (periodLattice_eq hΛ' hc' b)), ?_⟩
   rintro rfl

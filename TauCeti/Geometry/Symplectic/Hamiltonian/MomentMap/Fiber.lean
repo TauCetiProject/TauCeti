@@ -371,7 +371,6 @@ private theorem surjective_mfderiv_smul_chart_symm {P : Type*} [NormedAddCommGro
   exact (congrArg (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦ v - T p + z)
     (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 (T p))).trans (sub_add_cancel v (T p))
 
-omit [FiniteDimensional ℝ E'] in
 /-- **Sweeping a linear slice by the action.** If the orbit directions `d chart (ξ_M x)` at `x`,
 with `chart x = 0`, and the image of `T` span, then every point `y` near `x` is
 `g • chart⁻¹ (T p)` for some `g ∈ G` and some `p` in any prescribed neighbourhood `N` of `0`:

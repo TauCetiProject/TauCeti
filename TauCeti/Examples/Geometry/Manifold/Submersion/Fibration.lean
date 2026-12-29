@@ -58,7 +58,7 @@ theorem puncturedFst_apply (p : PuncturedPlane) : puncturedFst p = p.val.1 := (r
 /-- The first coordinate on the punctured plane is a submersion. -/
 theorem isSubmersion_puncturedFst : IsSubmersion 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) ∞ puncturedFst :=
   (ContinuousLinearMap.isSubmersion_of_surjective (L := ContinuousLinearMap.fst ℝ ℝ ℝ)
-    Prod.fst_surjective).comp
+    Prod.fst_surjective (by simp)).comp
     ((isLocalDiffeomorph_subtype_val (U := PuncturedPlane)).isSubmersion (by simp)) (by simp)
 
 /-- The first coordinate on the punctured plane is surjective. -/

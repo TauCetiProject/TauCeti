@@ -56,7 +56,7 @@ abbrev proj : (ℝ × ℝ) × ℝ →L[ℝ] ℝ × ℝ :=
 
 /-- The projection `(x, y, z) ↦ (x, y)` is a smooth submersion. -/
 theorem isSubmersion_proj : IsSubmersion 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ proj :=
-  ContinuousLinearMap.isSubmersion_of_surjective Prod.fst_surjective
+  ContinuousLinearMap.isSubmersion_of_surjective Prod.fst_surjective (by simp)
 
 /-- **The vertical vectors of `p` are the multiples of `∂_z`**: the kernel of the derivative of
 `p` at every point is the line `ℝ ∂_z`. -/

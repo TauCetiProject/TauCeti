@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -40,6 +41,8 @@ lift of the map to the covering manifold.
   fixed complement survives composing with a local diffeomorphism on the source or on the target.
 * `IsLocalDiffeomorph.isSubmersion_comp`, `IsLocalDiffeomorph.comp_isSubmersion`: the global
   statements, for composing with a local diffeomorphism everywhere.
+* `Manifold.IsSubmersionOfComplement.restrictPreimage`: restricting to the preimage of an open
+  subset preserves the complement.
 * `IsLocalDiffeomorph.isSubmersionOfComplement_comp_iff`: precomposing with a surjective local
   diffeomorphism neither creates nor destroys being a submersion with complement `F`.
 * `Manifold.IsSubmersion.isLocalDiffeomorph_iff_finrank_eq`: a submersion with boundaryless
@@ -234,6 +237,39 @@ theorem isSubmersionOfComplement_comp_iff {F : Type*} [NormedAddCommGroup F] [No
   exact (hg x).isSubmersionAtOfComplement_comp_iff.mp (h x)
 
 end IsLocalDiffeomorph
+
+namespace Manifold.IsSubmersionOfComplement
+
+open Set TopologicalSpace
+open scoped Manifold ContDiff
+
+variable {𝕜 E E' F H G M N : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' G}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N] {f : M → N}
+
+/-- Restricting a submersion to the preimage of an open subset of its target preserves its
+complement. Both open inclusions are local diffeomorphisms, even for manifolds with boundary. -/
+theorem restrictPreimage (hf : IsSubmersionOfComplement F I J n f) (V : Opens N) :
+    IsSubmersionOfComplement F I J n
+      (fun x : V.comap ⟨f, hf.contMDiff.continuous⟩ ↦ (⟨f x, x.property⟩ : V)) := by
+  set W := V.comap ⟨f, hf.contMDiff.continuous⟩
+  refine isSubmersionOfComplement_iff.mpr fun x ↦ ?_
+  have hW := TauCeti.isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := W) x
+  have hs := hW.isSubmersionAtOfComplement_comp (hf.isSubmersionAt x)
+  have hV : Nonempty V := ⟨⟨f x, x.property⟩⟩
+  have ht := (PartialDiffeomorph.subtypeVal J n V hV).symm.isLocalDiffeomorphAt J J n
+    (x := (f ∘ (Subtype.val : W → M)) x) (by
+      change f x ∈ (PartialDiffeomorph.subtypeVal J n V hV).target
+      rw [PartialDiffeomorph.subtypeVal_target]
+      exact x.property)
+  exact (ht.comp_isSubmersionAtOfComplement hs).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y ↦
+      PartialDiffeomorph.subtypeVal_symm_apply V hV (x := f y) y.property)
+
+end Manifold.IsSubmersionOfComplement
 
 namespace Manifold.IsSubmersion
 

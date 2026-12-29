@@ -387,8 +387,6 @@ theorem periodLattice_torusSymplecticForm (b : ι → AddCircle p) :
     funext fun z ↦ funext fun j ↦ torusDiffeomorph_apply_inr p z j
   refine ((isLagrangianTorusFibration_proj (isLocalFrameOn_torusPeriodForm p)
     (isClosed_torusPeriodForm p)).periodLattice_eq_of_diffeomorph
-      (isSymplectic_symplecticForm (isLocalFrameOn_torusPeriodForm p)
-        (isClosed_torusPeriodForm p)).isClosed
       (isSymplectic_torusSymplecticForm _).isClosed
       (torusDiffeomorph (ι := ι) p) (mpullback_torusDiffeomorph_torusSymplecticForm p)
       hπ (isLagrangianTorusFibration_torusSymplecticForm p) b).trans ?_

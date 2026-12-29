@@ -169,15 +169,20 @@ namespace IsLagrangianTorusFibration
 
 omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
   [IsManifold J ∞ B] [DecidableEq ι] in
-include hΦσ in
-/-- The pullback of the closed canonical form is closed. -/
-private theorem isClosed_of_actionAngle : σ.IsClosed :=
+/-- A smooth map pulling the canonical cotangent form of the torus back to `σ` makes `σ` closed.
+In particular this holds for any action–angle chart. -/
+theorem isClosed_of_actionAngle
+    {hΦm : ContMDiff I
+      ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ}
+    (hΦσ : SmoothForm.mpullback Φ hΦm
+      (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) =
+        σ) : σ.IsClosed :=
   hΦσ ▸ (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-    (M := ι → AddCircle p)).isClosed.mpullback Φ hΦ.contMDiff
+    (M := ι → AddCircle p)).isClosed.mpullback Φ hΦm
 
 section Necessity
 
-include h hΦσ hΦa
+include h hΦa
 
 /-- **The fibre action translates the angles.** Let `Φ` be a symplectic local diffeomorphism with
 actions `a ∘ π`, and let `α` be the covector
@@ -186,7 +191,7 @@ the action of `α` moves it to the point with coordinates `κ(θ + c, a(b))`. -/
 theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[ℝ] ℝ}
     (hα : ∀ v, α v = c ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) (x : π ⁻¹' {b}) (θ : ι → ℝ)
     (hx : Φ x = actionAngleCover p (θ, a b)) :
-    Φ (h.fiberAction hσc b α x) = actionAngleCover p (θ + c, a b) := by
+    Φ (h.fiberAction (isClosed_of_actionAngle p hΦσ) b α x) = actionAngleCover p (θ + c, a b) := by
   have ha := h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff
   -- The function `g = c ⬝ᵥ a` on the base has differential `α` at `b`.
   set L : (ι → ℝ) →L[ℝ] ℝ := dotProductCLM c
@@ -200,7 +205,7 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
   have hcomp : (L ∘ a) ∘ π = (L ∘ torusActions p) ∘ Φ :=
     congrArg (L ∘ ·) (torusActions_comp_eq_of_actionAngle p hΦa).symm
   have hX := h.isCompleteVectorField_hamiltonianVectorField_comp hg
-  rw [h.coe_fiberAction_eq_flowOf hσc b hgα x]
+  rw [h.coe_fiberAction_eq_flowOf (isClosed_of_actionAngle p hΦσ) b hgα x]
   rw [hcomp] at hX ⊢
   have hω := (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
     (M := ι → AddCircle p)).isNondegenerate
@@ -229,19 +234,20 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
 period `p` and actions `a ∘ π`. If `Φ` is injective on the fibre over `b`, then the covectors
 `p • da_j(b)` span the period lattice at `b`. -/
 theorem periodLattice_eq_closure_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻¹' {b})) :
-    h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
+    h.periodLattice (isClosed_of_actionAngle p hΦσ) b = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
   obtain ⟨y, hy, hzero⟩ := h.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b
     (h.surjective b) (h.isCompact_preimage_singleton b) 0
   let x : π ⁻¹' {b} := ⟨y, hy⟩
   have hx : Φ x = actionAngleCover p (0, a b) := hzero
+  have hσc := isClosed_of_actionAngle p hΦσ
   -- A covector `v ↦ c ⬝ᵥ da_b(v)` is a period exactly when `c ∈ p ℤ^ι`.
   have hmem (c : ι → ℝ) {α : F →L[ℝ] ℝ} (hα : ∀ v, α v = c ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) :
       α ∈ h.periodLattice hσc b ↔ ∃ m : ι → ℤ, c = fun i ↦ m i * p := by
     rw [h.mem_periodLattice_iff_fiberAction_eq hσc b x, Subtype.ext_iff,
       ← hΦi.eq_iff (Subtype.property _) x.property,
-      h.apply_fiberAction_of_actionAngle p hσc hΦ hΦσ hΦa b c hα x 0 hx, hx, zero_add,
+      h.apply_fiberAction_of_actionAngle p hΦ hΦσ hΦa b c hα x 0 hx, hx, zero_add,
       eq_comm, actionAngleCover_eq_actionAngleCover_iff]
     simp
   refine le_antisymm (fun α hα ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
@@ -379,7 +385,7 @@ theorem exists_actionAngle_iff (hσc : σ.IsClosed)
   · obtain ⟨s, hsm, hs, hsσ⟩ :=
       h.exists_lagrangian_section_of_actionAngle p hΦ hΦσ hΦa h.surjective
         h.isCompact_preimage_singleton hΦi
-    exact ⟨fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b (hΦi b),
+    exact ⟨fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hΦ hΦσ hΦa b (hΦi b),
       s, hsm, fun b ↦ (hs b).1, hsσ⟩
   · obtain ⟨Φ, hΦ, hΦi, -, hΦσ, hΦa⟩ :=
       h.exists_actionAngle_of_periodLattice_eq p hσc ha hΛ hsm hs hsσ
@@ -415,7 +421,7 @@ theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank
         h.isCompact_preimage_singleton fun _ ↦ hΦi.injOn
     exact ⟨h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff,
       h.injective_of_actionAngle p hΦ hΦa h.surjective h.isCompact_preimage_singleton hΦi,
-      fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi.injOn, s, hsm,
+      fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hΦ hΦσ hΦa b hΦi.injOn, s, hsm,
       fun b ↦ (hs b).1, hsσ⟩
   · rintro ⟨ha, hinj, hΛ, s, hsm, hs, hsσ⟩
     -- The exact frame `α_j = p • da_j` spans the period lattice.
@@ -500,7 +506,6 @@ theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻
     (hΦ'i : InjOn Φ' (π ⁻¹' {b})) :
     ∃ N : GL ι ℤ, ∀ v, mfderiv J 𝓘(ℝ, ι → ℝ) a' b v =
       (N : Matrix ι ι ℤ).map (↑) *ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v := by
-  have hσc := isClosed_of_actionAngle p hΦ hΦσ
   obtain ⟨y, _⟩ := h.surjective b
   obtain ⟨_, _⟩ := (h.isSubmersion.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)
   -- The period lattice at `b` is spanned both by the `p • da_j(b)` and by the `p • da'_j(b)`;
@@ -519,8 +524,8 @@ theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻
     refine AddSubgroup.map_injective (f := DistribSMul.toAddMonoidHom (F →L[ℝ] ℝ) p)
       (fun α β hαβ ↦ smul_right_injective _ (Fact.out : 0 < p).ne' (by simpa using hαβ)) ?_
     exact (hcl _).symm.trans
-      (((h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi).symm.trans
-        (h.periodLattice_eq_closure_of_actionAngle p hσc hΦ' hΦ'σ hΦ'a b hΦ'i)).trans (hcl _))
+      (((h.periodLattice_eq_closure_of_actionAngle p hΦ hΦσ hΦa b hΦi).symm.trans
+        (h.periodLattice_eq_closure_of_actionAngle p hΦ' hΦ'σ hΦ'a b hΦ'i)).trans (hcl _))
   exact ContinuousLinearMap.exists_generalLinearGroup_mulVec_eq_of_closure_range_proj_comp_eq
     (h.bijective_mfderiv_of_actionAngle p hΦ hΦa b (h.surjective b)).2 hL
 
@@ -591,7 +596,7 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle [Preco
       ∀ x θ, Φ x = actionAngleCover p (θ, a (π x)) →
         Φ' x = actionAngleCover p
           (θ ᵥ* ((P⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).map (↑) + g (π x), a' (π x)) := by
-  have hσc := isClosed_of_actionAngle p hΦ hΦσ
+  have hσc := isClosed_of_actionAngle p hΦσ
   obtain ⟨P, b₀, hP, hdP⟩ :=
     h.exists_eq_mulVec_add_of_actionAngle p hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi hΦ'i
   rcases isEmpty_or_nonempty B with hB | ⟨⟨b₁⟩⟩
@@ -626,10 +631,10 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle [Preco
     refine Eq.symm ((dotProduct_mulVec _ _ _).trans ?_)
     rw [vecMul_vecMul, hQP, vecMul_one]
   let x₀ : π ⁻¹' {b} := ⟨s b, (hs b).1⟩
-  have h₁ := h.apply_fiberAction_of_actionAngle p hσc hΦ hΦσ hΦa b θ hα x₀ 0 (hs b).2
+  have h₁ := h.apply_fiberAction_of_actionAngle p hΦ hΦσ hΦa b θ hα x₀ 0 (hs b).2
   have hx₀ : (h.fiberAction hσc b α x₀ : M) = x :=
     hΦi b (h.fiberAction hσc b α x₀).property rfl (h₁.trans (by rw [zero_add, hx]))
-  have h₂ := h.apply_fiberAction_of_actionAngle p hσc hΦ' hΦ'σ hΦ'a b (θ ᵥ* Q) hα' x₀ (g b)
+  have h₂ := h.apply_fiberAction_of_actionAngle p hΦ' hΦ'σ hΦ'a b (θ ᵥ* Q) hα' x₀ (g b)
     (hg b)
   rw [hx₀, add_comm] at h₂
   exact h₂
