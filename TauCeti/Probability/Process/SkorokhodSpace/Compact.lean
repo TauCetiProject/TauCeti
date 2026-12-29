@@ -9,7 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 
-import TauCeti.Algebra.Order.Monoid.GapCount
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Probability.Process.SkorokhodSpace.Complete
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
@@ -108,8 +108,8 @@ theorem _root_.IsCompact.exists_isCompact_forall_exists_j1EDist_le {Γ : Set E}
   -- The gaps exceed `δ` and the first `v` of them lie in `[0, T)`, so `v ≤ T / δ`.
   have hv : v ≤ ⌈T / δ⌉₊ := by
     have hvp : v * δ ≤ p v := by
-      simpa [hp0] using add_nsmul_le_add_of_forall_add_le_succ (t := p) (i := 0) (m := v)
-        fun j _ hj ↦ (hgap j (by omega)).le
+      simpa [hp0] using Fin.add_nsmul_le_last_of_add_le_succ (m := fun j : Fin (v + 1) ↦ p j)
+        fun j ↦ (hgap j (by omega)).le
     exact_mod_cast ((le_div_iff₀ hδ).2 (hvp.trans hlt.le)).trans (Nat.le_ceil _)
   refine ⟨_, mem_biUnion (mem_Iic.2 hv) (mem_image_of_mem _ (mk_mem_prod
     (a := fun j : Fin v ↦ p (j + 1))
