@@ -60,9 +60,9 @@ variable {S X : Type*} [MeasurableSpace S] [Fintype S] [PseudoMetricSpace X]
 
 /-- For the exponent `2` the length weight `n ^ (p - 1)` is `n`, and the weighted edge load is the
 edge load. -/
-theorem weightedEdgeLoad_rpow_two (κ' : Kernel S S) (π' : Measure S) (ν : S → S → List S →₀ ℝ)
-    (z w : S) : weightedEdgeLoad (fun n => (n : ℝ) ^ ((2 : ℝ) - 1)) κ' π' ν z w =
-      edgeLoad κ' π' ν z w := by
+theorem weightedEdgeLoad_rpow_two_sub_one (κ' : Kernel S S) (π' : Measure S)
+    (ν : S → S → List S →₀ ℝ) (z w : S) :
+    weightedEdgeLoad (fun n => (n : ℝ) ^ ((2 : ℝ) - 1)) κ' π' ν z w = edgeLoad κ' π' ν z w := by
   simp [show (2 : ℝ) - 1 = 1 by norm_num]
 
 /-- **Comparison of energies by paths.** If the load of a path flow, for the length weight
@@ -91,7 +91,8 @@ theorem IsPathFlow.kernelEnergy_distPow_two_le (hν : IsPathFlow κ π κ' π' �
       edgeLoad κ' π' ν z w ≤ B * (π.real {z} * (κ z).real {w})) (f : S → X) :
     κ'.transitionMatrix.kernelEnergy (fun x => π'.real {x}) (distPow X 2) f f ≤
       B * κ.transitionMatrix.kernelEnergy (fun x => π.real {x}) (distPow X 2) f f :=
-  hν.kernelEnergy_distPow_le one_le_two (by simpa only [weightedEdgeLoad_rpow_two] using hB) f
+  hν.kernelEnergy_distPow_le one_le_two
+    (by simpa only [weightedEdgeLoad_rpow_two_sub_one] using hB) f
 
 /-- **Comparison of metric Poincaré constants by paths.** If the load of a path flow, for the
 length weight `n ^ (p - 1)`, is at most `B` times each positive source conductance between distinct
@@ -125,6 +126,6 @@ theorem IsPathFlow.poincareConst_two_le (hν : IsPathFlow κ π κ' π' ν) {B C
     κ.transitionMatrix.poincareConst (fun x => π.real {x}) X 2 ≤
       ENNReal.ofReal (B * C) *
         κ'.transitionMatrix.poincareConst (fun x => π'.real {x}) X 2 :=
-  hν.poincareConst_le one_le_two hB₀ (by simpa only [weightedEdgeLoad_rpow_two] using hB) hC
+  hν.poincareConst_le one_le_two hB₀ (by simpa only [weightedEdgeLoad_rpow_two_sub_one] using hB) hC
 
 end ProbabilityTheory.Kernel

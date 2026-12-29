@@ -362,8 +362,8 @@ theorem edgeLoad_directPaths [DecidableEq S] (κ' : Kernel S S) (π' : Measure S
     by_cases hxy : x = y <;> simp [hxy, hx, List.consecutivePairs]
   · simp
 
-private theorem sum_path_cost_eq (c : ℕ → ℝ) (κ' : Kernel S S) (π' : Measure S)
-    (ν : S → S → List S →₀ ℝ) (F : S → S → ℝ) :
+private theorem sum_conductance_mul_sum_eq_sum_mul_weightedEdgeLoad (c : ℕ → ℝ)
+    (κ' : Kernel S S) (π' : Measure S) (ν : S → S → List S →₀ ℝ) (F : S → S → ℝ) :
     (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
       (ν x y).sum (fun l r => r * (c l.consecutivePairs.length *
         (l.consecutivePairs.map (fun e => F e.1 e.2)).sum))) =
@@ -422,7 +422,8 @@ theorem IsPathFlow.sum_conductance_mul_le_of_weightedEdgeLoad_le {κ κ' : Kerne
         exact Finsupp.sum_le_sum fun l hl => mul_le_mul_of_nonneg_left
           (hF_path x y l (hν.isChainPath hpos hl).head?_eq (hν.isChainPath hpos hl).getLast?_eq)
           (hν.nonneg hpos hl)
-    _ = ∑ z, ∑ w, F z w * weightedEdgeLoad c κ' π' ν z w := sum_path_cost_eq c κ' π' ν F
+    _ = ∑ z, ∑ w, F z w * weightedEdgeLoad c κ' π' ν z w :=
+        sum_conductance_mul_sum_eq_sum_mul_weightedEdgeLoad c κ' π' ν F
     _ ≤ B * ∑ x, ∑ y, π.real {x} * (κ x).real {y} * F x y := by
         simp only [Finset.mul_sum]
         refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun w _ => ?_

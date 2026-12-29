@@ -34,9 +34,10 @@ the matrix `∑ i, w i • (σ i).permMatrix ℝ`.
 ## Main results
 
 * `TauCeti.pairEnergy_prod_le`: the pairwise energy on a product, one coordinate at a time.
-* `Matrix.pairEnergy_le_of_forall_sum_eq_inv_card`: two-step realisations.
 * `Matrix.poincareConst_kronecker_add_kronecker_le`: the Poincaré constant of a product chain.
-* `Matrix.pairEnergy_le_mul_kernelEnergy_lift`: lifting a Poincaré inequality to a product.
+* `TauCeti.pairEnergy_le_of_forall_sum_eq_inv_card`: two-step realisations.
+* `TauCeti.pairEnergy_le_mul_kernelEnergy_one_kronecker_add_permMatrix`: lifting a Poincaré
+  inequality to a product.
 
 ## References
 
@@ -97,7 +98,7 @@ theorem pairEnergy_prod_le {π₁ : V₁ → ℝ} {π₂ : V₂ → ℝ} (h₁ :
 
 /-- The mean energy of the slices `F (·, w)` in terms of the slices `F (i, ·)` and of the energy of
 `F` along `e`, when the steps of `e` in the first coordinate satisfy a Poincaré inequality. -/
-private theorem sum_slice_pairEnergy_le {I W X : Type*} [Fintype I] [Fintype W]
+private theorem sum_mul_pairEnergy_le_mul_add {I W X : Type*} [Fintype I] [Fintype W]
     [PseudoMetricSpace X] {u v K : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v)
     (hv' : ∑ _w : W, v = 1) (hK : 0 ≤ K) {e : Equiv.Perm (I × W)}
     (he : ∀ A : I → X, pairEnergy (fun _ => u) (distPow X 2) A A ≤
@@ -197,46 +198,7 @@ theorem kernelEnergy_sum_smul_permMatrix [DecidableEq V] (w : ι → ℝ) (σ : 
 
 end Energy
 
-variable {V V₁ V₂ X ι : Type*} [Fintype V] [Fintype V₁] [Fintype V₂] [Fintype ι]
-  [PseudoMetricSpace X]
-
-/-- **Two-step realisations.** Let `(σ i, τ i)` be a pair of permutations of `V` chosen with
-probability `w i`, such that `σ i (τ i x)` is uniformly distributed for every `x`. Then the pairwise
-energy of a map for the uniform weights and `d ^ p` is at most `2 ^ (p - 1)` times the sum of its
-energies along the random permutations `τ` and `σ`; for `p = 2` the factor is `2`. -/
-theorem pairEnergy_le_of_forall_sum_eq_inv_card [DecidableEq V] {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    {σ τ : ι → Equiv.Perm V}
-    (h : ∀ x y, ∑ i with σ i (τ i x) = y, w i = (Fintype.card V : ℝ)⁻¹) {p : ℝ} (hp : 1 ≤ p)
-    (f : V → X) :
-    pairEnergy (fun _ => (Fintype.card V : ℝ)⁻¹) (distPow X p) f f ≤ 2 ^ (p - 1) *
-      ((∑ i, w i • (τ i).permMatrix ℝ).kernelEnergy (fun _ => (Fintype.card V : ℝ)⁻¹)
-          (distPow X p) f f +
-        (∑ i, w i • (σ i).permMatrix ℝ).kernelEnergy (fun _ => (Fintype.card V : ℝ)⁻¹)
-          (distPow X p) f f) := by
-  set u := (Fintype.card V : ℝ)⁻¹
-  have hu : 0 ≤ u := by positivity
-  have hpair : pairEnergy (fun _ => u) (distPow X p) f f =
-      ∑ i, w i * ∑ x, u * distPow X p (f x) (f (σ i (τ i x))) := by
-    calc pairEnergy (fun _ => u) (distPow X p) f f
-        = ∑ x, ∑ y, ∑ i with σ i (τ i x) = y,
-            w i * (u * distPow X p (f x) (f (σ i (τ i x)))) := by
-          rw [pairEnergy_def]
-          refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-          rw [mul_right_comm, mul_comm, ← h x y, Finset.sum_mul]
-          exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
-      _ = _ := by
-          simp only [Finset.sum_fiberwise, Finset.mul_sum]
-          exact Finset.sum_comm
-  rw [hpair, kernelEnergy_sum_smul_permMatrix, kernelEnergy_sum_smul_permMatrix,
-    ← Finset.sum_add_distrib, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [← mul_add, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (hw i)
-  rw [← Equiv.sum_comp (τ i) fun x => u * distPow X p (f x) (f (σ i x)),
-    ← Finset.sum_add_distrib, Finset.mul_sum]
-  refine Finset.sum_le_sum fun x _ => ?_
-  rw [← mul_add, mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (distPow_le_two_rpow_mul_add hp _ _ _) hu
+variable {V₁ V₂ X : Type*} [Fintype V₁] [Fintype V₂] [PseudoMetricSpace X]
 
 /-- **The Poincaré constant of a product chain.** The chain on `V₁ × V₂` that moves one coordinate,
 chosen by a fair coin, by `Q₁` or `Q₂`, has constant at most `2 ^ p` times the larger of the
@@ -278,11 +240,59 @@ theorem poincareConst_kronecker_add_kronecker_le [DecidableEq V₁] [DecidableEq
         rw [h2']
         ring
 
-/-- The arithmetic of the constant `96 * K + 16` in `pairEnergy_le_mul_kernelEnergy_lift`. There `P`
-is the pairwise energy of `F`, `S₁` and `S₂` are the mean pairwise energies of its slices `F (·, w)`
-and `F (i, ·)`, and `a`, `b` and `D` are its energies along `σ`, `τ` and `e`. -/
-private theorem le_lift_const_mul {K P S₁ S₂ a b D : ℝ} (hK : 0 ≤ K) (ha : 0 ≤ a) (hD : 0 ≤ D)
-    (hprod : P ≤ 2 * (S₁ + S₂)) (hslice : S₁ ≤ K * (6 * S₂ + 4 * D)) (htwo : S₂ ≤ 2 * (b + a)) :
+end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+variable {V X ι : Type*} [Fintype V] [Fintype ι] [PseudoMetricSpace X]
+
+/-- **Two-step realisations.** Let `(σ i, τ i)` be a pair of permutations of `V` chosen with
+probability `w i`, such that `σ i (τ i x)` is uniformly distributed for every `x`. Then the pairwise
+energy of a map for the uniform weights and `d ^ p` is at most `2 ^ (p - 1)` times the sum of its
+energies along the random permutations `τ` and `σ`; for `p = 2` the factor is `2`. -/
+theorem pairEnergy_le_of_forall_sum_eq_inv_card [DecidableEq V] {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
+    {σ τ : ι → Equiv.Perm V}
+    (h : ∀ x y, ∑ i with σ i (τ i x) = y, w i = (Fintype.card V : ℝ)⁻¹) {p : ℝ} (hp : 1 ≤ p)
+    (f : V → X) :
+    pairEnergy (fun _ => (Fintype.card V : ℝ)⁻¹) (distPow X p) f f ≤ 2 ^ (p - 1) *
+      ((∑ i, w i • (τ i).permMatrix ℝ).kernelEnergy (fun _ => (Fintype.card V : ℝ)⁻¹)
+          (distPow X p) f f +
+        (∑ i, w i • (σ i).permMatrix ℝ).kernelEnergy (fun _ => (Fintype.card V : ℝ)⁻¹)
+          (distPow X p) f f) := by
+  set u := (Fintype.card V : ℝ)⁻¹
+  have hu : 0 ≤ u := by positivity
+  have hpair : pairEnergy (fun _ => u) (distPow X p) f f =
+      ∑ i, w i * ∑ x, u * distPow X p (f x) (f (σ i (τ i x))) := by
+    calc pairEnergy (fun _ => u) (distPow X p) f f
+        = ∑ x, ∑ y, ∑ i with σ i (τ i x) = y,
+            w i * (u * distPow X p (f x) (f (σ i (τ i x)))) := by
+          rw [pairEnergy_def]
+          refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+          rw [mul_right_comm, mul_comm, ← h x y, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
+      _ = _ := by
+          simp only [Finset.sum_fiberwise, Finset.mul_sum]
+          exact Finset.sum_comm
+  rw [hpair, kernelEnergy_sum_smul_permMatrix, kernelEnergy_sum_smul_permMatrix,
+    ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [← mul_add, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (hw i)
+  rw [← Equiv.sum_comp (τ i) fun x => u * distPow X p (f x) (f (σ i x)),
+    ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rw [← mul_add, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (distPow_le_two_rpow_mul_add hp _ _ _) hu
+
+/-- The arithmetic of the constant `96 * K + 16` in
+`pairEnergy_le_mul_kernelEnergy_one_kronecker_add_permMatrix`. There `P` is the pairwise energy of
+`F`, `S₁` and `S₂` are the mean pairwise energies of its slices `F (·, w)` and `F (i, ·)`, and `a`,
+`b` and `D` are its energies along `σ`, `τ` and `e`. -/
+private theorem le_mul_add_add_of_le_two_mul {K P S₁ S₂ a b D : ℝ} (hK : 0 ≤ K) (ha : 0 ≤ a)
+    (hD : 0 ≤ D) (hprod : P ≤ 2 * (S₁ + S₂)) (hslice : S₁ ≤ K * (6 * S₂ + 4 * D))
+    (htwo : S₂ ≤ 2 * (b + a)) :
     P ≤ (96 * K + 16) * (1 / 2 * a + 1 / 4 * b + 1 / 4 * D) := by
   calc P ≤ 2 * (K * (6 * S₂ + 4 * D) + S₂) := by linarith
     _ = (12 * K + 2) * S₂ + 8 * K * D := by ring
@@ -303,9 +313,9 @@ distance with constant `96 * K + 16`.
 If the first coordinate of `e` realises a kernel `P` on `I`, in the sense that the energy of every
 `A : I → X` along `P` is its energy along the first coordinate of a step of `e`, the hypothesis `he`
 is the Poincaré inequality for `P` with constant `K`. -/
-theorem pairEnergy_le_mul_kernelEnergy_lift {I W X : Type*} [Fintype I] [Fintype W]
-    [DecidableEq I] [DecidableEq W] [PseudoMetricSpace X] {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    {σ τ : ι → Equiv.Perm W}
+theorem pairEnergy_le_mul_kernelEnergy_one_kronecker_add_permMatrix {I W X : Type*} [Fintype I]
+    [Fintype W] [DecidableEq I] [DecidableEq W] [PseudoMetricSpace X] {w : ι → ℝ}
+    (hw : ∀ i, 0 ≤ w i) {σ τ : ι → Equiv.Perm W}
     (h : ∀ x y, ∑ i with σ i (τ i x) = y, w i = (Fintype.card W : ℝ)⁻¹) {K : ℝ} (hK : 0 ≤ K)
     {e : Equiv.Perm (I × W)}
     (he : ∀ A : I → X, pairEnergy (fun _ => (Fintype.card I : ℝ)⁻¹) (distPow X 2) A A ≤
@@ -347,7 +357,7 @@ theorem pairEnergy_le_mul_kernelEnergy_lift {I W X : Type*} [Fintype I] [Fintype
     Finset.sum_nonneg fun x _ => mul_nonneg (mul_nonneg hu hv) (distPow_nonneg _ _ _)
   have h2 : (2 : ℝ) ^ ((2 : ℝ) - 1) = 2 := by norm_num
   have hprod := pairEnergy_prod_le (fun _ => hu) hI (fun _ => hv) hW one_le_two F
-  have hslice := sum_slice_pairEnergy_le hu hv hW hK he F
+  have hslice := sum_mul_pairEnergy_le_mul_add hu hv hW hK he F
   have htwo : ∑ i, u * pairEnergy (fun _ => v) (distPow X 2) (fun w => F (i, w))
       (fun w => F (i, w)) ≤ 2 * (E τ + E σ) := by
     rw [← Finset.sum_add_distrib, Finset.mul_sum]
@@ -359,6 +369,6 @@ theorem pairEnergy_le_mul_kernelEnergy_lift {I W X : Type*} [Fintype I] [Fintype
   rw [h2] at hprod
   rw [kernelEnergy_one_kronecker _ (fun _ => u) (fun _ => v),
     kernelEnergy_one_kronecker _ (fun _ => u) (fun _ => v)]
-  exact le_lift_const_mul hK hE hD hprod hslice htwo
+  exact le_mul_add_add_of_le_two_mul hK hE hD hprod hslice htwo
 
-end Matrix
+end TauCeti
