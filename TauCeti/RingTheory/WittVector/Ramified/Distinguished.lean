@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 
 /-!
 # Distinguished elements of ramified Witt vectors
@@ -40,7 +39,9 @@ be an `𝔽_q`-algebra.
   (`TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`), because
   `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. In this case `y` is a unit, so a distinguished multiple of
   `ξ` generates the same ideal. It suffices that `π` lies in the Jacobson radical of `A`, instead of
-  `π = 0`.
+  `π = 0`. Over an arbitrary `O`-algebra, the condition on `y` is that its first ghost component
+  `y_0 ^ q + π y_1` is a unit
+  (`TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`).
 
 The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished` in
 `TauCeti.RingTheory.WittVector.Primitive.Basic`, which this file generalizes. The naming is that of
@@ -55,8 +56,9 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
 * `TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`: the form `ξ = [ξ_0] + π u`.
 * `TauCeti.RamifiedWittVector.isDistinguished_algebraMap_add_teichmuller_mul`: `π + [ϖ] α` is
   distinguished for `ϖ` in the Jacobson radical.
-* `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`: the product
-  criterion.
+* `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`,
+  `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`: the product
+  criterion, for arbitrary `A` and for `π` in the Jacobson radical of `A`.
 * `TauCeti.RamifiedWittVector.IsDistinguished.mem_nonZeroDivisors`: distinguished elements are
   nonzerodivisors if `A` is reduced and `π` vanishes in it.
 * `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: if `π` vanishes in `A`,
@@ -163,18 +165,27 @@ theorem isDistinguished_algebraMap_add_teichmuller_mul {ϖ : A} (hϖ : ϖ ∈ Ri
   rw [← isDistinguished_map_iff (Ideal.Quotient.mkₐ O (Ideal.span {ϖ}))]
   simp [map_teichmuller, h₀]
 
+/-- **Distinguishedness of a product.** If `ξ_0` lies in the Jacobson radical of `A`, then `y ξ` is
+distinguished exactly when the first ghost component `y_0 ^ q + π y_1` of `y` is a unit and `ξ` is
+distinguished. In particular, multiplication by a unit preserves distinguishedness. -/
+theorem isDistinguished_mul_iff_isUnit_ghostComponent_one {ξ : W A}
+    (hξ : ξ.coeff 0 ∈ Ring.jacobson A) (y : W A) :
+    (y * ξ).IsDistinguished ↔ IsUnit (ghostComponent 1 y) ∧ ξ.IsDistinguished := by
+  have h : (y * ξ).coeff 1 = ghostComponent 1 y * ξ.coeff 1 + y.coeff 1 * ξ.coeff 0 ^ q := by
+    rw [mul_coeff_one, ghostComponent_one]
+    ring
+  rw [isDistinguished_iff, isDistinguished_iff, h, Ring.isUnit_add_iff_of_mem_jacobson
+    (Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos)), IsUnit.mul_iff]
+
 /-- **Distinguishedness of a product.** If `π` and `ξ_0` lie in the Jacobson radical of `A`, then
 `y ξ` is distinguished exactly when `y_0` is a unit and `ξ` is distinguished. Here `y_0` is a unit
 exactly when `y` is (`isUnit_iff_isUnit_coeff_zero`). -/
 theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
     (hπ : algebraMap O A π ∈ Ring.jacobson A) {ξ : W A} (hξ : ξ.coeff 0 ∈ Ring.jacobson A)
     (y : W A) : (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
-  have h : y.coeff 1 * ξ.coeff 0 ^ q + algebraMap O A π * (y.coeff 1 * ξ.coeff 1) ∈
-      Ring.jacobson A :=
-    add_mem (Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos))
-      (Ideal.mul_mem_right _ _ hπ)
-  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, add_assoc,
-    Ring.isUnit_add_iff_of_mem_jacobson h, IsUnit.mul_iff, isUnit_pow_iff Nat.card_pos.ne']
+  rw [isDistinguished_mul_iff_isUnit_ghostComponent_one hξ, ghostComponent_one,
+    Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hπ),
+    isUnit_pow_iff Nat.card_pos.ne']
 
 section Residual
 

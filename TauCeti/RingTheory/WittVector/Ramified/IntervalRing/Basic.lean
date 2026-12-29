@@ -515,7 +515,8 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     have hbdd {ρ : ℝ} (hρ : 0 < ρ) : HasGaussNorm f c ρ (ξ : W A) :=
       hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ ξ.property hc.1.le hc.2.le hρ.le
     have h {ρ : ℝ} (hρ : 0 < ρ) :=
-      gaussTerm_mul_gaussNorm_le hpow hπ hc.1.le hc.2.le hρ.le (hbdd hρ) (y : W A) hm
+      gaussTerm_mul_gaussNorm_le hpow hπ hc.1.le hc.2.le hρ.le (hbdd hρ) (y : W A)
+        fun n ↦ hm _
     have h0 (ρ : ℝ) := gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) (y : W A)
     rw [← map_mul, norm_algebraMap_intervalRing, norm_algebraMap_intervalRing, Subalgebra.coe_mul,
       mul_max_of_nonneg _ _ (le_min (gaussTerm_nonneg (apply_nonneg f) hc.1.le _ _)

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
-public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Ramified.Complete
+import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 
 /-!
 # Quotients of ramified Witt vectors by a principal ideal

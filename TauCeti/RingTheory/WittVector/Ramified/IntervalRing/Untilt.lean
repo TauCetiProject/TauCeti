@@ -398,13 +398,11 @@ include hA'' in
 theorem quotientToIntervalRing_injective
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) :
-    Function.Injective (quotientToIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hmap : ⇑(quotientToIntervalRing hpow hπ hc hr hs hA' ξ) =
-      Ideal.quotientMap (span {ιB ξ}) (ιB : W A' →+* B)
-        (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl) :=
-    funext <| Ideal.Quotient.mk_surjective.forall.2 fun x ↦ by simp
-  rw [hmap]
-  exact Ideal.quotientMap_injective' fun x hx ↦ (h.toIntervalRing_mem_span_iff hA'' hq hρ).1 hx
+    Function.Injective (quotientToIntervalRing hpow hπ hc hr hs hA' ξ) :=
+  -- by definition, the function underlying `Ideal.quotientMapₐ` is `Ideal.quotientMap`
+  Ideal.quotientMap_injective' (f := (ιB : W A' →+* B))
+    (H := Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
+    fun _ hx ↦ (h.toIntervalRing_mem_span_iff hA'' hq hρ).1 hx
 
 include hA'' in
 /-- If `ξ` has some exponent, then an element of `B_[r,s]` of norm at most `c ^ (n + 1)` is `πⁿ`

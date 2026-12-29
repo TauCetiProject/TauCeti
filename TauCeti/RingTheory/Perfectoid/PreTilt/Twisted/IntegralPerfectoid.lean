@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
+import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 
 /-!
 # The kernel of the ramified Fontaine map of an integral perfectoid ring

@@ -38,7 +38,7 @@ the claim to `u`. In general the supremum need not be attained, but it is after 
 * `TauCeti.RamifiedWittVector.gaussMulRingSeminorm`: for multiplicative `f`, the Gauss norm as a
   multiplicative ring seminorm.
 * `TauCeti.RamifiedWittVector.gaussTerm_mul_gaussNorm_le`: if `f` is only power-multiplicative, but
-  multiplicative at the coordinate `xₘ`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ` for `x` of
+  multiplicative on the products of `xₘ` with the coordinates of `y`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ` for `x` of
   finite Gauss norm.
 
 ## References
@@ -395,12 +395,12 @@ end Mul
 /-! ### A lower bound for products -/
 
 /-- **A lower bound for the Gauss norm of a product.** Let `π = 0` in `A`, `0 ≤ c ≤ 1` and `ρ ≥ 0`.
-Let `f` be power-multiplicative, and suppose that it is multiplicative at the coordinate `xₘ`, that
-is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. If `|x|_ρ` is finite, then the `m`-th term of the Gauss norm
-of `x`, times the Gauss norm of `y`, is at most `|x y|_ρ`. -/
+Let `f` be power-multiplicative, and suppose that `f(xₘ yₙ) = f(xₘ) f(yₙ)` for a fixed coordinate
+`xₘ` of `x` and all coordinates `yₙ` of `y`. If `|x|_ρ` is finite, then the `m`-th term of the Gauss
+norm of `x`, times the Gauss norm of `y`, is at most `|x y|_ρ`. -/
 theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
     (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hx : HasGaussNorm f c ρ x) (y : W A)
-    {m : ℕ} (hm : ∀ a, f (x.coeff m * a) = f (x.coeff m) * f a) :
+    {m : ℕ} (hm : ∀ n, f (x.coeff m * y.coeff n) = f (x.coeff m) * f (y.coeff n)) :
     gaussTerm f c ρ x m * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
   rcases hρ.eq_or_lt with rfl | hρ
   · -- all Gauss norms for the exponent `0` are `1`
