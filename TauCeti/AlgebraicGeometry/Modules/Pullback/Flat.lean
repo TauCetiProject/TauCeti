@@ -70,7 +70,7 @@ section Flat
 variable [Flat f]
 
 /-- The stalk maps of a flat morphism of schemes, as a morphism of ringed spaces, are flat. -/
-private lemma flat_ringStalkMap (x : X) :
+lemma flat_ringStalkMap (x : X) :
     (TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x).hom.Flat := by
   simpa using Flat.stalkMap f x
 

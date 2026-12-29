@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Pullback of internal Hom: stalks and flat base change
@@ -171,8 +173,7 @@ variable [M.IsFinitePresentation]
 /-- If the morphism of ringed spaces is flat on all stalks and `M` is of finite
 presentation, then pullback commutes with the internal Hom out of `M`. -/
 theorem isIso_pullback_ihomComparison
-    (hφ : ∀ y : Y, letI := stalkAlgebra φ y
-      Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) :
+    (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
     IsIso ((pullback φ).ihomComparison M) := by
   rw [NatTrans.isIso_iff_isIso_app]
   intro N
@@ -183,7 +184,8 @@ theorem isIso_pullback_ihomComparison
     rw [PresheafOfModules.coe_stalkMapCommRing] at h
     exact h
   let := stalkAlgebra φ y
-  have := hφ y
+  have : Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
+      ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) := hφ y
   -- The right-hand side of the stalk square is flat base change of linear maps.
   have hD : Function.Bijective
       (((LinearMap.baseChangeHom _ ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) _ _).comp
@@ -193,16 +195,10 @@ theorem isIso_pullback_ihomComparison
       ↑(TopCat.Presheaf.stalk M.val.presheaf (f y))
       ↑(TopCat.Presheaf.stalk N.val.presheaf (f y))
       ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-    let e := LinearEquiv.ofBijective _ (M.ihomStalkComparison_bijective N (f y))
-    let e' := e.baseChange _ ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-    have heq : ((LinearMap.baseChangeHom _ ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) _ _).comp
-          (M.ihomStalkComparison N (f y))).liftBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) =
-        h.equiv.toLinearMap ∘ₗ e'.toLinearMap := by
-      apply TensorProduct.AlgebraTensorModule.ext
-      intro a x
-      exact (h.equiv_tmul a (e x)).symm
-    rw [heq]
-    exact h.equiv.bijective.comp e'.bijective
+    have he : (M.ihomStalkEquiv N (f y)).toLinearMap = M.ihomStalkComparison N (f y) :=
+      LinearMap.ext (M.ihomStalkEquiv_apply N (f y))
+    rw [← he]
+    exact (h.comp_equiv (M.ihomStalkEquiv N (f y)) _).liftBaseChange_bijective
   rw [← pullback_ihomComparison_stalk φ M N y] at hD
   -- Read the composite linear map as a composite of functions.
   have h : Function.Bijective
@@ -219,8 +215,7 @@ theorem isIso_pullback_ihomComparison
 /-- Pullback along a flat morphism of ringed spaces commutes with the internal Hom out of a sheaf
 of modules `M` of finite presentation. -/
 def pullbackIhomIso
-    (hφ : ∀ y : Y, letI := stalkAlgebra φ y
-      Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) :
+    (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
     ihom M ⋙ pullback φ ≅ pullback φ ⋙ ihom ((pullback φ).obj M) :=
   have := isIso_pullback_ihomComparison φ M hφ
   asIso ((pullback φ).ihomComparison M)
@@ -228,16 +223,14 @@ def pullbackIhomIso
 /-- The forward map of `pullbackIhomIso` is the canonical comparison. -/
 @[simp]
 theorem pullbackIhomIso_hom
-    (hφ : ∀ y : Y, letI := stalkAlgebra φ y
-      Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) :
+    (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
     (pullbackIhomIso φ M hφ).hom = (pullback φ).ihomComparison M :=
   (rfl)
 
 /-- The inverse map of `pullbackIhomIso` inverts the canonical comparison. -/
 @[simp]
 theorem pullbackIhomIso_inv
-    (hφ : ∀ y : Y, letI := stalkAlgebra φ y
-      Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) :
+    (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
     (pullbackIhomIso φ M hφ).inv =
       have := isIso_pullback_ihomComparison φ M hφ
       inv ((pullback φ).ihomComparison M) :=
