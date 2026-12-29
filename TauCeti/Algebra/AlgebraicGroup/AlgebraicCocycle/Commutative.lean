@@ -307,6 +307,28 @@ theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
     newtonPointHom S H (mk b) = toConv b.newtonPoint :=
   lift_mk b
 
+/-- The Newton point of the inverse of a class is the opposite cocharacter. The cocharacters form only
+a monoid for the convolution product, so this is not an instance of `map_inv`. -/
+@[simp]
+theorem newtonPointHom_inv (x : AlgebraicH1 S H) :
+    newtonPointHom S H x⁻¹ = toConv (newtonPointHom S H x).ofConv.oppositeCocharacter := by
+  induction x using induction_on
+  rw [← mk_inv, newtonPointHom_mk, newtonPointHom_mk, AlgebraicCocycle.newtonPoint_inv,
+    ofConv_toConv]
+
+@[simp]
+theorem newtonPointHom_div (x y : AlgebraicH1 S H) :
+    newtonPointHom S H (x / y) =
+      newtonPointHom S H x * toConv (newtonPointHom S H y).ofConv.oppositeCocharacter := by
+  rw [div_eq_mul_inv, map_mul, newtonPointHom_inv]
+
+@[simp]
+theorem newtonPointHom_zpow (x : AlgebraicH1 S H) (n : ℤ) :
+    newtonPointHom S H (x ^ n) = toConv ((newtonPointHom S H x).ofConv.powCocharacter n) := by
+  induction x using induction_on
+  rw [← mkHom_apply, ← map_zpow, mkHom_apply, mkHom_apply, newtonPointHom_mk, newtonPointHom_mk,
+    AlgebraicCocycle.newtonPoint_zpow, ofConv_toConv]
+
 /-- **The Newton point of a class is Galois-invariant** if the group is commutative. -/
 @[simp]
 theorem scalarConjCocharacter_newtonPointHom (σ : L ≃ₐ[k] L) (x : AlgebraicH1 S H) :
