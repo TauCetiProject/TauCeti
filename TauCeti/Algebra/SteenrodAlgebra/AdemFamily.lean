@@ -396,8 +396,7 @@ private theorem IsDicksonInvariant.sum_antidiagonal_choose_smul_eq {a : ℕ → 
     rw [← h, hu, ← binomialSeries_add, sub_add_cancel, binomialSeries_one]
   have hpow (l : ℕ) : binomialSeries (ZMod p) r * u ^ l =
       binomialSeries (ZMod p) (r - (p - 1) * l : ℤ) := by
-    rw [hu, ← binomialPow_one_add_X (1 - p : ℤ), pow_binomialPow (by simp), binomialPow_one_add_X,
-      ← binomialSeries_add, nsmul_eq_mul]
+    rw [hu, binomialSeries_pow, ← binomialSeries_add]
     congr 1
     ring
   have key := congrArg (fun f ↦ coeff s (binomialSeries (ZMod p) r * f))

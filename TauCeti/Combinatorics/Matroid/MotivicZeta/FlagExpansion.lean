@@ -131,9 +131,9 @@ private theorem erase_ground_mem_flatFlags [DecidableEq (Set α)] {𝓕 : Finset
     IsChain.exists_isGreatest hchain' (finite_toSet _) hne'
   have hF𝓕 := mem_erase.1 (mem_coe.1 hF.1)
   obtain ⟨hFflat, hFne⟩ := hflat F hF𝓕.2
-  exact ⟨mem_flatFlags.2 ⟨hchain', fun G hG ↦ hflat G (mem_of_mem_erase hG)⟩, ⟨F, hFflat⟩,
-    mem_Ioo.2 ⟨bot_lt_iff_ne_bot.2 fun h ↦ hFne (congrArg SetLike.coe h),
-      lt_top_iff_ne_top.2 fun h ↦ hF𝓕.1 (congrArg SetLike.coe h)⟩, hF⟩
+  obtain ⟨F, rfl⟩ : ∃ F' : M.Flat, (F' : Set α) = F := ⟨⟨F, hFflat⟩, Flat.coe_mk F hFflat⟩
+  exact ⟨mem_flatFlags.2 ⟨hchain', fun G hG ↦ hflat G (mem_of_mem_erase hG)⟩, F,
+    Flat.mem_Ioo_bot_top_iff.2 ⟨hFne, hF𝓕.1⟩, hF⟩
 
 /-- **Flags containing the ground set, by their second greatest member.** If the ground set `E` is
 not the minimal flat, the sum of `t` over the flags of flats of `M` containing `E` is `t {E}` plus
@@ -152,7 +152,7 @@ theorem sum_flatFlags_ground_mem_eq_add_sum_Ioo [DecidableEq (Set α)] (hE : M.l
   have hEmem : {M.E} ∈ {𝓕 ∈ M.flatFlags | M.E ∈ 𝓕} := by simp [hE.symm, M.ground_isFlat]
   have hnot {F : M.Flat} (hF : F ∈ Ioo ⊥ ⊤) {𝓖 : Finset (Set α)}
       (h : IsGreatest (𝓖 : Set (Set α)) F) : M.E ∉ 𝓖 := fun h' ↦
-    (mem_Ioo.1 hF).2.not_ge (h.2 h')
+    (Flat.mem_Ioo_bot_top_iff.1 hF).2 (F.coe_subset_ground.antisymm (h.2 h'))
   rw [← add_sum_erase _ _ hEmem, sum_sigma']
   congr 1
   symm

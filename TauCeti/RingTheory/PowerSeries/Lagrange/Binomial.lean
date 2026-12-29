@@ -61,10 +61,8 @@ theorem natCast_mul_coeff_binomialPow_one_add_lagrangeSolution_binomialSeries (t
     derivative_binomialSeries, smul_mul_assoc]
   have hprod : binomialSeries A (r - 1) * binomialSeries A t ^ n =
       binomialSeries A (n * t + r - 1) := by
-    rw [← binomialPow_one_add_X t, pow_binomialPow (by simp), binomialPow_one_add_X,
-      ← binomialSeries_add]
+    rw [binomialSeries_pow, ← binomialSeries_add]
     congr 1
-    rw [nsmul_eq_mul]
     ring
   rw [hprod, coeff_smul, binomialSeries_coeff, smul_smul]
   simp only [Algebra.smul_def, mul_one]

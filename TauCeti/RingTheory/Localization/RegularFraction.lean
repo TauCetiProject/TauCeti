@@ -148,6 +148,6 @@ theorem regularFractionsMap_unique (hi : Function.Injective i) (hS : S ≤ B⁰.
   obtain ⟨s, hs, a, hc, -⟩ := mem_regularFractions.1 c.property
   refine ((regularFractionsMap_eq_iff hi hS hs hc).2 ?_).symm
   rw [← hg s, ← hg a, ← map_mul]
-  exact congrArg g (Subtype.ext hc)
+  exact congrArg g (Subtype.ext (by simpa only [Subring.coe_mul] using hc))
 
 end RingHom

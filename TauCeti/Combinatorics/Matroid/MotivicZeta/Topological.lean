@@ -154,7 +154,7 @@ zeta function. -/
       ⟨_, C_mem_regularRationalSeries (LaurentPolynomial.T (-(M.eRank.toNat : ℤ)))⟩ *
         ⟨_, X_mem_regularRationalSeries⟩ ^ M.E.ncard *
         ⟨_, M.motivicZeta_mem_regularRationalSeries⟩ :=
-    Subtype.ext M.localMotivicZeta_eq
+    Subtype.ext (by simpa only [Subring.coe_mul, Subring.coe_pow] using M.localMotivicZeta_eq)
   rw [heq, map_mul, map_mul, map_pow, topologicalSpecialization_motivicZeta]
   simp
 
@@ -231,9 +231,9 @@ theorem topologicalZeta_eq_sum_Ioo_div (hE : M.E.Nonempty) :
       simp only [← insert_empty_eq, flagInitial_insert_ground, flagInitial_empty]
     simp [h, reducedCharacteristicPolynomial_def, div_eq_mul_inv]
   · refine sum_congr rfl fun F hF ↦ ?_
-    have hFE : (F : Set α) ⊂ M.E := SetLike.coe_ssubset_coe.2 (mem_Ioo.1 hF).2
-    have hF0 : (F : Set α).Nonempty :=
-      F.isFlat.nonempty_of_ne_loops fun h ↦ (mem_Ioo.1 hF).1.ne' (SetLike.coe_injective h)
+    obtain ⟨hFloops, hFtop⟩ := Flat.mem_Ioo_bot_top_iff.1 hF
+    have hFE : (F : Set α) ⊂ M.E := F.coe_subset_ground.ssubset_of_ne hFtop
+    have hF0 : (F : Set α).Nonempty := F.isFlat.nonempty_of_ne_loops hFloops
     rw [topologicalZeta_eq_sum_flatFlags _ (by simpa using hF0), mul_sum, sum_div]
     simp only [restrict_ground_eq]
     refine sum_congr rfl fun 𝓖 h𝓖 ↦ ?_
