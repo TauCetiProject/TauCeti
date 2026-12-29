@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMa
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Cremona
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Composition.Degree
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Morphism
-import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
 
 /-!
 # Examples: degrees of composites of rational maps of projective spaces
