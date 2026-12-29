@@ -92,14 +92,6 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
       (fiberForm φ σ hσ)) q v (J q v))
 
-include hJs hJV hJtame in
-/-- The fibre form `σ` is symplectic when a block almost complex structure has vertical restriction
-tamed by `ω_v`: it is closed because the fibre is a surface, and nondegenerate by tameness. -/
-theorem isSymplectic_of_block (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
-  ⟨SmoothForm.isClosed_of_finrank_le (finrank_eq_two_of_finrank_prod_prod hW).le σ,
-    isNondegenerate_suspensionForm_iff.1
-      (tames_suspensionForm_of_block hJV hJs hJtame).isNondegenerate⟩
-
 variable [I.Boundaryless]
   [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
@@ -171,8 +163,8 @@ theorem taubesCount_circleCrossHom_eq_coeff_eulerProduct
     configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct hJs hJV
       hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
         hJtame hW (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two_of_finrank_prod_prod hW)
-      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
-      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate c
+      (isSymplectic_of_block hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJV hJtame hW).isNondegenerate c
 
 include hJs hJtame hd hmin hrep hφ hJx in
 /-- **Taubes's invariant count in the class `χ c` is a coefficient of the zeta function.** Under the
@@ -192,8 +184,8 @@ theorem intCast_taubesCount_circleCrossHom_eq_coeff_orbitZeta
       hJs hJV hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs
         hJV hJtame hW (hxd i) (hd i) (hmin i) (hJx i) _)
       (finrank_eq_two_of_finrank_prod_prod hW)
-      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
-      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate K c
+      (isSymplectic_of_block hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJV hJtame hW).isNondegenerate K c
 
 include hJs hJtame hd hmin hrep hφ hJx in
 /-- **Taubes's invariant count in the Poincaré dual of a pulled-back class is a coefficient of the
@@ -258,8 +250,8 @@ theorem finsum_taubesCount_circleCrossHom_eq_coeff_lefschetzZeta_of_le
   simp only [J.taubesCount_of_isEmpty hW y]
   exact finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le hJs
     hJV hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW)
-      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
-      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate k hf hφT
+      (isSymplectic_of_block hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJV hJtame hW).isNondegenerate k hf hφT
       (fun i hi ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW (hxd i) (hd i)
         (hmin i) (hJx i hi) _) ha
 

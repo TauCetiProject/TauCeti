@@ -146,7 +146,7 @@ theorem intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrb
     (J.taubesCount hW y (circleCrossHom ψ (ContinuousMap.singularHomologyMap ℤ 1
         (congrDiffeotopy Φ hΦ le_rfl).toHomeomorph.toContinuousMap g)) : K) =
       (perturbedOrbitZeta K φ).coeff g := by
-  have hσs := isSymplectic_of_block hJs hJV hJtame hW
+  have hσs := isSymplectic_of_block hJV hJtame hW
   rw [J.taubesCount_of_isEmpty hW y]
   exact intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta
     hJs hJV hJtame (fun x n hx hmin hn hnC ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
@@ -170,9 +170,11 @@ theorem intCast_taubesCount_circleCrossHom_eq_coeff_perturbedOrbitZeta
   -- The constant diffeotopy exhibits `ψ` as a perturbation of itself.
   have h := intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrbitZeta hJs hJV
     hJtame hW hJx y (Diffeotopy.refl I ∞ M) (by simp [← Diffeomorph.one_def]) hψ hσ K hc
-  rw [congrDiffeotopy_refl] at h
-  exact (congrArg (fun b ↦ (J.taubesCount hW y (circleCrossHom ψ b) : K))
-    (ContinuousMap.singularHomologyMap_id c)).symm.trans h
+  have hrefl : (Diffeomorph.refl (𝓘(ℝ).prod I) (SmoothMappingTorus ψ) ∞).toHomeomorph =
+      Homeomorph.refl _ := by
+    ext; simp
+  rwa [congrDiffeotopy_refl, hrefl, Homeomorph.toContinuousMap_refl,
+    ContinuousMap.singularHomologyMap_id] at h
 
 include hJs hJtame hJx hψ in
 /-- **Taubes's count on the suspension of a perturbation does not depend on the perturbation.**
@@ -209,7 +211,7 @@ theorem taubesCount_circleCrossHom_congrDiffeotopy_eq
         (congrDiffeotopy Φ hΦ le_rfl).toHomeomorph.toContinuousMap g)) =
       J'.taubesCount hW y' (circleCrossHom ψ' (ContinuousMap.singularHomologyMap ℤ 1
         (congrDiffeotopy Φ' hΦ' le_rfl).toHomeomorph.toContinuousMap g)) := by
-  have hσs := isSymplectic_of_block hJs hJV hJtame hW
+  have hσs := isSymplectic_of_block hJV hJtame hW
   rw [J.taubesCount_of_isEmpty hW y, J'.taubesCount_of_isEmpty hW y']
   exact configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq
     hJs hJV hJtame (fun x n hx hmin hn hnC ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
@@ -235,7 +237,7 @@ theorem finsum_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_lefschetzZeta
         (J.taubesCount hW y (circleCrossHom ψ (ContinuousMap.singularHomologyMap ℤ 1
           (congrDiffeotopy Φ hΦ le_rfl).toHomeomorph.toContinuousMap g)) : k) =
       PowerSeries.coeff a (f.lefschetzZeta k) := by
-  have hσs := isSymplectic_of_block hJs hJV hJtame hW
+  have hσs := isSymplectic_of_block hJV hJtame hW
   rw [← finsum_coeff_perturbedOrbitZeta_eq_coeff_lefschetzZeta k (fun C' ↦
     let ⟨ψ', Φ', hΦ', _, _, hψ'⟩ := hσs.exists_mul_final_eq_isNondegenerateUpToPeriod
       (finrank_eq_two_of_finrank_prod_prod hW) φ hφσ C'

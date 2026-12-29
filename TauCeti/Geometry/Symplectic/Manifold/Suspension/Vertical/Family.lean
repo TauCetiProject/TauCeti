@@ -78,6 +78,9 @@ spatial data on `X_φ` given by a block structure pull back to deck-compatible t
   with, `σ`.
 * `TauCeti.SmoothMappingTorus.tames_suspensionForm_of_block`: a block structure whose vertical
   restriction is tamed by the vertical form `ω_v` is tamed by `Ω`.
+* `TauCeti.SmoothMappingTorus.isSymplectic_of_block`: on a four-dimensional suspension, a structure
+  preserving the vertical subbundle with vertical restriction tamed by `ω_v` makes the fibre form
+  `σ` symplectic.
 
 ## References
 
@@ -257,10 +260,10 @@ theorem verticalFamily_seamAlmostComplexStructure {σ : SmoothTwoForm I M}
     (hJ₀ : σ.Compatible J₀) :
     verticalFamily (seamAlmostComplexStructure hσ hJ₀)
         (fun y _ hξ ↦ seamAlmostComplexStructure_apply_mem_suspensionVerticalSubspace hσ hJ₀ y hξ) =
-      seamFamily hσ hJ₀ :=
-  (verticalFamily_eq_iff _ _).2 fun s t x v ↦ by
-    have h := seamAlmostComplexStructure_mk_apply hσ hJ₀ s t x 0 0 v
-    rwa [neg_zero] at h
+      seamFamily hσ hJ₀ := by
+  convert verticalFamily_suspensionAlmostComplexStructure (contMDiff_seamFamily hσ hJ₀)
+    (seamFamily_add_fst hσ hJ₀) (mfderiv_symm_seamFamily hσ hJ₀) using 2
+  exact seamAlmostComplexStructure_def hσ hJ₀
 
 /-! ### Smoothness, periodicity and the seam identity -/
 
@@ -499,6 +502,22 @@ theorem tames_suspensionForm_of_block
     (suspensionForm φ σ hσ).Tames J :=
   (tames_suspensionForm_iff_verticalFamily hJV hJs).2 fun p _ hv ↦
     eval₂_verticalFamily_pos hJV hJtame p hv
+
+omit [FiniteDimensional ℝ E] in
+include hJV in
+/-- The fibre form `σ` is symplectic when an almost complex structure preserving the vertical
+subbundle, such as a block structure, has vertical restriction tamed by `ω_v`: it is closed
+because the fibre is a surface, and nondegenerate because it tames the vertical family. -/
+theorem isSymplectic_of_block
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    (hW : Module.finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
+  have : FiniteDimensional ℝ E :=
+    Module.finite_of_finrank_eq_succ (finrank_eq_two_of_finrank_prod_prod hW)
+  ⟨SmoothForm.isClosed_of_finrank_le (finrank_eq_two_of_finrank_prod_prod hW).le σ,
+    SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x _ hv ↦ by_contra fun h0 ↦
+      (eval₂_verticalFamily_pos hJV hJtame ((0, 0), x) h0).ne' (hv _)⟩
 
 include hJs hJV in
 /-- A block almost complex structure on `X_φ` is compatible with `Ω = ds ∧ dt + σ_v` exactly when
