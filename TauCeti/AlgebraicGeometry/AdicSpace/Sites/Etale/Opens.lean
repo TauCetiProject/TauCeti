@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.OpenMap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Sites.Etale.Basic
+import TauCeti.Data.Set.Image
 
 /-!
 # Open subspaces as étale adic spaces
@@ -57,8 +58,9 @@ variable (X) in
 noncomputable def smallEtaleToOpens : smallEtale X ⥤ Opens X.obj where
   obj V := ⟨Set.range V.hom.hom.base, V.prop.isOpenMap.isOpen_range⟩
   map {V W} φ := homOfLE <| by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨φ.left.hom.base x, by rw [← comp_hom_base_apply, MorphismProperty.Over.w φ]⟩
+    change Set.range V.hom.hom.base ⊆ Set.range W.hom.hom.base
+    rw [← MorphismProperty.Over.w φ, comp_hom_base]
+    exact Set.range_comp_subset_range _ _
 
 @[simp]
 theorem coe_smallEtaleToOpens_obj (V : smallEtale X) :
@@ -86,16 +88,15 @@ precisely when the image lies in `U`. -/
 noncomputable def smallEtaleToOpensAdjunction : smallEtaleToOpens X ⊣ opensToSmallEtale hX :=
   Adjunction.mkOfHomEquiv
     { homEquiv (V : smallEtale X) (U : Opens X.obj) :=
-        { toFun i := MorphismProperty.Over.homMk
+        equivOfSubsingletonOfSubsingleton
+          (fun i ↦ MorphismProperty.Over.homMk
             -- Fix the target before elaborating the lift, as the functor hides the restriction.
             (show V.left ⟶ X.restrict U from liftOfIsOpenImmersion (X.ofRestrict U) V.hom (by
               rw [range_ofRestrict, ← coe_smallEtaleToOpens_obj V]
-              exact i.le)) (liftOfIsOpenImmersion_fac (X.ofRestrict U) V.hom _)
-          invFun φ := homOfLE <| by
+              exact i.le)) (liftOfIsOpenImmersion_fac (X.ofRestrict U) V.hom _))
+          (fun φ ↦ homOfLE <| by
             rw [← smallEtaleToOpens_obj_opensToSmallEtale_obj hX U]
-            exact ((smallEtaleToOpens X).map φ).le
-          left_inv _ := Subsingleton.elim _ _
-          right_inv _ := Subsingleton.elim _ _ }
+            exact ((smallEtaleToOpens X).map φ).le)
       homEquiv_naturality_left_symm _ _ := Subsingleton.elim _ _
       homEquiv_naturality_right _ _ := Subsingleton.elim _ _ }
 
@@ -118,13 +119,13 @@ instance : (opensToSmallEtale hX).Full :=
 theorem mem_range_over_open_iff {V : smallEtale X} {U : Opens X.obj}
     (φ : V ⟶ (opensToSmallEtale hX).obj U) (x : (X.restrict U).obj) :
     x ∈ Set.range φ.left.hom.base ↔ x.val ∈ (smallEtaleToOpens X).obj V := by
-  -- Give the map its restriction codomain explicitly to rewrite its action on points.
+  -- Expose the restriction codomain hidden by the inclusion functor.
   let l : V.left ⟶ X.restrict U := φ.left
   have hw : l ≫ X.ofRestrict U = V.hom := MorphismProperty.Over.w φ
-  rw [mem_smallEtaleToOpens_obj, ← hw, ← X.ofRestrict_base_apply U x]
-  exact exists_congr fun y ↦ by
-    rw [comp_hom_base_apply, X.ofRestrict_base_apply, X.ofRestrict_base_apply]
-    exact Subtype.val_inj.symm
+  rw [← SetLike.mem_coe, coe_smallEtaleToOpens_obj, ← hw, comp_hom_base,
+    ← X.ofRestrict_base_apply U x]
+  exact Set.ext_iff.mp
+    ((X.ofRestrict U).hom.isOpenEmbedding.injective.preimage_range_comp l.hom.base).symm x
 
 /-- Joint surjectivity of an arbitrary étale family over an open subspace amounts to the
 images of its domains covering that open in the base. -/
