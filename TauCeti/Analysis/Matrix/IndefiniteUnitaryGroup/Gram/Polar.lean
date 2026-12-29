@@ -478,6 +478,12 @@ end Measure
 
 /-! ### The polar formula -/
 
+/-- The polar-formula coefficient `(2 ^ r |det A| ^ (2 r))⁻¹` is finite for invertible `A`. -/
+theorem inv_two_pow_mul_enorm_det_pow_ne_top {r : ℕ} {A : Matrix (Fin r) (Fin r) ℂ}
+    (hA : IsUnit A) : (2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ ≠ ∞ :=
+  ENNReal.inv_ne_top.2 (mul_ne_zero (by simp)
+    (pow_ne_zero _ (eNorm_ne_zero.2 ((isUnit_iff_isUnit_det A).1 hA).ne_zero)))
+
 section Polar
 
 open unitaryGroupOf TauCeti
