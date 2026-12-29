@@ -289,8 +289,9 @@ private theorem map_baseChangeLoopCompletedEnvelopingAut_toCompletedEnveloping {
   simp only [LinearMap.baseChange_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
     LinearMap.comp_apply] at hS hT
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom,
-    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub, map_baseChange_envelopingι]
-  rw [Derivation.coe_adjointFormStabilizerMap,
+    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub]
+  rw [← AlgHom.rTensor_toLinearMap_apply _ φ ((jR).baseChange S w), LinearMap.rTensor_baseChange,
+    Derivation.coe_adjointFormStabilizerMap,
     residueProductPairing_baseChangeLoopLogDeriv_mapValue]
   simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.map_tmul, map_mul,
     map_one, Algebra.algebraMap_self_apply, AlgHom.commutes]

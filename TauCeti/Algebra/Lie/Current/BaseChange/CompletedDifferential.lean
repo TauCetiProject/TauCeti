@@ -18,12 +18,13 @@ Let `Û` be the completed enveloping algebra of the residue central extension of
 differential `ξ = ∑ f_(i,j) dq_(i,j)` on the Laurent tuples and a continuous homomorphism `χ` from
 their coordinate algebra to the center of `Û` give series `∑ (1 ⊗ χ (f_(i,j))) m_(i,j)` in the
 completed enveloping algebra `Û_S` over `S`. For `S` finite over `R` this file shows that they
-converge if the `m_(i,j)` tend to zero as `j → -∞`.
+converge if the `m_(i,j)` tend to zero as `j → -∞`, uniformly in `i`.
 
 The main case is the following. Let `L` be a finite-dimensional Lie algebra over a field `K` with
-nondegenerate Killing form `κ`, and let `Û` be the completed enveloping algebra at the critical level `2 a Φ = κ`. The functions on
-`PGL₂`-opers map to the center of `Û`, by `ψ q_j = (6 / dim L) S_{-j-2}` for the Segal--Sugawara
-modes `Sₙ`, and a continuous differential `ξ = ∑ⱼ f_j dq_j` gives the derivation
+nondegenerate Killing form `κ`, and let `Û` be the completed enveloping algebra at the critical
+level `2 a Φ = κ`. The functions on `PGL₂`-opers map to the center of `Û`, by
+`ψ q_j = (6 / dim L) S_{-j-2}` for the Segal--Sugawara modes `Sₙ`, and a continuous differential
+`ξ = ∑ⱼ f_j dq_j` gives the derivation
 `D_ξ = ∑ⱼ ψ (f_j) (6 / dim L) a⁻¹ t^{-j-1} d/dt` of `Û`
 (`TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`).
 

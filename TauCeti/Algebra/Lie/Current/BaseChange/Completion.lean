@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Tower.BaseChange
 public import TauCeti.Algebra.Lie.Current.BaseChange.Enveloping
 public import TauCeti.Algebra.Lie.Current.Completion
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -60,8 +61,9 @@ ideals.
   uniqueness of the action of `S ⊗[R] Û` on a smooth module.
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff`: for `S`
   finitely presented over `R`, the comparison matches the kernels of the projections to `U / I_n`.
-* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_map`: a map `S → T` of
-  `R`-algebras preserves convergence in the completed enveloping algebras over `S` and `T`.
+* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_map`: for `S` finitely
+  presented over `R`, a map `S → T` of `R`-algebras preserves convergence in the completed
+  enveloping algebras over `S` and `T`.
 
 ## References
 
@@ -143,19 +145,6 @@ theorem completedEnvelopingBaseChangeHom_baseChange_envelopingι
   induction z using TensorProduct.inductionOn with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul s u => simp [coe_toCompletedEnveloping]
-
-/-- Coefficient extension of the generators given by currents is natural in the coefficients. -/
-theorem map_baseChange_envelopingι {T : Type*} [CommRing T] [Algebra R T] (φ : S →ₐ[R] T)
-    (z : S ⊗[R] currentAlgebra R L) :
-    Algebra.TensorProduct.map φ (.id R (CompletedEnveloping Φ hΦ hΦs a))
-        (((toCompletedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ
-          envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a).baseChange S z) =
-      ((toCompletedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ
-        envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a).baseChange T
-          (φ.toLinearMap.rTensor _ z) := by
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul s u => simp
 
 /-- The comparison of completions is continuous on `Û`. -/
 theorem continuous_completedEnvelopingBaseChangeHom_tmul (s : S) :
@@ -304,16 +293,9 @@ theorem hasSum_completedEnvelopingBaseChangeHom_map [Module.FinitePresentation R
       completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal ?_⟩
     rw [Set.mem_preimage, SetLike.mem_coe,
       completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff] at hx
-    -- The map `φ ⊗ Û` is semilinear over `φ`.
-    let f : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a →ₛₗ[(φ : S →+* T)]
-        T ⊗[R] CompletedEnveloping Φ hΦ hΦs a :=
-      { φ.toLinearMap.rTensor (CompletedEnveloping Φ hΦ hΦs a) with
-        map_smul' := AlgHom.rTensor_toLinearMap_apply_smul φ }
-    have hf (y : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :
-        f y = Algebra.TensorProduct.map φ (.id R (CompletedEnveloping Φ hΦ hΦs a)) y :=
-      AlgHom.rTensor_toLinearMap_apply _ φ y
-    exact hf x ▸ f.map_mem_of_mem_baseChange (fun y hy ↦ by
-      simpa [hf] using Submodule.tmul_mem_baseChange_of_mem (1 : T) hy) hx
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← AlgHom.rTensor_toLinearMap_apply]
+    simpa only [Submodule.map_id, LinearMap.rTensor_def] using Submodule.map_mem_baseChange
+      ((completedOrderLeftIdeal Φ hΦ hΦs a n).restrictScalars R) φ.toLinearMap .id hx
   simpa [F, Function.comp_def] using ((hS.hasSum_iff _ _).1 h).map F hF
 
 /-! ### The isomorphism -/

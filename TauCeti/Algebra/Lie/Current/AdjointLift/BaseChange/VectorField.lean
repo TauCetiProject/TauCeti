@@ -214,8 +214,10 @@ theorem map_baseChangeLoopVectorFieldCorrection {T : Type*} [CommRing T] [Algebr
       cancelBaseChange_baseChangeLoopLogDeriv_mapValue, hh]
   rw [baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq r h hw,
     baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq r h hwT,
-    Derivation.coe_adjointFormStabilizerMap, residueProductPairing_baseChangeLoopLogDeriv_mapValue]
-  simp [map_baseChange_envelopingι]
+    Derivation.coe_adjointFormStabilizerMap, residueProductPairing_baseChangeLoopLogDeriv_mapValue,
+    map_sub, ← AlgHom.rTensor_toLinearMap_apply _ φ (LinearMap.baseChange S _ w),
+    LinearMap.rTensor_baseChange]
+  simp
 
 /-- **The correction at a loop over `R`** is the extension `1 ⊗ b g` of the correction over `R`. -/
 theorem baseChangeLoopVectorFieldCorrection_adjointFormStabilizerMap (r : R) (h : R⸨X⸩)
