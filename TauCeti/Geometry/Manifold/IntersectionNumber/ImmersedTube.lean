@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.IntersectionNumber
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.IntersectionIndex.Parametrization
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Degree
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Degree
+import TauCeti.Topology.UrysohnsLemma.Nhds
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -24,13 +27,13 @@ injective. If it has only finitely many ordered double points, the pairs `x ≠ 
 
 `f_*[M] · f_*[M] = ⟨e(V), [M]⟩ + (-1)ᵖ ∑_{x ≠ y, f x = f y} index (x, y)`
 
-(`TauCeti.HomologicalOrientation.intersectionPairing_self_eq_eulerNumber_add_sum`), where the index
-is the intersection index of `f ∘ pr₁` and `f ∘ pr₂` at `(x, y)`
+(`TauCeti.HomologicalOrientation.intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum`),
+where the index is the intersection index of `f ∘ pr₁` and `f ∘ pr₂` at `(x, y)`
 (`TauCeti.HomologicalOrientation.intersectionIndex`). The sum is over ordered pairs, so an unordered
 double point `{x, y}` contributes two terms. For embeddings the sum is empty, and the formula says
 that the self-intersection number is the Euler number of the normal bundle. For surfaces in a
 four-manifold the sign is `+`
-(`TauCeti.HomologicalOrientation.intersectionForm_self_eq_eulerNumber_add_sum`).
+(`TauCeti.HomologicalOrientation.intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum`).
 
 **The proof.** Let `s` be a section of `V` with finitely many zeros. Push the second factor of
 `f × f : M × M → X × X` off the first along `s`, but only near the diagonal: replace `f y` by
@@ -54,10 +57,10 @@ local indices of `s` add up to the Euler number.
 
 * `TauCeti.VectorBundleOrientation.IsOrientationPreservingAtZero.intersectionIndex_eq`: the index of
   the intersection of an immersed manifold with its push-off at a zero of the section.
-* `TauCeti.HomologicalOrientation.intersectionPairing_self_eq_eulerNumber_add_sum`: the
-  self-intersection number of an immersed manifold of half the dimension.
-* `TauCeti.HomologicalOrientation.intersectionForm_self_eq_eulerNumber_add_sum`: the case of
-  surfaces in a four-manifold.
+* `TauCeti.HomologicalOrientation.intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum`:
+  the self-intersection number of an immersed manifold of half the dimension.
+* `TauCeti.HomologicalOrientation.intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum`:
+  the case of surfaces in a four-manifold.
 
 ## References
 
@@ -76,8 +79,6 @@ open AlgebraicTopology Bundle CategoryTheory Filter Module MonoidalCategory Set 
 
 namespace TauCeti
 
-namespace VectorBundleOrientation
-
 variable {M EM : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup EM]
   [NormedSpace ℝ EM] [FiniteDimensional ℝ EM] [ChartedSpace EM M] {n : ℕ}
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {V : M → Type}
@@ -88,6 +89,8 @@ variable {M EM : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup EM]
   (o : VectorBundleOrientation F V (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
   (oM : HomologicalOrientation M EM (n + 1)) (hM : finrank ℝ EM = n + 1)
   (oX : HomologicalOrientation X EX (n + 1 + (n + 1)))
+
+namespace VectorBundleOrientation
 
 /-- **Orientation-preserving tubes.** Let `V` be an oriented bundle over an oriented manifold `M`,
 with rank and dimension `n + 1`, and let `Φ : V → X` be a map to an oriented manifold of dimension
@@ -205,26 +208,6 @@ theorem IsOrientationPreservingAtZero.intersectionIndex_eq (hX : finrank ℝ EX 
 
 /-! ### Pushing an immersed tube off itself -/
 
-omit [T2Space M] [FiniteDimensional ℝ F] in
-/-- A continuous function on `M × M` equal to `1` near the diagonal and to `0` near a closed set
-disjoint from the diagonal. -/
-private theorem exists_cutoff [CompactSpace M] [T2Space M] {D : Set (M × M)} (hD : IsClosed D)
-    (hDd : ∀ q ∈ D, q.1 ≠ q.2) : ∃ χ : C(M × M, ℝ), (∀ x, ∀ᶠ q in 𝓝 (x, x), χ q = 1) ∧
-      ∀ q ∈ D, ∀ᶠ q' in 𝓝 q, χ q' = 0 := by
-  obtain ⟨u, hu₀, hu₁, -⟩ := exists_continuous_zero_one_of_isClosed hD isClosed_diagonal
-    (disjoint_left.2 fun q hq h ↦ hDd q hq h)
-  refine ⟨⟨fun q ↦ max 0 (min 1 (3 * u q - 1)), by fun_prop⟩, fun x ↦ ?_, fun q hq ↦ ?_⟩
-  · have : ∀ᶠ q in 𝓝 (x, x), 2 / 3 < u q :=
-      u.continuous.continuousAt.eventually_const_lt (by rw [hu₁ rfl]; norm_num)
-    filter_upwards [this] with q hq
-    simp only [ContinuousMap.coe_mk]
-    rw [min_eq_left (by linarith), max_eq_right zero_le_one]
-  · have : ∀ᶠ q' in 𝓝 q, u q' < 1 / 3 :=
-      u.continuous.continuousAt.eventually_lt_const (by rw [hu₀ hq]; norm_num)
-    filter_upwards [this] with q' hq'
-    simp only [ContinuousMap.coe_mk]
-    exact max_eq_left ((min_le_right _ _).trans (by linarith))
-
 omit [T2Space M] [T2Space X] [FiniteDimensional ℝ F] in
 /-- Near a pair `q`, the equation `Φ 0_x = Φ (t χ (x, y) s y)` with `t` small holds only at the
 pairs `x ≠ y` with `Φ 0_x = Φ 0_y`, and at the pairs `(x, x)` with `t χ (x, x) s x = 0`. -/
@@ -309,7 +292,9 @@ private theorem exists_homotopic_prodMk_pushOff [CompactSpace M] [T2Space M] [T2
       (∀ q, f q.1 = b q ↔ (q.1 ≠ q.2 ∧ f q.1 = f q.2) ∨ ∃ x, s x = 0 ∧ (x, x) = q) ∧
       (∀ q : M × M, q.1 ≠ q.2 → f q.1 = f q.2 → ∀ᶠ q' in 𝓝 q, b q' = f q'.2) ∧
       ∀ x, ∀ᶠ q in 𝓝 (x, x), b q = Φ (TotalSpace.mk' F q.2 (ρ • s q.2)) := by
-  obtain ⟨χ, hχ₁, hχ₀⟩ := exists_cutoff hD fun q hq ↦ hq.1
+  obtain ⟨χ, hχ₀, hχ₁, -⟩ := exists_continuous_eventually_zero_one_of_isClosed hD isClosed_diagonal
+    (disjoint_left.2 fun q hq h ↦ hq.1 h)
+  replace hχ₁ (x : M) : ∀ᶠ q in 𝓝 (x, x), χ q = 1 := hχ₁ (x, x) rfl
   obtain ⟨ρ, hρ, hρc⟩ := exists_smul_coincidence hΦ hs (χ := χ) fun q hq h ↦
     hχ₀ q ⟨hq, by rwa [hΦf, hΦf] at h⟩
   have hc : Continuous fun z : unitInterval × (M × M) ↦
@@ -339,6 +324,12 @@ private theorem exists_homotopic_prodMk_pushOff [CompactSpace M] [T2Space M] [T2
   · filter_upwards [hχ₁ x] with q hq
     simp [b, hq]
 
+end VectorBundleOrientation
+
+namespace HomologicalOrientation
+
+variable [ChartedSpace (EM × EM) (M × M)]
+
 open scoped _root_.Manifold ContDiff
 
 /-- **The self-intersection number of an immersed manifold.** Let `f : M → X` be a map from a closed
@@ -349,7 +340,7 @@ If `f` has finitely many ordered double points, the self-intersection number of 
 Euler number of `V` plus `(-1)ⁿ⁺¹` times the sum of the intersection indices of `f` with itself at
 its ordered double points. The section `s` with finitely many zeros is auxiliary, and does not
 appear in the formula; on a smooth bundle a generic section will do. -/
-theorem _root_.TauCeti.HomologicalOrientation.intersectionPairing_self_eq_eulerNumber_add_sum
+theorem intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum
     {H : Type} [TopologicalSpace H] (I : ModelWithCorners ℝ EX H) [I.Boundaryless]
     [ChartedSpace H X] [IsManifold I ∞ X] [Orientable I X] [CompactSpace X] [ConnectedSpace X]
     [CompactSpace M] (hX : finrank ℝ EX = n + 1 + (n + 1)) (f : C(M, X)) (Φ : C(TotalSpace F V, X))
@@ -367,7 +358,8 @@ theorem _root_.TauCeti.HomologicalOrientation.intersectionPairing_self_eq_eulerN
         (o.eulerClass hF)).down + (-1) ^ (n + 1) * ∑ q ∈ hD.toFinset,
           (oM.prod hM oM).intersectionIndex oX (f.comp .fst) (f.comp .snd) q := by
   classical
-  obtain ⟨ρ, b, hρ, hab, hcoin, hb₀, hb₁⟩ := exists_homotopic_prodMk_pushOff hΦf hΦ hs hD.isClosed
+  obtain ⟨ρ, b, hρ, hab, hcoin, hb₀, hb₁⟩ :=
+    VectorBundleOrientation.exists_homotopic_prodMk_pushOff hΦf hΦ hs hD.isClosed
   let s' : ∀ x, V x := fun x ↦ ρ • s x
   have hs' : Continuous fun x ↦ TotalSpace.mk' F x (s' x) :=
     Continuous.smul_totalSpace (φ := fun x ↦ TotalSpace.mk' F x (s x)) continuous_const hs
@@ -408,8 +400,8 @@ oriented surface `f : M → X` in a closed connected oriented smooth four-manifo
 tube `Φ : V → X` and finitely many ordered double points, the value of the intersection form on
 `(f_*[M], f_*[M])` is the Euler number of `V` plus the sum of the intersection indices of `f` with
 itself at its ordered double points. This is the case `n = 1` of
-`TauCeti.HomologicalOrientation.intersectionPairing_self_eq_eulerNumber_add_sum`. -/
-theorem _root_.TauCeti.HomologicalOrientation.intersectionForm_self_eq_eulerNumber_add_sum
+`TauCeti.HomologicalOrientation.intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum`. -/
+theorem intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum
     {M EM F : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M] [NormedAddCommGroup EM]
     [NormedSpace ℝ EM] [FiniteDimensional ℝ EM] [ChartedSpace EM M]
     [ChartedSpace (EM × EM) (M × M)] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -429,14 +421,14 @@ theorem _root_.TauCeti.HomologicalOrientation.intersectionForm_self_eq_eulerNumb
       (oM.evalFundamentalClass hM (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (o.eulerClass hF)).down + ∑ q ∈ hD.toFinset,
           (oM.prod hM oM).intersectionIndex oX (f.comp .fst) (f.comp .snd) q := by
-  have h := HomologicalOrientation.intersectionPairing_self_eq_eulerNumber_add_sum (n := 1) o hF oM
-    hM oX I hX f Φ hΦf hΦ hΦo hs hZ hD
+  have h := intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum (n := 1) o hF oM hM
+    oX I hX f Φ hΦf hΦ hΦo hs hZ hD
   rw [show (-1 : ℤ) ^ (1 + 1) = 1 by norm_num, one_mul] at h
   rw [HomologicalOrientation.intersectionForm_apply, uliftIntHomologyIso_hom]
   refine Eq.trans ?_ h
   exact congrArg₂ (fun x y ↦ oX.intersectionPairing hX rfl x y)
     (oM.map_uliftIntIso_mapFundamentalClass hM f) (oM.map_uliftIntIso_mapFundamentalClass hM f)
 
-end VectorBundleOrientation
+end HomologicalOrientation
 
 end TauCeti

@@ -88,6 +88,9 @@ the generalized tangent bundle `T_u` in place of the tangent bundle of the embed
 
 ## Main results
 
+* `TauCeti.mfderiv_apply_add_generalizedTangentProdNormalEquiv_eq_zero_iff`: at a regular point,
+  the image of a tangent vector and the orthogonal representative of a normal class add up to zero
+  only when both vanish.
 * `TauCeti.generalizedTangentProdNormalEquiv_apply_commute`: the splitting is complex
   linear for a metric for which `J` is orthogonal.
 * `TauCeti.contMDiff_generalizedTangentProdNormalEquiv_zero`: the orthogonal representative `v^⊥`
@@ -182,6 +185,34 @@ theorem generalizedTangentProdNormalEquiv_apply_mk (x : S)
         (generalizedTangentSpace I u x : Submodule ℝ (TangentSpace I (u x)))ᗮ.starProjection v :=
   Submodule.prodQuotientEquivOfOrthogonal_apply_mk
     (generalizedTangentSpace I u x : Submodule ℝ (TangentSpace I (u x))) a v
+
+/-- **Tangent and normal vectors are independent at a regular point**: the sum of the image of a
+tangent vector `a` under the differential of the curve and of the orthogonal representative of a
+normal class `ν` vanishes only for `a = 0` and `ν = 0`. -/
+theorem mfderiv_apply_add_generalizedTangentProdNormalEquiv_eq_zero_iff {x : S}
+    (hx : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) {a : TangentSpace 𝓘(ℝ, ℂ) x}
+    {ν : ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x} :
+    (mfderiv 𝓘(ℝ, ℂ) I u x a + generalizedTangentProdNormalEquiv hJu hne x (0, ν) :
+      TangentSpace I (u x)) = 0 ↔ a = 0 ∧ ν = 0 := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  constructor
+  swap
+  · rintro ⟨rfl, rfl⟩
+    rw [Prod.mk_zero_zero, map_zero, map_zero, add_zero]
+  intro h
+  have hx0 : mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0 := fun h0 ↦ one_ne_zero (α := ℂ)
+    (hx ((congr($h0 (1 : ℂ))).trans (congr($h0 (0 : ℂ))).symm))
+  -- `du a` lies in `T_u(x)`, so the sum is the image of `(du a, ν)` by the splitting.
+  let b : generalizedTangentSubbundle I u x := ⟨mfderiv 𝓘(ℝ, ℂ) I u x a,
+    (generalizedTangentSpace_eq_range_mfderiv ((u.contMDiff x).of_le (by simp)) hx0).ge ⟨a, rfl⟩⟩
+  have hb := generalizedTangentProdNormalEquiv_apply_mk hJu hne x b 0
+  rw [Submodule.Quotient.mk_zero, map_zero, add_zero] at hb
+  have hs := map_add (generalizedTangentProdNormalEquiv hJu hne x) (b, 0) (0, ν)
+  rw [Prod.mk_add_mk, add_zero, zero_add, hb] at hs
+  obtain ⟨hb0, hν⟩ := Prod.mk.inj
+    ((map_eq_zero_iff _ (generalizedTangentProdNormalEquiv hJu hne x).injective).1 (hs.trans h))
+  exact ⟨(map_eq_zero_iff _ hx).1 (congrArg Subtype.val hb0), hν⟩
 
 /-- **The splitting is complex linear** when `J` is orthogonal: it intertwines the complex
 structures of `T_u` and `N_u` with `J (u x)`. -/

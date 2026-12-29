@@ -151,7 +151,9 @@ theorem comap_complexHomologicalOrientation_of_isPseudoholomorphicAt [ConnectedS
     ← localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt φ rfl
       (fun _ h ↦ hφo.injective h) hφ hinj, IsOpenEmbedding.coe_localOrientationEquiv,
     localHomologyIsoOfIsOpenEmbedding_hom]
-  rfl
+  -- The two sides differ only in the bundling of `φ` as a continuous map, `⟨⇑φ, _⟩` against `φ`,
+  -- which `congr` closes by structure eta.
+  congr 1
 
 end RiemannSurfaceOrientation
 

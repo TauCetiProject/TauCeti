@@ -24,9 +24,10 @@ surface, in the class `A = u_*[S]`. The curve may have double points, the pairs 
 
 `A · A = ⟨c₁(N_u), [S]⟩ + ∑_{x ≠ y, u x = u y} index (x, y)`
 
-(`TauCeti.intersectionForm_self_eq_generalizedNormalChernNumber_add_sum`), where `N_u` is the
-normal bundle of `u` with its complex structure (`TauCeti.generalizedNormalComplexStructure`) and
-the index is the local intersection index of the two branches of `u`
+(`TauCeti.intersectionForm_self_eq_evalFundamentalClass_firstChernClass_generalizedNormal_add_sum`),
+where `N_u` is the normal bundle of `u` with its complex structure
+(`TauCeti.generalizedNormalComplexStructure`) and the index is the local intersection index of the
+two branches of `u`
 (`TauCeti.HomologicalOrientation.intersectionIndex`). With `⟨c₁(N_u), [S]⟩ = c₁(u) - χ(S)` this is
 the **adjunction formula**
 
@@ -44,16 +45,16 @@ linear partial derivatives at the origin, since the orthogonal splitting `T_u �
 complex linear. So `Φ` preserves the complex orientations along the zero section
 (`TauCeti.isOrientationPreservingAtZero_generalizedNormalTube`), and the self-intersection formula
 for immersed surfaces with a tube
-(`TauCeti.HomologicalOrientation.intersectionForm_self_eq_eulerNumber_add_sum`) applies. The Euler
-number of `N_u` with its complex orientation is its first Chern number.
+(`TauCeti.HomologicalOrientation.intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum`)
+applies. The Euler number of `N_u` with its complex orientation is its first Chern number.
 
 ## Main results
 
 * `TauCeti.isOrientationPreservingAtZero_generalizedNormalTube`: the tube of a pseudoholomorphic
   curve preserves the complex orientations along the zero section.
-* `TauCeti.intersectionForm_self_eq_generalizedNormalChernNumber_add_sum`: the self-intersection
-  number of an immersed curve is its normal Chern number plus the sum of the indices of its ordered
-  double points.
+* `TauCeti.intersectionForm_self_eq_evalFundamentalClass_firstChernClass_generalizedNormal_add_sum`:
+  the self-intersection number of an immersed curve is its normal Chern number plus the sum of the
+  indices of its ordered double points.
 * `TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum`: the adjunction formula.
 
 ## References
@@ -156,7 +157,7 @@ an almost complex four-manifold with a metric for which `J` is orthogonal at `u 
 `u` in the trivialization of `N_u` at `φ 0`, along `φ`. This framed chart preserves orientations at
 the origin, for the complex orientations of `ℂ`, of the fibre `N_u(φ 0)` and of `N`: at the origin
 its two partial derivatives are complex linear. -/
-theorem isOrientationPreservingAt_generalizedNormalTube_frame (hE : finrank ℝ E = 4)
+private theorem isOrientationPreservingAt_generalizedNormalTube_frame (hE : finrank ℝ E = 4)
     (hF : finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2) (φ : ℂ → S)
     (hφ : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) (ofComplexManifold ℂ S) φ 0)
     (hφinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0))
@@ -206,7 +207,9 @@ theorem isOrientationPreservingAt_generalizedNormalTube_frame (hE : finrank ℝ 
         ((VectorBundle.finrank_eq ℝ F V (φ 0)).trans hF),
       ← (generalizedNormalComplexStructure hJu hne).orientation_apply hF (φ 0),
       Trivialization.mapOrientation_apply]
-    rfl
+    -- `L⁻¹` is the linear equivalence of `e` at `φ 0`.
+    rw [show L.symm.toLinearEquiv = e.linearEquivAt ℝ (φ 0) hb from
+      LinearEquiv.ext fun v ↦ by simp [L]]
   have hK (ν : F) : L (K ν) = generalizedNormalComplexStructure hJu hne (φ 0) (L ν) := by
     simp [K, JNa]
   rw [← hKo]
@@ -295,7 +298,8 @@ nonconstant immersed closed pseudoholomorphic curve with finitely many ordered d
 closed connected almost complex four-manifold, oriented by its almost complex structure. The
 self-intersection number of `u_*[S]` is the first Chern number of the normal bundle `N_u` plus the
 sum of the intersection indices of `u` with itself at its ordered double points. -/
-theorem intersectionForm_self_eq_generalizedNormalChernNumber_add_sum (hE : finrank ℝ E = 4)
+theorem intersectionForm_self_eq_evalFundamentalClass_firstChernClass_generalizedNormal_add_sum
+    (hE : finrank ℝ E = 4)
     (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
     (hD : {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite) :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
@@ -328,21 +332,23 @@ theorem intersectionForm_self_eq_generalizedNormalChernNumber_add_sum (hE : finr
     (V := fun x ↦ ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x)
     (Complex.finrank_real_complex.trans hF.symm)
   rw [(generalizedNormalComplexStructure hJu hne).firstChernClass_fiber_eq_eulerClass G hF]
-  exact HomologicalOrientation.intersectionForm_self_eq_eulerNumber_add_sum _ hF oS
-    Complex.finrank_real_complex I oN hE f
+  exact HomologicalOrientation.intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum _ hF
+    oS Complex.finrank_real_complex I oN hE f
     ⟨generalizedNormalTube hJu hne, (contMDiff_generalizedNormalTube hJu hne).continuous⟩
     (generalizedNormalTube_zeroSection hJu hne)
     (isLocalHomeomorphOn_generalizedNormalTube hJu hne himm)
     (fun x ↦ isOrientationPreservingAtZero_generalizedNormalTube hJu hne hE hF (hg (u x)) (himm x))
     s.contMDiff.continuous hs hD
 
-include hJu hne in
-/-- **The adjunction formula for immersed pseudoholomorphic curves.** Let `u : S → N` be a
-nonconstant immersed closed pseudoholomorphic curve with finitely many ordered double points, in
-the class `A` of a closed connected almost complex four-manifold, oriented by its almost complex
-structure. Then `c₁(u) = χ(S) + A · A - 2 δ`, where `2 δ` is the sum of the intersection indices of
-`u` with itself at its ordered double points. -/
-theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum (hE : finrank ℝ E = 4)
+include hJu in
+/-- **The adjunction formula for immersed pseudoholomorphic curves.** Let `u : S → N` be an
+immersed pseudoholomorphic curve from a nonempty closed connected Riemann surface, with finitely
+many ordered double points, in the class `A` of a closed connected almost complex four-manifold,
+oriented by its almost complex structure. Then `c₁(u) = χ(S) + A · A - 2 δ`, where `2 δ` is the sum
+of the intersection indices of `u` with itself at its ordered double points. Being immersed, `u` is
+not constant. -/
+theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum [Nonempty S]
+    (hE : finrank ℝ E = 4)
     (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
     (hD : {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite) :
     let oS := complexHomologicalOrientation S
@@ -354,8 +360,16 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum (hE : finrank
       ∑ q ∈ hD.toFinset, (oS.prod Complex.finrank_real_complex oS).intersectionIndex oN
         (f.comp .fst) (f.comp .snd) q := by
   intro oS oN f
+  -- An immersion of a nonempty surface is not constant.
+  have hne : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+    obtain ⟨x⟩ := ‹Nonempty S›
+    by_contra! h
+    have hx := himm x
+    rw [show (u : S → N) = fun _ ↦ u x from funext fun y ↦ h y x, mfderiv_const] at hx
+    exact (one_ne_zero : (1 : ℂ) ≠ 0) (hx (a₁ := (1 : ℂ)) (a₂ := (0 : ℂ)) rfl)
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
-  have h := intersectionForm_self_eq_generalizedNormalChernNumber_add_sum hJu hne ℂ hE himm hD
+  have h := intersectionForm_self_eq_evalFundamentalClass_firstChernClass_generalizedNormal_add_sum
+    hJu hne ℂ hE himm hD
   have hc :=
     evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
       hJu hne ℂ G' himm
