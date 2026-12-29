@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Differential
 import TauCeti.Geometry.Manifold.ContMDiffMap.WeakWhitney.Open
 
 /-!
-# Continuous differentiation on open domains
+# Continuity of differentiation in the weak Whitney topology
 
-The Fréchet derivative of a `C^(n+1)` map on an open subset of a normed space gives a bundled
-`C^n` map. Differentiation is continuous in the weak Whitney topology because each jet
-coefficient of the derivative is obtained by currying the next jet coefficient of the input map.
+On an open subset of a normed space, `ContMDiffMap.continuous_openFDeriv` gives continuity of the
+bundled Fréchet derivative `ContMDiffMap.openFDeriv` from `C^(n+1)` to `C^n` in the weak Whitney
+topology. Each jet coefficient of the derivative is obtained by currying the next jet
+coefficient of the input map.
 -/
 
 public section
@@ -30,29 +30,6 @@ namespace ContMDiffMap
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   (U : Opens E) (n : ℕ∞ω)
-
-/-- The Fréchet derivative of a `C^(n+1)` map on an open subset, bundled as a `C^n` map. -/
-def openFDeriv (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯) :
-    C^n⟮𝓘(𝕜, E), U; 𝓘(𝕜, E →L[𝕜] F), E →L[𝕜] F⟯ :=
-  let g := Function.extend Subtype.val f (fun _ ↦ 0)
-  have hg := (contMDiffOn_extend U f (fun _ ↦ 0)).contDiffOn
-  ⟨fderivWithin 𝕜 g U ∘ Subtype.val,
-    (hg.fderivWithin U.isOpen.uniqueDiffOn le_rfl).contMDiff_comp_subtypeVal⟩
-
-/-- Evaluation of the open-domain derivative using the zero extension. -/
-@[simp]
-theorem openFDeriv_apply (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯) (z : U) :
-    openFDeriv U n f z =
-      fderivWithin 𝕜 (Function.extend Subtype.val f (fun _ ↦ 0)) U z := by
-  rfl
-
-/-- The open-domain derivative agrees with the Fréchet derivative of any ambient extension. -/
-theorem openFDeriv_apply_of_eq (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯)
-    {g : E → F} (hg : ∀ z : U, f z = g z) (z : U) :
-    openFDeriv U n f z = fderiv 𝕜 g z := by
-  rw [openFDeriv_apply, ← fderivWithin_of_isOpen U.isOpen z.property]
-  exact fderivWithin_congr' (fun x hx ↦
-    (Subtype.val_injective.extend_apply f (fun _ ↦ 0) ⟨x, hx⟩).trans (hg ⟨x, hx⟩)) z.property
 
 /-- Differentiation from `C^(n+1)` to `C^n` is continuous for the weak Whitney topologies. -/
 theorem continuous_openFDeriv : Continuous (openFDeriv (𝕜 := 𝕜) (F := F) U n) := by
