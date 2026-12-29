@@ -152,11 +152,8 @@ private theorem map_eq_subst_act_of_comp_act_eq
         PowerSeries.map_subst' _ θ.hasSubst] at h
       simpa only [PowerSeries.map_map_algebraMap] using h.symm
   have h₂ := hsol (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))).zero_constantCoeff
-    (by
-      rw [FormalGroupHom.comp_toPowerSeries, PowerSeries.coeff_one_subst
-        (((hf.formalModule hπ).act c).map (algebraMap O A)).zero_constantCoeff,
-        FormalGroupHom.map_toPowerSeries, PowerSeries.coeff_map, FormalModule.coeff_one_act,
-        Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply, mul_comm]) <| by
+    (by rw [FormalGroupHom.coeff_one_comp, FormalGroupHom.map_toPowerSeries, PowerSeries.coeff_map,
+      FormalModule.coeff_one_act, Algebra.algebraMap_self_apply, mul_comm]) <| by
       have h : (((hg.formalModule hϖ).act ϖ).map (algebraMap O A)).comp
             (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))) =
           (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))).comp
