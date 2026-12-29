@@ -31,7 +31,8 @@ import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 Every space `Y` receives a weak homotopy equivalence from a polyhedron, the realization of an
 abstract simplicial complex with the weak topology. Consequently a space has CW type if and only if
-it is homotopy equivalent to a polyhedron.
+it is homotopy equivalent to a polyhedron, and also if and only if it is dominated by an open subset
+of a real normed space.
 
 The complex is the order complex of the poset `P` of singular simplices `σ : Δ^A → Y` whose vertices
 are labelled by a finite nonempty set `A` of natural numbers, ordered by restriction to faces. Its
@@ -53,6 +54,9 @@ both are below a third map, defined on the disjoint unions of the labels.
   homotopy equivalent to the realization of an abstract simplicial complex.
 * `TauCeti.CWType.exists_isOpen_homotopic_id`: a space of CW type is dominated by an open subset of
   a real normed space.
+* `ContinuousMap.Homotopic.cwType`: a space dominated by a space of CW type has CW type.
+* `Topology.IsOpenEmbedding.cwType`: a space with an open embedding into a real normed space has CW
+  type.
 
 ## References
 
@@ -613,5 +617,30 @@ public theorem CWType.exists_isOpen_homotopic_id (Y : Type u) [TopologicalSpace 
   obtain ⟨E, _, _, U, hU, i, r, h⟩ := K.exists_isOpen_homotopic_id
   exact ⟨E, _, ‹_›, U, hU, i.comp e.toFun, e.invFun.comp r,
     e.left_inv.comp_comp_comp_homotopic_id h⟩
+
+/-- **A space dominated by a space of CW type has CW type**: if `r ∘ i ≃ id` for maps
+`i : X → K` and `r : K → X` and `K` has the homotopy type of a CW complex, then so does `X`. -/
+public theorem _root_.ContinuousMap.Homotopic.cwType {X : Type u} {K : Type v} [TopologicalSpace X]
+    [TopologicalSpace K] [CWType K] {i : C(X, K)} {r : C(K, X)}
+    (h : (r.comp i).Homotopic (.id X)) : CWType X := by
+  -- A lift of `r` to a polyhedron weakly equivalent to `X`, composed with `i`, is a homotopy
+  -- inverse of the weak equivalence.
+  obtain ⟨P, _, w, hw⟩ := exists_isWeakHomotopyEquivalence_realization_orderComplex X
+  obtain ⟨s, hs⟩ := hw.exists_comp_homotopic r
+  have h₁ : (w.comp (s.comp i)).Homotopic (.id _) := by
+    rw [← ContinuousMap.comp_assoc]
+    exact (hs.comp (.refl i)).trans h
+  have h₂ : ((s.comp i).comp w).Homotopic (.id _) := hw.homotopic_of_comp_homotopic <| by
+    simpa only [ContinuousMap.comp_assoc, ContinuousMap.comp_id, ContinuousMap.id_comp] using
+      h₁.comp (.refl w)
+  exact ContinuousMap.HomotopyEquiv.cwType ⟨s.comp i, w, h₁, h₂⟩
+
+/-- **A space with an open embedding into a real normed space has CW type.** In particular every
+open subset of a real normed space has the homotopy type of a CW complex. -/
+public theorem _root_.Topology.IsOpenEmbedding.cwType {Z : Type u} {E : Type v}
+    [TopologicalSpace Z] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Z → E}
+    (hf : IsOpenEmbedding f) : CWType Z := by
+  obtain ⟨_, _, _, _, h⟩ := hf.exists_realization_homotopic_id
+  exact h.cwType
 
 end TauCeti
