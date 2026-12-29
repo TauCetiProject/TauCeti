@@ -102,7 +102,7 @@ end Hamiltonian
 
 section Gibbs
 
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable [SeminormedAddCommGroup E] [Module ℝ E]
 
 /-- The Gibbs weight of `N + 1` particles at inverse temperature `β`. -/
 def gasWeight (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) (x : Fin (N + 1) → E) : ℝ≥0∞ :=
@@ -133,7 +133,7 @@ end Gibbs
 
 section ConfigurationMeasure
 
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
+variable [SeminormedAddCommGroup E] [Module ℝ E] [MeasureSpace E]
 
 /-- The partition function of `N + 1` particles. -/
 def gasPartitionFunction (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) : ℝ≥0∞ :=
@@ -153,12 +153,19 @@ theorem gasMeasure_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     gasMeasure s V β N =
       (gasPartitionFunction s V β N)⁻¹ • volume.withDensity (gasWeight s V β N) := (rfl)
 
+/-- On a measurable set, the Gibbs measure is the integral of the weight over the set,
+scaled by the inverse partition function. -/
+theorem gasMeasure_apply (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
+    {A : Set (Fin (N + 1) → E)} (hA : MeasurableSet A) :
+    gasMeasure s V β N A =
+      (gasPartitionFunction s V β N)⁻¹ * ∫⁻ x in A, gasWeight s V β N x := by
+  rw [gasMeasure_def, smul_apply, smul_eq_mul, withDensity_apply _ hA]
+
 /-- The total mass of the Gibbs measure is the partition function times its inverse. -/
 theorem gasMeasure_univ (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     gasMeasure s V β N Set.univ =
       (gasPartitionFunction s V β N)⁻¹ * gasPartitionFunction s V β N := by
-  rw [gasMeasure_def, smul_apply, smul_eq_mul, withDensity_apply _ .univ,
-    Measure.restrict_univ, gasPartitionFunction_def]
+  rw [gasMeasure_apply s V β N .univ, Measure.restrict_univ, gasPartitionFunction_def]
 
 /-- The Gibbs measure vanishes when the partition function is zero. -/
 @[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_zero (s : ℝ) (V : E → ℝ)
@@ -184,17 +191,17 @@ theorem isProbabilityMeasure_gasMeasure_iff (s : ℝ) (V : E → ℝ) (β : ℝ)
   · simp [ht]
   simp [h0, ht, ENNReal.inv_mul_cancel h0 ht]
 
-instance instIsFiniteMeasureGasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
-    IsFiniteMeasure (gasMeasure s V β N) := by
-  refine ⟨?_⟩
-  rw [gasMeasure_univ]
-  exact lt_of_le_of_lt (ENNReal.inv_mul_le_one _) (by simp)
+instance instIsZeroOrProbabilityMeasureGasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    IsZeroOrProbabilityMeasure (gasMeasure s V β N) := by
+  simpa only [gasMeasure_def, gasPartitionFunction_def, withDensity_apply _ .univ,
+    Measure.restrict_univ] using
+    (isZeroOrProbabilityMeasureSMul (μ := volume.withDensity (gasWeight s V β N)))
 
 end ConfigurationMeasure
 
 section Exchangeable
 
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
+variable [SeminormedAddCommGroup E] [Module ℝ E] [MeasureSpace E]
   [SigmaFinite (volume : Measure E)]
 
 /-- Coordinate permutations preserve the Gibbs measure. -/
@@ -309,7 +316,7 @@ section WeightEvaluation
 
 open Finset
 
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable [SeminormedAddCommGroup E] [Module ℝ E]
 
 /-- At a collision-free configuration, the Gibbs weight is the real exponential of the
 scaled real pair energy. -/
