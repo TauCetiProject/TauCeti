@@ -21,9 +21,9 @@ import TauCeti.Probability.RandomField.GaussianField.BorellTIS
 Let `f : T → Ω → ℝ` be a Gaussian field with canonical pseudometric
 `d(s, t) = (E (f s − f t)²)^{1/2}`. If the field has mean zero at `t₁, …, t_N`, these centres
 are pairwise at canonical distance at least `a` and each `H i` is a finite nonempty set
-within `a / 624` of `t i`, then the expected maximum
+within `a / 24` of `t i`, then the expected maximum
 of `f` over the union of the `H i` exceeds the least expected maximum over a single `H i` by at
-least `a √(log N) / 312`. This growth of the expected maxima, applied at successive scales, is
+least `a √(log N) / 12`. This growth of the expected maxima, applied at successive scales, is
 the key step in Fernique's characterisation of sample-bounded stationary Gaussian fields.
 
 ## Main results
@@ -36,12 +36,12 @@ the key step in Fernique's characterisation of sample-bounded stationary Gaussia
   `E max_i f (t i) + min_i E max_{s ∈ H i} (f s − f (t i)) − r √(2 log (2 N))` is at most the
   expected maximum over the union of the `H i`.
 * `ProbabilityTheory.IsGaussianProcess.integral_sup'_biUnion_ge`: the growth lemma with the
-  explicit constants `1 / 312` and `624`, for clusters indexed by any finite nonempty type.
+  explicit constants `1 / 12` and `24`, for clusters indexed by any finite nonempty type.
 * `TauCeti.integral_sup'_biUnion_ge`: the version for a centred field with unspecified
   absolute constants and clusters indexed by `Fin M`.
 
 Only the centres `t i` need mean zero. Dropping even this assumption can fail. If `f (t i) = i a` is
-deterministic and each `H i` consists of many independent points `f s = i a + (a / 624) ξ_s`,
+deterministic and each `H i` consists of many independent points `f s = i a + (a / 24) ξ_s`,
 whose number is chosen so that all the expected maxima over the `H i` are close to a common large
 value `K`, then the expected maximum over the union is also close to `K`.
 
@@ -57,7 +57,7 @@ Write `Z i = max_{s ∈ H i} (f s − f (t i))`. This is the maximum over `H i` 
 `TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF` bounds `E max_i |Z i − E Z i|` by
 `r √(2 log (2 N))`. Since `E f (t i) = 0`, we have `E Z i = E max_{H i} f`. Sudakov's minoration
 `ProbabilityTheory.IsGaussianProcess.sudakov_minoration` bounds `E max_i f (t i)` below by
-`a √(log N) / 156`, and with `r = a / 624` the loss is at most `a √(log N) / 312` for `N ≥ 2`.
+`a √(log N) / 6`, and with `r = a / 24` the loss is at most `a √(log N) / 12` for `N ≥ 2`.
 
 ## References
 
@@ -147,14 +147,14 @@ theorem integral_sup'_add_inf'_sub_le_integral_sup'_biUnion {ι : Type*} [Fintyp
 /-- **Talagrand's growth lemma** for a Gaussian field with mean zero at the centres `t i`,
 indexed by a finite nonempty type `ι` of cardinality `N`. Assume the centres are pairwise at
 canonical distance at least `a`, and let each
-`H i` be a finite nonempty set of points within canonical distance `a / 624` of `t i`. Then
-`a √(log N) / 312 + min_i E max_{H i} f ≤ E max_{⋃ H i} f`. -/
+`H i` be a finite nonempty set of points within canonical distance `a / 24` of `t i`. Then
+`a √(log N) / 12 + min_i E max_{H i} f ≤ E max_{⋃ H i} f`. -/
 theorem integral_sup'_biUnion_ge {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq T]
     (hf : IsGaussianProcess f P) {t : ι → T} (h0 : ∀ i, P[f (t i)] = 0) {a : ℝ}
     {H : ι → Finset T} (hH : ∀ i, (H i).Nonempty)
     (hsep : ∀ i j, i ≠ j → a ≤ canonicalDist f P (t i) (t j))
-    (hrad : ∀ i, ∀ s ∈ H i, canonicalDist f P s (t i) ≤ a / 624) :
-    a * √(Real.log (Fintype.card ι)) / 312 +
+    (hrad : ∀ i, ∀ s ∈ H i, canonicalDist f P s (t i) ≤ a / 24) :
+    a * √(Real.log (Fintype.card ι)) / 12 +
         univ.inf' univ_nonempty (fun i ↦ ∫ ω, (H i).sup' (hH i) (fun s ↦ f s ω) ∂P) ≤
       ∫ ω, (univ.biUnion H).sup' (univ_nonempty.biUnion fun i _ ↦ hH i) (fun s ↦ f s ω) ∂P := by
   have := hf.isProbabilityMeasure
@@ -180,7 +180,7 @@ theorem integral_sup'_biUnion_ge {ι : Type*} [Fintype ι] [Nonempty ι] [Decida
   have hS := (hf.comp_right t).sudakov_minoration h0 (F := univ) univ_nonempty
     (ε := a) fun i _ j _ hij ↦ by rw [Function.comp_def, canonicalDist_comp]; exact hsep i j hij
   simp only [Function.comp_apply, card_univ] at hS
-  -- `(a / 624) √(2 log (2 N)) ≤ a √(log N) / 312`, using `log (2 N) ≤ 2 log N`.
+  -- `(a / 24) √(2 log (2 N)) ≤ a √(log N) / 12`, using `log (2 N) ≤ 2 log N`.
   have hlog : Real.log (2 * N) ≤ 2 * Real.log N := by
     have h2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
     rw [Real.log_mul two_ne_zero (by positivity)]
@@ -189,7 +189,7 @@ theorem integral_sup'_biUnion_ge {ι : Type*} [Fintype ι] [Nonempty ι] [Decida
   obtain ⟨s₀, hs₀⟩ := hH i₀
   have ha : 0 ≤ a := by
     linarith [(canonicalDist_nonneg f P s₀ (t i₀)).trans (hrad i₀ s₀ hs₀)]
-  have hDle : a / 624 * √(2 * Real.log (2 * N)) ≤ a * √(Real.log N) / 312 := by
+  have hDle : a / 24 * √(2 * Real.log (2 * N)) ≤ a * √(Real.log N) / 12 := by
     have := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hlog zero_le_two)
     rw [show (2 : ℝ) * (2 * Real.log N) = 2 ^ 2 * Real.log N by ring,
       Real.sqrt_mul (sq_nonneg 2), Real.sqrt_sq zero_le_two] at this
@@ -205,8 +205,8 @@ open ProbabilityTheory
 /-- **Talagrand's growth lemma**: there are absolute constants `c, C > 0` such that for every
 centred Gaussian field `f`, every `a`, points `t 0, …, t (M - 1)` pairwise at canonical distance
 at least `a` and finite nonempty sets `H i` within canonical distance `a / C` of `t i`,
-`c a √(log M) + min_i E max_{H i} f ≤ E max_{⋃ H i} f`. One may take `c = 1 / 312` and
-`C = 624` (`ProbabilityTheory.IsGaussianProcess.integral_sup'_biUnion_ge`). -/
+`c a √(log M) + min_i E max_{H i} f ≤ E max_{⋃ H i} f`. One may take `c = 1 / 12` and
+`C = 24` (`ProbabilityTheory.IsGaussianProcess.integral_sup'_biUnion_ge`). -/
 theorem integral_sup'_biUnion_ge :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (Ω T : Type*) [MeasurableSpace Ω] [DecidableEq T]
       (P : Measure Ω) (f : T → Ω → ℝ), IsGaussianProcess f P → (∀ t, P[f t] = 0) →
@@ -219,12 +219,12 @@ theorem integral_sup'_biUnion_ge :
             fun i ↦ ∫ ω, (H i).sup' (hH i) (fun s ↦ f s ω) ∂P) ≤
         ∫ ω, (Finset.univ.biUnion H).sup'
           (Finset.univ_nonempty_iff.2 ⟨⟨0, hM⟩⟩ |>.biUnion fun i _ ↦ hH i) (fun s ↦ f s ω) ∂P := by
-  refine ⟨1 / 312, 624, by norm_num, by norm_num, ?_⟩
+  refine ⟨1 / 12, 24, by norm_num, by norm_num, ?_⟩
   intro Ω T _ _ P f hf h0 a M hM t H hH hsep hrad
   have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
   have h := hf.integral_sup'_biUnion_ge (fun i ↦ h0 (t i)) hH hsep hrad
   rw [Fintype.card_fin] at h
-  calc 1 / 312 * a * √(Real.log M) + _ = a * √(Real.log M) / 312 + _ := by ring
+  calc 1 / 12 * a * √(Real.log M) + _ = a * √(Real.log M) / 12 + _ := by ring
     _ ≤ _ := h
 
 end TauCeti
