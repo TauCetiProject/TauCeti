@@ -45,8 +45,9 @@ open FGModuleCat
 /-- Over a local ring, an epic structure map from the image of the regular module
 gives an indecomposable object. Its endomorphisms are determined by their left components. -/
 theorem CategoryTheory.Comma.indecomposable_of_epi_of_left_regular
-    {D : Type u} [Ring D] [IsLocalRing D] {A : Type*} [Category* A] [Preadditive A]
-    {F : FGModuleCat.{u} D ⥤ A} [F.Additive] [HasBinaryBiproducts (Comma F (𝟭 _))]
+    {D : Type u} [Ring D] [IsLocalRing D] {A : Type*} [Category* A] [HasZeroMorphisms A]
+    {F : FGModuleCat.{u} D ⥤ A} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma F (𝟭 _))]
     {Y : A} (p : F.obj (of D D) ⟶ Y) [Epi p] :
     Indecomposable (⟨of D D, Y, p⟩ : Comma F (𝟭 _)) := by
   refine TauCeti.indecomposable_of_injective_of_isLocalRing
@@ -100,12 +101,13 @@ theorem dimensionVector_freeObj [StrongRankCondition D] {E : Type v} [Ring E]
   rw [Prod.ext_iff, dimensionVector_fst, dimensionVector_snd, freeObj_left, freeObj_right]
   simp
 
-variable [Preadditive A] [F.Additive]
-
 /-- Over a local ring the free object on the regular module is indecomposable. -/
-theorem indecomposable_freeObj [IsLocalRing D] [HasBinaryBiproducts (Comma F (𝟭 _))] :
+theorem indecomposable_freeObj [HasZeroMorphisms A] [F.PreservesZeroMorphisms]
+    [IsLocalRing D] [HasBinaryBiproducts (Comma F (𝟭 _))] :
     Indecomposable (freeObj F) :=
   indecomposable_of_epi_of_left_regular (F := F) (𝟙 _)
+
+variable [Preadditive A] [F.Additive]
 
 local instance : (idArrow F).Additive :=
   (fstAdjunction F).left_adjoint_additive
@@ -179,14 +181,15 @@ theorem dimensionVector_regularAtSource [StrongRankCondition D] {E : Type v} [Ri
     regularAtSource_right]
   simp
 
+/-- The regular source object is indecomposable over a local ring. -/
+theorem indecomposable_regularAtSource [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A)
+    [F.PreservesZeroMorphisms] [IsLocalRing D] [HasBinaryBiproducts (Comma F (𝟭 _))] :
+    Indecomposable (regularAtSource F) :=
+  indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of D D) ⟶ 0)
+
 section
 
 variable [Preadditive A] (F : FGModuleCat.{u} D ⥤ A) [F.Additive]
-
-/-- The regular source object is indecomposable over a local ring. -/
-theorem indecomposable_regularAtSource [IsLocalRing D] [HasBinaryBiproducts (Comma F (𝟭 _))] :
-    Indecomposable (regularAtSource F) :=
-  indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of D D) ⟶ 0)
 
 private def sourceProjection :
     End (regularAtSource F) ≃+* End (of D D) := by
