@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
+import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 
 /-!
 # Singular homology with universe-lifted ring coefficients
@@ -150,11 +151,9 @@ theorem isIso_singularHomologyMap_ulift_iff (R : Type v) [Ring R] {X Y : TopCat.
     IsIso (((singularHomologyFunctor (ModuleCat.{max v u} R) n).obj
         (ModuleCat.of R (ULift.{u} R))).map f) ↔
       IsIso (((singularHomologyFunctor (ModuleCat.{max v u} (ULift.{u} R)) n).obj
-        (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).map f) := by
-  have h := congrArg IsIso (singularHomologyUliftIso_hom_naturality R f n)
-  rw [isIso_comp_right_iff, isIso_comp_left_iff,
-    isIso_iff_of_reflects_iso _ (ModuleCat.restrictScalars _)] at h
-  exact iff_of_eq h
+        (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).map f) :=
+  TauCeti.isIso_singularHomologyMap_iff_of_iso_restrictScalars
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) (ULift.{u} R)).symm f n
 
 /-- **Additive equivalence between `R`-module homology with `ULift.{u} R` coefficients and
 singular chain homology over `ULift.{u} R`**, obtained by passing to underlying abelian groups in

@@ -8,19 +8,24 @@ module
 public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 public import TauCeti.RingTheory.Polynomial.Resultant.BinaryForm
 
+import Mathlib.Algebra.MvPolynomial.Counit
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
-import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 
 /-!
-# The resultant of binary forms under linear changes of variables
+# The resultant of binary forms under composition and linear changes of variables
+
+Let `F, G` be binary forms of degrees `m, n` over a commutative ring, and let `g = (g₀, g₁)` be a
+pair of binary forms of the same degree `h`. The composites `F ∘ g = F(g₀, g₁)` and `G ∘ g` are
+forms of degrees `h m` and `h n`, and their resultant (`MvPolynomial.binaryResultant`) is
+`Res_{hm,hn}(F ∘ g, G ∘ g) = Res_{m,n}(F, G) ^ h · Res_{h,h}(g₀, g₁) ^ (m n)`.
+All the degrees may be zero.
 
 A `2 × 2` matrix `A` acts on a pair `(F₀, F₁)` of binary forms in two ways: by recombining the
 forms, `(A₀₀ F₀ + A₀₁ F₁, A₁₀ F₀ + A₁₁ F₁)`, and by substituting `X_i ↦ ∑ⱼ A_ij X_j` in both
-(`MvPolynomial.linearSubst`). This file computes the effect of both on the resultant
-`Res_{m,n}(F, G)` (`MvPolynomial.binaryResultant`), over any commutative ring and for any matrix,
-singular or not.
+(`MvPolynomial.linearSubst`). These are the cases of composition in which the outer pair,
+respectively the inner pair, consists of linear forms. The matrix may be singular.
 
 * Recombining two forms of degree `d` multiplies the resultant by `det(A) ^ d`.
 * Substituting in forms of degrees `m` and `n` multiplies the resultant by `det(A) ^ (m n)`.
@@ -32,10 +37,12 @@ singular or not.
 
 The recombination formula is a computation with Mathlib's row operations on resultants
 (`Polynomial.resultant_add_mul_right`, `Polynomial.resultant_C_mul_right`) after replacing the
-entry `A₀₀` by the non-zero-divisor `A₀₀ + T` of `R[T]`. The substitution formula is proved by
-factoring both forms into linear forms over an algebraically closed field, where it follows from
-bimultiplicativity and the case of two linear forms; the general case follows by specialising the
-universal polynomials (`TauCeti.universalPoly`) and the universal matrix.
+entry `A₀₀` by the non-zero-divisor `A₀₀ + T` of `R[T]`. For the composition formula, we lift
+the forms to the domain `MvPolynomial R ℤ`, the polynomial ring over `ℤ` with one variable for
+each element of `R`. The counit sends `X r` to `r`. We then pass to an algebraically closed field,
+where each of `F` and `G` is a scalar times a product of linear forms. Both sides are
+multiplicative in each form, and for linear forms the claim is the recombination formula for
+`(g₀, g₁)`.
 
 ## Main results
 
@@ -45,6 +52,12 @@ universal polynomials (`TauCeti.universalPoly`) and the universal matrix.
   Mathlib's resultant with formal degrees `m, n` by `det(A) ^ (m n)`.
 * `MvPolynomial.binaryResultant_sum_smul`: `Res_{d,d}(∑ⱼ A₀ⱼ Fⱼ, ∑ⱼ A₁ⱼ Fⱼ) = det(A) ^ d ·
   Res_{d,d}(F₀, F₁)`.
+* `MvPolynomial.binaryResultant_aeval`: for forms `F, G` of degrees `m, n` and a pair `g` of forms
+  of degree `h`,
+  `Res_{hm,hn}(F ∘ g, G ∘ g) = Res_{m,n}(F, G) ^ h · Res_{h,h}(g₀, g₁) ^ (m n)`.
+* `Polynomial.resultant_comp`: for polynomials `f, g, q` of degrees at most `m, n, h`, Mathlib's
+  resultant with formal degrees `m h, n h` of `(f ∘ q, g ∘ q)` is
+  `Res_{m,n}(f, g) ^ h · q_h ^ (h m n)`, where `q_h` is the coefficient of `X ^ h` in `q`.
 * `MvPolynomial.binaryResultant_linearSubst`: for forms `F, G` of degrees `m, n`,
   `Res_{m,n}(F ∘ A, G ∘ A) = det(A) ^ (m n) · Res_{m,n}(F, G)`.
 * `MvPolynomial.binaryResultant_sum_adjugate_smul_linearSubst`: the resultant of the homogeneous
@@ -53,6 +66,9 @@ universal polynomials (`TauCeti.universalPoly`) and the universal matrix.
 
 ## References
 
+* J.-P. Jouanolou, *Le formalisme du résultant*, Adv. Math. 90 (1991), 117–263, §5.12: the
+  composition formula for `n` forms in `n` variables, all of positive degree, with a different
+  proof.
 * J. Milnor, *Geometry and dynamics of quadratic rational maps*, Experiment. Math. 2 (1993),
   Appendix A.
 * R. Rumely, *The minimal resultant locus*, Acta Arith. 169 (2015), §1.
@@ -157,189 +173,128 @@ private theorem isHomogeneous_linearForm (ℓ : R × R) : (linearForm ℓ).IsHom
 /-- A scalar times a product of `card s` linear forms is homogeneous of degree `card s`. -/
 private theorem isHomogeneous_C_mul_prod_linearForm (c : R) (s : Multiset (R × R)) :
     (C c * (s.map linearForm).prod).IsHomogeneous (Multiset.card s) := by
-  induction s using Multiset.induction_on with
-  | empty => simpa using isHomogeneous_C _ c
-  | cons ℓ s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm, Multiset.card_cons, add_comm]
-    exact (isHomogeneous_linearForm ℓ).mul ih
+  have hs : ∀ F ∈ s.map linearForm, F.IsHomogeneous 1 :=
+    Multiset.forall_mem_map_iff.mpr fun ℓ _ ↦ isHomogeneous_linearForm ℓ
+  simpa only [Multiset.card_map, mul_one] using
+    (IsHomogeneous.multiset_prod _ hs).C_mul c
 
-/-- The substitution formula for two linear forms. -/
-private theorem binaryResultant_linearSubst_linearForm (A : Matrix (Fin 2) (Fin 2) R)
+/-- The composition formula for two linear forms, which is the recombination formula. -/
+private theorem binaryResultant_aeval_linearForm (g : Fin 2 → MvPolynomial (Fin 2) R) (h : ℕ)
     (ℓ ℓ' : R × R) :
-    (linearSubst A (linearForm ℓ)).binaryResultant (linearSubst A (linearForm ℓ')) 1 1 =
-      A.det ^ (1 * 1) * (linearForm ℓ).binaryResultant (linearForm ℓ') 1 1 := by
-  have h (ℓ : R × R) : linearSubst A (linearForm ℓ) =
-      C (ℓ.1 * A 0 0 + ℓ.2 * A 1 0) * X 0 + C (ℓ.1 * A 0 1 + ℓ.2 * A 1 1) * X 1 := by
-    simp only [map_add, map_mul, algHom_C, algebraMap_eq, linearSubst_X, Fin.sum_univ_two]
-    ring
-  rw [h, h, binaryResultant_C_mul_X_add_C_mul_X, binaryResultant_C_mul_X_add_C_mul_X,
-    Matrix.det_fin_two]
+    (aeval g (linearForm ℓ)).binaryResultant (aeval g (linearForm ℓ')) (h * 1) (h * 1) =
+      (linearForm ℓ).binaryResultant (linearForm ℓ') 1 1 ^ h *
+        (g 0).binaryResultant (g 1) h h ^ (1 * 1) := by
+  have hℓ (ℓ : R × R) : aeval g (linearForm ℓ) = ℓ.1 • g 0 + ℓ.2 • g 1 := by
+    simp [algebraMap_eq, smul_eq_C_mul]
+  simp only [hℓ, mul_one, pow_one]
+  rw [binaryResultant_smul_add_smul, binaryResultant_C_mul_X_add_C_mul_X]
+
+/-- The composition formula is multiplicative in the second form. -/
+private theorem binaryResultant_aeval_mul_right {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ}
+    (hg : ∀ i, (g i).IsHomogeneous h) {F G₁ G₂ : MvPolynomial (Fin 2) R} {m n₁ n₂ : ℕ}
+    (hG₁ : G₁.IsHomogeneous n₁) (hG₂ : G₂.IsHomogeneous n₂)
+    (h₁ : (aeval g F).binaryResultant (aeval g G₁) (h * m) (h * n₁) =
+      F.binaryResultant G₁ m n₁ ^ h * (g 0).binaryResultant (g 1) h h ^ (m * n₁))
+    (h₂ : (aeval g F).binaryResultant (aeval g G₂) (h * m) (h * n₂) =
+      F.binaryResultant G₂ m n₂ ^ h * (g 0).binaryResultant (g 1) h h ^ (m * n₂)) :
+    (aeval g F).binaryResultant (aeval g (G₁ * G₂)) (h * m) (h * (n₁ + n₂)) =
+      F.binaryResultant (G₁ * G₂) m (n₁ + n₂) ^ h *
+        (g 0).binaryResultant (g 1) h h ^ (m * (n₁ + n₂)) := by
+  rw [map_mul, mul_add h]
+  rw [binaryResultant_mul_right (hG₁.aeval g hg) (hG₂.aeval g hg),
+    binaryResultant_mul_right hG₁ hG₂]
+  rw [h₁, h₂]
   ring
 
-/-- The substitution formula is multiplicative in the second form. -/
-private theorem binaryResultant_linearSubst_mul_right (A : Matrix (Fin 2) (Fin 2) R)
-    {F G₁ G₂ : MvPolynomial (Fin 2) R} {m n₁ n₂ : ℕ} (hG₁ : G₁.IsHomogeneous n₁)
-    (hG₂ : G₂.IsHomogeneous n₂)
-    (h₁ : (linearSubst A F).binaryResultant (linearSubst A G₁) m n₁ =
-      A.det ^ (m * n₁) * F.binaryResultant G₁ m n₁)
-    (h₂ : (linearSubst A F).binaryResultant (linearSubst A G₂) m n₂ =
-      A.det ^ (m * n₂) * F.binaryResultant G₂ m n₂) :
-    (linearSubst A F).binaryResultant (linearSubst A (G₁ * G₂)) m (n₁ + n₂) =
-      A.det ^ (m * (n₁ + n₂)) * F.binaryResultant (G₁ * G₂) m (n₁ + n₂) := by
-  rw [map_mul, binaryResultant_mul_right (hG₁.linearSubst A) (hG₂.linearSubst A),
-    binaryResultant_mul_right hG₁ hG₂, h₁, h₂, mul_add, pow_add]
+/-- The composition formula is multiplicative in the first form. -/
+private theorem binaryResultant_aeval_mul_left {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ}
+    (hg : ∀ i, (g i).IsHomogeneous h) {F₁ F₂ G : MvPolynomial (Fin 2) R} {m₁ m₂ n : ℕ}
+    (hF₁ : F₁.IsHomogeneous m₁) (hF₂ : F₂.IsHomogeneous m₂)
+    (h₁ : (aeval g F₁).binaryResultant (aeval g G) (h * m₁) (h * n) =
+      F₁.binaryResultant G m₁ n ^ h * (g 0).binaryResultant (g 1) h h ^ (m₁ * n))
+    (h₂ : (aeval g F₂).binaryResultant (aeval g G) (h * m₂) (h * n) =
+      F₂.binaryResultant G m₂ n ^ h * (g 0).binaryResultant (g 1) h h ^ (m₂ * n)) :
+    (aeval g (F₁ * F₂)).binaryResultant (aeval g G) (h * (m₁ + m₂)) (h * n) =
+      (F₁ * F₂).binaryResultant G (m₁ + m₂) n ^ h *
+        (g 0).binaryResultant (g 1) h h ^ ((m₁ + m₂) * n) := by
+  rw [map_mul, mul_add h]
+  rw [binaryResultant_mul_left (hF₁.aeval g hg) (hF₂.aeval g hg),
+    binaryResultant_mul_left hF₁ hF₂]
+  rw [h₁, h₂]
   ring
 
-/-- The substitution formula is multiplicative in the first form. -/
-private theorem binaryResultant_linearSubst_mul_left (A : Matrix (Fin 2) (Fin 2) R)
-    {F₁ F₂ G : MvPolynomial (Fin 2) R} {m₁ m₂ n : ℕ} (hF₁ : F₁.IsHomogeneous m₁)
-    (hF₂ : F₂.IsHomogeneous m₂)
-    (h₁ : (linearSubst A F₁).binaryResultant (linearSubst A G) m₁ n =
-      A.det ^ (m₁ * n) * F₁.binaryResultant G m₁ n)
-    (h₂ : (linearSubst A F₂).binaryResultant (linearSubst A G) m₂ n =
-      A.det ^ (m₂ * n) * F₂.binaryResultant G m₂ n) :
-    (linearSubst A (F₁ * F₂)).binaryResultant (linearSubst A G) (m₁ + m₂) n =
-      A.det ^ ((m₁ + m₂) * n) * (F₁ * F₂).binaryResultant G (m₁ + m₂) n := by
-  rw [map_mul, binaryResultant_mul_left (hF₁.linearSubst A) (hF₂.linearSubst A),
-    binaryResultant_mul_left hF₁ hF₂, h₁, h₂, add_mul, pow_add]
-  ring
-
-/-- The substitution formula for a first form `F` and a second form that is a scalar times a
+/-- The composition formula for a first form `F` and a second form that is a scalar times a
 product of linear forms, given the formula for `F` against each linear form. -/
-private theorem binaryResultant_linearSubst_C_mul_prod_right (A : Matrix (Fin 2) (Fin 2) R)
-    {F : MvPolynomial (Fin 2) R} {m : ℕ}
-    (hF : ∀ ℓ : R × R, (linearSubst A F).binaryResultant (linearSubst A (linearForm ℓ)) m 1 =
-      A.det ^ (m * 1) * F.binaryResultant (linearForm ℓ) m 1)
+private theorem binaryResultant_aeval_C_mul_prod_right {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ}
+    (hg : ∀ i, (g i).IsHomogeneous h) {F : MvPolynomial (Fin 2) R} {m : ℕ}
+    (hF : ∀ ℓ : R × R, (aeval g F).binaryResultant (aeval g (linearForm ℓ)) (h * m) (h * 1) =
+      F.binaryResultant (linearForm ℓ) m 1 ^ h * (g 0).binaryResultant (g 1) h h ^ (m * 1))
     (c : R) (t : Multiset (R × R)) :
-    (linearSubst A F).binaryResultant (linearSubst A (C c * (t.map linearForm).prod)) m
-        (Multiset.card t) =
-      A.det ^ (m * Multiset.card t) *
-        F.binaryResultant (C c * (t.map linearForm).prod) m (Multiset.card t) := by
+    (aeval g F).binaryResultant (aeval g (C c * (t.map linearForm).prod)) (h * m)
+        (h * Multiset.card t) =
+      F.binaryResultant (C c * (t.map linearForm).prod) m (Multiset.card t) ^ h *
+        (g 0).binaryResultant (g 1) h h ^ (m * Multiset.card t) := by
   induction t using Multiset.induction_on with
-  | empty => simp
+  | empty => simp [algebraMap_eq, ← pow_mul, mul_comm h m]
   | cons ℓ t ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm, Multiset.card_cons, add_comm]
-    exact binaryResultant_linearSubst_mul_right A (isHomogeneous_linearForm ℓ)
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm]
+    rw [Multiset.card_cons, add_comm]
+    exact binaryResultant_aeval_mul_right hg (isHomogeneous_linearForm ℓ)
       (isHomogeneous_C_mul_prod_linearForm c t) (hF ℓ) ih
 
-/-- The substitution formula for two forms that are scalars times products of linear forms. -/
-private theorem binaryResultant_linearSubst_C_mul_prod (A : Matrix (Fin 2) (Fin 2) R)
-    (c c' : R) (s t : Multiset (R × R)) :
-    (linearSubst A (C c * (s.map linearForm).prod)).binaryResultant
-        (linearSubst A (C c' * (t.map linearForm).prod)) (Multiset.card s) (Multiset.card t) =
-      A.det ^ (Multiset.card s * Multiset.card t) *
-        (C c * (s.map linearForm).prod).binaryResultant (C c' * (t.map linearForm).prod)
-          (Multiset.card s) (Multiset.card t) := by
+/-- The composition formula for two forms that are scalars times products of linear forms. -/
+private theorem binaryResultant_aeval_C_mul_prod {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ}
+    (hg : ∀ i, (g i).IsHomogeneous h) (c c' : R) (s t : Multiset (R × R)) :
+    (aeval g (C c * (s.map linearForm).prod)).binaryResultant
+        (aeval g (C c' * (t.map linearForm).prod)) (h * Multiset.card s) (h * Multiset.card t) =
+      (C c * (s.map linearForm).prod).binaryResultant (C c' * (t.map linearForm).prod)
+          (Multiset.card s) (Multiset.card t) ^ h *
+        (g 0).binaryResultant (g 1) h h ^ (Multiset.card s * Multiset.card t) := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | empty => simp [algebraMap_eq, ← pow_mul, mul_comm h]
   | cons ℓ s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm, Multiset.card_cons, add_comm]
-    exact binaryResultant_linearSubst_mul_left A (isHomogeneous_linearForm ℓ)
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm]
+    rw [Multiset.card_cons, add_comm]
+    exact binaryResultant_aeval_mul_left hg (isHomogeneous_linearForm ℓ)
       (isHomogeneous_C_mul_prod_linearForm c s)
-      (binaryResultant_linearSubst_C_mul_prod_right A
-        (binaryResultant_linearSubst_linearForm A ℓ) c' t) ih
+      (binaryResultant_aeval_C_mul_prod_right hg (binaryResultant_aeval_linearForm g h ℓ) c' t) ih
 
-/-- The substitution formula over an algebraically closed field, where every binary form is a
-scalar times a product of linear forms. -/
-private theorem binaryResultant_linearSubst_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    (A : Matrix (Fin 2) (Fin 2) K) {F G : MvPolynomial (Fin 2) K} {m n : ℕ}
-    (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n) :
-    (linearSubst A F).binaryResultant (linearSubst A G) m n =
-      A.det ^ (m * n) * F.binaryResultant G m n := by
-  obtain ⟨c, s, rfl, rfl⟩ :=
-    hF.exists_eq_C_mul_multiset_prod IsAlgClosed.card_roots_eq_natDegree
-  obtain ⟨c', t, rfl, rfl⟩ :=
-    hG.exists_eq_C_mul_multiset_prod IsAlgClosed.card_roots_eq_natDegree
-  exact binaryResultant_linearSubst_C_mul_prod A c c' s t
-
-end MvPolynomial
-
-namespace Polynomial
-
-variable {R : Type*} [CommRing R]
-
-/-- The resultant of homogeneous substitutions is the resultant of the binary forms they
-dehomogenise. -/
-private theorem resultant_homogSubst_eq_binaryResultant (p q : R[X]) (m n : ℕ)
-    (A : Matrix (Fin 2) (Fin 2) R) :
-    (p.homogSubst m A).resultant (q.homogSubst n A) m n =
-      (MvPolynomial.linearSubst A (p.homogenize m)).binaryResultant
-        (MvPolynomial.linearSubst A (q.homogenize n)) m n := by
-  rw [← homogenize_homogSubst, ← homogenize_homogSubst, binaryResultant_homogenize]
-
-/-- A ring hom carries the resultant of homogeneous substitutions to the resultant of the
-substitutions of the mapped polynomials by the mapped matrix. -/
-private theorem map_resultant_homogSubst {S : Type*} [CommRing S] (φ : R →+* S) (p q : R[X])
-    (m n : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
-    φ ((p.homogSubst m A).resultant (q.homogSubst n A) m n) =
-      ((p.map φ).homogSubst m (A.map φ)).resultant ((q.map φ).homogSubst n (A.map φ)) m n := by
-  rw [← resultant_map_map, map_homogSubst, map_homogSubst]
-
-/-- A ring hom carries the right side `det(A) ^ k · Res_{m,n}(p, q)` of the substitution formula
-to the same expression for the mapped matrix and polynomials. -/
-private theorem map_det_pow_mul_resultant {S : Type*} [CommRing S] (φ : R →+* S) (p q : R[X])
-    (m n k : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
-    φ (A.det ^ k * p.resultant q m n) = (A.map φ).det ^ k * (p.map φ).resultant (q.map φ) m n := by
-  rw [map_mul, map_pow, RingHom.map_det, RingHom.mapMatrix_apply, resultant_map_map]
-
-/-- The substitution formula over a ring that embeds in an algebraically closed field. -/
-private theorem resultant_homogSubst_of_injective {K : Type*} [Field K] [IsAlgClosed K]
-    (ι : R →+* K) (hι : Function.Injective ι) (p q : R[X]) (m n : ℕ)
-    (A : Matrix (Fin 2) (Fin 2) R) :
-    (p.homogSubst m A).resultant (q.homogSubst n A) m n = A.det ^ (m * n) * p.resultant q m n := by
+/-- The composition formula over a domain. Over an algebraic closure of the fraction field, every
+binary form is a scalar times a product of linear forms. -/
+private theorem binaryResultant_aeval_of_isDomain [IsDomain R]
+    {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ} (hg : ∀ i, (g i).IsHomogeneous h)
+    {F G : MvPolynomial (Fin 2) R} {m n : ℕ} (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n) :
+    (aeval g F).binaryResultant (aeval g G) (h * m) (h * n) =
+      F.binaryResultant G m n ^ h * (g 0).binaryResultant (g 1) h h ^ (m * n) := by
+  let ι : R →+* AlgebraicClosure (FractionRing R) :=
+    (algebraMap (FractionRing R) _).comp (algebraMap R (FractionRing R))
+  have hι : Function.Injective ι :=
+    (algebraMap (FractionRing R) _).injective.comp (IsFractionRing.injective R (FractionRing R))
   apply hι
-  have h := MvPolynomial.binaryResultant_linearSubst_of_isAlgClosed (A.map ι)
-    (isHomogeneous_homogenize (p.map ι) (n := m)) (isHomogeneous_homogenize (q.map ι) (n := n))
-  rw [← resultant_homogSubst_eq_binaryResultant, binaryResultant_homogenize] at h
-  rw [map_resultant_homogSubst, h, map_det_pow_mul_resultant]
+  obtain ⟨c, s, rfl, hs⟩ :=
+    (hF.map ι).exists_eq_C_mul_multiset_prod IsAlgClosed.card_roots_eq_natDegree
+  obtain ⟨c', t, rfl, ht⟩ :=
+    (hG.map ι).exists_eq_C_mul_multiset_prod IsAlgClosed.card_roots_eq_natDegree
+  simp only [map_mul, map_pow, ← binaryResultant_map, map_aeval_eq_aeval_map_map]
+  rw [hs, ht]
+  exact binaryResultant_aeval_C_mul_prod (fun i ↦ (hg i).map ι) c c' s t
 
-/-- The substitution formula over a domain, through an algebraic closure of its fraction field. -/
-private theorem resultant_homogSubst_of_isDomain [IsDomain R] (p q : R[X]) (m n : ℕ)
-    (A : Matrix (Fin 2) (Fin 2) R) :
-    (p.homogSubst m A).resultant (q.homogSubst n A) m n = A.det ^ (m * n) * p.resultant q m n :=
-  resultant_homogSubst_of_injective
-    ((algebraMap (FractionRing R) (AlgebraicClosure (FractionRing R))).comp
-      (algebraMap R (FractionRing R)))
-    ((algebraMap (FractionRing R) _).injective.comp (IsFractionRing.injective R (FractionRing R)))
-    p q m n A
-
-open TauCeti in
-/-- **The resultant under homogeneous substitution.** For polynomials `p, q`, formal degrees
-`m, n` and a `2 × 2` matrix `A` over a commutative ring, substituting `A` in the binary forms of
-degrees `m, n` attached to `p, q` (`Polynomial.homogSubst`) multiplies the resultant by
-`det(A) ^ (m n)`. The matrix may be singular, and only the coefficients of index at most `m` and
-`n` enter. -/
-theorem resultant_homogSubst (p q : R[X]) (m n : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
-    (p.homogSubst m A).resultant (q.homogSubst n A) m n = A.det ^ (m * n) * p.resultant q m n := by
-  -- Specialise the universal polynomials of formal degrees `m, n` and the universal matrix.
-  let v : (Fin (m + 1) ⊕ Fin (n + 1)) ⊕ Fin 2 × Fin 2 → R :=
-    Sum.elim (Sum.elim (fun i ↦ p.coeff i) (fun i ↦ q.coeff i)) fun ij ↦ A ij.1 ij.2
-  let φ := (MvPolynomial.aeval (R := ℤ) v).toRingHom
-  let P := (universalPoly m).map (MvPolynomial.rename (R := ℤ)
-    (Sum.inl ∘ Sum.inl : Fin (m + 1) → (Fin (m + 1) ⊕ Fin (n + 1)) ⊕ Fin 2 × Fin 2)).toRingHom
-  let Q := (universalPoly n).map (MvPolynomial.rename (R := ℤ)
-    (Sum.inl ∘ Sum.inr : Fin (n + 1) → (Fin (m + 1) ⊕ Fin (n + 1)) ⊕ Fin 2 × Fin 2)).toRingHom
-  let M : Matrix (Fin 2) (Fin 2) (MvPolynomial ((Fin (m + 1) ⊕ Fin (n + 1)) ⊕ Fin 2 × Fin 2) ℤ) :=
-    Matrix.of fun i j ↦ MvPolynomial.X (Sum.inr (i, j))
-  have hP (i : ℕ) (hi : i ≤ m) : (P.map φ).coeff i = p.coeff i := by
-    rw [coeff_map, coeff_map, coeff_universalPoly_of_le hi]
-    simp [φ, v]
-  have hQ (i : ℕ) (hi : i ≤ n) : (Q.map φ).coeff i = q.coeff i := by
-    rw [coeff_map, coeff_map, coeff_universalPoly_of_le hi]
-    simp [φ, v]
-  have hM : M.map φ = A := by
-    ext i j
-    simp [M, φ, v]
-  have h := congrArg φ (resultant_homogSubst_of_isDomain P Q m n M)
-  rw [map_resultant_homogSubst, map_det_pow_mul_resultant, hM, homogSubst_congr hP,
-    homogSubst_congr hQ, resultant_congr_of_coeff_eq hP hQ] at h
-  exact h
-
-end Polynomial
-
-namespace MvPolynomial
-
-variable {R : Type*} [CommRing R]
+/-- **The resultant of a composite.** For binary forms `F, G` homogeneous of degrees `m, n` over a
+commutative ring and a pair `g = (g₀, g₁)` of binary forms homogeneous of the same degree `h`,
+`Res_{hm,hn}(F ∘ g, G ∘ g) = Res_{m,n}(F, G) ^ h · Res_{h,h}(g₀, g₁) ^ (m n)`. The degrees `m`, `n`
+and `h` may be zero. -/
+theorem binaryResultant_aeval {g : Fin 2 → MvPolynomial (Fin 2) R} {h : ℕ}
+    (hg : ∀ i, (g i).IsHomogeneous h) {F G : MvPolynomial (Fin 2) R} {m n : ℕ}
+    (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n) :
+    (aeval g F).binaryResultant (aeval g G) (h * m) (h * n) =
+      F.binaryResultant G m n ^ h * (g 0).binaryResultant (g 1) h h ^ (m * n) := by
+  -- Lift the forms to the domain `MvPolynomial R ℤ` along the counit `X r ↦ r`.
+  obtain ⟨F', hF', rfl⟩ := hF.exists_map_eq (counit_surjective R)
+  obtain ⟨G', hG', rfl⟩ := hG.exists_map_eq (counit_surjective R)
+  choose g' hg' hgg' using fun i ↦ (hg i).exists_map_eq (counit_surjective R)
+  obtain rfl : (fun i ↦ (g' i).map (counit R)) = g := funext hgg'
+  simpa only [map_mul, map_pow, ← binaryResultant_map, map_aeval_eq_aeval_map_map] using
+    congrArg (counit R) (binaryResultant_aeval_of_isDomain hg' hF' hG')
 
 /-- **The resultant under a linear substitution of the variables.** For binary forms `F, G`
 homogeneous of degrees `m, n` over a commutative ring and a `2 × 2` matrix `A`, substituting
@@ -349,10 +304,9 @@ theorem binaryResultant_linearSubst (A : Matrix (Fin 2) (Fin 2) R) {F G : MvPoly
     {m n : ℕ} (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n) :
     (linearSubst A F).binaryResultant (linearSubst A G) m n =
       A.det ^ (m * n) * F.binaryResultant G m n := by
-  rw [← Polynomial.homogenize_eq_of_isHomogeneous hF rfl,
-    ← Polynomial.homogenize_eq_of_isHomogeneous hG rfl, ← homogenize_homogSubst,
-    ← homogenize_homogSubst, binaryResultant_homogenize, binaryResultant_homogenize,
-    resultant_homogSubst]
+  have h := binaryResultant_aeval A.toMvPolynomial_isHomogeneous hF hG
+  rw [A.binaryResultant_toMvPolynomial, aeval_toMvPolynomial_eq_linearSubst] at h
+  simpa only [one_mul, pow_one] using h.trans (mul_comm _ _)
 
 /-- **The resultant of a conjugated pair of forms.** For binary forms `F₀, F₁` homogeneous of
 degree `d` and a `2 × 2` matrix `A`, Rumely's homogeneous conjugate
@@ -368,3 +322,51 @@ theorem binaryResultant_sum_adjugate_smul_linearSubst (A : Matrix (Fin 2) (Fin 2
   ring
 
 end MvPolynomial
+
+namespace Polynomial
+
+variable {R : Type*} [CommRing R]
+
+/-- **The resultant under homogeneous substitution.** For polynomials `p, q`, formal degrees
+`m, n` and a `2 × 2` matrix `A` over a commutative ring, substituting `A` in the binary forms of
+degrees `m, n` attached to `p, q` (`Polynomial.homogSubst`) multiplies the resultant by
+`det(A) ^ (m n)`. The matrix may be singular, and only the coefficients of index at most `m` and
+`n` enter. -/
+theorem resultant_homogSubst (p q : R[X]) (m n : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
+    (p.homogSubst m A).resultant (q.homogSubst n A) m n = A.det ^ (m * n) * p.resultant q m n := by
+  rw [← binaryResultant_homogenize, homogenize_homogSubst, homogenize_homogSubst,
+    MvPolynomial.binaryResultant_linearSubst A (isHomogeneous_homogenize p)
+      (isHomogeneous_homogenize q), binaryResultant_homogenize]
+
+/-- **The resultant of polynomials composed with a polynomial.** For polynomials `f, g, q` of
+degrees at most `m, n, h` over a commutative ring,
+`Res_{mh,nh}(f ∘ q, g ∘ q) = Res_{m,n}(f, g) ^ h · q_h ^ (h m n)`, where `q_h` is the coefficient of
+`X ^ h` in `q`. The formal degrees `m`, `n` and `h` may be zero. -/
+theorem resultant_comp {f g q : R[X]} {m n h : ℕ} (hf : f.natDegree ≤ m) (hg : g.natDegree ≤ n)
+    (hq : q.natDegree ≤ h) :
+    (f.comp q).resultant (g.comp q) (m * h) (n * h) =
+      f.resultant g m n ^ h * q.coeff h ^ (h * (m * n)) := by
+  -- Compose the homogenisations of `f` and `g` with the pair `(q.homogenize h, X₁ ^ h)`.
+  have hpair (i : Fin 2) :
+      (![q.homogenize h, MvPolynomial.X 1 ^ h] i : MvPolynomial (Fin 2) R).IsHomogeneous h := by
+    fin_cases i
+    · exact isHomogeneous_homogenize q
+    · exact MvPolynomial.isHomogeneous_X_pow 1 h
+  have hres : (q.homogenize h).binaryResultant (MvPolynomial.X 1 ^ h) h h = q.coeff h ^ h := by
+    rw [← homogenize_one, binaryResultant_homogenize, resultant_one_right]
+  calc (f.comp q).resultant (g.comp q) (m * h) (n * h)
+      = (MvPolynomial.aeval ![q.homogenize h, MvPolynomial.X 1 ^ h]
+            (f.homogenize m)).binaryResultant
+          (MvPolynomial.aeval ![q.homogenize h, MvPolynomial.X 1 ^ h] (g.homogenize n))
+          (h * m) (h * n) := by
+        rw [← binaryResultant_homogenize, homogenize_comp f q hf hq, homogenize_comp g q hg hq]
+        rw [mul_comm m, mul_comm n]
+    _ = (f.homogenize m).binaryResultant (g.homogenize n) m n ^ h *
+          (q.homogenize h).binaryResultant (MvPolynomial.X 1 ^ h) h h ^ (m * n) := by
+        simpa only [Matrix.cons_val_zero, Matrix.cons_val_one] using
+          MvPolynomial.binaryResultant_aeval hpair (isHomogeneous_homogenize f)
+            (isHomogeneous_homogenize g)
+    _ = f.resultant g m n ^ h * q.coeff h ^ (h * (m * n)) := by
+        rw [binaryResultant_homogenize, hres, ← pow_mul]
+
+end Polynomial

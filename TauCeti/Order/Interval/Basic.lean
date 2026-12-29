@@ -10,11 +10,22 @@ public import Mathlib.Order.Interval.Basic
 /-!
 # Nonempty closed intervals
 
-Membership in a `NonemptyInterval α` is given by `s.fst ≤ a ∧ a ≤ s.snd`. When those endpoint
-comparisons are decidable, membership is decidable as well (`NonemptyInterval.decidableMem`).
+This file adds basic facts to Mathlib's `NonemptyInterval α`, the type of nonempty closed intervals
+of `α` ordered by inclusion.
 
-The one-point intervals at the two ends of an interval lie in it (`NonemptyInterval.pure_fst_le`,
-`NonemptyInterval.pure_snd_le`).
+Membership in a `NonemptyInterval α` is given by `s.fst ≤ a ∧ a ≤ s.snd`. When those endpoint
+comparisons are decidable, membership is decidable as well.
+
+## Main declarations
+
+* `NonemptyInterval.decidableMem`: membership is decidable when the endpoint comparisons are.
+* `NonemptyInterval.pure_fst_le`, `NonemptyInterval.pure_snd_le`: the one-point intervals at the two
+  ends of an interval lie in it.
+* `NonemptyInterval.sndHom`: the greatest element of an interval, as a monotone map.
+* `NonemptyInterval.fst_top`, `NonemptyInterval.snd_top`: the endpoints of the greatest interval.
+* `NonemptyInterval.ne_top_iff`: an interval of a bounded order is not `[⊥, ⊤]` exactly when one of
+  its endpoints is not the corresponding bound.
+* `OrderIso.nonemptyInterval`: an order isomorphism induces one of the posets of intervals.
 -/
 
 public section
@@ -36,4 +47,52 @@ theorem pure_fst_le (s : NonemptyInterval α) : pure s.fst ≤ s :=
 theorem pure_snd_le (s : NonemptyInterval α) : pure s.snd ≤ s :=
   le_def.2 ⟨s.fst_le_snd, le_rfl⟩
 
+variable (α) in
+/-- The greatest element of a nonempty closed interval, as a monotone map. -/
+@[expose, simps]
+def sndHom : NonemptyInterval α →o α where
+  toFun I := I.snd
+  monotone' _ _ h := h.2
+
+@[simp]
+lemma fst_top [BoundedOrder α] : (⊤ : NonemptyInterval α).fst = ⊥ := rfl
+
+@[simp]
+lemma snd_top [BoundedOrder α] : (⊤ : NonemptyInterval α).snd = ⊤ := rfl
+
+/-- An interval of a bounded order is not `[⊥, ⊤]` exactly when its least element is not `⊥` or its
+greatest element is not `⊤`. -/
+lemma ne_top_iff [BoundedOrder α] {I : NonemptyInterval α} :
+    I ≠ ⊤ ↔ I.fst ≠ ⊥ ∨ I.snd ≠ ⊤ := by
+  simp [NonemptyInterval.ext_iff, Prod.ext_iff, imp_iff_not_or]
+
 end NonemptyInterval
+
+namespace OrderIso
+
+variable {α β γ : Type*} [Preorder α] [Preorder β] [Preorder γ]
+
+/-- An order isomorphism induces an order isomorphism of the nonempty closed intervals. -/
+def nonemptyInterval (e : α ≃o β) : NonemptyInterval α ≃o NonemptyInterval β where
+  toFun := .map (OrderHom.ofClass e)
+  invFun := .map (OrderHom.ofClass e.symm)
+  left_inv I := by ext <;> simp
+  right_inv I := by ext <;> simp
+  map_rel_iff' := by simp [NonemptyInterval.le_def]
+
+@[simp]
+lemma nonemptyInterval_apply (e : α ≃o β) (I : NonemptyInterval α) :
+    e.nonemptyInterval I = I.map (OrderHom.ofClass e) := (rfl)
+
+@[simp]
+lemma nonemptyInterval_symm (e : α ≃o β) : e.nonemptyInterval.symm = e.symm.nonemptyInterval :=
+  (rfl)
+
+@[simp]
+lemma nonemptyInterval_refl : (OrderIso.refl α).nonemptyInterval = .refl _ := (rfl)
+
+@[simp]
+lemma nonemptyInterval_trans (e : α ≃o β) (e' : β ≃o γ) :
+    (e.trans e').nonemptyInterval = e.nonemptyInterval.trans e'.nonemptyInterval := (rfl)
+
+end OrderIso

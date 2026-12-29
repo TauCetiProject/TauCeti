@@ -141,6 +141,16 @@ def sobolevSelfDualDerivL : P₁.sobolevSpace r →L[ℝ] P₃.sobolevSpace t :=
   P₁.sobolevDifferentialOperatorCLM P₃
     (s.selfDualDerivSection_mem_differentialOperators_one hs) (by exact_mod_cast ht)
 
+/-- The operator `d⁺` on Sobolev spaces is the extension of `d⁺` on smooth sections as a
+differential operator of order one
+(`TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM`), for any proof `h` of
+`t + 1 ≤ r` (taken as a binder, so that the statement carries no proof term). -/
+theorem sobolevSelfDualDerivL_def (h : t + ((1 : ℕ) : ℝ) ≤ r) :
+    sobolevSelfDualDerivL hs P₁ P₃ ht =
+      P₁.sobolevDifferentialOperatorCLM P₃
+        (s.selfDualDerivSection_mem_differentialOperators_one hs) h :=
+  (rfl)
+
 /-- **On smooth sections** the operator `d⁺` on Sobolev spaces is `d⁺`. -/
 @[simp]
 theorem sobolevSelfDualDerivL_ofContMDiffSection

@@ -12,6 +12,7 @@ import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Breaking of trajectories and finiteness of index-one trajectories on a compact manifold
@@ -244,7 +245,7 @@ theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} {c 
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, c < f (y n) := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hrc.trans hcb).ne') hrc hcb hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hrc hcb hz₀
   have hlt : c < f y₀ := hcb.trans_le
     (Flow.le_of_mem_stableSet_of_antitone hy₀ hcont.continuousAt (hX.antitone_flow _))
   have hev : ∀ᶠ n in l, c < f (y n) := ((hcont.tendsto _).comp hy).eventually (lt_mem_nhds hlt)
@@ -266,7 +267,7 @@ theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} {c 
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, f (y n) < c := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hac.trans hcp).ne') hac hcp hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hac hcp hz₀
   have hlt : f y₀ < c := (Flow.le_of_mem_unstableSet_of_antitone hy₀ hcont.continuousAt
     (hX.antitone_flow _)).trans_lt hac
   have hev : ∀ᶠ n in l, f (y n) < c := ((hcont.tendsto _).comp hy).eventually (gt_mem_nhds hlt)
@@ -519,7 +520,7 @@ theorem IsMorseSmale.finite_unstableSet_inter_stableSet_inter_level
       (hX.isDiscrete_unstableSet_inter_stableSet_level hf hind
         fun _ hy ↦ h.span_mtangentConeAt_sup_eq_top hy.1)
   · -- Outside `(f q, f p)` the slice is empty.
-    have hpq : p ≠ q := by rintro rfl; omega
+    have hpq : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hind
     refine finite_empty.subset fun y hy ↦ hc ?_
     exact hy.2 ▸ hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy.1
 
@@ -540,7 +541,7 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
     (hu : ∀ n, u n ∈ hX.flow.unstableSet p) (hlim : Tendsto u atTop (𝓝 y))
     (hw : Tendsto (fun n ↦ hX.upperLevelPoint c (u n)) atTop (𝓝 w)) :
     w ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a ∧ f w = c := by
-  have hpa : p ≠ a := by rintro rfl; omega
+  have hpa : p ≠ a := ne_of_manifoldMorseIndex_eq_add_one hind
   have hcont : Continuous f := hX.mdifferentiable.continuous
   -- Flowing backward, the `u n` accumulate at a point `z ≠ a` of `W^s(a)`.
   obtain ⟨z, hz, hza, n, t, hn, -, hzlim⟩ :=
@@ -576,9 +577,9 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
       hX.levelPoint c (hX.flow (t k) (u (n k))) = hX.levelPoint c (u (n k)) := by
     filter_upwards [hbelow, hex] with k hk hk'
     obtain ⟨a', hpa', hxa'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
-      (hu (n k)) (ne_of_apply_ne f (hk.trans hcp).ne)
+      (hu (n k)) (Set.ne_of_mem_Ioo_apply ⟨hk, hcp⟩).symm
     exact hX.levelPoint_flow hpa' hxa' hk' _
-  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hpa hac hcp ⟨hzp', hz⟩
+  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hac hcp ⟨hzp', hz⟩
   exact tendsto_nhds_unique (hw'.comp hn) (h1.congr' h2) ▸ ⟨hmem, hc⟩
 
 omit hX in

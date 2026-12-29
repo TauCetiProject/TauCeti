@@ -60,12 +60,13 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity`).
 * **Compactness where the energy density is bounded.** A sequence of solutions on an open set
   `Ω` of the domain with values in a compact set `K ⊆ M`, on which `e` is injective, and with
-  energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
-  uniformly on `Ω` through `e`, and pointwise in `M`, to a continuous limit with values in `K`
+  data and energy densities uniformly bounded on every compact subset of `Ω`, has a subsequence
+  converging locally uniformly on `Ω` through `e`, and pointwise in `M`, to a continuous limit with
+  values in `K`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp`).
-  The derivative bounds make the maps `e ∘ uₙ` equicontinuous, the Arzelà–Ascoli theorem applies
-  to them, and since `e` restricts to a closed embedding of `K` their limit is read back in `K`
-  (`IsCompact.exists_tendsto_of_tendsto_comp`).
+  The energy density bounds the derivatives of the maps `e ∘ uₙ`, so the Arzelà–Ascoli theorem
+  applies to them, and since `e` restricts to a closed embedding of `K` their limit is read back in
+  `K` (`IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le`).
 * **Compactness on exhausting discs.** The same holds for solutions defined on closed discs of
   radii `Rₙ → ∞`, with energy densities bounded on these discs by a common constant: a subsequence
   converges locally uniformly on all of `ℝ × ℝ`
@@ -337,28 +338,25 @@ theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus (hω : �
 solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on an open set `Ω ⊆ ℝ × ℝ`, for perturbations
 `Kₙ = K_{s,n} ds + K_{t,n} dt` and structures `Jₙ`, with values in a compact set `K ⊆ M`. Let
 `e : M → F` be a map into a normed space, differentiable at the points of `K` and injective on
-`K`, with the structures uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, Jₙ v)` with
-`c > 0`, and the pushforwards `d e (X_{K_{s,n}})`, `d e (X_{K_{t,n}})` along the solutions at most
-`B`. If the Floer
-energy densities of the `uₙ` are uniformly bounded on every compact subset of `Ω`, then a
-subsequence converges, locally uniformly on `Ω` after applying `e` and pointwise in `M`, to a map
-`v` continuous on `Ω` with values in `K`. -/
+`K`. Suppose that on every compact subset of `Ω`, with constants depending on it but not on `n`, the
+structures are uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, Jₙ v)` with `c > 0`, the
+pushforwards `d e (X_{K_{s,n}})`, `d e (X_{K_{t,n}})` along the solutions are at most `B`, and the
+Floer energy densities of the `uₙ` are at most `A`. Then a subsequence converges, locally uniformly
+on `Ω` after applying `e` and pointwise in `M`, to a map `v` continuous on `Ω` with values in
+`K`. -/
 theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : ω.IsNondegenerate)
     {K : Set M} (hK : IsCompact K) (he : ∀ x ∈ K, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : InjOn e K)
     {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) {u : ℕ → ℝ × ℝ → M} {Ks Kt : ℕ → ℝ × ℝ → M → ℝ}
-    (J : ∀ n z, AlmostComplexStructure (TangentSpace I (u n z))) {c B : ℝ} (hc : 0 < c)
+    (J : ∀ n z, AlmostComplexStructure (TangentSpace I (u n z)))
     (hu : ∀ n, ∀ z ∈ Ω, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u n) z) (huK : ∀ n, MapsTo (u n) Ω K)
-    (hJc : ∀ n, ∀ z ∈ Ω, ∀ v,
-      c * ‖mvfderiv I e (u n z) v‖ ^ 2 ≤ hω.symplecticFormAt (u n z) v (J n z v))
-    (hBs : ∀ n, ∀ z ∈ Ω,
-      ‖mvfderiv I e (u n z) (ω.hamiltonianVectorField (Ks n z) (u n z))‖ ≤ B)
-    (hBt : ∀ n, ∀ z ∈ Ω,
-      ‖mvfderiv I e (u n z) (ω.hamiltonianVectorField (Kt n z) (u n z))‖ ≤ B)
     (hfloer : ∀ n, ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J n z)
       (ω.perturbedMFDeriv (Ks n) (Kt n) (u n) z).toLinearMap)
-    (hρ : ∀ C, IsCompact C → C ⊆ Ω →
-      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity (Ks n) (Kt n) (u n) z ≤ A) :
+    (hbd : ∀ C, IsCompact C → C ⊆ Ω → ∃ c > 0, ∃ B A, ∀ n, ∀ z ∈ C,
+      (∀ v, c * ‖mvfderiv I e (u n z) v‖ ^ 2 ≤ hω.symplecticFormAt (u n z) v (J n z v)) ∧
+      ‖mvfderiv I e (u n z) (ω.hamiltonianVectorField (Ks n z) (u n z))‖ ≤ B ∧
+      ‖mvfderiv I e (u n z) (ω.hamiltonianVectorField (Kt n z) (u n z))‖ ≤ B ∧
+      ω.floerEnergyDensity (Ks n) (Kt n) (u n) z ≤ A) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : ℝ × ℝ → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
       ∀ z ∈ Ω, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
@@ -366,24 +364,14 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     mdifferentiableAt_iff_differentiableAt.1
       ((he _ (huK n hz)).comp z (hu n z hz))
   -- The energy density bounds the derivatives of the `e ∘ uₙ` on compact subsets of `Ω`.
-  have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCΩ : C ⊆ Ω) :
-      ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L := by
-    obtain ⟨A, hA⟩ := hρ C hC hCΩ
-    exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
-      (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
-      (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
-  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
-      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) hbd
-  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
-  have hec : ContinuousOn e K := fun x hx ↦ (he x hx).continuousAt.continuousWithinAt
-  obtain ⟨φ, hφ, G, hGc, hconvG⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
-      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
-  -- The limit is read back in `K` through `e`.
-  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
-    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
-  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
+  refine hK.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le
+    (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ
+    (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) huK fun C hC hCΩ ↦ ?_
+  obtain ⟨c, hc, B, A, h⟩ := hbd C hC hCΩ
+  refine ⟨2 * (√(A / c) + B), fun n z hz ↦ ?_⟩
+  obtain ⟨hJc, hBs, hBt, hA⟩ := h n z hz
+  exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he _ (huK n (hCΩ hz)))
+    (hu n z (hCΩ hz)) hJc hBs hBt (hfloer n z (hCΩ hz)) hA
 
 /-- **Floer solutions in a manifold with bounded energy density on exhausting discs converge.**
 Let `uₙ` solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on the closed discs

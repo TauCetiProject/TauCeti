@@ -18,7 +18,8 @@ import TauCeti.Topology.UnitInterval.OrderIso
 Billingsley's J1 distance on `D([0,1]; E)` makes the space complete only in the trivial case: if
 `E` is separated, exactly when `E` has at most one point
 (`TauCeti.CadlagUnit.completeSpace_iff_subsingleton`). In particular `D([0,1]; ℝ)` is not complete,
-although `ℝ` is.
+although `ℝ` is. This concerns the metric and not the topology, which is Polish when that of `E` is
+(`TauCeti.CadlagUnit.polishSpace_iff`).
 
 The obstruction is a jump that moves to time `0`. The path equal to `a` before time `u` and to `b`
 from `u` on is `restrictUnit 1 (finStepPath ![u] ![a, b])`. For jump times `u` and `v` in `(0, 1)`,

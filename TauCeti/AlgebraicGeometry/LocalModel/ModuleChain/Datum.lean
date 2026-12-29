@@ -43,6 +43,9 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
 
 * `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` acts on `V` through
   `B`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
+* `TauCeti.ELDatum.Lattice.exists_pow_smul_le_of_mem_maximalIdeal`: over a discrete valuation ring
+  `O`, multiplication by a power of an element of the maximal ideal maps a given lattice into any
+  other one.
 
 ## References
 
@@ -207,6 +210,18 @@ theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ �
   -- `e Λ` is `b • Λ` by definition of `MulAction.toPerm`
   let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
   apply_covBy_apply_iff e
+
+/-- If `b` is the image of an element of the maximal ideal of a discrete valuation ring `O`, the
+lattices `b ^ n Λ` become arbitrarily small. -/
+theorem exists_pow_smul_le_of_mem_maximalIdeal [IsDomain O] [IsDiscreteValuationRing O]
+    [IsFractionRing O K] {c : O} (hc : c ∈ IsLocalRing.maximalIdeal O) {b : D.normalizer}
+    (hb : ((b : Bˣ) : B) = algebraMap O B c) (Λ Λ' : D.Lattice) : ∃ n : ℕ, b ^ n • Λ ≤ Λ' := by
+  obtain ⟨n, hn⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K Λ'.toSubmodule
+    (Submodule.IsLattice.fg K Λ.toSubmodule)
+  refine ⟨n, smul_le_iff.2 fun v hv ↦ ?_⟩
+  have h : (((b ^ n : D.normalizer) : Bˣ) : B) = algebraMap O B (c ^ n) := by simp [hb]
+  rw [h, algebraMap_smul]
+  exact hn (Submodule.smul_mem_smul (Ideal.pow_mem_pow hc n) hv)
 
 end Lattice
 

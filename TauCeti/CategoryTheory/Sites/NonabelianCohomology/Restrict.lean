@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
+import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 /-!
 # Restriction of classes of torsors along a cocontinuous functor
@@ -30,6 +31,10 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
   restriction of its pullback along the identity of `u_* G`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict_one`: restriction preserves the trivial class.
+* `CategoryTheory.Sheaf.NonabelianH1.restrict_overMap_id` and
+  `CategoryTheory.Sheaf.NonabelianH1.restrict_overMap_restrict_overMap`: on slices, restriction
+  along an identity is the identity, and restriction along `a` and then along `b` is restriction
+  along `b ≫ a`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
   bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
 
@@ -90,6 +95,30 @@ lemma restrict_mk (Q : Torsor G) : restrict J u (mk Q) = mk (Q.restrict J u) :=
 lemma restrict_one : restrict J u (1 : NonabelianH1 G) = 1 := by
   rw [one_def, restrict_mk, one_def]
   exact mk_eq_mk_of_hom (Torsor.restrictTrivialIso J u G).hom
+
+/-- Restricting a class on the slice over `U` along the identity of `U` does not change it. -/
+@[simp]
+lemma restrict_overMap_id (G : Sheaf J GrpCat.{w}) (U : C) (x : NonabelianH1 (G.over U)) :
+    restrict (J.over U) (Over.map (𝟙 U)) x = x := by
+  induction x using NonabelianH1.ind with
+  | h Q =>
+    -- The restriction of `G.over U` along `Over.map (𝟙 U)` is `G.over U` by definition.
+    exact (restrict_mk (J.over U) (Over.map (𝟙 U)) Q).trans
+      (mk_eq_mk_of_hom ((Torsor.overMapPullbackId G U).hom.app Q))
+
+/-- Restricting a class on the slice over `U` along `a : V ⟶ U` and then along `b : W ⟶ V` is
+restricting it along `b ≫ a`. -/
+lemma restrict_overMap_restrict_overMap (G : Sheaf J GrpCat.{w}) {U V W : C} (a : V ⟶ U) (b : W ⟶ V)
+    (x : NonabelianH1 (G.over U)) :
+    restrict (J.over W) (Over.map b) (G := G.over V) (restrict (J.over V) (Over.map a) x) =
+      restrict (J.over W) (Over.map (b ≫ a)) x := by
+  induction x using NonabelianH1.ind with
+  | h Q =>
+    -- The restriction of `G.over U` along `Over.map a` is `G.over V` by definition.
+    exact (congrArg _ (restrict_mk (J.over V) (Over.map a) Q)).trans <|
+      (restrict_mk (J.over W) (Over.map b) _).trans <|
+      (mk_eq_mk_of_hom ((Torsor.overMapPullbackCompSymm G a b (b ≫ a) rfl).inv.app Q)).trans
+        (restrict_mk (J.over W) (Over.map (b ≫ a)) Q).symm
 
 variable [RepresentablyFlat u] [HasWeakSheafify K (Type w)] [K.WEqualsLocallyBijective (Type w)]
 

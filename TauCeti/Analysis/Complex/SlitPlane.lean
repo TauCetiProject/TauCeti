@@ -41,7 +41,8 @@ The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z
 `‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
 Translating a point of the slit plane by a nonnegative real number keeps it in the slit plane,
-and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane. A positive
+and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane.
+Moving a point of the slit plane vertically away from the real axis also keeps it there. A positive
 real number divided by a point of the slit plane lies in the slit plane, so `c + t / w` does too
 for `c > 0` and `t ≥ 0`.
 The module also records a locally uniform lower bound for the distance from a point of the slit
@@ -94,6 +95,9 @@ star-convex about every negative real, hence connected.
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane`,
+  `Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane`: for `-z` in the slit plane, so are
+  `1 - z` and `1 - z⁻¹`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
@@ -102,6 +106,7 @@ star-convex about every negative real, hence connected.
 * `Complex.one_sub_div_sub_one_mem_slitPlane`
 * `Complex.norm_div_one_sub_lt_one`
 * `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
+  `Complex.one_sub_neg_mul_div_one_sub_mem_slitPlane`,
   `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
 * `Complex.isOpen_setOf_one_sub_mem_slitPlane`,
   `Complex.isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
@@ -150,6 +155,7 @@ star-convex about every negative real, hence connected.
 * `TauCeti.ofReal_add_mem_slitPlane`, `TauCeti.add_ofReal_mem_slitPlane`,
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
   `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
+* `TauCeti.add_ofReal_mul_I_mem_slitPlane`: `z + s I` for `z ∈ slitPlane` and `0 ≤ s Im z`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
 * `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
@@ -399,6 +405,15 @@ theorem add_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht 
     z + (t : ℂ) ∈ slitPlane := by
   simpa only [add_comm] using ofReal_add_mem_slitPlane hz ht
 
+/-- Moving a point of the slit plane vertically away from the real axis, by `s * I` with
+`0 ≤ s * z.im`, keeps it in the slit plane. For real `z` the shift may go either way. -/
+theorem add_ofReal_mul_I_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {s : ℝ}
+    (hs : 0 ≤ s * z.im) : z + (s : ℂ) * I ∈ slitPlane := by
+  refine (mem_slitPlane_iff.mp hz).imp (fun h ↦ by simpa using h) fun h h0 ↦ ?_
+  have h1 : z.im + s = 0 := by simpa using h0
+  rw [eq_neg_of_add_eq_zero_right h1] at hs
+  linarith [mul_self_pos.2 h]
+
 /-- Every nonnegative-integer shift `n + z` lies in the slit plane if and only if `z` itself lies
 in the slit plane. -/
 theorem forall_natCast_add_mem_slitPlane_iff {z : ℂ} :
@@ -577,6 +592,19 @@ theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPla
   · have hn : 0 < normSq z := normSq_pos.mpr hz
     simp only [hz, or_false, div_pos_iff_of_pos_right hn]
 
+/-- `1 - z` lies in the slit plane when `-z` does. -/
+theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :
+    1 - z ∈ slitPlane := by
+  simpa [neg_add_eq_sub] using TauCeti.add_ofReal_mem_slitPlane hz zero_le_one
+
+/-- `1 - z⁻¹` lies in the slit plane when `-z` does. -/
+theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :
+    1 - z⁻¹ ∈ slitPlane := by
+  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨t, ht, rfl⟩
+  rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
+  linarith [ht.1]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :
@@ -695,6 +723,20 @@ theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z�
     ring
   rw [h]
   exact TauCeti.mul_mem_slitPlane_of_re_pos hu hu
+
+/-- For `‖ζ − 1‖ ≤ 1` and `‖t‖ < 1`, the point `−ζt/(1 − t)` lies in the cut plane
+`ℂ \ [1, ∞)`: the map `t ↦ −ζt/(1 − t)` sends the unit disk into the cut plane. -/
+theorem one_sub_neg_mul_div_one_sub_mem_slitPlane {ζ t : ℂ} (hζ : ‖ζ - 1‖ ≤ 1)
+    (ht : ‖t‖ < 1) : 1 - -ζ * t / (1 - t) ∈ slitPlane := by
+  have h1t : 1 - t ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one ht)
+  have h : 1 - -ζ * t / (1 - t) = (1 + (ζ - 1) * t) / (1 - t) := by
+    field_simp
+    ring
+  rw [h]
+  refine TauCeti.div_mem_slitPlane_of_re_pos (TauCeti.re_pos_of_norm_sub_one_lt_one
+    (by rwa [sub_sub_cancel_left, norm_neg])) (TauCeti.re_pos_of_norm_sub_one_lt_one ?_)
+  rw [add_sub_cancel_left, norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg t) hζ).trans_lt ht
 
 /-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
 slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
@@ -827,6 +869,30 @@ theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
     (starConvex_ofReal_setOf_one_sub_mem_slitPlane one_half_lt_one)).isPathConnected
       ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
     |>.isConnected.isPreconnected
+
+open scoped Topology
+
+/-- Every nonreal point lies in the plane cut along both real rays. -/
+theorem mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
+    v ∈ slitPlane ∧ 1 - v ∈ slitPlane := by
+  simp [mem_slitPlane_iff, hv]
+
+/-- Membership in the intersection of the unit disks about `0` and `1`. -/
+theorem mem_ball_zero_inter_ball_one_iff {z : ℂ} :
+    z ∈ Metric.ball 0 1 ∩ Metric.ball 1 1 ↔ ‖z‖ < 1 ∧ ‖1 - z‖ < 1 := by
+  rw [Set.mem_inter_iff, mem_ball_zero_iff, Metric.mem_ball', dist_eq_norm]
+
+/-- Near `1`, intersecting the unit disk about `0` with the one about `1` has no effect. -/
+theorem nhdsWithin_ball_zero_inter_ball_one :
+    𝓝[Metric.ball 0 1 ∩ Metric.ball 1 1] (1 : ℂ) = 𝓝[Metric.ball 0 1] 1 :=
+  nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds _ one_pos))
+
+/-- The two open unit disks about `0` and `1` overlap arbitrarily close to `1`. -/
+theorem nhdsWithin_ball_zero_inter_ball_one_neBot :
+    (𝓝[Metric.ball 0 1 ∩ Metric.ball 1 1] (1 : ℂ)).NeBot := by
+  rw [nhdsWithin_ball_zero_inter_ball_one, ← mem_closure_iff_nhdsWithin_neBot,
+    closure_ball _ one_ne_zero]
+  simp
 
 /-- Two functions analytic on the plane cut along `(-∞, 0]` and `[1, ∞)` agree there if they
 agree on the intersection of the open unit disks centered at `0` and `1`. -/

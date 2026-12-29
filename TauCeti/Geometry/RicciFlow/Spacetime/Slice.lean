@@ -30,7 +30,9 @@ instance, since it depends on a proof that the time is positive. For it:
 * `TauCeti.SpacetimeClock.contMDiff_coe_slice`: its inclusion is smooth;
 * `TauCeti.SpacetimeClock.isSmoothEmbedding_coe_slice`: for `n ≠ 0` its inclusion is a smooth
   embedding;
-* `TauCeti.SpacetimeClock.range_mfderiv_coe_slice`: its tangent space is `ker dt`;
+* `TauCeti.SpacetimeClock.injective_mfderiv_coe_slice`: its inclusion has injective differential;
+* `TauCeti.SpacetimeClock.range_mfderiv_coe_slice`: its tangent space is `ker dt`
+  (`TauCeti.SpacetimeClock.mvfderiv_time_mfderiv_coe_slice` gives one inclusion pointwise);
 * `TauCeti.SpacetimeClock.isCompl_range_mfderiv_coe_slice_span_timeVector`: the tangent space of
   the spacetime splits as the tangent space of the slice plus the line spanned by `∂ₜ`. This is
   the splitting `T𝓜 = ker dt ⊕ ⟨∂ₜ⟩` of
@@ -129,6 +131,15 @@ theorem isSmoothEmbedding_coe_slice [NeZero n] (hs : 0 < s) :
     (fun _ ↦ C.time_eq_iff_mem_interior_and hs) (fun x _ ↦ C.isRegularPoint_time x)
     (by simp)
 
+/-- The differential of the inclusion of a time slice at a positive time is injective, in every
+spatial dimension. -/
+theorem injective_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
+    letI := C.sliceChartedSpace hs
+    Function.Injective
+      (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) (Subtype.val : {x : M // C.time x = s} → M) z) :=
+  injective_mfderiv_coe_regularLevelInterior (by simp) (fun x _ ↦ C.contMDiff_time.contMDiffAt)
+    (fun _ ↦ C.time_eq_iff_mem_interior_and hs) (fun x _ ↦ C.isRegularPoint_time x) (by simp) z
+
 /-- **The tangent space of a time slice is the spatial tangent space.** At a point `z` of the slice
 at a positive time, the differential of its inclusion has range `ker dt`. -/
 theorem range_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
@@ -138,6 +149,21 @@ theorem range_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
   rw [ker_mvfderiv]
   exact range_mfderiv_coe_regularLevelInterior _ (fun _ ↦ C.time_eq_iff_mem_interior_and hs)
     (fun x _ ↦ C.isRegularPoint_time x) (by simp) z
+
+/-- Tangent vectors of a time slice at a positive time have no time component: their images
+under the inclusion lie in `ker dt`. -/
+@[simp]
+theorem mvfderiv_time_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
+    letI := C.sliceChartedSpace hs
+    ∀ v : TangentSpace 𝓘(ℝ, Fin n → ℝ) z, mvfderiv (𝓡∂ (n + 1)) C.time z
+      (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) (Subtype.val : {x : M // C.time x = s} → M) z v) =
+        0 := by
+  let := C.sliceChartedSpace hs
+  intro v
+  have hmem := LinearMap.mem_range_self
+    (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) (Subtype.val : {x : M // C.time x = s} → M) z).toLinearMap
+    v
+  rwa [C.range_mfderiv_coe_slice hs z, LinearMap.mem_ker] at hmem
 
 /-- **The spatial splitting of the tangent space.** At a point `z` of a slice at a positive time,
 the tangent space of the spacetime is the direct sum of the tangent space of the slice and the

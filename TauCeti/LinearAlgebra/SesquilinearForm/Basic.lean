@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Star
+public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -19,7 +20,8 @@ asked of the scalars or of the values, so this holds over commutative semirings 
 any module that is an additive group. It is a module-valued, semiring form of the reverse
 direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-valued forms over a
 `CharZero` integral domain. Without a condition on doubling, a map with `ω x y + ω y x = 0` for all
-`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set.
+`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set. An alternating map
+is determined by its values on the pairs `(b i, b j)` with `i < j` of vectors of an ordered basis.
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
@@ -49,6 +51,8 @@ the form written in new coordinates.
   is injective on its values.
 * `LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top`: a sesquilinear map with `ω x y + ω y x = 0` for
   all `x` and `y` is alternating when `ω x x = 0` for the `x` in a spanning set.
+* `LinearMap.IsAlt.ext_basis`: two alternating sesquilinear maps are equal when they agree on the
+  pairs `(b i, b j)` with `i < j` of vectors of a basis.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
   involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
@@ -109,6 +113,21 @@ theorem of_add_eq_zero_of_span_eq_top {R R₁ M N : Type*} [CommSemiring R] [Com
   | zero => rw [map_zero]
   | add x y _ _ hx hy => simp [hx, hy, h]
   | smul c x _ hx => simp [hx]
+
+/-- **Extensionality for alternating maps on a basis**: two alternating sesquilinear maps are equal
+when they agree on the pairs `(b i, b j)` with `i < j`, for a basis `b` indexed by a linearly
+ordered type. -/
+theorem ext_basis {R R₁ M N ι : Type*} [CommSemiring R] [CommSemiring R₁] [AddCommMonoid M]
+    [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R} [LinearOrder ι]
+    {B B' : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hB : B.IsAlt) (hB' : B'.IsAlt) (b : Module.Basis ι R₁ M)
+    (h : ∀ i j, i < j → B (b i) (b j) = B' (b i) (b j)) : B = B' := by
+  have hswap {C : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hC : C.IsAlt) (x y : M) : C x y + C y x = 0 := by
+    simpa [hC x, hC y, add_comm] using hC (x + y)
+  refine LinearMap.ext_basis b b fun i j ↦ ?_
+  rcases lt_trichotomy i j with hij | rfl | hij
+  · exact h i j hij
+  · rw [hB, hB']
+  · exact left_neg_eq_right_neg (hswap hB _ _) (h j i hij ▸ hswap hB' _ _)
 
 end IsAlt
 

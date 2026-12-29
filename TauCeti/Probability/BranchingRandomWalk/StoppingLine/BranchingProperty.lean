@@ -9,6 +9,7 @@ public import TauCeti.Probability.BranchingRandomWalk.StoppingLine.Basic
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.RestrictedLaw
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -178,18 +179,11 @@ theorem fieldLaw_restrict_map_prodMk_subtree_stoppingLine {β : Type*} [Measurab
   by_cases hL : IsProbabilityMeasure L
   swap
   · simp [fieldLaw_eq_zero hL]
-  have hZ' : Measurable Z := hZ.mono (stoppedMeasurableSpace_le B) le_rfl
   have hS : Measurable fun (ω : Environment) (u : D) ↦ subtree ω u :=
     measurable_pi_iff.2 fun u ↦ measurable_subtree u.val
-  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
-  have h := congrArg (· t) (fieldLaw_restrict_map_subtree_stoppingLine B L ((hZ hs).inter hA) D)
-  simp only [smul_apply, smul_eq_mul] at h
-  rw [Measure.map_apply hS ht, Measure.restrict_apply (hS ht), inter_assoc] at h
-  rw [Measure.map_apply (hZ'.prodMk hS) (hs.prod ht), Measure.map_apply hZ' hs,
-    Measure.restrict_apply (hZ' hs), ← h, mk_preimage_prod,
-    Measure.restrict_apply ((hZ' hs).inter (hS ht))]
-  congr 1
-  ac_rfl
+  exact ProbabilityTheory.map_restrict_prodMk_eq_prod_of_forall_hasLaw_restrict_inter
+    (stoppedMeasurableSpace_le B)
+    (fun _ hB ↦ ⟨hS.aemeasurable, fieldLaw_restrict_map_subtree_stoppingLine B L hB D⟩) hZ hA
 
 /-! ### Integrals over the line -/
 

@@ -114,12 +114,8 @@ theorem memWkpLoc_coord (w : SobolevSection A volume p k) {s : ∀ x, V x}
   refine (finBasis ℝ F).memWkpLoc_iff.2 fun j ↦
     memWkpLoc_of_forall_wkp (Ω := A.image i) fun W _ hWΩ ↦ ?_
   have hW : W ≤ A.image i := SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ)
-  have hcs := A.sectionChartData_coord_ae_eq volume i s
-  have hrepr := (SectionChartData.value_ae_eq_repr_coord ((hs i).trans hcs.symm) j).trans
-    (hcs.fun_comp fun v ↦ (finBasis ℝ F).repr v j)
   exact ⟨Wkp.restrictL hW k ((w : A.sectionChartData.SobolevData volume p k) i j),
-    (Wkp.value_restrictL_ae hW k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hW) hrepr)⟩
+    value_restrictL_ae_eq_repr_coord (hs i) hW j⟩
 
 /-- **Sobolev sections from local classes.** Let `s` be a section of `V` whose chart expression
 `A.coord i s` lies, for every chart `i`, in the local Sobolev class `MemWkpLoc p O k` on some open

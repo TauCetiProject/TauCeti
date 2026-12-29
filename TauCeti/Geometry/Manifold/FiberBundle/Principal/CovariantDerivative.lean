@@ -71,6 +71,7 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
   covariant derivatives of tensorial zero- and one-forms are tensorial.
+* `TauCeti.PrincipalBundle.adBracket_gaugePullback`: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`.
 * `TauCeti.PrincipalBundle.adCurvature_mpullback_gaugeMap`: the curvature of `Φ_u^* A` is
   `Φ_u^* F_A`.
 * `TauCeti.PrincipalBundle.adCurvature_add_smul`: the curvature along a line of connections,
@@ -157,6 +158,13 @@ theorem coe_adBracket (η : adTensorialForms G P IB IG k) (η' : adTensorialForm
     (adBracket hβ η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + l)) =
       SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η' :=
   (rfl)
+
+/-- **The bracket under the gauge action**: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`. -/
+@[simp]
+theorem adBracket_gaugePullback (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k)
+    (η' : adTensorialForms G P IB IG l) :
+    adBracket hβ (gaugePullback u η) (gaugePullback u η') = gaugePullback u (adBracket hβ η η') :=
+  Subtype.ext <| by simp only [coe_adBracket, coe_gaugePullback, SmoothForm.mpullback_wedgeWith]
 
 end Bracket
 

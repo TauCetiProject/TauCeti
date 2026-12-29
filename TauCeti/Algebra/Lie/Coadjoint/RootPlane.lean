@@ -84,6 +84,8 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
 * `TauCeti.IsRootPlane.apply_lie_lie`, `TauCeti.IsRootPlane.mul_apply_lie_lie`: the form
   `B(q_p A, q_X C)` behind the height Hessian on a root plane, in quotient and in tangent
   coordinates.
+* `TauCeti.IsRootPlane.of_lieInvariant`: a root plane with a nonzero root for one form is a root
+  plane for every invariant form.
 * `TauCeti.IsRootPlane.map`: a Lie algebra isomorphism carrying `B` to `B'` carries root planes to
   root planes, transporting the root and the rotation.
 * `TauCeti.IsRootPlane.le_orthogonal`: for an invariant form, root planes with
@@ -198,6 +200,19 @@ protected theorem neg (h : IsRootPlane B t α E J) : IsRootPlane B t (-α) E (-J
   apply_apply v := by simp [h.apply_apply]
   apply_left v w := by simp [h.apply_left]
   lie_apply H v := by simp [h.lie_apply]
+
+/-- **A root plane does not depend on the invariant form.** If the root is nonzero, the rotation
+is skew for every invariant form `B'`, so a root plane for `B` is a root plane for `B'`. -/
+theorem of_lieInvariant [NoZeroDivisors R] (h : IsRootPlane B t α E J) (hα : α ≠ 0)
+    {B' : LinearMap.BilinForm R L} (hB' : B'.lieInvariant L) : IsRootPlane B' t α E J where
+  apply_apply := h.apply_apply
+  apply_left v w := by
+    obtain ⟨H, hH⟩ := DFunLike.ne_iff.mp hα
+    have hinv := hB' (H : L) (v : L) (w : L)
+    rw [h.lie_apply, h.lie_apply, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul,
+      smul_eq_mul] at hinv
+    exact mul_left_cancel₀ hH (by linear_combination hinv)
+  lie_apply := h.lie_apply
 
 /-- The rotation of a root plane is injective. -/
 theorem injective (h : IsRootPlane B t α E J) : Function.Injective J := fun v w hvw ↦ by
