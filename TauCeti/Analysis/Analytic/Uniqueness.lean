@@ -79,8 +79,12 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `Continuous.eventuallyEq_zero_of_analyticContinuation`,
   `Continuous.eventuallyEq_of_analyticContinuation`: vanishing and equality of germs persist
   under analytic continuation along a continuous map from a preconnected space.
+* `HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`: a function with power series `p` at `x`
+  vanishes near `x` on the line in the direction `v` exactly when all `p n (v, …, v)` vanish.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
+* `AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`: a function analytic on a preconnected
+  set and not identically zero there has finite order along some line through each point of the set.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
   `AnalyticAt.eventuallyEq_iff_forall_iteratedFDeriv_eq`: over a characteristic-zero field and into
   a complete space, an analytic germ is determined by its iterated Fréchet derivatives at a single
@@ -228,7 +232,7 @@ theorem Continuous.eventuallyEq_of_analyticContinuation {X : Type*}
     (fun u ↦ ((hfl u).and (hgl u)).mono fun _ h ↦ h.1.sub h.2)
     (eventuallyEq_iff_sub.1 h₀) t
 
-/-- **Singular directions and power series.** If `f` has the power series `p` at `x`, then `f`
+/-- **Restrictions to lines and power series.** If `f` has the power series `p` at `x`, then `f`
 vanishes near `x` on the line through `x` in the direction `v` if and only if every homogeneous
 term `p n` of the series vanishes at `(v, …, v)`. -/
 theorem HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff {f : E → F} {x v : E}

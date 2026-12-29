@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 -- Proof-only: `Set.Finite.dense_sInter` for finite intersections of dense open sets.
 import Mathlib.Topology.Baire.Lemmas
@@ -148,12 +147,8 @@ theorem interior_setOf_eventually_apply_add_smul_eq_zero_eq_empty (hf : Analytic
     exact (hp.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.1 hv)
   have hdiag (n : ℕ) (y : E) : p n (fun _ ↦ y) = 0 :=
     (p n).apply_diag_eq_zero_of_eventuallyEq (hmem.mono fun v hv ↦ hv n) y
-  filter_upwards [Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self hp.r_pos)] with z hz
-  have hsum : HasSum (fun n ↦ p n fun _ ↦ z - x) 0 := by
-    convert hasSum_zero (α := F) using 1
-    ext n
-    exact hdiag n (z - x)
-  exact (hp.hasSum_sub hz).unique hsum
+  exact hp.analyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul.2 fun v ↦
+    hp.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.2 fun n ↦ hdiag n v
 
 /-- If `f` is analytic at `x` and does not vanish on a neighbourhood of `x`, then its singular
 directions at `x` form a nowhere dense set. -/

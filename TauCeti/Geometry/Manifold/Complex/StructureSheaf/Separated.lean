@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
@@ -75,7 +76,7 @@ private theorem analyticAt_line_of_toFilterGerm_eq {x : X} (hx : x ∈ e.source)
   have hφe : AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
     simpa using ((exists_toFilterGerm_nhds_eq_iff.1 ⟨s, hφ⟩).self_of_nhds
       |>.analyticAt_comp_extend_symm he hx)
-  exact hφe.comp_of_eq (by fun_prop) (by simp)
+  exact hφe.comp_add_smul v
 
 include he in
 /-- Every representative of a germ in `RingHom.ker (eval 𝓘(ℂ, E) X x) ^ n` vanishes to analytic
