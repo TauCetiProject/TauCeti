@@ -74,17 +74,6 @@ private theorem zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (hr : r ≤ 0
     · exact h.not_ge (by simp [h0])
     · simp [h0] at h
 
-omit [IsUltrametricDist K] [CompleteSpace L] in
-/-- The zeros on the sphere are those of the closed disc which are not in the open disc. -/
-private theorem _root_.PowerSeries.card_filter_zeroMultiset_norm_eq_sub (f : PowerSeries K) :
-    ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
-      (f.zeroMultiset r L).card - ((f.zeroMultiset r L).filter (‖·‖ < r)).card := by
-  have h := congrArg Multiset.card (Multiset.filter_add_not (‖·‖ < r) (f.zeroMultiset r L))
-  rw [Multiset.card_add, Multiset.filter_congr (p := fun x ↦ ¬‖x‖ < r) (q := (‖·‖ = r))
-    fun x hx ↦ ⟨fun h ↦ le_antisymm (norm_le_of_mem_zeroMultiset hx) (not_lt.1 h),
-      fun h ↦ h.not_lt⟩] at h
-  omega
-
 section Splits
 
 variable {e e' : PowerSeries.IsRestricted.subring (R := K) r} {P Q : Polynomial K}
@@ -148,7 +137,7 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt_of_splits
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rw [f.card_filter_zeroMultiset_norm_eq_sub, g.card_filter_zeroMultiset_norm_eq_sub,
+  rw [f.card_filter_zeroMultiset_norm_eq_sub r, g.card_filter_zeroMultiset_norm_eq_sub r,
     card_zeroMultiset_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ,
     card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ]
 
@@ -202,7 +191,7 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt
     (h : (f - g).gaussNorm norm r < f.gaussNorm norm r) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rw [f.card_filter_zeroMultiset_norm_eq_sub, g.card_filter_zeroMultiset_norm_eq_sub,
+  rw [f.card_filter_zeroMultiset_norm_eq_sub r, g.card_filter_zeroMultiset_norm_eq_sub r,
     card_zeroMultiset_eq_of_gaussNorm_sub_lt hfr hgr h,
     card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt hfr hgr h]
 

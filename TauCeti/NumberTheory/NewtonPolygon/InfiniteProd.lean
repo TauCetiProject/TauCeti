@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Multiplicity
 public import TauCeti.RingTheory.PowerSeries.Entire.Topology
 import Mathlib.Order.Northcott
 import TauCeti.NumberTheory.NewtonPolygon.ZeroCount
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Newton polygons of entire Weierstrass products
@@ -28,7 +29,8 @@ over `‖a i‖ ≤ b ^ σ`, which splits over `K` into linear factors without a
 algebraically closed. Consequently the finite Newton face of `W` of slope `σ` runs from
 `{i | ‖a i‖ < b ^ σ}.ncard` to `{i | ‖a i‖ ≤ b ^ σ}.ncard`, and the multiplicity of the slope `σ`
 in the Newton polygon of `W` is `{i | ‖a i‖ = b ^ σ}.ncard`, equivalently
-`{i | v (a i) = -σ}.ncard`.
+`{i | v (a i) = -σ}.ncard`. The last count holds also when some `a i` vanish, since their
+factors are `1`.
 
 ## Main results
 
@@ -123,23 +125,32 @@ theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : I
 
 /-- **Slope multiplicities of an entire Weierstrass product, valuation form.** The multiplicity of
 each real slope `σ` in the Newton polygon of `W = ∏ (1 - (a i)⁻¹ X)` is the number of indices `i`
-with `v (a i) = -σ`. -/
+with `v (a i) = -σ`. Entries `a i = 0` are allowed: their factor is `1` and `v 0 = ⊤`. -/
 theorem newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd {ι : Type*} {a : ι → K}
-    {W : IsEntire.subring K} (ha0 : ∀ i, a i ≠ 0)
+    {W : IsEntire.subring K}
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom
       (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) W)
     (σ : ℝ) :
     (W : K⟦X⟧).newtonSlopeMultiplicity v σ =
       {i : ι | v (a i) = ((-σ : ℝ) : WithTop ℝ)}.ncard := by
-  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff ha0).mp hW.multipliable
-  rw [← hW.tprod_eq, newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X v hb hv ha σ]
+  -- The indices with `a i = 0` contribute the factor `1`, so restrict the product to the others.
+  have hsupp : Function.mulSupport (fun i ↦ IsEntire.polynomialHom
+      (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) ⊆ {i | a i ≠ 0} :=
+    fun i hi h ↦ hi (by simp [h])
+  have hW' := (hasProd_subtype_iff_of_mulSupport_subset hsupp).mpr hW
+  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff
+    (α := fun i : {i | a i ≠ 0} ↦ a i) fun i ↦ i.property).mp hW'.multipliable
+  have h := newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X v hb hv ha σ
+  rw [← hW'.tprod_eq]
+  refine h.trans ?_
+  rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
   congr 1
   ext i
-  have hne_top : v (a i) ≠ ⊤ := (v.ne_top_iff).mpr (ha0 i)
-  simp only [Set.mem_ofPred_eq]
-  rw [hv (a i) (ha0 i), Real.rpow_right_inj (zero_lt_one.trans hb) hb.ne',
-    ← WithTop.coe_untop₀_of_ne_top hne_top, WithTop.coe_eq_coe, WithTop.untop₀_coe]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+  simp only [Set.mem_image, Set.mem_ofPred_eq, v.norm_eq_rpow_iff hb hv, Subtype.exists,
+    exists_and_right, exists_eq_right]
+  refine ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨fun h0 ↦ ?_, h⟩⟩
+  rw [h0, v.map_zero] at h
+  exact WithTop.top_ne_coe h
 
 end WeierstrassSlopes
 
