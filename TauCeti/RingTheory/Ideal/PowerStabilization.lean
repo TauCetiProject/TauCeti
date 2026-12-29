@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopkinsLevitzki
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Algebra.Operations
+
+import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Stabilization of the powers of an ideal
