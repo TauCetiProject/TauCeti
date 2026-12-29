@@ -509,7 +509,7 @@ theorem singularHomologyMap_toKleinBottle_eq_zero :
     ContinuousMap.singularHomologyMap ℤ 1 ⟨toKleinBottle, continuous_toKleinBottle⟩ = 0 :=
   HurewiczOne.homologyMap_eq_zero_of_range_mapOfEq_le_commutator
     (TopCat.ofHom ⟨toKleinBottle, continuous_toKleinBottle⟩)
-    (rfl : toKleinBottle (ofProd (0, 0)) = _) range_mapOfEq_eq_commutator.le
+    (rfl : toKleinBottle (ofProd (0, 0)) = _) (.refl ℤ) range_mapOfEq_eq_commutator.le
 
 /-- Every class of `H₁(C; ℤ)` maps to `0` in `H₁(K; ℤ)` under the covering projection. -/
 @[simp]
