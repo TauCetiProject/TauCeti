@@ -46,20 +46,15 @@ theorem weightSpace_pi :
   · simpa using map_mem_weightSpace π (Comodule.piProj B c i) hv
   · rw [← Finset.univ_sum_single v]
     exact sum_mem fun i _ ↦ by
-      simpa using map_mem_weightSpace π (Comodule.piSingle B c i) (hv i trivial)
+      simpa using map_mem_weightSpace π (Comodule.piSingle B c i) (hv i (Set.mem_univ i))
 
 /-- The weights of a finite direct sum of comodules are the weights of the summands. -/
 theorem weightSpace_pi_ne_bot_iff :
     letI := Comodule.pi (R := R) (C := C) B c
     weightSpace (∀ i, B i) π x ≠ ⊥ ↔ ∃ i, weightSpace (B i) π x ≠ ⊥ := by
   let := Comodule.pi (R := R) (C := C) B c
-  refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
-  · obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp h
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hv0
-    rw [weightSpace_pi, Submodule.mem_pi] at hv
-    exact ⟨i, (Submodule.ne_bot_iff _).mpr ⟨v i, hv i trivial, hi⟩⟩
-  · obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hi
-    exact (Submodule.ne_bot_iff _).mpr ⟨_, map_mem_weightSpace π (Comodule.piSingle B c i) hv, by
-      simpa using hv0⟩
+  rw [weightSpace_pi, ← not_forall, not_iff_not]
+  simp only [SetLike.ext'_iff, Submodule.coe_pi, Submodule.bot_coe]
+  exact Set.univ_pi_eq_singleton_iff
 
 end TauCeti.DiagonalizableGroup

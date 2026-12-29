@@ -16,23 +16,30 @@ Let `J` be an affine group over an algebraically closed field `k` with an embedd
 `N` be a connected closed subgroup of `J` with a maximal torus `T`, and let `P` be the root datum of
 `(N, T)`, with a base `b`. The case to keep in mind is an L-group `J = N ⋊ Γ`. The *test
 representations* of `J` are its adjoint representation and representations in which the fundamental
-weights of the test roots of `b` (`RootPairing.Base.IsTestRoot`) occur. For `N` simple and simply
-connected these are the standard representation of `SL_n` for `n` even, the standard representation
-of `Sp_{2n}`, the spin representation of `Spin_{2n+1}`, one half-spin representation and the vector
-representation of `Spin_{2n}`, the representation of dimension `56` of `E₇`, and none in the other
-types.
+weights of the test roots of `b` (`RootPairing.Base.IsTestRoot`) occur. The test roots depend on a
+numbering of the simple roots of each factor of `N`, which the caller chooses. For `N` simple and
+simply connected, with a suitable numbering, the representations beside the adjoint one are the
+standard representation of `SL_n` for `n` even, the standard representation of `Sp_{2n}`, the spin
+representation of `Spin_{2n+1}`, one half-spin representation and the vector representation of
+`Spin_{2n}`, the representation of dimension `56` of `E₇`, and none in the other types.
 
-This file proves that the test representations detect temperedness, under conditions satisfied by
-the Satake parameters of generic unitary representations. Let `d` be the dominant real part of a
-point `γ` of `J` (`TauCeti.DiagonalizableGroup.dominantRealPart`), and suppose that
+This file proves that the test representations detect temperedness, under conditions on the real
+part. Let `d` be the dominant real part of a point `γ` of `J`
+(`TauCeti.DiagonalizableGroup.dominantRealPart`), and suppose that
 
 * `-d` is a real part of the conjugacy class of `γ`, as for a hermitian representation;
 * `d` is at most `1` on the simple roots, and does not take the value `1` on the positive roots.
 
 If all eigenvalues of `γ` on the test representations have integral `ι`-weights, then `d = 0`. So
 all eigenvalues of `γ` on all representations of `J` are `ι`-pure of weight `0`, by
-`TauCeti.DiagonalizableGroup.HasConjRealPart.isIotaPure_zero`. The conditions on `d` are hypotheses
-here; they are not derived from properties of a representation.
+`TauCeti.DiagonalizableGroup.HasConjRealPart.isIotaPure_zero`.
+
+The conditions on `d` are hypotheses here; they are not derived from properties of a representation.
+They are the ones expected for the Satake parameter of a generic unitary representation if its
+compact part is central and no element of `Γ` flips the diagram of a factor of type `A_{2n}`, as
+happens for the quasi-split group `PSU(2n+1)`. Without these restrictions genericity does not imply
+that `d` avoids the value `1` on the positive roots, and the theorems do not apply to all generic
+unitary parameters.
 
 If `J = N ⋊ Γ` with `Γ` finite, then a test weight need not be fixed by `Γ`, and a representation of
 `N` need not extend to `J`. Instead one takes a representation of `N ⋊ Δ`, for a subgroup `Δ` of
@@ -40,9 +47,9 @@ If `J = N ⋊ Γ` with `Γ` finite, then a test weight need not be fixed by `Γ`
 `Δ` is the stabilizer of one factor of `N`, acting through the projection to this factor.
 
 The second condition on `d` involves all positive roots of `N`. If `Γ` flips the diagram of a factor
-of type `A_{2n}`, then a condition on the roots of the subgroup of `N` fixed by `Γ` is weaker, and
-does not suffice: the point of type `A₂` in `TauCeti.Examples.cartanMatrix_mulVec_A_two` is a
-nonzero half-integral point fixed by the flip.
+of type `A_{2n}`, then genericity only gives a condition on the roots of the subgroup of `N` fixed
+by `Γ`. This is weaker and does not suffice: the point of type `A₂` in
+`TauCeti.Examples.cartanMatrix_mulVec_A_two` is a nonzero half-integral point fixed by the flip.
 
 ## Main results
 
@@ -72,7 +79,7 @@ variable {k M : Type u} {I : Type v} {N : Type w} [Field k] [IsAlgClosed k]
   {K : FiniteTypeCommHopfAlgCat.{u, u} k} [ConnectedSpace (PrimeSpectrum K)]
   [AddCommGroup M] [AddCommGroup N] [Finite I] [DecidableEq I]
   [Module.Finite ℤ N]
-  {P : RootDatum I M N} [P.IsReduced] {ι : k →+* ℂ} {q : ℝ}
+  {P : RootDatum I M N} {ι : k →+* ℂ} {q : ℝ}
   {π : K →ₐc[k] MonoidAlgebra k (Multiplicative M)} {hπ : Function.Surjective π}
   (hT : HopfIdeal.IsMaximalTorus k K.obj (HopfIdeal.kerOfSurjective π hπ))
   (b : P.Base)
@@ -80,10 +87,12 @@ variable {k M : Type u} {I : Type v} {N : Type w} [Field k] [IsAlgClosed k]
     Set.range fun i ↦ Multiplicative.ofAdd (P.root i))
   (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
     (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ)
-  {ω : {i // b.IsTestRoot i} → M}
+  {t : P.Component → DynkinType} {e : ∀ C, {i : b.support // P.componentOf i = C} ≃ Fin (t C).rank}
+  (he : ∀ C i j, (t C).cartanMatrix (e C i) (e C j) = b.cartanMatrix i j)
+  {ω : {i // b.IsTestRoot e i} → M}
   (hω : ∀ i (j : b.support), P.coroot' j (ω i) = if j = i then 1 else 0)
 
-include hT hroots hrefl hω
+include hT hroots hrefl he hω
 
 section General
 
@@ -99,9 +108,11 @@ include hf
 /-- **The test representations detect temperedness.** Let `d` be the dominant real part of the point
 `γ` of `J`. Suppose that `-d` is also a real part of the conjugacy class of `γ` (`hneg`), that `d`
 is at most `1` on the simple roots (`hle`), and that it does not take the value `1` on the positive
-roots (`hne`). Let `V a` be representations of `J` such that the fundamental weight `ω i` of each
-test root `i` occurs in one of them (`hωV`). If all eigenvalues of `γ` on the adjoint representation
-of `J` and on the `V a` have integral `ι`-weights (`hadj`, `hV`), then `d = 0`. -/
+roots (`hne`). Let `e` number the simple roots of each irreducible component by the nodes of a
+Dynkin type, matching the Cartan matrices (`he`), and let `V a` be representations of `J` such that
+the fundamental weight `ω i` of each test root `i` for `e` occurs in one of them (`hωV`). If all
+eigenvalues of `γ` on the adjoint representation of `J` and on the `V a` have integral `ι`-weights
+(`hadj`, `hV`), then `d = 0`. -/
 theorem dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast
     (hneg : HasConjRealPart ι q f π γ (-dominantRealPart ι q f π b γ))
     (hle : ∀ i ∈ b.support, dominantRealPart ι q f π b γ (.ofMul (.ofAdd (P.root i))) ≤ 1)
@@ -116,18 +127,29 @@ theorem dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast
   have hdom := hasConjRealPart_dominantRealPart b hneg hrefl
   obtain ⟨w, hw⟩ := hneg.exists_weylGroup_dominantRealPart_smul hT hf b hroots hrefl
   set d := dominantRealPart ι q f π b γ
-  have h0 : d.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom = 0 := by
-    refine b.eq_zero_of_forall_isTestRoot_halfIntegral hω (w := w)
-      (fun i hi ↦ dominantRealPart_root_nonneg ι q f π b γ hi) hle hne hw (fun i _ ↦ ?_) fun i ↦ ?_
+  -- `d` as a functional `ν` on the additive group `M`.
+  let ν : M →+ ℝ := d.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom
+  have hν (m : M) : ν m = d (.ofMul (.ofAdd m)) := by simp [ν]
+  have h0 : ν = 0 := by
+    refine b.eq_zero_of_forall_isTestRoot_halfIntegral he hω (w := w) (fun i hi ↦ ?_)
+      (fun i hi ↦ ?_) (fun i hi ↦ ?_) (fun m ↦ ?_) (fun i _ ↦ ?_) fun i ↦ ?_
+    · simpa only [hν] using dominantRealPart_root_nonneg ι q f π b γ hi
+    · simpa only [hν] using hle i hi
+    · simpa only [hν] using hne i hi
+    · simpa [hν] using hw m
     · -- The roots are weights of the torus on the Lie algebra of `J`.
+      rw [hν]
       refine hdom.forall_exists_iotaWeight_eq_intCast_iff.mp hadj (.ofAdd (P.root i)) ?_
       rw [← Derivation.adjointWeightSpace_eq_weightSpace]
       exact (Derivation.mem_nontrivialAdjointWeights.mp
-        (f.nontrivialAdjointWeights_subset_comp_of_injective
-          (f.dualCotangentMap_injective_of_surjective hf) π (hroots.ge ⟨i, rfl⟩))).2
-    · obtain ⟨a, ha⟩ := hωV i
+        (f.nontrivialAdjointWeights_subset_comp_of_injOn π
+          (fun _ _ ↦ (f.dualCotangentMap_injective_of_surjective hf).injOn)
+          (hroots.ge (Set.mem_range_self i)))).2
+    · rw [hν]
+      obtain ⟨a, ha⟩ := hωV i
       exact hdom.forall_exists_iotaWeight_eq_intCast_iff.mp (hV a) _ ha
-  exact AddMonoidHom.ext fun m ↦ DFunLike.congr_fun h0 m.toMul.toAdd
+  ext m
+  simpa [hν] using DFunLike.congr_fun h0 m
 
 end General
 
@@ -145,8 +167,8 @@ include hj
 
 /-- **Induced test representations detect temperedness.** Let the finite group `Γ` act on `N`, and
 let `V a` be representations of `N ⋊ Δ a`, for subgroups `Δ a` of `Γ`, such that the fundamental
-weight `ω i` of each test root `i` occurs in one of them (`hωV`). Let the dominant real part `d` of
-the point `γ` of `N ⋊ Γ` satisfy the conditions of
+weight `ω i` of each test root `i` for the numbering `e` occurs in one of them (`hωV`). Let the
+dominant real part `d` of the point `γ` of `N ⋊ Γ` satisfy the conditions of
 `TauCeti.DiagonalizableGroup.dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast`. If
 all eigenvalues of `γ` on the adjoint representation of `N ⋊ Γ` and on the representations induced
 from the `V a` have integral `ι`-weights (`hadj`, `hV`), then `d = 0`. -/
@@ -167,7 +189,7 @@ theorem dominantRealPart_eq_zero_of_forall_induced
         ∃ n : ℤ, iotaWeight ι q μ = n) :
     dominantRealPart ι q (action ρ).coordinateInl.hom π b γ = 0 := by
   have (a : A) := finite_induced_restrictActing ρ (hj a) (V a)
-  refine dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast hT b hroots hrefl hω
+  refine dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast hT b hroots hrefl he hω
     (action ρ).coordinateInl_surjective hneg hle hne (fun i ↦ ?_) hadj hV
   obtain ⟨a, ha⟩ := hωV i
   exact ⟨a, weightSpace_induced_restrictActing_ne_bot ρ (hj a) ha⟩
