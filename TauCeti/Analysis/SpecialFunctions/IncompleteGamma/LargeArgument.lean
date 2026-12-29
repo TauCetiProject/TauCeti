@@ -216,10 +216,8 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
       (fun k z => (z ^ k)⁻¹) (fun k => (descPochhammer ℂ k).eval (a - 1))
       (fun z => z ^ (1 - a) * cexp z * upperIncompleteGamma a z) := by
   have hlog : Tendsto log (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane)
-      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - π / 2}) := by
-    refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z _ => ?_)
-    rw [Set.mem_ofPred_eq, log_im]
-    linarith [abs_arg_le_pi z]
+      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - π / 2}) :=
+    (tendsto_log_cobounded_strip (by linarith)).mono_left inf_le_left
   have hmem : ∀ᶠ z : ℂ in Bornology.cobounded ℂ ⊓ 𝓟 slitPlane, z ∈ slitPlane :=
     mem_inf_of_right (mem_principal_self _)
   refine (((hasAsymptoticExpansion_upperIncompleteGammaLog a (half_pos Real.pi_pos)).comp_tendsto

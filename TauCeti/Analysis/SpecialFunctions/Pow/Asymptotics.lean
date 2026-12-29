@@ -112,10 +112,11 @@ whenever `β < Re α`. If `u n ∼ ρ ^ n * n ^ α` with `ρ ≠ 0`, then
 A family whose norms are bounded by `r ^ g a`, with `1 < r` and integer exponents `g a → -∞`,
 tends to zero. This is how valuation bounds on coefficients give convergence of series.
 
-## Powers against a growing Gaussian
+## Powers against growing exponentials
 
 For `b > 0` and every real `s`, also negative, `x ^ s * exp (b * x ^ 2)` tends to `+∞` as `x → +∞`
-(`Real.tendsto_rpow_mul_exp_mul_sq_atTop`).
+(`Real.tendsto_rpow_mul_exp_mul_sq_atTop`). For all real `s` and `r`, `x ^ s = o(exp x * x ^ r)`
+(`Real.isLittleO_rpow_exp_mul_rpow`).
 
 ## Rounded logarithmic orders
 
@@ -1225,6 +1226,14 @@ theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {
         mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using h.const_sub 1)
     tendsto_const_nhds (hbd.mono fun _ h ↦ h.1) (hbd.mono fun _ h ↦ h.2)
+
+/-- For all real `s` and `r`, `x ^ s = o(exp x * x ^ r)` as `x → +∞`. -/
+theorem isLittleO_rpow_exp_mul_rpow (s r : ℝ) :
+    (fun x : ℝ ↦ x ^ s) =o[atTop] fun x ↦ exp x * x ^ r := by
+  refine ((isLittleO_rpow_exp_atTop (s - r)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ x ^ r) _)).congr' ?_ .rfl
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [← rpow_add hx, sub_add_cancel]
 
 /-- For `0 < b` and every real `s`, `x ^ s * exp (b * x ^ 2) → +∞` as `x → +∞`. -/
 theorem tendsto_rpow_mul_exp_mul_sq_atTop (s : ℝ) {b : ℝ} (hb : 0 < b) :

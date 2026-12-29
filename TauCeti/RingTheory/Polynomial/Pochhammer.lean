@@ -81,6 +81,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `j - k`.
 * `TauCeti.bwdDiff_ascPochhammer_succ_eval`: the backward difference of the rising factorial of
   degree `n + 1` is `n + 1` times the one of degree `n`.
+* `TauCeti.bwdDiff_ascPochhammer_mul_ascPochhammer_div_factorial`: the backward difference in `x`
+  of `(x)ₙ₊₁ (y)ₙ₊₁ / (n + 1)!` is `y (x)ₙ (y + 1)ₙ / n!`.
 * `TauCeti.bwdDiff_iter_ascPochhammer_eval`: the `k`-th backward difference of the rising
   factorial of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the rising factorial of degree
   `j - k`.
@@ -691,6 +693,24 @@ counterpart of Mathlib's `ascPochhammer_succ_eval`, which splits off the last on
 theorem ascPochhammer_succ_eval_left [Semiring R] (n : ℕ) (x : R) :
     (ascPochhammer R (n + 1)).eval x = x * (ascPochhammer R n).eval (x + 1) := by
   rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
+
+/-- The backward difference in `x` of the normalized product `(x)ₙ₊₁ (y)ₙ₊₁ / (n + 1)!` of two
+rising factorials is `y (x)ₙ (y + 1)ₙ / n!`. -/
+theorem bwdDiff_ascPochhammer_mul_ascPochhammer_div_factorial {K : Type*} [Field K] [CharZero K]
+    (y : K) (n : ℕ) :
+    bwdDiff 1 (fun x : K ↦ (ascPochhammer K (n + 1)).eval x * (ascPochhammer K (n + 1)).eval y /
+        (n + 1).factorial) =
+      fun x ↦ y * ((ascPochhammer K n).eval x * (ascPochhammer K n).eval (y + 1) /
+        n.factorial) := by
+  funext x
+  have h := congrFun (bwdDiff_ascPochhammer_succ_eval (R := K) n) x
+  rw [bwdDiff_apply] at h ⊢
+  have hn : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  have hn' : (n + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero n
+  rw [ascPochhammer_succ_eval_left n y, Nat.factorial_succ]
+  push_cast at h ⊢
+  field_simp
+  linear_combination y * (ascPochhammer K n).eval (y + 1) * h
 
 /-- Over a commutative semiring, the rising factorial polynomial `ascPochhammer R n` is the
 product of the linear factors `X + j` for `j < n`, the ascending counterpart of
