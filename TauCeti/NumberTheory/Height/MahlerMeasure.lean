@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.MahlerMeasure
 public import TauCeti.FieldTheory.Minpoly.Primitive
 
 import Mathlib.Analysis.Complex.IsIntegral
+import TauCeti.FieldTheory.Minpoly.IsConjRoot
 
 /-!
 # The Mahler measure of an algebraic number
@@ -49,7 +50,7 @@ estimates and in Northcott finiteness.
 ## References
 
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 6, §6.1 and Theorem 6.1.
-* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §1.
+* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §§1, 5.1 and 8.1.
 -/
 
 public section
@@ -114,6 +115,22 @@ theorem mahlerMeasure_eq_leadingCoeff_mul_prod (x : F) :
   · rw [mahlerMeasure_of_not_isAlgebraic hx, primitiveMinpoly_of_not_isAlgebraic hx,
       minpoly.eq_zero (isAlgebraic_iff_isIntegral.not.mp hx)]
     simp
+
+/-- A real algebraic integer at least one is its own Mahler measure if every other conjugate
+has modulus at most one. -/
+theorem _root_.IsIntegral.mahlerMeasure_eq_of_forall_ne_norm_le_one {x : ℝ}
+    (hx : IsIntegral ℤ x) (h1 : 1 ≤ x)
+    (h : ∀ z ∈ (minpoly ℤ x).aroots ℂ, z ≠ x → ‖z‖ ≤ 1) : mahlerMeasure x = x := by
+  classical
+  have hmem : (x : ℂ) ∈ (minpoly ℤ x).aroots ℂ :=
+    (isConjRoot_algebraMap_iff_mem_minpoly_aroots_of_isIntegrallyClosed (K := ℚ) hx).mp .refl
+  have hnd := nodup_aroots_minpoly_of_isIntegrallyClosed (K := ℚ) (T := ℂ) hx
+  rw [mahlerMeasure_eq_leadingCoeff_mul_prod, primitiveMinpoly_eq_minpoly_int hx,
+    (minpoly.monic hx).leadingCoeff, Int.cast_one, one_mul,
+    minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, aroots_map]
+  rw [Multiset.prod_map_eq_pow_single (x : ℂ), Multiset.count_eq_one_of_mem hnd hmem, pow_one,
+    Complex.norm_of_nonneg (zero_le_one.trans h1), max_eq_right h1]
+  exact fun z hne hz ↦ max_eq_left (h z hz hne)
 
 /-- The leading coefficient `a₀` of `F_x` is at most the Mahler measure of `x`. -/
 theorem leadingCoeff_le_mahlerMeasure (x : F) :

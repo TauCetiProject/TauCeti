@@ -249,6 +249,15 @@ theorem robinsonSchensted_snd_prefix_append (u v : List α) :
     rw [← append_assoc, robinsonSchensted_append_singleton]
     exact ih.trans (prefix_append _ _)
 
+/-- The recording word of the first `i` letters of a word consists of the first `i` letters of its
+recording word. -/
+theorem _root_.List.robinsonSchensted_take_snd (w : List α) (i : ℕ) :
+    (robinsonSchensted (w.take i)).2 = (robinsonSchensted w).2.take i := by
+  have h := robinsonSchensted_snd_prefix_append (w.take i) (w.drop i)
+  rw [take_append_drop, prefix_iff_eq_take] at h
+  rwa [length_robinsonSchensted_snd, length_take, ← take_take,
+    take_of_length_le (length_robinsonSchensted_snd _).le] at h
+
 /-- The `i`-th letter of the recording word is the row of the new cell when the `i`-th letter
 is inserted into the insertion tableau of the preceding letters. -/
 theorem getElem_robinsonSchensted_snd (w : List α) (i : ℕ)
@@ -385,10 +394,9 @@ theorem exists_robinsonSchensted_eq_iff {p : List (List α) × List ℕ} :
       split_ifs <;> omega
     obtain ⟨x, -, hins, hidx⟩ := rowInsert_reverseRowInsert hP hcorner
     have hshape' (i : ℕ) : ((reverseRowInsert k P).1.getD i []).length = r.count i := by
-      have := length_getD_rowInsert x (reverseRowInsert k P).1 i
-      rw [hins, hidx, hshape, count_append, count_singleton] at this
-      simp only [beq_iff_eq] at this
-      split_ifs at this <;> omega
+      rw [length_getD_reverseRowInsert hP hcorner, hshape, count_append, count_singleton]
+      simp only [beq_iff_eq]
+      split_ifs <;> omega
     obtain ⟨w, hw⟩ := ih _ (hP.reverseRowInsert hcorner) hr' hshape'
     exact ⟨w ++ [x], by simp [hw, hins, hidx]⟩
 

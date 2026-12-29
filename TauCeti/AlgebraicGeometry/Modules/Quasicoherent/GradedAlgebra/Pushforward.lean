@@ -42,7 +42,9 @@ which the canonical morphism from `Y` to the relative `Proj` of its section alge
   quasicoherent algebras along a quasi-compact quasi-separated morphism;
 * `GradedQuasicoherentAlgebra.pushforward_obj_obj_X`, `pushforward_obj_one`,
   `pushforward_obj_mul` and `pushforward_map_hom_hom_hom`: its homogeneous components, unit,
-  homogeneous multiplications and action on morphisms;
+  homogeneous multiplications and action on morphisms, with
+  `GradedQuasicoherentAlgebra.pushforward_tensorHom_comp_mul` pushing forward maps into the
+  components that are compatible with the multiplication;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction`: pullback
   is left adjoint to pushforward, with unit and counit computed degreewise by
   `pullbackPushforwardAdjunction_unit_app_hom_hom_hom` and
@@ -230,6 +232,29 @@ theorem pushforward_obj_mul (A : GradedQuasicoherentAlgebra Y) (i j : ℕ) :
   simp only [tensorHom_def, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans,
     pushforwardMul, Category.assoc]
   rfl
+
+/-- **Pushing forward a multiplicative family of maps.** Let `a : M ⟶ Aᵢ`, `b : N ⟶ Aⱼ` and
+`c : P ⟶ Aⱼ₊ᵢ` be morphisms into the homogeneous components of `A`, compatible with a morphism
+`g : M ⊗ N ⟶ P` in the sense that `(a ⊗ b) ≫ mul = g ≫ c`. Then their direct images into the
+components of `f_* A` are compatible with the tensor comparison `f_* M ⊗ f_* N ⟶ f_* (M ⊗ N)` of
+pushforward followed by `f_* g`. -/
+theorem pushforward_tensorHom_comp_mul (A : GradedQuasicoherentAlgebra Y) {M N P : Y.Modules}
+    {i j : ℕ} (a : M ⟶ A.obj.X i) (b : N ⟶ A.obj.X j) (g : M ⊗ N ⟶ P) (c : P ⟶ A.obj.X (j + i))
+    (h : (a ⊗ₘ b) ≫ A.obj.toMon.mul i j ≫ eqToHom (congrArg A.obj.X (add_comm i j)) = g ≫ c) :
+    (((Scheme.Modules.pushforward f).map a ≫ eqToHom (pushforward_obj_obj_X f A i).symm) ⊗ₘ
+        ((Scheme.Modules.pushforward f).map b ≫ eqToHom (pushforward_obj_obj_X f A j).symm)) ≫
+        ((pushforward f).obj A).obj.toMon.mul i j ≫
+          eqToHom (congrArg ((pushforward f).obj A).obj.X (add_comm i j)) =
+      μ (Scheme.Modules.pushforward f) M N ≫ (Scheme.Modules.pushforward f).map g ≫
+        (Scheme.Modules.pushforward f).map c ≫
+          eqToHom (pushforward_obj_obj_X f A (j + i)).symm := by
+  rw [pushforward_obj_mul]
+  -- `CommMon.toMon` is not exposed, so its projections are unfolded before rewriting.
+  dsimp only [CommMon.toMon] at h ⊢
+  simp only [Category.assoc, tensorHom_comp_tensorHom_assoc, eqToHom_trans, eqToHom_refl,
+    Category.comp_id]
+  rw [μ_natural_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← h]
+  simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans]
 
 section Transport
 
