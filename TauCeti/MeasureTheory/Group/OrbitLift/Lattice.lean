@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.OrbitLift.FundamentalDomain
 import TauCeti.MeasureTheory.Group.OrbitLift.Haar
 import TauCeti.MeasureTheory.Group.OrbitSection
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -22,9 +23,11 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 /-!
 # Lattice stabilizers of orbits of finite volume
 
-Suppose each group element acts continuously and the chosen orbit map is continuous.
-Restrict an invariant measure to an orbit of positive finite mass with discrete stabilizer.
-This restriction lifts to a Haar measure.
+Let a second-countable locally compact group act on a Hausdorff space with measurable
+open sets. Suppose the chosen orbit map is continuous and an invariant measure gives
+the orbit positive finite mass. If the stabilizer is discrete, it is a lattice.
+The section gives measurable representatives of translations on the orbit, so the
+action away from the orbit need not be continuous.
 A measurable nonnegative real character that is trivial on the stabilizer is constant
 on each fiber of the orbit map. Its value on a measurable section cannot increase strictly
 under translation, by conservativity. Applied to the modular character, this gives right
@@ -68,12 +71,9 @@ theorem OrbitLift.monoidHom_eq_one_of_stabilizer_le_ker [IsFiniteMeasure μ] [Ne
     have hp : MeasurePreserving (χ g * ·) (μ.map f) (μ.map f) := by
       refine ⟨hm, ?_⟩
       rw [Measure.map_map hm hf]
-      ext S hS
-      rw [Measure.map_apply (hm.comp hf) hS, Measure.map_apply hf hS,
-        ← SMulInvariantMeasure.measure_preimage_smul g (hf hS)]
-      apply measure_congr
-      filter_upwards [he] with x hx
-      simp only [Set.mem_preimage, Function.comp_apply, hx]
+      exact Measure.map_eq_map_of_ae_eq_comp (T := fun x ↦ g • x)
+        (fun _ hS ↦ SMulInvariantMeasure.measure_preimage_smul g hS)
+        hf (hm.comp hf).aemeasurable (he.mono fun _ hx ↦ hx.symm)
     have hEq := hp.conservative.comp_ae_eq_of_ae_le_comp measurable_id.nullMeasurable
       (Filter.Eventually.of_forall fun z ↦ le_mul_of_one_le_left zero_le hg.le)
     obtain ⟨x, hx⟩ := (ae_of_ae_map hf.aemeasurable hEq).exists
@@ -107,11 +107,12 @@ theorem OrbitLift.isMulRightInvariant_measure [SigmaCompactSpace G] [IsFiniteMea
   exact (Measure.modularCharacter_eq_one_iff_isMulRightInvariant a.measure).mp
     (a.monoidHom_eq_one_of_stabilizer_le_ker χ TauCeti.continuous_modularCharacter.measurable hker)
 
-/-- Suppose each group element acts continuously and the orbit map at `y` is continuous.
-If an invariant measure gives this orbit positive finite mass and the stabilizer of `y`
-is discrete, the stabilizer is a lattice for every Haar measure. -/
+/-- Let a second-countable locally compact group act on a Hausdorff space with measurable
+open sets. Suppose the orbit map at `y` is continuous. If an invariant measure gives this
+orbit positive finite mass and the stabilizer of `y` is discrete, the stabilizer is a
+lattice for every Haar measure. -/
 theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
-    [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X] [ContinuousConstSMul G X]
+    [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X]
     [DiscreteTopology (stabilizer G y)] (hc : Continuous (fun g : G ↦ g • y))
     (hpos : 0 < μ (orbit G y)) (hfin : μ (orbit G y) < ∞)
     (m : Measure G) [m.IsHaarMeasure] :
@@ -128,6 +129,8 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
     apply SMulInvariantMeasure.restrict hO
     intro g
     rw [Set.preimage_smul, smul_orbit]
+  have hpre (g : G) (s : Set X) (hs : MeasurableSet s) : ρ ((g • ·) ⁻¹' s) = ρ s :=
+    SMulInvariantMeasure.measure_preimage_smul g hs
   have hcompl : ρ (orbit G y)ᶜ = 0 := by
     simp [ρ, Measure.restrict_apply hO.compl]
   have hi : Measurable[‹MeasurableSpace X›, borel X] (id : X → X) :=
@@ -138,14 +141,24 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
   let _ : BorelSpace X := ⟨rfl⟩
   have : IsFiniteMeasure ν := Measure.isFiniteMeasure_map ρ id
   have : NeZero ν := ⟨(Measure.map_ne_zero_iff (μ := ρ) hi.aemeasurable).mpr hρ⟩
-  have : SMulInvariantMeasure G X ν :=
-    @smulInvariantMeasure_map G X X mX (borel X) _ _ _ ρ _ id (fun _ _ ↦ rfl) hi
   have hν : ν (orbit G y)ᶜ = 0 :=
     (Measure.map_apply (μ := ρ) hi (measurableSet_orbit G y hc).compl).trans hcompl
   have : Countable (stabilizer G y) := countable_of_Lindelof_of_discrete
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y hc
   let a : OrbitLift G y ν := OrbitLift.ofSection hc hσ hs hν
+  have : SMulInvariantMeasure G X ν := by
+    constructor
+    intro g S hS
+    have hm : AEMeasurable (fun x : X ↦ g • x) ν := by
+      refine ⟨fun x ↦ (g * σ x) • y, hc.measurable.comp (hσ.const_mul g), ?_⟩
+      filter_upwards [a.ae_mem_orbit] with x hx
+      rw [mul_smul, hs x hx]
+    have he : ν.map (fun x ↦ g • x) = ν := by
+      refine (hm.map_map_of_aemeasurable (μ := ρ) hi.aemeasurable).trans ?_
+      exact @Measure.map_eq_map_of_ae_eq_comp X X mX (borel X) ρ (g • ·) id _
+        (hpre g) hi (hm.comp_aemeasurable (μ := ρ) hi.aemeasurable) .rfl
+    exact Measure.measure_preimage_of_map_eq_self he hm hS.nullMeasurableSet
   have := a.isHaarMeasure_measure hc
   apply Subgroup.IsLattice.of_isHaarMeasure (μ := a.measure)
   refine ⟨inferInstance, a.isMulRightInvariant_measure, inferInstance, a.transversal,

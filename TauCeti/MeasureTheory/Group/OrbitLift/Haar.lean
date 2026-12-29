@@ -13,8 +13,10 @@ import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 /-!
 # Haar measure from an orbit lift
 
-Suppose the orbit map at the chosen point is continuous and its stabilizer is discrete.
-Then a nonzero invariant measure finite on compact sets lifts to a Haar measure.
+Let a σ-compact locally compact group act on a space with a nonzero invariant measure
+finite on compact sets. Suppose the measure is carried by one orbit with a measurable
+section. If the orbit map at the chosen point is continuous and the stabilizer is discrete,
+the lift is a Haar measure. No measurability of the action outside that orbit is required.
 
 ## References
 
@@ -35,9 +37,10 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction G X] {μ : Measure X} {y : X}
   [SMulInvariantMeasure G X μ] [DiscreteTopology (stabilizer G y)]
 
-/-- If the orbit map at `y` is continuous and the stabilizer is discrete,
-the lift of a nonzero invariant measure finite on compact sets is a Haar measure on `G`. -/
-theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G] [MeasurableConstSMul G X]
+/-- Let `G` be a σ-compact locally compact group. If the orbit map at `y` is continuous and
+the stabilizer is discrete, the lift of a nonzero invariant measure finite on compact sets
+is a Haar measure on `G`. -/
+theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G]
     [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ)
     (hc : Continuous (fun g : G ↦ g • y)) : a.measure.IsHaarMeasure := by
   have : Countable (stabilizer G y) :=
@@ -46,7 +49,8 @@ theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G] [Meas
   have := a.isLocallyFiniteMeasure_measure hc
   have := a.neZero_measure
   have : a.measure.IsMulLeftInvariant :=
-    ⟨fun g ↦ a.map_mul_left_eq_self (measurePreserving_smul g μ)⟩
+    ⟨fun g ↦ a.map_mul_left_eq_self (g := g)
+      (fun _ hs ↦ SMulInvariantMeasure.measure_preimage_smul g hs)⟩
   obtain ⟨K, hK, hμK⟩ := a.measure.exists_isCompact_measure_ne_zero (NeZero.ne _)
   have : a.measure.IsOpenPosMeasure :=
     isOpenPosMeasure_of_mulLeftInvariant_of_compact K hK hμK

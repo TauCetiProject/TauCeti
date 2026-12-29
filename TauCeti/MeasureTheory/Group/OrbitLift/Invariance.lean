@@ -61,7 +61,8 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   have : SMulInvariantMeasure N G a.measure := by
     constructor
     intro n s hs
-    have he := a.map_mul_left_eq_self (g := n.val) (measurePreserving_smul n μ)
+    have he := a.map_mul_left_eq_self (g := n.val)
+      (fun _ ht ↦ SMulInvariantMeasure.measure_preimage_smul n ht)
     exact (MeasurePreserving.mk (measurable_const_mul n.val) he).measure_preimage
       hs.nullMeasurableSet
   have hr : ∀ g ∈ (N ⊔ stabilizer G y : Subgroup G), ∃ c : ℝ≥0, a.measure.map (· * g) =

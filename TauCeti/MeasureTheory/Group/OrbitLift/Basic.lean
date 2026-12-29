@@ -9,16 +9,16 @@ public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 
 /-!
 # Lifting an orbit measure through a discrete stabilizer
 
 The lift is the sum of the pushforwards of the orbit measure by the section
-and its right translates by the stabilizer. Measurable right translations
-give invariance under right multiplication by stabilizer elements.
-For a countable stabilizer and measurable multiplication by fixed elements,
-integration against the lift amounts to integrating the sum over each fiber.
+and its right translates by the stabilizer. If these right translations are
+measurable, they preserve the lift. For a countable stabilizer, integration
+against the lift then amounts to integrating the sum over each fiber.
 The transversal is measurable if the diagonal of the group and the orbit
 map at the chosen point are measurable.
 
@@ -115,27 +115,28 @@ theorem neZero_measure [NeZero μ] : NeZero a.measure := by
   simp only [Subgroup.coe_one, mul_one] at h₁
   exact (Measure.map_ne_zero_iff a.measurable_repr.aemeasurable).mpr (NeZero.ne μ) h₁
 
-open MulOpposite in
-/-- The lift is invariant under right multiplication by each stabilizer element. -/
-theorem map_mul_right_eq_self [MeasurableConstSMul Gᵐᵒᵖ G] (s : stabilizer G y) :
+variable [MeasurableConstSMul (stabilizer G y).op G]
+
+/-- Measurable right translations by stabilizer elements preserve the lift. -/
+theorem map_mul_right_eq_self (s : stabilizer G y) :
     a.measure.map (· * s.val) = a.measure := by
-  have hm : Measurable (· * s.val) := measurable_const_smul (op s.val)
+  have hm : Measurable (· * s.val) := measurable_const_smul ((stabilizer G y).equivOp s)
   rw [measure, Measure.map_sum hm.aemeasurable]
   refine Eq.trans ?_ (Measure.sum_comp_equiv (Equiv.mulRight s) _)
   congr 1
   funext k
-  have hk : Measurable (fun x ↦ a.repr x * k.val) := a.measurable_repr.const_smul (op k.val)
+  have hk : Measurable (fun x ↦ a.repr x * k.val) :=
+    a.measurable_repr.const_smul ((stabilizer G y).equivOp k)
   rw [Measure.map_map hm hk]
   simp [Function.comp_def, mul_assoc]
 
-open MulOpposite in
 /-- On a measurable set where the orbit map is injective, the lift is bounded
 by the measure of the image. The image need not be measurable. -/
-theorem measure_le_of_injOn [MeasurableConstSMul Gᵐᵒᵖ G] {V : Set G} (hV : MeasurableSet V)
+theorem measure_le_of_injOn {V : Set G} (hV : MeasurableSet V)
     (hi : InjOn (fun g : G ↦ g • y) V) : a.measure V ≤ μ ((fun g : G ↦ g • y) '' V) := by
   let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' V
   have hr (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
-    a.measurable_repr.const_smul (op s.val)
+    a.measurable_repr.const_smul ((stabilizer G y).equivOp s)
   have hm (s : stabilizer G y) : MeasurableSet (B s) := hr s hV
   have hd : Pairwise (Function.onFun Disjoint B) := by
     intro s t hst
@@ -151,35 +152,49 @@ theorem measure_le_of_injOn [MeasurableConstSMul Gᵐᵒᵖ G] {V : Set G} (hV :
   refine ⟨a.repr x * s.val, hs, ?_⟩
   simp only [mul_smul, mem_stabilizer_iff.mp s.property, a.repr_smul x hx]
 
-variable [Countable (stabilizer G y)] [MeasurableMul G]
+variable [Countable (stabilizer G y)]
 
+/-- Measurable right translations by the countable stabilizer make periodization
+of a nonnegative measurable function measurable. -/
 theorem measurable_periodize {f : G → ℝ≥0∞} (hf : Measurable f) :
     Measurable (a.periodize f) :=
-  Measurable.tsum fun s : stabilizer G y ↦ hf.comp (a.measurable_repr.mul_const s.val)
+  Measurable.tsum fun s : stabilizer G y ↦
+    hf.comp (a.measurable_repr.const_smul ((stabilizer G y).equivOp s))
 
-/-- Integration against the lift is integration of the sum over each fiber. -/
+/-- For a countable stabilizer with measurable right translations, integration
+against the lift is integration of the sum over each fiber. -/
 theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g ∂a.measure = ∫⁻ x, a.periodize f x ∂μ := by
+  have hm (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
+    a.measurable_repr.const_smul ((stabilizer G y).equivOp s)
   rw [measure, lintegral_sum_measure]
   simp_rw [periodize_def]
   rw [lintegral_tsum (f := fun (s : stabilizer G y) x ↦ f (a.repr x * s.val))
-    (fun s ↦ (hf.comp (a.measurable_repr.mul_const s.val)).aemeasurable)]
-  exact tsum_congr fun s ↦ lintegral_map hf (a.measurable_repr.mul_const s.val)
+    (fun s ↦ (hf.comp (hm s)).aemeasurable)]
+  exact tsum_congr fun s ↦ lintegral_map hf (hm s)
 
-/-- A symmetry of the orbit measure lifts to a left translation symmetry. -/
-theorem map_mul_left_eq_self {g : G} (hg : MeasurePreserving (fun x ↦ g • x) μ μ) :
+/-- If translation by `g` preserves the measure of measurable preimages on `X`, then
+left translation by `g` preserves the lift. This requires a countable stabilizer,
+measurable right translations by its elements and measurable left translations on `G`. -/
+theorem map_mul_left_eq_self [MeasurableConstSMul G G] {g : G}
+    (hg : ∀ s, MeasurableSet s → μ ((fun x ↦ g • x) ⁻¹' s) = μ s) :
     a.measure.map (g * ·) = a.measure := by
   apply Measure.ext_of_lintegral
   intro f hf
-  have hm : Measurable (g * ·) := measurable_id.const_mul _
+  have hm : Measurable (g * ·) := measurable_const_smul g
   rw [lintegral_map hf hm, a.lintegral_measure (f := fun x ↦ f (g * x)) (hf.comp hm),
-    a.lintegral_measure hf,
-    ← hg.lintegral_comp (a.measurable_periodize hf)]
-  apply lintegral_congr_ae
-  filter_upwards [a.ae_mem_orbit]
-  rintro _ ⟨h, rfl⟩
-  rw [a.periodize_smul, ← mul_smul, a.periodize_smul]
-  simp only [mul_assoc]
+    a.lintegral_measure hf]
+  have h₁ := a.measurable_periodize (hf.comp hm)
+  have h₂ := a.measurable_periodize hf
+  have he : a.periodize (f ∘ (g * ·)) =ᵐ[μ] a.periodize f ∘ (fun x ↦ g • x) := by
+    filter_upwards [a.ae_mem_orbit]
+    rintro _ ⟨h, rfl⟩
+    simp only [Function.comp_apply, a.periodize_smul, ← mul_smul, mul_assoc]
+  have hp := Measure.map_eq_map_of_ae_eq_comp hg h₂ h₁.aemeasurable he
+  calc
+    _ = ∫⁻ z, z ∂μ.map (a.periodize (f ∘ (g * ·))) := (lintegral_map measurable_id h₁).symm
+    _ = ∫⁻ z, z ∂μ.map (a.periodize f) := by rw [hp]
+    _ = _ := lintegral_map measurable_id h₂
 
 /-- On injective charts the lift gives the original measure of the image.
 It suffices to identify the image on the orbit itself. -/
@@ -215,22 +230,22 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
 and the orbit map at `y` are measurable. -/
 def transversal : Set G := {g | a.repr (g • y) = g}
 
-omit [Countable (stabilizer G y)] [MeasurableMul G] in
+omit [Countable (stabilizer G y)] [MeasurableConstSMul (stabilizer G y).op G] in
 @[simp] theorem mem_transversal {g : G} : g ∈ a.transversal ↔ a.repr (g • y) = g := by
   simp only [transversal, mem_ofPred_eq]
 
 variable [MeasurableEq G]
 
-omit [Countable (stabilizer G y)] [MeasurableMul G] in
+omit [Countable (stabilizer G y)] [MeasurableConstSMul (stabilizer G y).op G] in
 theorem measurableSet_transversal (hy : Measurable (fun g : G ↦ g • y)) :
     MeasurableSet a.transversal :=
   measurableSet_eq_fun (a.measurable_repr.comp hy) measurable_id
 
-omit [Countable (stabilizer G y)] [MeasurableMul G] in
-open MulOpposite in
-/-- With measurable right translations and a measurable orbit map at `y`, the
-transversal has the mass of the original measure even for an uncountable stabilizer. -/
-theorem measure_transversal [MeasurableConstSMul Gᵐᵒᵖ G]
+omit [Countable (stabilizer G y)] in
+/-- Suppose the orbit map at `y` and right translations by stabilizer elements are
+measurable and the diagonal of `G` is measurable. The transversal has the mass of the
+original measure even for an uncountable stabilizer. -/
+theorem measure_transversal
     (hy : Measurable (fun g : G ↦ g • y)) :
     a.measure a.transversal = μ univ := by
   have hV := a.measurableSet_transversal hy
@@ -244,13 +259,13 @@ theorem measure_transversal [MeasurableConstSMul Gᵐᵒᵖ G]
   filter_upwards [a.ae_mem_orbit] with x hx _
   exact a.mem_transversal.mpr (congrArg a.repr (a.repr_smul x hx))
 
-variable [MeasurableSMul G X]
+variable [MeasurableConstSMul G G] [MeasurableSMul G X]
 
 /-- A translated transversal computes the measure of a translated measurable set. -/
 theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) :
     a.measure ((g * ·) ⁻¹' (a.transversal ∩ (fun k : G ↦ k • y) ⁻¹' W)) =
       μ ((g • ·) ⁻¹' W) := by
-  have hm : Measurable (g * ·) := measurable_id.const_mul _
+  have hm : Measurable (g * ·) := measurable_const_smul g
   apply a.measure_eq_of_injOn (hm (
     (a.measurableSet_transversal (measurable_smul_const y)).inter
     (measurable_smul_const y hW))) (measurable_const_smul g hW)
@@ -283,7 +298,7 @@ theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
   ext W hW
   have hV := (a.measurableSet_transversal (measurable_smul_const y)).inter
     (measurable_smul_const y hW)
-  have hm : Measurable (g * ·) := measurable_id.const_mul _
+  have hm : Measurable (g * ·) := measurable_const_smul g
   rw [Measure.map_apply (measurable_const_smul g) hW, ← a.measure_preimage_transversal g hW,
     ← Measure.map_apply hm hV, hg, smul_apply, smul_apply]
   congr 1
