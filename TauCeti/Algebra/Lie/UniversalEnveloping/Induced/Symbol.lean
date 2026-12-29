@@ -473,8 +473,9 @@ theorem map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
   refine Submodule.mem_sup_left (hJ _ ?_)
   have hc : ρ w (φ m) = φ (ρ w m) := by
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, (hφ w).eq]
-  rw [Subtype.coe_mk, LieRing.of_associative_ring_bracket, map_sub, map_mul, map_mul,
-    LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, ← hm, hc, hw, sub_self]
+  simp only [LieRing.of_associative_ring_bracket, map_sub, map_mul, LinearMap.sub_apply,
+    mul_apply_eq_comp]
+  rw [← hm, hc, hw, sub_self]
 
 variable {C : Type*} [CommRing C] [Algebra K C] {γ : C →ₐ[K] Module.End K M} {σ : Type*}
   {d : σ → ℕ} {s : σ → SymmetricAlgebra K (L ⧸ B.toSubmodule)}

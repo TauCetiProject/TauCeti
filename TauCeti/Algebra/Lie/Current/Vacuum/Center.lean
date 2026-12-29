@@ -175,9 +175,9 @@ theorem centerToEnd_smul (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center)
   · have h := LinearMap.congr_fun
       ((vacuumFormalVertexAxioms Φ hΦ hΦs a).commute_ncoeff_field_centerToEnd
         (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) n z).eq w
-    rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, mul_apply_eq_comp,
-      mul_apply_eq_comp] at h
+    simp only [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, mul_apply_eq_comp] at h
     rw [LinearMap.mem_eqLocus, LinearMap.restrictScalars_apply] at hw ⊢
-    rw [← h, hw, ncoeff_currentField, envelopingAction_apply, envelopingAction_apply, map_smul]
+    rw [← h, hw]
+    simp only [ncoeff_currentField, envelopingAction_apply, map_smul]
 
 end TauCeti.CurrentAlgebra

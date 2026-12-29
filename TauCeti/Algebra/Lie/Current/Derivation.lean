@@ -480,10 +480,8 @@ theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
   | algebraMap r =>
     simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one,
       derivationLieAlgebra.apply_one_eq_zero, map_zero]
-  | add u v hu hv => rw [map_add, map_add, map_add, map_add, hu, hv]
-  | mul u v hu hv =>
-    rw [map_mul, derivationLieAlgebra.leibniz, derivationLieAlgebra.leibniz, map_add, map_mul,
-      map_mul, hu, hv]
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | mul u v hu hv => simp only [map_mul, derivationLieAlgebra.leibniz, map_add, hu, hv]
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/
