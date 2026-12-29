@@ -169,7 +169,7 @@ theorem mem_range_besovSectionPseudodifferentialCLM_iff
       ∀ ψ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
         (sectionPseudodifferentialCLM P hP).densityTranspose ψ = 0 →
           B.besovToDistribution φ (s - m) p q S ψ = 0 :=
-  hPe.mem_range_of_extendBundleDistributionCLM_apply_eq_iff hP
+  hPe.mem_range_iff_of_extendBundleDistributionCLM_apply_eq hP
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (B.besovToDistribution_injective φ) (exists_besovToDistribution_eq A B φ s p q hP hPe)
 
@@ -301,7 +301,7 @@ theorem mem_range_littleBesovSectionPseudodifferentialCLM_iff
       ∀ ψ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
         (sectionPseudodifferentialCLM P hP).densityTranspose ψ = 0 →
           B.besovToDistribution φ (s - m) p ∞ S ψ = 0 :=
-  hPe.mem_range_of_extendBundleDistributionCLM_apply_eq_iff (X := A.littleBesovSpace φ s p)
+  hPe.mem_range_iff_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
     (Y := B.littleBesovSpace φ (s - m) p)
     (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
     (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP

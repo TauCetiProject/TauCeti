@@ -57,7 +57,7 @@ If `M` is compact:
 * `isFredholm_of_extendBundleDistributionCLM_apply_eq`: a bounded operator `T : X → Y` between
   Banach spaces of distributional sections of `E` and `F` which is given by the action of `P` is
   Fredholm, if `Y` contains the smooth sections and `P u ∈ Y` implies `u ∈ X`.
-* `mem_range_of_extendBundleDistributionCLM_apply_eq_iff`,
+* `mem_range_iff_of_extendBundleDistributionCLM_apply_eq`,
   `finrank_quotient_range_of_extendBundleDistributionCLM_apply_eq`: solvability and the dimension of
   the cokernel for such a `T`.
 
@@ -371,7 +371,7 @@ operator, and let `T : X → Y` be given by the action of `P`, for linear maps `
 `j : Y → 𝓓'(F)` with `j` injective. If every distributional section `u` with `P u ∈ Y` lies in `X`,
 then `S ∈ Y` is in the range of `T` exactly when it vanishes at every dual-density test `φ` of `F`
 with `Pᵗ φ = 0`, for the density transpose `Pᵗ` of `P`. -/
-theorem mem_range_of_extendBundleDistributionCLM_apply_eq_iff
+theorem mem_range_iff_of_extendBundleDistributionCLM_apply_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hT : ∀ x, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM (i x) = j (T x))
     (hj : Function.Injective j)
