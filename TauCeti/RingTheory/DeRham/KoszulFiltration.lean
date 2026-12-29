@@ -59,9 +59,9 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
   `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
-* `TauCeti.DeRham.koszul_cycle_iff` detects cycles in the associated graded complex via the
-  relative differential on tensor representatives. Only the comparison in the next degree
-  needs to be injective.
+* `TauCeti.DeRham.mem_koszulFiltration_and_d_mem_iff` detects cycles in the associated graded
+  complex via the relative differential on tensor representatives. Only the comparison in the next
+  degree needs to be injective.
 
 ## References
 
@@ -292,7 +292,7 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
 /-- A form represents a cycle in the graded piece exactly when its class admits
 a tensor representative and every such representative is relatively closed.
 Only the comparison in the next degree needs to be injective. -/
-theorem koszul_cycle_iff {r j : ℕ} (ω : Forms R S (r + j))
+theorem mem_koszulFiltration_and_d_mem_iff {r j : ℕ} (ω : Forms R S (r + j))
     (hi : Function.Injective (koszulGradedMap R A S r (j + 1))) :
     ω ∈ koszulFiltration R A S (r + j) r ∧
         d R S (r + j) ω ∈ koszulFiltration R A S (r + j + 1) (r + 1) ↔

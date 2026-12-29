@@ -58,8 +58,9 @@ the counterpart for PSS planes of
 
 Every PSS plane is the positive plane for the Hamiltonian `ε H(ε t)`
 (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the results cover the negative plane as
-well. That every sequence of PSS planes converging to the broken one eventually lies in this family,
-and the dependence of the family on `R`, are not addressed here.
+well. That every sequence of PSS planes converging to the broken one eventually lies in this family
+is `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Surjectivity`; the dependence of
+the family on `R` is not addressed here.
 
 ## References
 

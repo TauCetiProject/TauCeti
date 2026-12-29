@@ -54,7 +54,7 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 /-- A bundle map that is injective on the fibres is injective on sections. -/
 theorem clmApplyLinearMap_injective (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
     (hφ : ∀ x, Function.Injective (φ x)) : Function.Injective φ.clmApplyLinearMap :=
-  fun s t h ↦ ext fun x ↦ hφ x (by simpa using congrArg (· x) h)
+  fun _ _ h ↦ φ.clmApply_injective hφ (by simpa using h)
 
 variable [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul 𝕜 (V₃ x)]
 

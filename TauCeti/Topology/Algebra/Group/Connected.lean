@@ -335,6 +335,17 @@ theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne_conj_iff {H K : Subgr
     Subgroup.coe_ambientConnectedComponentOfOne, ← he, ← e.injective.mem_set_image,
     e.image_connectedComponentIn K.one_mem, hKH, he 1, mul_one, inv_mul_cancel]
 
+/-- Every element that normalizes a subgroup also normalizes its identity component. -/
+theorem _root_.Subgroup.normalizer_le_normalizer_ambientConnectedComponentOfOne
+    (H : Subgroup G) :
+    Subgroup.normalizer (H : Set G) ≤
+      Subgroup.normalizer (H.ambientConnectedComponentOfOne : Set G) := by
+  rw [Subgroup.le_normalizer_iff]
+  intro g hg
+  have h : MapsTo (MulAut.conj g) H H := fun _ hx ↦ (Subgroup.mem_normalizer_iff.mp hg _).mp hx
+  exact Subgroup.mapsTo_ambientConnectedComponentOfOne
+    (IsTopologicalGroup.continuous_conj g) h (by simp)
+
 open scoped Pointwise in
 /-- In a topological group with finitely many connected components, some positive power of each
 element lies in the identity component. -/
