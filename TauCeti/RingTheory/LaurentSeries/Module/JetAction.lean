@@ -20,7 +20,7 @@ records what that action depends on and how it transforms.
 
 * **Finite jets.** If `b ≤ a + n`, the action factors through `R⟦X⟧ ⧸ (Xⁿ)`: series congruent
   modulo `Xⁿ` act equally, and a series acts as its truncation `trunc n p`. Since `X` is
-  central, `(Xⁿ)` is a two-sided ideal over any ring, and the window `[-m, 1)`, that is
+  central, `(Xⁿ)` is a two-sided ideal over any semiring, and the window `[-m, 1)`, that is
   `U₋ₘ(V) / U₁(V)`, is a module over `R⟦X⟧ ⧸ (X ^ (m + 1))`. The jet must be taken modulo
   `X ^ (m + 1)`, not `X ^ m`, because the window keeps the degree-`0` coefficient. For scalar
   coefficients, `V = R`, this window is `X⁻ᵐ R⟦X⟧ / X R⟦X⟧`.
@@ -28,11 +28,15 @@ records what that action depends on and how it transforms.
   and induces `latticeQuotientRescale V u`, from `TauCeti.RingTheory.LaurentSeries.Module.Rescale`.
   This equivalence multiplies the coefficient in degree `k` by `uᵏ`, is semilinear along
   `PowerSeries.rescale u`, and is multiplicative in `u`.
-* **Expansion, for scalar coefficients.** For a commutative ring `R` and `V = R`, the
-  substitution `X ↦ Xᵈ` sends the window `[a, b)` of `R⸨X⸩` to the window `[d a, b')` whenever
-  `b' ≤ d b`, inducing `latticeQuotientExpand`. It keeps the coordinate in degree `j` at degree
-  `d j` when `d j < b'` and discards the higher ones, has zero coordinates in degrees not
-  divisible by `d`, and is semilinear along `PowerSeries.expand d`.
+* **Expansion, for scalar coefficients.** For `V = R`, the substitution `X ↦ Xᵈ` is the
+  exponent embedding along multiplication by `d`; over any semiring it is `expandHahn d`, and it
+  sends the lattice at `a` into the lattice at `d a`. Over any ring it therefore sends the window
+  `[a, b)` of `R⸨X⸩` to the window `[d a, b')` whenever `b' ≤ d b`, inducing
+  `latticeQuotientExpand`, which keeps the coordinate in degree `j` at degree `d j` when
+  `d j < b'`, discards the higher ones, and has zero coordinates in degrees not divisible by `d`.
+  Commutativity is used only where it is genuinely needed: for the comparison with
+  `LaurentSeries.expand`, for semilinearity along `PowerSeries.expand d`, and for the exchange
+  with rescaling.
 
 ## Main results
 
@@ -55,6 +59,19 @@ open scoped LaurentSeries PowerSeries
 namespace TauCeti.HahnModule
 
 open _root_.HahnModule
+
+section TwoSided
+
+variable {R : Type*} [Semiring R]
+
+/-- Since `X` is central in `R⟦X⟧`, the ideal `(Xⁿ)` is two-sided over any semiring. -/
+instance isTwoSided_span_X_pow (n : ℕ) : (Ideal.span {(X : R⟦X⟧) ^ n}).IsTwoSided :=
+  ⟨fun b ha ↦ by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
+    exact Ideal.mem_span_singleton'.mpr
+      ⟨c * b, by rw [mul_assoc, (commute_X_pow b n).eq, mul_assoc]⟩⟩
+
+end TwoSided
 
 section Jet
 
@@ -84,13 +101,6 @@ theorem trunc_smul_latticeQuotient {a b : ℤ} {n : ℕ} (h : b ≤ a + n) (p : 
   exact (smul_latticeQuotient_eq_of_sub_mem h
     (Ideal.mem_span_singleton'.mpr ⟨c, (commute_X_pow c n).eq.trans hc.symm⟩) x).symm
 
-/-- Since `X` is central in `R⟦X⟧`, the ideal `(Xⁿ)` is two-sided over any ring. -/
-instance isTwoSided_span_X_pow (n : ℕ) : (Ideal.span {(X : R⟦X⟧) ^ n}).IsTwoSided :=
-  ⟨fun b ha ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    exact Ideal.mem_span_singleton'.mpr
-      ⟨c * b, by rw [mul_assoc, (commute_X_pow b n).eq, mul_assoc]⟩⟩
-
 end Jet
 
 section JetModule
@@ -118,18 +128,53 @@ end JetModule
 
 section Expand
 
-variable {R : Type*} [CommSemiring R]
+variable {R : Type*} [Semiring R]
 
 /-- Expansion `X ↦ Xᵈ` on scalar Laurent series, read in the Hahn module: the exponent embedding
-along multiplication by `d`, conjugated by the comparison with Hahn series. -/
+along multiplication by `d`, conjugated by the comparison with Hahn series. Neither the embedding
+nor the conjugation uses commutativity. -/
 def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R :=
-  (ofLinearEquiv R).conj (HahnSeries.embDomainLinearMap (Int.mulOrderEmbedding d))
+  (ofLinearEquiv R).conjRingEquiv (HahnSeries.embDomainLinearMap (Int.mulOrderEmbedding d))
+
+/-- Read as a Hahn series, expansion is the exponent embedding along multiplication by `d`. -/
+theorem _root_.HahnModule.of_symm_expandHahn_eq_embDomain (d : ℕ+) (f : HahnModule ℤ R R) :
+    (of R).symm (expandHahn d f) =
+      HahnSeries.embDomain (Int.mulOrderEmbedding d) ((of R).symm f) := by
+  rw [expandHahn]
+  simp
+
+/-- The coefficient of an expanded series in degree `d k` is its coefficient in degree `k`. -/
+theorem _root_.HahnModule.coeff_of_symm_expandHahn_mul (d : ℕ+) (f : HahnModule ℤ R R) (k : ℤ) :
+    ((of R).symm (expandHahn d f)).coeff ((d : ℤ) * k) = ((of R).symm f).coeff k := by
+  rw [of_symm_expandHahn_eq_embDomain, ← Int.mulOrderEmbedding_apply, HahnSeries.embDomain_coeff]
+
+/-- The coefficients of an expanded series vanish in degrees not divisible by `d`. -/
+theorem _root_.HahnModule.coeff_of_symm_expandHahn_of_not_dvd (d : ℕ+) (f : HahnModule ℤ R R)
+    {k : ℤ} (hk : ¬ (d : ℤ) ∣ k) : ((of R).symm (expandHahn d f)).coeff k = 0 := by
+  rw [of_symm_expandHahn_eq_embDomain]
+  exact HahnSeries.embDomain_of_notMem_range fun ⟨j, hj⟩ ↦ hk ⟨j, by simp [← hj]⟩
+
+/-- Expansion sends the lattice at `a` into the lattice at `d a`. -/
+theorem _root_.HahnModule.expandHahn_mem_lattice (d : ℕ+) {a : ℤ} {f : HahnModule ℤ R R}
+    (hf : f ∈ lattice R R a) : expandHahn d f ∈ lattice R R ((d : ℤ) * a) := by
+  rw [mem_lattice_iff] at hf ⊢
+  intro n hn
+  by_cases hd : (d : ℤ) ∣ n
+  · obtain ⟨k, rfl⟩ := hd
+    rw [coeff_of_symm_expandHahn_mul]
+    exact hf k (lt_of_mul_lt_mul_left hn (by exact_mod_cast d.pos.le))
+  · exact coeff_of_symm_expandHahn_of_not_dvd d f hd
+
+end Expand
+
+section ExpandComm
+
+variable {R : Type*} [CommSemiring R]
 
 @[simp]
 theorem _root_.HahnModule.of_symm_expandHahn (d : ℕ+) (f : HahnModule ℤ R R) :
     (of R).symm (expandHahn d f) = _root_.LaurentSeries.expand R d ((of R).symm f) := by
-  rw [expandHahn, LinearEquiv.conj_apply, _root_.LaurentSeries.expand_apply]
-  simp
+  rw [of_symm_expandHahn_eq_embDomain, _root_.LaurentSeries.expand_apply]
 
 @[simp]
 theorem _root_.HahnModule.expandHahn_of (d : ℕ+) (F : R⸨X⸩) :
@@ -137,18 +182,11 @@ theorem _root_.HahnModule.expandHahn_of (d : ℕ+) (F : R⸨X⸩) :
   apply (of R).symm.injective
   rw [of_symm_expandHahn, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
 
-/-- Expansion sends the lattice at `a` into the lattice at `d a`. -/
-theorem _root_.HahnModule.expandHahn_mem_lattice (d : ℕ+) {a : ℤ} {f : HahnModule ℤ R R}
-    (hf : f ∈ lattice R R a) : expandHahn d f ∈ lattice R R ((d : ℤ) * a) := by
-  rw [mem_lattice_iff_le_orderTop] at hf ⊢
-  rw [of_symm_expandHahn, _root_.LaurentSeries.orderTop_expand]
-  simpa [← WithTop.coe_nsmul, nsmul_eq_mul] using nsmul_le_nsmul_right hf (d : ℕ)
-
-end Expand
+end ExpandComm
 
 section Window
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Ring R]
 
 /-- The map induced by expansion `X ↦ Xᵈ` from the window `[a, b)` to the window `[d a, b')`,
 for `b' ≤ d b`. -/
@@ -176,7 +214,7 @@ theorem latticeQuotientEquiv_expand_mul (d : ℕ+) {a b b' : ℤ} (hb : b' ≤ (
   induction x using Submodule.Quotient.induction_on with
   | _ f =>
     rw [latticeQuotientExpand_mk, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
-      of_symm_expandHahn, _root_.LaurentSeries.coeff_expand_mul]
+      coeff_of_symm_expandHahn_mul]
 
 /-- The coordinates of an expanded window vanish in degrees not divisible by `d`. -/
 @[simp]
@@ -185,8 +223,14 @@ theorem latticeQuotientEquiv_expand_of_not_dvd (d : ℕ+) {a b b' : ℤ} (hb : b
     latticeQuotientEquiv R R _ b' (latticeQuotientExpand d a hb x) k = 0 := by
   induction x using Submodule.Quotient.induction_on with
   | _ f =>
-    rw [latticeQuotientExpand_mk, latticeQuotientEquiv_mk, of_symm_expandHahn,
-      _root_.LaurentSeries.coeff_expand_of_not_dvd d _ hk]
+    rw [latticeQuotientExpand_mk, latticeQuotientEquiv_mk,
+      coeff_of_symm_expandHahn_of_not_dvd d _ hk]
+
+end Window
+
+section WindowComm
+
+variable {R : Type*} [CommRing R]
 
 /-- Expansion is semilinear for the jet action, along `PowerSeries.expand d`. -/
 @[simp]
@@ -220,6 +264,6 @@ theorem latticeQuotientExpand_rescale (d : ℕ+) {a b b' : ℤ} (hb : b' ≤ (d 
     rw [← hF, rescale_of, expandHahn_of, expandHahn_of, rescale_of,
       TauCeti.LaurentSeries.rescale_expand]
 
-end Window
+end WindowComm
 
 end TauCeti.HahnModule
