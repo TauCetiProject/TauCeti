@@ -12,6 +12,7 @@ import Mathlib.Data.Set.Monotone
 import TauCeti.Data.List.Rotate
 import TauCeti.Data.Set.Function
 import TauCeti.GroupTheory.Perm.Cycle.Sorted
+import TauCeti.Order.Monotone.Union
 
 /-!
 # Shifting an extreme element of a finite set to the other end
@@ -39,7 +40,7 @@ These permutations relabel the min-max trees of permutations, see
 * `Finset.extremeShift_extremeShift_apply_self`: shifting back is the inverse permutation.
 * `Finset.extremeShift_map`: shifts are compatible with bijections that are increasing on `V`.
 * `Finset.extremeShift_apply_lt_extremeShift_apply_self_iff`: the comparison of the extreme element
-  with the other elements of `V` is reversed.
+  with the elements of `V` is reversed.
 * `StrictMonoOn.extremeShift_union`: a set on which the shift is strictly increasing can be enlarged
   by the lower and upper bounds of `V` outside `V`.
 
@@ -180,11 +181,13 @@ theorem extremeShift_map {β : Type*} [LinearOrder β] {e : α ≃ β} (he : Str
   · rw [← permCongrHom_coe, map_inv]
   · rfl
 
-/-- The shift of an extreme element `a` of `V` reverses the comparison of `a` with the other
-elements of `V`. -/
+/-- The shift of an extreme element `a` of `V` reverses the comparison of `a` with the elements of
+`V`. For `v = a` both sides are false. -/
 theorem extremeShift_apply_lt_extremeShift_apply_self_iff
-    (h : IsLeast (V : Set α) a ∨ IsGreatest (V : Set α) a) (hv : v ∈ V) (hva : v ≠ a) :
+    (h : IsLeast (V : Set α) a ∨ IsGreatest (V : Set α) a) (hv : v ∈ V) :
     V.extremeShift a v < V.extremeShift a a ↔ a < v := by
+  obtain rfl | hva := eq_or_ne v a
+  · simp
   have hv' := extremeShift_apply_mem_iff (a := a).2 hv
   obtain h | h := h
   · exact iff_of_true (((isGreatest_extremeShift_apply_self h).2 hv').lt_of_ne <|
@@ -195,21 +198,8 @@ theorem extremeShift_apply_lt_extremeShift_apply_self_iff
 `W` and the set of the lower and upper bounds of `V` that do not belong to `V`. -/
 theorem _root_.StrictMonoOn.extremeShift_union {W : Set α}
     (hW : StrictMonoOn (V.extremeShift a) W) :
-    StrictMonoOn (V.extremeShift a) (W ∪ ((lowerBounds V ∪ upperBounds V) \ V)) := by
-  rintro x (hx | ⟨hx, hxV⟩) y (hy | ⟨hy, hyV⟩) hxy
-  · exact hW hx hy hxy
-  · rw [extremeShift_apply_of_notMem hyV]
-    by_cases hxV : x ∈ V
-    · have hxV' := extremeShift_apply_mem_iff (a := a).2 hxV
-      exact ((hy.resolve_left fun h ↦ (h hxV).not_gt hxy) hxV').lt_of_ne
-        (ne_of_mem_of_not_mem hxV' hyV)
-    · rwa [extremeShift_apply_of_notMem hxV]
-  all_goals
-    rw [extremeShift_apply_of_notMem hxV]
-    by_cases hyV : y ∈ V
-    · have hyV' := extremeShift_apply_mem_iff (a := a).2 hyV
-      exact ((hx.resolve_right fun h ↦ (h hyV).not_gt hxy) hyV').lt_of_ne'
-        (ne_of_mem_of_not_mem hyV' hxV)
-    · rwa [extremeShift_apply_of_notMem hyV]
+    StrictMonoOn (V.extremeShift a) (W ∪ ((lowerBounds V ∪ upperBounds V) \ V)) :=
+  hW.union_lowerBounds_union_upperBounds_sdiff (fun _ ↦ extremeShift_apply_mem_iff.2)
+    fun _ ↦ extremeShift_apply_of_notMem
 
 end Finset

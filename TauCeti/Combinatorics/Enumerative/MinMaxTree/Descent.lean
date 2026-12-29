@@ -109,7 +109,7 @@ theorem self_mem_descentSet_minMaxShift_iff
   rw [mem_descentSet_iff_lt hk, mem_descentSet_iff_lt hk, not_lt, hki.symm.le_iff_lt,
     minMaxShift_apply, minMaxShift_apply]
   refine extremeShift_apply_lt_extremeShift_apply_self_iff
-    (σ.isLeast_or_isGreatest_minMaxBlock i) ?_ hki
+    (σ.isLeast_or_isGreatest_minMaxBlock i) ?_
   rw [apply_mem_minMaxBlock_iff]
   omega
 
