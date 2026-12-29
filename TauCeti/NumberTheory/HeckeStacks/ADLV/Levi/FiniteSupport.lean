@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
@@ -299,14 +299,10 @@ theorem affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic (hπ : Irredu
     affineDeligneLusztigPoints Φ
       ((iwahori (Fin n) 𝒪[Breve E]).map (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))))
       b (iwahoriWeylLift u (.inr x * .inl (fun j ↦ .ofAdd (-μ j)) * .inr y)) = ∅ := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← hu] at hb
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu hb hs hμ hy hJ hη hgap
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hϖ hφϖ (hu.trans hϖπ.symm)
+    (hu ▸ hb) hs hμ hy hJ hη hgap
 
 end LocalField
 
