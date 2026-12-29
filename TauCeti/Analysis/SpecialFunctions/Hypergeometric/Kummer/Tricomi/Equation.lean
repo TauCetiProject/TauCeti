@@ -26,9 +26,10 @@ every pair of parameters. Off integer `b`, this follows from its expression in t
 regularized Frobenius solutions. At integer `b`, it follows by continuity in the parameter:
 joint holomorphy of `U` also gives joint holomorphy of its argument derivatives.
 
-For every `c` with `e^c = -1`, the function `e^z U(b - a, b, e^c z)` is a second solution of the
-same equation on the slit plane (DLMF 13.2.24 and 13.2.25). This follows from its derivative and
-the contiguous relations.
+For every `c` with `e^c = -1`, the function `e^z U(b - a, b, e^c z)` is a solution of the same
+equation on the slit plane. This follows from its derivative and the contiguous relations. For
+`c = ±πi` it is the second solution of DLMF 13.2.24 and 13.2.25, linearly independent of
+`U(a, b, z)` for all `a` and `b` by `Complex.wronskian_kummerU_exp_mul_kummerULog`.
 
 On the logarithmic plane, `u(w) = U(a, b, exp w)` satisfies the transported equation
 `u'' - (1 - b + exp w) u' - a exp w u = 0` at every `w`, on every sheet: it holds on the strip
@@ -138,10 +139,11 @@ theorem kummerU_kummer_equation (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     exact kummerU_kummer_equation_of_not_int a (fun n hn => hc ⟨n, hn.symm⟩) hz
   simpa only [iteratedDeriv_eq_iterate, Function.iterate_one] using congrFun heq b
 
-/-- **The second solution of Kummer's equation at infinity** (DLMF 13.2.24 for `c = -πi` and
-13.2.25 for `c = πi`): for every `c` with `e^c = -1`, the function `V(z) = e^z U(b - a, b, e^c z)`
-solves `z V'' + (b - z) V' - a V = 0` on the slit plane. Here `U(b - a, b, e^c z)` is Tricomi's
-function on the logarithmic plane at `log z + c`. -/
+/-- **Rotated Tricomi functions solve Kummer's equation**: for every `c` with `e^c = -1`, the
+function `V(z) = e^z U(b - a, b, e^c z)` solves `z V'' + (b - z) V' - a V = 0` on the slit plane.
+Here `U(b - a, b, e^c z)` is Tricomi's function on the logarithmic plane at `log z + c`. For
+`c = -πi` and `c = πi` this is the solution of DLMF 13.2.24 and 13.2.25, which is linearly
+independent of `U(a, b, z)`; for other `c` it need not be. -/
 theorem exp_mul_kummerULog_log_add_kummer_equation (a b : ℂ) {c : ℂ} (hc : exp c = -1) {z : ℂ}
     (hz : z ∈ slitPlane) :
     z * deriv^[2] (fun t => exp t * kummerULog (b - a) b (log t + c)) z +

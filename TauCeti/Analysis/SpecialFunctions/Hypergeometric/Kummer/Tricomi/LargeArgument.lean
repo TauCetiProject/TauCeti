@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Algebra.Group.BackwardDiff
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
@@ -18,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguou
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -236,22 +238,17 @@ theorem isTheta_kummerULog_log_add_mul_I (a b : ℂ) {θ : ℝ} (hθ : |θ| < 3 
     · simp [log_re]
     · filter_upwards [eventually_ge_atTop 0] with x hx
       simp [log_im, arg_ofReal_of_nonneg hx]
-  have h : (fun x : ℝ => cexp (a * (log x + θ * I)) * kummerULog a b (log x + θ * I))
-      =Θ[atTop] fun _ => (1 : ℝ) :=
-    ((isEquivalent_const_iff_tendsto one_ne_zero).2 ((tendsto_exp_mul_kummerULog a b
-      (sub_pos.2 hθ)).comp hlim)).isTheta.trans (isTheta_const_const one_ne_zero one_ne_zero)
-  -- the factor `z^{−a}` has the norm `e^{θ Im a} x^{−Re a}`
-  have hpow : (fun x : ℝ => cexp (-(a * (log x + θ * I)))) =Θ[atTop] fun x => x ^ (-a.re) := by
-    refine (IsTheta.of_norm_eventuallyEq (g := fun x => Real.exp (a.im * θ) * x ^ (-a.re)) ?_).trans
-      ((isTheta_const_mul_left (Real.exp_ne_zero _)).2 isTheta_rfl)
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    rw [norm_exp, Real.rpow_def_of_pos hx, ← Real.exp_add, ← ofReal_log hx.le]
-    congr 1
-    simp
-    ring
-  have hmul := hpow.mul h
-  simp only [mul_one, ← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul] at hmul
-  exact hmul
+  -- `U` is the scalar `z^{−a}` times a function with the limit `1`
+  have h := ((tendsto_exp_mul_kummerULog a b (sub_pos.2 hθ)).comp hlim).isTheta_smul
+    (f := fun x : ℝ => cexp ((log x + θ * I) * -a)) one_ne_zero
+  have hpow : (fun x : ℝ => cexp ((log x + θ * I) * -a)) =Θ[atTop] fun x => x ^ (-a.re) := by
+    refine EventuallyEq.trans_isTheta ?_ ((isTheta_const_mul_left (exp_ne_zero (θ * I * -a))).2
+      (TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (-a)))
+    filter_upwards [eventually_ne_atTop 0] with x hx
+    rw [exp_log_add_mul (ofReal_ne_zero.2 hx), mul_comm]
+  refine EventuallyEq.trans_isTheta (.of_forall fun x => ?_) (h.trans hpow)
+  rw [Function.comp_apply, smul_eq_mul, ← mul_assoc, ← exp_add, mul_neg, mul_comm a,
+    neg_add_cancel, exp_zero, one_mul]
 
 /-- **Tricomi's function is the recessive solution of Kummer's equation at `+∞`.** Let `U` be a
 preconnected open subset of the slit plane that contains all large positive real numbers. For all
