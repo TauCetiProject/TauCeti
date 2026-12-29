@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Density
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Multiplication
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 
 /-!
 # Powers of continuous families of elliptic operators for varying densities
@@ -35,6 +37,10 @@ multiplications by `g y` and `(g y)⁻¹` do
 `TauCeti.IsSectionClassicalElliptic`). The multiplications are continuous when `g` is jointly
 smooth in the parameter, taken in a real normed space, and the point of `M`
 (`continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_of_contMDiff`, same namespace).
+When `ν y = w y μ` for positive functions `w y` jointly smooth in the parameter and the point, such
+as the Riemannian volumes of a smooth family of metrics, the existence of the isomorphisms and the
+continuity of the isomorphisms and of their inverses, which extend `A_y^s`, are combined in
+`TauCeti.IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_eq_withDensity`.
 The fixed-density case `g = 1` is
 `TauCeti.IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow`.
 
@@ -256,6 +262,70 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_of_contMDi
     hA h hpos hker hP hPe hc
     (fun r ↦ continuous_sectionChartSobolevExtension_smul_id hg hψ hρψ le_rfl)
     (fun r ↦ continuous_sectionChartSobolevExtension_smul_id hg' hψ hρψ le_rfl) s r L hL
+
+include hμ hA h hpos hker hP hPe in
+/-- **The powers of a family of elliptic operators for a smooth family of densities, on the Sobolev
+scale.** On a compact manifold, let `y ↦ P y` be a family of elliptic classical pseudodifferential
+operators `Γ(E) → Γ(E)` of order `m > 0`, indexed by a real normed space, and `ν y = w y μ` a family
+of densities, for positive functions `w y` jointly smooth in `y` and the point of `M`, such that the
+realization `A y` of `P y` in `L²(E, ν y)` is self-adjoint with compact resolvent and strictly
+positive. Suppose that for every real `r` the extensions `H^r(M; E) → H^{r - m}(M; E)` of the `P y`
+depend continuously on `y` in the operator norm. For all real `s ≥ 0` and `r` there are isomorphisms
+`L y : H^r(M; E) ≃ H^{r + s m}(M; E)` that extend the spectral powers `A_y^{-s}` from smooth
+sections and whose inverses extend `A_y^s`, and both `L y` and `(L y)⁻¹` depend continuously on `y`
+in the operator norm. -/
+theorem exists_continuous_negPow_posPow_of_eq_withDensity {w : X → M → ℝ}
+    (hw : ContMDiff (𝓘(ℝ, X).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ) ∞ fun q : X × M ↦ w q.1 q.2)
+    (hw₀ : ∀ y x, 0 < w y x) (hwν : ∀ y, ν y = μ.withDensity fun x ↦ ENNReal.ofReal (w y x))
+    (hc : ∀ r, Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) r
+      (r - m)) (s : ℝ≥0) (r : ℝ) :
+    ∃ L : X → sectionChartSobolevSpace he ψ t ρ hρ b r ≃L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m),
+      (∀ y, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+        ContMDiffSection.toLp 2 (ν y) v =
+            (sectionChartSobolevRealization (hν y) he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+              hm.le).negPow (hA y) (h y) s (ContMDiffSection.toLp 2 (ν y) u) →
+          L y (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
+            toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v) ∧
+      (∀ y, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+        (sectionChartSobolevRealization (hν y) he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+            hm.le).posPow (hA y) (h y) s
+            ⟨_, (hA y).toLp_mem_domain_posPow_sectionChartSobolevRealization (h y) (hpos y) (hP y)
+              (hker y) s u⟩ = ContMDiffSection.toLp 2 (ν y) v →
+          (L y).symm (toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) u) =
+            toSectionChartSobolevSpace he ψ t ρ hρ b r v) ∧
+      Continuous (fun y ↦ (L y : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m))) ∧
+      Continuous fun y ↦ ((L y).symm : sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) →L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b r) := by
+  -- The units `√(w y)` and their inverses are jointly smooth, since `w` is positive.
+  have hsqrt : ContMDiff (𝓘(ℝ, X).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun q : X × M ↦ ((√(w q.1 q.2) : ℝ) : ℂ) :=
+    Complex.ofRealCLM.contDiff.contMDiff.comp (hw.sqrt fun q ↦ (hw₀ q.1 q.2).ne')
+  have hsqrt₀ (y : X) (x : M) : ((√(w y x) : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (hw₀ y x)).ne'
+  have hslice (y : X) : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞
+      fun x : M ↦ ((√(w y x) : ℝ) : ℂ) := hsqrt.comp (contMDiff_const.prodMk contMDiff_id)
+  let g (y : X) : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ :=
+    { val := ⟨fun x ↦ ((√(w y x) : ℝ) : ℂ), hslice y⟩
+      inv := ⟨fun x ↦ ((√(w y x) : ℝ) : ℂ)⁻¹, fun x ↦
+        (contDiffAt_inv ℝ (hsqrt₀ y x)).contMDiffAt.comp x (hslice y x)⟩
+      val_inv := ContMDiffMap.ext fun x ↦ mul_inv_cancel₀ (hsqrt₀ y x)
+      inv_val := ContMDiffMap.ext fun x ↦ inv_mul_cancel₀ (hsqrt₀ y x) }
+  have hgν (y : X) : ν y = μ.withDensity fun x ↦ ENNReal.ofReal
+      (‖(g y : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2) := by
+    rw [hwν y]
+    congr with x
+    have hgx : (g y : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x = ((√(w y x) : ℝ) : ℂ) := rfl
+    rw [hgx, Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (hw₀ y x).le]
+  choose L hL _ using fun y ↦
+    (hPe y).existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm
+      (hA y) (h y) (hpos y) (hker y) (hP y) s r
+  have hLc := continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_of_contMDiff hμ hm hgν
+    hA h hpos hker hP hPe hc hsqrt s r (fun y ↦ (L y).toContinuousLinearMap) fun y ↦ (hL y).1
+  exact ⟨L, fun y ↦ (hL y).1, fun y ↦ (hL y).2, hLc,
+    (hLc.clm_inverse fun y ↦ ContinuousLinearMap.isInvertible_equiv).congr fun y ↦
+      ContinuousLinearMap.inverse_equiv _⟩
 
 end IsSectionClassicalElliptic
 

@@ -27,7 +27,8 @@ most twice its first term. In Roth's lemma this bounds the sum of the weights `r
 The partial products of a sequence of terms at least `1`, and the partial sums of a nonnegative
 sequence, are monotone, so each partial product through an entry is at most the full product.
 For terms greater than `1` (positive terms) they are strictly monotone, and for terms at least `a`
-a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`.
+a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`. Conversely,
+if every term is at most `a`, the `i`-th partial product (sum) is at most `a ^ i` (`i • a`).
 
 A nonnegative monotone sequence of length `D * k` bounds the `D`-th power of the product of `k`
 of its terms, the `j`-th of which is taken no later than position `D * j`. This converts bounds
@@ -61,6 +62,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.partialProd_le_pow`, `Fin.partialSum_le_nsmul`: if every entry of `f` is at most `a`, then
+  `Fin.partialProd f i ≤ a ^ i` (`Fin.partialSum f i ≤ i • a`).
 * `Fin.partialSumFin`, `Fin.monotone_partialSumFin`: the partial sums of a sequence of natural
   numbers with total `n`, as monotone indices in `Fin (n + 1)`.
 * `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
@@ -188,6 +191,18 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- If every entry of a tuple is at most `a`, then its `i`-th partial product is at most `a ^ i`. -/
+@[to_additive /-- If every entry of a tuple is at most `a`, then its `i`-th partial sum is at most
+`i • a`. -/]
+theorem partialProd_le_pow {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] [MulRightMono M]
+    {n : ℕ} {f : Fin n → M} {a : M} (hf : ∀ i, f i ≤ a) (i : Fin (n + 1)) :
+    partialProd f i ≤ a ^ (i : ℕ) := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih =>
+    rw [partialProd_succ, val_succ, pow_succ]
+    exact mul_le_mul' ih (hf i)
 
 /-- The partial sums of a sequence `j₀, …, j_{k-1}` of natural numbers with total `n`, as indices
 in `Fin (n + 1)`: the points `0 = c₀ ≤ c₁ ≤ ⋯ ≤ c_k = n` that cut a sequence of length `n` into

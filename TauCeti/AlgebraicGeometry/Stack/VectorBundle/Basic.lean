@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
@@ -38,6 +39,9 @@ stack in groupoids for the fpqc and fppf topologies on schemes over `B`; nothing
   (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensObjEquivIso`), so the morphisms between
   restrictions of points are the isomorphisms between vector bundles on that preimage
   (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensHomEquiv`).
+* `TauCeti.AlgebraicGeometry.vectorBundleStack.baseChangeObjEquiv`: for `S` over `B`, the fibre over
+  `T ⟶ S` of the stack over `S` of vector bundles on `S ×_B X` is the groupoid of vector bundles on
+  `T ×_B X`.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.autMulEquiv`: the automorphism group of a point is
   the automorphism group of the vector bundle.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack_one`: for `n = 1` it is the Picard stack of `X`. The
@@ -412,6 +416,40 @@ lemma restrictOpensHomEquiv_naturality_right (V : X.left.Opens)
   simp only [Functor.map_comp, Category.assoc]
 
 end Opens
+
+section BaseChange
+
+variable {X : Scheme.{u}} (f : X ⟶ B) {S T : Over B} (t : T ⟶ S)
+
+-- The body is exposed because `vectorBundleStack.frobeniusBaseChangeObjEquivIso` and
+-- `heckeStack.objEquivCompBundleIso` compare its functor with composites of pullback functors.
+/-- Let `f : X ⟶ B` and let `t : T ⟶ S` be a morphism over `B`. The fibre over `t` of the stack of
+vector bundles of rank `n` on `S ×_B X` over `S` is the groupoid of vector bundles of rank `n` on
+`T ×_B X`. This is `vectorBundleStack.objEquiv` followed by the identification of `T ×_S (S ×_B X)`
+with `T ×_B X`. -/
+@[expose]
+noncomputable def baseChangeObjEquiv :
+    (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op (Over.mk t.left))) ≌
+      Core (FiniteLocallyFreeSheaf.FixedRank (pullback T.hom f) n) :=
+  (objEquiv n _ _).trans
+    (FiniteLocallyFreeSheaf.FixedRank.pullbackEquivOfIso n (pullbackFstBaseChangeIso f t).symm).core
+
+/-- The vector bundle on `T ×_B X` corresponding to a point is the pullback of the vector bundle on
+`T ×_S (S ×_B X)` corresponding to it. -/
+@[simp]
+lemma baseChangeObjEquiv_functor :
+    (baseChangeObjEquiv n f t).functor = (objEquiv n _ _).functor ⋙
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core := (rfl)
+
+/-- The point corresponding to a vector bundle on `T ×_B X` is the point corresponding to its
+pullback to `T ×_S (S ×_B X)`. -/
+@[simp]
+lemma baseChangeObjEquiv_inverse :
+    (baseChangeObjEquiv n f t).inverse =
+      (FiniteLocallyFreeSheaf.FixedRank.pullback (pullbackFstBaseChangeIso f t).hom).core ⋙
+        (objEquiv n (Over.mk (pullback.fst S.hom f)) (Over.mk t.left)).inverse := (rfl)
+
+end BaseChange
 
 section Aut
 

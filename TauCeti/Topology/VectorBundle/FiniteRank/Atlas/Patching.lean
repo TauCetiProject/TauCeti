@@ -65,28 +65,6 @@ universe u v w w'
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {B : Type u} [TopologicalSpace B]
 
-/-- Let `φ` be a family of operators between the fibres of two bundles over `B` whose pullback along
-`f` is a bundle morphism. Then the pullback along `f` of its matrix in the charts centred at `z` is
-continuous over the chart domains. -/
-private theorem continuousOn_chart_conj {Z : Type*} [TopologicalSpace Z] (f : C(Z, B))
-    {A D : FiniteRankAtlas 𝕜 B} {φ : ∀ b, A.Fiber b →L[𝕜] D.Fiber b}
-    (a : A.pullback f ⟶ D.pullback f) (ha : ∀ y, a.fiberMap y = (φ (f y)).toLinearMap)
-    (z : B) : ContinuousOn
-      (fun y ↦ (D.chartCLM z (f y)).comp ((φ (f y)).comp (A.chartSymmCLM z (f y))))
-      (f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  refine continuous_pi_clm_iff_apply_single_one.2 fun k ↦ ?_
-  -- Apply `a` to the section of `A` that is the `k`th basis vector in the chart at `z`.
-  have hA := continuousOn_iff_continuous_domRestrict.1 <|
-    (A.continuousOn_mk_pullback_chartSymmCLM_const f z (Pi.single k 1)).mono
-      (t := f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) fun _ hy ↦ hy.1
-  have hD : Continuous fun y : ↥(f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) ↦
-      (⟨f y, φ (f y) (A.chartSymmCLM z (f y) (Pi.single k 1))⟩ : TotalSpace Unit D.Fiber) :=
-    ((D.continuous_pullbackLift f).comp (a.continuous_totalSpaceMap.comp hA)).congr fun y ↦
-      (D.pullbackLift_mk f y _).trans <|
-        congrArg (TotalSpace.mk (f y)) (LinearMap.congr_fun (ha y) _)
-  exact (D.continuousOn_chartCLM_apply z).comp_continuous hD fun y ↦ y.property.2
-
 /-- **Descent of continuity.** Let `f : X → B` and `g : W → B` be jointly a quotient map, and let
 `φ` be a family of linear maps on the fibres of two bundles over `B`. If the pullbacks of `φ` along
 `f` and `g` are bundle morphisms, then so is `φ`. -/
@@ -102,15 +80,16 @@ theorem exists_hom_fiberMap_eq_of_isQuotientMap_sumElim {X : Type w} [Topologica
     (A.isOpen_chartBaseSet z).inter (D.isOpen_chartBaseSet z)
   have hz : A.chartBaseSet z ∩ D.chartBaseSet z ∈ 𝓝 z :=
     hU.mem_nhds ⟨A.mem_chartBaseSet_self z, D.mem_chartBaseSet_self z⟩
-  -- The matrix of `φ` in the charts at `z` is continuous, as its pullbacks along `f` and `g` are.
-  have hT : ContinuousOn (fun b ↦ (D.chartCLM z b).comp ((Φ b).comp (A.chartSymmCLM z b)))
+  -- The expression of `φ` in the charts at `z` is continuous, as its pullbacks along `f` and
+  -- `g` are.
+  have hT : ContinuousOn (fun b ↦ inChartCoordinates z b (Φ b))
       (A.chartBaseSet z ∩ D.chartBaseSet z) :=
-    (hq.continuousOn_isOpen_iff_sumElim hU).2 ⟨continuousOn_chart_conj (φ := Φ) f a ha z,
-      continuousOn_chart_conj (φ := Φ) g b hb z⟩
+    (hq.continuousOn_isOpen_iff_sumElim hU).2
+      ⟨continuousOn_inChartCoordinates_of_pullback f (φ := fun x ↦ Φ (f x)) a ha z,
+        continuousOn_inChartCoordinates_of_pullback g (φ := fun w ↦ Φ (g w)) b hb z⟩
   refine ⟨_, hT.continuousAt hz, ?_⟩
   filter_upwards [hz] with b hb
-  rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
-    chartSymmCLM_comp_chartCLM hb.1, ContinuousLinearMap.comp_id]
+  exact (inChartCoordinates_comp_chartCLM hb.1 (Φ b)).symm
 
 /-- Let `V` be a family of topological vector spaces over `B` whose pullback along `p : Y → B` is
 identified with the fibres of a bundle `C`, and let `f` and `f'` be families of operators from

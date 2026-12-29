@@ -62,24 +62,19 @@ theorem exists_norm_value_sub_le_and_norm_facetTrace_sub_le (hp : p ≠ ⊤) (hk
         ‖W1p.value w‖ ≤ C * (M.cell i).cellDiam * G ∧
           ∀ a, ‖(M.cell i).facetTrace finrank_euclideanSpace_fin hp a w‖ ≤
             C * (M.cell i).cellDiam ^ (1 - (1 / p).toReal) * G := by
-  obtain ⟨C₁, hC₁, hcell⟩ := exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow
-    (n := n) (k := k) (s := 0) hp hk k.zero_le σ
+  obtain ⟨C₁, hC₁, hcell⟩ :=
+    exists_inv_cellDiam_mul_norm_value_sub_add_norm_gradient_sub_le (n := n) hp hk σ
   obtain ⟨C₂, hC₂, htrace⟩ := exists_norm_facetTrace_le (n := n) hp σ
   refine ⟨C₁ + C₂ * C₁, by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
   intro w G
   set h := (M.cell i).cellDiam
   have hpos : 0 < h := (M.cell i).cellDiam_pos
   have _ : 0 ≤ G := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  -- `W^{1,p}` is by definition the space `Wkp` of order one.
-  let u' : Wkp volume M.domainOpens p (0 + 1) := u
-  have hu' : Wkp.firstOrder 0 u' = u := Wkp.firstOrder_zero u
-  have hE (j : Fin M.numCells) : Wkp.seminorm (0 + 1) (0 + 1) le_rfl
-      (Wkp.restrictL (M.cellOpen_le_domainOpens j) (0 + 1) u') =
-        ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖ := by
-    rw [Wkp.seminorm_one_apply, Wkp.firstOrder_zero, Wkp.restrictL_one]
-    rfl
-  have hw := hcell M hσ hM L hL u' v (by rwa [hu']) i
-  simp only [hE, hu', zero_add, pow_one] at hw
+  have hw : ‖W1p.value w‖ + h * ‖W1p.gradient w‖ ≤ C₁ * h * G := by
+    calc _ = h * (h⁻¹ * ‖W1p.value w‖ + ‖W1p.gradient w‖) := by
+          rw [mul_add, mul_inv_cancel_left₀ hpos.ne']
+      _ ≤ h * (C₁ * G) := by gcongr; exact hcell M hσ hM L hL u v hv i
+      _ = _ := by ring
   constructor
   · calc ‖W1p.value w‖ ≤ C₁ * h * G := (le_add_of_nonneg_right (by positivity)).trans hw
       _ ≤ _ := by

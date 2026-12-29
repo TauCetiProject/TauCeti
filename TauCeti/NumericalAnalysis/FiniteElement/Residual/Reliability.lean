@@ -13,7 +13,6 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.FacetTrace
 import TauCeti.NumericalAnalysis.FiniteElement.Residual.Representation
@@ -96,7 +95,9 @@ private theorem exists_mem_lagrangeSubmoduleW1p0_integral_sq_le (hk : 0 < k) (σ
               ∂μHE[n] ≤ C * s * G ^ 2 := by
   obtain ⟨C, -, happrox⟩ := exists_norm_value_sub_le_and_norm_facetTrace_sub_le
     (n := n) (p := 2) ENNReal.ofNat_ne_top hk σ
-  obtain ⟨c, hc, hsize⟩ := Affine.Simplex.exists_cellDiam_le_mul_rpow_volume (n + 1) σ
+  obtain ⟨B, hB, hsize⟩ := exists_cellDiam_pow_le_mul_volume (d := n + 1) σ
+  set c := max 1 (B ^ ((n + 1 : ℕ) : ℝ)⁻¹)
+  have hc : 1 ≤ c := le_max_left _ _
   refine ⟨C ^ 2 * c ^ 2, by positivity, fun M hσ hM v ↦ ?_⟩
   obtain ⟨I, L, hL, hIL, -, -, hzero⟩ :=
     M.exists_scottZhangProjection (p := 2) hk ENNReal.ofNat_ne_top
@@ -107,8 +108,12 @@ private theorem exists_mem_lagrangeSubmoduleW1p0_integral_sq_le (hk : 0 < k) (σ
   simp only [LinearEquiv.apply_symm_apply] at hval htr
   set h := (M.cell i).cellDiam
   have hh : 0 < h := (M.cell i).cellDiam_pos
-  have hs : h ≤ c * s := hsize (M.cell i) (hσ i)
   have hs₀ : 0 ≤ s := Real.rpow_nonneg measureReal_nonneg _
+  have hs : h ≤ c * s := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) hs₀)
+    rw [← Real.mul_rpow hB measureReal_nonneg, Real.le_rpow_inv_iff_of_pos hh.le
+      (mul_nonneg hB measureReal_nonneg) (by positivity), Real.rpow_natCast]
+    exact hsize M hσ hM (.inl rfl) (M.nonempty_closedInterior_inter_self i)
   rw [Submodule.coe_sub]
   constructor
   · rw [M.setIntegral_value_sq_eq_norm_sq]
