@@ -109,18 +109,12 @@ theorem HasBlockSlopes.isBaseChange_decentFiber_subtype_iff (h : Φ.HasBlockSlop
     have hdis := (iSupIndep_slopeSpace hv hπ hvπ Φ).disjoint_biSup
       (x := q) (y := {t : ℚ | t.den ∣ r}) hd
     simp only [Set.mem_ofPred_eq, htop, disjoint_top] at hdis
-    obtain ⟨e, he⟩ := h.exists_basis_iterate_den hσπ
-    let i : Σ t : S, Fin (t : ℚ).den :=
-      ⟨S.mkToType q ⟨0, Multiset.count_pos.mpr hq⟩, ⟨0, Rat.den_pos _⟩⟩
-    have hiq : (i.1 : ℚ) = q := Multiset.coe_mk
-    have hei := he i
-    rw [hiq] at hei
-    have hi : e i ∈ Φ.slopeSpace π q :=
-      mem_slopeSpace_of_iterate_eq q.den_pos (by rw [mul_comm, Rat.mul_den_eq_num]) hei
-    exact e.ne_zero i (by simpa only [hdis, Submodule.mem_bot] using hi)
+    have hn := h.hasNewtonSlopes hσπ
+    have hdim := hn.finrank_slopeSpace hv hπ hvπ q
+    rw [h.card_filter_eq hv hπ hvπ hσπ hn q, hdis, finrank_bot] at hdim
+    exact (Nat.mul_pos q.den_pos (Multiset.count_pos.mpr hq)).ne hdim
   · intro hd
     obtain ⟨e, he⟩ := h.exists_basis_iterate_of_den_dvd hσπ hd
-    exact isBaseChange_decentFiber_subtype hv hπ hvπ hK
-      (e := e) (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
+    exact isBaseChange_decentFiber_subtype hv hπ hvπ hK (e := e) he
 
 end LinearMap

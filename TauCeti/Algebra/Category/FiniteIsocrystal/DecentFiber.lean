@@ -145,8 +145,7 @@ instance [hσπ : Fact (σ π = π)] : (decentFiberFunctor.{u} σ π r K).Faithf
     obtain ⟨e, he⟩ := hS.exists_basis_iterate_of_den_dvd hσπ.out hd
     apply ObjectProperty.hom_ext
     apply FiniteIsocrystal.hom_ext
-    exact LinearMap.eq_of_decentFiberMap_eq (K := K) (e := e)
-      (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
+    exact LinearMap.eq_of_decentFiberMap_eq (K := K) (e := e) he
       f.hom.hom_frobenius g.hom.hom_frobenius (congrArg ModuleCat.Hom.hom h)
 
 /-- The decent fibre functor is faithful for parameters from the base ring, since
@@ -185,7 +184,7 @@ theorem finite_decentFiberFunctor_obj (X : (slopeDenominatorsDvd.{u} σ π r).Fu
   obtain ⟨e, he⟩ := hS.exists_basis_iterate_of_den_dvd hσπ hd
   have h := LinearMap.decentFiber_eq_span_range (K := K) hv hπ hvπ
     (fun x hx => hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx))
-    (e := e) (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
+    (e := e) he
   rw [decentFiberFunctor_obj, h]
   exact Module.Finite.span_of_finite K (Set.finite_range e)
 
