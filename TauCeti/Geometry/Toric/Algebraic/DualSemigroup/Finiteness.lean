@@ -17,10 +17,10 @@ The integral characters nonnegative on a lattice-rational cone form a finitely g
 additive monoid. Neither salience nor regularity is needed. This gives finite monomial
 generating families for the coordinate rings of arbitrary affine toric cones.
 
-A finite lattice generating family for the cone identifies its dual semigroup with the preimage
-of the nonnegative integer vectors under evaluation. The character lattice is finitely generated,
-and `AddSubmonoid.FG.comap` proves finite generation of this preimage using natural slack
-variables and Mathlib's equalizer form of Gordan's lemma.
+A character is in the dual semigroup if and only if it is nonnegative on a finite lattice generating
+family of the cone. So the dual semigroup is the set of solutions of finitely many integral linear
+inequalities on the character lattice, which is finitely generated, and
+`AddSubmonoid.fg_iInf_comap_nonneg` proves that it is finitely generated.
 
 ## Main declarations
 
@@ -46,31 +46,16 @@ finitely generated. Salience is not required. -/
 theorem IsLatticeRational.fg_dualSemigroup (hσ : IsLatticeRational i σ)
     (hi : IsIntegralLattice i) : AddMonoid.FG (dualSemigroup hi σ) := by
   apply (AddMonoid.fg_iff_addSubmonoid_fg _).mpr
-  classical
   have := hi.free
   have := hi.finite
   let b := Module.Free.chooseBasis ℤ N
   let e := (addMonoidHomLequivInt ℤ).trans b.dualBasis.equivFun
   have : AddMonoid.FG (N →+ ℤ) := (isAddFG_congr e.toAddEquiv).mpr inferInstance
   obtain ⟨s, rfl⟩ := isLatticeRational_iff.mp hσ
-  let c : (s → ℕ) →+ (s → ℤ) := (Nat.castAddMonoidHom ℤ).compLeft s
-  let ev : (N →+ ℤ) →+ (s → ℤ) :=
-    AddMonoidHom.pi fun a ↦ AddMonoidHom.eval a.val
-  have hfg : ((AddMonoidHom.mrange c).comap ev).FG := by
-    rw [AddMonoidHom.mrange_eq_map]
-    exact (AddMonoid.FG.fg_top (M := s → ℕ)).map c |>.comap ev
-  have heq : (AddMonoidHom.mrange c).comap ev = dualSemigroup hi (PointedCone.hull ℝ (i '' s)) := by
-    ext m
-    rw [AddSubmonoid.mem_comap, AddMonoidHom.mem_mrange, mem_dualSemigroup_hull_image]
-    constructor
-    · rintro ⟨a, ha⟩ n hn
-      have h : (a ⟨n, hn⟩ : ℤ) = m n := congrFun ha ⟨n, hn⟩
-      exact h ▸ Int.natCast_nonneg (a ⟨n, hn⟩)
-    · intro hm
-      refine ⟨fun a ↦ (m a).toNat, ?_⟩
-      funext a
-      exact Int.toNat_of_nonneg (hm a a.property)
-  exact heq ▸ hfg
+  convert AddSubmonoid.fg_iInf_comap_nonneg fun a : s ↦ AddMonoidHom.eval a.val
+  ext m
+  rw [mem_dualSemigroup_hull_image]
+  simp [AddSubmonoid.mem_iInf]
 
 /-- The dual semigroup of every toric cone in an integral lattice is finitely generated. -/
 theorem IsToricCone.fg_dualSemigroup (hσ : IsToricCone i σ) (hi : IsIntegralLattice i) :

@@ -168,10 +168,7 @@ private theorem exists_blowupTower_lift_of_mem_centre
     have hcl_mem : f (genericPoint X) ∈ closure ({y} : Set Y) := by
       rw [← SetLike.mem_coe, support_comap] at hmem; exact hmem
     have hfy : f (genericPoint X) = y := by rwa [hycl.closure_eq, Set.mem_singleton_iff] at hcl_mem
-    have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
-    exact (f.mem_isoLocus_iff_notMem_centre.mp
-      ((f.genericPoint_eq_of_isDominant.symm.trans hfy) ▸
-        TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem f.isoLocus)) hy
+    exact f.mem_isoLocus_iff_notMem_centre.mp (hfy ▸ f.map_genericPoint_mem_isoLocus f) hy
   obtain ⟨m, W, T, hT, hcart⟩ :=
     exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two hX hPf_ne
   rw [← comap_comp] at hcart

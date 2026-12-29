@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Current.Derivation
-public import TauCeti.Algebra.Lie.Hom
+public import TauCeti.Algebra.Lie.RestrictScalars
 
 /-!
 # Lifting loop automorphisms to the residue central extension
@@ -70,6 +71,8 @@ Nothing here needs `R` to be a field, `L` to be finite-dimensional or `Φ` to be
   automorphism of a Maurer–Cartan pair.
 * `TauCeti.CurrentAlgebra.IsMaurerCartanPair.mul`, `TauCeti.CurrentAlgebra.IsMaurerCartanPair.inv`:
   Maurer–Cartan pairs are closed under the crossed-homomorphism product and inverse.
+* `TauCeti.CurrentAlgebra.IsMaurerCartanPair.conj_baseChange`: transport of Maurer–Cartan pairs
+  along an isomorphism of Lie algebras.
 * `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_mul`: the lift of a product is the product of the
   lifts.
 * `TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`: `(1, θ)` is a Maurer–Cartan pair exactly
@@ -157,6 +160,29 @@ theorem inv {φ : C ≃ₗ⁅R⁆ C} {θ : C} (h : IsMaurerCartanPair Φ φ θ) 
       LieEquiv.apply_symm_apply] at hv
     rw [LieEquiv.coe_inv, hv, neg_lie]
     abel
+
+/-- **Transport of Maurer–Cartan pairs.** An isomorphism `e : L ≃ L'` carries a Maurer–Cartan pair
+`(φ, θ)` for the pullback along `e` of a form `Ψ` on `L'` to the Maurer–Cartan pair
+`(e φ e⁻¹, e θ)` for `Ψ`. -/
+theorem conj_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Ψ : LinearMap.BilinForm R L'}
+    (e : L ≃ₗ⁅R⁆ L') {φ : C ≃ₗ⁅R⁆ C} {θ : C}
+    (h : IsMaurerCartanPair (Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L')) φ θ) :
+    IsMaurerCartanPair Ψ (((e.baseChange R⸨X⸩).restrictScalars R).conj φ)
+      (e.baseChange R⸨X⸩ θ) where
+  residueProductPairing_map_map u v := by
+    simp only [LieEquiv.conj_apply, LieEquiv.symm_restrictScalars, LieEquiv.restrictScalars_apply]
+    rw [LieEquiv.baseChange_apply, LieEquiv.baseChange_apply,
+      residueProductPairing_linearMap_baseChange, h.residueProductPairing_map_map,
+      ← residueProductPairing_linearMap_baseChange, ← LieEquiv.baseChange_apply,
+      ← LieEquiv.baseChange_apply, LieEquiv.apply_symm_apply, LieEquiv.apply_symm_apply]
+  vectorFieldDerivation_one_apply v := by
+    simp only [LieEquiv.conj_apply, LieEquiv.symm_restrictScalars, LieEquiv.restrictScalars_apply,
+      ← LieEquiv.map_lie]
+    rw [LieEquiv.baseChange_apply, vectorFieldDerivation_linearMap_baseChange,
+      h.vectorFieldDerivation_one_apply, map_add, LieEquiv.baseChange_symm,
+      LieEquiv.baseChange_apply _ e.symm, LieEquiv.baseChange_apply _ e.symm,
+      vectorFieldDerivation_linearMap_baseChange, LieEquiv.baseChange_apply,
+      LieEquiv.baseChange_apply]
 
 end IsMaurerCartanPair
 

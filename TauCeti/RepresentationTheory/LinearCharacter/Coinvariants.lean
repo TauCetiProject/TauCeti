@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.EigenQuotient
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
-import Mathlib.Algebra.CharP.Reduced
+import TauCeti.Algebra.CharP.Unipotent
 
 /-!
 # Character coinvariants
@@ -26,7 +26,9 @@ where eigensubmodules are not. If `M` is free over `R[A]`, then `M_θ` is free o
 rank for *every* `θ`. Its formation commutes with every extension `O → k` of the coefficients, so
 two characters with the same composite `A → O → k` have the same reduction `k ⊗[O] M_θ`. If `A` is
 a finite commutative group whose order is a unit in `O`, and `θ` takes values in `Oˣ`, then `M_θ` is
-the `θ`-eigensubmodule of `O ⊗[R] M`.
+the `θ`-eigensubmodule of `O ⊗[R] M`. More generally, for such `A` and `O`, if `θ` takes values in
+an `R`-algebra `S` over which `O` is an algebra, and `χ : A →* Oˣ` is the image of `θ`, then
+`O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`.
 
 If a monoid `G` acts on `M` through a representation `ρ` commuting with `δ`, it acts on `M_θ`, and
 all these comparisons are `G`-equivariant. The basic example is the integral cohomology of a cyclic
@@ -58,6 +60,9 @@ operators; freeness and the rank come from the group algebra.
   `Representation.charEigenspaceRepEquivCharCoinvariantsRep`: when `A` is a finite commutative group
   whose order is a unit in `O` and `θ` takes values in `Oˣ`, the projection identifies the
   `θ`-eigensubmodule of `O ⊗[R] M` with `M_θ`, compatibly with `G`.
+* `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep`: when `A` is a finite
+  commutative group whose order is a unit in `O` and `θ` takes values in `S` with image `χ` in `Oˣ`,
+  `O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`, compatibly with `G`.
 
 ## Main results
 
@@ -433,10 +438,7 @@ def charCoinvariantsResidualEquivOfPowEqOne (p n : ℕ) [ExpChar k p] {ψ : A �
     ((charCoinvariantsRep ρ δ hρδ (θ * ψ)).baseChange k).Equiv
       ((charCoinvariantsRep ρ δ hρδ θ).baseChange k) :=
   charCoinvariantsResidualEquiv ρ δ hρδ fun a ↦ by
-    have h : algebraMap O k (ψ a) ^ (p ^ n * 1) = 1 := by
-      rw [mul_one, ← map_pow, ← pow_apply, hψ, one_apply, map_one]
-    rw [ExpChar.pow_prime_pow_mul_eq_one_iff, pow_one] at h
-    rw [mul_apply, map_mul, h, mul_one]
+    rw [mul_apply, map_mul, ψ.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]
 
 @[simp]
 theorem charCoinvariantsResidualEquivOfPowEqOne_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}
@@ -575,6 +577,66 @@ theorem charEigenspaceRepEquivCharCoinvariantsRep_apply (hA : IsUnit (Nat.card A
       (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O (v : O ⊗[R] M) := by
   rw [charEigenspaceRepEquivCharCoinvariantsRep, Equiv.mk_apply,
     charEigenspaceEquivCharCoinvariants_apply]
+
+section Rational
+
+variable {S : Type*} [CommRing S] [Algebra R S] [Algebra S O] [IsScalarTower R S O]
+  (θ : A →* S) (h : ∀ a, algebraMap S O (θ a) = χ a)
+
+/-- **The coinvariants realize the eigensubmodule after extension of scalars.** If `χ : A →* Oˣ`
+is the image of a character `θ : A →* S` under `S → O`, and the order of `A` is a unit in `O`, then
+`O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`, compatibly with the action of `G`. For `S`
+the valuation ring of a finite extension `O` of `ℚ_ℓ`, this says that `M_θ` realizes the
+`χ`-eigenspace once `ℓ` is inverted, also when `ℓ` divides the order of `A`. -/
+def baseChangeCharCoinvariantsRepEquivCharEigenspaceRep (hA : IsUnit (Nat.card A : O)) :
+    ((charCoinvariantsRep ρ δ hρδ θ).baseChange O).Equiv
+      ((ρ.baseChange O).subrepresentation _ (charEigenspace_baseChange_le_comap δ χ ρ hρδ)) :=
+  (charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ) fun a ↦ by
+    rw [h, MonoidHom.comp_apply, Units.coeHom_apply]).trans
+    (charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA).symm
+
+/-- The order of `A` times the image of `c ⊗ mk m` under
+`Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep` is `c` times the character
+sum of `1 ⊗ m`. -/
+theorem natCard_smul_baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_tmul_mk [Fintype A]
+    (hA : IsUnit (Nat.card A : O)) (c : O) (m : M) :
+    Nat.card A • ((baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA
+      (c ⊗ₜ mk δ θ m) : (δ.baseChange O).charEigenspace χ) : O ⊗[R] M) =
+      c • (δ.baseChange O).charSum χ (1 ⊗ₜ m) := by
+  rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply,
+    charCoinvariantsBaseChangeEquiv_tmul_mk, map_smul, Submodule.coe_smul, smul_comm,
+    charEigenspaceRepEquivCharCoinvariantsRep, Equiv.mk_symm, Equiv.mk_apply,
+    natCard_smul_charEigenspaceEquivCharCoinvariants_symm_mk]
+
+/-- The inverse of `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep` is the
+restriction to the `χ`-eigensubmodule of the `O`-linear map `O ⊗[R] M → O ⊗[S] M_θ`,
+`c ⊗ m ↦ c ⊗ mk m`. -/
+@[simp]
+theorem baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_symm_apply
+    (hA : IsUnit (Nat.card A : O)) (v : (δ.baseChange O).charEigenspace χ) :
+    (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm v =
+      ((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O
+        (v : O ⊗[R] M) := by
+  have hχ (a : A) : algebraMap S O (θ a) = (Units.coeHom O).comp χ a := by
+    rw [h, MonoidHom.comp_apply, Units.coeHom_apply]
+  have h₁ : (charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ)
+      hχ).toLinearEquiv.toLinearMap ∘ₗ
+        ((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O =
+      (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O := by
+    ext m
+    simp
+  have h₂ := LinearMap.congr_fun h₁ v
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.toLinearEquiv_apply,
+    Equiv.coe_toIntertwiningMap] at h₂
+  have h₃ : baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA
+      (((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O
+        (v : O ⊗[R] M)) = v := by
+    rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply, h₂,
+      ← charEigenspaceRepEquivCharCoinvariantsRep_apply δ χ ρ hρδ hA, Equiv.symm_apply_apply]
+  simpa only [Equiv.symm_apply_apply] using
+    (congrArg (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm h₃).symm
+
+end Rational
 
 end Eigenspace
 

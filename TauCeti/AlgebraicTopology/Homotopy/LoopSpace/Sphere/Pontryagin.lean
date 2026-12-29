@@ -337,7 +337,7 @@ theorem bijective_wangMap_sphere (k : Type) [CommRing k] (q : â„•) (hq : q + n â
       (source_sphereTopCellPaths h) (target_sphereTopCellPaths h) k q) := by
   have := isIso_singularHomologyMap_toPathFromLoopPair_sphere h k (q + (n + 1))
   exact MoorePathPullback.bijective_wangMap _ _ _ _ k q
-    (TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso _ _) hq
+    ((TopPair.isIso_homologyMap_cubicalChainComplexMap_iff _ _ _).2 inferInstance) hq
 
 variable (k : Type) [CommRing k]
 

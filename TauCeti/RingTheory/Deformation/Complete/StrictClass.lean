@@ -149,20 +149,12 @@ namespace ContinuousLift
 
 /-- Strict conjugation of a continuous lift, continuous at every Artinian truncation. -/
 instance : SMul (A.strictKernel n) (ContinuousLift ρbar A) where
-  smul a ρ :=
-    { toMonoidHom := (MulAut.conj (a : GL n A.obj.left)).toMonoidHom.comp ρ.toMonoidHom
-      isLocallyConstant_map_mk' m := by
-        simpa [Function.comp_def] using
-          (ρ.isLocallyConstant_map_mk m).comp
-            (MulAut.conj (GeneralLinearGroup.map
-              (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) a))
-      map_augmentation_comp' := MonoidHom.ext fun g ↦ by
-        simp [CompleteLocalAlg.mem_strictKernel_iff.mp a.property] }
+  smul a ρ := ρ.conj a fun g ↦ by simp [CompleteLocalAlg.mem_strictKernel_iff.mp a.property]
 
 @[simp]
 theorem smul_apply (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (g : G) :
     (a • ρ) g = a * ρ g * (a : GL n A.obj.left)⁻¹ :=
-  (rfl)
+  ρ.conj_apply _ _ g
 
 instance : MulAction (A.strictKernel n) (ContinuousLift ρbar A) where
   one_smul ρ := ext fun g ↦ by simp

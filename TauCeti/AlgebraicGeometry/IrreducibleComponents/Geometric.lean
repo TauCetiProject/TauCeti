@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.RingTheory.Spectrum.Prime.ComponentDescent
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Topology.Irreducible
 
@@ -194,11 +195,7 @@ theorem exists_forall_bijOn_preimage_irreducibleComponents {K : Type u} [Field K
     have : Surjective h := MorphismProperty.of_isPullback HM.flip inferInstance
     refine h.surjective.bijOn_preimage_irreducibleComponents h.continuous fun Z hZ ↦ ?_
     -- The preimage of `Z` in `X_N` is a component, so its image in `X_M` is irreducible.
-    have hpre : hN ⁻¹' (h ⁻¹' Z) = ℓ ⁻¹' (gΩ ⁻¹' Z) := by
-      ext x
-      simp only [Set.mem_preimage]
-      rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hℓ]
-    rw [← image_preimage_eq (h ⁻¹' Z) hN.surjective, hpre]
+    rw [← image_preimage_eq (h ⁻¹' Z) hN.surjective, preimage_preimage_eq_of_comp_eq hℓ.symm]
     exact (hNΩ.mapsTo (hΩ.mapsTo hZ)).1.image _ hN.continuous.continuousOn
   refine ⟨E, inferInstance, inferInstance, hE, inferInstance, ?_⟩
   intro F _ _ _ _ XF pF fF HF M _ _ XM h fM HM

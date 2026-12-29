@@ -64,7 +64,7 @@ the second adjunction and the exactness of restriction apply whenever `p` is inv
 ## References
 
 * O. Dudas and J. Michel, *Lectures on finite reductive groups and their representations*
-  (2015), §7.
+  (2015), §9.2.
 * R. B. Howlett and G. I. Lehrer, *On Harish-Chandra induction and restriction for modules of
   Levi subgroups*, J. Algebra **165** (1994), 172–183.
 * F. Digne and J. Michel, *Representations of Finite Groups of Lie Type*, 2nd ed. (2020).

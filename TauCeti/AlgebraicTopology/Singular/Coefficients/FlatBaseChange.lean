@@ -51,6 +51,8 @@ of a space vanishes in a degree exactly when its integral homology is a torsion 
 * `TauCeti.bijective_singularHomologyMap_baseChange_iff_isIso`,
   `TauCeti.isIso_singularHomologyMap_localization_iff`: characterization of when a continuous map
   induces an isomorphism on homology with localized coefficients.
+* `TauCeti.isIso_singularHomologyMap_iff_of_faithfullyFlat`: isomorphisms on homology are detected
+  after a faithfully flat change of coefficients, such as a field extension.
 
 ## References
 
@@ -165,8 +167,8 @@ theorem isIso_singularHomologyMap_isTerminalPUnit_from_of_forall_isTorsion'_redu
   cases q with
   | zero =>
     -- In degree `0`, path-connectedness identifies `H₀(W; A)` with `A ≅ H₀(*; A)`.
-    exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε
-      (ModuleCat.of A A) (TopCat.isTerminalPUnit.from W))
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of A A)
+      (TopCat.isTerminalPUnit.from W)
   | succ r =>
     -- In positive degrees, reduced and ordinary homology agree, so flat base change turns
     -- `S`-torsion in `H~_{r + 1}(W; ℤ)` into vanishing of `H_{r + 1}(W; A)`.
@@ -197,6 +199,16 @@ theorem bijective_singularHomologyMap_baseChange_iff_isIso [Module.Flat R S] {X 
   refine (ConcreteCategory.isIso_iff_bijective (ModuleCat.ofHom g)).symm.trans ?_
   rw [← isIso_comp_right_iff _ (singularHomologyTensorIso R S Y n).hom,
     singularHomologyTensorIso_hom_naturality, isIso_comp_left_iff]
+
+/-- **Faithfully flat base change detects isomorphisms on homology.** For a faithfully flat
+`R`-algebra `S`, for instance a field extension, a continuous map induces an isomorphism on
+`Hₙ(-; S)` if and only if it induces one on `Hₙ(-; R)`. -/
+theorem isIso_singularHomologyMap_iff_of_faithfullyFlat [Module.FaithfullyFlat R S]
+    {X Y : TopCat.{u}} (f : X ⟶ Y) (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap ((singularChains S).map f) n) ↔
+      IsIso (HomologicalComplex.homologyMap ((singularChains R).map f) n) :=
+  (bijective_singularHomologyMap_baseChange_iff_isIso R S f n).symm.trans <|
+    (LinearMap.baseChange_bijective_iff R _).trans (ConcreteCategory.isIso_iff_bijective _).symm
 
 /-- A continuous map `f : X ⟶ Y` induces an isomorphism on `Hₙ(-; A)`, for a localization `A` of
 `R` at `M`, if and only if the kernel and cokernel of `Hₙ(f; R)` are `M`-torsion. -/

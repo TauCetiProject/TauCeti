@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
+import TauCeti.Probability.Distributions.Binomial.Basic
 
 /-!
 # Lower integrals against the binomial distribution
@@ -40,9 +41,8 @@ theorem lintegral_binomial (n : ℕ) (p : unitInterval) (g : ℕ → ℝ≥0∞)
 /-- The mean of `Bin(n, p)` as a lower integral: `∫⁻ k, k ∂Bin(n, p) = p n`. -/
 theorem lintegral_natCast_binomial (n : ℕ) (p : unitInterval) :
     ∫⁻ k, (k : ℝ≥0∞) ∂binomial n p = ENNReal.ofReal p * n := by
-  have hmean : ∫ k, (k : ℝ) ∂binomial n p = p * n :=
-    integral_of_hasLaw_binomial (HasLaw.mk (by fun_prop) rfl)
-  rw [← ENNReal.ofReal_natCast n, ← ENNReal.ofReal_mul (unitInterval.nonneg p), ← hmean,
+  rw [← ENNReal.ofReal_natCast n, ← ENNReal.ofReal_mul (unitInterval.nonneg p),
+    ← integral_natCast_binomial,
     ofReal_integral_eq_lintegral_ofReal (integrable_binomial _)
       (.of_forall fun k ↦ Nat.cast_nonneg k)]
   simp_rw [ENNReal.ofReal_natCast]

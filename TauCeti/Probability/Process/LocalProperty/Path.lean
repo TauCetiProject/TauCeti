@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
-public import Mathlib.Topology.EMetricSpace.BoundedVariation
-public import Mathlib.Topology.Metrizable.Basic
+public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
+import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -22,13 +21,11 @@ properties of their paths to the almost sure ones.
 
 A property of paths which holds for the zero path and is preserved when a path is stopped at a
 deterministic positive time gives a stable class of processes, those whose every path has the
-property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdlàg property,
-continuity and local bounded variation are such properties
-(`MeasureTheory.Filtration.isStable_isRightContinuous`,
-`MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`,
-`MeasureTheory.Filtration.isStable_locallyBoundedVariationOn`). The adapted processes whose every
-path is right-continuous also form a stable class
-(`MeasureTheory.Filtration.isStable_stronglyAdapted_isRightContinuous`).
+property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdlàg property and
+continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
+`MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
+The strongly predictable processes with càdlàg paths also form a stable class
+(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
@@ -228,24 +225,12 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
   isStable_forall_path continuous_const fun _ _ _ hf ↦
     hf.comp (continuous_id.min continuous_const)
 
-/-- The adapted processes whose every path is right-continuous form a stable class. Adaptedness
-alone is not stable: right continuity is what makes the process strongly progressive. -/
-theorem isStable_stronglyAdapted_isRightContinuous {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
-    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [Zero E]
-    (𝓕 : Filtration ι mΩ) :
-    IsStable 𝓕 fun X : ι → Ω → E ↦
-      StronglyAdapted 𝓕 X ∧ ∀ ω, _root_.IsRightContinuous (X · ω) :=
-  isStable_iff_stopIndicator.2 fun X ⟨hX, hc⟩ τ hτ ↦ ⟨hX.stopIndicator hc hτ,
-    isStable_iff_stopIndicator.1 𝓕.isStable_isRightContinuous X hc τ hτ⟩
-
-/-- The processes whose every path has locally bounded variation form a stable class. -/
-theorem isStable_locallyBoundedVariationOn {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [WeakPseudoEMetricSpace E] [Zero E]
-    (𝓕 : Filtration ι mΩ) :
-    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, LocallyBoundedVariationOn (X · ω) univ :=
-  isStable_forall_path (p := (LocallyBoundedVariationOn · univ)) (.const 0 univ)
-    fun _ u _ hf ↦ hf.comp_min_const u
+/-- The strongly predictable processes whose every path is càdlàg form a stable class. -/
+theorem isStable_isStronglyPredictable_isCadlag (𝓕 : Filtration ι mΩ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ IsStronglyPredictable 𝓕 X ∧ ∀ ω, IsCadlag (X · ω) :=
+  IsStable.and (isStable_iff_stopIndicator.2 fun X hX τ hτ ↦ by
+    rw [stopIndicator_eq_indicator']
+    exact (hX.stoppedProcess hτ).indicator_of_bot (hτ.measurableSet_gt ⊥)) 𝓕.isStable_isCadlag
 
 end MeasureTheory.Filtration
 

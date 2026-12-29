@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+public import Mathlib.Topology.NhdsSet
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -42,6 +44,9 @@ The derivative of a superposition operator `f ↦ G ∘ f` at `f` is `applyCLM` 
 near `f₀` by `Θ f t = G (f t)`, with `G` uniformly continuous on a set containing a tube around the
 range of `f₀`, is continuous at `f₀` (`BoundedContinuousFunction.apply_mem_of_mem_ball` and
 `BoundedContinuousFunction.ball_half_subset_of_mem_ball` are the facts about the tube).
+`BoundedContinuousFunction.eventually_forall_add_mem` says that a map `w` with values in a compact
+set `K`, not necessarily continuous, keeps its values in a given neighbourhood of `K` under small
+bounded continuous perturbations `w + f`.
 `BoundedContinuousFunction.uniformEquicontinuousOn_of_uniformContinuousOn` says that a family
 `g : α → X → Y` whose bundling `F x t = g t x` into bounded continuous functions is uniformly
 continuous on a set is uniformly equicontinuous on it, and
@@ -105,7 +110,7 @@ https://github.com/frenzymath/PoincareConjecture.
 
 public section
 
-open Metric Set
+open Filter Metric Set Topology
 open scoped NNReal BoundedContinuousFunction Ring
 
 namespace BoundedContinuousFunction
@@ -224,6 +229,17 @@ theorem ball_half_subset_of_mem_ball {f : α →ᵇ X} (hf₀ : ∀ t, ball (f�
     (hf : f ∈ ball f₀ (δ / 2)) (t : α) : ball (f t) (δ / 2) ⊆ s :=
   (ball_subset_ball' (by linarith [dist_coe_le_dist (f := f) (g := f₀) t, mem_ball.1 hf])).trans
     (hf₀ t)
+
+/-- If `w` has values in the compact set `K` and `U` is a neighbourhood of `K`, then `w + f` has
+values in `U` for every bounded continuous function `f` close enough to zero. -/
+theorem eventually_forall_add_mem {α E : Type*} [TopologicalSpace α] [SeminormedAddCommGroup E]
+    {w : α → E} {K U : Set E} (hK : IsCompact K) (hw : ∀ z, w z ∈ K) (hU : U ∈ 𝓝ˢ K) :
+    ∀ᶠ f : α →ᵇ E in 𝓝 0, ∀ z, w z + f z ∈ U := by
+  obtain ⟨δ, hδ, hδU⟩ := (hasBasis_nhdsSet_thickening hK).mem_iff.1 hU
+  filter_upwards [ball_mem_nhds (0 : α →ᵇ E) hδ] with f hf z
+  refine hδU (mem_thickening_iff.2 ⟨w z, hw z, ?_⟩)
+  rw [dist_eq_norm, add_sub_cancel_left]
+  exact (f.norm_coe_le_norm z).trans_lt (mem_ball_zero_iff.1 hf)
 
 /-- If `G` is uniformly continuous on `s`, the values of `f₀` stay a distance `δ > 0` inside `s`,
 and `Θ f t = G (f t)` on the ball of radius `δ` about `f₀`, then `Θ` is continuous at `f₀`. -/

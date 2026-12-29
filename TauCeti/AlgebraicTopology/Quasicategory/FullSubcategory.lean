@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
-import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Full subcategories of quasicategories
@@ -193,7 +193,8 @@ variable {P} in
 lemma fullEnhancedSubcategory.map_app_coe {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
     (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) {n : SimplexCategoryᵒᵖ}
     (x : (X.fullEnhancedSubcategory P : SSet).obj n) :
-    dsimp% ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
+    dsimp% only [Subfunctor.toFunctor_obj]
+      ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
   Subcomplex.lift_app_coe _ _ x
 
 /-- Taking the preimage of a full enhanced subcategory pulls back its vertex predicate. -/
@@ -217,41 +218,9 @@ theorem exists_lift_of_forall_boundary {A B : SSet.{u}} (ρ : A ⟶ B) (P : B _�
     {Y Z : SSet.{u}} (i : Y ⟶ Z) [Mono i] (t : Y ⟶ A) (b : Z ⟶ B) (w : t ≫ ρ = i ≫ b)
     (hb : ∀ z : Z _⦋0⦌, P (b.app _ z)) :
     ∃ l : Z ⟶ A, i ≫ l = t ∧ l ≫ ρ = b := by
-  let H := B.fullEnhancedSubcategory P
-  -- A map lands in the preimage of `H` when its composite with `ρ` lands in `H`.
-  have hpre {W : SSet.{u}} (f : W ⟶ A) (hf : Subcomplex.range (f ≫ ρ) ≤ H) :
-      Subcomplex.range f ≤ H.preimage ρ := by
-    rwa [← Subcomplex.image_le_iff, ← Subcomplex.range_comp]
-  -- Restriction of `ρ` over `H` is a trivial fibration: it suffices to lift against boundary
-  -- inclusions.
-  have hρ' : (MorphismProperty.monomorphisms SSet.{u}).rlp (H.fromPreimage ρ) := by
-    rw [rlp_monomorphisms]
-    rintro _ _ _ ⟨n⟩
-    refine ⟨fun {t b} sq ↦ ?_⟩
-    obtain ⟨l, hl₁, hl₂⟩ := hρ n (t ≫ (H.preimage ρ).ι) (b ≫ H.ι)
-      (by rw [Category.assoc, ← Subcomplex.fromPreimage_ι, ← Category.assoc, sq.w,
-        Category.assoc])
-      (fun z ↦ (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 (b.app _ z).property)
-    have hl : Subcomplex.range l ≤ H.preimage ρ := hpre l (by
-      rw [hl₂, Subcomplex.range_comp]
-      exact (Subcomplex.image_le_range _ _).trans (by simp))
-    exact ⟨⟨{ l := Subcomplex.lift l hl
-              fac_left := by rw [← cancel_mono (H.preimage ρ).ι, Category.assoc,
-                Subcomplex.lift_ι, hl₁]
-              fac_right := by rw [← cancel_mono H.ι, Category.assoc,
-                Subcomplex.fromPreimage_ι, ← Category.assoc, Subcomplex.lift_ι, hl₂] }⟩⟩
-  have hb' : Subcomplex.range b ≤ H := (range_le_fullEnhancedSubcategory_iff _ _).2 hb
-  have ht : Subcomplex.range t ≤ H.preimage ρ := hpre t (by
-    rw [w, Subcomplex.range_comp]
-    exact (Subcomplex.image_le_range _ _).trans hb')
-  have sq : CommSq (Subcomplex.lift t ht) i (H.fromPreimage ρ) (Subcomplex.lift b hb') :=
-    ⟨by rw [← cancel_mono H.ι, Category.assoc, Subcomplex.fromPreimage_ι, ← Category.assoc,
-      Subcomplex.lift_ι, Category.assoc, Subcomplex.lift_ι, w]⟩
-  have := hρ' i (MorphismProperty.monomorphisms.infer_property i)
-  refine ⟨sq.lift ≫ (H.preimage ρ).ι, ?_, ?_⟩
-  · rw [← Category.assoc, sq.fac_left, Subcomplex.lift_ι]
-  · rw [Category.assoc, ← Subcomplex.fromPreimage_ι, ← Category.assoc, sq.fac_right,
-      Subcomplex.lift_ι]
+  refine exists_lift_of_forall_cell i ρ t b w fun d _ g f hf ↦ hρ d f (g ≫ b) hf fun z ↦ ?_
+  rw [NatTrans.comp_app_apply]
+  exact hb _
 
 /-- **Lifting along monomorphisms into a full subcategory of the source.** Let `ρ : A ⟶ B` be a map
 of simplicial sets and `Q` a predicate on the vertices of `A`. Suppose that every lifting problem of

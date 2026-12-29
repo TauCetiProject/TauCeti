@@ -7,13 +7,12 @@ module
 
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
-public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -39,10 +38,10 @@ stages along times tending to infinity are indistinguishable (`TauCeti.indist_of
 Along nondecreasing times, stages compatible with their successors are compatible with all later
 stages (`TauCeti.indist_stopIndicator_of_succ`). On a complete filtration, compatible stages glue to
 one process (`TauCeti.exists_patch_stopIndicator`), which is strongly adapted with càdlàg paths when
-all the stages are (`TauCeti.exists_stronglyAdapted_patch_stopIndicator`), strongly adapted with
-right-continuous paths of locally bounded variation when all the stages are
-(`TauCeti.exists_locallyBoundedVariationOn_patch_stopIndicator`), and strongly predictable when all
-the stages are (`TauCeti.exists_isStronglyPredictable_patch_stopIndicator`). Here the paths
+all the stages are (`TauCeti.exists_stronglyAdapted_patch_stopIndicator`), strongly adapted of
+finite variation when all the stages are (`TauCeti.exists_hasFiniteVariation_patch_stopIndicator`),
+and strongly predictable when all the stages are
+(`TauCeti.exists_isStronglyPredictable_patch_stopIndicator`). Here the paths
 are those of the stages for every outcome of an event of full measure and zero for the others, so
 regularity holds for every path and not only almost surely. This is how a decomposition obtained for
 each stopped stage of a process, such as the Doob–Meyer decomposition, yields one for the process.
@@ -62,7 +61,7 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `BrownianMotion/StochasticIntegral/Locally.lean` by Rémy Degenne and Kexing Ying. No code was
 copied; the proofs are written from the mathematics.
 
-`TauCeti.exists_locallyBoundedVariationOn_patch_stopIndicator` is adapted from the same commit of
+`TauCeti.exists_hasFiniteVariation_patch_stopIndicator` is adapted from the same commit of
 brownian-motion, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Semimartingale/Stability.lean` by Rémy Degenne, declaration
 `exists_hasFiniteVariation_stopIndicator_eq`.
@@ -289,39 +288,37 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
     exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
 
 /-- Gluing of adapted processes of finite variation. On a complete filtration, strongly adapted
-processes `X n` whose paths are right-continuous and have locally bounded variation, which are
-compatible along random times `τ n` tending almost surely to infinity are, up to
-indistinguishability, the stopped stages of one strongly adapted process `Y` with right-continuous
-paths of locally bounded variation. Every path of `Y` is either zero or agrees on each `[⊥, t]` with
+processes `X n` of finite variation which are compatible along random times `τ n` tending almost
+surely to infinity are, up to indistinguishability, the stopped stages of one strongly adapted
+process `Y` of finite variation. Every path of `Y` is either zero or agrees on each `[⊥, t]` with
 that of `X n` for all large `n`; in particular `Y` vanishes at the initial time if all the `X n`
 do. -/
-theorem exists_locallyBoundedVariationOn_patch_stopIndicator {ι Ω E : Type*} [LinearOrder ι]
+theorem exists_hasFiniteVariation_patch_stopIndicator {ι Ω E : Type*} [LinearOrder ι]
     [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PseudoEMetricSpace E] [Zero E]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} [ℱ.IsComplete P]
     {τ : ℕ → Ω → WithTop ι} {X : ℕ → ι → Ω → E}
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
-    (hc : ∀ n ω, _root_.IsRightContinuous (X n · ω))
-    (hv : ∀ n ω, LocallyBoundedVariationOn (X n · ω) univ)
+    (hv : ∀ n, HasFiniteVariation (X n))
     (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
-    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, _root_.IsRightContinuous (Y · ω)) ∧
-      (∀ ω, LocallyBoundedVariationOn (Y · ω) univ) ∧
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ HasFiniteVariation Y ∧
       (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
       ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
   obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
   have hYX (ω : Ω) : (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t) := by
     by_cases hω : ω ∈ G
     exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
-  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, fun ω ↦ ?_, fun ω ↦ ?_, hYX, hstop⟩
+  have hzero : HasFiniteVariation (fun _ _ ↦ 0 : ι → Ω → E) := hasFiniteVariation_const 0
+  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, ⟨fun ω ↦ ?_, fun ω ↦ ?_⟩, hYX, hstop⟩
   · rcases hYX ω with h | h
-    · simpa only [h] using continuous_const.isRightContinuous
+    · simpa only [h] using hzero.isRightContinuous ω
     · exact isRightContinuous_of_forall_exists_eqOn_Iic fun t ↦
         have ⟨n, hn⟩ := (h t).exists
-        ⟨_, hc n ω, hn⟩
+        ⟨_, (hv n).isRightContinuous ω, hn⟩
   · rcases hYX ω with h | h
-    · simpa only [h] using LocallyBoundedVariationOn.const (0 : E) univ
+    · simpa only [h] using hzero.locallyBoundedVariationOn ω
     · intro a b ha hb
       obtain ⟨n, hn⟩ := (h b).exists
-      exact (hv n ω a b ha hb).congr fun t ht ↦ (hn ht.2.2).symm
+      exact ((hv n).locallyBoundedVariationOn ω a b ha hb).congr fun t ht ↦ (hn ht.2.2).symm
 
 /-- Gluing of predictable processes. On a complete filtration, strongly predictable processes `X n`
 which are compatible along random times `τ n` tending almost surely to infinity are, up to

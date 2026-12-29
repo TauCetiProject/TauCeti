@@ -45,6 +45,8 @@ carries a tangent basis `b` onto a basis `b'`, then it is the continuous linear 
 
 On a manifold without boundary, the inverse of an extended chart has invertible manifold
 derivative at every point of the chart target (`isInvertible_mfderiv_extChartAt_symm`).
+An invertible derivative within a set of a map from a normed space into a manifold remains
+invertible when the map is read in an extended chart (`isInvertible_fderivWithin_extChartAt_comp`).
 
 A nonzero scalar derivative gives an invertible manifold derivative on the normed field
 (`HasDerivAt.isInvertible_mfderiv`).
@@ -166,5 +168,24 @@ theorem isInvertible_mfderiv_extChartAt_symm [I.Boundaryless] [IsManifold I 1 M]
     (mfderiv 𝓘(𝕜, E) I (extChartAt I x).symm y).IsInvertible := by
   simpa only [I.range_eq_univ, mfderivWithin_univ] using
     isInvertible_mfderivWithin_extChartAt_symm hy
+
+/-- An invertible derivative of a map into a manifold is still invertible after composition with an
+extended chart. -/
+theorem isInvertible_fderivWithin_extChartAt_comp [IsManifold I 1 M] {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {Φ : V → M} {s : Set V} {v : V} {x : M}
+    {A : V ≃L[𝕜] TangentSpace I (Φ v)}
+    (hA : HasMFDerivWithinAt 𝓘(𝕜, V) I Φ s v (A : V →L[𝕜] TangentSpace I (Φ v)))
+    (hs : UniqueDiffWithinAt 𝕜 s v) (hv : Φ v ∈ (extChartAt I x).source) :
+    (fderivWithin 𝕜 (extChartAt I x ∘ Φ) s v).IsInvertible := by
+  obtain ⟨B, hB⟩ := isInvertible_mfderiv_extChartAt hv
+  have hc : HasMFDerivAt I 𝓘(𝕜, E) (extChartAt I x) (Φ v)
+      (B : TangentSpace I (Φ v) →L[𝕜] TangentSpace 𝓘(𝕜, E) (extChartAt I x (Φ v))) :=
+    hB ▸ (mdifferentiableAt_extChartAt ((extChartAt_source I x) ▸ hv)).hasMFDerivAt
+  -- `TangentSpace 𝓘(𝕜, E) _` is by definition `E`. The chart expression of `Φ` is a map of normed
+  -- spaces, so its derivative has to be stated with values in `E`.
+  let e : V ≃L[𝕜] E := A.trans B
+  have h : HasFDerivWithinAt (extChartAt I x ∘ Φ) (e : V →L[𝕜] E) s v :=
+    (hc.comp_hasMFDerivWithinAt v hA).hasFDerivWithinAt
+  exact ⟨e, (h.fderivWithin hs).symm⟩
 
 end TauCeti

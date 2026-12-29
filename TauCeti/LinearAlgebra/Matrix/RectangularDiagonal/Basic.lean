@@ -8,8 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.Data.Fin.VecResize
+public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 -- `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`, used only in the proof of
 -- `Matrix.CongruenceObstruction.not_exists_mulVec_eq`.
 import TauCeti.LinearAlgebra.Matrix.Divisibility
@@ -27,9 +31,12 @@ the kernels of `D` and `M` by the free coordinates of `D`.
 The integer certificates in `TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Certificate` check
 such a factorization for a supplied integer matrix. Existence of diagonalizations of square
 matrices over principal ideal domains is in
-`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal`; existence of such factorizations for
-rectangular matrices is not proved here. Here `rectDiag` and `IsRectDiag` extend `Matrix.diag` and
-`Matrix.IsDiag` to rectangular matrices over any ring; the construction `Matrix.rectDiagonal` in
+`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal`, and existence of such factorizations for
+rectangular matrices over a ring with total divisibility is
+`Matrix.exists_isRectDiag_smith_normal_form_of_preValuationRing` in
+`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic`. Here `rectDiag` and `IsRectDiag` extend
+`Matrix.diag` and `Matrix.IsDiag` to rectangular matrices over any ring; the construction
+`Matrix.rectDiagonal` in
 `TauCeti.Analysis.Matrix.SingularValues.Decomposition` builds rectangular diagonal matrices with
 real entries.
 
@@ -53,6 +60,10 @@ real entries.
   then `M *ᵥ a = t` is unsolvable iff it has a congruence obstruction.
 * `Matrix.rectDiag_eq_diag`, `Matrix.isRectDiag_iff_isDiag`: for square matrices these are
   `Matrix.diag` and `Matrix.IsDiag`.
+* `Matrix.IsRectDiag.det_submatrix_castLE`: the leading `k × k` minor of a rectangular diagonal
+  matrix is the product of its first `k` diagonal entries.
+* `Matrix.IsRectDiag.prod_castLE_dvd_det_submatrix`: if the diagonal entries form a divisibility
+  chain, this product divides every `k × k` minor.
 * `Matrix.IsRectDiag.kerEquiv`: the kernel of a rectangular diagonal matrix `D` is
   linearly parameterized by the coordinates `j` with `rectDiag Dᵀ j = 0`.
 * `Matrix.GLFactorization.kerEquiv`: the factorization transports that linear parameterization
@@ -121,6 +132,99 @@ theorem isRectDiag_transpose_iff [Zero R] {D : Matrix (Fin m) (Fin n) R} :
 theorem isRectDiag_iff_isDiag [Zero R] {D : Matrix (Fin n) (Fin n) R} :
     D.IsRectDiag ↔ D.IsDiag :=
   ⟨fun h _ _ hij ↦ h (Fin.val_ne_of_ne hij), fun h _ _ hij ↦ h (Fin.ne_of_val_ne hij)⟩
+
+/-- Applying a map that fixes `0` to every entry applies it to the diagonal entries. -/
+theorem rectDiag_map {S : Type*} [Zero R] [Zero S] (D : Matrix (Fin m) (Fin n) R) {f : R → S}
+    (hf : f 0 = 0) : (D.map f).rectDiag = f ∘ D.rectDiag := by
+  funext i
+  by_cases h : i.val < n <;> simp [h, hf]
+
+/-- Applying a map that fixes `0` to every entry keeps a matrix rectangular diagonal. -/
+theorem IsRectDiag.map {S : Type*} [Zero R] [Zero S] {D : Matrix (Fin m) (Fin n) R}
+    (hD : D.IsRectDiag) {f : R → S} (hf : f 0 = 0) : (D.map f).IsRectDiag := fun _ _ hij ↦ by
+  simp [hD hij, hf]
+
+/-- The diagonal entries of a scalar multiple are the scalar multiples of the diagonal
+entries. -/
+@[simp]
+theorem rectDiag_smul {α : Type*} [Zero R] [SMulZeroClass α R] (c : α)
+    (D : Matrix (Fin m) (Fin n) R) : (c • D).rectDiag = c • D.rectDiag := by
+  funext i
+  by_cases h : i.val < n <;> simp [h]
+
+/-- A scalar multiple of a rectangular diagonal matrix is rectangular diagonal. -/
+theorem IsRectDiag.smul {α : Type*} [Zero R] [SMulZeroClass α R] {D : Matrix (Fin m) (Fin n) R}
+    (hD : D.IsRectDiag) (c : α) : (c • D).IsRectDiag := fun _ _ hij ↦ by
+  simp [hD hij]
+
+/-- The first diagonal entry of the matrix assembled from a corner entry `a`, a row, a column and
+a trailing block is `a`. -/
+@[simp]
+theorem rectDiag_fromBlocksFinSucc_zero [Zero R] (a : R) (row : Fin n → R) (col : Fin m → R)
+    (A : Matrix (Fin m) (Fin n) R) : (fromBlocksFinSucc a row col A).rectDiag 0 = a := by
+  rw [rectDiag_of_lt _ (Nat.succ_pos n)]
+  exact fromBlocksFinSucc_zero_zero a row col A
+
+/-- The later diagonal entries of the matrix assembled from a corner entry, a row, a column and a
+trailing block `A` are the diagonal entries of `A`. -/
+@[simp]
+theorem rectDiag_fromBlocksFinSucc_succ [Zero R] (a : R) (row : Fin n → R) (col : Fin m → R)
+    (A : Matrix (Fin m) (Fin n) R) (i : Fin m) :
+    (fromBlocksFinSucc a row col A).rectDiag i.succ = A.rectDiag i := by
+  by_cases h : i.val < n
+  · rw [rectDiag_of_lt _ (Nat.succ_lt_succ h), rectDiag_of_lt _ h]
+    exact (congrArg _ (Fin.ext rfl)).trans (fromBlocksFinSucc_succ_succ a row col A i ⟨i, h⟩)
+  · rw [rectDiag_of_not_lt _ (by simpa using h), rectDiag_of_not_lt _ h]
+
+/-- The block-diagonal matrix with a corner entry and a rectangular diagonal trailing block is
+rectangular diagonal. -/
+theorem IsRectDiag.fromBlocksFinSucc [Zero R] (a : R) {A : Matrix (Fin m) (Fin n) R}
+    (hA : A.IsRectDiag) : (fromBlocksFinSucc a 0 0 A).IsRectDiag := by
+  intro i j hij
+  induction i using Fin.cases with
+  | zero =>
+    induction j using Fin.cases with
+    | zero => exact absurd rfl hij
+    | succ j => simp
+  | succ i =>
+    induction j using Fin.cases with
+    | zero => simp
+    | succ j => simpa using hA (by simpa using hij)
+
+/-- The leading `k × k` minor of a rectangular diagonal matrix is the product of its first `k`
+diagonal entries. -/
+theorem IsRectDiag.det_submatrix_castLE [CommRing R] {D : Matrix (Fin m) (Fin n) R}
+    (hD : D.IsRectDiag) {k : ℕ} (hkm : k ≤ m) (hkn : k ≤ n) :
+    (D.submatrix (Fin.castLE hkm) (Fin.castLE hkn)).det =
+      ∏ j : Fin k, D.rectDiag (Fin.castLE hkm j) := by
+  have h : D.submatrix (Fin.castLE hkm) (Fin.castLE hkn) =
+      diagonal fun j ↦ D.rectDiag (Fin.castLE hkm j) := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · rw [submatrix_apply, diagonal_apply_eq, rectDiag_of_lt _ (by simpa using i.isLt.trans_le hkn)]
+      exact congrArg _ (Fin.ext (by simp))
+    · rw [submatrix_apply, diagonal_apply_ne _ hij]
+      exact hD (by simpa using Fin.val_ne_of_ne hij)
+  rw [h, det_diagonal]
+
+/-- **Minors of a rectangular diagonal matrix with chained entries.** If the diagonal entries of a
+rectangular diagonal matrix `D` form a divisibility chain, the product of the first `k` of them
+divides every `k × k` minor of `D`. -/
+theorem IsRectDiag.prod_castLE_dvd_det_submatrix [CommRing R] {D : Matrix (Fin m) (Fin n) R}
+    (hD : D.IsRectDiag) (hs : ∀ ⦃i j : Fin m⦄, i ≤ j → D.rectDiag i ∣ D.rectDiag j) {k : ℕ}
+    (hk : k ≤ m) (f : Fin k → Fin m) (g : Fin k → Fin n) :
+    ∏ j : Fin k, D.rectDiag (Fin.castLE hk j) ∣ (D.submatrix f g).det := by
+  -- a vanishing minor is divisible by everything; the rows of a nonzero minor are distinct
+  rcases eq_or_ne (D.submatrix f g).det 0 with h0 | h0
+  · exact h0 ▸ dvd_zero _
+  refine (Fin.prod_castLE_dvd_prod_of_injective hs hk
+    (injective_row_indices_of_det_submatrix_ne_zero h0)).trans (prod_dvd_det_of_dvd_row _ _ ?_)
+  -- the diagonal entry of a row divides that row
+  intro i j
+  rw [submatrix_apply]
+  by_cases h : (f i : ℕ) = g j
+  · exact (rectDiag_of_lt D (h ▸ (g j).isLt)).trans (congrArg _ (Fin.ext h)) |>.dvd
+  · exact hD h ▸ dvd_zero _
 
 /-- Entry `i` of `D *ᵥ y` for a rectangular diagonal `D` is the diagonal entry of row `i` times
 the entry of `y` in column `i`, and `0` if row `i` has no diagonal column. -/

@@ -87,10 +87,6 @@ theorem nonempty_pointedWeierstrassAtlas_of_genus_eq_one (k : Type u) [Field k]
     (hg : X.genus k = 1) (s : Spec (.of k) ⟶ X) (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
     Nonempty (PointedWeierstrassAtlas (X ↘ Spec (.of k)) s) := by
   obtain ⟨W, _, e, he⟩ := exists_iso_projModel_of_genus_eq_one k X hg s hs
-  obtain ⟨e', he', h0⟩ := W.exists_pointed_iso_projModel_of_iso _ s hs e he.comp_over
-  exact ⟨{
-    index := PUnit
-    chart _ := .ofIsPullback (𝟙 _) W e'.inv (.of_horiz_isIso ⟨by simp [← he']⟩) (by simp [← h0])
-    covers z := ⟨PUnit.unit, z, rfl⟩ }⟩
+  exact W.nonempty_pointedWeierstrassAtlas_of_iso hs e he.comp_over
 
 end TauCeti.AlgebraicGeometry

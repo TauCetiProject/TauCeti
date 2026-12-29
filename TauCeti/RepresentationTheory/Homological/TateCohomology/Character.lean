@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.GroupCohomology
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DimensionShift
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.RepresentationTheory.Coinduced
 
 /-!

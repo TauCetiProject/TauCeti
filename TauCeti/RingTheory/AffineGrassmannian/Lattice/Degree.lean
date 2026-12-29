@@ -7,7 +7,12 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Degree
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
+public import Mathlib.RingTheory.Valuation.Integers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # The degree of a lattice over a discrete valuation ring
@@ -28,6 +33,8 @@ the multiplicative group has the weight lattice `ℤ` as its set of points.
   `d`.
 * `TauCeti.ProjectiveLattice.degree_bijective_fin_one`: in rank one, the degree is a bijection from
   lattices to `ℤ`.
+* `TauCeti.ProjectiveLattice.valuation_det_eq_degree`: the degree of `g R^ι` is the normalized
+  valuation of `det g`.
 -/
 
 public section
@@ -100,5 +107,42 @@ theorem degree_bijective_fin_one :
   refine ⟨fun Λ Λ' h ↦ ?_, fun d ↦ ⟨diagonal (fun _ ↦ d) hξ, ?_⟩⟩
   · rw [← diagonal_degree_eq hϖ hξ Λ, h, diagonal_degree_eq hϖ hξ Λ']
   · rw [degree_diagonal hϖ, Fin.sum_univ_one]
+
+section Valuation
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [FaithfulSMul R K]
+
+/-- For an additive valuation `v` with ring of integers `R` and `v(ϖ) = 1`, the valuation of `det g`
+is the degree of the lattice `g R^ι`. -/
+theorem valuation_det_eq_degree {v : AddValuation K (WithTop ℤ)}
+    (hR : (AddValuation.toValuation v).Integers R) {ϖ : R} (hvϖ : v (algebraMap R K ϖ) = 1)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (g : GL ι K) :
+    v g.val.det = (g • standard R K ι).degree := by
+  have := hR.isDomain
+  have := hR.isFractionRing
+  have := hR.isDiscreteValuationRing_of_map_eq_one hvϖ
+  have hϖ := hR.irreducible_of_map_eq_one hvϖ
+  have hξ : IsUnit (algebraMap R K ϖ) :=
+    (AddValuation.ne_zero_of_map_eq_one hvϖ).isUnit
+  have hdet : v g.val.det ≠ ⊤ := v.ne_top_iff.mpr (g.isUnit.map Matrix.detMonoidHom).ne_zero
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hdet
+  have hzpow (n : ℤ) : v (hξ.unit ^ n : Kˣ) = n := by
+    rw [Units.val_zpow_eq_zpow_val, IsUnit.unit_spec, AddValuation.map_zpow_of_map_eq_one hvϖ]
+  have hone : AddValuation.toValuation v ((hξ.unit ^ (-n) * g.det : Kˣ) : K) = 1 := by
+    rw [← (AddValuation.toValuation v).map_one, AddValuation.toValuation_eq_toValuation_iff,
+      v.map_one, Units.val_mul, v.map_mul, hzpow, GeneralLinearGroup.val_det_apply, ← hn]
+    norm_cast; omega
+  obtain ⟨w, hw⟩ := hR.exists_of_le_one hone.le
+  have hwu : IsUnit w := hR.isUnit_of_one' (hw ▸ hone)
+  have hscalar : GeneralLinearGroup.scalar (Fin 1) g.det • standard R K (Fin 1) =
+      diagonal (fun _ ↦ n) hξ := by
+    rw [diagonal_const, eq_comm, smul_standard_eq_smul_standard_iff, ← map_inv, ← map_mul,
+      GeneralLinearGroup.scalar_mem_range_map_iff_of_injective
+        (FaithfulSMul.algebraMap_injective _ _), ← _root_.zpow_neg]
+    exact ⟨hwu.unit, Units.ext hw⟩
+  rw [degree_GL_smul_eq_degree_scalar_det_smul_add, hscalar, degree_diagonal hϖ, degree_standard,
+    Fin.sum_univ_one, add_zero, hn]
+
+end Valuation
 
 end TauCeti.ProjectiveLattice

@@ -28,6 +28,7 @@ on path components (`TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsinglet
 ## Main results
 
 * `TopPair.isNConnected_map_iff`: a pair is `n`-connected exactly when its inclusion is.
+* `ContinuousMap.isNConnected_subtypeVal_iff`: the same for a subset of a space.
 
 ## References
 
@@ -61,3 +62,16 @@ theorem TopPair.isNConnected_map_iff {P : TopPair.{u}} {n : ℕ} :
       exact (Equiv.surjective _).comp
         ((RelHomotopyGroup.surjective_homotopyGroupMap_of_subsingleton (X := ⟨P, a⟩)
           (h k hk a)).comp (Equiv.surjective _))
+
+/-- **The inclusion of a subset `B` of `Y` is `n`-connected** if and only if every point of `Y` is
+joined by a path to a point of `B` and `π_{k+1}(Y, B, b)` is trivial for every `k < n` and
+`b ∈ B`. -/
+theorem ContinuousMap.isNConnected_subtypeVal_iff {Y : Type u} [TopologicalSpace Y] {B : Set Y}
+    {n : ℕ} :
+    (subtypeVal B).IsNConnected n ↔ (∀ y, ∃ b ∈ B, Joined y b) ∧
+      ∀ k < n, ∀ b : B,
+        Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset (X := TopCat.of Y) B, b⟩) := by
+  have h := TopPair.isNConnected_map_iff (P := TopPair.ofSubset (X := TopCat.of Y) B) (n := n)
+  rw [TopPair.ofSubset_map] at h
+  refine h.trans (and_congr_left' (forall_congr' fun y ↦ ?_))
+  exact ⟨fun ⟨(b : B), hb⟩ ↦ ⟨b, b.property, hb.symm⟩, fun ⟨b, hb, hyb⟩ ↦ ⟨⟨b, hb⟩, hyb.symm⟩⟩

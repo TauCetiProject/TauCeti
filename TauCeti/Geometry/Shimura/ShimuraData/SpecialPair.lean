@@ -206,6 +206,19 @@ theorem mapTorus_comp_inclusion (f : D ⟶ E) :
   -- The ideal of the image pair reduces to the kernel of the composite coordinate map.
   exact CommHopfAlgCat.mkImage_comp_imageι (P.inclusion ≫ f).comap
 
+/-- A morphism `f : (G, X) → (G', X')` sends a point of the torus of a special pair, viewed in `G`,
+to its image in the image torus, viewed in `G'`. -/
+theorem mapDomain_comap_mapDomain_inclusion_comap (f : D ⟶ E) {R : Type*} [CommRing R]
+    [Algebra ℚ R] (x : WithConv (P.datum.G.obj.obj →ₐ[ℚ] R)) :
+    BialgHom.mapDomain f.comap.hom (BialgHom.mapDomain P.inclusion.comap.hom x) =
+      BialgHom.mapDomain (P.map f).inclusion.comap.hom
+        (BialgHom.mapDomain (P.mapTorus f).comap.hom x) := by
+  rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    ← BialgHom.mapDomain_comp]
+  have h := congrArg Hom.comap (P.mapTorus_comp_inclusion f)
+  rw [comp_comap, comp_comap] at h
+  exact congr(BialgHom.mapDomain (CommHopfAlgCat.Hom.hom $h) x).symm
+
 /-- The map to the image torus carries the lifted Deligne torus homomorphism to the
 lift for the image pair. In particular this compares the individual cocharacters. -/
 -- Match the composite before mapTorus_comap simplifies its first factor.

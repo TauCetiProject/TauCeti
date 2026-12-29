@@ -59,11 +59,7 @@ theorem planePairing_nondegenerate {d : ℤ} (hd : d ≠ 0) :
 /-- The standard integral lattice with alternating weight `d ≠ 0`. -/
 def plane (d : ℤ) (hd : d ≠ 0) : SymplecticOLattice ℤ (ℚ × ℚ) where
   toSubmodule := (1 : Submodule ℤ ℚ).prod 1
-  isFullLattice := by
-    have h : (1 : Submodule ℤ ℚ).IsFullLattice ℚ := by
-      rw [Submodule.one_eq_span]
-      exact Submodule.isFullLattice_span (Set.finite_singleton 1) (by simp)
-    exact Submodule.IsFullLattice.prod _ _
+  isFullLattice := Submodule.IsFullLattice.prod _ _
   pairing := planePairing d
   isAlt := planePairing_isAlt d
   nondegenerate := planePairing_nondegenerate hd

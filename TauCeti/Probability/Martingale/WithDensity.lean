@@ -22,6 +22,8 @@ respect to `μ` on `ℱ_t`. An adapted process `X` is a `Q`-martingale exactly w
 `Q = μ.withDensity w` with `Z_t = E_μ[w.toReal | ℱ_t]`. This is the measure-theoretic step in
 transferring martingale representations: one first represents the weighted process under the
 original measure, then transforms its integrand.
+For densities with values in `ℝ≥0∞`, the martingale property of the density process is
+`MeasureTheory.martingale_toReal_of_forall_setLIntegral_eq`.
 
 The change-of-measure criterion permits vanishing densities; equivalence of the measures
 is unnecessary. It makes no assertion about stochastic integrals, path regularity or
@@ -97,6 +99,20 @@ theorem martingale_of_forall_setLIntegral_eq {ν : Measure Ω} [IsFiniteMeasure 
     |>.martingale_iff_martingale_smul_of_forall_setLIntegral_eq hZ hZ0 hν |>.1
       (martingale_const ℱ ν (1 : ℝ))
   simpa only [smul_eq_mul, mul_one] using h
+
+/-- **A density process is a martingale.** This is
+`MeasureTheory.martingale_of_forall_setLIntegral_eq` for densities with values in `ℝ≥0∞`: if `μ` is
+σ-finite on every `ℱ t`, and `Z t` is an `ℱ t`-measurable density of the finite measure `ν` with
+respect to `μ` on `ℱ t` for every `t`, then `Z`, converted to real values, is a martingale for
+`μ`. -/
+theorem martingale_toReal_of_forall_setLIntegral_eq {ν : Measure Ω} [IsFiniteMeasure ν]
+    {Z : ι → Ω → ℝ≥0∞} (hZ : ∀ t, Measurable[ℱ t] (Z t))
+    (hν : ∀ t s, MeasurableSet[ℱ t] s → ν s = ∫⁻ ω in s, Z t ω ∂μ) :
+    Martingale (fun t ω ↦ (Z t ω).toReal) ℱ μ :=
+  martingale_of_forall_setLIntegral_eq (fun t ↦ (hZ t).ennreal_toReal.stronglyMeasurable)
+    (fun _ ↦ .of_forall fun _ ↦ ENNReal.toReal_nonneg) fun t s hs ↦ by
+      have hlt := ae_lt_top ((hZ t).mono (ℱ.le t) le_rfl) (hν t s hs ▸ measure_ne_top ν s)
+      rw [hν t s hs, lintegral_congr_ae (ofReal_toReal_ae_eq hlt)]
 
 /-- The martingale change-of-measure criterion with any strongly adapted version
 `Z` of the conditional density, such as a selected continuous density process.

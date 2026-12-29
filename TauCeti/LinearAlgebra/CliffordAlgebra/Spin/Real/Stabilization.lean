@@ -67,6 +67,9 @@ coherences of both block-sum homomorphisms, as well as the kernel and quotient d
 * `TauCeti.spinToSpecialOrthogonal_realCliffordSpinFirstInclusion` and
   `TauCeti.spinToSpecialOrthogonal_realCliffordSpinBlockSum`: compatibility of Spin
   stabilization and Spin block sum with the projections to `SO`.
+* `TauCeti.realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl` and
+  `TauCeti.realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one`: the Spin block sum
+  sends the signs `±1` of either factor to the signs of `Spin(p + q)`.
 * `TauCeti.realCliffordSpinBlockSum_zero_left` and
   `TauCeti.realCliffordSpinBlockSum_zero_right`: left- and right-unit coherences.
 * `TauCeti.realCliffordSpinBlockSum_one_mk_eq_realCliffordSpinFirstInclusion`,
@@ -343,6 +346,34 @@ theorem realCliffordSpinBlockSum_one_mk (p q : ℕ) (y : realCliffordSpinGroupZe
     realCliffordSpinBlockSum p q (1, y) =
       (realCliffordSpinBlockInrIsometry p q).spinGroupMap y := by
   rw [realCliffordSpinBlockSum_eq_mul, map_one, one_mul]
+
+/-- **The block sum sends the signs of the second factor to the signs**: for a sign `ε` of
+`Spin(q)`, `realCliffordSpinBlockSum p q (1, ε) = ε` in `Spin(p + q)`. -/
+@[simp]
+theorem realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl (p q : ℕ) [NeZero q]
+    (ε : Multiplicative (ZMod 2)) :
+    realCliffordSpinBlockSum p q (1, (realCliffordSpinDoubleCoverZero q).inl ε) =
+      (realCliffordSpinDoubleCoverZero (p + q)).inl ε := by
+  obtain rfl | rfl : ε = 1 ∨ ε = Multiplicative.ofAdd 1 := by revert ε; decide
+  · simp only [map_one, Prod.mk_one_one]
+  · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
+      realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
+      realCliffordSpinBlockSum_apply, spinGroupProd_one_negOne,
+      QuadraticMap.IsometryEquiv.spinGroupEquiv_apply, QuadraticMap.Isometry.spinGroupMap_negOne]
+
+/-- **The block sum sends the signs of the first factor to the signs**: for a sign `ε` of
+`Spin(p)`, `realCliffordSpinBlockSum p q (ε, 1) = ε` in `Spin(p + q)`. -/
+@[simp]
+theorem realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one (p q : ℕ) [NeZero p]
+    (ε : Multiplicative (ZMod 2)) :
+    realCliffordSpinBlockSum p q ((realCliffordSpinDoubleCoverZero p).inl ε, 1) =
+      (realCliffordSpinDoubleCoverZero (p + q)).inl ε := by
+  obtain rfl | rfl : ε = 1 ∨ ε = Multiplicative.ofAdd 1 := by revert ε; decide
+  · simp only [map_one, Prod.mk_one_one]
+  · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
+      realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
+      realCliffordSpinBlockSum_apply, spinGroupProd_negOne_one,
+      QuadraticMap.IsometryEquiv.spinGroupEquiv_apply, QuadraticMap.Isometry.spinGroupMap_negOne]
 
 /-- `realCliffordSpinBlockSum` acts blockwise on `Fin.append u v`. -/
 @[simp]
