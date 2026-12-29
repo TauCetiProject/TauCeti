@@ -83,8 +83,7 @@ theorem rowLen_ofPartition_pos_iff {n : ℕ} {ν : n.Partition} {i : ℕ} :
 `ν` add up to the total length of the first `k` rows of its Young diagram. -/
 theorem sum_range_rowLen_ofPartition {n : ℕ} (ν : n.Partition) (k : ℕ) :
     ∑ i ∈ Finset.range k, (ofPartition ν).rowLen i = ((ν.parts.sort (· ≥ ·)).take k).sum := by
-  rw [← rowLens_ofPartition_eq_sort_parts, sum_take_rowLens_eq_card_filter_fst,
-    sum_range_rowLen_eq_card_filter_fst]
+  rw [← rowLens_ofPartition_eq_sort_parts, sum_take_rowLens]
 
 /-- The row lengths of the Young diagram of a partition, listed over its rows, are its parts. -/
 theorem map_univ_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
