@@ -17,10 +17,11 @@ import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 For measures `P` and `μ`, the integral `klIntegral P μ = ∫ log (dP/dμ) dP` of the log-likelihood
 ratio is `⊤` if `P` is not absolutely continuous with respect to `μ` or if the ratio is not
-integrable. It has values in `EReal`. Mathlib's divergence `InformationTheory.klDiv P μ` adds the
-correction `μ(𝓧) - P(𝓧)`, which makes it nonnegative. The two agree for measures of equal mass. For
-a measure `μ` of smaller mass than `P` they differ, and the integral without correction is the one
-which is dual to the expected logarithm: for finite measures,
+integrable. It has values in `EReal`. For finite measures, Mathlib's divergence
+`InformationTheory.klDiv P μ` adds the correction `μ(𝓧) - P(𝓧)`, which makes it nonnegative. The two
+are infinite together, and they agree if the masses are equal. If the masses are different and the
+integral is finite, they differ, and the integral without correction is the one which is dual to the
+expected logarithm: for finite measures,
 
 `klIntegral P μ = sup {∫ log X dP : ∫ X dμ ≤ P(𝓧)}`,
 
@@ -30,8 +31,13 @@ e-values, `μ` is a law of the null hypothesis, `P` is the alternative, and `X` 
 For a set `𝓔` of bets which contains `1` and a finite measure `P`, suppose that `X ∈ 𝓔` satisfies
 `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`. Then `X` maximizes the expected logarithm in `𝓔`, the
 measure with density `X⁻¹` with respect to `P` minimizes `klIntegral P` over the measures `μ` such
-that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`, and the two values are equal. Such an `X` is a numeraire,
-and the minimizing measure is the reverse information projection.
+that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`, and the two values are equal.
+
+This condition on `X` is sufficient for the duality, and it is weaker than being a numeraire. A
+numeraire satisfies the stronger bound `∫ Y / X dP ≤ P(0 < X < ∞)` for every `Y ∈ 𝓔`, and the
+reverse information projection is the measure with density `X⁻¹` for a numeraire `X`. The two bounds
+are the same if `X` is finite `P`-almost everywhere. If `X` is infinite on a set of positive
+measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
 
 ## Main definitions
 
@@ -48,8 +54,8 @@ and the minimizing measure is the reverse information projection.
 * `TauCeti.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for one measure `μ`.
 * `TauCeti.mul_log_le_klIntegral`, `TauCeti.klIntegral_nonneg`: lower bounds from the masses.
 * `TauCeti.isGreatest_erealIntegral_log`, `TauCeti.isLeast_klIntegral`,
-  `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a set of functions which
-  has a numeraire.
+  `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a set `𝓔` of functions,
+  if some `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`.
 
 ## References
 
@@ -301,9 +307,10 @@ theorem klIntegral_nonneg [IsFiniteMeasure P] (h : μ univ ≤ P univ) : 0 ≤ k
   simpa using erealIntegral_log_le_klIntegral (P := P) (μ := μ) (X := fun _ ↦ 1)
     aemeasurable_const (by simpa using h)
 
-/-! ### Strong duality for a set of functions with a numeraire -/
+/-! ### Strong duality for a set of functions -/
 
-/-- The inverse of a numeraire has finite integral, since the constant `1` is in the set. -/
+/-- If `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then `X⁻¹` has finite integral, since the constant `1`
+is in `𝓔`. -/
 private theorem lintegral_inv_ne_top [IsFiniteMeasure P] (h_one : 1 ∈ 𝓔)
     (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞ :=
   ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using h_num 1 h_one)
