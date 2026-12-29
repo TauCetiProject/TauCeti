@@ -15,16 +15,15 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 
 Let `V`, `V'` over `M` and `W`, `W'` over `N` be real vector bundles of finite rank. Bundle maps
 `A : V → V'` and `B : W → W'` give the bundle map `A ⊠ B` between the external tensor product
-bundles `V ⊠ W` and `V' ⊠ W'` over `M × N` (`TauCeti.ExternalTensor`), sending
-`v ⊗ w ∈ V x ⊗ W y` to `A x v ⊗ B y w` (`TauCeti.externalTensorMap`,
-`TauCeti.externalTensorMap_tmul`). It is the tensor product `TauCeti.bundleTensorMap` of the
-pullbacks of `A` and `B` to `M × N`, so it is smooth when `A` and `B` are, for the Euclidean product
-model `I.prodWithLp J` of `M × N` (`TauCeti.contMDiff_externalTensorMap`).
+bundles `V ⊠ W` and `V' ⊠ W'` over `M × N` (`TauCeti.ExternalTensor`), which over `(x, y)` is the
+tensor product `TauCeti.ExternalTensor.mapL (A x) (B y)`, sending `v ⊗ w` to `A x v ⊗ B y w`. It is
+the tensor product `TauCeti.bundleTensorMap` of the pullbacks of `A` and `B` to `M × N`, so it is
+smooth when `A` and `B` are, for the Euclidean product model `I.prodWithLp J` of `M × N`
+(`TauCeti.ExternalTensor.contMDiff_mapL`).
 
 ## Main declarations
 
-* `TauCeti.externalTensorMap`: the bundle map `A ⊠ B`.
-* `TauCeti.contMDiff_externalTensorMap`: `A ⊠ B` is smooth when `A` and `B` are.
+* `TauCeti.ExternalTensor.contMDiff_mapL`: `A ⊠ B` is smooth when `A` and `B` are.
 -/
 
 public section
@@ -42,26 +41,6 @@ variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
   [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
   [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, TopologicalSpace (W' y)]
-
-/-- The **external tensor product of bundle maps** `A : V → V'` over `M` and `B : W → W'` over
-`N`: the bundle map from `V ⊠ W` to `V' ⊠ W'` sending `v ⊗ w ∈ V x ⊗ W y` to `A x v ⊗ B y w`. -/
-def externalTensorMap (A : ∀ x, V x →L[ℝ] V' x) (B : ∀ y, W y →L[ℝ] W' y) (p : M × N) :
-    ExternalTensor ℝ V W p →L[ℝ] ExternalTensor ℝ V' W' p :=
-  bundleTensorMap (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
-    (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-    (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p
-
-/-- `A ⊠ B` sends the pure tensor `v ⊗ w ∈ V x ⊗ W y` to `A x v ⊗ B y w`. -/
-@[simp]
-theorem externalTensorMap_tmul (A : ∀ x, V x →L[ℝ] V' x) (B : ∀ y, W y →L[ℝ] W' y) (p : M × N)
-    (v : V p.1) (w : W p.2) :
-    externalTensorMap A B p (v ⊗ₜ w : ExternalTensor ℝ V W p) =
-      (A p.1 v ⊗ₜ B p.2 w : ExternalTensor ℝ V' W' p) :=
-  bundleTensorMap_tmul (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
-    (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-    (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') _ _ p v w
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -84,9 +63,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
   [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul ℝ (W' y)]
 
-/-- The external tensor product of smooth bundle maps is a smooth bundle map from `V ⊠ W` to
-`V' ⊠ W'`, for the Euclidean product model of `M × N`. -/
-theorem contMDiff_externalTensorMap {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ y, W y →L[ℝ] W' y}
+/-- The external tensor product `A ⊠ B` of smooth bundle maps, which over `(x, y)` is
+`TauCeti.ExternalTensor.mapL (A x) (B y)`, is a smooth bundle map from `V ⊠ W` to `V' ⊠ W'`, for
+the Euclidean product model of `M × N`. -/
+theorem ExternalTensor.contMDiff_mapL {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ y, W y →L[ℝ] W' y}
     (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x)))
     (hB : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
@@ -95,11 +75,22 @@ theorem contMDiff_externalTensorMap {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ y, 
       ((I.prodWithLp J).prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ProjectiveTensor ℝ G G')) ∞
       (fun p ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ProjectiveTensor ℝ G G')
         (E := fun p ↦ ExternalTensor ℝ V W p →L[ℝ] ExternalTensor ℝ V' W' p) p
-        (externalTensorMap A B p)) :=
-  contMDiff_bundleTensorMap (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
-    (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-    (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W')
+        (ExternalTensor.mapL (A p.1) (B p.2))) := by
+  -- `A ⊠ B` is the tensor product of the pullbacks of `A` and `B` to `M × N`.
+  have h (p : M × N) : ExternalTensor.mapL (A p.1) (B p.2) =
+      bundleTensorMap (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
+        (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
+        (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
+        (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p :=
+    ContinuousLinearMap.coe_injective <| ExternalTensor.linearMap_ext fun v w ↦ by
+      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ExternalTensor.mapL_tmul]
+      -- The fibres of the pullbacks are those of `V`, `V'`, `W` and `W'`.
+      exact (bundleTensorMap_tmul (𝕜 := ℝ) (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
+        (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
+        (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
+        (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p v w).symm
+  simp only [h]
+  exact contMDiff_bundleTensorMap
     (Bundle.Pullback.contMDiff_hom_comp (fstWithLp I M J N) hA)
     (Bundle.Pullback.contMDiff_hom_comp (sndWithLp I M J N) hB)
 

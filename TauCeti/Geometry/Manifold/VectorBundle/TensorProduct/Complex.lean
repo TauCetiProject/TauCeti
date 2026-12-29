@@ -37,6 +37,12 @@ analytic operation on pairs of operators
 in the same way in the tensor-product charts, so their regularity needs no real structure on the
 two bundles.
 
+The real vector space structure of `E₁ x ⊗[ℂ] E₂ x` given by `TensorProduct.leftModule`, by real
+scalars acting on the first factor, makes the complex tensor product bundle a real vector bundle
+(`TauCeti.instVectorBundleProjectiveTensorComplex`), `C^n` when `E₁` and `E₂` are
+(`TauCeti.instContMDiffVectorBundleProjectiveTensorComplex`, an instance form of
+`ContMDiffVectorBundle.tensorProduct_restrictScalars`).
+
 ## Main results
 
 * `TauCeti.contMDiffOn_tensorProductCoordChange_complex`: the complex tensor-product coordinate
@@ -156,6 +162,32 @@ theorem tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
 end ContMDiffVectorBundle
 
 end RealStructure
+
+section Instances
+
+variable [∀ x, Module ℝ (E₁ x)] [∀ x, IsScalarTower ℝ ℂ (E₁ x)]
+  [∀ x, Module ℝ (E₂ x)] [∀ x, IsScalarTower ℝ ℂ (E₂ x)]
+  [FiniteDimensional ℂ F₁] [FiniteDimensional ℂ F₂]
+  [∀ x, TopologicalSpace (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsModuleTopology ℂ (E₁ x ⊗[ℂ] E₂ x)]
+
+namespace TauCeti
+
+/-- The complex tensor product of two complex vector bundles is a real vector bundle, for the real
+structure of `TensorProduct.leftModule`. -/
+instance instVectorBundleProjectiveTensorComplex : VectorBundle ℝ PF TE :=
+  VectorBundle.restrictScalars ℝ ℂ _ _
+
+variable [VectorBundle ℝ F₁ E₁] [VectorBundle ℝ F₂ E₂]
+
+/-- The complex tensor product of two `C^n` complex vector bundles over a real manifold is a `C^n`
+real vector bundle. -/
+instance instContMDiffVectorBundleProjectiveTensorComplex [ContMDiffVectorBundle n F₁ E₁ IB]
+    [ContMDiffVectorBundle n F₂ E₂ IB] : ContMDiffVectorBundle n PF TE IB :=
+  ContMDiffVectorBundle.tensorProduct_restrictScalars
+
+end TauCeti
+
+end Instances
 
 section PureTensor
 

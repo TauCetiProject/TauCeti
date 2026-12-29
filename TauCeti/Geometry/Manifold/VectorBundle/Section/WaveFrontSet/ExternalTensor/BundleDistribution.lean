@@ -578,15 +578,12 @@ theorem externalTensorProduct_mapCLM_mapCLM
     (hB : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
       (fun y ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun y ↦ W y →L[ℝ] W' y) y (B y))) :
     (mapCLM hA S).externalTensorProduct (mapCLM hB T) =
-      mapCLM (contMDiff_externalTensorMap hA hB) (S.externalTensorProduct T) := by
+      mapCLM (ExternalTensor.contMDiff_mapL hA hB) (S.externalTensorProduct T) := by
   refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
   -- Contracting `A ⊠ B` with `α ⊠ β` is contracting with `(α ∘ A) ⊠ (β ∘ B)`.
   rw [mapCLM_comp, mapCLM_congr _
-    (contMDiff_externalTensorCovector (hα.clm_bundle_comp hA) (hβ.clm_bundle_comp hB)) fun p ↦
-      ContinuousLinearMap.coe_injective <| TensorProduct.ext' fun v w ↦
-        (congrArg _ (externalTensorMap_tmul A B p v w)).trans <|
-          (externalTensorCovector_tmul α β p _ _).trans
-            (externalTensorCovector_tmul (fun x ↦ α x ∘L A x) (fun y ↦ β y ∘L B y) p v w).symm,
+    (contMDiff_externalTensorCovector (hα.clm_bundle_comp hA) (hβ.clm_bundle_comp hB))
+      (externalTensorCovector_comp_mapL α β A B),
     mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_comp, mapCLM_comp]
 
 /-! ### Extension of the values and conjugation -/

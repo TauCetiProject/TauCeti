@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexLinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ExternalTensor.BundleDistribution
-public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.RealToComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.RealToComplex
 
 /-!
 # External tensor products of distributional sections of complex vector bundles
@@ -138,11 +138,10 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_left {c : ℂ}
   rw [mapCLM_id] at key
   rw [key, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
-    TensorProduct.ext' fun v w ↦ ?_) _
-  exact (congrArg (ψ p) ((externalTensorMap_tmul _ _ p v w).trans
-    (congrArg (fun v' : V p.1 ↦ (v' ⊗ₜ[ℝ] w : ExternalTensor ℝ V W p))
-      (fiberSMulCLM_apply F V c p.1 v)))).trans <|
-    (hc p v w).trans (fiberSMulCLM_apply G U c p _).symm
+    ExternalTensor.linearMap_ext fun v w ↦ ?_) _
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ExternalTensor.mapL_tmul, fiberSMulCLM_apply,
+    ContinuousLinearMap.id_apply, hc, fiberSMulCLM_apply]
 
 omit [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V] in
 /-- If `ψ (v ⊗ c w) = c ψ (v ⊗ w)`, then `ψ (S ⊠ (c T)) = c ψ (S ⊠ T)`, where `c` acts through the
@@ -159,11 +158,10 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_right {c : ℂ}
   rw [mapCLM_id] at key
   rw [key, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
-    TensorProduct.ext' fun v w ↦ ?_) _
-  exact (congrArg (ψ p) ((externalTensorMap_tmul _ _ p v w).trans
-    (congrArg (fun w' : W p.2 ↦ (v ⊗ₜ[ℝ] w' : ExternalTensor ℝ V W p))
-      (fiberSMulCLM_apply F' W c p.2 w)))).trans <|
-    (hc p v w).trans (fiberSMulCLM_apply G U c p _).symm
+    ExternalTensor.linearMap_ext fun v w ↦ ?_) _
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ExternalTensor.mapL_tmul, fiberSMulCLM_apply,
+    ContinuousLinearMap.id_apply, hc, fiberSMulCLM_apply]
 
 /-- **The complex-linear extension of a complex-bilinear image of an external tensor product.** If
 `ψ` is complex-bilinear, then `(ψ (S ⊠ T))_ℂ = ½ ψ (S_ℂ ⊠ T_ℂ)`. -/

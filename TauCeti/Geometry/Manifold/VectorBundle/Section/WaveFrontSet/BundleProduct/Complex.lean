@@ -62,6 +62,7 @@ where `Σ_x(u)` is the set of covectors `ξ` at `x` with `(x, ξ) ∈ WF(u)`
 * `TauCeti.BundleDistribution.bundleProductComplex_eq_mapCLM_bundleProduct`: the comparison with the
   product for real bundles.
 * `TauCeti.BundleDistribution.bundleProductComplex_add_left`,
+  `TauCeti.BundleDistribution.bundleProductComplex_sum_left`,
   `TauCeti.BundleDistribution.bundleProductComplex_constSMulCLM_left` and their mirrors: complex
   bilinearity.
 * `TauCeti.BundleDistribution.waveFrontSet_extendComplexCLM_bundleProductComplex_subset`,
@@ -141,7 +142,25 @@ theorem NoOppositeCovectors.extendComplexCLM_constSMulCLM_right
       (extendComplexCLM (constSMulCLM c T)) :=
   (h.symm.extendComplexCLM_constSMulCLM_left c).symm
 
-variable [I.Boundaryless] [LindelofSpace M]
+variable [I.Boundaryless]
+
+/-- Hörmander's condition for the complex-linear extensions passes to finite sums in the first
+factor. -/
+theorem NoOppositeCovectors.extendComplexCLM_sum_left {ι : Type*} (s : Finset ι)
+    {S : ι → BundleDistribution I M F V}
+    (h : ∀ i, NoOppositeCovectors (extendComplexCLM (S i)) (extendComplexCLM T)) :
+    NoOppositeCovectors (extendComplexCLM (∑ i ∈ s, S i)) (extendComplexCLM T) :=
+  (map_sum (extendComplexCLM (V := V)) S s).symm ▸ NoOppositeCovectors.sum_left s h
+
+/-- Hörmander's condition for the complex-linear extensions passes to finite sums in the second
+factor. -/
+theorem NoOppositeCovectors.extendComplexCLM_sum_right {ι : Type*} (s : Finset ι)
+    {T : ι → BundleDistribution I M F' W}
+    (h : ∀ i, NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM (T i))) :
+    NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM (∑ i ∈ s, T i)) :=
+  (NoOppositeCovectors.extendComplexCLM_sum_left s fun i ↦ (h i).symm).symm
+
+variable [LindelofSpace M]
 
 /-- If two distributional sections of complex bundles have no opposite covectors, neither do their
 complex-linear extensions, whose wave front sets are smaller. The converse fails. -/
@@ -257,7 +276,7 @@ private theorem mapCLM_bundleProduct_add_smul_right {A : BundleDistribution I M 
         (-Complex.I) • mapCLM
           (contMDiff_fiberSMulCLM (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x) Complex.I)
             (mapCLM contMDiff_tensorToComplexCLM (A.bundleProduct B h)) := by
-  have hI := (h.symm.mapCLM_left (contMDiff_fiberSMulCLM F' W Complex.I)).symm
+  have hI := h.mapCLM_right (contMDiff_fiberSMulCLM F' W Complex.I)
   rw [bundleProduct_add_right h (hI.smul_right _), bundleProduct_smul_right hI, map_add,
     mapCLM_smul, mapCLM_tensorToComplexCLM_mapCLM_fiberSMulCLM_right h]
 
@@ -331,6 +350,30 @@ theorem bundleProductComplex_constSMulCLM_right (c : ℂ) :
     extendComplexCLM_bundleProductComplex,
     bundleProduct_congr rfl (extendComplexCLM_constSMulCLM c T), bundleProduct_smul_right h,
     mapCLM_smul, smul_comm]
+
+omit h in
+/-- The product is additive over finite sums in the first factor. -/
+theorem bundleProductComplex_sum_left {ι : Type*} (s : Finset ι)
+    (S : ι → BundleDistribution I M F V)
+    (h : ∀ i, NoOppositeCovectors (extendComplexCLM (S i)) (extendComplexCLM T)) :
+    (∑ i ∈ s, S i).bundleProductComplex T (NoOppositeCovectors.extendComplexCLM_sum_left s h) =
+      ∑ i ∈ s, (S i).bundleProductComplex T (h i) := by
+  refine extendComplexCLM_injective ?_
+  rw [extendComplexCLM_bundleProductComplex,
+    bundleProduct_congr (map_sum extendComplexCLM S s) rfl, bundleProduct_sum_left s _ h]
+  simp only [map_sum, Finset.smul_sum, extendComplexCLM_bundleProductComplex]
+
+omit h in
+/-- The product is additive over finite sums in the second factor. -/
+theorem bundleProductComplex_sum_right {ι : Type*} (s : Finset ι)
+    (T : ι → BundleDistribution I M F' W)
+    (h : ∀ i, NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM (T i))) :
+    S.bundleProductComplex (∑ i ∈ s, T i) (NoOppositeCovectors.extendComplexCLM_sum_right s h) =
+      ∑ i ∈ s, S.bundleProductComplex (T i) (h i) := by
+  refine extendComplexCLM_injective ?_
+  rw [extendComplexCLM_bundleProductComplex,
+    bundleProduct_congr rfl (map_sum extendComplexCLM T s), bundleProduct_sum_right s _ h]
+  simp only [map_sum, Finset.smul_sum, extendComplexCLM_bundleProductComplex]
 
 omit h in
 /-- The product with zero on the left vanishes. -/

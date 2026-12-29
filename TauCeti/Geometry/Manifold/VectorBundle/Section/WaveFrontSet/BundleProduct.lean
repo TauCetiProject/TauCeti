@@ -210,6 +210,24 @@ theorem NoOppositeCovectors.mapCLM_left (h : NoOppositeCovectors S T)
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
+/-- Applying a smooth bundle map `B` to the second of two distributional sections without opposite
+covectors gives distributional sections without opposite covectors, since bundle maps do not
+enlarge wave front sets. -/
+theorem NoOppositeCovectors.mapCLM_right (h : NoOppositeCovectors S T)
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    {B : ∀ x, W x →L[ℝ] W' x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    NoOppositeCovectors S (mapCLM hB T) :=
+  (h.symm.mapCLM_left hB).symm
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
 /-- Applying smooth bundle maps `A` and `B` to two distributional sections without opposite
 covectors gives distributional sections without opposite covectors, since bundle maps do not
 enlarge wave front sets. In particular this applies to contractions with smooth covector fields. -/
@@ -230,7 +248,7 @@ theorem NoOppositeCovectors.mapCLM_mapCLM (h : NoOppositeCovectors S T)
     (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
       (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
     NoOppositeCovectors (mapCLM hA S) (mapCLM hB T) :=
-  ((h.mapCLM_left hA).symm.mapCLM_left hB).symm
+  (h.mapCLM_left hA).mapCLM_right hB
 
 /-! ### The product over the domain of a pair of cut-off frames -/
 
