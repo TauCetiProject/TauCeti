@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
-public import TauCeti.RepresentationTheory.GaloisGerb.Restriction
+public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Basic
 
 /-!
 # Restriction functor for gerb representations
