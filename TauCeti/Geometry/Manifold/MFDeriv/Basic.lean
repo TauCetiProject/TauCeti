@@ -172,7 +172,9 @@ theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := b
 
 /-- **Precomposition with the differential of the identity on the model space.** This form of
 `ContinuousLinearMap.comp_id` applies directly to a map on the model space `E` even though the
-differential acts on the tangent space at `x`. -/
+differential acts on the tangent space at `x`. Simplify the composition before `mfderiv_id`
+turns the differential into the identity on the tangent space. -/
+@[simp↓]
 theorem comp_mfderiv_id {R F : Type*} [Semiring R] {σ : 𝕜 →+* R}
     [AddCommMonoid F] [Module R F] [TopologicalSpace F] (α : E →SL[σ] F) :
     (α.comp (mfderiv I I id x) : E →SL[σ] F) = α := by
