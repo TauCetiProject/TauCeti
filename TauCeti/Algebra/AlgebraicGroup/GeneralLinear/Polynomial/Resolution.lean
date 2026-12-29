@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Corestrict
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Bounded
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
