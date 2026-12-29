@@ -119,10 +119,7 @@ continuous group homomorphism `G_{K,T} →ₜ* G_{K,S}`. -/
 def galoisGroupSMap {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
     galoisGroupS K Ω T →ₜ* galoisGroupS K Ω S where
   toMonoidHom := (IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalHom
-  continuous_toFun := by
-    refine (isQuotientMap_restrictionS K Ω T).continuous_iff.2 ?_
-    convert (restrictionS K Ω S).continuous using 1
-    exact funext fun σ ↦ restrictNormalHom_inclusion (maxUnramifiedOutside_mono h) σ
+  continuous_toFun := AlgHom.continuous_restrictNormalHom _
 
 /-- Restricting from `Gal(Ω / K)` to `G_{K,T}` and then to `G_{K,S}` equals restricting directly
 to `G_{K,S}`. -/

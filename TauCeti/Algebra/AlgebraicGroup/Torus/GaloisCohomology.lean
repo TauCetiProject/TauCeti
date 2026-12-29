@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgClosedResidue
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -103,11 +104,11 @@ theorem infl_bijective_of_isAlgClosed_residueField {L M : Type u} [Field L] [Alg
     Function.Bijective (GaloisPoints.infl T τ) := by
   let := τ.toAlgebra
   have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
-  have : IsGalois L M := .of_equiv_equiv (f := τ.equivFieldRange.symm.toRingEquiv) (g := .refl M) <|
-    RingHom.ext fun x ↦ congrArg Subtype.val (τ.equivFieldRange.apply_symm_apply x)
+  -- By the definition of the algebra structure on `M`.
+  have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun _ ↦ rfl
+  have : IsGalois L M := (IsGalois.fieldRange_toAlgHom_iff (F := K)).1 (hτ ▸ inferInstance)
   have : Subsingleton (NonabelianH1 Gal(M/L) (GaloisPoints L (L ⊗[K] T) M)) :=
     (hT.baseChange L).subsingleton_nonabelianH1_of_isAlgClosed_residueField R M
-  rw [GaloisPoints.infl_eq τ (IsScalarTower.toAlgHom K L M)]
-  exact GaloisPoints.infl_bijective
+  exact hτ ▸ GaloisPoints.infl_bijective
 
 end TauCeti.torusCommHopfAlgProperty

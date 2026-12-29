@@ -212,9 +212,7 @@ theorem infl_bijective [Algebra L M] [IsScalarTower k L M] [IsGalois L M]
     [Subsingleton (NonabelianH1 Gal(M/L) (GaloisPoints L (L ⊗[k] A) M))] :
     Function.Bijective (infl A (IsScalarTower.toAlgHom k L M)) := by
   let τ := IsScalarTower.toAlgHom k L M
-  have : IsGalois τ.fieldRange M :=
-    .of_equiv_equiv (f := τ.equivFieldRange.toRingEquiv) (g := .refl M) <|
-      RingHom.ext τ.equivFieldRange_apply_coe
+  have : IsGalois τ.fieldRange M := IsGalois.fieldRange_toAlgHom_iff.2 inferInstance
   refine ⟨infl_injective A τ, fun c ↦ (mem_range_infl_iff τ).2 ?_⟩
   induction c using NonabelianH1.induction_on with | mk f =>
   -- The restriction of `f` to `Gal(M/L)`, as a cocycle with values in `G_L(M)`, is a coboundary.

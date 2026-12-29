@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Basic
@@ -416,15 +417,16 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
     have h := hc 1 1
     rwa [mul_one, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, AlgHom.mapValue_id, MonoidHom.id_apply,
       left_eq_mul] at h
-  -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so its values lie in `L`.
-  obtain ⟨b, rfl⟩ : b ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) ι) := by
-    refine (AlgHom.mem_mrange_mapValue_iff hι).2 fun x ↦ ?_
-    refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun γ ↦ ?_
-    have h := hb (γ.restrictScalars K)
-    have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
-      (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes
+  -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so it comes from `G(L)`.
+  have : IsGalois ι.fieldRange M := IsGalois.fieldRange_toAlgHom_iff.2 inferInstance
+  obtain ⟨b', hb'⟩ := (mem_range_mapValue_iff ι (x := equiv K H M b)).2 fun γ hγ ↦ by
+    rw [← ι.ker_restrictNormalHom, AlgHom.restrictNormalHom_toAlgHom, MonoidHom.mem_ker] at hγ
+    have h := hb γ
     rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
-    simpa using (DFunLike.congr_fun (congrArg ofConv h) x).symm
+    rw [smul_equiv, ← h]
+  obtain ⟨b, rfl⟩ := (equiv K H L).surjective b'
+  rw [mapValue_equiv, (equiv K H M).injective.eq_iff] at hb'
+  subst hb'
   refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
   obtain ⟨γ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) γ
   rw [hb, map_mul, map_inv, mapValue_toAlgHom_mapValue_restrictNormalHom]

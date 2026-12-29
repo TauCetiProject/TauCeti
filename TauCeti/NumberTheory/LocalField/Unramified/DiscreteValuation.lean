@@ -12,6 +12,9 @@ public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -114,7 +117,10 @@ instance unramifiedIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Unrami
 
 /-- The valuation ring `𝒪[E^{ur}]` is a Henselian local ring, since it is integral over `𝒪[E]`. -/
 instance unramifiedHenselianLocalRing : HenselianLocalRing 𝒪[Unramified E] :=
-  henselianLocalRing_integer_of_isAlgebraic E (Unramified E)
+  -- Mathlib defines `Valuation.valuationSubring` by extending `Valuation.integer`, so both
+  -- presentations inherit the same ring structure on the same subtype.
+  ValuationSubring.henselianLocalRing_of_comap_eq (B := (valuation (Unramified E)).valuationSubring)
+    (Valuation.HasExtension.comap_valuationSubring_eq (valuation E) _)
 
 /-- Completion of the maximal unramified extension still introduces no new values. -/
 theorem mapValueGroupWithZero_breve_surjective :
