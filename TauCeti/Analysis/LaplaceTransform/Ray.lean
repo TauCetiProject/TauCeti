@@ -47,6 +47,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace_zero`, `TauCeti.rayLaplace_const_smul`, `TauCeti.rayLaplace_neg`,
   `TauCeti.rayLaplace_add`, `TauCeti.rayLaplace_sub`: `rayLaplace` is linear in `q` (additivity
   where the integrals along the ray converge).
+* `TauCeti.rayLaplace_congr`, `TauCeti.rayLaplace_add_angle`: `rayLaplace q θ` depends only on `q`
+  along the ray, and the substitution `t ↦ t e^{iφ}` turns the ray by the angle `φ`.
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
   `rayLaplaceDomain σ θ` as soon as the integrals along the ray converge absolutely on the
   half-plane `σ < Re z`.
@@ -153,6 +155,25 @@ theorem rayLaplace_sub {q₁ q₂ : ℂ → E} {θ : ℝ} {ζ : ℂ}
     rayLaplace (q₁ - q₂) θ ζ = rayLaplace q₁ θ ζ - rayLaplace q₂ θ ζ := by
   simp only [rayLaplace_def, Pi.sub_apply, smul_sub]
   rw [integral_sub h₁ h₂, smul_sub]
+
+/-- `rayLaplace q θ` depends only on the values of `q` along the open ray `arg t = θ`. -/
+theorem rayLaplace_congr {q₁ q₂ : ℂ → E} {θ : ℝ}
+    (h : ∀ r : ℝ, 0 < r → q₁ (r * cexp (θ * I)) = q₂ (r * cexp (θ * I))) (ζ : ℂ) :
+    rayLaplace q₁ θ ζ = rayLaplace q₂ θ ζ := by
+  rw [rayLaplace_def, rayLaplace_def]
+  exact congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun r hr => congrArg _ (h r hr))
+
+/-- **The substitution `t ↦ t e^{iφ}`** in a Laplace integral along a ray: the ray `θ + φ` at
+`ζ - iφ` becomes the ray `θ` at `ζ`. -/
+theorem rayLaplace_add_angle (q : ℂ → E) (θ φ : ℝ) (ζ : ℂ) :
+    rayLaplace q (θ + φ) (ζ - φ * I) =
+      cexp (φ * I) • rayLaplace (fun t => q (t * cexp (φ * I))) θ ζ := by
+  have h₁ : ζ - φ * I + (θ + φ : ℝ) * I = ζ + θ * I := by push_cast; ring
+  have h₂ : cexp ((θ + φ : ℝ) * I) = cexp (θ * I) * cexp (φ * I) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  simp only [rayLaplace_def, h₁, h₂, smul_smul, mul_assoc, mul_comm (cexp (φ * I))]
 
 /-- The strip `S_θ` of logarithmic coordinates `ζ` on which the Laplace integral along the ray
 `arg t = θ` is used: `|Im ζ + θ| < π / 2` and `σ < Re (exp (ζ + iθ))`. If `q` grows like

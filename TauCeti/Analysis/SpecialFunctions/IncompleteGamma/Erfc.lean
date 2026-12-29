@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Complex.RealIdentity
@@ -20,8 +21,10 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 
 For real `x ≥ 0`, the upper incomplete Gamma function at shape `1/2` satisfies
 `Γ(1/2, x) = √π · erfc(√x)`. For complex `z` with `Re z > 0`, it satisfies
-`Γ(1/2, z²) = √π · erfc(z)` (DLMF 8.4.6). These identities relate the complementary
-error function to the upper incomplete Gamma family.
+`Γ(1/2, z²) = √π · erfc(z)` (DLMF 8.4.6). For the continuation of `Γ(1/2, ·)` to the logarithmic
+plane the last identity holds for every `z ≠ 0`
+(`Complex.upperIncompleteGammaLog_half_two_mul_eq_erfc`). These identities relate the
+complementary error function to the upper incomplete Gamma family.
 
 This file also proves `Complex.regularizedGamma_one_half` (`P(½, z) = erf(z^{1/2})` for every
 complex `z`, with the principal square root),
@@ -84,6 +87,34 @@ theorem upperIncompleteGamma_half_sq_eq_erfc {z : ℂ} (hz : 0 < z.re) :
   intro x hx
   simpa only [ofReal_pow, ofReal_mul, Real.sqrt_sq hx.le, TauCeti.Complex.erfc_ofReal]
     using upperIncompleteGamma_half_ofReal_eq_erfc (sq_nonneg x)
+
+/-- **DLMF 8.4.6 on the logarithmic plane**: `Γ(½, z²) = √π erfc z` for every `z = e^v`, where the
+left side is the continuation of `Γ(½, ·)` at the logarithm `2v` of `z²`. -/
+theorem upperIncompleteGammaLog_half_two_mul_eq_erfc (v : ℂ) :
+    upperIncompleteGammaLog (1 / 2) (2 * v) =
+      (Real.sqrt Real.pi : ℂ) * TauCeti.Complex.erfc (cexp v) := by
+  have hπ : (Real.sqrt Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
+  -- both sides are entire in `v` with the same derivative, and they agree at `v = 0`
+  have hd (u : ℂ) : HasDerivAt (fun u => upperIncompleteGammaLog (1 / 2) (2 * u) -
+      (Real.sqrt Real.pi : ℂ) * TauCeti.Complex.erfc (cexp u)) 0 u := by
+    have h₁ := (hasDerivAt_upperIncompleteGammaLog (1 / 2) (2 * u)).comp u
+      ((hasDerivAt_id u).const_mul 2)
+    have h₂ := ((TauCeti.Complex.hasDerivAt_erfc (cexp u)).comp u (hasDerivAt_exp u)).const_mul
+      (Real.sqrt Real.pi : ℂ)
+    refine (h₁.sub h₂).congr_deriv ?_
+    have he : cexp (1 / 2 * (2 * u) - cexp (2 * u)) = cexp (-cexp u ^ 2) * cexp u := by
+      rw [← exp_add, ← exp_natCast_mul]
+      push_cast
+      ring_nf
+    rw [he]
+    field_simp
+    ring
+  have h := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt) (fun u => (hd u).deriv) v 0
+  have h₀ := upperIncompleteGamma_half_sq_eq_erfc (z := 1) (by simp)
+  have h₁ := upperIncompleteGammaLog_ofReal (1 / 2) 0
+  simp only [ofReal_zero, exp_zero] at h₁
+  simp only [mul_zero, exp_zero, h₁, ← h₀, one_pow, sub_self] at h
+  exact sub_eq_zero.1 h
 
 /-- The regularized lower Gamma function at shape `½` is `erf(z^{1/2})`, with the principal
 square root, for every complex `z` (DLMF 8.4.1). -/
