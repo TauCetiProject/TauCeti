@@ -11,11 +11,11 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Restriction
 /-!
 # Tests for twisted class functions
 
-These checks fix the conventions of `TauCeti.HopfAlgebra.twistedClassFunctions` and of its
-restriction to a diagonalizable subgroup.
+These checks fix the conventions of `BialgHom.twistedClassFunctions` and of its restriction to a
+diagonalizable subgroup.
 -/
 
-open MonoidAlgebra TauCeti TauCeti.HopfAlgebra TauCeti.DiagonalizableGroup WithConv
+open BialgHom MonoidAlgebra TauCeti TauCeti.DiagonalizableGroup WithConv
 
 section General
 
@@ -85,10 +85,9 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup 
   [ConnectedSpace (PrimeSpectrum R)] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
 
 /-- *untwisted*: for `σ = 1` the twisted restriction map is the Chevalley restriction map. -/
-example (h : π.comp (.id R H) = (mapDomainBialgHom R (.id X)).comp π)
-    (p : twistedClassFunctions (.id R H)) :
-    mapDomain Subtype.val (BialgHom.twistedClassFunctionsRestrict π hπ h p).val =
-      BialgHom.classFunctionsRestrict π hπ ⟨p, twistedClassFunctions_id R H ▸ p.property⟩ := by
+example (p : twistedClassFunctions (.id R H)) :
+    mapDomain Subtype.val (twistedClassFunctionsRestrict (f := .id X) π hπ (by simp) p).val =
+      classFunctionsRestrict π hπ ⟨p, twistedClassFunctions_id R H ▸ p.property⟩ := by
   simp
 
 end Untwisted

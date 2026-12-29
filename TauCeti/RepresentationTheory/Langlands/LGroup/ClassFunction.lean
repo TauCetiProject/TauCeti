@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
-import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
+import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Invariant functions on a component of the L-group
@@ -16,8 +17,8 @@ Let a group `W` act on an affine group `G = Spec H` through `σ`, and let `w` be
 regular function `f` on `G` gives the function `(g, w) ↦ f(g)` on the component `G × {w}` of the
 L-group `G ⋊ W`. This file shows that this function is invariant under conjugation by `G`, for
 points with values in every commutative algebra, exactly when `f` is a twisted class function
-(`TauCeti.HopfAlgebra.twistedClassFunctions`) for the automorphism by which `w` acts on `G`. The
-function is then also invariant under conjugation by all `(g, w ^ n)`.
+(`BialgHom.twistedClassFunctions`) for the automorphism by which `w` acts on `G`. The function is
+then also invariant under conjugation by all `(g, w ^ n)`.
 
 For the dual group `G` of an unramified reductive group over a local field and a Frobenius element
 `w`, this describes the invariant regular functions on the Frobenius component of the L-group.
@@ -37,7 +38,7 @@ For the dual group `G` of an unramified reductive group over a local field and a
 
 public section
 
-open CategoryTheory WithConv SemidirectProduct TauCeti.HopfAlgebra TauCeti.CommHopfAlgCat
+open BialgHom CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat
 
 namespace TauCeti.Langlands.LGroup
 
@@ -52,8 +53,7 @@ theorem left_conj_inl {K : Type w} [CommRing K] [Algebra k K] (g : WithConv (H �
     (x : LGroup σ K) :
     (inl g * x * (inl g)⁻¹).left =
       g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
-  rw [← pointsAction_apply]
-  simp [mul_assoc]
+  rw [← MulAut.conj_apply, conj_inl_left, map_inv, pointsAction_apply]
 
 /-- **Twisted class functions are the invariant functions on a component of the L-group.** A regular
 function `f` on `G` is a twisted class function for the automorphism by which `w` acts exactly when
@@ -81,9 +81,8 @@ theorem apply_left_conj_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [
   obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp hy
   -- The element `y` is `inl g * x ^ n` for some `g`, and `x ^ n` commutes with `x`.
   have hg : y * (x ^ n)⁻¹ = inl (y * (x ^ n)⁻¹).left := by
-    refine SemidirectProduct.ext (left_inl _).symm ?_
-    rw [right_inl, mul_right, inv_right, ← rightHom_eq_right, map_zpow, rightHom_eq_right, hn,
-      mul_inv_cancel]
+    refine (inl_left_of_right_eq_one ?_).symm
+    rw [mul_right, inv_right, ← rightHom_eq_right, map_zpow, rightHom_eq_right, hn, mul_inv_cancel]
   have h : y * x * y⁻¹ = (y * (x ^ n)⁻¹) * x * (y * (x ^ n)⁻¹)⁻¹ := by
     group
   rw [h, hg, left_conj_inl]

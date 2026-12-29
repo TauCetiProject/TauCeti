@@ -38,7 +38,7 @@ and `σ` is the action of Frobenius, then this quotient is the relative dual tor
 
 public section
 
-open MonoidAlgebra TauCeti.HopfAlgebra WithConv
+open BialgHom MonoidAlgebra WithConv
 open scoped TensorProduct
 
 namespace TauCeti.DiagonalizableGroup
@@ -91,7 +91,8 @@ fixed. -/
 theorem single_mem_twistedClassFunctions_iff {x : X} {r : R} (hr : r ≠ 0) :
     single x r ∈ twistedClassFunctions (mapDomainBialgHom R f) ↔ f x = x := by
   classical
-  simp [mem_twistedClassFunctions_iff_forall_coeff, Finsupp.single_apply, hr]
+  rw [mem_twistedClassFunctions_iff_forall_coeff]
+  simp [Finsupp.single_apply, hr]
 
 variable (R f) in
 /-- **The twisted class functions of `D(X)` are the functions on the quotient `D(X ^ f)`.** The

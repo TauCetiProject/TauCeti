@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -48,10 +48,8 @@ theorem trace_baseChange_of_free (f : M →ₗ[R] M) :
   classical
   by_cases hfin : Module.Finite R M
   · let b := Module.Free.chooseBasis R M
-    rw [trace_eq_matrix_trace R b, trace_eq_matrix_trace A (b.baseChange A), AddMonoidHom.map_trace]
-    congr 1
-    ext i j
-    simp [toMatrix_apply, Algebra.algebraMap_eq_smul_one]
+    rw [trace_eq_matrix_trace R b, trace_eq_matrix_trace A (b.baseChange A),
+      Module.Basis.toMatrix_baseChange_baseChange, AddMonoidHom.map_trace]
   · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin,
       trace_tensorProduct_eq_zero_of_not_finite A hfin]
 
