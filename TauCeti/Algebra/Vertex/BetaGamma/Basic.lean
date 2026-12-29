@@ -55,6 +55,9 @@ with beta-beta and gamma-gamma products regular
 * `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_mul`,
   `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_mul`: multiplying by a creation variable is
   an `n`-th product with the beta or gamma field.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero`,
+  `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_one`: the states with fields `:γ_a β_b:` and
+  `∂γ_a`.
 * `TauCeti.BetaGamma.eq_formalVertexAxioms`: uniqueness of the beta-gamma vertex algebra.
 
 ## References
@@ -680,6 +683,25 @@ theorem formalVertexAxioms_field_X_inr_mul (a : ι) (k : ℕ)
       VertexOperator.nthProduct (-(k : ℤ) - 1) (gammaField a)
         ((formalVertexAxioms (R := R)).field p) := by
   rw [← formalVertexAxioms_field_gammaMode_apply, sub_add_cancel, gammaMode_neg_natCast]
+
+/-- The field of the state `γ_(a,0) β_(b,-1)|0⟩` is the current `:γ_a(z) β_b(z):`. -/
+@[simp]
+theorem formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero (a b : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0) * X (b, Sum.inl 0)) =
+      VertexOperator.normalOrder (gammaField a) (betaField b) := by
+  rw [formalVertexAxioms_field_X_inr_mul, formalVertexAxioms_field_X_inl_zero, Nat.cast_zero,
+    neg_zero, zero_sub, VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply]
+
+/-- The gamma creation state of level one is the translate of the state of level zero, so its
+field is the derivative of the gamma field. -/
+@[simp]
+theorem formalVertexAxioms_field_X_inr_one (a : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 1)) =
+      VertexOperator.derivative (gammaField a) := by
+  have h := (formalVertexAxioms (R := R) (ι := ι)).field_translation (X (a, Sum.inr 0))
+  simp only [formalVertexAxioms_translation, Derivation.coeFn_coe, translation_X,
+    formalVertexAxioms_field_X_inr_zero] at h
+  simpa using h
 
 /-- **Uniqueness of the beta-gamma vertex algebra.** A formal vertex algebra on the polynomial
 carrier with vacuum `1`, the polynomial translation and the beta and gamma fields as the fields

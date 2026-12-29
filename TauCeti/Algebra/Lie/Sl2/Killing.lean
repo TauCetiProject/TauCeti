@@ -75,9 +75,8 @@ theorem killingForm_slFinTwo_apply (x y : SpecialLinear.sl (Fin 2) R) :
 theorem killingForm_slFinTwoBasis (i j : Fin 3) :
     killingForm R (SpecialLinear.sl (Fin 2) R) (slFinTwoBasis R i) (slFinTwoBasis R j) =
       ![![0, 4, 0], ![4, 0, 0], ![0, 0, 8]] i j := by
-  rw [killingForm_slFinTwo_apply, slFinTwoBasis_apply, slFinTwoBasis_apply]
-  fin_cases i <;> fin_cases j <;>
-    norm_num [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [killingForm_slFinTwo_apply, ← SpecialLinear.traceForm_apply, traceForm_slFinTwoBasis]
+  fin_cases i <;> fin_cases j <;> norm_num
 
 end CommRing
 
