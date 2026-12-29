@@ -188,6 +188,23 @@ theorem monotone_liouvilleSlopeProfile (hR : R₀ ≤ R) (ha : 0 ≤ a) :
     div_le_div_of_nonneg_right (sub_le_sub_right hst R₀) (sub_nonneg.2 hR)).const_mul
       (sub_nonneg.2 hR)).const_mul ha
 
+/-- For `a ≥ 0` and the radial profile `φ`, the quantity `s φ'(s) - φ(s)`, which is the action of an
+orbit on the level `s`, is at most `a R` at every `s ≥ 0`. -/
+theorem mul_deriv_sub_liouvilleSlopeProfile_le (hR : R₀ < R) (ha : 0 ≤ a) {s : ℝ} (hs : 0 ≤ s) :
+    s * deriv (liouvilleSlopeProfile R₀ R a) s - liouvilleSlopeProfile R₀ R a s ≤ a * R := by
+  have hG (t : ℝ) : 0 ≤ a * ((R - R₀) * smoothTransitionIntegral t) :=
+    mul_nonneg ha (mul_nonneg (sub_pos.2 hR).le (smoothTransitionIntegral_nonneg t))
+  have hd : s * deriv (liouvilleSlopeProfile R₀ R a) s ≤ s * a := by
+    rw [deriv_liouvilleSlopeProfile]
+    exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right ha (Real.smoothTransition.le_one _)) hs
+  rcases le_total s R with hsR | hsR
+  · have : 0 ≤ liouvilleSlopeProfile R₀ R a s := by
+      rw [liouvilleSlopeProfile_def]
+      exact hG _
+    nlinarith
+  · rw [liouvilleSlopeProfile_of_ge hR hsR]
+    linarith [hG 1]
+
 end Profile
 
 /-! ### The slope Hamiltonian -/

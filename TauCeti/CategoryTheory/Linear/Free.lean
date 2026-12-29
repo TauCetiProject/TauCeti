@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -30,7 +31,8 @@ morphism `X ⟶ Y` of `Free R C` is a scalar multiple of `g`
 (`CategoryTheory.Free.exists_eq_smul_embedding_map`); when `C` has no morphism `X ⟶ Y`, the
 morphism group `X ⟶ Y` of `Free R C` is zero. So each morphism group is zero or a copy of `R`. In
 particular the structure map `R → End X` is an isomorphism of `R`-algebras
-(`CategoryTheory.Free.endAlgEquiv`), and every embedded morphism is both a monomorphism and an
+(`CategoryTheory.Free.endAlgEquiv`), so `End X` is local when `R` is
+(`CategoryTheory.Free.isLocalRing_end`), and every embedded morphism is both a monomorphism and an
 epimorphism (`CategoryTheory.Free.mono_embedding_map`, `CategoryTheory.Free.epi_embedding_map`).
 This description of the morphisms computes the radical of `Free k α` for a field `k` and a
 preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
@@ -60,6 +62,15 @@ namespace CategoryTheory.Free
 variable (R : Type*) [CommRing R] {C : Type u} [Category.{v} C]
 
 section Lift
+
+/-- The linear extension agrees with the original functor on embedded morphisms. -/
+theorem lift_map_embedding_map {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D]
+    (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
+    (lift R F).map ((embedding R C).map f) = F.map f := by
+  rw [embedding_map]
+  -- The hom between embedded objects reduces to a Finsupp type only after unfolding
+  -- the Free category instance, so rw cannot match the endpoints of lift_map_single.
+  exact (lift_map_single R F f 1).trans (one_smul R _)
 
 universe v' u'
 
@@ -337,6 +348,11 @@ noncomputable def endAlgEquiv (X : C) : R ≃ₐ[R] End ((embedding R C).obj X) 
 @[simp]
 theorem endAlgEquiv_apply (X : C) (r : R) : endAlgEquiv R X r = algebraMap R _ r :=
   (rfl)
+
+/-- In the linearization of a thin category over a local ring, every object has a local
+endomorphism ring, isomorphic to the ring of scalars. -/
+instance isLocalRing_end [IsLocalRing R] (X : C) : IsLocalRing (End ((embedding R C).obj X)) :=
+  (endAlgEquiv R X).toRingEquiv.isLocalRing
 
 end CategoryTheory.Free
 

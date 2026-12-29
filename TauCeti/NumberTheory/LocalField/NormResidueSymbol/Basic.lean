@@ -44,12 +44,6 @@ open ClassFieldTheory
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity K n]
 
-/-- The roots of unity in the algebraic closure descend to the base field. -/
-private def symbolRootsEquiv : rootsOfUnity n K ≃* rootsOfUnity n (AlgebraicClosure K) :=
-  rootsOfUnityEquivOfPrimitiveRoots (algebraMap K (AlgebraicClosure K)).injective (by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-    exact ⟨ζ, (mem_primitiveRoots (NeZero.pos n)).2 hζ⟩)
-
 /-- An auxiliary radical used only to construct the symbol. -/
 private def symbolRoot (b : Kˣ) : AlgebraicClosure K :=
   (IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (b : K))
@@ -65,15 +59,14 @@ private theorem symbolRoot_pow (b : Kˣ) :
 /-- The radical character, before descent through the topological abelianization. -/
 private def symbolCharacter (b : Kˣ) :
     Gal(AlgebraicClosure K/K) →* rootsOfUnity n K :=
-  (symbolRootsEquiv K n).symm.toMonoidHom.comp
-    (kummerCharacterOfPowEq (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))
-      (symbolRoot_pow K n b))
+  baseKummerCharacterOfPowEq (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))
+    (symbolRoot_pow K n b)
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem algebraMap_symbolCharacter (b : Kˣ) (σ : Gal(AlgebraicClosure K/K)) :
     algebraMap K (AlgebraicClosure K) ((symbolCharacter K n b σ : Kˣ) : K) =
-      σ (symbolRoot K n b) / symbolRoot K n b := by
-  simp [symbolCharacter, symbolRootsEquiv, rootsOfUnityEquivOfPrimitiveRoots_symm_apply]
+      σ (symbolRoot K n b) / symbolRoot K n b :=
+  algebraMap_baseKummerCharacterOfPowEq_apply _ _ σ
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem symbolCharacter_eq_one_iff (b : Kˣ) (σ : Gal(AlgebraicClosure K/K)) :

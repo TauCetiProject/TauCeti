@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.IndexNormal
+import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.GroupTheory.Finiteness
@@ -21,7 +23,8 @@ set of positive integers, such as those of index at most `n` (`Subgroup.finite_s
 A subgroup `H` of index `n ≠ 0` is the stabilizer of the coset `H` for the action of `G` on the
 `n` cosets of `H`, so it is the preimage of a point stabilizer of `Equiv.Perm (Fin n)` under a
 homomorphism `G →* Equiv.Perm (Fin n)`; a finitely generated group has only finitely many such
-homomorphisms (`IsMulFG.finite_monoidHom`).
+homomorphisms (`IsMulFG.finite_monoidHom`). In any group, only finitely many subgroups
+contain a given subgroup of finite index (`Subgroup.finite_Ici`).
 
 The second half bounds the index of a normal core read through a homomorphism. If `H ≤ K` has
 finite index `d`, its normal core `C` is the kernel of the action of `K` on the `d` cosets of `H`,
@@ -40,6 +43,8 @@ subgroups whose regular finite covers carry the overgroups' extra symmetries.
 
 ## Main results
 
+* `Subgroup.encard_Ici_le_two_pow_index`: at most `2 ^ n` overgroups for finite index `n`.
+* `Subgroup.finite_Ici`: only finitely many subgroups contain a given subgroup of finite index.
 * `Subgroup.finite_setOf_index_eq`: a finitely generated group has finitely many subgroups of each
   index `n ≠ 0`.
 * `Subgroup.finite_setOf_index_mem`: a finitely generated group has finitely many subgroups whose
@@ -61,6 +66,31 @@ public section
 open Nat
 
 namespace Subgroup
+
+/-- A subgroup of finite index `n` has at most `2 ^ n` overgroups.
+Each is determined by the left cosets it contains, even without normality. -/
+@[to_additive AddSubgroup.encard_Ici_le_two_pow_index
+  /-- An additive subgroup of finite index `n` has at most `2 ^ n`
+overgroups, each determined by the cosets it contains. -/]
+theorem encard_Ici_le_two_pow_index {G : Type*} [Group G] (H : Subgroup G)
+    [H.FiniteIndex] :
+    (Set.Ici H).encard ≤ ↑(2 ^ H.index : ℕ) := by
+  classical
+  -- Each overgroup corresponds to a block containing the identity coset.
+  have key := ENat.card_le_card_of_injective (Subtype.val_injective.comp
+    (MulAction.block_stabilizerOrderIso G ((1 : G) : G ⧸ H)).symm.injective)
+  rw [MulAction.stabilizer_quotient] at key
+  let := Fintype.ofFinite (G ⧸ H)
+  rw [← ENat.card_coe_set_eq]
+  refine key.trans_eq ?_
+  rw [ENat.card_eq_coe_fintype_card, Fintype.card_set, index_eq_card, Nat.card_eq_fintype_card]
+
+/-- Only finitely many subgroups contain a given subgroup of finite index. -/
+@[to_additive /-- Only finitely many additive subgroups contain a given additive subgroup of finite
+index. -/]
+theorem finite_Ici {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
+    (Set.Ici H).Finite :=
+  Set.finite_of_encard_le_coe H.encard_Ici_le_two_pow_index
 
 section Finiteness
 

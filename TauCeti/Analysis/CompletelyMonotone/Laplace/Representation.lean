@@ -25,6 +25,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 -- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -125,6 +126,14 @@ lemma laplaceTransform_nonneg (μ : Measure ℝ≥0) (t : ℝ) :
   rw [laplaceTransform_eq_mgf]
   exact mgf_nonneg
 
+/-- The Laplace transform does not increase to the right of a parameter at which the exponential
+kernel is integrable. -/
+lemma laplaceTransform_anti {μ : Measure ℝ≥0} {s t : ℝ}
+    (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s ≤ t) :
+    laplaceTransform μ t ≤ laplaceTransform μ s :=
+  integral_mono_of_nonneg (.of_forall fun _ => (Real.exp_pos _).le) hs
+    (.of_forall fun p => by simpa only [neg_mul] using p.exp_neg_mul_antitone hst)
+
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/
 lemma laplaceTransform_add_measure (μ ν : Measure ℝ≥0) {t : ℝ}
@@ -177,6 +186,19 @@ private lemma lintegral_ofReal_one_sub_exp_neg_mul (μ : Measure ℝ≥0) [IsFin
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg,
     integral_sub (integrable_const (1 : ℝ)) hexp, ← laplaceTransform_apply]
   simp
+
+/-- At a positive parameter the Laplace transform is strictly less than the total mass if the
+finite measure gives positive mass to the complement of zero. -/
+lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
+    (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
+    laplaceTransform μ t < μ.real univ := by
+  have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
+    rw [← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero]
+    exact hμ.ne'
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
+  exact mgf_lt_measureReal_univ_of_nonneg_of_neg
+    (ae_of_all _ fun p ↦ p.coe_nonneg)
+    (by simpa only [Ioi, NNReal.coe_pos] using hpos) (neg_neg_of_pos ht)
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the

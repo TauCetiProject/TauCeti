@@ -19,7 +19,7 @@ to those of `y` by paths in the `α`-curves, join the points of `y` back to thos
 in the `β`-curves, and take the class of the resulting loop in
 `H₁(Σ) / ⟨[α₁], …, [β₁], …⟩ ≅ H₁(Y)`. Changing the paths changes the loop by whole curves, so
 the class is well defined. It vanishes exactly when some domain connects `x` to `y`, and
-`s_z(x) - s_z(y)` is the Poincaré dual of `ε(x, y)` (Ozsváth–Szabó, Lemma 2.19). So `ε` sorts
+`s_z(y) - s_z(x)` is the Poincaré dual of `ε(x, y)` (Ozsváth–Szabó, Lemma 2.19). So `ε` sorts
 the generators into the spin^c summands of the Heegaard Floer chain complex, and the differential
 only counts disks between generators in the same summand.
 
@@ -31,8 +31,10 @@ boundaries of domains and the cycles supported on whole curves. For the incidenc
 actual diagram in which every attaching curve meets the other family, so that the arcs cover
 `α ∪ β`, the boundaries of domains are exactly the cycles of `α ∪ β` that bound in `Σ`,
 so this group is the image of `H₁(α ∪ β)` in `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y)` and embeds in
-`H₁(Y)`; that identification is geometric and is not formalized here. The embedding need not be
-onto: for the genus-one diagram of `S¹ × S²` in
+`H₁(Y)`; for a diagram drawn on a space, the map to `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩` and its injectivity under
+this condition on the boundaries of domains are in
+`TauCeti.LowDimTopology.Heegaard.CurveSystem.FirstHomology`. The embedding need not be onto: for
+the genus-one diagram of `S¹ × S²` in
 `TauCeti.LowDimTopology.Heegaard.CircleTimesSphere`, the core of the annulus is not homologous
 to a cycle in `α ∪ β`, and the group is trivial although `H₁(S¹ × S²) = ℤ`. Since `ε(x, y)` is
 the class of a cycle in `α ∪ β`, nothing is lost for it.

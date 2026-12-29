@@ -74,8 +74,8 @@ point is needed in this version.
 * `isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected`: the same universal
   base-change equality for a universally closed quasi-separated geometrically reduced and
   geometrically connected scheme over a field, without a rational point or irreducibility.
-  `appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected` is the
-  resulting surjectivity on global functions, `Γ(T, 𝒪) ⟶ Γ(T ×_K X, 𝒪)`.
+  `appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected` is the
+  resulting bijectivity on global functions, `Γ(T, 𝒪) ⟶ Γ(T ×_K X, 𝒪)`.
 * `AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop`: a quasi-compact quasi-separated
   scheme over a field with constant global functions is geometrically connected.
 
@@ -240,7 +240,7 @@ theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec
 constants is geometrically connected. -/
 theorem _root_.AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop (f : X ⟶ Spec (.of K))
     [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] : GeometricallyConnected f :=
-  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
+  .of_forall_isIso_appTop_pullback_snd fun _ _ _ y ↦
     isIso_app_of_isPullback_of_isIso_appTop (IsPullback.of_hasPullback f y) ⊤
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
@@ -309,14 +309,19 @@ theorem isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
     [GeometricallyReduced f] [GeometricallyConnected f]
     (g : T ⟶ Spec (.of K)) (U : T.Opens) :
     IsIso ((pullback.fst g f).app U) := by
-  let _ : X.Over (Spec (.of K)) := ⟨f⟩
-  have : UniversallyClosed (X ↘ Spec (.of K)) := inferInstanceAs (UniversallyClosed f)
-  have : QuasiSeparated (X ↘ Spec (.of K)) := inferInstanceAs (QuasiSeparated f)
-  have : GeometricallyReduced (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyReduced f)
-  have : GeometricallyConnected (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyConnected f)
-  have : IsIso f.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
-    (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected K)
+  have := f.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   exact TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop f g U
+
+/-- Let `X` be universally closed, quasi-separated, geometrically reduced and geometrically
+connected over a field `K`. Then for every scheme `T` over `K`, pullback of global functions
+`Γ(T, 𝒪) ⟶ Γ(T ×_K X, 𝒪)` is bijective. -/
+theorem appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected
+    (f : X ⟶ Spec (.of K)) [UniversallyClosed f] [QuasiSeparated f]
+    [GeometricallyReduced f] [GeometricallyConnected f] (g : T ⟶ Spec (.of K)) :
+    Function.Bijective (pullback.fst g f).appTop := by
+  have : IsIso (pullback.fst g f).appTop :=
+    f.isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected g ⊤
+  exact ConcreteCategory.bijective_of_isIso _
 
 /-- Let `X` be universally closed, quasi-separated, geometrically reduced and geometrically
 connected over a field `K`. Then for every scheme `T` over `K`, every global function on `T ×_K X`
@@ -324,9 +329,7 @@ is the pullback of a global function on `T`. -/
 theorem appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected
     (f : X ⟶ Spec (.of K)) [UniversallyClosed f] [QuasiSeparated f]
     [GeometricallyReduced f] [GeometricallyConnected f] (g : T ⟶ Spec (.of K)) :
-    Function.Surjective (pullback.fst g f).appTop := by
-  have : IsIso (pullback.fst g f).appTop :=
-    f.isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected g ⊤
-  exact (ConcreteCategory.bijective_of_isIso _).surjective
+    Function.Surjective (pullback.fst g f).appTop :=
+  (f.appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected g).surjective
 
 end AlgebraicGeometry.Scheme.Hom

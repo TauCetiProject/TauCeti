@@ -21,7 +21,12 @@ generic point of that subset, which has no proper generization in the subset
 without Noetherianity or a dimension argument. Likewise, a component-generic point in the image of
 a continuous map from a quasi-sober space is the image of a component-generic point
 (`Continuous.exists_mem_genericPoints_specializes_apply_eq`). In a Noetherian space, every dense
-open set contains all the component-generic points.
+open set contains all the component-generic points. In a `T₀` space, so does every dense set which
+is locally finite near them (`Dense.genericPoints_subset_of_locallyFinite`).
+
+In a Noetherian quasi-sober space, the union of the closures of the points of a set `s` is closed
+as soon as every point outside `s` has a neighbourhood containing none of its specializations in
+`s` (`TauCeti.exists_mem_specializes_of_mem_closure`).
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
@@ -163,6 +168,28 @@ theorem IsClosed.exists_maximal_specializes {X : Type*} [TopologicalSpace X] [Qu
   exact congrArg Subtype.val ((TauCeti.mem_genericPoints_iff.mp hz) ⟨y, hy⟩
     ((subtype_specializes_iff _ _).mpr hyz))
 
+/-- **Closures in Noetherian spaces consisting of specializations.** Let `s` be a subset of a
+Noetherian quasi-sober space such that every point `η ∉ s` has a neighbourhood containing no
+specialization of `η` in `s`. Then every point of the closure of `s` is a specialization of a point
+of `s`, so that the union of the closures of the points of `s` is closed. -/
+theorem TauCeti.exists_mem_specializes_of_mem_closure
+    {X : Type*} [TopologicalSpace X] [TopologicalSpace.NoetherianSpace X] [QuasiSober X] {s : Set X}
+    (h : ∀ η ∉ s, ∃ U : Set X, IsOpen U ∧ η ∈ U ∧ ∀ y ∈ s, η ⤳ y → y ∉ U) {x : X}
+    (hx : x ∈ closure s) : ∃ y ∈ s, y ⤳ x := by
+  obtain ⟨z, hz, hzx⟩ := isClosed_closure.exists_genericPoint_specializes hx
+  refine ⟨z, by_contra fun hzs ↦ ?_, hzx⟩
+  obtain ⟨U, hU, hzU, hsU⟩ := h z hzs
+  -- Near `z`, the closure of `s` consists of specializations of `z`.
+  obtain ⟨_, ⟨V, hV, rfl⟩, hne, hVz⟩ :=
+    TopologicalSpace.NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
+      (closure {z}) hz
+  have hzV : (z : X) ∈ V :=
+    (isGenericPoint_closure.mem_open_set_iff (hV.preimage continuous_subtypeVal)).mpr
+      (hne.mono (subset_inter hVz subset_rfl))
+  obtain ⟨y, ⟨hyU, hyV⟩, hys⟩ := mem_closure_iff.mp z.property (U ∩ V) (hU.inter hV) ⟨hzU, hzV⟩
+  have hzy : z ⤳ ⟨y, subset_closure hys⟩ := specializes_iff_mem_closure.mpr (hVz hyV)
+  exact hsU y hys (hzy.map continuous_subtypeVal) hyU
+
 /-- In a Noetherian space, a dense open set contains the generic point of every irreducible
 component. -/
 theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
@@ -175,15 +202,24 @@ theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
   obtain ⟨y, hyo, hyU⟩ := hU.inter_open_nonempty o ho hne
   exact (isGenericPoint_closure (x := η)).mem_open_set_iff hUo |>.mpr ⟨y, hoC hyo, hyU⟩
 
-/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
-theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
-    (hs : s.Finite) : genericPoints X ⊆ s := by
+/-- A dense subset of a `T₀` space which is locally finite near the component-generic points
+contains all of them. -/
+theorem Dense.genericPoints_subset_of_locallyFinite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : ∀ x ∈ genericPoints X, ∃ W ∈ 𝓝 x, (W ∩ s).Finite) : genericPoints X ⊆ s := by
   intro x hx
-  have h := hd x
-  rw [← biUnion_of_singleton s, hs.closure_biUnion] at h
+  obtain ⟨W, hW, hfin⟩ := hs x hx
+  have h : x ∈ closure (W ∩ s) := mem_closure_iff_nhds.mpr fun t ht ↦ by
+    simpa only [inter_assoc] using mem_closure_iff_nhds.mp (hd x) _ (Filter.inter_mem ht hW)
+  rw [← biUnion_of_singleton (W ∩ s), hfin.closure_biUnion] at h
   obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp h
   have hxy := (specializes_iff_mem_closure.mpr hyx).closure_eq_of_mem_genericPoints hx
-  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy
+  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy.2
+
+/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
+theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : s.Finite) : genericPoints X ⊆ s :=
+  hd.genericPoints_subset_of_locallyFinite fun _ _ ↦
+    ⟨univ, Filter.univ_mem, hs.subset inter_subset_right⟩
 
 section Maps
 

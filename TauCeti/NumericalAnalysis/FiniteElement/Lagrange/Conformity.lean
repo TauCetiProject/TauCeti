@@ -43,6 +43,11 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
   and `lagrangeSubmoduleW1p` of the open mesh domain, so that at positive degree the dimension of
   `lagrangeSubmoduleW1p` is the number of global nodes
   (`TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p`).
+* `TauCeti.SimplicialMesh.setIntegral_inner_gradient_mul_eq_of_setIntegral_eq`: functions of
+  `W^{1,p}_0` with equal cell means have equal derivatives when tested against continuous piecewise
+  affine functions.
+* `TauCeti.SimplicialMesh.exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one`: the weak gradient
+  of a piecewise affine function is constant on every cell.
 
 ## References
 
@@ -57,7 +62,7 @@ public section
 noncomputable section
 
 open Set MeasureTheory TopologicalSpace
-open scoped ENNReal Gradient Topology
+open scoped ENNReal Gradient InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -82,6 +87,15 @@ theorem exists_W1p_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace k) :
       W1p.gradient u =ᵐ[volume.restrict M.domainOpens] ∇ f := by
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p_of_lipschitzOnWith hK
+
+/-- The product of a directional derivative of an element of `W^{1,p}` of the open mesh domain and a
+Lagrange function is integrable, for every `1 ≤ p ≤ ∞`. -/
+theorem integrable_inner_gradient_mul_of_mem_lagrangeSpace (u : W1p volume M.domainOpens p)
+    (hf : f ∈ M.lagrangeSpace k) (e : EuclideanSpace ℝ (Fin d)) :
+    Integrable (fun x ↦ ⟪W1p.gradient u x, e⟫_ℝ * f x) (volume.restrict M.domainOpens) := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  obtain ⟨r, hr, -⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := p.conjExponent) hf
+  exact (W1p.integrable_inner_gradient_mul_value u r e).congr (.mul .rfl hr)
 
 /-- **Conformity of the Lagrange space in `W^{1,p}_0`.** For `1 ≤ p < ∞`, a Lagrange function that
 vanishes on the frontier of the mesh region is the value of an element of `W^{1,p}_0` of the open
@@ -122,6 +136,17 @@ theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
   Iff.rfl
 
+/-- Constant Sobolev functions belong to the Lagrange space of every degree on the mesh
+domain, even though the global representatives must vanish outside the mesh. -/
+@[simp]
+theorem const_mem_lagrangeSubmoduleW1p (c : ℝ) :
+    W1p.const c ∈ M.lagrangeSubmoduleW1p k M.domainOpens p := by
+  let q : polynomialsDegLE (Fin d) k := ⟨_, const_mem_polynomialsDegLE (Fin d) k c⟩
+  refine M.mem_lagrangeSubmoduleW1p_iff.mpr
+    ⟨_, (M.lagrangeOfPolynomial k q).property, (W1p.value_const_ae c).trans ?_⟩
+  filter_upwards [ae_restrict_mem M.domainOpens.isOpen.measurableSet] with x hx
+  exact (M.eqOn_lagrangeOfPolynomial k q (M.domainOpens_subset_domain hx)).symm
+
 /-- Membership in `lagrangeSubmoduleW1p0`: the underlying element of `W^{1,p}(Ω)` lies in
 `lagrangeSubmoduleW1p`. -/
 @[simp]
@@ -129,6 +154,20 @@ theorem mem_lagrangeSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
     u ∈ M.lagrangeSubmoduleW1p0 k Ω p ↔
       (u : W1p volume Ω p) ∈ M.lagrangeSubmoduleW1p k Ω p :=
   Iff.rfl
+
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the spaces of Sobolev functions that they represent. -/
+theorem lagrangeSubmoduleW1p_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p k Ω p ≤ M'.lagrangeSubmoduleW1p l Ω p :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the zero-boundary finite element spaces. -/
+theorem lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p0 k Ω p ≤ M'.lagrangeSubmoduleW1p0 l Ω p :=
+  Submodule.comap_mono (M.lagrangeSubmoduleW1p_le_of_lagrangeSpace_le h)
 
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)` form a finite-dimensional space, for
 every open set `Ω`. -/
@@ -239,6 +278,17 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
+/-- Lowering the exponent takes the Sobolev version of a Lagrange function to its Sobolev version at
+the lower exponent. -/
+@[simp]
+theorem ofExponentLEL_lagrangeEquivW1p {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (v : M.lagrangeSpace k) :
+    W1p.ofExponentLEL hpq (M.lagrangeEquivW1p k q v : W1p volume M.domainOpens q) =
+      M.lagrangeEquivW1p k p v := by
+  refine ((M.coe_lagrangeEquivW1p_eq_iff v _).2 ?_).symm
+  rw [W1p.ofExponentLEL_apply, W1p.coeFn_value_ofExponentLE]
+  exact M.value_lagrangeEquivW1p_ae v
+
 /-- The Sobolev version of a Lagrange function does not depend on the degree at which it is
 taken. -/
 theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpace k) :
@@ -259,6 +309,52 @@ theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
   exact ((M.eqOn_cellPolynomial k v i).mono (M.cell i).cellOpen_subset_closedInterior).aeEq_restrict
     ((M.cell i).cellOpen).isOpen.measurableSet
 
+/-- The Sobolev version of a polynomial on the mesh region is almost everywhere that polynomial on
+every open cell. -/
+theorem value_restrictL_lagrangeOfPolynomial_ae (q : polynomialsDegLE (Fin d) k)
+    (i : Fin M.numCells) :
+    W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
+      (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k q) : W1p volume M.domainOpens p)) =ᵐ[
+        volume.restrict ((M.cell i).cellOpen : Set _)] q := by
+  simpa only [cellPolynomial_lagrangeOfPolynomial] using
+    M.value_restrictL_ae_cellPolynomial _
+      (M.value_lagrangeEquivW1p_ae (p := p) (M.lagrangeOfPolynomial k q)) i
+
+/-- The weak gradient of a Sobolev function represented by a Lagrange function is, almost
+everywhere on each closed cell, the classical gradient of the cell polynomial. -/
+theorem gradient_ae_eq_gradient_cellPolynomial (v : M.lagrangeSpace k)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] v)
+    (i : Fin M.numCells) :
+    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior]
+      ∇ (M.cellPolynomial k i v : EuclideanSpace ℝ (Fin d) → ℝ) := by
+  have hg := M.gradient_lagrangeEquivW1p_ae (p := p) v
+  rw [(M.coe_lagrangeEquivW1p_eq_iff v u).2 hu] at hg
+  filter_upwards [M.ae_restrict_domainOpens_iff.1 hg i,
+    (M.cell i).convex_closedInterior.ae_restrict_mem_interior volume] with x hx hxi
+  rw [hx]
+  exact ((M.eqOn_cellPolynomial k v i).eventuallyEq_of_mem
+    (mem_interior_iff_mem_nhds.mp hxi)).gradient_eq
+
+/-- The Sobolev version of a Lagrange function restricts to zero on an open cell if and only if
+the function vanishes on the closed cell. -/
+@[simp]
+theorem restrictL_lagrangeEquivW1p_eq_zero_iff {v : M.lagrangeSpace k} {i : Fin M.numCells} :
+    W1p.restrictL (M.cellOpen_le_domainOpens i)
+        (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = 0 ↔
+      EqOn v.val 0 (M.cell i).closedInterior := by
+  have hv := M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae (p := p) v) i
+  refine ⟨fun h ↦ ?_, fun h ↦ W1p.ext_value_ae (hv.trans (Filter.EventuallyEq.trans ?_
+    W1p.value_zero_ae.symm))⟩
+  · rw [h] at hv
+    have hq := eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := volume)
+      (M.cellPolynomial k i v).property (zero_mem (polynomialsDegLE (Fin d) k))
+      (M.cell i).cellOpen.isOpen
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))
+      (hv.symm.trans W1p.value_zero_ae)
+    exact (M.eqOn_cellPolynomial k v i).trans fun x _ ↦ congrFun hq x
+  · have hq := (M.cellPolynomial_eq_iff k v i 0).2 h
+    rw [hq, Submodule.coe_zero]
+
 /-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
 on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
 classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
@@ -269,19 +365,103 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
       W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] q ∧
         W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
   obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
-  have hg := M.gradient_lagrangeEquivW1p_ae (p := p) ⟨v, hv⟩
-  rw [(M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 huv] at hg
-  let q := M.cellPolynomial k i ⟨v, hv⟩
-  have hvq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
-  refine ⟨q, q.property, ?_⟩
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
-  have hv' : W1p.value u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) huv
-  have hg' : W1p.gradient u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] ∇ v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) hg
-  refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
-    hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
-  exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
+  have huv' : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] v :=
+    M.ae_restrict_domainOpens_iff.1 huv i
+  exact ⟨M.cellPolynomial k i ⟨v, hv⟩, (M.cellPolynomial k i ⟨v, hv⟩).property,
+    huv'.trans ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).aeEq_restrict
+      (M.cell i).isClosed_closedInterior.measurableSet),
+    M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ huv i⟩
+
+/-- **Piecewise affine functions have piecewise constant gradient.** If a Lagrange function `Q` of
+degree one represents `u ∈ W^{1,p}` of the open mesh domain, then on every closed cell the weak
+gradient of `u` is almost everywhere a constant `g`, which gives the increments of `Q`. -/
+theorem exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one
+    {Q : EuclideanSpace ℝ (Fin d) → ℝ} (hQ : Q ∈ M.lagrangeSpace 1)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] Q)
+    (i : Fin M.numCells) :
+    ∃ g : EuclideanSpace ℝ (Fin d),
+      (∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, W1p.gradient u x = g) ∧
+        ∀ x ∈ (M.cell i).closedInterior, ∀ y ∈ (M.cell i).closedInterior,
+          Q x - Q y = ⟪g, x - y⟫_ℝ := by
+  have hQr : EqOn Q (M.cellPolynomial 1 i ⟨Q, hQ⟩ : EuclideanSpace ℝ (Fin d) → ℝ)
+      (M.cell i).closedInterior := M.eqOn_cellPolynomial 1 ⟨Q, hQ⟩ i
+  have hgr := M.gradient_ae_eq_gradient_cellPolynomial ⟨Q, hQ⟩ hu i
+  obtain ⟨A, hA⟩ := mem_polynomialsDegLE_one_iff.1 (M.cellPolynomial 1 i ⟨Q, hQ⟩).property
+  rw [← hA] at hQr hgr
+  refine ⟨(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
+    A.linear.toContinuousLinearMap, hgr.mono fun x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
+  · have h : HasFDerivAt A A.linear.toContinuousLinearMap x :=
+      ContinuousAffineMap.hasFDerivAt ⟨A, A.continuous_of_finiteDimensional⟩
+    rw [hx, gradient, h.fderiv]
+  · rw [hQr hx, hQr hy, InnerProductSpace.toDual_symm_apply, LinearMap.coe_toContinuousLinearMap',
+      ← vsub_eq_sub, ← AffineMap.linear_apply_vsub, vsub_eq_sub]
+
+/-- **Derivatives of functions with zero cell means are orthogonal to `P₁`.** If `w ∈ W^{1,p}_0` of
+the open mesh domain has integral zero over every cell and `f` is a continuous piecewise affine
+function, then `∫ ⟪∇w, e⟫ f = 0` for every direction `e`: after an integration by parts, `w` is
+integrated against `⟪∇f, e⟫`, which is constant on every cell. -/
+theorem setIntegral_inner_gradient_mul_eq_zero
+    {w : W1p0 volume M.domainOpens p}
+    (h0 : ∀ i, ∫ x in (M.cell i).closedInterior,
+      W1p.value (w : W1p volume M.domainOpens p) x = 0)
+    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace 1)
+    (e : EuclideanSpace ℝ (Fin d)) :
+    ∫ x in M.domainOpens, ⟪W1p.gradient (w : W1p volume M.domainOpens p) x, e⟫_ℝ * f x = 0 := by
+  obtain rfl | hd := eq_or_ne d 0
+  · simp [Subsingleton.elim e 0]
+  have : NeZero d := ⟨hd⟩
+  obtain ⟨w, hw⟩ := w
+  -- Represent `f` in `W^{1,q}` for the conjugate exponent `q`.
+  let q := p.conjExponent
+  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  obtain ⟨r, hrf, -⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := q) hf
+  have hr : r ∈ M.lagrangeSubmoduleW1p 1 M.domainOpens q :=
+    M.mem_lagrangeSubmoduleW1p_iff.2 ⟨f, hf, hrf⟩
+  have hparts := W1p.setIntegral_inner_gradient_mul_value_eq_neg r hw e
+  have hint := W1p.integrable_inner_gradient_mul_value r w e
+  -- On each cell `⟪∇r, e⟫` is constant, so the integral over the cell vanishes.
+  have hcell (i) : ∫ x in (M.cell i).closedInterior,
+      ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
+    obtain ⟨s, hs, -, hgrad⟩ := M.exists_cellPolynomial_ae_eq_value_gradient hr i
+    obtain ⟨c, hc⟩ := (mem_polynomialsDegLE_zero_iff (Fin d)).1
+      (fderiv_apply_mem_polynomialsDegLE hs e)
+    have hcongr : (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x)
+        =ᵐ[volume.restrict (M.cell i).closedInterior] fun x ↦ c * W1p.value w x := by
+      filter_upwards [hgrad] with x hx
+      rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
+    rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
+  have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
+    rw [M.setIntegral_domainOpens_eq_sum hint, Finset.sum_eq_zero fun i _ ↦ hcell i]
+  rw [hzero, zero_eq_neg] at hparts
+  rw [← hparts]
+  refine integral_congr_ae ?_
+  filter_upwards [hrf] with x hx
+  rw [hx, mul_comm]
+
+/-- **Equal cell means give equal derivatives against `P₁`.** If `u, v ∈ W^{1,p}_0` of the open mesh
+domain have the same integral over every cell, then `∫ ⟪∇v, e⟫ f = ∫ ⟪∇u, e⟫ f` for every direction
+`e` and every continuous piecewise affine function `f`. -/
+theorem setIntegral_inner_gradient_mul_eq_of_setIntegral_eq
+    {u v : W1p0 volume M.domainOpens p}
+    (huv : ∀ i, ∫ x in (M.cell i).closedInterior, W1p.value (v : W1p volume M.domainOpens p) x =
+      ∫ x in (M.cell i).closedInterior, W1p.value (u : W1p volume M.domainOpens p) x)
+    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace 1)
+    (e : EuclideanSpace ℝ (Fin d)) :
+    ∫ x in M.domainOpens, ⟪W1p.gradient (v : W1p volume M.domainOpens p) x, e⟫_ℝ * f x =
+      ∫ x in M.domainOpens, ⟪W1p.gradient (u : W1p volume M.domainOpens p) x, e⟫_ℝ * f x := by
+  have h := M.setIntegral_inner_gradient_mul_eq_zero (w := v - u) (fun i ↦ by
+    rw [Submodule.coe_sub,
+      integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) (W1p.value_sub_ae _ _))]
+    simp only [Pi.sub_apply]
+    rw [integral_sub (M.integrableOn_value_closedInterior _ i)
+      (M.integrableOn_value_closedInterior _ i), huv i, sub_self]) hf e
+  have hint (g : W1p volume M.domainOpens p) :=
+    M.integrable_inner_gradient_mul_of_mem_lagrangeSpace g hf e
+  rw [← sub_eq_zero, ← integral_sub (hint v) (hint u), ← h]
+  refine integral_congr_ae ?_
+  filter_upwards [W1p.gradient_sub_ae (v : W1p volume M.domainOpens p) u] with x hx
+  rw [Submodule.coe_sub, hx, Pi.sub_apply, inner_sub_left, sub_mul]
 
 /-- For `p < ∞`, the Sobolev version of a Lagrange function vanishing on the frontier of the mesh
 region lies in `W^{1,p}_0` of the open mesh domain. -/
@@ -298,6 +478,48 @@ open mesh domain is the number of distinct global nodes. -/
 theorem finrank_lagrangeSubmoduleW1p (hk : 0 < k) :
     Module.finrank ℝ (M.lagrangeSubmoduleW1p k M.domainOpens p) = Nat.card (M.globalNodes k) :=
   (M.lagrangeEquivW1p k p).finrank_eq.symm.trans (M.finrank_lagrangeSpace k hk)
+
+/-- On a single simplex, the space of mean-zero affine functions has dimension `d`. -/
+theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : M.numCells = 1)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Module.finrank ℝ (LinearMap.ker (W1p.integralL.toLinearMap.domRestrict
+      (M.lagrangeSubmoduleW1p 1 M.domainOpens p))) = d := by
+  let : Unique (Fin M.numCells) := by rw [hM]; infer_instance
+  let i : Fin M.numCells := default
+  have hnodes : M.globalNodes 1 = range (M.cell i).points := by
+    rw [← (M.cell i).range_node_one]
+    calc
+      M.globalNodes 1 = ⋃ j, range ((M.cell j).node 1) := by
+        ext x
+        rw [mem_iUnion]
+        exact M.mem_globalNodes 1
+      _ = _ := iSup_unique (fun j ↦ range ((M.cell j).node 1))
+  have hdim : Module.finrank ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) = d + 1 := by
+    rw [M.finrank_lagrangeSubmoduleW1p one_pos, hnodes,
+      Nat.card_range_of_injective (M.cell i).independent.injective, Nat.card_fin]
+  let L : Module.Dual ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) :=
+    W1p.integralL.toLinearMap.domRestrict _
+  have hu : (W1p.const 1 : W1p volume M.domainOpens p) ∈
+      M.lagrangeSubmoduleW1p 1 M.domainOpens p := by
+    let c : polynomialsDegLE (Fin d) 1 := ⟨_, const_mem_polynomialsDegLE _ 1 1⟩
+    refine M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨_, (M.lagrangeOfPolynomial 1 c).property,
+      (W1p.value_const_ae _).trans ?_⟩
+    exact ((M.eqOn_lagrangeOfPolynomial 1 c).mono M.domainOpens_subset_domain).symm.aeEq_restrict
+      M.domainOpens.isOpen.measurableSet
+  have hL : L ≠ 0 := by
+    intro h
+    unfold L at h
+    have hz := LinearMap.congr_fun h ⟨_, hu⟩
+    have hne : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).Nonempty :=
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i)
+    have hpos := M.domainOpens.isOpen.measure_pos volume hne
+    simp only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, W1p.integralL_const,
+      mul_one, LinearMap.zero_apply] at hz
+    exact (ENNReal.toReal_pos hpos.ne' (isFiniteMeasure_restrict.mp inferInstance)).ne' hz
+  have hker := Module.Dual.finrank_ker_add_one_of_ne_zero
+    (V₁ := M.lagrangeSubmoduleW1p 1 M.domainOpens p) (f := L) hL
+  rw [hdim] at hker
+  exact Nat.add_right_cancel hker
 
 end SimplicialMesh
 

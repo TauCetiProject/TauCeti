@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 
 /-!
@@ -60,15 +61,8 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (v : M.lagrangeSpace k)
     rw [(isClopen_discrete M.domain).frontier_eq]
     exact eqOn_empty _ _
   | succ n =>
-    have : IsFiniteMeasure (volume.restrict (M.domainOpens : Set _)) :=
-      isFiniteMeasure_restrict.mpr
-        (ne_top_of_le_ne_top M.isCompact_domain.measure_lt_top.ne
-          (measure_mono M.domainOpens_subset_domain))
     have h₁ := W1p.ofExponentLE_mem_w1p0Submodule (Fact.out : 1 ≤ p) hv
-    rw [← (M.coe_lagrangeEquivW1p_eq_iff v (W1p.ofExponentLE (Fact.out : 1 ≤ p)
-      (M.lagrangeEquivW1p k p v))).2 (by
-      rw [W1p.coeFn_value_ofExponentLE]
-      exact M.value_lagrangeEquivW1p_ae v)] at h₁
+    rw [← W1p.ofExponentLEL_apply, M.ofExponentLEL_lagrangeEquivW1p] at h₁
     obtain ⟨I, -, -, -, hI, -, h0⟩ :=
       M.exists_scottZhangProjection (k := k + 1) (p := 1) k.succ_pos ENNReal.one_ne_top
     have h := (h0 _ ((M.coe_lagrangeEquivW1p_of_le (p := 1) k.le_succ v).symm ▸ h₁)).1
@@ -100,5 +94,36 @@ theorem mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff (hp : p ≠ ∞)
   · rintro ⟨v, hv, h0, hu⟩
     rw [← (M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 hu]
     exact ⟨Submodule.coe_mem _, M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ⟨v, hv⟩ h0⟩
+
+variable [NeZero d] in
+/-- With at most one simplex, all Lagrange functions of degree at most `d` with
+zero boundary values vanish. Every node of degree `d` lies on a boundary facet. -/
+theorem lagrangeSubmoduleW1p0_eq_bot_of_numCells_le_one (hM : M.numCells ≤ 1)
+    {k : ℕ} (hk : k ≤ d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    M.lagrangeSubmoduleW1p0 k M.domainOpens p = ⊥ := by
+  refine eq_bot_iff.mpr fun u hu ↦ ?_
+  have hu' := M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le (M.lagrangeSpace_mono hk) hu
+  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp
+    (M.mem_lagrangeSubmoduleW1p0_iff.mp hu')
+  have hb := M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) ⟨f, hf⟩
+    (by rw [(M.coe_lagrangeEquivW1p_eq_iff _ _).mpr he]; exact u.property)
+  have hd := NeZero.pos d
+  have hf0 : (⟨f, hf⟩ : M.lagrangeSpace d) = 0 := by
+    apply (M.lagrangeNodesEquiv d hd).injective
+    ext x
+    rw [map_zero, M.lagrangeNodesEquiv_apply]
+    obtain ⟨i, α, hx⟩ := (M.mem_globalNodes d).mp x.property
+    obtain ⟨a, -, ha⟩ := Finset.exists_lt_of_sum_lt (s := Finset.univ)
+      (f := α.val) (g := fun _ ↦ 1) (by simp [α.sum_eq])
+    have hface : M.IsBoundaryFacet i a :=
+      M.isBoundaryFacet_iff.mpr fun j hji ↦ (hji (Fin.ext (by omega))).elim
+    apply hb
+    rw [← hx]
+    exact hface.closedInterior_subset_frontier
+      (((M.cell i).node_mem_closedInterior_faceOpposite_iff hd α a).mpr (Nat.lt_one_iff.mp ha))
+  have hf' : f = 0 := congrArg Subtype.val hf0
+  rw [hf'] at he
+  rw [Submodule.mem_bot]
+  exact Subtype.ext (W1p.ext_value_ae (he.trans W1p.value_zero_ae.symm))
 
 end TauCeti.SimplicialMesh

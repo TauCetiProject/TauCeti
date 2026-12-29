@@ -43,6 +43,7 @@ calculation obtained from the length-one projective resolutions of the two verte
   path-counting matrix is `[1, 0; 1, 1]`.
 * `TauCeti.Quiver.Kronecker.submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2`: the
   categorical Cartan matrix of the path algebra is `[1, 0; 1, 1]`.
+* `TauCeti.Quiver.Kronecker.det_cartanMatrixA2`: the Cartan matrix has determinant `1`.
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
@@ -86,6 +87,15 @@ theorem cartanMatrixA2_apply (i j : Fin 2) :
     cartanMatrixA2 i j = !![1, 0; 1, 1] i j := by
   rw [cartanMatrixA2]
 
+/-- The number of paths from the vertex `j` to the vertex `i` is the entry of the Cartan matrix at
+`(i, j)`. This number is the dimension of `Pⱼ` at `i` (`TauCeti.finrank_indecProjRep_obj`). -/
+@[simp]
+theorem card_path_eq_cartanMatrixA2 (i j : Fin 2) :
+    (Fintype.card (Path (![src, tgt] j : Kronecker A) (![src, tgt] i)) : ℤ) =
+      cartanMatrixA2 i j := by
+  rw [← Nat.card_eq_fintype_card]
+  fin_cases i <;> fin_cases j <;> simp [cartanMatrixA2]
+
 /-- The columns of the `A₂` Cartan matrix are the dimension vectors of its indecomposable
 projectives. In particular, they are `P₁ = (1, 1)` and `P₂ = (0, 1)`. -/
 theorem projectiveDimensionMatrix_eq_cartanMatrixA2 (k : Type u) [Field k] :
@@ -93,17 +103,7 @@ theorem projectiveDimensionMatrix_eq_cartanMatrixA2 (k : Type u) [Field k] :
       (dimVector (indecProjRep k (Kronecker A) (![src, tgt] j)) (![src, tgt] i) : ℤ)) =
         cartanMatrixA2 := by
   ext i j
-  rw [dimVector_indecProjRep]
-  fin_cases i <;> fin_cases j <;> simp [cartanMatrixA2]
-
-/-- An entry of the projective dimension matrix is the corresponding Cartan matrix entry. -/
-@[simp]
-theorem projectiveDimensionMatrix_apply (k : Type u) [Field k] (i j : Fin 2) :
-    dsimp% only [CategoryTheory.Paths.of_obj]
-    (Module.finrank k ((indecProjRep k (Kronecker A) (![src, tgt] j)).obj
-      ((CategoryTheory.Paths.of (Kronecker A)).obj (![src, tgt] i))) : ℤ) = cartanMatrixA2 i j := by
-  simpa only [dimVector_apply, CategoryTheory.Paths.of_obj] using
-    congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
+  simp
 
 /-- **The categorical Cartan matrix of `1 ⟶ 2` is `[1, 0; 1, 1]`.** In the bases of vertex
 projectives `kQ eᵢ` and vertex simples `Sᵢ` of the path algebra, ordered source first, the
@@ -119,8 +119,15 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
       ![src, tgt] ![src, tgt] = cartanMatrixA2 := by
   ext i j
   rw [Matrix.submatrix_apply, PathAlgebra.cartanMatrix_vertexProjective_apply,
-    ← dimVector_indecProjRep (k := k)]
-  exact congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
+    Nat.card_eq_fintype_card, card_path_eq_cartanMatrixA2]
+
+omit A [Unique A] in
+/-- **The Cartan matrix of `1 ⟶ 2` has determinant `1`.** By
+`submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2` this explicit matrix is the categorical
+Cartan matrix of the path algebra. -/
+@[simp]
+theorem det_cartanMatrixA2 : cartanMatrixA2.det = 1 := by
+  simp [cartanMatrixA2, Matrix.det_fin_two_of]
 
 /-- The Cartan map of `1 ⟶ 2` sends the class of the source projective `P₁` to `[S₁] + [S₂]`. -/
 theorem cartanMap_vertexProjective_src (k : Type v) [Field k] :

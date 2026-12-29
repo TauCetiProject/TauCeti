@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
-import TauCeti.Algebra.Ring.Action.PrimeOrder
-import TauCeti.RingTheory.LocalRing.Pointwise
+import TauCeti.NumberTheory.LocalField.GaloisAction
+import TauCeti.RingTheory.Norm.PrimeDegree
 
 /-!
 # The norm of `1 + x` in a Galois extension of prime degree
@@ -58,28 +58,7 @@ theorem exists_norm_one_add_eq_of_mem_maximalIdeal_pow (hℓ : (Module.finrank K
     ∃ y ∈ 𝓂[L] ^ (2 * m), Algebra.norm 𝒪[K] (1 + x) =
       1 + Algebra.trace 𝒪[K] 𝒪[L] x + Algebra.trace 𝒪[K] 𝒪[L] y + Algebra.norm 𝒪[K] x := by
   have : FiniteDimensional K L := Module.finite_of_finrank_pos hℓ.pos
-  have hG : (Nat.card (L ≃ₐ[K] L)).Prime := by rwa [IsGalois.card_aut_eq_finrank]
-  obtain ⟨y, hy, h⟩ :=
-    MulSemiringAction.exists_prod_one_add_smul_eq_of_prime_card (L ≃ₐ[K] L) hG x
-  refine ⟨y, ?_, ?_⟩
-  · -- The orbit of `x` lies in `𝓂[L]^m`, so the square of the ideal it spans lies in `𝓂[L]^(2m)`.
-    have hJ : Ideal.span (MulAction.orbit (L ≃ₐ[K] L) x) ≤ 𝓂[L] ^ m := by
-      rw [Ideal.span_le]
-      rintro _ ⟨σ, rfl⟩
-      exact (TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff σ).2 hx
-    rw [sq] at hy
-    rw [two_mul, pow_add]
-    exact Ideal.mul_mono hJ hJ hy
-  · -- Read the identity in `𝒪[L]`, where norm and trace are the product and sum of conjugates.
-    apply FaithfulSMul.algebraMap_injective 𝒪[K] 𝒪[L]
-    simp only [map_add, map_one, algebraMap_norm_integerRing_eq_prod_automorphisms,
-      algebraMap_trace_integerRing_eq_sum_automorphisms]
-    -- The action on `𝒪[L]` found by instance search is not reducibly the one underlying its
-    -- `MulSemiringAction`, so `smul_add` and `smul_one` do not rewrite it.
-    have hσ (σ : L ≃ₐ[K] L) : σ • (1 + x) = 1 + σ • x := by
-      have := map_add (MulSemiringAction.toRingHom (L ≃ₐ[K] L) 𝒪[L] σ) 1 x
-      rw [map_one] at this
-      exact this
-    simpa only [hσ] using h
+  exact IsGaloisGroup.exists_norm_one_add_eq 𝒪[K] (L ≃ₐ[K] L)
+    (by rwa [IsGalois.card_aut_eq_finrank]) hx
 
 end TauCeti

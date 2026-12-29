@@ -10,6 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.Data.Matrix.DotProduct.Pi
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Slice
 
@@ -39,6 +42,9 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 * `Matrix.trace_kroneckerPi`: the trace of `kroneckerPi` is the product of the factor traces.
 * `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
   scalars.
+* `Matrix.det_kroneckerPi_sub_ne_zero`: subtracting a matrix that is highly divisible by a prime
+  `p` from a Kronecker product of square matrices with nonzero determinants leaves the determinant
+  nonzero.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
@@ -46,8 +52,12 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   `Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul`: sesquilinear triple
   products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.kroneckerPi_submatrix`: taking a submatrix of each factor commutes with `kroneckerPi`.
+* `Matrix.kroneckerPi_one_submatrix_mulVec`: the Kronecker product of the matrices of maps of
+  indices acts by reading coordinates through these maps.
 * `Matrix.kroneckerPi_unique`: over a `Unique` index type, `kroneckerPi A` is the submatrix of
   `A default` along `Equiv.piUnique`.
+* `Matrix.kroneckerPi_surjective_of_unique`: over a `Unique` index type, every matrix is a
+  Kronecker product.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
@@ -114,6 +124,15 @@ theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
   rw [kroneckerPi, Matrix.of_apply]
 
+/-- The Kronecker product of two Kronecker products over `S` is the Kronecker product over `S` of
+the factorwise Kronecker products, after splitting families of pairs into pairs of families. -/
+theorem kroneckerPi_kronecker_kroneckerPi {R : Type*} [CommMonoid R] {d : S → Type*}
+    (A : ∀ s, Matrix (a s) (b s) R) (B : ∀ s, Matrix (c s) (d s) R) :
+    kroneckerPi A ⊗ₖ kroneckerPi B = (kroneckerPi fun s ↦ A s ⊗ₖ B s).submatrix
+      (Equiv.arrowProdEquivProdArrow S a c).symm (Equiv.arrowProdEquivProdArrow S b d).symm := by
+  ext ⟨p, q⟩ ⟨u, v⟩
+  simp [kroneckerPi_apply, Finset.prod_mul_distrib]
+
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
 theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
@@ -121,15 +140,16 @@ theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
     (B : ∀ s : S, Matrix (b s) (c s) R) :
     kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
   ext β α
-  simp only [kroneckerPi_apply, Matrix.mul_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+  simpa only [kroneckerPi_apply, Matrix.mul_apply, dotProduct] using
+    (prod_dotProduct_prod (fun s ↦ A s (β s)) fun s j ↦ B s j (α s)).symm
 
 /-- A Kronecker product acts on a pure tensor by acting in each coordinate factor. -/
 theorem kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s, Fintype (b s)]
     (A : ∀ s, Matrix (a s) (b s) R) (v : ∀ s, b s → R) :
     kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s)) = fun j ↦ ∏ s, (A s *ᵥ v s) (j s) := by
-  classical
   funext j
-  simp only [mulVec, dotProduct, kroneckerPi_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+  simp only [mulVec, kroneckerPi_apply]
+  exact prod_dotProduct_prod (fun s ↦ A s (j s)) v
 
 /-- The pairing of two pure tensors for a Kronecker product of matrices is the product of
     the factor pairings. -/
@@ -138,9 +158,8 @@ theorem prod_dotProduct_kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [De
     (u : ∀ s, a s → R) (v : ∀ s, b s → R) :
     (fun j ↦ ∏ s, u s (j s)) ⬝ᵥ (kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s))) =
       ∏ s, u s ⬝ᵥ (A s *ᵥ v s) := by
-  classical
   rw [kroneckerPi_mulVec_prod]
-  simp only [dotProduct, Fintype.prod_sum, Finset.prod_mul_distrib]
+  exact prod_dotProduct_prod u fun s ↦ A s *ᵥ v s
 
 /-- After a ring map `σ`, the conjugated pairing of a pure tensor with itself for a Kronecker
     product of matrices is the product of the conjugated factor pairings. -/
@@ -211,6 +230,48 @@ theorem kroneckerPi_smul {M R : Type*} [CommMonoid M] [CommMonoid R] [MulAction 
   ext β α
   simp only [kroneckerPi_apply, Matrix.smul_apply, Finset.prod_smul]
 
+/-- Let `p` be a prime of a commutative domain and `det (A s) = p ^ e s * u s` with `p ∤ u s` for
+every `s`. The Kronecker product of the `A s` minus a matrix whose entries are divisible by
+`p ^ (∑ s, e s + 1)` has nonzero determinant: multiplied by the Kronecker product of the adjugates
+of the `A s`, it is `p ^ ∑ s, e s` times a matrix congruent to the scalar matrix `∏ s, u s`
+modulo `p`. -/
+theorem det_kroneckerPi_sub_ne_zero {R : Type*} [CommRing R] [IsDomain R] [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)] {p : R} (hp : Prime p)
+    {A : ∀ s, Matrix (a s) (a s) R} {e : S → ℕ} {u : S → R} (hu : ∀ s, ¬ p ∣ u s)
+    (hA : ∀ s, (A s).det = p ^ e s * u s) {G : Matrix (∀ s, a s) (∀ s, a s) R}
+    (hG : ∀ i j, p ^ (∑ s, e s + 1) ∣ G i j) : (kroneckerPi A - G).det ≠ 0 := by
+  set adj := kroneckerPi fun s ↦ (A s).adjugate
+  have hadj : adj * kroneckerPi A = (p ^ (∑ s, e s) * ∏ s, u s) • 1 := by
+    rw [← kroneckerPi_mul]
+    simp only [adjugate_mul, hA, kroneckerPi_smul, kroneckerPi_one, Finset.prod_mul_distrib,
+      Finset.prod_pow_eq_pow_sum]
+  have hdvd (i j : ∀ s, a s) : p ^ (∑ s, e s) * p ∣ (adj * G) i j := by
+    rw [← pow_succ, Matrix.mul_apply]
+    exact Finset.dvd_sum fun k _ ↦ dvd_mul_of_dvd_right (hG k j) _
+  choose W hW using hdvd
+  have hmul : adj * (kroneckerPi A - G) = p ^ (∑ s, e s) • ((∏ s, u s) • 1 - p • of W) := by
+    rw [mul_sub, hadj]
+    ext i j
+    simp only [Matrix.sub_apply, Matrix.smul_apply, of_apply, hW, smul_eq_mul]
+    ring
+  -- Modulo `p` the matrix `(∏ s, u s) • 1 - p • W` is the scalar matrix `∏ s, u s`.
+  have hdet : ((∏ s, u s) • (1 : Matrix (∀ s, a s) (∀ s, a s) R) - p • of W).det ≠ 0 := by
+    intro h0
+    have hmap : ((∏ s, u s) • (1 : Matrix (∀ s, a s) (∀ s, a s) R) - p • of W).map
+        (Ideal.Quotient.mk (Ideal.span {p})) =
+          Ideal.Quotient.mk (Ideal.span {p}) (∏ s, u s) • 1 := by
+      ext i j
+      by_cases hij : i = j <;> simp [hij]
+    have h := congrArg (Ideal.Quotient.mk (Ideal.span {p})) h0
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, hmap, det_smul, det_one, mul_one, ← map_pow,
+      map_zero, Ideal.Quotient.eq_zero_iff_dvd] at h
+    obtain ⟨s, -, hs⟩ := (hp.dvd_finsetProd_iff _).1 (hp.dvd_of_dvd_pow h)
+    exact hu s hs
+  intro h0
+  have h := congrArg det hmul
+  rw [det_mul, h0, mul_zero, det_smul] at h
+  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ hp.ne_zero)) hdet h.symm
+
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]
 theorem map_kroneckerPi {R R' F : Type*} [CommMonoid R] [CommMonoid R']
@@ -265,6 +326,16 @@ theorem kroneckerPi_submatrix {R : Type*} [CommMonoid R] {a' b' : S → Type*}
   ext α β
   simp [kroneckerPi_apply]
 
+/-- The Kronecker product of the matrices of maps `f s`, that is of the identity matrices with rows
+read through `f s`, acts on a vector by reading its coordinates through the maps `f s`. -/
+theorem kroneckerPi_one_submatrix_mulVec {R : Type*} [CommSemiring R] [DecidableEq S]
+    [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)] (f : ∀ s, a s → b s) (v : (∀ s, b s) → R) :
+    kroneckerPi (fun s ↦ (1 : Matrix (b s) (b s) R).submatrix (f s) id) *ᵥ v =
+      fun x ↦ v fun s ↦ f s (x s) := by
+  rw [kroneckerPi_submatrix, kroneckerPi_one]
+  ext x
+  simp [mulVec, dotProduct, Matrix.one_apply]
+
 /-- Over a `Unique` index type `S`, `kroneckerPi A` is the submatrix of `A default` along
 `Equiv.piUnique`. -/
 theorem kroneckerPi_unique {R : Type*} [CommMonoid R] [Unique S]
@@ -272,6 +343,15 @@ theorem kroneckerPi_unique {R : Type*} [CommMonoid R] [Unique S]
     kroneckerPi A = (A default).submatrix (Equiv.piUnique a) (Equiv.piUnique b) := by
   ext α β
   simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type, every matrix between the product types is a Kronecker product: of
+the family consisting of its reindexing along `Equiv.piUnique`. -/
+theorem kroneckerPi_surjective_of_unique {R : Type*} [CommMonoid R] [Unique S] :
+    Function.Surjective
+      (kroneckerPi : (∀ s : S, Matrix (a s) (b s) R) → Matrix (∀ s, a s) (∀ s, b s) R) :=
+  fun M ↦ ⟨uniqueElim (M.submatrix (Equiv.piUnique a).symm (Equiv.piUnique b).symm), by
+    rw [kroneckerPi_unique, uniqueElim_default, submatrix_submatrix, Equiv.symm_comp_self,
+      Equiv.symm_comp_self, submatrix_id_id]⟩
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/

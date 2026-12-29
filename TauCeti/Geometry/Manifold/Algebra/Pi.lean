@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
+public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 
 /-!
@@ -16,6 +17,9 @@ A finite product `∀ i, G i` of `C^n` Lie groups, with the product model with c
 coordinatewise, and a map into the product is `C^n` exactly when its coordinates are
 (Mathlib's `contMDiff_pi_iff`). This is the finite-product analogue of Mathlib's `LieGroup.prod`.
 For instance the torus `(ℝ / pℤ)^ι` is an additive Lie group.
+
+The value of a word in a free group on `ι` is a `C^n` function on the product `ι → G` of copies of
+one Lie group (`FreeGroup.contMDiff_lift_apply`).
 -/
 
 public section
@@ -43,3 +47,16 @@ instance Pi.lieGroup [∀ i, Group (G i)] [∀ i, LieGroup (I i) n (G i)] :
   contMDiff_inv := by
     refine contMDiff_pi_iff.2 fun i ↦ ?_
     exact (contMDiff_apply (Ii := I) (Mi := G) (i := i)).inv
+
+/-- **Words are smooth functions of their letters.** The value of a word in a free group on finitely
+many generators is a `C^n` function of the values of the generators in a `C^n` Lie group. This is
+the smooth counterpart of `FreeGroup.continuous_lift_apply`. -/
+theorem FreeGroup.contMDiff_lift_apply {E H G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace G] [ChartedSpace H G]
+    [Group G] [LieGroup I n G] (w : FreeGroup ι) :
+    ContMDiff (ModelWithCorners.pi fun _ : ι ↦ I) I n fun c : ι → G ↦ FreeGroup.lift c w := by
+  induction w with
+  | one => simpa using contMDiff_const
+  | of x => simpa using contMDiff_pi_iff.1 contMDiff_id x
+  | inv_of x hx => simpa using hx.inv
+  | mul x y hx hy => exact (hx.mul hy).congr fun c ↦ _root_.map_mul (FreeGroup.lift c) x y

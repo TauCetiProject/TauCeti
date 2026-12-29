@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FiniteConvolution
+public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 public import TauCeti.RepresentationTheory.Semisimple.Commutant
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.GroupTheory.Coset.Card
@@ -21,6 +22,9 @@ nonzero, the following are equivalent for a subgroup `K`:
 * counting convolution commutes on the bi-`K`-invariant functions,
 * the coset permutation representation on `k[G ⧸ K]` is multiplicity-free,
 * the `K`-fixed space of each irreducible has dimension at most one.
+
+`Subgroup.gelfand_iff_fixed_dimension` states the equivalence of the first and last conditions
+for the predicate `Subgroup.IsGelfandPair`.
 
 The Hecke algebra versions need only finite index and semisimplicity of the
 permutation representation. Right convolution identifies the Hecke algebra with
@@ -76,18 +80,27 @@ theorem isMulCommutative_heckeFunctionAlgebra_iff_finrank_invariants_le_one :
 end FiniteIndex
 
 /-- **Finite Gelfand criterion.** In nonmodular characteristic over an algebraically
-closed field, counting convolution on bi-invariant functions commutes if and only
-if every irreducible has fixed-space dimension at most one. For finite groups the
-finite-support condition in `IsHeckeFunction` is automatic. -/
+closed field, `(G, K)` is a Gelfand pair, that is counting convolution on bi-invariant functions
+commutes, if and only if every irreducible representation has a `K`-fixed space of dimension at
+most one. -/
 theorem gelfand_iff_fixed_dimension [Fintype G] (hG : (Fintype.card G : k) ≠ 0) :
-    (∀ f g : G → k, K.IsHeckeFunction f → K.IsHeckeFunction g →
-      countingConvolution f g = countingConvolution g f) ↔
+    K.IsGelfandPair k ↔
       ∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V]
         (ρ : Representation k G V), ρ.IsIrreducible →
           Module.finrank k (invariants (ρ.comp K.subtype)) ≤ 1 := by
   have : NeZero (Nat.card G : k) := ⟨by rwa [Nat.card_eq_fintype_card]⟩
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-  exact (K.countingConvolution_comm_iff_isMulCommutative hK.isUnit.isRegular.left).trans
+  exact (K.isGelfandPair_iff_isMulCommutative hK.isUnit.isRegular.left).trans
     K.isMulCommutative_heckeFunctionAlgebra_iff_finrank_invariants_le_one
+
+variable {K} in
+/-- In a Gelfand pair over an algebraically closed field in which `|G|` is nonzero, every
+irreducible representation has a `K`-fixed space of dimension at most one. -/
+theorem IsGelfandPair.finrank_invariants_le_one [Fintype G] (h : K.IsGelfandPair k)
+    (hG : (Fintype.card G : k) ≠ 0) {V : Type u} [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) [ρ.IsIrreducible] :
+    Module.finrank k (invariants (ρ.comp K.subtype)) ≤ 1 :=
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
+  (gelfand_iff_fixed_dimension K hG).1 h V ρ ‹_›
 
 end Subgroup

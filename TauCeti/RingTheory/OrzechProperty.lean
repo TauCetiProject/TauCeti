@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.OrzechProperty
 import Mathlib.LinearAlgebra.DFinsupp
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -27,14 +30,24 @@ It also records that an endomorphism that is multiplication by a unit on each me
 family of submodules is bijective. There the module need not be finitely generated, and the
 submodules need not be independent.
 
+A surjection from a finite free module onto any module whose rank is not smaller is bijective.
+Mathlib's `OrzechProperty.bijective_of_surjective_of_finrank_le` asks for a free target.
+
 ## Main results
 
 * `OrzechProperty.ker_eq_of_surjective`: a surjection `X ↠ P ≅ X ⧸ L` whose kernel contains `L`
   has kernel `L`.
+* `OrzechProperty.linearIndependent_of_span_eq_top`: over a ring with the Orzech property, in a
+  finitely generated module containing a linearly independent family indexed by `ι`, every
+  spanning family indexed by `ι` is linearly independent.
 * `Submodule.map_eq_iff_mapsTo_of_surjective`: a surjective endomorphism that maps a submodule
   with finitely generated quotient into itself maps it onto itself.
+* `Submodule.isUnit_restrict_and_mapQ`: over a ring with the Orzech property, an automorphism
+  preserving a submodule with finitely generated quotient induces automorphisms on both pieces.
 * `LinearMap.bijective_of_forall_mem_eq_units_smul`: an endomorphism that is multiplication by a
   unit on each member of a spanning family of submodules is bijective.
+* `Function.Surjective.bijective_of_finrank_le`: a surjection `M ↠ N` from a finite free module
+  with `finrank M ≤ finrank N` is bijective.
 
 ## References
 
@@ -56,6 +69,15 @@ theorem OrzechProperty.ker_eq_of_surjective {R : Type*} [Ring R] [OrzechProperty
   rw [← Submodule.Quotient.mk_eq_zero]
   exact hinj (by simpa using hx)
 
+/-- If `v` is a linearly independent family in a finite module over a ring with the Orzech
+property, then any spanning family `d` indexed by the same type is linearly independent. -/
+theorem OrzechProperty.linearIndependent_of_span_eq_top {R M ι : Type*} [Semiring R]
+    [OrzechProperty R] [AddCommMonoid M] [Module R M] [Module.Finite R M]
+    {v d : ι → M} (hv : LinearIndependent R v)
+    (hd : Submodule.span R (Set.range d) = ⊤) : LinearIndependent R d := by
+  rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top] at hd
+  exact OrzechProperty.injective_of_surjective_of_injective (Finsupp.linearCombination R v) _ hv hd
+
 /-- Over a ring with the Orzech property, let `f` be a surjective endomorphism of `M` and `N` a
 submodule with finitely generated quotient. Then `f` maps `N` onto itself as soon as it maps `N`
 into itself. -/
@@ -66,6 +88,35 @@ theorem Submodule.map_eq_iff_mapsTo_of_surjective {R M : Type*} [Ring R] [Orzech
   have hinj := OrzechProperty.injective_of_surjective_endomorphism _ (mapQ_surjective _ _ f h hf)
   conv_lhs => rw [← le_antisymm ((mapQ_injective_iff _ _ _ h).mp hinj) h]
   exact map_comap_eq_of_surjective hf N
+
+/-- Over a semiring with the Orzech property, a surjection from a finite free module onto a module
+of at least the same rank is bijective. Freeness of the target is not assumed: it follows from the
+bijectivity. -/
+theorem Function.Surjective.bijective_of_finrank_le {R M N : Type*} [Semiring R]
+    [OrzechProperty R] [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} (hf : Function.Surjective f)
+    (h : Module.finrank R M ≤ Module.finrank R N) : Function.Bijective f := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R M
+    exact ⟨Function.injective_of_subsingleton f, hf⟩
+  have : Module.Finite R N := .of_surjective f hf
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank h
+  exact OrzechProperty.bijective_of_surjective_of_injective _ f
+    ((Module.finBasis R M).injective_constr_of_linearIndependent (R₂ := ℕ) hv) hf
+
+/-- Over a ring with the Orzech property, an invertible endomorphism induces invertible maps
+on a stable submodule and its quotient whenever the quotient is finitely generated. -/
+theorem Submodule.isUnit_restrict_and_mapQ {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [OrzechProperty R] (p : Submodule R M) [Module.Finite R (M ⧸ p)]
+    {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
+    IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
+  rw [Module.End.isUnit_iff] at hf ⊢
+  have hq := OrzechProperty.bijective_of_surjective_endomorphism _
+    (p.mapQ_surjective p f hp hf.surjective)
+  have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
+  have hb : Set.BijOn f (p.comap f) p := hf.bijOn_preimage
+  rw [le_antisymm hpre hp] at hb
+  exact ⟨(LinearMap.bijective_restrict_iff _).2 hb, (Module.End.isUnit_iff _).mpr hq⟩
 
 namespace LinearMap
 

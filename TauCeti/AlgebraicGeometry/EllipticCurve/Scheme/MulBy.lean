@@ -13,10 +13,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
@@ -44,9 +43,9 @@ is dominant, and its pullback of rational functions `[n]^* : K(E) ⟶ K(E)`
 identification `projModelFunctionFieldEquiv` of `K(E)` with `W.toAffine.FunctionField`. This
 identifies the extension of function fields induced by the scheme `[n]` with the one whose degree
 `n²` is computed from the equations (`TauCeti.Isogeny.degree_mulByIntIsogenyOfNeZero`), so
-`[K(E) : [n]^* K(E)] = n²`. Over a field `[n]` is also flat, being a dominant morphism to a curve
-smooth over the field. For a finite flat dominant morphism of integral schemes the rank at every
-point is the degree of the function-field extension
+`[K(E) : [n]^* K(E)] = n²`. Over a field `[n]` is also flat, being a dominant morphism from an
+integral scheme to a curve smooth over the field. For a finite flat dominant morphism of integral
+schemes the rank at every point is the degree of the function-field extension
 (`AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`), so together with
 the finiteness of `[n]` these compute the rank of `[n]` over a field as `n²`: the fibre of `[n]`
 over every point is the spectrum of an algebra of dimension `n²` over its residue field.
@@ -285,31 +284,6 @@ section FieldPoints
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic]
   {L : Type u} [Field L] (g : R →+* L)
 
--- A point of the projective model of `W.map g` over `Spec L`, followed by the base change morphism
--- to the projective model of `W`, is a point of the projective model of `W` with values in `L`,
--- lying over `Spec g`; this is a homomorphism of groups of points.
-private noncomputable def baseChangePointsHom :
-    (𝟙_ (Over (Spec (.of L))) ⟶ Over.mk (W.map g).projModelOver) →*
-      (Over.mk (Spec.map (CommRingCat.ofHom g)) ⟶ Over.mk W.projModelOver) where
-  toFun x := Over.homMk (x.left ≫ W.projModelBaseChange g) (by
-    simpa [projModelBaseChange_projModelOver] using x.w =≫ Spec.map (CommRingCat.ofHom g))
-  map_one' := by
-    ext1
-    simp [Hom.one_def]
-  map_mul' x y := by
-    ext1
-    simp only [Hom.mul_def, Over.comp_left, Over.lift_left, mul_projModelOver_left, Category.assoc,
-      additionMorphism_projModelBaseChange, Over.homMk_left]
-    -- the base change morphism carries the pair `(x, y)` to the pair of the base changed points
-    rw [← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp
-
-private theorem baseChangePointsHom_left (x : 𝟙_ (Over (Spec (.of L))) ⟶
-    Over.mk (W.map g).projModelOver) :
-    (W.baseChangePointsHom g x).left = x.left ≫ W.projModelBaseChange g :=
-  rfl
-
 /-- **Multiplication by `n` on points with values in a field.** Let `g : R →+* L` be a ring
 homomorphism to a field. A point `P` of `W` over `L` gives the point
 `(projModelPointsEquiv (W.map g)).symm P` of the projective model of `W.map g` over `Spec L`, hence,
@@ -319,12 +293,10 @@ theorem projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy [DecidableE
     (P : (W.map g).toAffine.Point) (n : ℤ) :
     ((W.map g).projModelPointsEquiv.symm P).val ≫ W.projModelBaseChange g ≫ W.projModelMulBy n =
       ((W.map g).projModelPointsEquiv.symm (n • P)).val ≫ W.projModelBaseChange g := by
-  have h := congrArg Over.Hom.left
-    (map_zpow (W.baseChangePointsHom g) ((W.map g).projModelPointsMulEquiv.symm (.ofAdd P)) n)
-  rw [← comp_projModelMulBy, baseChangePointsHom_left, baseChangePointsHom_left,
-    ← map_zpow, ← ofAdd_zsmul, projModelPointsMulEquiv_symm_apply_left,
-    projModelPointsMulEquiv_symm_apply_left, toAdd_ofAdd, toAdd_ofAdd] at h
-  simpa using h.symm
+  -- over `L`, multiplication by `n` sends the point of `P` to the point of `n • P`
+  have h := (W.map g).comp_projModelMulBy ((W.map g).projModelPointsMulEquiv.symm (.ofAdd P)) n
+  simp only [← map_zpow, ← ofAdd_zsmul, projModelPointsMulEquiv_symm_apply_left, toAdd_ofAdd] at h
+  rw [← projModelMulBy_projModelBaseChange, reassoc_of% h]
 
 /-- The point with values in a field `L` of an affine point `(x, y)` of `W` over `L`, through the
 base change morphism `projModelBaseChange`, is the point with homogeneous coordinates
@@ -377,10 +349,7 @@ theorem projModelPoint_projModelMulBy_of_zsmul_eq_zero [DecidableEq L] {x y : L}
       Spec.map (CommRingCat.ofHom g) ≫ W.projModelZero := by
   rw [← projModelPointsEquiv_symm_some_projModelBaseChange W g h, Category.assoc,
     projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy, hn,
-    ← projModelZero_projModelBaseChange]
-  congr 2
-  exact congrArg Subtype.val
-    ((Equiv.symm_apply_eq _).mpr (projModelPointsEquiv_projModelZero _).symm)
+    projModelPointsEquiv_symm_zero, projModelZero_projModelBaseChange]
 
 end FieldPoints
 
@@ -566,7 +535,7 @@ theorem projModelFunctionFieldEquiv_mulByFunctionFieldPullback (n : ℤ) [NeZero
   simp
 
 /-- Over a field, multiplication by a nonzero integer on the projective Weierstrass model is
-flat, as is every dominant morphism to a curve smooth over a field. -/
+flat, as is every dominant morphism from an integral scheme to a curve smooth over a field. -/
 instance flat_projModelMulBy (n : ℤ) [NeZero n] : Flat (W.projModelMulBy n) :=
   (W.projModelMulBy n).flat_of_isDominant_of_smooth W.projModelOver
 

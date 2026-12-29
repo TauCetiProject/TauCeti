@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.FirstVariation
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -23,7 +24,7 @@ Hamiltonian model of the Floer complex of `0_M` and the graph of `-dg`. With the
 `ι_{X_H} ω = dH` the Hamiltonian flow of `g ∘ π` translates each fibre,
 `φ_t(x, p) = (x, p - t dg_x)` (`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`),
 so the time-one map carries the zero section onto the graph of `d(-g)`
-(`TauCeti.CotangentBundle.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`). For
+(`ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`). For
 `g = ε f` with `f` a Morse function this is the exact-graph model in which the Floer complex of the
 zero section is compared with the Morse complex of `f`. This file determines the generators of
 that complex, their actions, and the energy of the strips between them.
@@ -130,17 +131,6 @@ theorem isMIntegralCurve_const_zeroSection_of_mem_criticalPoints
       (fun _ : ℝ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
       ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) :=
   isMIntegralCurve_const (hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hx)
-
-/-- `-λ` pulls back to `0 = d0` along the zero section. -/
-private theorem mpullback_zeroSection_neg_liouvilleForm :
-    mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
-  -- Write the zero section as `x ↦ (x, 0)` to identify it with the graph of the zero one-form.
-  unfold zeroSection
-  simpa [SmoothForm.coe_mpullback] using
-    congrArg Subtype.val (mpullback_liouvilleForm (0 : SmoothForm I M ℝ 1))
 
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
 space. -/
@@ -381,7 +371,7 @@ theorem isCompl_range_mfderiv_flowOf_one_comp_zeroSection_iff (hg : ContMDiff I 
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) ↔
       IsManifoldNondegenerateCriticalPoint I g x := by
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg,
+  rw [hg.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection,
     isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (g := -g) (hg x).neg
       (by rwa [criticalPoints_neg]),
     isManifoldNondegenerateCriticalPoint_neg_iff]
@@ -401,7 +391,7 @@ theorem isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_flowOf
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) := by
   have hg2 : ContMDiff I 𝓘(ℝ) 2 g := hg.of_le (by norm_num)
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg2, ← isMorse_neg_iff,
+  rw [hg2.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection, ← isMorse_neg_iff,
     isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_zeroSection (g := -g) hg.neg,
     criticalPoints_neg]
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # The cocycle of a quadratic extension
@@ -94,8 +95,7 @@ open scoped Classical in
 def quadratic (b : Kˣ) : TwoCocycle K L where
   toFun σ τ := if σ = 1 ∨ τ = 1 then 1 else Units.map (algebraMap K L : K →* L) b
   isMulCocycle₂ σ τ ρ := by
-    have hb : σ • Units.map (algebraMap K L : K →* L) b = Units.map (algebraMap K L : K →* L) b :=
-      Units.ext (AlgEquiv.commutes σ b)
+    have hb := AlgEquiv.smul_units_map_algebraMap σ b
     rcases eq_or_ne σ 1 with rfl | hσ
     · simp
     rcases eq_or_ne τ 1 with rfl | hτ
@@ -153,6 +153,20 @@ end TwoCocycle
 
 end Cocycle
 
+section Galois
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+
+/-- **Every `2`-cocycle of a quadratic Galois extension is cohomologous to a quadratic cocycle.**
+-/
+theorem TwoCocycle.exists_cohomologous_quadratic (h : Nat.card (L ≃ₐ[K] L) = 2)
+    (z : TwoCocycle K L) : ∃ b : Kˣ, z.Cohomologous (quadratic h b) := by
+  have : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
+  obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
+  simpa only [quadratic_eq_cyclic h hσ] using exists_cohomologous_cyclic hσ z
+
+end Galois
+
 variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
   (h : Nat.card (L ≃ₐ[K] L) = 2)
 
@@ -188,18 +202,6 @@ theorem cohomologyClass_quadratic_eq_iff (a b : Kˣ) :
 theorem cohomologous_quadratic_iff (a b : Kˣ) :
     (quadratic h a).Cohomologous (quadratic h b) ↔ a / b ∈ normGroup K L := by
   simp
-
-omit [FiniteDimensional K L] in
-/-- **Every `2`-cocycle of a quadratic Galois extension is cohomologous to a quadratic cocycle.**
--/
-theorem exists_cohomologous_quadratic (z : TwoCocycle K L) :
-    ∃ b : Kˣ, z.Cohomologous (quadratic h b) := by
-  have : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
-  have := IsGalois.finiteDimensional_of_finite K L
-  obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
-  obtain ⟨b, hb⟩ := cyclicClass_surjective hσ z.cohomologyClass
-  exact ⟨b.toMul, by rw [cohomologous_iff_cohomologyClass_eq, cohomologyClass_quadratic h hσ,
-    ofMul_toMul, hb]⟩
 
 end TwoCocycle
 

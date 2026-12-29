@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import Mathlib.Algebra.Group.Conj
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -40,26 +39,18 @@ variable {N Γ A : Type*} [Group N] [Group Γ] [CommGroup A] {φ : Γ →* MulAu
   (r : WeilGroupReal →* N ⋊[φ] Γ) (χ : N →* A)
   (hχ : ∀ c x, χ (φ c x) = χ x)
 
-private def extendInvariantCharacter : N ⋊[φ] Γ →* A :=
-  SemidirectProduct.lift χ 1 fun c ↦
-    MonoidHom.ext fun x ↦ by simpa using hχ c x
-
-private theorem extendInvariantCharacter_apply (x : N ⋊[φ] Γ) :
-    extendInvariantCharacter χ hχ x = χ x.left := by
-  simp [extendInvariantCharacter]
-
 /-- Push the parameter along an invariant character of the normal factor.
 In the application to a real Levi, this computes the radical character
 along the corresponding cocharacter of its connected centre. -/
 def radicalCharacter : ℝˣ →* A :=
-  (Group.Abelianization.lift ((extendInvariantCharacter χ hχ).comp r)).comp
+  (Group.Abelianization.lift ((SemidirectProduct.liftOfInvariant χ hχ).comp r)).comp
     abelianizationEquiv.symm.toMonoidHom
 
 /-- The value at the norm of `w` is `χ` of the normal component of `r w`. -/
 @[simp]
 theorem radicalCharacter_norm (w : WeilGroupReal) :
     radicalCharacter r χ hχ (norm w) = χ (r w).left := by
-  simp [radicalCharacter, extendInvariantCharacter_apply]
+  simp [radicalCharacter]
 
 /-- Since `j` has norm `-1`, the value at `-1` is `χ` of the normal component of `r j`. -/
 @[simp]
@@ -80,8 +71,8 @@ Weil element matters. -/
 theorem radicalCharacter_norm_eq_of_isConj {w : WeilGroupReal} (h : IsConj (r w) (s w)) :
     radicalCharacter r χ hχ (norm w) = radicalCharacter s χ hχ (norm w) := by
   rw [radicalCharacter_norm, radicalCharacter_norm]
-  simpa only [extendInvariantCharacter_apply] using
-    isConj_iff_eq.mp ((extendInvariantCharacter χ hχ).map_isConj h)
+  simpa only [SemidirectProduct.liftOfInvariant_apply] using
+    isConj_iff_eq.mp ((SemidirectProduct.liftOfInvariant χ hχ).map_isConj h)
 
 /-- Pointwise conjugate parameters give the same real character. -/
 theorem radicalCharacter_eq_of_isConj (h : ∀ w, IsConj (r w) (s w)) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 
 /-!
 # Smooth sections as the intersection of the bundle Sobolev spaces

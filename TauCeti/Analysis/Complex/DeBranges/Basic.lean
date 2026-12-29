@@ -23,6 +23,11 @@ functions satisfying this condition form a complex submodule stable under Schwar
 The Hardy norm of the first quotient controls evaluation where the denominator is nonzero in
 the upper half-plane. Hermite–Biehler denominators have this nonvanishing property.
 
+If `E` has no zeros in the upper half-plane and `E / E'` is bounded there by `C`, then the de
+Branges functions for `E` have de Branges norm for `E'` at most `C` times their norm for `E`
+(`TauCeti.MemDeBranges.deBrangesNorm_le_of_norm_div_le`); if `E / E'` is moreover holomorphic
+there, they are de Branges functions for `E'` (`TauCeti.MemDeBranges.of_norm_div_le`).
+
 ## References
 
 * L. de Branges, *Hilbert spaces of entire functions*, Prentice–Hall, 1968, §19.
@@ -176,5 +181,60 @@ theorem MemDeBranges.deBrangesNorm_add_le (hF : MemDeBranges E F) (hG : MemDeBra
   simp only [Pi.add_def, ← add_div] at h
   simp only [deBrangesNorm_def, Pi.add_apply, ← ENNReal.toReal_add hnF hnG]
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hnF, hnG⟩) h
+
+section ChangeOfDenominator
+
+open UpperHalfPlane (upperHalfPlaneSet)
+
+variable {E' : ℂ → ℂ}
+
+/-- **Changing the denominator.** If `E` has no zeros in the upper half-plane and `E / E'` is
+holomorphic and bounded there, then every de Branges function for `E` is a de Branges function
+for `E'`. -/
+theorem MemDeBranges.of_norm_div_le (hF : MemDeBranges E F)
+    (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0)
+    (hd : DifferentiableOn ℂ (fun z ↦ E z / E' z) upperHalfPlaneSet) {C : ℝ}
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖E z / E' z‖ ≤ C) : MemDeBranges E' F := by
+  have key {G : ℂ → ℂ} (hG : MemUpperHalfPlaneHardy 2 fun z ↦ G z / E z) :
+      MemUpperHalfPlaneHardy 2 fun z ↦ G z / E' z :=
+    (hG.bdd_mul hd (C := C.toNNReal) fun z hz ↦ (hC z hz).trans (Real.le_coe_toNNReal C)).congr
+      fun z hz ↦ div_mul_div_cancel₀' (hE z hz) _ _
+  exact ⟨hF.differentiable, key hF.memUpperHalfPlaneHardy_div,
+    key hF.memUpperHalfPlaneHardy_conj_div⟩
+
+/-- **Comparison of de Branges norms.** If `E` has no zeros in the upper half-plane and `E / E'` is
+bounded by `C` there, then `‖F‖_{E'} ≤ C ‖F‖_E` for every de Branges function `F` for `E`. -/
+theorem MemDeBranges.deBrangesNorm_le_of_norm_div_le (hF : MemDeBranges E F)
+    (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0) {C : ℝ}
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖E z / E' z‖ ≤ C) :
+    deBrangesNorm E' F ≤ C * deBrangesNorm E F := by
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC I (by simp))
+  -- If `F / E'` has infinite Hardy norm, its de Branges norm is `0`.
+  by_cases hfin : upperHalfPlaneHardyNorm 2 (fun z ↦ F z / E' z) = ⊤
+  · rw [deBrangesNorm_def, hfin, ENNReal.toReal_top]
+    exact mul_nonneg hC0 (deBrangesNorm_nonneg E F)
+  have h : upperHalfPlaneHardyNorm 2 (fun z ↦ F z / E' z) ≤
+      C.toNNReal * upperHalfPlaneHardyNorm 2 (fun z ↦ F z / E z) := by
+    refine upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ ?_
+    -- Otherwise every slice of `F / E'` has finite `L²` norm, so it is measurable.
+    have hm : AEStronglyMeasurable (fun x : ℝ ↦ F (x + y * I) / E' (x + y * I)) volume := by
+      by_contra hm
+      have h1 := eLpNorm_le_upperHalfPlaneHardyNorm (F := fun z ↦ F z / E' z) 2 hy
+      rw [eLpNorm_of_not_aestronglyMeasurable hm, top_le_iff] at h1
+      exact hfin h1
+    refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul hm (.of_forall fun x ↦ ?_) 2).trans
+      (mul_le_mul_right (eLpNorm_le_upperHalfPlaneHardyNorm 2 hy) _)
+    have hz : (x : ℂ) + y * I ∈ upperHalfPlaneSet := by simpa using hy
+    have hb : ‖E (x + y * I) / E' (x + y * I)‖₊ ≤ C.toNNReal := by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact (hC _ hz).trans (Real.le_coe_toNNReal C)
+    rw [← div_mul_div_cancel₀' (hE _ hz) (E' _) (F _), nnNorm_mul]
+    exact mul_le_mul_left hb _
+  have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    hF.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_lt_top.ne) h
+  rwa [ENNReal.toReal_mul, ENNReal.coe_toReal, Real.coe_toNNReal C hC0, ← deBrangesNorm_def,
+    ← deBrangesNorm_def] at h'
+
+end ChangeOfDenominator
 
 end TauCeti

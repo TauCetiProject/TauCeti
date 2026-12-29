@@ -15,8 +15,9 @@ import TauCeti.Analysis.Complex.SlitPlane
 
 Mathlib's `Complex.regularizedHGFun a b z` is the sum of the regularized hypergeometric series
 `𝐅(𝐚; 𝐛; z) = ∑ₙ (a₁)ₙ ⋯ (a_p)ₙ zⁿ/(Γ(b₁ + n) ⋯ Γ(b_q + n) n!)`, where `p = a.card` and
-`q = b.card`. It converges on the whole plane when `p ≤ q`, but only on the unit disk when
-`p = q + 1`, and outside the disk Mathlib's value is that of a divergent sum. For `p = q + 1` the
+`q = b.card`. It converges on the whole plane when `p ≤ q`. When `p = q + 1` a series that does not
+terminate has radius of convergence `1`, and outside the closed disk Mathlib's value is that of a
+divergent sum. For `p = q + 1` the
 function `𝐅(𝐚; 𝐛; ·)` is instead the principal branch: the holomorphic function on the cut plane
 `ℂ \ [1, ∞) = {z | 1 - z ∈ slitPlane}` that equals the series on the unit disk.
 

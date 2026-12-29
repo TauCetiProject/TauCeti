@@ -44,7 +44,10 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   coefficients converge uniformly to those `J_t(x t)` and `-J_t(x t) dX_{H_t}(x t)` of the
   stationary cylinder over `x` (`TauCeti.SymplecticForm.tendstoUniformly_floerLinearizationCoeff`),
   so the coefficient field on jets converges uniformly to that of the stationary cylinder operator
-  (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`). Convergence at the
+  (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`); its `ε`-`δ` form
+  at a point is
+  `TauCeti.SymplecticForm.exists_pos_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`.
+  Convergence at the
   times `t ∈ [0, 1]` alone gives the convergence of the coefficient fields there
   (`TauCeti.SymplecticForm.tendstoUniformlyOn_curry_floerJetCoeff`), the form in which the linear
   gluing estimates consume it, for cylinders and strips alike. For maps of period one in `t`,
@@ -308,6 +311,32 @@ theorem tendstoUniformly_floerJetCoeff_stationaryJetCoeff (ω : SymplecticForm V
   rw [dist_comm, dist_eq_norm] at e₁ e₂ ⊢
   rw [floerJetCoeff_def, stationaryJetCoeff_eq_firstOrderJetCoeff]
   exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt (by linarith)
+
+/-- **The coefficient field near a curve.** For a map `x` continuous on a compact set `T` of times,
+the coefficient field on jets of the linearized operator of the datum `H_t dt` along a map `w`, at a
+point `z` with `z.2 ∈ T`, is uniformly close to that of the stationary cylinder operator of `x`, as
+soon as `w z` and `∂t w z` are close enough to `x` and `X_H(x)` at the time `z.2`. The version along
+a filter is
+`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`. -/
+theorem exists_pos_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt (ω : SymplecticForm V)
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hH : ContDiff ℝ 2 (uncurry H)) {T : Set ℝ} (hT : IsCompact T) (hx : ContinuousOn x T) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (w : ℝ × ℝ → V) (z : ℝ × ℝ), z.2 ∈ T → ‖w z - x z.2‖ < δ →
+      ‖fderiv ℝ w z stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (x z.2)‖ < δ →
+      ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) w z - stationaryJetCoeff (fun t ↦ Jq t (x t))
+            (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, z.2)‖ < ε := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_cylCoeff_sub_lt_of_mem ω
+    (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) hJq hH hT hx (half_pos hε)
+  refine ⟨δ, hδ, fun w z hz h₀ h₁ ↦ ?_⟩
+  obtain ⟨e₁, e₂⟩ := h z.2 hz _ _ h₀ h₁
+  rw [floerJetCoeff_def, stationaryJetCoeff_eq_firstOrderJetCoeff,
+    floerLinearizationCoeff_eq_cylCoeff ω fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap]
+  refine (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt ?_
+  simp only [cylCoeff, sub_self, map_zero, zero_sub] at e₂ ⊢
+  linarith
 
 /-- The stationary cylinder operator of a continuous loop `x`, for a jointly `C²` Hamiltonian `H_t`
 and a continuous family `J_t` of almost complex structures, is bounded on `[0, 1]`. -/

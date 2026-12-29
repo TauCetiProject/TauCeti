@@ -30,7 +30,7 @@ Conversely the sizes of maximal chains detect gradings. A poset has a grading wi
 in grade zero exactly when, for each `t`, the maximal chains of `Set.Iic t` all have the same finite
 number of elements; and all maximal chains of a finite nonempty poset have `n + 1` elements exactly
 when it has such a grading in which every maximal element has grade `n`, that is, when it is *graded
-of rank `n`*.
+of rank `n`*. A finite product of posets graded of ranks `n i` is graded of rank `∑ i, n i`.
 
 ## Main results
 
@@ -43,6 +43,7 @@ of rank `n`*.
 * `TauCeti.nonempty_gradeMinOrder_of_ncard_eq`: a poset whose maximal chains all have `n + 1`
   elements has a grading.
 * `TauCeti.forall_isMaxChain_ncard_eq_iff`: the characterization of posets graded of rank `n`.
+* `IsMaxChain.ncard_eq_sum_add_one`: the size of the maximal chains of a finite product.
 * `Finset.isMaxChain_iff_card_eq_grade_top_add_one`: in a bounded graded poset the maximal chains
   are the chains with `grade ℕ ⊤ + 1` elements that contain `⊥` and `⊤`.
 
@@ -52,6 +53,10 @@ of rank `n`*.
 * The characterizations are adapted from `EnumerativeCombinatorics/Poset/Graded.lean` by Colin
   Defant in [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
+* `IsMaxChain.ncard_eq_sum_add_one` generalizes `isGradedOfRank_pi_finpartition` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean` of the same repository and
+  commit, the case of partition lattices; see R. P. Stanley, *Enumerative Combinatorics*, Volume 2,
+  §5.5, the properties of types following Definition 5.5.1.
 -/
 
 public section
@@ -194,6 +199,22 @@ theorem forall_isMaxChain_ncard_eq_iff [WellFoundedGT P] [Nonempty P] (n : ℕ) 
     rw [hC.ncard_eq_grade_add_one hb, hn b (hC.isMax_of_isGreatest hb)]
 
 end TauCeti
+
+/-- If all maximal chains of each factor `P i` of a finite product have `n i + 1` elements, then all
+maximal chains of the product have `∑ i, n i + 1` elements. -/
+theorem IsMaxChain.ncard_eq_sum_add_one {ι : Type*} [Fintype ι] {P : ι → Type*}
+    [∀ i, PartialOrder (P i)] {C : Set (∀ i, P i)} (hC : IsMaxChain (· ≤ ·) C) {n : ι → ℕ}
+    (h : ∀ i, ∀ D : Set (P i), IsMaxChain (· ≤ ·) D → D.ncard = n i + 1) :
+    C.ncard = ∑ i, n i + 1 := by
+  have hwf (i : ι) : WellFoundedGT (P i) := wellFoundedGT_of_forall_isMaxChain_finite fun D hD =>
+    finite_of_ncard_ne_zero ((h i D hD).trans_ne (Nat.succ_ne_zero _))
+  have hne (i : ι) : Nonempty (P i) := by
+    obtain ⟨D, hD, -⟩ := (IsChain.empty (α := P i) (r := (· ≤ ·))).exists_maxChain
+    exact hD.nonempty_iff.2 (nonempty_of_ncard_ne_zero ((h i D hD).trans_ne (Nat.succ_ne_zero _)))
+  -- the gradings of the factors with maximal elements in grade `n i` add up to one of the product
+  choose g hg using fun i => (forall_isMaxChain_ncard_eq_iff (n i)).1 (h i)
+  exact (forall_isMaxChain_ncard_eq_iff _).2 ⟨Pi.gradeMinOrder, fun a ha =>
+    (Pi.grade_eq_sum a).trans (Finset.sum_congr rfl fun i _ => hg i (a i) (ha.apply i))⟩ C hC
 
 /-- In a bounded poset graded by `ℕ` with `⊥` in grade zero, the maximal chains are the chains with
 `grade ℕ ⊤ + 1` elements that contain `⊥` and `⊤`. -/

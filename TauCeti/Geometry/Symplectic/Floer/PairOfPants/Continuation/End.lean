@@ -626,8 +626,8 @@ theorem norm_floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_tra
   rw [floerOperator_continuationEnd_eq_frozen, floerJetCoeff_continuationEnd_eq_frozen,
     floerConformalJetCoeff_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ _ hζ]
   exact ω.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
-    (periodic_frozenNeckHamiltonian hG hH ζ.1 q) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu
-    hβ hdβ
+    (periodic_frozenNeckHamiltonian hG hH ζ.1 q) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ
+    (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)) hu hβ hdβ
 
 /-- **The pair of pants with continuation necks along an end chart is the translated continuation
 cylinder.** Let `u` solve the Floer equation for the pair-of-pants perturbation with continuation

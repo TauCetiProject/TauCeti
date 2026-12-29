@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.RadicalCharacter
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -18,8 +17,9 @@ The test takes a monoid element `t` and an invariant character `χ` as independe
 inputs. It says that `π t` acts by the scalar `radicalCharacter r χ hχ (-1)`.
 In the application, a real cocharacter `a` of the connected centre supplies
 `t = a(-1)` in the maximal compact subgroup and the corresponding dual character
-`χ`. The test then checks the part of the central character invisible to the
-infinitesimal character.
+`χ`. This tests the central sign at `a(-1)` alone. To recover all component
+signs invisible to the infinitesimal character, test every real cocharacter of
+the connected centre.
 
 ## References
 
@@ -52,8 +52,8 @@ theorem hasRadicalSign_iff :
 
 variable {π r} {σ : Representation k K W} {s : WeilGroupReal →* N ⋊[φ] Γ}
 
-/-- The sign test depends only on the isomorphism class of the compact
-action and the conjugacy class of the image of `j`. -/
+/-- The sign test depends only on the isomorphism class of the representation
+and the conjugacy class of the image of `j`. -/
 theorem hasRadicalSign_congr (e : π.Equiv σ) (h : IsConj (r j) (s j)) :
     π.HasRadicalSign t r χ hχ ↔ σ.HasRadicalSign t s χ hχ := by
   unfold HasRadicalSign

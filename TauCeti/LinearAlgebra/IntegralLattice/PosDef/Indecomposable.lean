@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minimum
 
 /-!
-# Indecomposable positive definite lattices and the isometries of `L ⊕ L` and `L^ι`
+# Indecomposable positive definite lattices and the isometries of `L ⊕ M`, `L ⊕ L` and `L^ι`
 
 A positive definite lattice is *indecomposable* when its integral form is orthogonally
 indecomposable (`LinearMap.BilinForm.IsOrthIndecomposable`): the carrier is not the sum of two
@@ -35,6 +35,9 @@ has index two, and
 the order of the wreath product `O(L) ≀ S₂`. Indecomposability is needed: for the standard lattice
 `ℤ`, the sum `ℤ ⊕ ℤ` has isometry group of order `8 = 2 · 2²`, but `ℤ²` itself decomposes, and
 `O(ℤ² ⊕ ℤ²) = O(ℤ⁴)` has order `2⁴ · 4! = 384`, not `2 · 8² = 128`.
+
+If instead `L` and `M` are indecomposable and not isometric, no isometry of `L ⊕ M` can exchange
+the two summands, so `O(L ⊕ M) = O(L) × O(M)` and `|O(L ⊕ M)| = |O(L)| · |O(M)|`.
 
 The same argument applies to an orthogonal sum `⊥ i, L i` of a finite family of positive definite
 indecomposable lattices: its orthogonal components are the canonical copies of the `L i`, so every
@@ -65,6 +68,10 @@ connected Dynkin diagram, is indecomposable
 * `TauCeti.IntegralLattice.Isometry.index_range_orthogonalSumHom`: `O(L) × O(L)` has index two in
   `O(L ⊕ L)`.
 * `TauCeti.IntegralLattice.natCard_isometry_orthogonalSum_self`: `|O(L ⊕ L)| = 2 · |O(L)|²`.
+* `TauCeti.IntegralLattice.Isometry.mem_range_orthogonalSumHom`: for non-isometric `L` and `M`,
+  every isometry of `L ⊕ M` is a product of isometries of `L` and `M`.
+* `TauCeti.IntegralLattice.natCard_isometry_orthogonalSum`: `|O(L ⊕ M)| = |O(L)| · |O(M)|` for
+  non-isometric `L` and `M`.
 * `TauCeti.IntegralLattice.orthComponents_integralForm_pi`: the orthogonal components of
   `⊥ i, L i`, for indecomposable positive definite `L i`, are the summands.
 * `TauCeti.IntegralLattice.Isometry.exists_eq_piCongr`: an isometry of orthogonal sums of
@@ -130,11 +137,52 @@ theorem orthComponents_integralForm_orthogonalSum {L : IntegralLattice V} {M : I
     rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p]
     exact Submodule.add_mem_sup (LinearMap.mem_range_self _ _) (LinearMap.mem_range_self _ _)
 
-/-! ## The isometries of `L ⊕ L` -/
+/-! ## The isometries of `L ⊕ M` and of `L ⊕ L` -/
 
 namespace Isometry
 
 variable {L : IntegralLattice V}
+
+/-- An isometry of `L ⊕ M`, for indecomposable positive definite `L` and `M`, permutes the two
+summands: it maps each summand onto itself, or exchanges them. -/
+private theorem map_range_orthogonalSumInl_eq_or {M : IntegralLattice W} (hL : L.IsPosDef)
+    (hM : M.IsPosDef) (hLi : L.integralForm.IsOrthIndecomposable ⊤)
+    (hMi : M.integralForm.IsOrthIndecomposable ⊤)
+    (φ : Isometry (L.orthogonalSum M) (L.orthogonalSum M)) :
+    ((LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInl L M) ∧
+      (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInr L M)) ∨
+    ((LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInr L M) ∧
+      (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInl L M)) := by
+  have hN : (L.orthogonalSum M).IsPosDef := (isPosDef_orthogonalSum_iff L M).mpr ⟨hL, hM⟩
+  -- `φ` permutes the orthogonal components of `L ⊕ M`, which are its two summands.
+  have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
+    (L.orthogonalSum M).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
+    φ.toIntegralFormIsometryEquiv
+  rwa [toLinearEquiv_toIntegralFormIsometryEquiv,
+    orthComponents_integralForm_orthogonalSum hL hM hLi hMi, Set.image_pair,
+    Set.pair_eq_pair_iff] at himage
+
+/-- **An isometry of `L ⊕ M` preserves the summands when they are not isometric.** For positive
+definite orthogonally indecomposable lattices `L` and `M` admitting no isometry `L ≅ M`, every
+isometry of `L ⊕ M` is a product `f ⊕ g` of isometries of `L` and of `M`. -/
+theorem mem_range_orthogonalSumHom {M : IntegralLattice W} (hL : L.IsPosDef) (hM : M.IsPosDef)
+    (hLi : L.integralForm.IsOrthIndecomposable ⊤) (hMi : M.integralForm.IsOrthIndecomposable ⊤)
+    (hLM : IsEmpty (Isometry L M)) (φ : Isometry (L.orthogonalSum M) (L.orthogonalSum M)) :
+    φ ∈ (orthogonalSumHom L M).range := by
+  rcases map_range_orthogonalSumInl_eq_or hL hM hLi hMi φ with ⟨hA, hC⟩ | ⟨hA, hC⟩
+  · obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_le hA.le hC.le
+    exact ⟨(f, g), orthogonalSumHom_apply L M (f, g)⟩
+  -- An exchange of the summands followed by the commutativity isometry would give `L ≅ M`.
+  · obtain ⟨f, -, -⟩ := exists_eq_orthogonalSum_of_map_range_le (φ.trans (orthogonalSumComm L M))
+      (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hA,
+        map_range_orthogonalSumInr_orthogonalSumComm])
+      (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hC,
+        map_range_orthogonalSumInl_orthogonalSumComm])
+    exact hLM.elim f
 
 /-- An isometry of `L ⊕ L` mapping each summand onto itself is a product of isometries of `L`. -/
 private theorem mem_range_orthogonalSumHom_of_map_eq
@@ -144,17 +192,7 @@ private theorem mem_range_orthogonalSumHom_of_map_eq
     (hC : (LinearMap.range (orthogonalSumInr L L)).map φ.carrierEquiv.toLinearMap =
       LinearMap.range (orthogonalSumInr L L)) :
     φ ∈ (orthogonalSumHom L L).range := by
-  have h₁ (a : L) : orthogonalSumSnd L L (φ.carrierEquiv (orthogonalSumInl L L a)) = 0 := by
-    obtain ⟨a', ha'⟩ : φ.carrierEquiv (orthogonalSumInl L L a) ∈
-        LinearMap.range (orthogonalSumInl L L) :=
-      hA ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a)
-    rw [← ha', orthogonalSumSnd_inl]
-  have h₂ (b : L) : orthogonalSumFst L L (φ.carrierEquiv (orthogonalSumInr L L b)) = 0 := by
-    obtain ⟨b', hb'⟩ : φ.carrierEquiv (orthogonalSumInr L L b) ∈
-        LinearMap.range (orthogonalSumInr L L) :=
-      hC ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ b)
-    rw [← hb', orthogonalSumFst_inr]
-  obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum h₁ h₂
+  obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_le hA.le hC.le
   exact ⟨(f, g), orthogonalSumHom_apply L L (f, g)⟩
 
 /-- **An isometry of `L ⊕ L` preserves or exchanges the two summands.** For a positive definite
@@ -165,15 +203,7 @@ theorem mem_range_orthogonalSumHom_or_mul_orthogonalSumComm_mem (hL : L.IsPosDef
     (φ : Isometry (L.orthogonalSum L) (L.orthogonalSum L)) :
     φ ∈ (orthogonalSumHom L L).range ∨
       φ * orthogonalSumComm L L ∈ (orthogonalSumHom L L).range := by
-  have hN : (L.orthogonalSum L).IsPosDef := (isPosDef_orthogonalSum_iff L L).mpr ⟨hL, hL⟩
-  -- `φ` permutes the orthogonal components of `L ⊕ L`, which are its two summands.
-  have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
-    (L.orthogonalSum L).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
-    φ.toIntegralFormIsometryEquiv
-  rw [toLinearEquiv_toIntegralFormIsometryEquiv,
-    orthComponents_integralForm_orthogonalSum hL hL hLi hLi, Set.image_pair,
-    Set.pair_eq_pair_iff] at himage
-  rcases himage with ⟨hA, hC⟩ | ⟨hA, hC⟩
+  rcases map_range_orthogonalSumInl_eq_or hL hL hLi hLi φ with ⟨hA, hC⟩ | ⟨hA, hC⟩
   · exact Or.inl (mem_range_orthogonalSumHom_of_map_eq φ hA hC)
   · refine Or.inr (mem_range_orthogonalSumHom_of_map_eq _ ?_ ?_) <;>
       rw [mul_def, carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp]
@@ -206,6 +236,23 @@ theorem natCard_isometry_orthogonalSum_self {L : IntegralLattice V} (hL : L.IsPo
     ← Nat.card_congr (MonoidHom.ofInjective (Isometry.orthogonalSumHom_injective L L)).toEquiv,
     Nat.card_prod]
   ring
+
+/-- **The isometry group of `L ⊕ M` for non-isometric indecomposable summands.** For positive
+definite orthogonally indecomposable lattices `L` and `M` admitting no isometry `L ≅ M`, the
+componentwise action `O(L) × O(M) →* O(L ⊕ M)` is bijective, so
+
+```text
+|O(L ⊕ M)| = |O(L)| · |O(M)|.
+```
+-/
+theorem natCard_isometry_orthogonalSum {L : IntegralLattice V} {M : IntegralLattice W}
+    (hL : L.IsPosDef) (hM : M.IsPosDef) (hLi : L.integralForm.IsOrthIndecomposable ⊤)
+    (hMi : M.integralForm.IsOrthIndecomposable ⊤) (hLM : IsEmpty (Isometry L M)) :
+    Nat.card (Isometry (L.orthogonalSum M) (L.orthogonalSum M)) =
+      Nat.card (Isometry L L) * Nat.card (Isometry M M) := by
+  rw [← Nat.card_prod]
+  exact (Nat.card_eq_of_bijective _ ⟨Isometry.orthogonalSumHom_injective L M,
+    fun φ ↦ Isometry.mem_range_orthogonalSumHom hL hM hLi hMi hLM φ⟩).symm
 
 /-! ## The isometries of an orthogonal sum of a family of indecomposable lattices -/
 

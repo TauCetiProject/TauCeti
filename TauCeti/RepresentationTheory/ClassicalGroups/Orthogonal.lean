@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 
 This file restricts the standard representation of the general linear group to the orthogonal
 group. It records the matrix action, its faithfulness, preservation of the standard symmetric
-bilinear pairing, and the corresponding character formulas.
+bilinear pairing, and the character formulas over a commutative ring.
 
 ## Main definitions
 
@@ -183,6 +183,20 @@ theorem stdOrthogonalRepEquivDual_apply (v w : Fin n → k) :
 noncomputable abbrev stdOrthogonalDualFDRep : FDRep k (Matrix.orthogonalGroup (Fin n) k) :=
   FDRep.of (stdOrthogonalDualRep k n)
 
+/-- The character of the standard representation of the orthogonal group is the matrix trace. -/
+@[simp]
+theorem char_stdOrthogonalRep (g : Matrix.orthogonalGroup (Fin n) k) :
+    (stdOrthogonalRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
+  simpa only [stdOrthogonalRep, Representation.character, MonoidHom.comp_apply,
+    orthogonalGroupToGL_coe] using char_stdRep k n (orthogonalGroupToGL k n g)
+
+/-- The dual standard orthogonal character is the trace of the inverse matrix. -/
+@[simp]
+theorem char_stdOrthogonalDualRep (g : Matrix.orthogonalGroup (Fin n) k) :
+    (stdOrthogonalDualRep k n).character g =
+      Matrix.trace ((g⁻¹ : Matrix.orthogonalGroup (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
+  rw [stdOrthogonalDualRep, Representation.char_dual, char_stdOrthogonalRep]
+
 end CommRing
 
 section Field
@@ -191,26 +205,12 @@ variable [Field k]
 
 attribute [local instance] starRingOfComm
 
-/-- The character of the standard representation of the orthogonal group is the matrix trace. -/
-@[simp]
-theorem char_stdOrthogonalRep (g : Matrix.orthogonalGroup (Fin n) k) :
-    (stdOrthogonalRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
-  simpa only [stdOrthogonalRep, Representation.character, MonoidHom.comp_apply,
-    orthogonalGroupToGL_coe] using char_stdRep k n (orthogonalGroupToGL k n g)
-
 /-- The bundled standard orthogonal character is the matrix trace. -/
 @[simp]
 theorem char_stdOrthogonalFDRep (g : Matrix.orthogonalGroup (Fin n) k) :
     (stdOrthogonalFDRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_stdOrthogonalRep k n g
-
-/-- The dual standard orthogonal character is the inverse matrix trace. -/
-@[simp]
-theorem char_stdOrthogonalDualRep (g : Matrix.orthogonalGroup (Fin n) k) :
-    (stdOrthogonalDualRep k n).character g =
-      Matrix.trace ((g⁻¹ : Matrix.orthogonalGroup (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
-  rw [stdOrthogonalDualRep, Representation.char_dual, char_stdOrthogonalRep]
 
 /-- The bundled dual standard character of the orthogonal group is the inverse matrix trace. -/
 @[simp]

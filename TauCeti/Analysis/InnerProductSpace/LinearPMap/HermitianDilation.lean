@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.ProdLp
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
@@ -53,6 +54,7 @@ For bounded operators between finite-dimensional spaces the same block matrix is
 * `LinearPMap.isFormalAdjoint_hermitianDilation`: `D_T` is symmetric when `T` is densely defined.
 * `LinearPMap.adjoint_hermitianDilation`, `LinearPMap.isSelfAdjoint_hermitianDilation`: `D_T` is
   self-adjoint when `T` is closed and densely defined.
+* `LinearPMap.isClosed_range_hermitianDilation_iff`: `D_T` has closed range exactly when `T` does.
 * `LinearPMap.mem_domainPow_two_hermitianDilation`,
   `LinearPMap.hermitianDilation_apply_hermitianDilation`: `D_T² = T†T ⊕ TT†`, with domain
   `dom (T†T) × dom (TT†)`.
@@ -297,6 +299,30 @@ theorem adjoint_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set 
 theorem isSelfAdjoint_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set E)) :
     IsSelfAdjoint T.hermitianDilation :=
   adjoint_hermitianDilation hT hd
+
+/-- **The range of the Hermitian dilation.** For a closed densely defined `T`, the range of
+`D_T = [[0, T†], [T, 0]]` is closed exactly when that of `T` is: it is `range T† × range T`, and
+`T†` has closed range when `T` does, by the closed range theorem
+(`LinearPMap.isClosed_range_adjoint_iff`). -/
+theorem isClosed_range_hermitianDilation_iff (hT : T.IsClosed) (hd : Dense (T.domain : Set E)) :
+    _root_.IsClosed (LinearMap.range T.hermitianDilation.toFun : Set (WithLp 2 (E × F))) ↔
+      _root_.IsClosed (LinearMap.range T.toFun : Set F) := by
+  have hrange (w : WithLp 2 (E × F)) : w ∈ LinearMap.range T.hermitianDilation.toFun ↔
+      w.fst ∈ LinearMap.range T†.toFun ∧ w.snd ∈ LinearMap.range T.toFun := by
+    simp only [mem_range_iff, mem_graph_hermitianDilation_iff]
+    exact ⟨fun ⟨u, hu⟩ ↦ ⟨⟨u.snd, hu.2⟩, ⟨u.fst, hu.1⟩⟩,
+      fun ⟨⟨y, hy⟩, ⟨x, hx⟩⟩ ↦ ⟨WithLp.toLp 2 (x, y), hx, hy⟩⟩
+  constructor <;> intro hR
+  · -- `range T` is the preimage of `range D_T` under `y ↦ (0, y)`.
+    convert hR.preimage (f := fun y : F ↦ WithLp.toLp 2 ((0 : E), y)) (by fun_prop) using 1
+    ext y
+    simp only [Set.mem_preimage, SetLike.mem_coe, hrange]
+    exact ⟨fun h ↦ ⟨zero_mem _, h⟩, fun h ↦ h.2⟩
+  · convert (((isClosed_range_adjoint_iff hT hd).2 hR).preimage
+      (f := fun w : WithLp 2 (E × F) ↦ w.fst) (by fun_prop)).inter
+      (hR.preimage (f := fun w : WithLp 2 (E × F) ↦ w.snd) (by fun_prop)) using 1
+    ext w
+    exact hrange w
 
 /-- The domain of `D_T²` is `dom (T†T) × dom (TT†)`. -/
 theorem mem_domainPow_two_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set E))

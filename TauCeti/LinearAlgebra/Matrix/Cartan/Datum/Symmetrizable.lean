@@ -63,6 +63,12 @@ lemma toSymmetrizableDatum_cartan : D.toSymmetrizableDatum.cartan = D.cartan := 
 lemma toSymmetrizableDatum_symmetrizer :
     D.toSymmetrizableDatum.symmetrizer = D.symmetrizer := (rfl)
 
+/-- If `aᵢⱼ = aⱼᵢ ≠ 0`, then `dᵢ = dⱼ`. -/
+theorem symmetrizer_eq_of_cartan_eq {i j : ι} (h : D.cartan i j = D.cartan j i)
+    (h0 : D.cartan i j ≠ 0) : D.symmetrizer i = D.symmetrizer j := by
+  rw [← D.toSymmetrizableDatum_cartan] at h h0
+  rw [← D.toSymmetrizableDatum_symmetrizer, D.toSymmetrizableDatum.symmetrizer_eq_of_cartan_eq h h0]
+
 /-- Two distinct vertices of the diagram with the same colour have zero Cartan entry. -/
 theorem cartan_apply_eq_zero_of_color_eq {α : Type*} (C : (diagramGraph D.cartan).Coloring α)
     {i j : ι} (hij : i ≠ j) (hC : C i = C j) : D.cartan i j = 0 := by

@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 import Mathlib.RingTheory.RingHom.Etale
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
@@ -31,6 +33,10 @@ characteristic. The converse uses the identification of the Lie algebra of the k
 kernel of the differential. In characteristic zero the kernel of every isogeny is étale, by
 Cartier's theorem (`IsIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_charZero`), so
 `cotangentDualLieEquivOfCharZero` supplies the equivalence without any kernel hypothesis.
+
+Conversely, over a field a homomorphism from an affine group of finite type is an isogeny as soon as
+its coordinate map and its differential are injective
+(`TauCeti.CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective`).
 
 An isogeny from a smooth affine group over a field preserves Lie dimension, with no hypothesis on
 the target. Smoothness identifies Lie dimension with the Krull dimension of the coordinate ring,
@@ -231,3 +237,22 @@ theorem dualCotangentMap_bijective_of_charZero (hf : IsIsogeny f) :
 end CharZero
 
 end TauCeti.CommHopfAlgCat.IsIsogeny
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u
+
+/-- **A criterion for isogenies.** Over a field, let `f` be the coordinate map of a homomorphism
+`G → G'` of affine groups with `G` of finite type. If `f` is injective, so that `G → G'` is
+faithfully flat, and the differential `Lie(G) → Lie(G')` is injective, then `G → G'` is an isogeny.
+The finite type is needed: the coordinate ring of an infinite profinite group has zero Lie algebra,
+but it is not finite over the base field. -/
+theorem isIsogeny_of_injective_of_derivationCompLieHom_injective {k : Type u} [Field k]
+    {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K] {f : H ⟶ K}
+    (hf : Function.Injective f.hom)
+    (hd : Function.Injective (derivationCompLieHom (B := k) f.hom)) : IsIsogeny f :=
+  (isShortExact_mkQuotient_kernelHopfIdeal f
+    (f.faithfullyFlat_of_injective hf)).isIsogeny_iff_moduleFinite.2
+      (moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective hd)
+
+end TauCeti.CommHopfAlgCat

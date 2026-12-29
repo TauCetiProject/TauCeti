@@ -41,6 +41,8 @@ extension. Multiples of a pole divisor also admit a statement without any fibre 
 * `TauCeti.repr_constantBasis_mem_riemannRochSpace`: the coordinates of an element of `L(Con D)`
   in a basis of constants lie in `L(D)`.
 * `TauCeti.riemannRochSpace_conorm_eq_span`: `L(Con D)` is the `k'`-span of the image of `L(D)`.
+* `TauCeti.mem_constantCompositum_of_mem_riemannRochSpace_conorm`: if `L(D)` lies in an intermediate
+  field `K` of `F / k`, then `L(Con D)` lies in `K · k'`.
 * `TauCeti.riemannRochSpaceConormBasis`: a `k`-basis of `L(D)` as a `k'`-basis of `L(Con D)`.
 * `TauCeti.Divisor.dim_conorm`: `ℓ(Con D) = ℓ(D)`.
 * `TauCeti.Divisor.finrank_mul_dim_le_finrank_mul_dim_conorm`: for an arbitrary finite constant
@@ -90,7 +92,7 @@ theorem repr_constantBasis_mem_riemannRochSpace (hex : IsIntegrallyClosedIn k F)
     (b : Basis ι k k') {D : Divisor k F} {z : F'}
     (hz : z ∈ riemannRochSpace (Divisor.conorm k' F' D)) (i : ι) :
     (constantBasis hex h b).repr z i ∈ riemannRochSpace D := by
-  have := finiteDimensional_base_of_constantCompositum_eq_top hex h
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   have := Module.Finite.finite_basis b
   set x := (constantBasis hex h b).repr z i with hx
   rcases eq_or_ne x 0 with hx0 | hx0
@@ -123,7 +125,7 @@ private theorem riemannRochSpace_conorm_eq_span_of_finite (hex : IsIntegrallyClo
     (h : constantCompositum F k' F' = ⊤) (hF' : IsFunctionField k' F') (D : Divisor k F) :
     riemannRochSpace (Divisor.conorm k' F' D) =
       Submodule.span k' (algebraMap F F' '' riemannRochSpace D) := by
-  have := finiteDimensional_base_of_constantCompositum_eq_top hex h
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   refine le_antisymm (fun z hz ↦ ?_) (Submodule.span_le.2 ?_)
   · let b := Module.finBasis k k'
     rw [← (constantBasis hex h b).linearCombination_repr z, Finsupp.linearCombination_apply]
@@ -211,6 +213,23 @@ theorem riemannRochSpace_conorm_eq_span (hex : IsIntegrallyClosedIn k F)
     exact Submodule.span_le_restrictScalars L k' _ hmap
   · rintro _ ⟨f, hf, rfl⟩
     exact (mem_riemannRochSpace_conorm_iff hF' D f).2 hf
+
+/-- If the sections of `D` lie in an intermediate field `K` of `F / k`, then the sections of `Con D`
+over an algebraic separable constant field extension `F' = F · k'` lie in `K · k'`. -/
+theorem mem_constantCompositum_of_mem_riemannRochSpace_conorm (hex : IsIntegrallyClosedIn k F)
+    (h : constantCompositum F k' F' = ⊤) (hF : IsFunctionField k F) {D : Divisor k F}
+    {K : IntermediateField k F} (hK : ∀ f ∈ riemannRochSpace D, f ∈ K) {f : F'}
+    (hf : f ∈ riemannRochSpace (Divisor.conorm k' F' D)) : f ∈ constantCompositum K k' F' := by
+  rw [riemannRochSpace_conorm_eq_span hex h hF] at hf
+  induction hf using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨g, hg, rfl⟩ := hx
+    exact (constantCompositum K k' F').algebraMap_mem ⟨g, hK g hg⟩
+  | zero => exact zero_mem _
+  | add _ _ _ _ hx hy => exact add_mem hx hy
+  | smul c _ _ hx =>
+    rw [Algebra.smul_def]
+    exact mul_mem (algebraMap_mem_constantCompositum K k' F' c) hx
 
 /-- The `k'`-span of the image of a `k`-basis of `L(D)` is `L(Con D)`. -/
 theorem span_range_algebraMap_eq_riemannRochSpace_conorm (hex : IsIntegrallyClosedIn k F)

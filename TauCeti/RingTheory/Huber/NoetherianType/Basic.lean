@@ -13,7 +13,9 @@ import Mathlib.RingTheory.Adjoin.FG
 # Huber rings of noetherian type
 
 A Huber ring is of noetherian type when it either has a noetherian ring of definition or is a
-strongly noetherian Tate ring. This is the pair of hypotheses in Huber's sheafiness theorem.
+strongly noetherian Tate ring. For a complete Hausdorff ring this is the pair of hypotheses in
+Huber's sheafiness theorem. In general the theorem asks for a noetherian ring of definition only of
+the completion (Wedhorn, Theorem 8.28), which is weaker.
 
 The two alternatives are genuinely needed. In particular, an arbitrary discrete ring need not be
 noetherian, but it has its prime subring as a noetherian ring of definition and is therefore of
@@ -23,7 +25,7 @@ class.
 ## References
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Theorem 2.2.
-* T. Wedhorn, *Adic Spaces*, Remark 6.37.
+* T. Wedhorn, *Adic Spaces*, Remark 6.37 and Theorem 8.28.
 -/
 
 public section
@@ -32,8 +34,9 @@ namespace TauCeti.Huber
 
 variable (A : Type*) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
-/-- A Huber ring is **of noetherian type** if it has a noetherian ring of definition, or if it is
-a strongly noetherian Tate ring. -/
+/-- A Huber ring is **of noetherian type** if it has a noetherian ring of definition, or if it is a
+strongly noetherian Tate ring. The first alternative is about `A` itself and not about its
+completion. -/
 @[mk_iff]
 class IsNoetherianType : Prop where
   /-- The disjunction defining a Huber ring of noetherian type. -/

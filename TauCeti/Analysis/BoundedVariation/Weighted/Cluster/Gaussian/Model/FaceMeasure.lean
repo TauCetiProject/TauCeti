@@ -74,7 +74,7 @@ theorem euclideanHausdorffMeasure_vadd_modelInterface_pos {q : ℕ} (x : simplex
     refine isOpen_iInter_of_finite fun k => isOpen_iInter_of_finite fun _ =>
       isOpen_iInter_of_finite fun _ => isOpen_lt ?_ ?_ <;> fun_prop
   -- A simple-tie point of the face lies in `U`.
-  obtain ⟨z, hz, hzk⟩ := exists_simpleTie_modelInterface hij
+  obtain ⟨z, hz, hzk⟩ := exists_simpleTie_modelInterface i j
   have hzT : z ∈ T := mem_orthogonal_modelCellNormal_iff.2 (mem_modelInterface.1 hz).1
   -- Translating `U` by the apex lands in the face.
   have hsub : (fun w : T => x + (w : simplexTangent (Fin q))) '' U ⊆ x +ᵥ modelInterface q i j := by

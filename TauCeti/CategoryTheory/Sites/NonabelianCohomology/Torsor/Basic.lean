@@ -18,6 +18,7 @@ public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -45,8 +46,14 @@ relative to a fixed family of objects; here no covering is chosen.
 * `CategoryTheory.Sheaf.Torsor.toSheaf` and `CategoryTheory.Sheaf.Torsor.isoMk`: the faithful
   forgetful functor to sheaves of sets, and isomorphisms of torsors from equivariant isomorphisms
   of sheaves.
+* `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
+  an action of `G`, which is fully faithful
+  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`). The action is free.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
-  the global sections of `P`.
+  the global sections of `P`, and `CategoryTheory.Sheaf.Torsor.trivialHomEquivOfIsTerminal`: they
+  are the sections of `P` over a terminal object, if there is one.
+* `CategoryTheory.Sheaf.Torsor.trivialEndEquiv`: the endomorphisms of the trivial torsor are the
+  compatible families of sections of `G`, as monoids.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
   section of `G` taking the second to the first.
 * `CategoryTheory.Sheaf.Torsor.nonempty_trivial_iso_of_isTerminal_of_section`: a torsor with a
@@ -289,6 +296,34 @@ determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
+
+variable (G) in
+/-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
+morphism of the underlying sheaves. -/
+def fullyFaithfulToMulActionSheaf : (toMulActionSheaf G).FullyFaithful where
+  preimage f := ⟨f.hom, f.map_smul⟩
+
+/-- The morphism of torsors given by an equivariant morphism has the same underlying morphism of
+sheaves. -/
+@[simp]
+lemma fullyFaithfulToMulActionSheaf_preimage_hom {P Q : Torsor G}
+    (f : (toMulActionSheaf G).obj P ⟶ (toMulActionSheaf G).obj Q) :
+    ((fullyFaithfulToMulActionSheaf G).preimage f).hom = f.hom :=
+  (rfl)
+
 /-- An isomorphism of `G`-torsors from an isomorphism of the underlying sheaves whose forward
 morphism is `G`-equivariant. -/
 def isoMk {P Q : Torsor G} (e : P.sheaf ≅ Q.sheaf)
@@ -340,8 +375,8 @@ variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
 
 The body is exposed because the sections of the trivial torsor are, by definition, the sections
-of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`
-and `trivial_smul` rather than unfolding it. -/
+of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`,
+`trivial_smul` and `trivial_sheaf_obj_map_apply` rather than unfolding it. -/
 @[expose] def trivial : Torsor G where
   sheaf := (sheafCompose J (forget GrpCat.{w})).obj G
   mulAction U := Monoid.toMulAction (G.obj.obj U)
@@ -359,6 +394,12 @@ lemma trivial_sheaf : (trivial G).sheaf = (sheafCompose J (forget GrpCat.{w})).o
 lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.obj U) :
     g • p = @HMul.hMul (G.obj.obj U) (G.obj.obj U) _ _ g p :=
   rfl
+
+/-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+@[simp]
+lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
+    (trivial G).sheaf.obj.map f g = G.obj.map f g :=
+  (rfl)
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism
 is determined by the image of the unit section, and a global section `s` gives `g ↦ g • s`. -/
@@ -390,6 +431,63 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     (g : G.obj.obj U) :
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
+
+/-- Morphisms from the trivial torsor to `P` correspond to the sections of `P` over a terminal
+object `T`: this is `trivialHomEquiv`, since a section over `T` is a global section. -/
+noncomputable def trivialHomEquivOfIsTerminal (P : Torsor G) {T : C} (hT : IsTerminal T) :
+    (trivial G ⟶ P) ≃ P.sheaf.obj.obj (op T) :=
+  (trivialHomEquiv P).trans (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj)).symm
+
+/-- The section over a terminal object `T` given by a morphism `f` out of the trivial torsor is the
+image under `f` of the unit section. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_apply (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (f : trivial G ⟶ P) :
+    trivialHomEquivOfIsTerminal P hT f = f.hom.hom.app (op T) (1 : G.obj.obj (op T)) :=
+  (Equiv.symm_apply_eq (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj))).2 (Subtype.ext
+      (funext fun U : Cᵒᵖ ↦ ((trivialHomEquiv P f).property (hT.from U.unop).op).symm))
+
+/-- The morphism out of the trivial torsor given by a section `s` over a terminal object `T` sends a
+section `g` over `U` to `g • s|_U`. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_symm_apply_hom_hom_app (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (s : P.sheaf.obj.obj (op T)) (U : Cᵒᵖ) (g : G.obj.obj U) :
+    ((trivialHomEquivOfIsTerminal P hT).symm s).hom.hom.app U g =
+      g • P.sheaf.obj.map (hT.from U.unop).op s :=
+  (rfl)
+
+variable (G) in
+/-- The endomorphisms of the trivial torsor, with the multiplication `φ * ψ = ψ ≫ φ`, are the
+compatible families `s` of sections of `G`, acting by right multiplication with `s⁻¹`. -/
+def trivialEndEquiv : End (trivial G) ≃* (G.obj ⋙ forget GrpCat).sections where
+  toEquiv := End.homEquiv.trans ((trivialHomEquiv (trivial G)).trans
+    (Equiv.inv (G.obj ⋙ forget GrpCat).sections))
+  map_mul' φ ψ := by
+    ext U
+    -- The value over `U` of the family of `φ` is the inverse of the image of the unit section.
+    let a (χ : End (trivial G)) : G.obj.obj U := χ.asHom.hom.hom.app U (1 : G.obj.obj U)
+    have h : a (φ * ψ) = a ψ * a φ :=
+      (congrArg (φ.asHom.hom.hom.app U) (mul_one (a ψ)).symm).trans
+        (φ.asHom.map_smul U (a ψ) (1 : G.obj.obj U))
+    exact (congrArg (·⁻¹) h).trans (mul_inv_rev _ _)
+
+/-- The value over `U` of the family of sections given by an endomorphism `φ` of the trivial torsor
+is the inverse of the image under `φ` of the unit section. -/
+lemma trivialEndEquiv_apply_val (φ : End (trivial G)) (U : Cᵒᵖ) :
+    (trivialEndEquiv G φ).val U =
+      (show G.obj.obj U from φ.asHom.hom.hom.app U (1 : G.obj.obj U))⁻¹ :=
+  (rfl)
+
+/-- The endomorphism of the trivial torsor given by a compatible family `s` of sections of `G` is
+the right multiplication by `s⁻¹`. -/
+@[simp]
+lemma trivialEndEquiv_symm_apply_asHom_hom_hom_app (s : (G.obj ⋙ forget GrpCat).sections)
+    (U : Cᵒᵖ) (p : G.obj.obj U) :
+    ((trivialEndEquiv G).symm s).asHom.hom.hom.app U p =
+      p * (show G.obj.obj U from s.val U)⁻¹ :=
+  (rfl)
 
 /-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
 lemma nonempty_trivial_iso_iff (P : Torsor G) :

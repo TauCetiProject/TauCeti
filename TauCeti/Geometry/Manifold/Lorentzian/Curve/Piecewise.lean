@@ -46,7 +46,9 @@ For each of the two classes, with the names for timelike curves:
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.if_le`: restriction and
   concatenation.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelikeCurve_comp_iff`: invariance
-  under changes of parameter.
+  under changes of parameter, and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelikeCurve_comp_add_right_iff`:
+  under translations of the parameter.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelikeCurve_neg_comp_neg_iff`:
   reversal exchanges the future-directed curves of `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.map`: the image of a
@@ -280,6 +282,19 @@ theorem isFutureCausalPiecewiseC1Curve_neg_comp_neg_iff :
   exact isPiecewiseC1CurveWithVelocityIn_comp_neg_iff
     (fun _ _ hv ↦ isFutureCausal_neg_iff.2 <| by rwa [neg_neg])
     fun _ _ hv ↦ isFutureCausal_neg_iff.1 hv
+
+/-- **Future-directed timelike curves are invariant under translations of the parameter.** -/
+theorem isFutureTimelikeCurve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureTimelikeCurve (fun t ↦ γ (t + c)) a b ↔
+      τ.IsFutureTimelikeCurve γ (a + c) (b + c) :=
+  isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff c
+
+/-- **Future-directed causal piecewise `C¹` curves are invariant under translations of the
+parameter.** -/
+theorem isFutureCausalPiecewiseC1Curve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureCausalPiecewiseC1Curve (fun t ↦ γ (t + c)) a b ↔
+      τ.IsFutureCausalPiecewiseC1Curve γ (a + c) (b + c) :=
+  isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff c
 
 /-! ### Images under maps preserving the metric -/
 
