@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.Algebra.GroupWithZero.Pi
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Kronecker products: distributivity, entrywise maps, and block identities
@@ -169,27 +169,29 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
 /-- **The bilinear map with matrix `N`**, for a matrix `N` whose columns are indexed by pairs: it
-takes `a` and `b` to `N *ᵥ (a ⊗ b)`, for the coordinate tensor `a ⊗ b = fun p ↦ a p.1 * b p.2`. -/
+takes `a` and `b` to `N *ᵥ (a ⊗ b)`, for the coordinate tensor `a ⊗ b = fun p ↦ a p.1 * b p.2`
+(`Matrix.mulVecLin₂_apply`). It is the bilinear map which Mathlib attaches to the `m × n` matrix of
+the columns of `N`, with entries in `l → R` (`Matrix.toLinearMap₂'`). -/
 def mulVecLin₂ {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     (N : Matrix l (m × n) R) : (m → R) →ₗ[R] (n → R) →ₗ[R] l → R :=
-  LinearMap.mk₂ R (fun a b ↦ N *ᵥ fun p ↦ a p.1 * b p.2)
-    (fun a a' b ↦ by simp only [Pi.add_apply, add_mul, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, smul_mul_assoc, ← mulVec_smul]; rfl)
-    (fun a b b' ↦ by simp only [Pi.add_apply, mul_add, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, mul_smul_comm, ← mulVec_smul]; rfl)
+  toLinearMap₂'Aux (RingHom.id R) (RingHom.id R) (of fun i j ↦ N.col (i, j))
 
 /-- The bilinear map with matrix `N` is `N` applied to the coordinate tensor. -/
 theorem mulVecLin₂_apply {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     (N : Matrix l (m × n) R) (a : m → R) (b : n → R) :
-    N.mulVecLin₂ a b = N *ᵥ fun p ↦ a p.1 * b p.2 :=
-  (rfl)
+    N.mulVecLin₂ a b = N *ᵥ fun p ↦ a p.1 * b p.2 := by
+  ext k
+  simp only [mulVecLin₂, toLinearMap₂'Aux, LinearMap.mk₂'ₛₗ_apply, RingHom.id_apply, of_apply,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply, mulVec, dotProduct,
+    Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- On basis vectors, the bilinear map with matrix `N` takes the entries of `N` as values. -/
 @[simp]
 theorem mulVecLin₂_single_one_single_one {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R) (i : m) (j : n) (k : l) :
     N.mulVecLin₂ (Pi.single i 1) (Pi.single j 1) k = N k (i, j) := by
-  rw [mulVecLin₂_apply, Pi.single_mul_single_prod, mul_one, mulVec_single_one, col_apply]
+  rw [mulVecLin₂, toLinearMap₂'Aux_single, of_apply, col_apply]
 
 /-- A matrix whose columns are indexed by pairs is determined by its bilinear map. -/
 theorem mulVecLin₂_injective {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n] :
