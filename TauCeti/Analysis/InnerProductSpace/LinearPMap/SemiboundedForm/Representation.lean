@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -28,9 +29,10 @@ form: `xₙ → x` and `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`
 (`TauCeti.SemiboundedForm.exists_seq_tendsto_inner_operator`). The approximation can be kept inside
 a closed subspace `U` that reduces `A`, such as `U = (ker A)ᗮ`: the orthogonal projection onto `U`
 does not increase the form norm on the domain of `A`
-(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). So a lower bound of the form on
-`U` passes from the operator domain to the form domain
-(`TauCeti.SemiboundedForm.mul_norm_sq_le_re_form_of_mem`); this is how a spectral gap above the
+(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). So the form and its operator have
+the same lower bounds on `U` (`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`), and
+their Rayleigh quotients on `U` have the same infimum
+(`TauCeti.SemiboundedForm.isGLB_rayleigh_form_iff`); this is how a spectral gap above the
 kernel, stated on the operator domain, extends to every vector of finite energy.
 
 Closedness is needed. The restriction of `q` to a proper form core containing the domain of the
@@ -86,27 +88,6 @@ theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
     ← ContinuousLinearMap.domain_closedFormOperator (q.inclusion hα) (q.inclusion_injective hα)
       (q.denseRange_inclusion hα hd), ← q.operator_eq_closedFormOperator hα hd] at hw
   exact ⟨⟨u, hw⟩, rfl⟩
-
-/-- **Lower bounds of a closed form are those of its operator.** -/
-theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
-    (hd : Dense (q.domain : Set H)) {γ : ℝ} :
-    q.IsLowerBound γ ↔ ∀ x : (q.operator hd).domain,
-      γ * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
-  refine ⟨fun h ↦ q.mul_norm_sq_le_re_inner_operator hd h, fun h ↦ (q.isLowerBound_iff).2 ?_⟩
-  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
-  have hc : Continuous fun z : q.FormSpace α hα ↦ q.formCLM hα z z :=
-    (q.formCLM hα).continuous.clm_apply continuous_id
-  -- The inequality is closed in the form space and holds on the dense operator domain.
-  have hcl : _root_.IsClosed {z : q.FormSpace α hα |
-      γ * ‖q.inclusion hα z‖ ^ 2 ≤ re (q.formCLM hα z z)} :=
-    isClosed_le (by fun_prop) (RCLike.continuous_re.comp hc)
-  intro u
-  have hu := (denseRange_toFormSpace_domain_operator hq hd hα).induction_on
-    (p := fun z ↦ γ * ‖q.inclusion hα z‖ ^ 2 ≤ re (q.formCLM hα z z)) (q.toFormSpace hα u) hcl
-    fun x ↦ by
-      rw [formCLM_toFormSpace, inclusion_toFormSpace, form_eq_inner_operator]
-      exact h x
-  rwa [formCLM_toFormSpace, inclusion_toFormSpace] at hu
 
 /-- A shift large enough for `q` and for `q'`. -/
 private theorem exists_isAdmissibleShift_and :
@@ -166,6 +147,17 @@ theorem exists_seq_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domai
   obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
   obtain ⟨s, hs⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hα x
   exact ⟨s, tendsto_inner_operator_of_tendsto_toFormSpace hd hα hs⟩
+
+/-- **Lower bounds of a closed form are those of its operator.** -/
+theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
+    (hd : Dense (q.domain : Set H)) {γ : ℝ} :
+    q.IsLowerBound γ ↔ ∀ x : (q.operator hd).domain,
+      γ * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
+  refine ⟨fun h ↦ q.mul_norm_sq_le_re_inner_operator hd h,
+    fun h ↦ (q.isLowerBound_iff).2 fun x ↦ ?_⟩
+  obtain ⟨s, hs, hAs⟩ := exists_seq_tendsto_inner_operator hq hd x
+  exact le_of_tendsto_of_tendsto' ((hs.norm.pow 2).const_mul γ)
+    ((RCLike.continuous_re.tendsto _).comp hAs) fun n ↦ h (s n)
 
 /-- **Projecting onto a reducing subspace does not increase the form norm.** If `U` reduces the
 operator `A` of `q` and `x` lies in the domain of `A`, then the form norm of `P x` is at most that
@@ -231,19 +223,37 @@ theorem exists_seq_mem_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.d
   exact ⟨y, fun n ↦ U.starProjection_apply_mem _,
     tendsto_inner_operator_of_tendsto_toFormSpace hd hα hz⟩
 
-/-- **Form bounds extend from the operator domain inside a reducing subspace.** Let `U` be a closed
-subspace reducing the operator `A` of a closed form `q`. If `c ‖y‖ ^ 2 ≤ re ⟪A y, y⟫_𝕜` for every
-`y` of `U` in the domain of `A`, then `c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the form
-domain. -/
-theorem mul_norm_sq_le_re_form_of_mem (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {c : ℝ}
-    (h : ∀ y : (q.operator hd).domain, (y : H) ∈ U →
-      c * ‖(y : H)‖ ^ 2 ≤ re ⟪q.operator hd y, (y : H)⟫_𝕜)
-    (x : q.domain) (hx : (x : H) ∈ U) :
-    c * ‖(x : H)‖ ^ 2 ≤ re (q.form x x) := by
-  obtain ⟨y, hyU, hy, hAy⟩ := exists_seq_mem_tendsto_inner_operator hq hd hU x hx
-  exact le_of_tendsto_of_tendsto' ((hy.norm.pow 2).const_mul c)
-    ((RCLike.continuous_re.tendsto _).comp hAy) fun n ↦ h (y n) (hyU n)
+/-- **Form bounds inside a reducing subspace.** Let `U` be a closed subspace reducing the operator
+`A` of a closed form `q`. Then `c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the form domain
+exactly when `c ‖y‖ ^ 2 ≤ re ⟪A y, y⟫_𝕜` for every `y` of `U` in the domain of `A`. -/
+theorem forall_mem_mul_norm_sq_le_re_form_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {c : ℝ} :
+    (∀ x : q.domain, (x : H) ∈ U → c * ‖(x : H)‖ ^ 2 ≤ re (q.form x x)) ↔
+      ∀ y : (q.operator hd).domain, (y : H) ∈ U →
+        c * ‖(y : H)‖ ^ 2 ≤ re ⟪q.operator hd y, (y : H)⟫_𝕜 := by
+  refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ ?_⟩
+  · simpa only [form_eq_inner_operator] using h ⟨y, q.domain_operator_le hd y.property⟩ hy
+  · obtain ⟨y, hyU, hy, hAy⟩ := exists_seq_mem_tendsto_inner_operator hq hd hU x hx
+    exact le_of_tendsto_of_tendsto' ((hy.norm.pow 2).const_mul c)
+      ((RCLike.continuous_re.tendsto _).comp hAy) fun n ↦ h (y n) (hyU n)
+
+/-- **The Rayleigh infimum of a closed form inside a reducing subspace.** Let `U` be a closed
+subspace reducing the operator `A` of a closed form `q`. The Rayleigh quotients
+`re q(x, x) / ‖x‖ ^ 2` over the nonzero vectors of `U` in the form domain and the quotients
+`re ⟪A y, y⟫_𝕜 / ‖y‖ ^ 2` over the nonzero vectors of `U` in the domain of `A` have the same
+greatest lower bound. -/
+theorem isGLB_rayleigh_form_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {m : ℝ} :
+    IsGLB ((fun x : q.domain ↦ re (q.form x x) / ‖(x : H)‖ ^ 2) ''
+        {x | (x : H) ∈ U ∧ (x : H) ≠ 0}) m ↔
+      IsGLB ((fun y : (q.operator hd).domain ↦
+          re ⟪q.operator hd y, (y : H)⟫_𝕜 / ‖(y : H)‖ ^ 2) ''
+        {y | (y : H) ∈ U ∧ (y : H) ≠ 0}) m := by
+  refine isGLB_congr (Set.ext fun c ↦ ?_)
+  rw [LinearPMap.mem_lowerBounds_rayleigh_iff, ← forall_mem_mul_norm_sq_le_re_form_iff hq hd hU]
+  refine mem_lowerBounds_div_norm_sq_iff (S := (U : Set H)) fun x hx ↦ ?_
+  obtain rfl : x = 0 := Subtype.ext hx
+  simp
 
 section
 

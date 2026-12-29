@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.MeanZero
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 
 /-!
@@ -42,14 +43,16 @@ that is over the mean-zero vectors of finite energy
 Indeed `Δ` is the operator of the closed form `q`, and since `H⁰` reduces `Δ`
 (`Subgroup.isReducing_meanZeroL2_friedrichsLaplacian`), the mean-zero vectors of the domain of `Δ`
 approximate every mean-zero vector of finite energy together with its energy
-(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). In particular
+(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`), so the two infima agree
+(`TauCeti.SemiboundedForm.isGLB_rayleigh_form_iff`). In particular
 `λ′₁(Γ) ‖u‖² ≤ re q(u, u)` for every mean-zero `u` of finite energy
 (`Subgroup.positiveSpectralBottom_mul_norm_sq_le_re_dirichletForm`), which is the form in which a
 lower bound for `λ′₁(Γ)` becomes an inequality for the Dirichlet energy.
 
 ## Main declarations
 
-* `Subgroup.positiveSpectralBottom`: the positive spectral bottom `λ′₁(Γ)`.
+* `Subgroup.positiveSpectralBottom`: the positive spectral bottom `λ′₁(Γ)`, the Rayleigh infimum
+  `LinearPMap.rayleighBottom` of `Δ` on `H⁰`.
 * `Subgroup.isGLB_positiveSpectralBottom`: it is the infimum of the Rayleigh quotients of `Δ` over
   the nonzero mean-zero vectors of its domain.
 * `Subgroup.positiveSpectralBottom_nonneg`: `0 ≤ λ′₁(Γ)`.
@@ -91,11 +94,14 @@ variable (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
 the Rayleigh quotients `re ⟪Δ u, u⟫ / ‖u‖²` of the hyperbolic Laplacian `Δ` over the nonzero vectors
 `u` of its domain with `∫ u dμ_Γ = 0`. -/
 def positiveSpectralBottom : ℝ :=
-  sInf ((fun u : Γ.friedrichsLaplacian.domain ↦
-      RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ /
-        ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2) ''
-    {u | (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ ∧
-      (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0})
+  Γ.friedrichsLaplacian.rayleighBottom (Γ.quotientVolume.meanZeroL2 ℂ)
+
+/-- `λ′₁(Γ)` is the Rayleigh infimum `LinearPMap.rayleighBottom` of the hyperbolic Laplacian of
+`Γ \ ℍ` on the mean-zero subspace. -/
+theorem positiveSpectralBottom_eq_rayleighBottom :
+    Γ.positiveSpectralBottom =
+      Γ.friedrichsLaplacian.rayleighBottom (Γ.quotientVolume.meanZeroL2 ℂ) :=
+  (rfl)
 
 /-- `λ′₁(Γ)` is the infimum of the Rayleigh quotients of the hyperbolic Laplacian of `Γ \ ℍ` over
 the nonzero mean-zero vectors of its domain. -/
@@ -106,7 +112,24 @@ theorem positiveSpectralBottom_def :
             ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2) ''
         {u | (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ ∧
           (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0}) :=
-  (rfl)
+  LinearPMap.rayleighBottom_def _ _
+
+/-- The form of the hyperbolic Laplacian is bounded below by `0` on the mean-zero subspace, in the
+shape used by the `LinearPMap.rayleighBottom` API. -/
+private theorem zero_mul_norm_sq_le_re_inner (u : Γ.friedrichsLaplacian.domain)
+    (_ : (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ) :
+    0 * ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 ≤
+      RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ := by
+  simpa only [zero_mul] using Γ.re_inner_friedrichsLaplacian_self_nonneg u
+
+/-- The domain of the hyperbolic Laplacian contains a nonzero mean-zero vector: one on which the
+Laplacian does not vanish. -/
+private theorem exists_mem_meanZeroL2_ne_zero : ∃ u : Γ.friedrichsLaplacian.domain,
+    (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ ∧
+      (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0 := by
+  obtain ⟨u, hu, hΔu⟩ := Γ.exists_mem_meanZeroL2_friedrichsLaplacian_ne_zero
+  refine ⟨u, hu, fun h0 ↦ hΔu ?_⟩
+  rw [show u = 0 from Subtype.ext h0, LinearPMap.map_zero]
 
 /-- **The positive spectral bottom is the greatest lower bound of the mean-zero Rayleigh
 quotients.** The set of Rayleigh quotients `re ⟪Δ u, u⟫ / ‖u‖²` over the nonzero mean-zero vectors
@@ -117,14 +140,8 @@ theorem isGLB_positiveSpectralBottom :
         RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ /
           ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2) ''
       {u | (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ ∧
-        (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0}) Γ.positiveSpectralBottom := by
-  refine isGLB_csInf ?_ ⟨0, ?_⟩
-  · -- A mean-zero vector with `Δ u ≠ 0` is nonzero.
-    obtain ⟨u, hu, hΔu⟩ := Γ.exists_mem_meanZeroL2_friedrichsLaplacian_ne_zero
-    refine ⟨_, u, ⟨hu, fun h0 ↦ hΔu ?_⟩, rfl⟩
-    rw [show u = 0 from Subtype.ext h0, LinearPMap.map_zero]
-  · rintro _ ⟨u, -, rfl⟩
-    exact div_nonneg (Γ.re_inner_friedrichsLaplacian_self_nonneg u) (sq_nonneg _)
+        (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0}) Γ.positiveSpectralBottom :=
+  LinearPMap.isGLB_rayleighBottom Γ.zero_mul_norm_sq_le_re_inner Γ.exists_mem_meanZeroL2_ne_zero
 
 /-- **The Rayleigh quotient bound.** The positive spectral bottom of `Γ \ ℍ` is at most the
 Rayleigh quotient `re ⟪Δ u, u⟫ / ‖u‖²` of every nonzero vector `u` of the domain of the hyperbolic
@@ -135,12 +152,11 @@ theorem positiveSpectralBottom_le_re_inner_div {u : Γ.friedrichsLaplacian.domai
     Γ.positiveSpectralBottom ≤
       RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ /
         ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 :=
-  Γ.isGLB_positiveSpectralBottom.1 ⟨u, ⟨hu, hu0⟩, rfl⟩
+  LinearPMap.rayleighBottom_le_re_inner_div Γ.zero_mul_norm_sq_le_re_inner hu hu0
 
 /-- **The positive spectral bottom of `Γ \ ℍ` is nonnegative.** -/
 theorem positiveSpectralBottom_nonneg : 0 ≤ Γ.positiveSpectralBottom :=
-  Γ.isGLB_positiveSpectralBottom.2 fun _ ⟨u, _, hu⟩ ↦
-    hu ▸ div_nonneg (Γ.re_inner_friedrichsLaplacian_self_nonneg u) (sq_nonneg _)
+  LinearPMap.rayleighBottom_nonneg fun u _ ↦ Γ.re_inner_friedrichsLaplacian_self_nonneg u
 
 /-! ### The variational characterization -/
 
@@ -150,10 +166,8 @@ hyperbolic Laplacian of `Γ \ ℍ` with `∫ u dμ_Γ = 0`, including `u = 0`,
 theorem positiveSpectralBottom_mul_norm_sq_le_re_inner (u : Γ.friedrichsLaplacian.domain)
     (hu : (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ) :
     Γ.positiveSpectralBottom * ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 ≤
-      RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ := by
-  rcases eq_or_ne (u : Lp ℂ 2 Γ.quotientVolume) 0 with hu0 | hu0
-  · simp [hu0]
-  exact (le_div_iff₀ (by positivity)).1 (Γ.positiveSpectralBottom_le_re_inner_div hu hu0)
+      RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ :=
+  LinearPMap.rayleighBottom_mul_norm_sq_le_re_inner Γ.zero_mul_norm_sq_le_re_inner u hu
 
 /-- **The variational characterization of the positive spectral bottom.** A real number `c` is at
 most `λ′₁(Γ)` exactly when `c ‖u‖² ≤ re ⟪Δ u, u⟫` for every vector `u` of the domain of the
@@ -163,12 +177,8 @@ theorem le_positiveSpectralBottom_iff {c : ℝ} :
       ∀ u : Γ.friedrichsLaplacian.domain,
         (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ →
           c * ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 ≤
-            RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ := by
-  refine ⟨fun hc u hu ↦ (mul_le_mul_of_nonneg_right hc (sq_nonneg _)).trans
-    (Γ.positiveSpectralBottom_mul_norm_sq_le_re_inner u hu), fun h ↦ ?_⟩
-  refine Γ.isGLB_positiveSpectralBottom.2 ?_
-  rintro _ ⟨u, ⟨hu, hu0⟩, rfl⟩
-  exact (le_div_iff₀ (by positivity)).2 (h u hu)
+            RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ :=
+  LinearPMap.le_rayleighBottom_iff Γ.zero_mul_norm_sq_le_re_inner Γ.exists_mem_meanZeroL2_ne_zero
 
 /-! ### Comparison with eigenvalues -/
 
@@ -183,11 +193,7 @@ theorem positiveSpectralBottom_le_of_apply_eq_smul {u : Γ.friedrichsLaplacian.d
     rw [meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian]
     exact Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul u
       (Complex.ofReal_ne_zero.2 hμ) h
-  have hle := Γ.positiveSpectralBottom_mul_norm_sq_le_re_inner u hu
-  -- `re ⟪μ u, u⟫ = μ ‖u‖ ^ 2`, once the cast of `μ` is the one of `inner_smul_real_left`.
-  rw [h, ← RCLike.ofReal_eq_complex_ofReal, inner_smul_real_left, RCLike.smul_re,
-    inner_self_eq_norm_sq] at hle
-  exact le_of_mul_le_mul_right hle (pow_pos (norm_pos_iff.2 hu0) 2)
+  exact LinearPMap.rayleighBottom_le_of_apply_eq_smul Γ.zero_mul_norm_sq_le_re_inner hu hu0 h
 
 /-- **An eigenvalue that bounds the form is the positive spectral bottom.** If a nonzero vector
 `u` of the domain of the hyperbolic Laplacian of `Γ \ ℍ` satisfies `Δ u = μ u` for a real `μ ≠ 0`,
@@ -213,15 +219,11 @@ theorem le_positiveSpectralBottom_iff_dirichletForm {c : ℝ} :
       ∀ u : Γ.dirichletForm.domain,
         (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ →
           c * ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 ≤ RCLike.re (Γ.dirichletForm.form u u) := by
-  rw [le_positiveSpectralBottom_iff]
-  refine ⟨fun h ↦ ?_, fun h u hu ↦ ?_⟩
-  · -- Mean-zero vectors of the domain of `Δ` approximate those of finite energy.
-    have key := Γ.dirichletForm.mul_norm_sq_le_re_form_of_mem Γ.isClosed_dirichletForm
-      Γ.dense_domain_dirichletForm (U := Γ.quotientVolume.meanZeroL2 ℂ) (c := c)
-    rw [operator_dirichletForm] at key
-    exact key Γ.isReducing_meanZeroL2_friedrichsLaplacian h
-  · simpa only [dirichletForm_form_eq_inner] using
-      h ⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩ hu
+  have key := Γ.dirichletForm.forall_mem_mul_norm_sq_le_re_form_iff Γ.isClosed_dirichletForm
+    Γ.dense_domain_dirichletForm (U := Γ.quotientVolume.meanZeroL2 ℂ) (c := c)
+  rw [operator_dirichletForm] at key
+  exact Γ.le_positiveSpectralBottom_iff.trans
+    (key Γ.isReducing_meanZeroL2_friedrichsLaplacian).symm
 
 /-- **The energy bound.** For every vector `u` of finite energy with `∫ u dμ_Γ = 0`, including
 `u = 0`, `λ′₁(Γ) ‖u‖² ≤ re q(u, u)`, where `q` is the closed Dirichlet form of `Γ \ ℍ`. -/
@@ -239,13 +241,10 @@ theorem isGLB_positiveSpectralBottom_dirichletForm :
         RCLike.re (Γ.dirichletForm.form u u) / ‖(u : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2) ''
       {u | (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ ∧
         (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0}) Γ.positiveSpectralBottom := by
-  refine ⟨?_, fun c hc ↦ Γ.isGLB_positiveSpectralBottom.2 ?_⟩
-  · rintro _ ⟨u, ⟨hu, hu0⟩, rfl⟩
-    exact (le_div_iff₀ (by positivity)).2
-      (Γ.positiveSpectralBottom_mul_norm_sq_le_re_dirichletForm u hu)
-  · -- The Rayleigh quotients of `Δ` are among those of `q`.
-    rintro _ ⟨u, hu, rfl⟩
-    have := hc ⟨⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩, hu, rfl⟩
-    simpa only [dirichletForm_form_eq_inner] using this
+  have key := Γ.dirichletForm.isGLB_rayleigh_form_iff Γ.isClosed_dirichletForm
+    Γ.dense_domain_dirichletForm (U := Γ.quotientVolume.meanZeroL2 ℂ)
+    (m := Γ.positiveSpectralBottom)
+  rw [operator_dirichletForm] at key
+  exact (key Γ.isReducing_meanZeroL2_friedrichsLaplacian).2 Γ.isGLB_positiveSpectralBottom
 
 end Subgroup
