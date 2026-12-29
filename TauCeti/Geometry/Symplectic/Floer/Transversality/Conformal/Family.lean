@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Residual
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 
@@ -24,36 +25,40 @@ Floer equation at `q`. A pair is regular when the extended operator
 `(η, μ) ↦ D_{q,u} η + S μ : W^{1,p}_0(U, V) × P → Lᵖ(U, ρ ds dt; V)`, `2 < p < ∞`,
 
 is onto, for the linearized operator `D_{q,u}` and the derivative `S` of the Floer operator in the
-parameter. This is weaker than the regularity of `u` for the data at `q`: in a generic homotopy
-there are isolated parameters with solutions of index `-1`.
+parameter. This is weaker than the regularity of `u` for the data at `q`: a generic homotopy can
+have solutions of index `-1` at some parameters.
 
-This file proves that a generic perturbation makes all the pairs of a class regular at once, among
-the pairs `(q, u)` whose graph of `u` meets the interior of the compact set `C` below and whose
-operator `D_{q,u}` is Fredholm. The data are perturbed to `(J_q, K_{s,q} + χ(q) h, K_{t,q})`, for
-one smooth Hamiltonian `h` supported in a compact set `C ⊆ U × V` and a fixed smooth function `χ` of
-the parameter. Where `χ` vanishes the data are not changed, so data prescribed on a part of the
-parameter space, such as the two ends of a homotopy, are kept.
+This file proves that a generic perturbation makes all the pairs of a class regular at once. The
+solutions are those of `TauCeti.SymplecticForm.IsConformalFloerSolution`: `u` is `C²` on `U` with
+`ρ^(-1/2) ∂t u` bounded, and `u - w` is in `W^{1,p}_0(U, V)` for a reference map `w`. Among these
+the result covers the pairs `(q, u)` whose graph of `u` meets the interior of the compact set `C`
+below and whose operator `D_{q,u}` is Fredholm. The data are perturbed to
+`(J_q, K_{s,q} + χ(q) h, K_{t,q})`, for one smooth Hamiltonian `h` supported in a compact set
+`C ⊆ U × V` and a fixed smooth function `χ` of the parameter. Where `χ` vanishes the data are not
+changed, so data prescribed on a part of the parameter space, such as the two ends of a homotopy,
+are kept.
 
 * **The perturbed data are a family over `P × B`,** for the separable Banach carrier `B` of the
   smooth Hamiltonians supported in `C`. Its section
-  (`TauCeti.SymplecticForm.floerConformalFamilySection`) is jointly smooth.
+  (`TauCeti.SymplecticForm.floerConformalFamilySection`) is jointly `C^(n+1)` if the section of the
+  base data is, which is assumed.
 * **The universal operator is onto.** The derivative of the section in `h` is `χ(q)` times the
   Hamiltonian variation along `u`. Where `χ(q) ≠ 0` and the graph of `u` meets the interior of `C`,
   these variations and the range of the Fredholm operator `D_{q,u}` span `Lᵖ`.
 * **Sard–Smale,** for the pairs of a jet and a parameter in `P` as unknowns and `h ∈ B` as
   parameter, gives a residual set of perturbations `h` for which the derivative in the unknowns,
-  which is the extended operator of the perturbed family, is onto at every zero `(q, u)` with
-  `χ(q) ≠ 0`, whose graph of `u` meets the interior of `C` and whose operator `D_{q,u}` is Fredholm
-  with `ind D_{q,u} + dim P` bounded.
+  which is the extended operator of the perturbed family, is onto at every zero given by a solution
+  `(q, u)` as above with `χ(q) ≠ 0`, whose graph of `u` meets the interior of `C` and whose operator
+  `D_{q,u}` is Fredholm with `ind D_{q,u} + dim P ≤ n`.
 * **Prescribed data.** Where `χ(q) = 0` the extended operator is onto as soon as `D_{q,u}` is. If
   the prescribed data are regular, the perturbed family is regular at all the pairs of a class,
   whatever the value of `χ(q)`.
 
 ## Main results
 
-In the namespace `TauCeti.SymplecticForm`:
+In the namespace `TauCeti.SymplecticForm`, for solutions in the sense of `IsConformalFloerSolution`:
 
-* `IsCompactlySupportedFloerFamily.perturbed`: the perturbed data are a family over `P × B`.
+* `IsCompactlyVaryingFloerFamily.perturbed`: the perturbed data are a family over `P × B`.
 * `mem_residual_setOf_forall_surjective_floerConformalExtendedOperator`: for residually many `h`,
   every pair `(q, u)` with `χ(q) ≠ 0`, whose graph of `u` meets the interior of `C` and whose
   operator `D_{q,u}` is Fredholm with `ind D_{q,u} + dim P ≤ n`, is regular.
@@ -102,10 +107,10 @@ of class `C^(n+2)`. Then the data `(J_q, K_{s,q} + χ(q) h, K_{t,q})`, with para
 `q ∈ O` and of an element `h` of the separable Banach carrier of smooth Hamiltonians supported in
 `C`, are a family that varies over the union of `Z` and the projection of `C` to `U`, with base
 parameter `(a, 0)`. -/
-theorem IsCompactlySupportedFloerFamily.perturbed
-    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt)
+theorem IsCompactlyVaryingFloerFamily.perturbed
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ) :
-    IsCompactlySupportedFloerFamily ω U ρ (Z ∪ Prod.fst '' (C : Set ((ℝ × ℝ) × V)))
+    IsCompactlyVaryingFloerFamily ω U ρ (Z ∪ Prod.fst '' (C : Set ((ℝ × ℝ) × V)))
       (O ×ˢ (univ : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C))) (a, 0) n (fun r ↦ J r.1)
       (fun r z y ↦ Ks r.1 z y + χ r.1 * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2 (z, y))
       (fun r ↦ Kt r.1) where
@@ -113,13 +118,13 @@ theorem IsCompactlySupportedFloerFamily.perturbed
   base_mem := ⟨h.base_mem, mem_univ _⟩
   isCompact := h.isCompact.union (C.isCompact.image continuous_fst)
   subset := union_subset h.subset (image_subset_iff.2 fun _ hz ↦ (hCU hz).1)
-  contDiffOn_structure := h.contDiffOn_structure.comp_prodMap_fst univ
-  contDiffOn_ds := (h.contDiffOn_ds.comp_prodMap_fst univ).add
+  contDiffOn_structure := h.contDiffOn_structure.comp_prodMap_prodMap_fst univ
+  contDiffOn_ds := (h.contDiffOn_ds.comp_prodMap_prodMap_fst univ).add
     ((hχ.comp contDiff_fst.fst.fst).mul
       (((contDiff_supportedInCarrierMap_apply ((ℝ × ℝ) × V) ℝ ⊤ C).of_le
         (WithTop.coe_le_coe.2 (le_top (a := ((n + 2 : ℕ) : ℕ∞))))).comp
         (contDiff_fst.fst.snd.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))).contDiffOn
-  contDiffOn_dt := h.contDiffOn_dt.comp_prodMap_fst univ
+  contDiffOn_dt := h.contDiffOn_dt.comp_prodMap_prodMap_fst univ
   eq_base := fun r hr z hz hzZ ↦ by
     obtain ⟨h₁, h₂, h₃⟩ := h.eq_base r.1 hr.1 z hz fun hz' ↦ hzZ (.inl hz')
     have h₀ (k : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) (y : V) : k (z, y) = 0 :=
@@ -134,8 +139,8 @@ theorem IsCompactlySupportedFloerFamily.perturbed
 
 /-- The derivative of the Floer operator of the perturbed family in the perturbation: in the
 direction `k` it is `-χ(q) X_k(u)`. -/
-private theorem IsCompactlySupportedFloerFamily.floerParameterDeriv_perturbed_inr
-    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
+private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inr
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ)
     (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (b k : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
     ω.floerParameterDeriv (fun r : P × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C ↦ J r.1)
@@ -145,9 +150,6 @@ private theorem IsCompactlySupportedFloerFamily.floerParameterDeriv_perturbed_in
       (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k (z, y)) (u z)) := by
   have hd := (h.perturbed hCU hχ).hasFDerivAt_floerOperator (u := u) hU
     (q := (q, b)) ⟨hq, mem_univ _⟩ hz
-  have hγ : HasDerivAt (fun s : ℝ ↦ (q, b) + s • ((0 : P), k)) (0, k) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const ((0 : P), k)).const_add (q, b)
-  have h₁ := HasFDerivAt.comp_hasDerivAt (0 : ℝ) (by simpa using hd) hγ
   have hk : DifferentiableAt ℝ
       (fun y ↦ χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k (z, y)) (u z) :=
     (((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k).differentiable (by simp) (z, u z)).comp (u z)
@@ -169,11 +171,11 @@ private theorem IsCompactlySupportedFloerFamily.floerParameterDeriv_perturbed_in
           (fun y ↦ χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k (z, y)) (u z)) 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const _).const_sub _
   rw [← hamiltonianVectorField_const_mul]
-  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun s ↦ ?_))
+  refine HasDerivAt.unique (hd.hasLineDerivAt (0, k))
+    (h₂.congr_of_eventuallyEq (.of_forall fun s ↦ ?_))
   refine Eq.trans ?_ (ω.floerOperator_add_const_mul_left (J q) _ (Kt q)
     (fun z y ↦ χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C k (z, y)) u z hKs hk s)
-  simp only [Function.comp_apply, Prod.smul_mk, Prod.mk_add_mk, smul_zero, add_zero, map_add,
-    map_smul]
+  simp only [Prod.smul_mk, Prod.mk_add_mk, smul_zero, add_zero, map_add, map_smul]
   congr 1
   ext z y
   simp only [add_apply, smul_apply, smul_eq_mul]
@@ -181,8 +183,8 @@ private theorem IsCompactlySupportedFloerFamily.floerParameterDeriv_perturbed_in
 
 /-- The derivative of the Floer operator of the perturbed family in the parameters is that of the
 family perturbed by a fixed Hamiltonian. -/
-private theorem IsCompactlySupportedFloerFamily.floerParameterDeriv_perturbed_inl
-    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
+private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inl
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ)
     (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (b : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
     ω.floerParameterDeriv J
@@ -201,8 +203,8 @@ variable [Fact (1 ≤ p)]
 the directions of the parameters it is the extended operator of the family perturbed by the fixed
 Hamiltonian `b`, and in the direction of a perturbation `k` it is `χ(q)` times the Hamiltonian
 variation of `k` along `u`. -/
-private theorem IsCompactlySupportedFloerFamily.floerConformalExtendedOperator_perturbed_apply
-    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : IsWeight U ρ)
+private theorem IsCompactlyVaryingFloerFamily.floerConformalExtendedOperator_perturbed_apply
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : IsWeight U ρ)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ) (hq : q ∈ O)
     (hu : ContDiffOn ℝ 1 u U) (b k : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)
     (η : ConformalSobolev.W1p V U ρ p) (μ : P) :
@@ -249,8 +251,8 @@ and let `u` be a `C²` map on `U` with `ρ^(-1/2) ∂t u` bounded, whose graph m
 `C`. At a parameter `q ∈ O` with `χ(q) ≠ 0` and `J_q² = -1`, if the linearized operator `D_{q,u}` of
 the data perturbed by `b` is Fredholm, the extended operator of the perturbed family over the
 parameters and the perturbations is onto at `(q, b)`. -/
-private theorem IsCompactlySupportedFloerFamily.surjective_floerConformalExtendedOperator_perturbed
-    [UniformConvexSpace V] (h : IsCompactlySupportedFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
+private theorem IsCompactlyVaryingFloerFamily.surjective_floerConformalExtendedOperator_perturbed
+    [UniformConvexSpace V] (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
     (hρ : IsWeight U ρ) (hUc : IsPreconnected U) (hp : 1 < p) (hpt : p ≠ ∞)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ) (hq : q ∈ O)
     (hχq : χ q ≠ 0) (hJJ : ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
@@ -292,8 +294,8 @@ perturbed family as a function `Φ` of the pair of a jet and a parameter in `P`,
 perturbation. It is `C^(n+1)` over `O`. At the jet `x` of a solution `u - w` for the data at `q`
 perturbed by `b` it vanishes, its derivative is onto when `χ(q) ≠ 0` and `D_{q,u}` is Fredholm, and
 its derivative in the pair is the extended operator of the family perturbed by `b`. -/
-private theorem IsCompactlySupportedFloerFamily.exists_universalSection
-    [UniformConvexSpace V] (h : IsCompactlySupportedFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
+private theorem IsCompactlyVaryingFloerFamily.exists_universalSection
+    [UniformConvexSpace V] (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
@@ -350,7 +352,7 @@ private theorem IsCompactlySupportedFloerFamily.exists_universalSection
 /-- **Generic perturbations of a family are regular.** Let `V` be uniformly convex, let `U` be
 connected with a weight `ρ` of bounded geometry, and let `2 < p < ∞`. Let `(J_q, K_{s,q}, K_{t,q})`,
 `q ∈ O`, be a family of Floer data that varies over a compact subset of `U`
-(`TauCeti.SymplecticForm.IsCompactlySupportedFloerFamily`), with a finite-dimensional space `P` of
+(`TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily`), with a finite-dimensional space `P` of
 parameters, with `J_q² = -1`, of class `C^(n+2)` for `J` and `C^(n+3)` for the Hamiltonians. Let `C
 ⊆ U × V` be compact, and let `χ : P → ℝ` be `C^(n+3)`. Let `w` be a reference map, differentiable on
 `U` with `ρ^(-1/2) ∂t w` bounded, whose Floer operator `ρ^(-1/2) F_a(w)` for the base data lies in
@@ -359,12 +361,13 @@ parameters, with `J_q² = -1`, of class `C^(n+2)` for `J` and `C^(n+3)` for the 
 Then for all perturbations `h` in a residual subset of the separable Banach carrier of smooth
 Hamiltonians supported in `C`, the family `(J_q, K_{s,q} + χ(q) h, K_{t,q})` is regular where
 `χ ≠ 0`: for every `q ∈ O` with `χ(q) ≠ 0` and every solution `u` of the Floer equation of the data
-at `q` with `u - w` in `W^{1,p}_0(U, V)`, whose graph meets the interior of `C` and whose linearized
-operator `D_{q,u}` is Fredholm with `ind D_{q,u} + dim P ≤ n`, the extended operator
+at `q` that is `C²` on `U`, with `ρ^(-1/2) ∂t u` bounded on `U` and `u - w` in `W^{1,p}_0(U, V)`
+(`TauCeti.SymplecticForm.IsConformalFloerSolution`), whose graph meets the interior of `C` and whose
+linearized operator `D_{q,u}` is Fredholm with `ind D_{q,u} + dim P ≤ n`, the extended operator
 `(η, μ) ↦ D_{q,u} η + S μ` is onto. -/
 theorem mem_residual_setOf_forall_surjective_floerConformalExtendedOperator
     [FiniteDimensional ℝ P] [UniformConvexSpace V]
-    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a (n + 1) J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
@@ -416,10 +419,11 @@ the family `(J_q, K_{s,q}, K_{t,q})`, `q ∈ O`, the compact set `C ⊆ U × V` 
 satisfy the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalExtendedOperator`, in
 the namespace `TauCeti.SymplecticForm`, for each of countably many pairs of a reference map `wᵢ` and
 a bound `nᵢ`. The pairs of the `i`-th class are the pairs `(q, u)` of `q ∈ O` and a solution `u` of
-the Floer equation at `q` with `u - wᵢ` in `W^{1,p}_0(U, V)`, whose graph meets the interior of `C`
-and whose linearized operator is Fredholm with `ind D_{q,u} + dim P ≤ nᵢ`. Suppose that the data
-prescribed where `χ` vanishes are regular: `D_{q,u}` is onto for the pairs of each class with
-`χ(q) = 0`.
+the Floer equation at `q` that is `C²` on `U`, with `ρ^(-1/2) ∂t u` bounded on `U` and `u - wᵢ` in
+`W^{1,p}_0(U, V)` (`TauCeti.SymplecticForm.IsConformalFloerSolution`), whose graph meets the
+interior of `C` and whose linearized operator is Fredholm with `ind D_{q,u} + dim P ≤ nᵢ`. Suppose
+that the data prescribed where `χ` vanishes are regular: `D_{q,u}` is onto for the pairs of each
+class with `χ(q) = 0`.
 
 Then every neighbourhood of `0` in the space of smooth Hamiltonians supported in `C`, for the `C^∞`
 topology, contains a `k` such that all the pairs `(q, u)` of all the classes, for the family
@@ -430,7 +434,7 @@ onto. The perturbed family has the prescribed data where `χ` vanishes. There th
 theorem frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator
     [FiniteDimensional ℝ P] [UniformConvexSpace V] {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → V}
     {B : ι → ℝ} {n : ι → ℕ}
-    (h : ∀ i, IsCompactlySupportedFloerFamily ω U ρ Z O a (n i + 1) J Ks Kt)
+    (h : ∀ i, IsCompactlyVaryingFloerFamily ω U ρ Z O a (n i + 1) J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ∀ i, ContDiff ℝ (n i + 3) χ)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
@@ -470,14 +474,15 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator
 
 /-- **One small perturbation makes the rigid pairs of a family nondegenerate.** Under the hypotheses
 of `frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator`, in the namespace
-`TauCeti.SymplecticForm`, with all the bounds `nᵢ` equal to `0`, every neighbourhood of `0` in the
+`TauCeti.SymplecticForm`, with all the bounds `nᵢ` equal to `0` and for the same classes of
+solutions (`TauCeti.SymplecticForm.IsConformalFloerSolution`), every neighbourhood of `0` in the
 space of smooth Hamiltonians supported in `C` contains a `k` such that the extended operator of the
 family `(J_q, K_{s,q} + χ(q) k, K_{t,q})` is bijective at every pair `(q, u)`, `q ∈ O`, of each
-class with `ind D_{q,u} + dim P ≤ 0`. For a homotopy, with `P = ℝ`, these are the solutions of index
-`-1` at isolated parameters. -/
+class with `ind D_{q,u} + dim P ≤ 0`. For a homotopy, with `P = ℝ`, these are solutions with
+`ind D_{q,u} = -1`. -/
 theorem frequently_nhds_zero_forall_bijective_floerConformalExtendedOperator
     [FiniteDimensional ℝ P] [UniformConvexSpace V] {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → V}
-    {B : ι → ℝ} (h : IsCompactlySupportedFloerFamily ω U ρ Z O a 1 J Ks Kt)
+    {B : ι → ℝ} (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a 1 J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ 3 χ)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)

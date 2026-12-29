@@ -185,16 +185,6 @@ private theorem differentiable_universalFloerConformalSection (hρ : HasBoundedG
   exact (contDiff_universalFloerConformalSection hρ.isWeight hCU hw
     (by exact_mod_cast hS)).differentiable (by simp)
 
-/-- If `x` is the class of the orthonormal jet of `u - w`, then `w + ξ = u` on `U`, for the
-continuous representative `ξ` of the value of `x`. -/
-private theorem eqOn_add_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hw : ContinuousOn w U) (hu : ContinuousOn u U) {x : ConformalSobolev.W1p V U ρ p}
-    (hx : (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (u - w)) :
-    EqOn (w + ⇑(continuousValue p hρ x)) u U := fun z hz ↦ by
-  have := eqOn_continuousValue_of_ae_eq hρ hp hpt (ξ := u - w) (hu.sub hw)
-    (hx.mono fun z hz ↦ by rw [hz, orthonormalJet_apply]) hz
-  rw [Pi.add_apply, this, Pi.sub_apply, add_sub_cancel]
-
 /-- **The derivative of the universal section in the increment is the linearized operator.** Let
 `2 < p < ∞`, let `ρ` have bounded geometry and let the data and the reference map `w` satisfy the
 hypotheses of `TauCeti.SymplecticForm.contDiff_floerConformalSection`, with `K_s(z)` and the
@@ -234,8 +224,8 @@ theorem fderiv_universalFloerConformalSection_comp_inl (hρ : HasBoundedGeometry
     (hwc.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous
   have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
   -- The continuous representative of the value of `x` is `u - w` on `U`.
-  have hξ := eqOn_add_continuousValue hρ hp hpt hwc
-    (fun z hz ↦ (hu z hz).continuousAt.continuousWithinAt) hx
+  have hξ := eqOn_add_continuousValue hρ hp hpt
+    (fun z hz ↦ ((hu z hz).sub (hw z hz)).continuousAt.continuousWithinAt) hx
   have hξ' : ∀ z ∈ U, fderiv ℝ (w + ⇑(continuousValue p hρ x)) z = fderiv ℝ u z := fun z hz ↦
     (hξ.eventuallyEq_of_mem (hUo.mem_nhds hz)).fderiv_eq
   -- The section of the perturbed data has derivative `D_u` at `x`.
@@ -397,7 +387,7 @@ theorem surjective_fderiv_universalFloerConformalSection
         (WithTop.coe_le_coe.2 le_top)).contDiffAt)
     (fun z hz ↦ hKt₃.contDiffAt (hnhds hz)) hu hM hD.isClosed_range hD.finite_coker hC
   -- The variations along `u` are those along `w + ξ`, the derivatives in the perturbation.
-  have hξ := eqOn_add_continuousValue hρ hp hpt hwc huc hx
+  have hξ := eqOn_add_continuousValue hρ hp hpt (huc.sub hwc) hx
   have hΦ := differentiable_universalFloerConformalSection hρ hp hpt hJc hGc hJ'c hG'c hwc hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u hCU c (x, q)
   have hinl := fderiv_universalFloerConformalSection_comp_inl (c := c) hρ hp hpt hCU hJc hGc hJ'c

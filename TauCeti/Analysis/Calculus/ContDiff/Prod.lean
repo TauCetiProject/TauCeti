@@ -44,7 +44,7 @@ A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` 
 the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
 (`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
 family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do families that do not
-depend on a second parameter (`ContDiffOn.comp_prodMap_fst`).
+depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -274,7 +274,7 @@ theorem comp_prodMap_snd {f : E × G → F} {U : Set E} (hf : ContDiffOn 𝕜 n 
 /-- **Families that do not depend on a second parameter are as regular**: if `f` is `Cⁿ` on
 `(O ×ˢ U) ×ˢ T`, then `(((p, b), x), y) ↦ f ((p, x), y)` is `Cⁿ` on `((O ×ˢ S) ×ˢ U) ×ˢ T` for
 every set `S` of second parameters. -/
-theorem comp_prodMap_fst {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+theorem comp_prodMap_prodMap_fst {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
     {f : (P × E) × G → F} {O : Set P} {U : Set E} (hf : ContDiffOn 𝕜 n f ((O ×ˢ U) ×ˢ T))
     (S : Set Q) :
     ContDiffOn 𝕜 n (fun q : ((P × Q) × E) × G ↦ f ((q.1.1.1, q.1.2), q.2))

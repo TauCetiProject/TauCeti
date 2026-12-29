@@ -23,6 +23,7 @@ continuous linear map `TauCeti.applyToLpL f p μ : E →L[𝕜] Lp F p μ`, with
 * `TauCeti.applyToLpL`: the operator `x ↦ [a ↦ f a x]`.
 * `TauCeti.coeFn_applyToLpL`: it acts pointwise when `f` is in `Lᵖ(μ)`.
 * `TauCeti.applyToLpL_of_not_memLp`: it is `0` when `f` is not in `Lᵖ(μ)`.
+* `TauCeti.applyToLpL_zero`: it is `0` for the zero field.
 -/
 
 public section
@@ -58,5 +59,13 @@ theorem coeFn_applyToLpL (h : MemLp f p μ) (x : E) :
   filter_upwards [ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.apply 𝕜 F x) (h.toLp _),
     h.coeFn_toLp] with a h₁ h₂
   rw [h₁, h₂, ContinuousLinearMap.apply_apply]
+
+/-- The operator of the zero field is `0`. -/
+@[simp]
+theorem applyToLpL_zero : applyToLpL (0 : α → E →L[𝕜] F) p μ = 0 := by
+  refine ContinuousLinearMap.ext fun x ↦ Lp.ext
+    ((coeFn_applyToLpL (MemLp.zero (ε := E →L[𝕜] F)) x).trans ?_)
+  filter_upwards [Lp.coeFn_zero F p μ] with a ha
+  rw [Pi.zero_apply, zero_apply, zero_apply, ha, Pi.zero_apply]
 
 end TauCeti

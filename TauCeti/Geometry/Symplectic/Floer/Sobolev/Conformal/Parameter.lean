@@ -108,11 +108,9 @@ theorem coeFn_floerParameterOperator (ω : SymplecticForm V) {U : Set (ℝ × �
 theorem floerParameterOperator_const (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) :
     ω.floerParameterOperator U (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p = 0 := by
-  refine ContinuousLinearMap.ext fun μ ↦ Lp.ext ?_
-  refine (ω.coeFn_floerParameterOperator
-    (ω.memLp_floerParameterDeriv_const J Ks Kt u p 2 _) μ).trans ?_
-  filter_upwards [Lp.coeFn_zero V 2 (volume.restrict U)] with z hz
-  rw [floerParameterDeriv_const, zero_apply, zero_apply, hz, Pi.zero_apply]
+  have h : ω.floerParameterDeriv (fun _ : P ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p = 0 :=
+    funext fun z ↦ ω.floerParameterDeriv_const J Ks Kt u p z
+  rw [floerParameterOperator, h, applyToLpL_zero]
 
 /-- The coproduct of an operator `D` with the parameter derivative of a constant family of data is
 `D` applied to the first component. -/
@@ -182,10 +180,7 @@ theorem floerConformalParameterOperator_const (ω : SymplecticForm V) (U : Set (
   have h : (fun z ↦ (√(ρ z))⁻¹ •
       ω.floerParameterDeriv (fun _ : P ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u q z) = 0 :=
     funext fun z ↦ by rw [floerParameterDeriv_const, smul_zero, Pi.zero_apply]
-  refine ContinuousLinearMap.ext fun μ ↦ Lp.ext ?_
-  refine (ω.coeFn_floerConformalParameterOperator (h ▸ MemLp.zero' (ε := P →L[ℝ] V)) μ).trans ?_
-  filter_upwards [Lp.coeFn_zero V p (areaMeasure U ρ)] with z hz
-  rw [floerParameterDeriv_const, zero_apply, smul_zero, zero_apply, hz, Pi.zero_apply]
+  rw [floerConformalParameterOperator, h, applyToLpL_zero]
 
 variable {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
 
