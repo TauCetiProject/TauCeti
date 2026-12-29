@@ -10,21 +10,23 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingT
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 
 /-!
-# The explicit degree-one connecting map as a cup product with the splitting class
+# Surjectivity of the explicit degree-one connecting map from duality
 
 Let `0 → A → B → C → 0` be a short exact sequence of discrete `G`-modules that splits additively,
 with splitting class `[γ] ∈ H¹(G, Hom_pt(C, A))`
-(`TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`). This file identifies the
-explicit connecting map `δ¹ : H¹(G, C) → H²(G, A)` on inhomogeneous cochains with the `(1, 1)` cup
-product with `[γ]` formed with the evaluation pairing `Hom_pt(C, A) × C → A`:
+(`TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`). In
+`SplittingTorsor/Basic.lean`,
+`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitCup11_explicitSplittingClass`
+identifies the explicit connecting map `δ¹ : H¹(G, C) → H²(G, A)` on inhomogeneous cochains with
+the `(1, 1)` cup product with `[γ]` formed with the evaluation pairing `Hom_pt(C, A) × C → A`:
 
 ```text
 δ¹ x = [γ] ⌣ x.
 ```
 
-When `C` is finite,
-`δ¹ x` is `TauCeti.ContCohomology.explicitDualityPairing11` evaluated at the discrete splitting
-class `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass` (defined in
+When `C` is finite, this file rewrites `δ¹ x` as
+`TauCeti.ContCohomology.explicitDualityPairing11` evaluated at the discrete splitting class
+`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass` (defined in
 `SplittingTorsor/Basic.lean`) and `x`. When moreover `A` is killed by a prime `p` and Tate's
 degree-one duality map `dualityMap1 G C A` is surjective, a nonzero splitting class forces `δ¹` to
 be surjective
@@ -33,7 +35,7 @@ be surjective
 ## Main statements
 
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass`:
-  the same formula through `explicitDualityPairing11` when `C` is finite.
+  `δ¹ x = explicitDualityPairing11 [γ] x` when `C` is finite.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`:
   surjectivity of `δ¹` from surjectivity of `dualityMap1` when the splitting class is nonzero.
 

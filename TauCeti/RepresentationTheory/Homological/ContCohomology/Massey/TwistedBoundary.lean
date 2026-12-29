@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Cor
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.ExplicitDelta1
 import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # The twisted boundary sequence and refined lifting modulo `P_(r,s)`
@@ -330,33 +331,18 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul 
   (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
     Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
 
-/-- A discrete group action of a separately continuous topological group is jointly continuous
-whenever a subgroup acting trivially is open. -/
-private theorem continuousSMul_of_isOpen_subgroup {Γ M : Type*} [Group Γ] [TopologicalSpace Γ]
-    [SeparatelyContinuousMul Γ] [MulAction Γ M] [TopologicalSpace M] [DiscreteTopology M]
-    {K : Subgroup Γ} (hK : IsOpen (K : Set Γ)) (hfix : ∀ k ∈ K, ∀ x : M, k • x = x) :
-    ContinuousSMul Γ M :=
-  ⟨continuous_discrete_rng.2 fun y ↦ isOpen_iff_forall_mem_open.2 fun ⟨g, x⟩ hgx ↦
-    ⟨((g⁻¹ * ·) ⁻¹' (K : Set Γ)) ×ˢ {x},
-      fun ⟨g', x'⟩ ⟨hg', hx'⟩ ↦ by
-        change g' • x' = y
-        rw [show x' = x from hx', show g' = g * (g⁻¹ * g') by group, mul_smul, hfix _ hg' x]
-        exact hgx,
-      (hK.preimage (continuous_const_mul g⁻¹)).prod (isOpen_discrete _),
-      ⟨by simp, rfl⟩⟩⟩
-
 /-- If `ker β` is open, the conjugation action of `Γ` on `TwoBoundaryModule` is continuous for
 the discrete topology. -/
 theorem continuousSMul_twoBoundaryModule (hβ : IsOpen (β.ker : Set Γ)) :
     ContinuousSMul Γ (TwoBoundaryModule hrs β) :=
-  continuousSMul_of_isOpen_subgroup hβ fun g hg x ↦ TwoBoundaryModule.ext <| by
+  TauCeti.continuousSMul_of_isOpen_subgroup hβ fun g hg x ↦ TwoBoundaryModule.ext <| by
     rw [TwoBoundaryModule.toSubgroup_smul, MonoidHom.mem_ker.1 hg, map_one, MulAut.one_apply]
 
 /-- If `ker β` is open, the induced conjugation action of `Γ` on `TwoBoundaryQuotientModule` is
 continuous for the discrete topology. -/
 theorem continuousSMul_twoBoundaryQuotientModule (hβ : IsOpen (β.ker : Set Γ)) :
     ContinuousSMul Γ (TwoBoundaryQuotientModule hrs β) :=
-  continuousSMul_of_isOpen_subgroup hβ fun g hg x ↦ TwoBoundaryQuotientModule.ext <| by
+  TauCeti.continuousSMul_of_isOpen_subgroup hβ fun g hg x ↦ TwoBoundaryQuotientModule.ext <| by
     rw [TwoBoundaryQuotientModule.toQuotient_smul, MonoidHom.mem_ker.1 hg, map_one,
       MulAut.one_apply]
 
@@ -819,7 +805,7 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul 
 /-- **Refined lifting when the twisted boundary sequence splits.** For `R = ℤ/m` and
 `r + s + 1 = n`, if the splitting class of `twoBoundaryShortExact` vanishes, then `β` lifts
 directly to a continuous homomorphism `ρ' : Γ → Uₙ₊₁(ℤ/m)`. -/
-theorem exists_lift_of_explicitSplittingClass_eq_zero [IsTopologicalGroup Γ] {m n r s : ℕ}
+theorem exists_lift_of_explicitSplittingClass_eq_zero [ContinuousInv Γ] {m n r s : ℕ}
     (hrs : r + s + 1 = n)
     [DistribMulAction Γ (ZMod m)] [ContinuousSMul Γ (ZMod m)]
     (htriv : ∀ (g : Γ) (t : ZMod m), g • t = t)
