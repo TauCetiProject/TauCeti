@@ -10,7 +10,7 @@ public import TauCeti.Geometry.PolynomialPartitioning.Incidence
 /-!
 # Rich points of families of lines and circles
 
-Let `Γ` be a set of `n` lines and circles of the Euclidean plane with `k` degrees of freedom and
+Let `Γ` be a set of `n` lines and circles of the Euclidean plane with `k ≥ 2` degrees of freedom and
 multiplicity `s`. A point is `r`-rich if it lies on at least `r` members of `Γ`. This file deduces
 from the incidence theorem of Pach and Sharir that, for `r ≥ 2`, a finite set of `r`-rich points has
 at most a constant times `n ^ 2 / r ^ ((2 * k - 1) / (k - 1)) + n / r` elements, where the constant
@@ -29,6 +29,10 @@ Trotter.
 The bounds are stated for a finite set `P` of rich points. By
 `Finset.HasDegreesOfFreedom.finite_richPoints` the set of all `r`-rich points is finite for `r ≥ 2`,
 so they apply to it. For `r ≤ 1` there is no bound: a single line contains arbitrarily many points.
+
+The bound for lines and circles holds for every `k`, but is only of interest for `k ≥ 2`. For
+`k = 1` the exponent `(2 * k - 1) / (k - 1)` is a division by zero, which is `0` in Lean, so the
+first term is a constant times `n ^ 2` and does not decrease with `r`.
 
 Let `A` be the constant of the incidence theorem. The `r * #P` incidences of the rich points are at
 most `A * (T + #P + n)`, where `T` is the main term. If `r ≤ 3 * A`, the first elementary bound for
@@ -77,7 +81,10 @@ set of lines and circles of the Euclidean plane with `k` degrees of freedom and 
 and let `r ≥ 2`. Then every finite set `P` of points that lie on at least `r` members of `Γ` has at
 most `#Γ ^ 2 / r ^ ((2 * k - 1) / (k - 1)) + #Γ / r` elements, up to constants that depend only on
 `k` and `s`. The two terms are given their own constants, and no attempt is made to optimise
-them. -/
+them.
+
+The bound is only of interest for `k ≥ 2`. For `k = 1` the exponent is a division by zero, which is
+`0` in Lean, so the first term is a constant times `#Γ ^ 2`. -/
 theorem card_le_of_subset_richPoints_of_hasDegreesOfFreedom
     {Γ : Finset (Set (EuclideanSpace ℝ (Fin 2)))} {k s r : ℕ}
     (h : HasDegreesOfFreedom Γ k s) (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (hr : 2 ≤ r)
