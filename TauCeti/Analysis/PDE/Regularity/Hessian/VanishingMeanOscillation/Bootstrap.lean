@@ -21,10 +21,11 @@ Let `F` be a finite-dimensional real inner product space of dimension `n`, and l
 
 `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
-have a principal coefficient `A` of vanishing mean oscillation and bounded on `F`, and uniformly
-elliptic on an open set `Ω ⊆ F`, neither symmetric nor continuous in general, and lower-order
-coefficients `b`, `c` that are measurable and locally bounded on `Ω`. Let `1 < p` and `q < ∞`. This
-file proves that the regularity of a strong solution of `L u = f` is governed by `f` alone:
+have a principal coefficient `A` of vanishing mean oscillation, bounded and uniformly elliptic at
+almost every point of an open set `Ω ⊆ F`, neither symmetric nor continuous in general, and
+lower-order coefficients `b`, `c` that are measurable and locally bounded on `Ω`. Let `1 < p` and
+`q < ∞`. This file proves that the regularity of a strong solution of `L u = f` is governed by `f`
+alone:
 
 * if `u` is a local `W^{2,p}` strong solution on `Ω` and `f ∈ L^q_loc(Ω)`, then `u` is in
   `W^{2,q}(U)`, and solves the equation there, for every open `U` with compact closure in `Ω`
@@ -73,7 +74,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 
 /-- **Interior `W^{2,q}` regularity of local strong solutions for VMO coefficients.** Let
 `1 < p ≤ ∞` and `1 ≤ q < ∞`, and let `Ω` be open. Let `A` have vanishing mean oscillation, with
-`‖A(x)‖ ≤ Λ` for all `x`, and `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for all `x ∈ Ω` and all `ξ`, `0 < λ`; `A(x)`
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for all `ξ` and `‖A(x)‖ ≤ Λ` for almost every `x ∈ Ω`, `0 < λ`; `A(x)`
 need not be symmetric. Let `b` and `c` be locally bounded and `f` locally in `L^q` on `Ω`. If `u`
 is a local `W^{2,p}` strong solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` on `Ω`, that is, near
 every point of `Ω` it agrees almost everywhere with a `W^{2,p}` function solving the equation, then
@@ -81,7 +82,8 @@ on every open `U` with compact closure in `Ω` it agrees almost everywhere with 
 `v ∈ W^{2,q}(U)` solving the equation. -/
 theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
     (hp : 1 < p) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
-    (hell : ∀ x ∈ Omega, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
     (hf : MemLpLoc q (Omega : Set F) f) {u : F → ℝ}
     (hu : ∀ x ∈ Omega, ∃ V : Opens F, x ∈ V ∧ ∃ v : Wkp (volume : Measure F) V p 2,
@@ -105,24 +107,25 @@ theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memV
       (g := fun _ => Wkp.value 2 w 0) contDiffOn_const
     exact ⟨B, hxB, subset_closure.trans hBV, v,
       hv.trans (.of_forall fun y => congrArg (Wkp.value 2 w) (Subsingleton.elim 0 y))⟩
+  have hVΩ' : (V : Set F) ⊆ Omega := subset_closure.trans hVΩ
   obtain ⟨v, hv, -⟩ :=
     exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset hp
       (hpt.trans_lt (htq.trans_lt hq_top.lt_top)).ne (hp.trans_le hpt)
-      (htq.trans_lt hq_top.lt_top).ne hvmo hlam (ae_restrict_of_forall_mem
-        V.isOpen.measurableSet fun y hy => hell y (hVΩ (subset_closure hy))) (ae_of_all _ hbdd)
-      w hg hw hgw heq hBc hBV
+      (htq.trans_lt hq_top.lt_top).ne hvmo hlam (ae_restrict_of_ae_restrict_of_subset hVΩ' hell)
+      (ae_restrict_of_ae_restrict_of_subset hVΩ' hbdd) w hg hw hgw heq hBc hBV
   exact ⟨B, hxB, subset_closure.trans hBV, v, hv⟩
 
 /-- **Interior `W^{2,q}` regularity of `W^{2,p}` strong solutions for VMO coefficients.** Let
 `1 < p ≤ ∞` and `1 ≤ q < ∞`, and let `Ω` be open. Let `A` have vanishing mean oscillation, with
-`‖A(x)‖ ≤ Λ` for all `x`, and `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for all `x ∈ Ω` and all `ξ`, `0 < λ`; `A(x)`
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for all `ξ` and `‖A(x)‖ ≤ Λ` for almost every `x ∈ Ω`, `0 < λ`; `A(x)`
 need not be symmetric. Let `b` and `c` be locally bounded and `f` locally in `L^q` on `Ω`. If
 `u ∈ W^{2,p}(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`, then on every
 open `U` with compact closure in `Ω` some `v ∈ W^{2,q}(U)` has the value and the weak Hessian of
 `u`. -/
 theorem exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc
     (hp : 1 < p) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
-    (hell : ∀ x ∈ Omega, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
     (hf : MemLpLoc q (Omega : Set F) f) (u : Wkp (volume : Measure F) Omega p 2)
     (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
@@ -148,7 +151,8 @@ which agrees with `u` almost everywhere on `Ω`
 `Ω`, however small `p > 1` is. -/
 theorem contDiffOn_preciseRepresentative_of_memVMO (hp : 1 < p)
     (hq : (finrank ℝ F : ℝ≥0∞) < q) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
-    (hell : ∀ x ∈ Omega, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
     (hf : MemLpLoc q (Omega : Set F) f) {u : F → ℝ}
     (hu : ∀ x ∈ Omega, ∃ V : Opens F, x ∈ V ∧ ∃ v : Wkp (volume : Measure F) V p 2,
@@ -172,7 +176,8 @@ strong solution `u` is Hölder continuous with exponent `1 - n / q` on every com
 of `Ω`. -/
 theorem exists_holderOnWith_fderiv_preciseRepresentative_of_memVMO (hp : 1 < p)
     (hq : (finrank ℝ F : ℝ≥0∞) < q) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
-    (hell : ∀ x ∈ Omega, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
     (hf : MemLpLoc q (Omega : Set F) f) {u : F → ℝ}
     (hu : ∀ x ∈ Omega, ∃ V : Opens F, x ∈ V ∧ ∃ v : Wkp (volume : Measure F) V p 2,
