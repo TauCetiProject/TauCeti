@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.WeightMap
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Degree
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.ChangeOfDatum
 
 /-!
 # Change of root datum for the categories `Rep_q(G)`
@@ -27,6 +31,9 @@ It preserves the weights for `D`, hence those for `D'` if `φ^*` is injective, s
 the toral elements of `U_k(D')`. It commutes with the divided powers `Eᵢ^(r)` and `Fᵢ^(r)`, since
 these are the images of those of `U_k(D)`.
 
+The restriction of a simple type-1 module is simple, also if `φ^*` is not injective: the weights of
+a simple type-1 module lie in one coset of the root lattice, and `φ^*` is injective on each coset.
+
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.changeOfDatum`: the functor.
@@ -39,6 +46,8 @@ these are the images of those of `U_k(D)`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.comap_coarsenGrading`: the weight laws for
   the restriction of a module.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.isSimpleModule_iff_of_specializedFormMap`: a type-1
+  module over `U_k(D')` is simple if and only if its restriction to `U_k(D)` is simple.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.mem_grading_changeOfDatum`: the weight
   grading of the restriction of `M`.
 
@@ -117,6 +126,58 @@ theorem SatisfiesWeightLaws.map_coarsen [DecidableEq X] [DecidableEq X']
   ext μ n
   rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.coarsen_piece,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
+
+/-- **A type-1 module over `U_k(D')` is simple if and only if its restriction to `U_k(D)` is
+simple**, for every morphism `φ : D → D'` of Cartan data. The module need not be finite-dimensional.
+The hypothesis `hφ` says that `e` identifies `N` with the restriction of `M`. -/
+theorem IsTypeOne.isSimpleModule_iff_of_specializedFormMap [DecidableEq X']
+    (hM : IsTypeOne D' k M) (φ : CartanDatum.Hom D D') (e : N ≃ₗ[k] M)
+    (hφ : ∀ (x : IntegralFormBaseChange D k) (n : N), e (x • n) = specializedFormMap k φ x • e n) :
+    IsSimpleModule (IntegralFormBaseChange D k) N ↔
+      IsSimpleModule (IntegralFormBaseChange D' k) M := by
+  constructor <;> intro h
+  · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D k) N
+    have := e.symm.toEquiv.nontrivial
+    refine (isSimpleModule_iff _ _).mpr ⟨fun P => ?_⟩
+    -- The preimage `P'` of `P` in `N` is a submodule. By definition, `n ∈ P'` means `e n ∈ P`.
+    let P' : Submodule (IntegralFormBaseChange D k) N :=
+      { (P.restrictScalars k).comap e.toLinearMap with
+        smul_mem' := fun x n hn => by
+          change e (x • n) ∈ P
+          exact hφ x n ▸ P.smul_mem _ hn }
+    have hP' (m : M) : e.symm m ∈ P' ↔ m ∈ P := by
+      change e (e.symm m) ∈ P ↔ m ∈ P
+      rw [LinearEquiv.apply_symm_apply]
+    refine (eq_bot_or_eq_top P').imp (fun h => ?_) fun h => ?_
+    · refine (Submodule.eq_bot_iff _).mpr fun m hm => ?_
+      simpa [h] using (hP' m).mpr hm
+    · exact (Submodule.eq_top_iff').mpr fun m => (hP' m).mp (h ▸ Submodule.mem_top)
+  · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D' k) M
+    have := e.toEquiv.nontrivial
+    refine (isSimpleModule_iff _ _).mpr ⟨fun P => ?_⟩
+    obtain ⟨G, hG⟩ := isTypeOne_iff.mp hM
+    obtain ⟨c, hc⟩ := exists_forall_eq_of_isSimpleModule (R := k) (M := M) D'.rootCoset_root
+    -- The image `P'` of `P` in `M` is the kernel of `M ≃ N → N ⧸ P`, so it is stable under
+    -- `U_k(D')`. By definition, `m ∈ P'` means `π m = 0`.
+    let π : M →ₗ[k] N ⧸ P := P.mkQ.restrictScalars k ∘ₗ e.symm.toLinearMap
+    have hπ (x : IntegralFormBaseChange D k) (m : M) :
+        π (specializedFormMap k φ x • m) = x • π m := by
+      have hx : e.symm (specializedFormMap k φ x • m) = x • e.symm m := by
+        rw [LinearEquiv.symm_apply_eq, hφ, LinearEquiv.apply_symm_apply]
+      simp [π, hx]
+    let P' : Submodule (IntegralFormBaseChange D' k) M :=
+      { LinearMap.ker π with
+        smul_mem' := fun x m hm => map_smul_eq_zero_of_injOn_weightMap
+          (isWeightGrading_iff_satisfiesWeightLaws.mpr hG)
+          ((φ.injOn_weightMap_rootCoset c).mono fun μ hμ =>
+            hc μ (by rwa [← hG.piece_eq_toralWeightSpace])) hπ x hm }
+    have hP' (n : N) : e n ∈ P' ↔ n ∈ P := by
+      change π (e n) = 0 ↔ n ∈ P
+      simp [π]
+    refine (eq_bot_or_eq_top P').imp (fun h => ?_) fun h => ?_
+    · refine (Submodule.eq_bot_iff _).mpr fun n hn => ?_
+      simpa [h] using (hP' n).mpr hn
+    · exact (Submodule.eq_top_iff').mpr fun n => (hP' n).mp (h ▸ Submodule.mem_top)
 
 end Module
 

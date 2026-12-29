@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
@@ -37,6 +38,8 @@ the decomposition of `M` by the cosets of the root lattice.
   `TauCeti.QuantizedEnvelopingAlgebra.toralWeightSpace_toralDegreeSubmodule_eq_bot`: the weight
   space `M_μ` is the weight space of `M_t` if `f μ = t`, and `M_t` has no nonzero vectors of
   weight `μ` otherwise.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_forall_eq_of_isSimpleModule`: the weights of a simple
+  `U_R`-module have the same degree.
 
 ## References
 
@@ -167,5 +170,23 @@ theorem toralDegreeSubmodule_eq_top_iff (h : ⨆ μ, toralWeightSpace D R M μ =
   by_cases hμ : toralWeightSpace D R M μ = ⊥
   · exact hμ ▸ bot_le
   · exact ht μ hμ ▸ le_coarsenGrading _ f μ
+
+include hf in
+/-- **The weights of a simple `U_R`-module have the same degree**, for a degree `f` that vanishes on
+the simple roots. In particular they lie in one coset of the root lattice. -/
+theorem exists_forall_eq_of_isSimpleModule [IsSimpleModule (IntegralFormBaseChange D R) M] :
+    ∃ t, ∀ μ, toralWeightSpace D R M μ ≠ ⊥ → f μ = t := by
+  have := IsSimpleModule.nontrivial (IntegralFormBaseChange D R) M
+  have htop {μ : X} (hμ : toralWeightSpace D R M μ ≠ ⊥) :
+      toralDegreeSubmodule R M f hf (f μ) = ⊤ :=
+    (eq_bot_or_eq_top _).resolve_left fun h => hμ <| (Submodule.eq_bot_iff _).mpr fun m hm =>
+      (Submodule.eq_bot_iff _).mp h m (mem_toralDegreeSubmodule_of_mem hf hm)
+  by_cases h : ∃ μ, toralWeightSpace D R M μ ≠ ⊥
+  · obtain ⟨μ, hμ⟩ := h
+    refine ⟨f μ, fun ν hν => by_contra fun hne => ?_⟩
+    have hd := (iSupIndep_toralDegreeSubmodule (R := R) (M := M) hf).pairwiseDisjoint hne
+    rw [Function.onFun, htop hν, htop hμ, disjoint_self] at hd
+    exact top_ne_bot hd
+  · exact ⟨0, fun μ hμ => (h ⟨μ, hμ⟩).elim⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra
