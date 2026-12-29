@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Class
+public import TauCeti.Topology.UnitInterval.Quarter
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
@@ -33,9 +34,6 @@ namespace TauCeti.Examples.EValue
 
 /-! ### One Bernoulli law -/
 
-/-- The parameter `1/4`, as an element of the unit interval. -/
-noncomputable def quarter : I := ⟨1 / 4, by norm_num, by norm_num⟩
-
 /-- The e-variables for the Bernoulli law with parameter `1/4`. -/
 theorem isEVar_bernoulliMeasure_quarter_iff {X : Bool → ℝ≥0∞} :
     IsEVar X {Ber(true, false, quarter)} ↔ X true / 4 + 3 * X false / 4 ≤ 1 := by
@@ -43,13 +41,13 @@ theorem isEVar_bernoulliMeasure_quarter_iff {X : Bool → ℝ≥0∞} :
     rw [← ENNReal.coe_ofNat, ← ENNReal.coe_inv (by norm_num)]
     congr 1
     ext
-    simp [quarter]
+    simp
   have h₂ : ((toNNReal (σ quarter) : NNReal) : ℝ≥0∞) = 3 * 4⁻¹ := by
     rw [← ENNReal.coe_ofNat, ← ENNReal.coe_ofNat, ← ENNReal.coe_inv (by norm_num),
       ← ENNReal.coe_mul]
     congr 1
     ext
-    simp [quarter]
+    simp
     norm_num
   rw [isEVar_singleton_iff, and_iff_right (measurable_of_finite X),
     Probability.lintegral_bernoulliMeasure, ENNReal.smul_def, ENNReal.smul_def, h₁, h₂,
