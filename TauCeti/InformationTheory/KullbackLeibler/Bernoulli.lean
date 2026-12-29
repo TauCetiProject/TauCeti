@@ -68,6 +68,10 @@ Fano's inequality.
 * `MeasureTheory.Measure.mem_klBin_domain_of_absolutelyContinuous`: for probability measures
   `μ ≪ ν` and any set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
   convexity of `klBin`.
+* `MeasurableSet.iInf_max_klDiv_bernoulliMeasure`: for `0 < p < q < 1` and atoms `x`, `y` that some
+  measurable set separates, the infimum over probability measures `ξ` of the larger of the
+  divergences of `ξ` from `Ber(x, y, p)` and from `Ber(x, y, q)` is `klBin r p`, for the `r` with
+  `klBin r p = klBin r q`.
 
 ## References
 
@@ -518,3 +522,40 @@ theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace �
   exact .inl ⟨⟨measureReal_nonneg, measureReal_le_one⟩, hb0, hb1⟩
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- **Bernoulli laws.** Let `0 < p < q < 1`, and let `r` be the point where the binary divergences
+from `p` and from `q` agree, `r = log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q)))`
+(`TauCeti.klBin_eq_klBin_iff_of_lt`). If a measurable set contains `x` but not `y`, the infimum
+of `max (klDiv ξ Ber(x, y, p)) (klDiv ξ Ber(x, y, q))` over probability measures `ξ` is
+`klBin r p`. -/
+theorem _root_.MeasurableSet.iInf_max_klDiv_bernoulliMeasure {X : Type*} [MeasurableSpace X]
+    {x y : X} {s : Set X} (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) {p q r : ℝ}
+    (hp : p ∈ Ioo 0 1) (hq : q ∈ Ioo 0 1) (hpq : p < q) (hr : klBin r p = klBin r q) :
+    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ),
+        max (klDiv ξ (bernoulliMeasure x y ⟨p, Ioo_subset_Icc_self hp⟩))
+          (klDiv ξ (bernoulliMeasure x y ⟨q, Ioo_subset_Icc_self hq⟩)) =
+      ENNReal.ofReal (klBin r p) := by
+  have hrpq : r ∈ Ioo p q := by
+    rw [(klBin_eq_klBin_iff_of_lt hp.1 hpq hq.2).1 hr]
+    exact log_div_log_add_log_mem_Ioo hp.1 hpq hq.2
+  have hr₀₁ : r ∈ Icc 0 1 := ⟨(hp.1.trans hrpq.1).le, (hrpq.2.trans hq.2).le⟩
+  refine le_antisymm (iInf₂_le_of_le (bernoulliMeasure x y ⟨r, hr₀₁⟩) inferInstance ?_)
+    (le_iInf₂ fun ξ _ ↦ ?_)
+  · rw [klDiv_bernoulliMeasure hs hx hy hr₀₁ hp, klDiv_bernoulliMeasure hs hx hy hr₀₁ hq, ← hr,
+      max_self]
+  -- For every `ξ`, one of the two divergences of the law of the indicator of `s` is large enough.
+  have hreal {c : ℝ} (hc : c ∈ Icc 0 1) : (bernoulliMeasure x y ⟨c, hc⟩).real s = c := by
+    simp [bernoulliMeasure_real_apply_of_mem_of_notMem _ hs hx hy]
+  rcases le_total r (ξ.real s) with h | h
+  · refine le_max_of_le_left (le_trans ?_ (Measure.ofReal_klBin_le_klDiv ξ _ s))
+    rw [hreal]
+    exact ENNReal.ofReal_le_ofReal (monotoneOn_klBin_left hp ⟨hrpq.1.le, hr₀₁.2⟩
+      ⟨hrpq.1.le.trans h, measureReal_le_one⟩ h)
+  · refine le_max_of_le_right (le_trans ?_ (Measure.ofReal_klBin_le_klDiv ξ _ s))
+    rw [hreal, hr]
+    exact ENNReal.ofReal_le_ofReal (antitoneOn_klBin_left hq ⟨measureReal_nonneg, h.trans hrpq.2.le⟩
+      ⟨hr₀₁.1, hrpq.2.le⟩ h)
+
+end TauCeti

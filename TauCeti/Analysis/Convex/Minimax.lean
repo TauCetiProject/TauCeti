@@ -38,19 +38,19 @@ theorems of Maurey and Rubio de Francia.
 ## Finitely many convex functions
 
 If one of the two variables ranges over the weights on a finite set, no topology is needed on the
-other one. For finitely many convex functions `g i` with values in `[0, ∞]`, on a convex set `s`,
-`⨅ x ∈ s, ⨆ i, g i x = ⨆ w, ⨅ x ∈ s, ∑ i, w i * g i x`, with a supremum over the positive weights of
-sum `1`. The weights are positive, so that the products `w i * g i x` keep the infinite values of
-`g i`. The set `s` lies in any commutative monoid with an action of `ℝ≥0`, for instance the finite
-measures on a measurable space.
+other one. For a finite nonempty family of convex functions `g i` with values in `[0, ∞]`, on a
+convex set `s`, `⨅ x ∈ s, ⨆ i, g i x = ⨆ w, ⨅ x ∈ s, ∑ i, w i * g i x`, with a supremum over the
+positive weights of sum `1`. The weights are positive, so that the products `w i * g i x` keep the
+infinite values of `g i`. The set `s` lies in any commutative monoid with an action of `ℝ≥0`, for
+instance the finite measures on a measurable space.
 
 ## Main results
 
 * `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`: a point of `K` at which the supremum over `D`
   equals the supremum over `D` of the infima over `K`.
 * `TauCeti.Kneser.iInf₂_iSup₂_eq_iSup₂_iInf₂`: the minimax equality.
-* `TauCeti.iInf₂_iSup_eq_iSup₂_iInf₂_sum_mul`: the minimax equality for finitely many convex
-  functions with values in `[0, ∞]`.
+* `TauCeti.iInf₂_iSup_eq_iSup₂_iInf₂_sum_mul`: the minimax equality for a finite nonempty family of
+  convex functions with values in `[0, ∞]`.
 * `ConvexOn.iInf₂_max_eq_iSup₂_iInf₂`: the case of two functions, with the weights `a` and `1 - a`
   for `a ∈ (0, 1)`.
 
@@ -205,31 +205,10 @@ section FiniteFamily
 
 variable {E : Type*} [AddCommMonoid E] [SMul ℝ≥0 E] {s : Set E}
 
-/-- The vectors of real upper bounds for the values `(g i x)ᵢ` at some point `x ∈ s` form a convex
-set, if the functions `g i` are convex on `s`. -/
-private theorem convex_setOf_exists_le_ofReal {ι : Type*} {g : ι → E → ℝ≥0∞} (hs : Convex ℝ≥0 s)
-    (hg : ∀ i, ConvexOn ℝ≥0 s (g i)) :
-    Convex ℝ {v : ι → ℝ | 0 ≤ v ∧ ∃ x ∈ s, ∀ i, g i x ≤ ENNReal.ofReal (v i)} := by
-  rintro v ⟨hv, x, hx, hxv⟩ v' ⟨hv', y, hy, hyv'⟩ a b ha hb hab
-  lift a to ℝ≥0 using ha
-  lift b to ℝ≥0 using hb
-  have hab' : a + b = 1 := by exact_mod_cast hab
-  refine ⟨add_nonneg (smul_nonneg a.coe_nonneg hv) (smul_nonneg b.coe_nonneg hv'), a • x + b • y,
-    hs hx hy zero_le zero_le hab', fun i ↦ ?_⟩
-  calc g i (a • x + b • y) ≤ a • g i x + b • g i y := (hg i).2 hx hy zero_le zero_le hab'
-    _ ≤ a • ENNReal.ofReal (v i) + b • ENNReal.ofReal (v' i) := by
-        gcongr
-        exacts [hxv i, hyv' i]
-    _ = ENNReal.ofReal (a * v i + b * v' i) := by
-        rw [ENNReal.ofReal_add (mul_nonneg a.coe_nonneg (hv i)) (mul_nonneg b.coe_nonneg (hv' i)),
-          ENNReal.ofReal_mul a.coe_nonneg, ENNReal.ofReal_mul b.coe_nonneg]
-        simp [ENNReal.smul_def]
-
-/-- A number below the infimum of the maximum of finitely many convex functions is at most some
-convex combination of these functions with positive weights, at every point. -/
+/-- A number below the infimum of the maximum of a finite nonempty family of convex functions is at
+most some convex combination of these functions with positive weights, at every point. -/
 private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [Nonempty ι]
-    {g : ι → E → ℝ≥0∞} (hs : Convex ℝ≥0 s) (hg : ∀ i, ConvexOn ℝ≥0 s (g i)) {r : ℝ≥0}
-    (hr : r < ⨅ x ∈ s, ⨆ i, g i x) :
+    {g : ι → E → ℝ≥0∞} (hg : ∀ i, ConvexOn ℝ≥0 s (g i)) {r : ℝ≥0} (hr : r < ⨅ x ∈ s, ⨆ i, g i x) :
     ∃ w : ι → ℝ≥0, (∀ i, 0 < w i) ∧ ∑ i, w i = 1 ∧ ∀ x ∈ s, (r : ℝ≥0∞) ≤ ∑ i, w i * g i x := by
   set U := {v : ι → ℝ | 0 ≤ v ∧ ∃ x ∈ s, ∀ i, g i x ≤ ENNReal.ofReal (v i)}
   have hU : IsUpperSet U := fun v v' hvv' ⟨hv, x, hx, h⟩ ↦
@@ -245,7 +224,7 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
       mem_closure_iff.1 hmem _ hopen fun _ ↦ by exact_mod_cast hrr'
     refine hr'.not_ge (iInf₂_le_of_le x hx (iSup_le fun i ↦ (hxv i).trans ?_))
     simpa using ENNReal.ofReal_le_ofReal (hvr' i).le
-  obtain ⟨w, hw, c, hcr, hcU⟩ := (convex_setOf_exists_le_ofReal hs hg).closure
+  obtain ⟨w, hw, c, hcr, hcU⟩ := (convex_setOf_exists_le_ofReal hg).closure
     |>.exists_pos_weights_of_isUpperSet isClosed_closure hU.closure hUb.closure hrU
   -- Normalize the weights.
   set S := ∑ i, w i
@@ -275,20 +254,18 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
         rw [ENNReal.ofReal_mul (hwS i).le, ENNReal.ofReal_toReal (htop i),
           ENNReal.ofNNReal_toNNReal]
 
-/-- **Minimax theorem for finitely many convex functions.** For finitely many convex functions
-`g i` with values in `[0, ∞]` on a convex set `s`, the infimum of their maximum is the supremum,
-over the positive weights `w` of sum `1`, of the infimum of `∑ i, w i * g i`. No topology is
-needed, and the supremum need not be attained at positive weights. -/
+/-- **Minimax theorem for finitely many convex functions.** For a finite nonempty family of convex
+functions `g i` with values in `[0, ∞]` on a convex set `s`, the infimum of their maximum is the
+supremum, over the positive weights `w` of sum `1`, of the infimum of `∑ i, w i * g i`. No topology
+is needed, and the supremum need not be attained at positive weights. -/
 theorem iInf₂_iSup_eq_iSup₂_iInf₂_sum_mul {ι : Type*} [Fintype ι] [Nonempty ι]
     {g : ι → E → ℝ≥0∞} (hg : ∀ i, ConvexOn ℝ≥0 s (g i)) :
     ⨅ x ∈ s, ⨆ i, g i x =
       ⨆ w ∈ {w : ι → ℝ≥0 | (∀ i, 0 < w i) ∧ ∑ i, w i = 1}, ⨅ x ∈ s, ∑ i, w i * g i x := by
-  have hs : Convex ℝ≥0 s := (hg (Classical.arbitrary ι)).1
-  refine le_antisymm (le_of_forall_lt fun c hc ↦ ?_)
+  refine le_antisymm (ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_)
     (iSup₂_le fun w hw ↦ iInf₂_mono fun x _ ↦ ?_)
-  · obtain ⟨r, hcr, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hc
-    obtain ⟨w, hw, hw₁, hle⟩ := exists_pos_weights_forall_le_sum hs hg hr
-    exact hcr.trans_le (le_iSup₂_of_le w ⟨hw, hw₁⟩ (le_iInf₂ hle))
+  · obtain ⟨w, hw, hw₁, hle⟩ := exists_pos_weights_forall_le_sum hg hr
+    exact le_iSup₂_of_le w ⟨hw, hw₁⟩ (le_iInf₂ hle)
   · calc ∑ i, w i * g i x ≤ ∑ i, w i * ⨆ j, g j x := by
           gcongr with i
           exact le_iSup (fun j ↦ g j x) i
@@ -307,14 +284,15 @@ theorem _root_.ConvexOn.iInf₂_max_eq_iSup₂_iInf₂ {f g : E → ℝ≥0∞} 
   simp only [iSup_bool_eq, Bool.cond_true, Bool.cond_false, Fintype.sum_bool] at h
   refine h.trans (le_antisymm (iSup₂_le fun w ⟨hw, hw₁⟩ ↦ ?_) (iSup₂_le fun a ha ↦ ?_))
   · have hw₁' : (w true : ℝ) + w false = 1 := by exact_mod_cast hw₁
-    have hpos (b : Bool) : (0 : ℝ) < w b := hw b
+    have hpos (b : Bool) : (0 : ℝ) < w b := NNReal.coe_pos.2 (hw b)
     refine le_iSup₂_of_le (w true : ℝ) ⟨hpos true, by linarith [hpos false]⟩ ?_
     rw [← hw₁', add_sub_cancel_left, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-  · refine le_iSup₂_of_le (fun b ↦ cond b a.toNNReal (1 - a).toNNReal) ⟨?_, ?_⟩ le_rfl
+  · refine le_iSup₂_of_le (fun b ↦ cond b a.toNNReal (1 - a).toNNReal) ⟨?_, ?_⟩ ?_
     · simpa using ha.symm
     · simp only [Bool.cond_true, Bool.cond_false]
       rw [← Real.toNNReal_add ha.1.le (sub_nonneg.2 ha.2.le)]
       simp
+    · simp only [Bool.cond_true, Bool.cond_false, ENNReal.ofNNReal_toNNReal, le_refl]
 
 end FiniteFamily
 

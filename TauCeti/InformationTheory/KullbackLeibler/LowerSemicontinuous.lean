@@ -27,7 +27,7 @@ because it is a supremum of integrals of bounded functions (the Donsker–Varadh
 * `TauCeti.klDiv_withDensity_le_liminf`: if the densities of measures `p n` converge
   `ρ`-almost everywhere to `g`, then `klDiv (ρ.withDensity g) ρ` is at most
   `liminf (klDiv (p n) ρ)`.
-* `TauCeti.klDiv_le_liminf_of_tendsto_tvDist`: if `p i` converges to `μ` in total variation, then
+* `Filter.Tendsto.klDiv_le_liminf_of_tvDist`: if `p i` converges to `μ` in total variation, then
   `klDiv μ ρ` is at most `liminf (klDiv (p i) ρ)`.
 -/
 
@@ -76,8 +76,8 @@ theorem klDiv_withDensity_le_liminf {α : Type*} [MeasurableSpace α] {ρ : Meas
 /-- **Lower semicontinuity of relative entropy in total variation.** If finite measures `p i`
 converge in total variation to a finite measure `μ`, then the relative entropy of `μ` with respect
 to a finite measure `ρ` is at most the `liminf` of the relative entropies `klDiv (p i) ρ`. -/
-theorem klDiv_le_liminf_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α] {l : Filter ι}
-    {p : ι → Measure α} {μ ρ : Measure α} [IsFiniteMeasure ρ] [IsFiniteMeasure μ]
+theorem _root_.Filter.Tendsto.klDiv_le_liminf_of_tvDist {α ι : Type*} [MeasurableSpace α]
+    {l : Filter ι} {p : ι → Measure α} {μ ρ : Measure α} [IsFiniteMeasure ρ] [IsFiniteMeasure μ]
     [∀ i, IsFiniteMeasure (p i)] (h : Tendsto (fun i ↦ tvDist (p i) μ) l (𝓝 0)) :
     klDiv μ ρ ≤ liminf (fun i ↦ klDiv (p i) ρ) l := by
   rcases l.eq_or_neBot with rfl | _

@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 For a fixed finite reference measure `ρ`, relative entropy is convex in the measure being compared
 to `ρ`, and in both finite measures jointly it is sublinear and hence jointly convex
-(`TauCeti.convexOn_klDiv_left`, `TauCeti.klDiv_add_le` and
+(`MeasureTheory.Measure.convexOn_klDiv_left`, `TauCeti.klDiv_add_le` and
 `TauCeti.klDiv_smul_add_smul_smul_add_smul_le`). On its finite-value domain in the first argument
 it is strictly convex: mixing two distinct finite measures with positive weights gives strictly
 less than their weighted entropies. This is the uniqueness mechanism for entropy minimization over
@@ -210,12 +210,22 @@ theorem klDiv_smul_add_smul_le (hab : a + b = 1) :
 
 /-- Relative entropy with respect to a fixed finite measure is a convex function on the convex set
 of finite measures, with values in `ℝ≥0∞`. -/
-theorem convexOn_klDiv_left (ρ : Measure α) [IsFiniteMeasure ρ] :
+theorem _root_.MeasureTheory.Measure.convexOn_klDiv_left (ρ : Measure α) [IsFiniteMeasure ρ] :
     ConvexOn ℝ≥0 {μ : Measure α | IsFiniteMeasure μ} fun μ ↦ klDiv μ ρ := by
   refine ⟨fun μ (_ : IsFiniteMeasure μ) ν (_ : IsFiniteMeasure ν) a b _ _ _ ↦
     (inferInstance : IsFiniteMeasure (a • μ + b • ν)), ?_⟩
   intro μ (_ : IsFiniteMeasure μ) ν (_ : IsFiniteMeasure ν) a b _ _ hab
   exact klDiv_smul_add_smul_le hab
+
+/-- Relative entropy with respect to a fixed finite measure is a convex function on the convex set
+of probability measures, with values in `ℝ≥0∞`. -/
+theorem _root_.MeasureTheory.Measure.convexOn_klDiv_isProbabilityMeasure (ρ : Measure α)
+    [IsFiniteMeasure ρ] :
+    ConvexOn ℝ≥0 {μ : Measure α | IsProbabilityMeasure μ} fun μ ↦ klDiv μ ρ := by
+  refine ρ.convexOn_klDiv_left.subset (fun μ (_ : IsProbabilityMeasure μ) ↦
+    (inferInstance : IsFiniteMeasure μ)) ?_
+  intro μ (_ : IsProbabilityMeasure μ) ν (_ : IsProbabilityMeasure ν) a b _ _ hab
+  exact ⟨by simp [← ENNReal.coe_add, hab]⟩
 
 /-- **Strict convexity of relative entropy on its finite-value domain.** Two distinct finite
 measures with finite entropy against a finite reference have a strict convexity inequality
