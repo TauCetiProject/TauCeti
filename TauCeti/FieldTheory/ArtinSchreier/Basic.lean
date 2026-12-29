@@ -52,10 +52,10 @@ theorem exists_zmod_eq_of_pow_eq_self {K : Type*} [Field K] {p : ℕ} [Fact p.Pr
   rwa [Subsingleton.elim (ZMod.castHom (m := p) dvd_rfl K) f] at hm
 
 /-- An Artin–Schreier polynomial `X ^ p - X - u` in characteristic `p` is separable. -/
-theorem separable_X_pow_sub_X_sub_C {K : Type*} [Field K] (p : ℕ) [CharP K p] (u : K) :
+theorem separable_X_pow_sub_X_sub_C {R : Type*} [CommRing R] (p : ℕ) [CharP R p] (u : R) :
     (X ^ p - X - C u).Separable := by
   simpa [sub_eq_add_neg] using
-    separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-u) dvd_rfl (by simp)
+    separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : R) (-1) (-u) dvd_rfl (by simp)
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {p : ℕ} [Fact p.Prime]

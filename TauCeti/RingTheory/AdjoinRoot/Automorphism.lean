@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 # Semiconjugate endomorphisms and automorphisms of `AdjoinRoot`
@@ -40,8 +39,8 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
   automorphisms of `AdjoinRoot q`, derived directly from the ring-endomorphism API.
 * `AdjoinRoot.semiconj_mapAlgEquiv`, `AdjoinRoot.orderOf_mapAlgEquiv`: semiconjugacy and order
   preservation for `AdjoinRoot.mapAlgEquiv σ q q h`.
-* `AdjoinRoot.exists_algEquiv_semiconj_of_eval₂_eq_zero`: an automorphism `σ` of an algebraic
-  extension `L / E` extends to `AdjoinRoot f`, for `f` irreducible over `L`, with any root of the
+* `AdjoinRoot.exists_algEquiv_semiconj_of_eval₂_eq_zero`: an automorphism `σ` of a field `L`
+  over `E` extends to `AdjoinRoot f`, for `f` irreducible over `L`, with any root of the
   `σ`-conjugate of `f` as the image of the adjoined root.
 
 Adapted and generalized from `New.orderOf_eq_of_semiconj` in
@@ -212,19 +211,32 @@ theorem orderOf_algEquiv_eq_prime_of_semiconj (hof : Function.Injective (of q)) 
 
 end AlgEquivs
 
-/-- **Lifting an automorphism to a simple extension.** Let `L / E` be algebraic, let `f` be
-irreducible over `L`, and let `z` be a root in `AdjoinRoot f` of the polynomial obtained from `f` by
-applying `σ ∈ Gal(L/E)` to its coefficients. Then `σ` extends to an automorphism of `AdjoinRoot f`
-over `E` that sends the adjoined root to `z`. -/
-theorem exists_algEquiv_semiconj_of_eval₂_eq_zero {E L : Type*} [Field E] [Field L] [Algebra E L]
-    [Algebra.IsAlgebraic E L] {f : L[X]} [Fact (Irreducible f)] (σ : L ≃ₐ[E] L)
+/-- **Lifting an automorphism to a simple extension.** Let `σ` be an automorphism of a field `L`
+over a commutative ring `E`, let `f` be irreducible over `L`, and let `z` be a root in
+`AdjoinRoot f` of the polynomial obtained from `f` by applying `σ` to its coefficients. Then `σ`
+extends to an automorphism of `AdjoinRoot f` over `E` that sends the adjoined root to `z`. -/
+theorem exists_algEquiv_semiconj_of_eval₂_eq_zero {E L : Type*} [CommRing E] [Field L] [Algebra E L]
+    {f : L[X]} [hf : Fact (Irreducible f)] (σ : L ≃ₐ[E] L)
     {z : AdjoinRoot f} (hz : f.eval₂ ((of f).comp (σ : L →+* L)) z = 0) :
     ∃ τ : AdjoinRoot f ≃ₐ[E] AdjoinRoot f, Function.Semiconj (of f) σ τ ∧ τ (root f) = z := by
-  have : FiniteDimensional L (AdjoinRoot f) :=
-    (powerBasis (Fact.out : Irreducible f).ne_zero).finite
-  have : Algebra.IsAlgebraic E (AdjoinRoot f) := .trans E L _
-  let i : L →ₐ[E] AdjoinRoot f := (IsScalarTower.toAlgHom E L (AdjoinRoot f)).comp (σ : L →ₐ[E] L)
-  exact ⟨.ofBijective (liftAlgHom f i z hz) (Algebra.IsAlgebraic.algHom_bijective _),
-    fun x ↦ (liftAlgHom_of f i z hz x).symm, liftAlgHom_root f i z hz⟩
+  let g : L[X] := f.map (σ : L →+* L)
+  have hg : Fact (Irreducible g) :=
+    ⟨(MulEquiv.irreducible_iff (Polynomial.mapEquiv (σ : L ≃+* L))).2 hf.out⟩
+  -- `L[X] / (g) → L[X] / (f)`, `X ↦ z`, is an injective `L`-linear map between spaces of the same
+  -- finite dimension.
+  let ψ : AdjoinRoot g →ₐ[L] AdjoinRoot f :=
+    liftAlgHom g (Algebra.ofId L _) z (by simpa [g, eval₂_map] using hz)
+  have : FiniteDimensional L (AdjoinRoot f) := (powerBasis hf.out.ne_zero).finite
+  have : FiniteDimensional L (AdjoinRoot g) := (powerBasis hg.out.ne_zero).finite
+  have hdim : Module.finrank L (AdjoinRoot g) = Module.finrank L (AdjoinRoot f) := by
+    rw [(powerBasis hg.out.ne_zero).finrank, (powerBasis hf.out.ne_zero).finrank, powerBasis_dim,
+      powerBasis_dim, natDegree_map]
+  have hψ : Function.Bijective ψ := ⟨ψ.injective,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim (f := ψ.toLinearMap)).1
+      ψ.injective⟩
+  refine ⟨(mapAlgEquiv σ f g (.refl _)).trans ((AlgEquiv.ofBijective ψ hψ).restrictScalars E),
+    fun x ↦ ?_, ?_⟩
+  · simp [ψ, AdjoinRoot.algebraMap_eq]
+  · simp [ψ]
 
 end AdjoinRoot

@@ -163,7 +163,7 @@ theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
 
 section Tower
 
-variable {E : Type*} [CommSemiring E] [Algebra K E] [Algebra L E] [IsScalarTower K L E]
+variable {E : Type*} [Semiring E] [Algebra K E] [Algebra L E] [IsScalarTower K L E]
   {σ : L ≃ₐ[K] L} {τ : E ≃ₐ[K] E}
 
 /-- Let `σ` generate the Galois group of a cyclic extension `L / K`, and let `τ` be an automorphism
