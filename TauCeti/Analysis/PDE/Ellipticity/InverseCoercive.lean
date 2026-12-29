@@ -260,9 +260,7 @@ constants: `ξ · aᵀ ξ = ξ · a ξ` and `ξ · (aᵀ)⁻¹ ξ = ξ · a⁻¹
 theorem transpose (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
     IsUniformlyEllipticAE mu Ω (fun x => (a x)ᵀ) lam Lam := by
   refine ⟨h.pos, h.le, h.ae_bounds.mono fun x hx => ?_⟩
-  have hT (A : Matrix ι ι ℝ) (ξ : EuclideanSpace ℝ ι) : ξ ⬝ᵥ (Aᵀ *ᵥ ξ) = ξ ⬝ᵥ (A *ᵥ ξ) := by
-    rw [mulVec_transpose, dotProduct_comm, dotProduct_mulVec]
-  simpa only [← transpose_nonsing_inv, hT] using hx
+  simpa only [← transpose_nonsing_inv, dotProduct_transpose_mulVec] using hx
 
 /-- The principal bilinear form is essentially bounded by the inverse-coercive upper
 constant, as required for boundedness of the energy form. -/

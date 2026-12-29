@@ -47,9 +47,9 @@ So the explicit-constant form of Meyers' Theorem 1 applies on bounded `C¹` doma
 for measurable `a`, uniformly elliptic in the inverse-coercive sense
 (`TauCeti.PDE.IsUniformlyEllipticAE`), the Dirichlet problem for `-div (a ∇u) = div F` is well posed
 in `W^{1,p'}_0(Ω)` for `2 - ε < p' < 2`, with `‖∇u‖_{p'} ≤ C ‖F‖_{p'}`
-(`TauCeti.PDE.exists_forall_existsUnique_and_eLpNorm_gradient_le_of_hasC1GraphBoundary`). Some
-regularity of the boundary is needed for the second hypothesis: on the punctured disc it fails (see
-`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular`).
+(`exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_hasC1GraphBoundary`).
+Some regularity of the boundary is needed for the second hypothesis: on the punctured disc it fails
+(see `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular`).
 
 ## References
 
@@ -139,11 +139,12 @@ symmetric, and let `2 - ε < p' < 2` have Hölder conjugate `p`. Then for every
 `F ∈ L^{p'}(Ω; ℝ^{n+1})` the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has
 exactly one solution `u ∈ W^{1,p'}_0(Ω)`, tested against every `v ∈ W^{1,p}_0(Ω)`, and
 `‖∇u‖_{p'} ≤ C ‖F‖_{p'}`. This is
-`TauCeti.PDE.exists_forall_existsUnique_and_eLpNorm_gradient_le_of_laplacianW1q0Regular` with
-`q = 3`. -/
-theorem exists_forall_existsUnique_and_eLpNorm_gradient_le_of_hasC1GraphBoundary {Ω : Opens E}
-    (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary) {lam Lam : ℝ}
-    (hlam : 0 < lam) (hle : lam ≤ Lam) :
+`exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular`
+with `q = 3`. -/
+theorem
+    exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_hasC1GraphBoundary
+    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
+    {lam Lam : ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam) :
     ∃ ε ∈ Set.Ioo (0 : ℝ) 1, ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       IsUniformlyEllipticAE volume (Ω : Set E) a lam Lam →
       AEStronglyMeasurable a (volume.restrict Ω) →
@@ -161,8 +162,8 @@ theorem exists_forall_existsUnique_and_eLpNorm_gradient_le_of_hasC1GraphBoundary
   have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
   obtain ⟨K, hK⟩ := exists_laplacianW1q0Regular_of_hasC1GraphBoundary h3 (by simp) hΩ hbdry
   obtain ⟨ε, hε, C, hC⟩ :=
-    exists_forall_existsUnique_and_eLpNorm_gradient_le_of_laplacianW1q0Regular (ι := Fin (n + 1))
-      (mu := volume) h3 K hlam hle
+    exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular
+      (ι := Fin (n + 1)) (mu := volume) h3 K hlam hle
   exact ⟨ε, hε, C, hC hΩ.measure_lt_top.ne hK⟩
 
 end PDE

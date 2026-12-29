@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.RieszThorin.RealEuclidean
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -65,11 +66,13 @@ suppose `κ ρ < 1`. Then:
   functions, is bounded in `Lᵖ`, and the gradients of `W^{1,p}_0(Ω)` are closed in `Lᵖ(Ω)`
   (`TauCeti.W1p.isClosed_gradient_w1p0Submodule`), so `P ∇v = ∇v` is such a gradient.
 
-These hypotheses hold for all `p` and `p'` in a neighbourhood of `2` depending only on `q`, `K`, `λ`
-and `Λ`, with a uniform constant: this is
+If `q > 2`, every `p > 2` close enough to `2`, and its conjugate `p'`, arises from some `θ` with
+`κ ρ < 1`. For a fixed dimension `n` and Haar measure, how close, and a bound for the constant of
+the estimate, depend only on `q`, `K`, `λ` and `Λ`, and are uniform in `Ω` and `a`: this is
 `TauCeti.PDE.exists_forall_memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular` above `2`
-and `TauCeti.PDE.exists_forall_existsUnique_and_eLpNorm_gradient_le_of_laplacianW1q0Regular` below
-`2`.
+and
+`exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular`
+below `2`.
 
 A field with the pointwise operator bounds `ξ · a ξ ≥ λ ‖ξ‖²` and `|η · a ξ| ≤ M ‖η‖ ‖ξ‖`
 (`TauCeti.PDE.UniformlyEllipticOn`) is inverse-coercive with `Λ = M² / λ`
@@ -651,17 +654,6 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_lapl
     (W1p.gradient (v : W1p mu Omega 2) x) (W1p.gradient (u : W1p mu Omega p') x))
     (hab.mono fun x hx => by simp only [hx])]
 
-/-- For `ρ < 1` and any `B`, `max 1 B ^ θ₀ ρ < 1` for some `0 < θ₀ < 1`, since `max 1 B ^ θ ρ → ρ`
-as `θ → 0`. -/
-private theorem exists_mem_Ioo_max_one_rpow_mul_lt_one {ρ : ℝ} (hρ : ρ < 1) (B : ℝ) :
-    ∃ θ₀ ∈ Ioo (0 : ℝ) 1, max 1 B ^ θ₀ * ρ < 1 := by
-  have hlim : Tendsto (fun θ : ℝ => max 1 B ^ θ * ρ) (𝓝[>] 0) (𝓝 (max 1 B ^ (0 : ℝ) * ρ)) :=
-    (((Real.continuous_const_rpow (zero_lt_one.trans_le (le_max_left 1 B)).ne').tendsto
-      0).mul_const ρ).mono_left nhdsWithin_le_nhds
-  rw [Real.rpow_zero, one_mul] at hlim
-  obtain ⟨θ₀, h, hθ₀⟩ := ((hlim.eventually_lt_const hρ).and (Ioo_mem_nhdsGT zero_lt_one)).exists
-  exact ⟨θ₀, hθ₀, h⟩
-
 /-- **The exponents near `2`.** Let `2 < q` and `0 < λ ≤ Λ`. There are `0 < ε < 1` and
 `C`, depending only on `q`, `K`, `λ` and `Λ`, such that every `p > 2` with `1 / 2 - 1 / p ≤ ε` is
 `1 / p = (1 - θ) / 2 + θ / q` for some `0 < θ < 1` with `(2 K) ^ θ √(1 - λ / Λ) < 1`, and the
@@ -682,7 +674,7 @@ private theorem exists_forall_exists_inv_eq_and_rpow_mul_sqrt_lt_one (hq : 2 < q
     linarith [div_pos hlam hLam]
   set M : ℝ := max 1 (2 * K)
   have hM : 1 ≤ M := le_max_left _ _
-  obtain ⟨θ₀, hθ₀, hθ₀ρ⟩ := exists_mem_Ioo_max_one_rpow_mul_lt_one hρ1 (2 * K)
+  obtain ⟨θ₀, hθ₀, hθ₀ρ⟩ := Real.exists_mem_Ioo_rpow_mul_lt_one M hρ1
   have hinv {s : ℝ≥0∞} (hs : 2 < s) : s⁻¹.toReal < (2 : ℝ≥0∞)⁻¹.toReal :=
     ENNReal.toReal_strict_mono (ENNReal.inv_ne_top.2 two_ne_zero) (ENNReal.inv_lt_inv.2 hs)
   set δ := (2 : ℝ≥0∞)⁻¹.toReal - q⁻¹.toReal
@@ -709,9 +701,10 @@ private theorem exists_forall_exists_inv_eq_and_rpow_mul_sqrt_lt_one (hq : 2 < q
   have := sub_pos.2 hθ₀ρ
   gcongr
 
-/-- **Meyers' theorem above `2`, in a neighbourhood of `2`.** Let `2 < q` and `0 < λ ≤ Λ`. There
-are `0 < ε < 1` and `C`, depending only on `q`, `K`, `λ` and `Λ`, with the following property. Let
-`Ω` have finite measure, let the Laplacian be `W^{1,q}`-regular on `Ω` with constant `K`
+/-- **Meyers' theorem above `2`, in a neighbourhood of `2`.** Let `2 < q` and `0 < λ ≤ Λ`. For
+a fixed dimension `n` and Haar measure `mu`, there are `0 < ε < 1` and `C`, depending only on `q`,
+`K`, `λ` and `Λ` and uniform in `Ω` and `a`, with the following property. Let `Ω` have finite
+measure, let the Laplacian be `W^{1,q}`-regular on `Ω` with constant `K`
 (`TauCeti.PDE.LaplacianW1qRegular`), and let `a` be measurable and uniformly elliptic on `Ω` in the
 inverse-coercive sense with constants `λ, Λ`, not necessarily symmetric. Let `2 < p < 2 + ε`. Then
 every `v ∈ H¹₀(Ω)` with `-div (a ∇v) = -div G` against test functions and `G ∈ Lᵖ(Ω)` has
@@ -893,9 +886,10 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_laplacianW1q0Reg
       (existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacianW1qRegular hfin
         hq hlap.laplacianW1qRegular h ha hθ hp hsmall hF)
 
-/-- **Meyers' Theorem 1 below `2`, in a neighbourhood of `2`.** Let `2 < q` and `0 < λ ≤ Λ`. There
-are `0 < ε < 1` and `C`, depending only on `q`, `K`, `λ` and `Λ`, with the following property. Let
-`Ω` have finite measure, let the Laplacian be `W^{1,q}_0`-regular on `Ω` with constant `K`
+/-- **Meyers' Theorem 1 below `2`, in a neighbourhood of `2`.** Let `2 < q` and `0 < λ ≤ Λ`. For
+a fixed dimension `n` and Haar measure `mu`, there are `0 < ε < 1` and `C`, depending only on `q`,
+`K`, `λ` and `Λ` and uniform in `Ω` and `a`, with the following property. Let `Ω` have finite
+measure, let the Laplacian be `W^{1,q}_0`-regular on `Ω` with constant `K`
 (`TauCeti.PDE.LaplacianW1q0Regular`), and let `a` be measurable and uniformly elliptic on `Ω` in
 the inverse-coercive sense with constants `λ, Λ`, not necessarily symmetric. Let `2 - ε < p' < 2`
 have Hölder conjugate `p`. Then the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on
@@ -904,8 +898,9 @@ have Hölder conjugate `p`. Then the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) 
 satisfies `‖∇u‖_{p'} ≤ C ‖F‖_{p'}`. The explicit forms are
 `TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1q0Regular_of_holderConjugate` and
 `existsUnique_forall_energyFormIntegral_eq_divergence_of_laplacianW1q0Regular`. -/
-theorem exists_forall_existsUnique_and_eLpNorm_gradient_le_of_laplacianW1q0Regular [Nonempty ι]
-    (hq : 2 < q) (K : ℝ≥0) (hlam : 0 < lam) (hle : lam ≤ Lam) :
+theorem
+    exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular
+    [Nonempty ι] (hq : 2 < q) (K : ℝ≥0) (hlam : 0 < lam) (hle : lam ≤ Lam) :
     ∃ ε ∈ Ioo (0 : ℝ) 1, ∃ C : ℝ≥0, ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}, mu Omega ≠ ∞ → LaplacianW1q0Regular mu Omega q K →
       IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -924,26 +919,19 @@ theorem exists_forall_existsUnique_and_eLpNorm_gradient_le_of_laplacianW1q0Regul
   obtain ⟨ε, hε, C, hC⟩ :=
     exists_forall_exists_inv_eq_and_rpow_mul_sqrt_lt_one hq K hlam hle
   refine ⟨ε, hε, C, fun {Omega a} hfin hlap h ha {p p'} _ _ _ hp'ε hp'2 {F} hF => ?_⟩
-  have hadd : p'⁻¹ + p⁻¹ = 1 := ENNReal.HolderConjugate.inv_add_inv_eq_one p' p
-  have hp2 : 2 < p := by
-    by_contra! hle2
-    have h1 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ < p'⁻¹ + p⁻¹ :=
-      ENNReal.add_lt_add_of_lt_of_le (by simp) (ENNReal.inv_lt_inv.2 hp'2)
-        (ENNReal.inv_le_inv.2 hle2)
-    rw [ENNReal.inv_two_add_inv_two, hadd] at h1
-    exact h1.false
+  have hp2 : 2 < p := ENNReal.HolderConjugate.two_lt (p := p') hp'2
   obtain ⟨θ, hθ, hp, hsmall, hle'⟩ := hC p hp2 <| by
     -- `1 / 2 - 1 / p = 1 / p' - 1 / 2 ≤ ε`, since `p' > 2 - ε > 1`.
     have hp'ε' : 2 - ε < p'.toReal :=
       (ENNReal.ofReal_lt_iff_lt_toReal (by linarith [hε.2]) hp'2.ne_top).1 hp'ε
     have hp'0 : 0 < p'.toReal := by linarith [hε.2]
-    have hreal := congrArg ENNReal.toReal hadd
-    rw [ENNReal.toReal_add (ne_top_of_le_ne_top ENNReal.one_ne_top (hadd ▸ le_self_add))
-      (ne_top_of_le_ne_top ENNReal.one_ne_top (hadd ▸ le_add_self)), ENNReal.toReal_one] at hreal
-    have h1 : p'⁻¹.toReal - 2⁻¹ ≤ ε := by
-      rw [ENNReal.toReal_inv, inv_sub_inv hp'0.ne' two_ne_zero, div_le_iff₀ (by positivity)]
+    have hreal := ENNReal.toReal_inv_add_inv_eq_inv one_ne_zero
+      (ENNReal.HolderTriple.inv_add_inv_eq_inv p' p 1)
+    rw [ENNReal.toReal_one, inv_one] at hreal
+    have h1 : p'.toReal⁻¹ - 2⁻¹ ≤ ε := by
+      rw [inv_sub_inv hp'0.ne' two_ne_zero, div_le_iff₀ (by positivity)]
       nlinarith [hε.1, hε.2]
-    rw [ENNReal.toReal_inv 2, ENNReal.toReal_ofNat]
+    rw [ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_ofNat]
     linarith
   exact ⟨existsUnique_forall_energyFormIntegral_eq_divergence_of_laplacianW1q0Regular hfin hq.le
     hlap h ha hθ hp hsmall hF, fun u hu =>

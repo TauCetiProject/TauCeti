@@ -68,8 +68,9 @@ theorem norm_sub_inv_smul_toEuclideanCLM_apply_le {ι : Type*} [Fintype ι] [Dec
     (ξ : EuclideanSpace ℝ ι) :
     ‖ξ - Lam⁻¹ • Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ≤ √(1 - lam / Lam) * ‖ξ‖ := by
   have hLam : 0 < Lam := hlam.trans_le hle
-  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2 ≤ Lam * (ξ ⬝ᵥ (A *ᵥ ξ)) :=
-    norm_mulVec_sq_le_of_inverse_lower_bound hLam hinv ξ
+  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2 ≤ Lam * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
+    simpa only [← Matrix.toEuclideanCLM_toLp, WithLp.toLp_ofLp] using
+      norm_mulVec_sq_le_of_inverse_lower_bound hLam hinv ξ
   have h1 : 0 ≤ 1 - lam / Lam := sub_nonneg.2 ((div_le_one hLam).2 hle)
   rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul h1]
   refine Real.le_sqrt_of_sq_le ?_
