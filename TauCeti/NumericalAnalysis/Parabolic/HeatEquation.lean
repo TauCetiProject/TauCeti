@@ -7,32 +7,34 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.BackwardEuler
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
-public import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteError
+public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.Error
 
 /-!
 # Error estimates for Galerkin methods for the heat equation with smooth solutions
 
 Let `Ω ⊆ ℝᵈ` be an open set on which the Dirichlet problem for the Laplacian has `H²` regularity,
-and `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, a family of finite-dimensional trial spaces of approximation order
-`r ≥ 2` (`TauCeti.HasApproximationOrder`). Let `u` be a strong solution of the heat equation
-`u' - Δu = f` with zero boundary values, with `u(t)` and `u'(t)` in `H^r(Ω)`. The spatially
-semidiscrete solution `uh` in `S h` satisfies
+and `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, a family of trial spaces of approximation order `r ≥ 2`
+(`TauCeti.HasApproximationOrder`). Let `u` be a strong solution of the heat equation
+`u' - Δu = f` with zero boundary values, with `u(t)` and `u'(t)` in `H^s(Ω)` for some `1 ≤ s ≤ r`.
+At every `h` for which `S h` is finite-dimensional, the spatially semidiscrete solution `uh` in
+`S h` satisfies
 
-`‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C h^r (|u(0)|_r + |u(t)|_r + ∫₀ᵗ |u'|_r)`,
+`‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C h^s (|u(0)|_s + |u(t)|_s + ∫₀ᵗ |u'|_s)`,
 
 and the backward Euler method with step `k` satisfies the same bound at `t = n k`, with the
-additional term `k ∫₀^{nk} ‖u''‖`. The norms are those of `L²(Ω)`, `|·|_r` is the seminorm of the
-derivatives of order `r`, and `C` does not depend on `h`, `k`, `u` or `f`.
+additional term `k ∫₀^{nk} ‖u''‖`. The norms are those of `L²(Ω)`, `|·|_s` is the seminorm of the
+derivatives of order `s`, and `C` does not depend on `h`, `k`, `s`, `u` or `f`, and depends on
+`S` only through `r` and the constant of the approximation order.
 
 These are the abstract bounds `TauCeti.semidiscrete_error_le` and `TauCeti.backwardEuler_error_le`
 with the Ritz defects estimated by
 `TauCeti.exists_continuousLinearMap_isRitzProjection_eNorm_sub_le`. They are stated in `ℝ≥0∞`, so
-that no integrability of `|u'|_r` or `‖u''‖` is assumed.
+that no integrability of `|u'|_s` or `‖u''‖` is assumed.
 
 ## Main results
 
-* `TauCeti.exists_semidiscrete_error_le`: the order `h^r` of the semidiscrete method.
-* `TauCeti.exists_backwardEuler_error_le`: the order `h^r + k` of the backward Euler method.
+* `TauCeti.exists_semidiscrete_error_le`: the order `h^s` of the semidiscrete method.
+* `TauCeti.exists_backwardEuler_error_le`: the order `h^s + k` of the backward Euler method.
 
 ## References
 
@@ -71,79 +73,82 @@ private theorem eNorm_add_eNorm_add_lintegral_le {V H : Type*} [SeminormedAddCom
     _ = _ := by ring
 
 /-- **Semidiscrete Galerkin method for the heat equation.** Under `H²` regularity of the Dirichlet
-problem and approximation order `r ≥ 2` there is `C'` such that, for `0 < h < 1`, every strong
-solution `u` of the heat equation whose values `u(t)` and derivatives `u'(t)` lie in `H^r(Ω)`
-(through `ur t` and `urt t`), and every semidiscrete solution `uh` in `S h` with the same forcing,
-`‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C' h^r (|u(0)|_r + |u(t)|_r + ∫₀ᵗ |u'|_r)` for `t ≥ 0`.
-Thomée, Theorem 1.2. -/
-theorem exists_semidiscrete_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S)
-    (hfin : ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h)) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1,
+problem and approximation order `r ≥ 2` with constant `C` there is `C'`, the same for all such
+families `S`, such that, for `1 ≤ s ≤ r` and `0 < h < 1` with `S h` finite-dimensional, every strong
+solution `u` of the heat equation whose values `u(t)` and derivatives `u'(t)` lie in `H^s(Ω)`
+(through `us t` and `ust t`), and every semidiscrete solution `uh` in `S h` with the same forcing
+satisfy `‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C' h^s (|u(0)|_s + |u(t)|_s + ∫₀ᵗ |u'|_s)` for `t ≥ 0`.
+Thomée, Theorem 1.2, is the case `s = r`. -/
+theorem exists_semidiscrete_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω r C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) → ∀ s, 1 ≤ s → s ≤ r →
       ∀ (f : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-        (u uh : ℝ → W1p0 volume Ω 2) (ur urt : ℝ → Wkp volume Ω 2 r),
+        (u uh : ℝ → W1p0 volume Ω 2) (us ust : ℝ → Wkp volume Ω 2 s),
       IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) f (Ici 0) u →
       IsSemidiscreteSolution W1p0.valueL (dirichletFormH1L0 Ω) (S h) f uh →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value r (ur t) = W1p.value (u t : W1p volume Ω 2)) →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value r (urt t) =
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (us t) = W1p.value (u t : W1p volume Ω 2)) →
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (ust t) =
         W1p.value ((derivWithin u (Ici 0) t : W1p0 volume Ω 2) : W1p volume Ω 2)) →
       ∀ t ∈ Ici (0 : ℝ), ‖W1p0.valueL (uh t - u t)‖ₑ ≤ ‖W1p0.valueL (uh 0 - u 0)‖ₑ +
-        ENNReal.ofReal (C' * h ^ r) * (ENNReal.ofReal (Wkp.seminorm r r le_rfl (ur 0)) +
-          ENNReal.ofReal (Wkp.seminorm r r le_rfl (ur t)) +
-          ∫⁻ s in Icc 0 t, ENNReal.ofReal (Wkp.seminorm r r le_rfl (urt s))) := by
-  obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr hreg hS
-  refine ⟨C', hC', fun h hh f u uh ur urt hu huh hur hurt t ht ↦ ?_⟩
-  have := hfin h hh
-  obtain ⟨R, hR, hRle⟩ := hC h hh this
+        ENNReal.ofReal (C' * h ^ s) * (ENNReal.ofReal (Wkp.seminorm s s le_rfl (us 0)) +
+          ENNReal.ofReal (Wkp.seminorm s s le_rfl (us t)) +
+          ∫⁻ τ in Icc 0 t, ENNReal.ofReal (Wkp.seminorm s s le_rfl (ust τ))) := by
+  obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr C hreg
+  refine ⟨C', hC', fun S hS h hh hfin s hs1 hsr f u uh us ust hu huh hus hust t ht ↦ ?_⟩
+  obtain ⟨R, hR, hRs⟩ := hC S hS h hh hfin
+  have hRle := hRs s hs1 hsr
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
     fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
-  have key := semidiscrete_error_le hnd hnn hu huh (Ru := fun s ↦ R (u s))
-    (Rdu := fun s ↦ R (derivWithin u (Ici 0) s)) (fun s _ ↦ hR (u s)) (fun s _ ↦ hR _) ht
+  have key := semidiscrete_error_le hnd hnn hu huh (Ru := fun τ ↦ R (u τ))
+    (Rdu := fun τ ↦ R (derivWithin u (Ici 0) τ)) (fun τ _ ↦ hR (u τ)) (fun τ _ ↦ hR _) ht
   exact key.trans (eNorm_add_eNorm_add_lintegral_le W1p0.valueL R ENNReal.ofReal_ne_top ht
-    (fun s hs ↦ hRle _ _ (hur s hs)) fun s hs ↦ hRle _ _ (hurt s hs))
+    (fun τ hτ ↦ hRle _ _ (hus τ hτ)) fun τ hτ ↦ hRle _ _ (hust τ hτ))
 
 /-- **Backward Euler Galerkin method for the heat equation.** Under `H²` regularity of the Dirichlet
-problem and approximation order `r ≥ 2` there is `C'` such that, for `0 < h < 1` and every step
-`k ≥ 0`, every strong solution `u` of the heat equation whose values `u(t)` and derivatives `u'(t)`
-lie in `H^r(Ω)` (through `ur t` and `urt t`) and whose second time derivative in `L²(Ω)` is `u2`,
-and every solution `U` of the backward Euler method in `S h` with the same forcing, `‖U n - u(nk)‖`
-is at most `‖U 0 - u(0)‖ + C' h^r (|u(0)|_r + |u(nk)|_r + ∫₀^{nk} |u'|_r) + k ∫₀^{nk} ‖u2‖`.
-Thomée, Theorem 1.5. -/
-theorem exists_backwardEuler_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S)
-    (hfin : ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h)) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1, ∀ k : ℝ, 0 ≤ k →
+problem and approximation order `r ≥ 2` with constant `C` there is `C'`, the same for all such
+families `S`, such that the following holds for `1 ≤ s ≤ r`, `0 < h < 1` with `S h`
+finite-dimensional, and every step `k ≥ 0`. For every strong solution `u` of the heat equation whose
+values `u(t)` and derivatives `u'(t)` lie in `H^s(Ω)` (through `us t` and `ust t`) and whose second
+time derivative in `L²(Ω)` is `u2`, and every solution `U` of the backward Euler method in `S h`
+with the same forcing, `‖U n - u(nk)‖` is at most
+`‖U 0 - u(0)‖ + C' h^s (|u(0)|_s + |u(nk)|_s + ∫₀^{nk} |u'|_s) + k ∫₀^{nk} ‖u2‖`.
+Thomée, Theorem 1.5, is the case `s = r`. -/
+theorem exists_backwardEuler_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω r C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
+      ∀ s, 1 ≤ s → s ≤ r → ∀ k : ℝ, 0 ≤ k →
       ∀ (f : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
         (u : ℝ → W1p0 volume Ω 2) (U : ℕ → W1p0 volume Ω 2)
         (u2 : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-        (ur urt : ℝ → Wkp volume Ω 2 r),
+        (us ust : ℝ → Wkp volume Ω 2 s),
       IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) f (Ici 0) u →
       (∀ t ∈ Ici (0 : ℝ),
-        HasDerivWithinAt (fun s ↦ W1p0.valueL (derivWithin u (Ici 0) s)) (u2 t) (Ici 0) t) →
+        HasDerivWithinAt (fun τ ↦ W1p0.valueL (derivWithin u (Ici 0) τ)) (u2 t) (Ici 0) t) →
       IsThetaSchemeSolution W1p0.valueL (dirichletFormH1L0 Ω) (S h) 1 k
         (fun n ↦ f ((n + 1) * k)) U →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value r (ur t) = W1p.value (u t : W1p volume Ω 2)) →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value r (urt t) =
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (us t) = W1p.value (u t : W1p volume Ω 2)) →
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (ust t) =
         W1p.value ((derivWithin u (Ici 0) t : W1p0 volume Ω 2) : W1p volume Ω 2)) →
       ∀ n : ℕ, ‖W1p0.valueL (U n - u (n * k))‖ₑ ≤ ‖W1p0.valueL (U 0 - u 0)‖ₑ +
-        ENNReal.ofReal (C' * h ^ r) * (ENNReal.ofReal (Wkp.seminorm r r le_rfl (ur 0)) +
-          ENNReal.ofReal (Wkp.seminorm r r le_rfl (ur (n * k))) +
-          ∫⁻ s in Icc 0 (n * k), ENNReal.ofReal (Wkp.seminorm r r le_rfl (urt s))) +
-        ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
-  obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr hreg hS
-  refine ⟨C', hC', fun h hh k hk f u U u2 ur urt hu hu2 hU hur hurt n ↦ ?_⟩
-  have := hfin h hh
-  obtain ⟨R, hR, hRle⟩ := hC h hh this
+        ENNReal.ofReal (C' * h ^ s) * (ENNReal.ofReal (Wkp.seminorm s s le_rfl (us 0)) +
+          ENNReal.ofReal (Wkp.seminorm s s le_rfl (us (n * k))) +
+          ∫⁻ τ in Icc 0 (n * k), ENNReal.ofReal (Wkp.seminorm s s le_rfl (ust τ))) +
+        ENNReal.ofReal k * ∫⁻ τ in Icc 0 (n * k), ‖u2 τ‖ₑ := by
+  obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr C hreg
+  refine ⟨C', hC', fun S hS h hh hfin s hs1 hsr k hk f u U u2 us ust hu hu2 hU hus
+    hust n ↦ ?_⟩
+  obtain ⟨R, hR, hRs⟩ := hC S hS h hh hfin
+  have hRle := hRs s hs1 hsr
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
     fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
-  have key := backwardEuler_error_le hnd hnn hk hu hu2 hU (Ru := fun s ↦ R (u s))
-    (Rdu := fun s ↦ R (derivWithin u (Ici 0) s)) (fun s _ ↦ hR (u s)) (fun s _ ↦ hR _) n
+  have key := backwardEuler_error_le hnd hnn hk hu hu2 hU (Ru := fun τ ↦ R (u τ))
+    (Rdu := fun τ ↦ R (derivWithin u (Ici 0) τ)) (fun τ _ ↦ hR (u τ)) (fun τ _ ↦ hR _) n
   exact key.trans (add_le_add_left (eNorm_add_eNorm_add_lintegral_le W1p0.valueL R
-    ENNReal.ofReal_ne_top (mul_nonneg n.cast_nonneg hk) (fun s hs ↦ hRle _ _ (hur s hs))
-    fun s hs ↦ hRle _ _ (hurt s hs)) _)
+    ENNReal.ofReal_ne_top (mul_nonneg n.cast_nonneg hk) (fun τ hτ ↦ hRle _ _ (hus τ hτ))
+    fun τ hτ ↦ hRle _ _ (hust τ hτ)) _)
 
 end TauCeti

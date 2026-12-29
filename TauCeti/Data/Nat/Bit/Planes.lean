@@ -245,10 +245,11 @@ theorem testBit_eq_of_mem_sumBitPlanes {k : ℕ} {xs : List ℕ} {p : ℕ}
 /-! ### The positions at which bit planes agree with a given position -/
 
 /-- **The positions of the bit mask `K` at which every plane of `ps` has the same bit as at the
-position `z`** (`Nat.testBit_bitPlanesCell`): the part containing `z` of the partition of `K` cut
-out by the planes. Each plane replaces the mask by its intersection with the plane or with the
-complement of the plane, and the result passes through `Nat.force`, so that the kernel evaluates
-it before it reads the next plane. -/
+position `z`** (`Nat.testBit_bitPlanesCell`): for `z` in `K`, the part containing `z` of the
+partition of `K` cut out by the planes. For `z` outside `K` it does not contain `z`. Each plane
+replaces the mask by its intersection with the plane or with the complement of the plane, and the
+result passes through `Nat.force`, so that the kernel evaluates it before it reads the next plane.
+-/
 @[expose]
 def bitPlanesCell : List ℕ → ℕ → ℕ → ℕ
   | [], K, _ => K

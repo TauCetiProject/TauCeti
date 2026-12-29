@@ -20,8 +20,7 @@ remains independent of the normalized derivative and its modular-form notation.
 
 The first Euler formula at `q = 𝕢 h τ` describes the cusp-coordinate chain rule.
 The width-two nome specialization is
-`TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`, in
-`TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.CuspLocal`.
+`TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`.
 
 The nome derivative `TauCeti.nomeDeriv` of `JacobiTheta/HeatEquation` is the width-two case:
 `TauCeti.nomeDeriv_comp_ofComplex` states `nomeDeriv (F ∘ ofComplex) = 2 D F`.
@@ -74,6 +73,26 @@ theorem UpperHalfPlane.eulerDeriv_cuspFunction_qParam (f : ℍ → ℂ) {g : ℂ
 end TauCeti
 
 namespace TauCeti.UpperHalfPlane
+
+/-- The factor `h / (2 π i)` of the Euler operator at width `h = 2`. -/
+private theorem two_div_two_pi_mul_I :
+    ((2 : ℝ) : ℂ) / (2 * (Real.pi : ℂ) * Complex.I) =
+      ((Real.pi : ℂ) * Complex.I)⁻¹ := by
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  push_cast
+  field_simp
+
+open _root_.UpperHalfPlane
+open scoped Topology
+
+/-- At width two, the Euler derivative of a periodic cusp function is the nome derivative
+of any function representing its local germ. -/
+theorem eulerDeriv_cuspFunction_qParam_two (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) 2) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) :
+    TauCeti.eulerDeriv (cuspFunction 2 f) (Function.Periodic.qParam 2 τ) = nomeDeriv g τ := by
+  rw [eulerDeriv_cuspFunction_qParam (h := (2 : ℝ)) f hfper hfg, nomeDeriv_def]
+  rw [two_div_two_pi_mul_I]
 
 open Complex Filter Function Real
 

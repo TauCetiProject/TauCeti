@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Descent
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.Algebra.Category.Grp.Limits
@@ -172,6 +172,14 @@ theorem isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms :
     isSheaf_relativePicardAddPresheaf_fppf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀ hRigid
   have := isIso_toSheafify (Scheme.fppfTopology.over S) h
   infer_instance
+
+include hRigid in
+/-- With trivial rigidified automorphisms, sheafification is bijective at every test scheme. -/
+theorem relativePicardToFppfSheaf_app_bijective_of_hasTrivialRigidifiedAutomorphisms
+    (T : Over S) :
+    Function.Bijective ((relativePicardToFppfSheaf f).app (op T)) := by
+  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀ hRigid
+  exact ConcreteCategory.bijective_of_isIso _
 
 /-- With trivial rigidified automorphisms, rigidified classes realize the relative Picard fppf
 sheaf. -/

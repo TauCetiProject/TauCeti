@@ -52,7 +52,7 @@ set with unique derivatives), Leibniz's rule
   `TauCeti.iteratedDeriv_two_const_mul_sq_sub_const_mul_sq`: the second derivative of
   `b g ² - c h ²` at a point where `g′` and `h` vanish, `2 b g g'' - 2 c h' ²`.
 * `TauCeti.iteratedDeriv_two_div_sub_of_sq_identity`: from `f x ² g ² = g x ² f ² - c h ²` near
-  `x`, with `f′ x = g′ x = h x = 0` and `f x`, `g x` nonzero, the quotient identity
+  `x`, with `f′ x = h x = 0` and `f x`, `g x` nonzero, the quotient identity
   `f'' x / f x - g'' x / g x = c (h′ x) ² / (f x ² g x ²)`.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
   fourth-order cases.

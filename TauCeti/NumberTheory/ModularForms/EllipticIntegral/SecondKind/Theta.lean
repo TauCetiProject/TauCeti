@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentia
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
 public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Multiplier
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.NumberTheory.ModularForms.Degeneracy
@@ -453,16 +454,15 @@ theorem qExpansion_secondKindE2Combination_coeff (n : ℕ) :
 /-- The theta expression tends to `1` at `i∞`, the value of `E₀(λ/16)` at the cusp. -/
 theorem tendsto_ellipticSecondKindTheta :
     Tendsto ellipticSecondKindTheta (comap im atTop) (nhds 1) := by
-  have h3 : Tendsto (fun τ : ℂ ↦ jacobiThetaThree 0 τ) (comap im atTop) (nhds 1) := by
-    simpa only [jacobiThetaThree_zero] using tendsto_jacobiTheta_comap_im_atTop
   have hP : Tendsto (fun τ : ℂ ↦ secondKindE2Combination (UpperHalfPlane.ofComplex τ))
       (comap im atTop) (nhds 0) := by
     have h := UpperHalfPlane.tendsto_atImInfty_of_hasSum_qExpansion two_pos
       hasSum_secondKindE2Combination
     rw [secondKindE2CombinationCoeff_zero_one_two_three.1] at h
     exact h.comp UpperHalfPlane.tendsto_comap_im_ofComplex
-  have h := (((tendsto_const_nhds (x := (1 : ℂ))).sub tendsto_modularLambda).mul (h3.pow 2)).add
-    ((hP.div_const 3).div (h3.pow 2) (by norm_num))
+  have h := (((tendsto_const_nhds (x := (1 : ℂ))).sub tendsto_modularLambda).mul
+    (tendsto_jacobiThetaThree_zero_comap_im_atTop.pow 2)).add
+      ((hP.div_const 3).div (tendsto_jacobiThetaThree_zero_comap_im_atTop.pow 2) (by norm_num))
   rw [show ((1 : ℂ) - 0) * 1 ^ 2 + 0 / 3 / 1 ^ 2 = 1 by norm_num] at h
   refine h.congr' ?_
   filter_upwards [tendsto_comap.eventually (eventually_gt_atTop 0)] with τ hτ

@@ -48,8 +48,6 @@ the integral being taken along the straight segment from `0` to `x`.
 ## Main results
 
 * `TauCeti.hasSum_centralBinom_sq_ellipticFirstKindK0`: `K₀(x) = ∑ₙ C(2n, n)² xⁿ`.
-* `TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`,
-  `TauCeti.ellipticFirstKindK0Integral_eq_primitive`: the primitive of `K₀`.
 * `TauCeti.ellipticFirstKindK0Integral_eq_mul_one_sub_mul_deriv_div`:
   `∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4` on the open series disc.
 * `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_deriv`:
@@ -160,16 +158,16 @@ theorem hasDerivAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
 /-- The primitive of `K₀` furnished by Gauss's equation:
 `x ↦ 16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, that is, `z (1 - z) F′(z) / 4` at `z = 16 x`
 for `F = ₂F₁(1/2, 1/2; 1; ·)`; its derivative in `x` is `K₀`
-(`TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`). -/
-noncomputable def ellipticFirstKindK0Primitive (x : ℂ) : ℂ :=
+on the open series disc. -/
+private noncomputable def ellipticFirstKindK0Primitive (x : ℂ) : ℂ :=
   (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4
 
-/-- The defining formula of `TauCeti.ellipticFirstKindK0Primitive`. -/
-theorem ellipticFirstKindK0Primitive_def (x : ℂ) :
+/-- The defining formula of the chosen internal primitive. -/
+private theorem ellipticFirstKindK0Primitive_def (x : ℂ) :
     ellipticFirstKindK0Primitive x =
       (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4 := (rfl)
-/-- On `‖16 x‖ < 1`, `TauCeti.ellipticFirstKindK0Primitive` has derivative `K₀(x)`. -/
-theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
+/-- On `‖16 x‖ < 1`, the chosen internal primitive has derivative `K₀(x)`. -/
+private theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasDerivAt ellipticFirstKindK0Primitive (ellipticFirstKindK0 x) x := by
   have hF : AnalyticAt ℂ (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) :=
     TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
@@ -204,7 +202,7 @@ theorem ellipticFirstKindK0Integral_def (x : ℂ) :
 @[simp] theorem ellipticFirstKindK0Integral_zero : ellipticFirstKindK0Integral 0 = 0 := by
   simp [ellipticFirstKindK0Integral_def]
 /-- The chosen primitive of `K₀` vanishes at the origin. -/
-@[simp] theorem ellipticFirstKindK0Primitive_zero : ellipticFirstKindK0Primitive 0 = 0 := by
+@[simp] private theorem ellipticFirstKindK0Primitive_zero : ellipticFirstKindK0Primitive 0 = 0 := by
   simp [ellipticFirstKindK0Primitive_def]
 
 /-- The segment `[0, x]` stays in the disc `‖16 ·‖ < 1` when its endpoint does. -/
@@ -229,7 +227,7 @@ theorem intervalIntegrable_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1)
       (by fun_prop))).continuousWithinAt
 
 /-- On `‖16 x‖ < 1`, the segment integral `∫₀ˣ K₀` is the primitive of Gauss's equation. -/
-theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
+private theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticFirstKindK0Integral x = ellipticFirstKindK0Primitive x := by
   have hp (t : ℝ) (ht : t ∈ Set.uIcc (0 : ℝ) 1) :
       HasDerivAt (fun s : ℝ ↦ ellipticFirstKindK0Primitive ((s : ℂ) * x))
@@ -345,7 +343,8 @@ private theorem tsum_term (x : ℂ) (t : ℝ) :
   ring
 /-- On the closed series disc, the segment integral is the absolutely convergent Gauss series
 with lower parameter 2 (DLMF §15.2(i)). -/
-theorem ellipticFirstKindK0Integral_eq_hypergeometric (x : ℂ) (hx : ‖16 * x‖ ≤ 1) :
+theorem ellipticFirstKindK0Integral_eq_mul_ordinaryHypergeometric (x : ℂ)
+    (hx : ‖16 * x‖ ≤ 1) :
     ellipticFirstKindK0Integral x = x * ₂F₁ (1 / 2 : ℂ) (1 / 2) 2 (16 * x) := by
   have hs : Summable fun n : ℕ =>
       ‖ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n‖ := by
@@ -385,7 +384,7 @@ theorem ellipticFirstKindK0Integral_eq_hypergeometric (x : ℂ) (hx : ‖16 * x�
 (DLMF 15.4.20). -/
 theorem ellipticFirstKindK0Integral_one_div_sixteen :
     ellipticFirstKindK0Integral (1 / 16) = (1 / (4 * Real.pi) : ℂ) := by
-  rw [ellipticFirstKindK0Integral_eq_hypergeometric (1 / 16) (by norm_num)]
+  rw [ellipticFirstKindK0Integral_eq_mul_ordinaryHypergeometric (1 / 16) (by norm_num)]
   norm_num
   have hc : ∀ k : ℕ, (2 : ℂ) ≠ -k := fun k ↦ by
     exact_mod_cast (by omega : (2 : ℤ) ≠ -(k : ℤ))

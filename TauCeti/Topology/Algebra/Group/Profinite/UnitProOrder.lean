@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
@@ -82,6 +83,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   coinitiality characterizations of `HasCofinalUnitProOrder`.
 * `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: if `G` has cofinal invertible
   pro-order in `A`, then every compact subgroup has an open normal subgroup of invertible pro-order.
+* `TauCeti.HasCofinalUnitProOrder.isTopologicalGroup`: a group with separately continuous
+  multiplication and cofinal unit pro-order is a topological group.
 * `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
   `TauCeti.HasCofinalUnitProOrder.locallyCompactSpace`: a topological group with cofinal unit
   pro-order is nonarchimedean and locally compact.
@@ -643,6 +646,12 @@ theorem HasCofinalUnitProOrder.directedOn_ge (hG : HasCofinalUnitProOrder A G) :
   rintro K₁ - K₂ -
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (K₁ ⊓ K₂)
   exact ⟨K, ⟨hKc, hKu⟩, le_inf_iff.mp hK⟩
+
+/-- A group with separately continuous multiplication and `HasCofinalUnitProOrder A G` is a
+topological group. -/
+theorem HasCofinalUnitProOrder.isTopologicalGroup [SeparatelyContinuousMul G]
+    (hG : HasCofinalUnitProOrder A G) : IsTopologicalGroup G :=
+  isTopologicalGroup_of_hasBasis_openSubgroup hG.hasBasis_nhds_one
 
 /-- A topological group with `HasCofinalUnitProOrder A G` is nonarchimedean. -/
 theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]

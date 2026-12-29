@@ -51,16 +51,20 @@ support to distributional sections of compact support
 * `ContinuousLinearMap.densityTranspose`: the density transpose of a continuous linear map between
   bundle tests, when there is one, and `0` otherwise.
 * `ContinuousLinearMap.integralDensity_densityTranspose_apply`: its defining identity.
+* `ContinuousLinearMap.IsDensityTranspose.apply_congr`: the value of a density transpose at `φ`
+  only depends on the values of the operator where `φ ≠ 0`.
 * `ContinuousLinearMap.IsDensityTranspose.unique`: a density transpose is unique.
 * `ContinuousLinearMap.IsDensityTranspose.densityTranspose_eq_iff`: the defining identity
   characterizes the density transpose.
 * `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
   density transposition reverses composition.
-* `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
-  density transposition is compatible with differences.
+* `ContinuousLinearMap.IsDensityTranspose.add`, `ContinuousLinearMap.densityTranspose_add`,
+  `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
+  density transposition is compatible with sums and differences.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections, compatible with composition and differences
+  distributional sections, compatible with composition, sums and differences
   (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_add`,
   `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
@@ -291,6 +295,15 @@ theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
       ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
     hA φ t, hA' φ t]
 
+/-- **Density transposition is compatible with sums.** If `B` is a density transpose of `A` and
+`B'` one of `A'`, then `B + B'` is a density transpose of `A + A'`. -/
+theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
+    (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
+    (A + A').IsDensityTranspose (B + B') := by
+  -- `A + A' = A - ((A' - A') - A')`, and likewise for the transposes.
+  simpa using hA.sub ((hA'.sub hA').sub hA')
+
 end
 
 section Uniqueness
@@ -313,16 +326,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
   {B B₁ B₂ : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
 
-/-- **Uniqueness of the density transpose**: a continuous linear map between bundle tests has at
-most one density transpose, since a dual-density test is determined by its pairings with the
-bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`). -/
-theorem IsDensityTranspose.unique (h₁ : A.IsDensityTranspose B₁) (h₂ : A.IsDensityTranspose B₂) :
-    B₁ = B₂ := by
-  refine ext fun φ ↦ BundleTest.ofSectionApplyCLM_injective (ext fun t ↦ ?_)
+/-- **A density transpose at `φ` only depends on the values of the operator where `φ ≠ 0`.** If `B₁`
+and `B₂` are density transposes of `A₁` and `A₂`, and `A₁ t` and `A₂ t` agree at the points where
+the dual-density test `φ` does not vanish, for every test `t`, then `B₁ φ = B₂ φ`. -/
+theorem IsDensityTranspose.apply_congr {A₁ A₂ : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    (h₁ : A₁.IsDensityTranspose B₁) (h₂ : A₂.IsDensityTranspose B₂) {φ : DualDensityTest I M F V}
+    (h : ∀ t x, φ x ≠ 0 → A₁ t x = A₂ t x) : B₁ φ = B₂ φ := by
+  refine BundleTest.ofSectionApplyCLM_injective (ext fun t ↦ ?_)
   rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
     BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
     BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
     h₁, h₂]
+  congr 1
+  funext x
+  by_cases hx : φ x = 0
+  · simp [hx]
+  · rw [h t x hx]
+
+/-- **Uniqueness of the density transpose**: a continuous linear map between bundle tests has at
+most one density transpose, since a dual-density test is determined by its pairings with the
+bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`). -/
+theorem IsDensityTranspose.unique (h₁ : A.IsDensityTranspose B₁) (h₂ : A.IsDensityTranspose B₂) :
+    B₁ = B₂ :=
+  ext fun _ ↦ h₁.apply_congr h₂ fun _ _ _ ↦ rfl
 
 /-- A density transpose of `A` is `ContinuousLinearMap.densityTranspose A`. -/
 theorem IsDensityTranspose.densityTranspose_eq (h : A.IsDensityTranspose B) :
@@ -357,7 +383,7 @@ theorem extendBundleDistributionCLM_id :
   ext T φ
   simp
 
-section Sub
+section AddSub
 
 omit [MeasurableSpace E'] [BorelSpace E']
 
@@ -381,7 +407,25 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
   ext T φ
   simp [densityTranspose_sub hA hA']
 
-end Sub
+/-- **The density transpose of a sum** of operators with density transposes is the sum of their
+density transposes. -/
+theorem densityTranspose_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').densityTranspose = A.densityTranspose + A'.densityTranspose := by
+  borelize E'
+  exact (hA.choose_spec.isDensityTranspose_densityTranspose.add
+    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
+
+/-- **The action on distributional sections of a sum** is the sum of the actions, when both
+operators have density transposes. -/
+theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').extendBundleDistributionCLM =
+      A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
+  ext T φ
+  simp [densityTranspose_add hA hA']
+
+end AddSub
 
 variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]

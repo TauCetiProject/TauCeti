@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 
@@ -47,7 +50,11 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
   away from the origin.
 * `TauCeti.hasFDerivAt_helmholtzKernel`, `TauCeti.fderiv_helmholtzKernel_apply`: the derivative
   of `Φ_k` away from the origin, in terms of `H⁽¹⁾_{ν+1}(k|x|)`.
-* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin.
+* `TauCeti.fderiv_helmholtzKernel_sub_apply`: the derivative in `y` of `Φ_k(y − x)` is
+  `−DΦ_k(x − y)`.
+* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin, and
+  `TauCeti.isHelmholtzOn_helmholtzKernel_sub`: every translate `Φ_k(· − y)` is a classical
+  solution away from its pole `y`.
 * `TauCeti.helmholtzKernel_of_finrank_eq_two`: `Φ_k(x) = (i/4) H⁽¹⁾_0(k|x|)` in the plane.
 * `TauCeti.helmholtzKernel_of_finrank_eq_three`: `Φ_k(x) = e^{ik|x|}/(4π|x|)` in space.
 
@@ -196,6 +203,15 @@ theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (
       fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
   fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
 
+/-- The derivative in `y` of the kernel `Φ_k(y − x)` with pole `x` is `−DΦ_k(x − y)`, since `Φ_k`
+is even. This holds for every real `k`, also at the pole. -/
+theorem fderiv_helmholtzKernel_sub_apply (k : ℝ) (x y v : V) :
+    fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y v =
+      -fderiv ℝ (helmholtzKernel V k) (x - y) v := by
+  have h : (fun z ↦ helmholtzKernel V k (z - x)) = fun z ↦ helmholtzKernel V k (x - z) :=
+    funext fun z ↦ by rw [← neg_sub x z, helmholtzKernel_neg]
+  simp [h, fderiv_comp_const_sub]
+
 variable [FiniteDimensional ℝ V]
 
 /-- **The Helmholtz equation for the fundamental solution**: for `k > 0`, `ΔΦ_k + k²Φ_k = 0` at
@@ -230,6 +246,16 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
     hd.self_of_nhds, real_smul, hcoef, heq.self_of_nhds]
   linear_combination c * hode
 
+/-- **Translates of the fundamental solution are solutions**: for `k > 0` and every pole `y`,
+`x ↦ Φ_k(x − y)` solves the Helmholtz equation `Δu + k²u = 0` on `V ∖ {y}`. -/
+theorem isHelmholtzOn_helmholtzKernel_sub {k : ℝ} (hk : 0 < k) (y : V) :
+    IsHelmholtzOn k (fun x ↦ helmholtzKernel V k (x - y)) {y}ᶜ := by
+  refine ⟨(contDiffOn_helmholtzKernel hk).comp (contDiffOn_id.sub contDiffOn_const)
+    fun x hx ↦ sub_ne_zero.2 hx, fun x hx ↦ ?_⟩
+  have h := congrFun (laplacian_comp_add_right (helmholtzKernel V k) (-y)) x
+  simp only [← sub_eq_add_neg] at h
+  rw [h, laplacian_helmholtzKernel hk (sub_ne_zero.2 hx)]
+
 omit [FiniteDimensional ℝ V]
 
 /-- **The fundamental solution in the plane**: if `V` has dimension two, then
@@ -251,12 +277,6 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
   have harg : ((k : ℂ) * ‖x‖).arg ≠ π := by
     rw [← ofReal_mul, arg_ofReal_of_nonneg (by positivity)]
     exact Real.pi_ne_zero.symm
-  -- DLMF 10.16.1: `H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}` off the negative real axis.
-  have hH : hankelH1 (1 / 2) ((k : ℂ) * ‖x‖) =
-      -I * (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * cexp (I * (k * ‖x‖)) := by
-    rw [hankelH1_def, besselJ_one_half harg, besselY_one_half harg,
-      mul_comm I ((k : ℂ) * ‖x‖), exp_mul_I]
-    linear_combination (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * sin (k * ‖x‖) * I_sq
   -- For `z = k|x| > 0` the factor `(2/(πz))^{1/2}` is real, and multiplies `(k/(2π|x|))^{1/2}`
   -- to `(π|x|)⁻¹`.
   have hB : (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) =
@@ -271,8 +291,8 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
       Real.sqrt_sq (by positivity)]
   have hAB' := congrArg (fun t : ℝ ↦ (t : ℂ)) hAB
   push_cast at hAB'
-  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat, hH, hB,
-    mul_assoc I]
+  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat,
+    hankelH1_one_half harg, hB, mul_assoc I]
   linear_combination (-(cexp (I * (k * ‖x‖)) * ((k / (2 * π * ‖x‖)) ^ (1 / 2 : ℝ) : ℝ) *
     ((2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) : ℝ) / 4)) * I_sq + cexp (I * (k * ‖x‖)) / 4 * hAB'
 

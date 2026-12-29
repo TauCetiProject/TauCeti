@@ -12,6 +12,7 @@ import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -200,17 +201,14 @@ theorem mfderiv_torusAngleMap_inl {s : P → M} {U : Set P} (hU : IsOpen U)
     refine (congrArg (torusAngleMap I G s) ?_).trans
       (mulInvariantExp_smul_torusAngleMap (I := I) (G := G) s (t • Y) X c).symm
     simp [add_comm]
-  have hflow (ξ : GroupLieAlgebra I G) (z : M) : HasMFDerivAt 𝓘(ℝ, ℝ) I'
-      (fun t : ℝ ↦ mulInvariantExp (I := I) (G := G) (t • ξ) • z) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField (I := I) (G := G) I' ξ z)) := by
-    have h := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (G := G) (I' := I') ξ z 0
-    beta_reduce at h
-    rw [zero_smul, mulInvariantExp_zero, one_smul] at h
-    exact h
+  have hflow := MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero
+    (G := G) (I := I) (I' := I')
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) (torusAngleMap I G s (X, c)) 1)
+    (Y : GroupLieAlgebra I G)
   rw [← hline, hcurve]
   -- `smulRight 1 u` is a map into a tangent space, where `smulRight_apply` does not match; its
   -- value at `1` is definitionally `1 • u`.
-  exact (congrArg (fun L ↦ L (1 : ℝ)) (hflow Y (torusAngleMap I G s (X, c))).mfderiv).trans
+  exact (congrArg (fun L ↦ L (1 : ℝ)) hflow.mfderiv).trans
     (one_smul ℝ _)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
@@ -546,7 +544,7 @@ theorem exists_contDiffOn_eval₂_mfderiv_torusAngleMap_section_eq_zero (h : σ.
 /-- **Isotropic sections through free points.** Let `σ` be symplectic, and let the action be free
 near `x`. Then over a neighbourhood `U` of `μ x` there is a smooth isotropic section `s` of the
 moment map through `x`, through points with trivial stabilizer. -/
-theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless] [T2Space M]
+theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) {x : M}
     (hx : ∀ᶠ y in 𝓝 x, MulAction.stabilizer G y = ⊥) :
     ∃ U : Set (StrongDual ℝ E), IsOpen U ∧
@@ -558,12 +556,7 @@ theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless] [T2
         ∀ c ∈ U, ∀ b b' : StrongDual ℝ E, SmoothBundleForm.eval₂ σ (s c)
           (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b) (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b') = 0 := by
   -- A free point is a regular point of the moment map, so `μ` has a smooth section `s₀` through it.
-  have hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-    have : Subsingleton (MulAction.stabilizer G x) := by
-      rw [hx.self_of_nhds]
-      infer_instance
-    exact (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')).1
-      inferInstance
+  have hiso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot (I := I) (I' := I') hx.self_of_nhds
   have hsurj := (h.toIsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff
     (hσ.isNondegenerate.nondegenerate_bilinFormAt x)).2 hiso
   obtain ⟨U₁, hU₁, hxU₁, s₀, hs₀x, hs₀, hμs₀⟩ :=

@@ -75,9 +75,7 @@ private theorem norm_le_of_mem_unstable (h : IsFlowHyperbolicSet I g Λ) {x : M}
   let D := g.toDiffeomorph hg t
   have hD : ⇑D = g t := Flow.coe_toDiffeomorph hg t
   have hDs : ⇑D.symm = g (-t) := Flow.coe_toDiffeomorph_symm hg t
-  have hw : mfderiv I I (g t) x u ∈ S.unstable (g t x) := by
-    rw [← S.map_unstable x hx t]
-    exact Submodule.mem_map_of_mem hu
+  have hw : mfderiv I I (g t) x u ∈ S.unstable (g t x) := S.mfderiv_mem_unstable t hu
   have hb := S.norm_unstable_le (g t x) (h.isInvariant t hx) t ht _ hw
   rw [← hDs, ← hD] at hb
   rw [← hD]

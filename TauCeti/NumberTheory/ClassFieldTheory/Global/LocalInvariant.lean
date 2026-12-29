@@ -174,7 +174,7 @@ theorem finiteInvAt_brBaseChange (L : Type) [Field L] [NumberField L] [Algebra K
       Module.finrank (v.adicCompletion K) (w.adicCompletion L) • finiteInvAt K v x := by
   rw [finiteInvAt_apply, finiteInvAt_apply, brBaseChange_brBaseChange K L (w.adicCompletion L),
     ← brBaseChange_brBaseChange K (v.adicCompletion K) (w.adicCompletion L),
-    brBaseChange_eq_brRes (v.adicCompletion K) (w.adicCompletion L) IsSepClosed.lift, invMap_brRes]
+    invMap_brBaseChange]
 
 end Finite
 

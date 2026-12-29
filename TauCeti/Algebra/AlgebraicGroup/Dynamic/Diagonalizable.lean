@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
 
 /-!
 # Dynamic subgroups of cocharacters through a diagonalizable subgroup
@@ -46,6 +47,9 @@ a field, smoothness, reductivity or maximality of the diagonalizable subgroup.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
+* `BialgHom.exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero`: over a semisimple base ring,
+  if the image of `D(X)` contains `Z_G(λ)`, the function `p ↦ f(lim p)` on `P_G(-λ)`, with the limit
+  taken under `-λ`, depends linearly on the restriction of the function `f` to `D(X)`.
 * `BialgHom.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff`: the
   nontrivial `D(X)`-weights on the Lie algebra of `P_G(λ)` are the nontrivial adjoint weights `χ`
   of `G` with `⟨χ, ψ⟩ ≥ 0`.
@@ -88,9 +92,8 @@ theorem leviDefiningHopfIdeal_cocharacter_le_ker (ψ : X →* Multiplicative ℤ
     (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).toIdeal ≤
       RingHom.ker π.toAlgHom.toRingHom := by
   have h := π.mapDomain_mem_levi_cocharacter ψ (WithConv.toConv (AlgHom.id R (MonoidAlgebra R X)))
-  rwa [← Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal _ (.of R (MonoidAlgebra R X)),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, BialgHom.mapDomain_apply,
-    WithConv.ofConv_toConv, WithConv.ofConv_toConv, AlgHom.id_comp] at h
+  rwa [mem_levi_iff_toIdeal_le_ker, BialgHom.mapDomain_apply, WithConv.ofConv_toConv,
+    WithConv.ofConv_toConv, AlgHom.id_comp] at h
 
 /-- The homomorphism `D(X) → G` factors through the dynamic parabolic subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. -/
@@ -119,6 +122,33 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 end Levi
+
+section Limit
+
+variable {R H : Type u} {X : Type w} [CommRing R] [IsSemisimpleRing R] [CommRing H]
+  [HopfAlgebra R H] [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
+
+/-- Over a semisimple commutative ring, for instance a field, let the scheme-theoretic image of
+`D(X)` contain `Z_G(λ)`, for `λ = π.cocharacter ψ`: the functions that vanish on `D(X)` vanish on
+`Z_G(λ)`. Then the restriction to `P_G(-λ)` of the constant coefficient of conjugation by `-λ`
+factors linearly through `π`: it is `δ ∘ π` for a linear map `δ` on `R[X]`. The map `δ` need not be
+multiplicative, so this gives no factorization of the points of `P_G(-λ)`, or of their limits,
+through `D(X)`. This is `Cocharacter.exists_comp_eq_comp_conjugationCoeff_zero` for `-λ`, where
+`-λ` is written as the cocharacter of `ψ⁻¹`, and where `Z_G(-λ) = Z_G(λ)`. -/
+theorem exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero
+    (hψ : ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)) :
+    ∃ δ : MonoidAlgebra R X →ₗ[R]
+        H ⧸ (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal,
+      δ ∘ₗ π.toCoalgHom.toLinearMap =
+        (Ideal.Quotient.mkₐ R
+          (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap ∘ₗ
+            Cocharacter.conjugationCoeff (π.cocharacter ψ⁻¹) 0 := by
+  refine Cocharacter.exists_comp_eq_comp_conjugationCoeff_zero (fun h hh ↦ ?_)
+    (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh)
+  rw [cocharacter_inv, Cocharacter.leviDefiningHopfIdeal_oppositeCocharacter]
+  exact hψ h hh
+
+end Limit
 
 /-! ### Lie algebras -/
 

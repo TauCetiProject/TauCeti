@@ -31,7 +31,9 @@ then the supremum has infinite rank and the sum has infinite support, so both si
 
 Conversely, over a division ring, subspaces that span a finite-dimensional space and whose
 dimensions add up to at most its dimension form an internal direct sum,
-`TauCeti.isInternal_of_iSup_eq_top_of_sum_finrank_le`.
+`TauCeti.isInternal_of_iSup_eq_top_of_sum_finrank_le`. Likewise, independent subspaces of a
+finite-dimensional space span it exactly when their dimensions add up to its dimension,
+`TauCeti.iSup_eq_top_iff_sum_finrank_eq_of_iSupIndep`.
 
 `TauCeti.finsum_finrank_eq_finrank_of_isInternal` is the same count for a decomposition indexed by
 an arbitrary type, written with `finsum`. A graded
@@ -153,6 +155,12 @@ theorem isInternal_of_iSup_eq_top_of_sum_finrank_le [Fintype ι] [DecidableEq ι
     rw [Module.finrank_directSum] at h ⊢
     exact le_antisymm hrank h
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hsurj, hsurj⟩
+
+/-- **Independent subspaces of a finite-dimensional vector space span it if and only if their
+dimensions add up to its dimension.** -/
+theorem iSup_eq_top_iff_sum_finrank_eq_of_iSupIndep [Fintype ι] (h : iSupIndep V) :
+    ⨆ i, V i = ⊤ ↔ ∑ i, finrank K (V i) = finrank K M := by
+  rw [Submodule.eq_top_iff_finrank_eq, finrank_iSup_eq_sum_finrank_of_iSupIndep h]
 
 end DivisionRing
 

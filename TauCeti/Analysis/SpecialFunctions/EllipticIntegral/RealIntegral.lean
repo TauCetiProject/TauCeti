@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -199,25 +200,27 @@ theorem ellipticSecondKindE0_one_div_sixteen_eq_legendreEc :
 interval-integrable on `[0, π/2]`. -/
 theorem not_intervalIntegrable_inv_sqrt_one_sub_sin_sq :
     ¬ IntervalIntegrable (fun t : ℝ ↦ (sqrt (1 - sin t ^ 2))⁻¹) volume 0 (π / 2) := by
-  intro h
-  have hb : (0 : ℝ) ≤ π / 2 := by positivity
-  have hg := (intervalIntegrable_iff_integrableOn_Ioo_of_le hb).1 h
-  have hi : IntegrableOn (fun t : ℝ ↦ (π / 2 - t)⁻¹) (Ioo 0 (π / 2)) := by
-    apply hg.mono' (by fun_prop : Measurable fun t : ℝ ↦ (π / 2 - t)⁻¹).aestronglyMeasurable
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    have hc : 0 < cos t := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, ht.1], ht.2⟩
-    have hs : cos t ≤ π / 2 - t := by
-      simpa only [sin_pi_div_two_sub] using sin_le (by linarith [ht.2] : 0 ≤ π / 2 - t)
-    rw [Real.norm_eq_abs, abs_inv, abs_of_pos (by linarith [ht.2] : 0 < π / 2 - t),
-      ← cos_eq_sqrt_one_sub_sin_sq (by linarith [pi_pos, ht.1]) ht.2.le]
-    exact inv_anti₀ hc hs
-  have hj := (intervalIntegrable_iff_integrableOn_Ioo_of_le hb).2 hi
-  have hk := hj.comp_sub_left (π / 2)
-  have hl : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume (π / 2) 0 := by
-    simpa only [sub_zero, sub_self, sub_sub_cancel] using hk
-  have hm := hl.symm
-  simp [intervalIntegrable_inv_iff] at hm
-  linarith [pi_pos]
+  refine not_intervalIntegrable_of_sub_inv_isBigO_punctured (c := π / 2) ?_
+    pi_div_two_pos.ne right_mem_uIcc
+  refine Asymptotics.IsBigO.of_bound 1 ?_
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioo_mem_nhds
+    (show (0 : ℝ) < π / 2 by linarith [pi_pos])
+    (show π / 2 < π by linarith [pi_pos])),
+    self_mem_nhdsWithin] with x hx hxc
+  simp only [mem_compl_iff, mem_singleton_iff] at hxc
+  have hcos : cos x ≠ 0 := by
+    intro hzero
+    apply hxc
+    apply strictAntiOn_cos.injOn (Ioo_subset_Icc_self hx)
+      (show π / 2 ∈ Icc (0 : ℝ) π by constructor <;> linarith [pi_pos])
+    simpa using hzero
+  have hbound : |cos x| ≤ |x - π / 2| := by
+    simpa using abs_cos_sub_cos_le x (π / 2)
+  have hsqrt : sqrt (1 - sin x ^ 2) = |cos x| := by
+    rw [show 1 - sin x ^ 2 = cos x ^ 2 by nlinarith [sin_sq_add_cos_sq x], sqrt_sq_eq_abs]
+  rw [Real.norm_eq_abs, abs_inv, Real.norm_eq_abs, abs_inv,
+    abs_of_nonneg (sqrt_nonneg _), hsqrt, one_mul]
+  exact inv_anti₀ (abs_pos.mpr hcos) hbound
 
 /-- At the divergent first-kind endpoint the native totalized series value is zero. -/
 theorem ellipticFirstKindK0_one_div_sixteen : ellipticFirstKindK0 (1 / 16) = 0 := by

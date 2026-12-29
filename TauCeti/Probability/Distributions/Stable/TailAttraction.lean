@@ -17,6 +17,7 @@ import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.TailConvergence
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.Moments.PowerTail
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
 # Attraction to stable laws through power tails
@@ -253,12 +254,10 @@ private theorem tendstoInDistribution_of_tendsto_tails [IsProbabilityMeasure ν�
   have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
   have := (Measure.isProbabilityMeasure_map_iff (hX 0)).2 inferInstance
   refine (hindep.tendstoInDistribution_sum_range_sub_div_iff hident).2 fun t ↦ ?_
-  refine tendsto_charFun_pow_of_tendsto_tails hα hT₀ hg hR hL ?_ ?_ ?_ t
-  · simpa only [map_measureReal_apply_of_aemeasurable (hX 0) measurableSet_Ioi, preimage,
-      mem_Ioi] using hright
-  · simpa only [map_measureReal_apply_of_aemeasurable (hX 0) measurableSet_Iio, preimage,
-      mem_Iio] using hleft
-  · simpa only [integral_map (hX 0) (Real.measurable_truncate _).aestronglyMeasurable] using hb
+  refine tendsto_charFun_pow_of_tendsto_tails hα hT₀ hg hR hL
+    ((hX 0).tendsto_rpow_mul_map_real_Ioi_iff.2 hright)
+    ((hX 0).tendsto_rpow_mul_map_real_Iio_neg_iff.2 hleft) ?_ t
+  simpa only [integral_map (hX 0) (Real.measurable_truncate _).aestronglyMeasurable] using hb
 
 end PowerTails
 

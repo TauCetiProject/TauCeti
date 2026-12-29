@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.NumberTheory.ModularForms.JacobiTheta.Manifold
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
@@ -119,9 +120,8 @@ theorem mdifferentiable_jacobiThetaThree_zero :
 /-- `θ₃(0|·)` is bounded at `i∞`. -/
 theorem isBoundedAtImInfty_jacobiThetaThree_zero :
     IsBoundedAtImInfty (fun z : ℍ ↦ jacobiThetaThree 0 z) := by
-  rw [show (fun z : ℍ ↦ jacobiThetaThree 0 z) = fun z : ℍ ↦ jacobiTheta z from
-    funext fun z ↦ jacobiThetaThree_zero z]
-  exact (tendsto_jacobiTheta_comap_im_atTop.comp tendsto_coe_atImInfty).isBigO_one ℝ
+  exact
+    (tendsto_jacobiThetaThree_zero_comap_im_atTop.comp tendsto_coe_atImInfty).isBigO_one ℝ
 
 /-- `θ₄(0|τ)` is `θ₃(0|τ + 1)`. -/
 private theorem jacobiThetaFour_zero_eq_vadd (z : ℍ) :
@@ -140,10 +140,8 @@ theorem mdifferentiable_jacobiThetaFour_zero :
 /-- `θ₄(0|·)` is bounded at `i∞`. -/
 theorem isBoundedAtImInfty_jacobiThetaFour_zero :
     IsBoundedAtImInfty (fun z : ℍ ↦ jacobiThetaFour 0 z) := by
-  obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp isBoundedAtImInfty_jacobiThetaThree_zero
-  refine isBoundedAtImInfty_iff.mpr ⟨M, A, fun z hz ↦ ?_⟩
-  rw [jacobiThetaFour_zero_eq_vadd]
-  exact hMA ((1 : ℝ) +ᵥ z) (by simpa using hz)
+  exact
+    (tendsto_jacobiThetaFour_zero_comap_im_atTop.comp tendsto_coe_atImInfty).isBigO_one ℝ
 
 /-- The cusp function of `θ₃(0|·)` of width `2` is analytic at `0`. -/
 theorem analyticAt_cuspFunction_jacobiThetaThree_zero :

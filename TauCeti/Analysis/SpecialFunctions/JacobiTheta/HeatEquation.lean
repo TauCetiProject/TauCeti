@@ -274,6 +274,7 @@ theorem nomeDeriv_mul {f g : ℂ → ℂ} {τ : ℂ}
   ring
 
 /-- The nome derivative commutes with negation. -/
+@[simp]
 theorem nomeDeriv_neg (f : ℂ → ℂ) (τ : ℂ) :
     nomeDeriv (-f) τ = -nomeDeriv f τ := by
   rw [nomeDeriv_def, nomeDeriv_def, deriv.neg]
@@ -286,6 +287,7 @@ theorem nomeDeriv_sub {f g : ℂ → ℂ} {τ : ℂ}
   simp only [nomeDeriv_def, deriv_sub hf hg, mul_sub]
 
 /-- The nome derivative commutes with division by a constant. -/
+@[simp]
 theorem nomeDeriv_div_const (f : ℂ → ℂ) (c τ : ℂ) :
     nomeDeriv (fun σ ↦ f σ / c) τ = nomeDeriv f τ / c := by
   rw [nomeDeriv_def, nomeDeriv_def, deriv_div_const]
