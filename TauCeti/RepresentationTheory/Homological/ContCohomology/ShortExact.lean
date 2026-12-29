@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicalShortExact
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
 import TauCeti.Topology.Discrete
@@ -29,9 +30,9 @@ the explicit low-degree complex of
 Discreteness of the coefficients is used twice, once at each of the two ends of the sequence.
 Discreteness of `C` gives surjectivity on cochains: a continuous cochain into `C` is locally
 constant, so composing it with *any* set-theoretic section of `B → C` is still continuous
-(`TauCeti.exists_continuous_lift`). Discreteness of `B` gives exactness in the middle: every
-function out of `B` is continuous, so the retraction onto the image of `incl` is continuous, and a
-continuous cochain into `B` that the projection kills retracts to a *continuous* cochain into `A`
+(`TauCeti.exists_continuous_lift`). Discreteness of `A` and `B` gives exactness in the middle: it
+makes `incl` a topological embedding, so a continuous cochain into `B` that the projection kills
+comes from a *continuous* cochain into `A`
 (`TauCeti.ContCohomology.DiscreteShortExact.exists_continuous_incl_comp_eq`, whence
 `C1_map_incl_eq_inf_ker`). Cocycle conditions descend along `incl` because an injection into a
 discrete space reflects continuity; these are the general
@@ -40,8 +41,9 @@ of `LowDegree.lean`. Discreteness of `A` and of `B` is also what makes `incl` an
 continuous. For general
 topological coefficients neither argument applies, since a set-theoretic section need not be
 continuous and a continuous cochain need not be locally constant; the cochain sequence can still
-be exact when suitable continuous lifts exist. Nothing below is asserted in that more general
-setting.
+be exact when suitable continuous lifts exist. `TopologicalShortExact.lean` treats that setting,
+and the connecting map `δ¹` below is the one constructed there
+(`TauCeti.ContCohomology.DiscreteShortExact.toTopological`).
 
 The sequence is carried by a structure rather than by loose hypotheses because every statement
 here is about the same sequence and has to name the same two coefficient maps.
@@ -66,6 +68,8 @@ here is about the same sequence and has to name the same two coefficient maps.
   `TauCeti.ContCohomology.DiscreteShortExact.ofDiscreteModuleMap_inclDistribMulActionHom` and
   `TauCeti.ContCohomology.DiscreteShortExact.ofDiscreteModuleMap_projDistribMulActionHom` identify
   their canonical coefficient maps with those of the raw homomorphisms.
+* `TauCeti.ContCohomology.DiscreteShortExact.toTopological`: the sequence as an exact sequence of
+  topological modules.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0` and
   `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1`: the connecting homomorphisms
   `H⁰(G, C) → H¹(G, A)` and `H¹(G, C) → H²(G, A)`.
@@ -97,13 +101,13 @@ to the cochain subgroup `C¹ X -`, which is `C¹(G, -)` at `X = G` and `C²(G, -
 The compatible-pair pullback, which moves the group as well as the coefficients, is a different
 map and is not used here.
 
-Both connecting maps are built from a *variable* preimage first, and the independence of the
+The connecting map `δ⁰` is built from a *variable* preimage first, and the independence of the
 choice is a theorem rather than a definitional accident; only then is the map defined by choosing
 a preimage with `Function.surjInv`. The cochain-level constructions this passes through are
 private, including the retraction used on the kernel of the projection, since they depend on
-choices the mathematical statements must not mention; the public interface to them is
-`explicitDelta0_apply` and `explicitDelta1_apply`, which hold with whatever preimage a computation
-has in hand.
+choices the mathematical statements must not mention. The map `δ¹` is that of the sequence of
+topological modules `toTopological`. The public interface to the two maps is `explicitDelta0_apply`
+and `explicitDelta1_apply`, which hold with whatever preimage a computation has in hand.
 
 The cochain sequences are stated for a topological monoid `G`. The two connecting maps ask in
 addition that the coefficients be discrete `G`-modules with a *continuous* action:
@@ -127,40 +131,13 @@ namespace TauCeti.ContCohomology
 
 universe u vA vB vC vN w
 
-/-! ### Cochain lifting
-
-The canonical set-theoretic lift of a cochain along a surjection, from which the connecting maps
-below are built. Its continuity is `TauCeti.exists_continuous_lift`'s argument. -/
-
-section Lift
-
-variable {X : Type w} {B : Type vB} {C : Type vC} {p : B → C}
-
-/-- The canonical lift of a cochain along a surjection: compose it with `Function.surjInv`. -/
-private noncomputable def liftCochain (hp : Function.Surjective p) (f : X → C) : X → B :=
-  fun x => Function.surjInv hp (f x)
-
-/-- The canonical lift lies over the cochain it lifts. Not a `simp` lemma: the head of its
-left-hand side is the variable `p`. -/
-private theorem apply_liftCochain (hp : Function.Surjective p) (f : X → C) (x : X) :
-    p (liftCochain hp f x) = f x := Function.surjInv_eq hp (f x)
-
-variable [TopologicalSpace X] [TopologicalSpace B] [TopologicalSpace C] [DiscreteTopology C]
-
-/-- The canonical lift of a continuous cochain is continuous, the target being discrete. -/
-private theorem continuous_liftCochain (hp : Function.Surjective p) {f : X → C}
-    (hf : Continuous f) : Continuous (liftCochain hp f) :=
-  (continuous_of_discreteTopology (f := Function.surjInv hp)).comp hf
-
-end Lift
-
 /-- A short exact sequence `0 → A → B → C → 0` of discrete `G`-modules.
 
 Discreteness of the three modules is what makes the continuous cochain sequences exact:
 discreteness of `C` makes arbitrary set-theoretic lifts of continuous cochains continuous, and
-discreteness of `B` makes the retraction onto the image of the inclusion continuous, which is
-what retracts a continuous cochain killed by the projection. Continuity of the two maps is a
-further consequence of it, not data. -/
+discreteness of `A` and `B` makes the inclusion a topological embedding, so that a continuous
+cochain killed by the projection comes from a continuous cochain into `A`. Continuity of the two
+maps is a further consequence of it, not data. -/
 @[ext]
 structure DiscreteShortExact (G : Type u) [Monoid G]
     (A : Type vA) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
@@ -245,6 +222,24 @@ include S in
 theorem nsmul_eq_zero_right {n : ℕ} (hB : ∀ b : B, n • b = 0) (c : C) : n • c = 0 := by
   obtain ⟨b, rfl⟩ := S.proj_surjective c
   rw [← map_nsmul, hB, map_zero]
+
+/-- A short exact sequence of discrete modules, as a sequence of topological modules. -/
+def toTopological : TopologicalShortExact G A B C where
+  incl := S.inclDistribMulActionHom
+  proj := S.projDistribMulActionHom
+  isEmbedding_incl :=
+    (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
+      S.inclDistribMulActionHom_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
+  continuous_proj := continuous_of_discreteTopology
+  exact b := by simpa using S.exact b
+  exists_continuous_section := ⟨Function.surjInv S.projDistribMulActionHom_surjective,
+    continuous_of_discreteTopology, Function.surjInv_eq S.projDistribMulActionHom_surjective⟩
+
+@[simp]
+theorem toTopological_incl : S.toTopological.incl = S.inclDistribMulActionHom := (rfl)
+
+@[simp]
+theorem toTopological_proj : S.toTopological.proj = S.projDistribMulActionHom := (rfl)
 
 end Basic
 
@@ -449,34 +444,6 @@ theorem dual_projDistribMulActionHom :
 
 end Dual
 
-section Retract
-
-variable {G : Type u} [Monoid G]
-  {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
-  {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
-  {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  (S : DiscreteShortExact G A B C)
-
-/-- The retraction of the inclusion onto its image. It is a left inverse of `S.incl` everywhere
-(`retract_incl`) and a right inverse of it on the kernel of `S.proj` (`incl_retract`), which is
-the only place its value is used: it is what turns a cochain into `B` killed by the projection
-into a cochain into `A`. -/
-private noncomputable def retract : B → A := Function.invFun S.incl
-
-@[simp]
-private theorem retract_incl (a : A) : S.retract (S.incl a) = a :=
-  Function.leftInverse_invFun S.incl_injective a
-
-/-- On the kernel of the projection the retraction is a genuine section of the inclusion. -/
-private theorem incl_retract {b : B} (hb : S.proj b = 0) : S.incl (S.retract b) = b :=
-  Function.invFun_eq (S.exists_incl_eq hb)
-
-@[simp]
-private theorem retract_zero : S.retract (0 : B) = 0 := by
-  simpa using S.retract_incl 0
-
-end Retract
-
 section Cochains
 
 variable {G : Type u} [Monoid G]
@@ -488,11 +455,11 @@ variable {G : Type u} [Monoid G]
 variable [TopologicalSpace X]
 
 /-- A continuous cochain into `B` killed by the projection comes from a continuous cochain into
-`A`, obtained by retracting the cochain pointwise. -/
+`A`. This is `TauCeti.ContCohomology.TopologicalShortExact.exists_continuous_incl_comp_eq` for the
+sequence of topological modules `S.toTopological`. -/
 theorem exists_continuous_incl_comp_eq {φ : X → B} (hφ : Continuous φ)
-    (hzero : ∀ x, S.proj (φ x) = 0) : ∃ a : X → A, Continuous a ∧ ∀ x, S.incl (a x) = φ x :=
-  ⟨fun x => S.retract (φ x), (continuous_of_discreteTopology (f := S.retract)).comp hφ,
-    fun x => S.incl_retract (hzero x)⟩
+    (hzero : ∀ x, S.proj (φ x) = 0) : ∃ a : X → A, Continuous a ∧ ∀ x, S.incl (a x) = φ x := by
+  simpa using S.toTopological.exists_continuous_incl_comp_eq hφ (by simpa using hzero)
 
 variable (X) in
 /-- Exactness of `0 → C¹(X, A) → C¹(X, B) → C¹(X, C) → 0` at the middle node: a continuous cochain
@@ -557,6 +524,15 @@ variable {G : Type u} [Monoid G]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
   {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   (S : DiscreteShortExact G A B C)
+
+/-- The retraction of the inclusion onto its image. It is a right inverse of `S.incl` on the kernel
+of `S.proj` (`incl_retract`), which is the only place its value is used: it is what turns `d⁰ b`
+into a cochain with values in `A`. -/
+private noncomputable def retract : B → A := Function.invFun S.incl
+
+/-- On the kernel of the projection the retraction is a genuine section of the inclusion. -/
+private theorem incl_retract {b : B} (hb : S.proj b = 0) : S.incl (S.retract b) = b :=
+  Function.invFun_eq (S.exists_incl_eq hb)
 
 /-- The `1`-cochain attached to an element `b : B` whose image in `C` is invariant: the retraction
 of `d⁰ b`, which is killed by the projection exactly because that image is invariant. -/
@@ -688,211 +664,44 @@ theorem explicitDelta0_apply (c : H0 G C) {b : B} (hb : S.proj b = (c : C)) {a :
 
 end Delta0
 
-section Delta1Cochain
+section ProjD1
 
 variable {G : Type u} [Monoid G]
   {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
   {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  (S : DiscreteShortExact G A B C)
-
-/-- The `2`-cochain attached to a lift `e : G → B` of a `1`-cocycle on `C`: the retraction of
-`d¹ e`, which is killed by the projection exactly because the cocycle is one. -/
-private noncomputable def delta1Cochain (e : G → B) : G × G → A := fun p => S.retract (d1 G B e p)
-
-/-- The value of the cochain representing `δ¹` at a chosen lift. -/
-@[simp]
-private theorem delta1Cochain_apply (e : G → B) (p : G × G) :
-    S.delta1Cochain e p = S.retract (d1 G B e p) := (rfl)
-
-variable {S}
+  {S : DiscreteShortExact G A B C}
 
 /-- If `e` lies over a `1`-cocycle `f` on `C` then its coboundary `d¹ e` is killed by the
 projection, hence — the sequence being exact in the middle — comes from `A`. -/
 theorem proj_d1_eq_zero {e : G → B} {f : G → C} (he : ∀ g, S.proj (e g) = f g)
     (hf : groupCohomology.IsCocycle₁ f) (p : G × G) : S.proj (d1 G B e p) = 0 := by
-  obtain ⟨g, h⟩ := p
-  rw [map_d1_apply S.proj S.proj_equivariant]
-  simp only [he]
-  exact congrFun (d1_apply_eq_zero_iff.2 hf) (g, h)
+  simpa using S.toTopological.proj_d1_eq_zero (by simpa using he) hf p
 
-/-- The image in `B` of the cochain representing `δ¹` is `d¹ e`. -/
-private theorem incl_delta1Cochain {e : G → B} {f : G → C} (he : ∀ g, S.proj (e g) = f g)
-    (hf : groupCohomology.IsCocycle₁ f) (p : G × G) :
-    S.incl (S.delta1Cochain e p) = d1 G B e p := by
-  rw [S.delta1Cochain_apply, S.incl_retract (proj_d1_eq_zero he hf p)]
-
-/-- The sum of two lifts of `1`-cocycles again lies over a `1`-cocycle. -/
-private theorem isCocycle₁_proj_add {e e' : G → B}
-    (hf : groupCohomology.IsCocycle₁ fun g => S.proj (e g))
-    (hf' : groupCohomology.IsCocycle₁ fun g => S.proj (e' g)) :
-    groupCohomology.IsCocycle₁ fun g => S.proj ((e + e') g) := by
-  intro g h
-  simp only [Pi.add_apply, map_add, hf g h, hf' g h, smul_add]
-  abel
-
-end Delta1Cochain
-
-section Delta1Lift
-
-variable {G : Type u} [Monoid G] [TopologicalSpace G]
-  {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-    [DistribMulAction G A]
-  {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
-    [DistribMulAction G B]
-  {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
-    [DistribMulAction G C]
-  {S : DiscreteShortExact G A B C}
-
-/-- The canonical lift of a continuous `1`-cocycle on `C` is continuous. -/
-private theorem continuous_liftCochain_coe (f : Z1 G C) :
-    Continuous (liftCochain S.proj_surjective (f : G → C)) :=
-  continuous_liftCochain S.proj_surjective (mem_Z1_iff.1 f.property).1
-
-/-- The projection of the canonical lift of a continuous `1`-cocycle on `C` is a `1`-cocycle: by
-`apply_liftCochain` it is the cocycle itself. -/
-private theorem isCocycle₁_proj_liftCochain (f : Z1 G C) :
-    groupCohomology.IsCocycle₁ fun g =>
-      S.proj (liftCochain S.proj_surjective (f : G → C) g) := by
-  simpa only [apply_liftCochain S.proj_surjective] using (mem_Z1_iff.1 f.property).2
-
-end Delta1Lift
+end ProjD1
 
 section Delta1
 
 variable {G : Type u} [Monoid G] [TopologicalSpace G] [ContinuousMul G]
   {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-    [DistribMulAction G A]
+    [DistribMulAction G A] [ContinuousSMul G A]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
-    [DistribMulAction G B]
-    [ContinuousSMul G B]
+    [DistribMulAction G B] [ContinuousSMul G B]
   {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
-    [DistribMulAction G C]
-  {S : DiscreteShortExact G A B C}
+    [DistribMulAction G C] [ContinuousSMul G C]
+  (S : DiscreteShortExact G A B C)
 
-/-- The cochain attached to a lift of a continuous `1`-cocycle is a continuous `2`-cocycle. -/
-private theorem delta1Cochain_mem_Z2 {e : G → B} (hc : Continuous e) {f : G → C}
-    (he : ∀ g, S.proj (e g) = f g) (hf : groupCohomology.IsCocycle₁ f) :
-    S.delta1Cochain e ∈ Z2 G A :=
-  mem_Z2_of_injective_comp_eq_d1 S.incl_injective S.incl_equivariant hc fun g h => by
-    rw [incl_delta1Cochain he hf, d1_apply]
-
-variable [ContinuousSMul G A]
-
-variable (S) in
-/-- The class in `H²(G, A)` of the cochain attached to a chosen continuous lift of a continuous
-`1`-cocycle on `C`. The choice of lift does not matter, by
-`TauCeti.ContCohomology.DiscreteShortExact.delta1Class_congr`. -/
-private noncomputable def delta1Class {e : G → B} (hc : Continuous e)
-    (hf : groupCohomology.IsCocycle₁ fun g => S.proj (e g)) : H2 G A :=
-  H2pi G A ⟨S.delta1Cochain e, delta1Cochain_mem_Z2 hc (fun _ => rfl) hf⟩
-
-/-- The class attached to a lift is represented by its `δ¹` cochain. -/
-private theorem delta1Class_def {e : G → B} (hc : Continuous e)
-    (hf : groupCohomology.IsCocycle₁ fun g => S.proj (e g)) :
-    S.delta1Class hc hf =
-      H2pi G A ⟨S.delta1Cochain e, delta1Cochain_mem_Z2 hc (fun _ => rfl) hf⟩ := (rfl)
-
-/-- Two continuous lifts of the same continuous `1`-cocycle give the same class: their difference
-is the image of a continuous `1`-cochain on `A`, and the two `2`-cochains differ by its
-coboundary. -/
-private theorem delta1Class_congr {e e' : G → B} (hc : Continuous e) (hc' : Continuous e')
-    (hf : groupCohomology.IsCocycle₁ fun g => S.proj (e g))
-    (hf' : groupCohomology.IsCocycle₁ fun g => S.proj (e' g))
-    (hproj : (fun g => S.proj (e g)) = fun g => S.proj (e' g)) :
-    S.delta1Class hc hf = S.delta1Class hc' hf' := by
-  have hzero : ∀ g : G, S.proj (e' g - e g) = 0 := fun g => by
-    rw [map_sub, ← congrFun hproj g, sub_self]
-  obtain ⟨u, hu, hincl⟩ :=
-    S.exists_continuous_incl_comp_eq (hc'.sub hc) hzero
-  have hne : (fun x => S.incl ((-u) x)) = e - e' := by
-    funext x
-    simp only [Pi.neg_apply, map_neg, hincl, Pi.sub_apply]
-    abel
-  refine H2pi_eq_iff.2 (mem_B2_iff.2 ⟨-u, hu.neg, funext fun p => ?_⟩)
-  obtain ⟨g, h⟩ := p
-  refine S.incl_injective ?_
-  rw [Pi.sub_apply, map_sub S.incl, incl_delta1Cochain (fun _ => rfl) hf,
-    incl_delta1Cochain (fun _ => rfl) hf', map_d1_apply S.incl S.incl_equivariant, hne,
-    map_sub (d1 G B), Pi.sub_apply]
-
-/-- The class attached to a sum of lifts is the sum of the classes. -/
-private theorem delta1Class_add {e e' : G → B} (hc : Continuous e) (hc' : Continuous e')
-    (hf : groupCohomology.IsCocycle₁ fun g => S.proj (e g))
-    (hf' : groupCohomology.IsCocycle₁ fun g => S.proj (e' g)) :
-    S.delta1Class (hc.add hc') (isCocycle₁_proj_add hf hf') =
-      S.delta1Class hc hf + S.delta1Class hc' hf' := by
-  rw [delta1Class_def (hc.add hc') (isCocycle₁_proj_add hf hf'), delta1Class_def hc hf,
-    delta1Class_def hc' hf', ← map_add]
-  refine congrArg (H2pi G A) (Subtype.ext (funext fun p => S.incl_injective ?_))
-  rw [incl_delta1Cochain (fun _ => rfl) (isCocycle₁_proj_add hf hf'), AddSubgroup.coe_add,
-    Pi.add_apply, map_add S.incl, incl_delta1Cochain (fun _ => rfl) hf,
-    incl_delta1Cochain (fun _ => rfl) hf']
-  exact congrFun (map_add (d1 G B) e e') p
-
-variable (S) in
-/-- `δ¹` before descending to cohomology: the class in `H²(G, A)` attached to a continuous
-`1`-cocycle on `C`, through its canonical lift. -/
-private noncomputable def delta1Hom : Z1 G C →+ H2 G A :=
-  AddMonoidHom.mk'
-    (fun f => S.delta1Class (S.continuous_liftCochain_coe f) (S.isCocycle₁_proj_liftCochain f))
-    fun f f' => by
-      refine (delta1Class_congr _ ((S.continuous_liftCochain_coe f).add
-        (S.continuous_liftCochain_coe f')) (S.isCocycle₁_proj_liftCochain (f + f'))
-        (isCocycle₁_proj_add (S.isCocycle₁_proj_liftCochain f) (S.isCocycle₁_proj_liftCochain f'))
-        (funext fun g => by
-          rw [apply_liftCochain S.proj_surjective, Pi.add_apply, map_add,
-            apply_liftCochain S.proj_surjective, apply_liftCochain S.proj_surjective,
-            AddSubgroup.coe_add, Pi.add_apply])).trans ?_
-      exact delta1Class_add _ _ (S.isCocycle₁_proj_liftCochain f) (S.isCocycle₁_proj_liftCochain f')
-
-/-- Before descent to `H¹`, `δ¹` is the class of the cochain obtained from the canonical lift. -/
-private theorem delta1Hom_apply (f : Z1 G C) :
-    S.delta1Hom f =
-      S.delta1Class (S.continuous_liftCochain_coe f) (S.isCocycle₁_proj_liftCochain f) := (rfl)
-
-/-- Before descent to `H¹`, `δ¹` is the class of the cochain of *any* continuous lift. -/
-private theorem delta1Hom_eq_of_lift (f : Z1 G C) {e : G → B} (hc : Continuous e)
-    (he : ∀ g, S.proj (e g) = (f : G → C) g) :
-    S.delta1Hom f =
-      H2pi G A ⟨S.delta1Cochain e, delta1Cochain_mem_Z2 hc he (mem_Z1_iff.1 f.property).2⟩ := by
-  have he' : groupCohomology.IsCocycle₁ fun g => S.proj (e g) := by
-    simpa only [he] using (mem_Z1_iff.1 f.property).2
-  have hproj : (fun g => S.proj (liftCochain S.proj_surjective (f : G → C) g)) =
-      fun g => S.proj (e g) := funext fun g => by
-    rw [apply_liftCochain S.proj_surjective, he]
-  rw [delta1Hom_apply, delta1Class_congr _ hc (S.isCocycle₁_proj_liftCochain f) he' hproj,
-    delta1Class_def]
-
-/-- `δ¹` before descent to cohomology kills the `1`-coboundaries. -/
-private theorem delta1Hom_eq_zero_of_mem_B1 (f : Z1 G C) (hf : (f : G → C) ∈ B1 G C) :
-    S.delta1Hom f = 0 := by
-  obtain ⟨c, hc⟩ := mem_B1_iff.1 hf
-  obtain ⟨b, hpb⟩ := S.proj_surjective c
-  have he : ∀ g : G, S.proj (d0 G B b g) = (f : G → C) g := fun g => by
-    rw [map_d0_apply S.proj S.proj_equivariant, hpb, d0_apply, hc g]
-  have hzero : S.delta1Cochain (d0 G B b) = 0 := funext fun p => by
-    rw [delta1Cochain_apply, congrFun (d1_comp_d0_apply (G := G) b) p]
-    exact S.retract_zero
-  rw [delta1Hom_eq_of_lift f (continuous_d0_apply (G := G) b) he]
-  exact (congrArg (H2pi G A) (Subtype.ext hzero)).trans (map_zero _)
-
-variable [ContinuousSMul G C]
-
-variable (S) in
 /-- **The connecting homomorphism `δ¹ : H¹(G, C) → H²(G, A)`.** Lift a continuous `1`-cocycle on
-`C` to a continuous `1`-cochain on `B` and take the class of the retraction of its `d¹`. -/
+`C` to a continuous `1`-cochain on `B`; its `d¹` comes from a `2`-cocycle on `A`, whose class is the
+value of `δ¹`. This is `TauCeti.ContCohomology.TopologicalShortExact.explicitDelta1` for discrete
+modules. -/
 noncomputable def explicitDelta1 : H1 G C →+ H2 G A :=
-  QuotientAddGroup.lift ((B1 G C).addSubgroupOf (Z1 G C)) S.delta1Hom fun f hf =>
-    S.delta1Hom_eq_zero_of_mem_B1 f (AddSubgroup.mem_addSubgroupOf.1 hf)
+  S.toTopological.explicitDelta1
 
-/-- The quotient lift defining `explicitDelta1` computes to `delta1Hom` on a representative. -/
-private theorem explicitDelta1_H1pi (f : Z1 G C) :
-    S.explicitDelta1 (H1pi G C f) = S.delta1Hom f := by
-  rw [explicitDelta1]
-  exact QuotientAddGroup.lift_mk' _ _ f
+/-- The connecting map of `S` as a sequence of topological modules is `S.explicitDelta1`. -/
+@[simp]
+theorem toTopological_explicitDelta1 : S.toTopological.explicitDelta1 = S.explicitDelta1 := (rfl)
 
-variable (S) in
 /-- **`δ¹` on representatives.** For *any* continuous lift `e` of a continuous `1`-cocycle `f` on
 `C` and any `a : G × G → A` with `incl ∘ a = d¹ e`, `a` is a continuous `2`-cocycle
 (`TauCeti.ContCohomology.mem_Z2_of_injective_comp_eq_d1` at the inclusion) and its class is `δ¹` of
@@ -902,12 +711,9 @@ theorem explicitDelta1_apply (f : Z1 G C) {e : G → B} (hc : Continuous e)
     (hae : ∀ g h : G, S.incl (a (g, h)) = g • e h - e (g * h) + e g) :
     S.explicitDelta1 (H1pi G C f) = H2pi G A
       ⟨a, mem_Z2_of_injective_comp_eq_d1 S.incl_injective S.incl_equivariant hc hae⟩ := by
-  have hcochain : a = S.delta1Cochain e := funext fun p => by
-    obtain ⟨g, h⟩ := p
-    exact S.incl_injective (((hae g h).trans (d1_apply e g h).symm).trans
-      (incl_delta1Cochain he (mem_Z1_iff.1 f.property).2 (g, h)).symm)
-  rw [explicitDelta1_H1pi, delta1Hom_eq_of_lift f hc he]
-  exact congrArg (H2pi G A) (Subtype.ext hcochain.symm)
+  rw [← toTopological_explicitDelta1]
+  exact S.toTopological.explicitDelta1_apply f hc (by simpa using he) ⟨a, _⟩ fun ⟨g, h⟩ ↦ by
+    simpa [d1_apply] using hae g h
 
 end Delta1
 

@@ -17,6 +17,7 @@ import TauCeti.Algebra.Module.ZMod.Val
 import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
+import TauCeti.RepresentationTheory.Homological.TateCohomology.CyclicTrivial
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
 
@@ -57,6 +58,9 @@ invariants of the Weyl group of `G` in `Σ_p`.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero`,
   `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`: the invariants killed by `p`,
   and all invariants if `G` has order `p`, for an arbitrary coefficient ring, degree by degree.
+* `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_isSMulRegular`: if `G` has order `p` and
+  the coefficients have no `p`-torsion (as for the integers), the invariants are the classes
+  supported in degrees divisible by `2(p - 1)`.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_mem_range`: the invariants with
   coefficients in `𝔽_p`, as the image of the substitution `t ↦ t ^ (p - 1)`.
 * `TauCeti.TateCohomology.TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators`,
@@ -129,6 +133,24 @@ theorem mem_fixedPoints_tateRing_iff_of_card_eq {G : Type} [Group G] [Fintype G]
   have : IsCyclic G := isCyclic_of_prime_card hG
   mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero <| DFinsupp.ext fun r ↦ by
     rw [DFinsupp.smul_apply, ← hG, natCard_nsmul_eq_zero, DFinsupp.zero_apply]
+
+/-- For a group of prime order `p` and trivial coefficients with no `p`-torsion, the
+automorphism invariants are exactly the classes supported in degrees divisible by
+`2(p - 1)`. In particular this gives the integral invariant degrees, including at `p = 2`. -/
+theorem mem_fixedPoints_tateRing_iff_of_isSMulRegular {G : Type} [Group G] [Fintype G]
+    {R : Type} [Ring R] (hG : Nat.card G = p) (hR : IsSMulRegular R (p : ℤ))
+    (x : TateRing ℤ G R) :
+    x ∈ FixedPoints.subring (TateRing ℤ G R) (MulAut G) ↔
+      ∀ r : ℤ, x r = 0 ∨ 2 * ((p : ℤ) - 1) ∣ r := by
+  rw [mem_fixedPoints_tateRing_iff_of_card_eq hG]
+  refine forall_congr' fun r ↦ ?_
+  rcases Int.even_or_odd r with ⟨m, hm⟩ | hr
+  · have he : r = 2 * m := by omega
+    rw [he, show (2 * m + 1) / 2 = m by omega, mul_dvd_mul_iff_left (by decide : (2 : ℤ) ≠ 0)]
+  · have : IsCyclic G := isCyclic_of_prime_card hG
+    have := Rep.FiniteCyclicGroup.subsingleton_tateCohomology_trivial_of_odd
+      (G := G) ℤ R (by rwa [hG]) r hr
+    simp [Subsingleton.elim (x r) 0]
 
 variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
   (hn : p ∣ Nat.card G) (hodd : Odd p)

@@ -30,9 +30,12 @@ This file proves two elementary facts about them, both read off from the identit
   equation `T * T⁻¹ = 1` shows, by induction on the row, that every entry of `T⁻¹` is
   nonnegative. Otherwise its inverse is Mathlib's junk value `0`.
 
-The second fact makes `D + ω • L` the first part of a regular splitting, where `D` and `L` are the
-diagonal and the strictly lower triangular part of a Z-matrix with positive diagonal and
-`0 ≤ ω`; this is the splitting of the successive over-relaxation method.
+The second fact applies to `D + ω • L` for `0 ≤ ω`, where `D` and `L` are the diagonal and the
+strictly lower triangular part of a Z-matrix `A` with positive diagonal. For a real matrix `A` and
+`0 < ω ≤ 1` it makes `D + ω • L` the first part of a regular splitting of `ω • A`, the splitting of
+the successive over-relaxation method. For `1 < ω` the second part of that splitting has the
+negative diagonal entries `(1 - ω) * A i i`, so the splitting is not regular unless the index type
+is empty.
 
 For Z-matrices with nonnegative row sums and connected off-diagonal pattern, a minimum
 principle gives strict positivity of every entry of the inverse when the matrix is invertible.

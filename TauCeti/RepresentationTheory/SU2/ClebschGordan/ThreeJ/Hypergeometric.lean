@@ -99,7 +99,8 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
       Nat.cast_sub hk]
     congr 1
     ring
-  rw [mul_assoc _ ((ascPochhammer ℝ k).eval (-(i₃ : ℝ))), ascPochhammer_eval_neg_mul_eval_neg,
+  rw [mul_assoc _ ((ascPochhammer ℝ k).eval (-(i₃ : ℝ))),
+    ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
     hdesc, hdesc]
   by_cases hc : k ≤ (d₁ + d₃ - d₂) / 2 ∧ k ≤ i₃ ∧ d₁ - i₁ - k ≤ i₂ ∧
       d₁ - i₁ - k ≤ (d₁ + d₂ - d₃) / 2
@@ -193,7 +194,8 @@ private theorem mul_sum_clebschGordanTerm_eq {d₁ d₂ d₃ i₁ i₂ i₃ : �
   rw [p₁, p₂, p₃] at hS
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hF
   -- The product of the lower Pochhammer symbols is the product of falling factorials.
-  rw [← ascPochhammer_eval_neg_mul_eval_neg, sum_range_clebschGordanTerm_eq_sum_reflect,
+  rw [← ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
+    sum_range_clebschGordanTerm_eq_sum_reflect,
     mul_sum, mul_comm (_ * _) (List.terminatingSum _ _ _), hF]
   refine Eq.trans (sum_congr rfl fun k hk ↦ ?_) (hS.trans (sum_congr rfl fun _ _ ↦ by ring))
   have hk' : k ≤ α := Nat.lt_succ_iff.1 (mem_range.1 hk)

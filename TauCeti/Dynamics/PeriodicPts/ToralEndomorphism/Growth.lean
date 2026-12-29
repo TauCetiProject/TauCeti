@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Matrix.Charpoly.Roots
-import TauCeti.Analysis.SpecificLimits.LogOneSubPow
+import TauCeti.Analysis.SpecificLimits.Log.OneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 import TauCeti.RingTheory.PolynomialLaw.Determinant.RootProducts
 

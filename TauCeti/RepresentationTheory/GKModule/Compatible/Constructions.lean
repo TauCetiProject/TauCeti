@@ -168,7 +168,7 @@ theorem IsCompatible.of_surjective (hM : M.IsCompatible ι) (φ : Hom M N)
 /-- A `(𝔤, K)`-submodule of a compatible `(𝔤, K)`-module is compatible. -/
 theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.submodule P).IsCompatible ι :=
-  hM.of_injective ⟨P.toLieSubmodule.incl, M.submodule_ρ_apply_coe P⟩ Subtype.val_injective
+  hM.of_injective P.incl P.incl_injective
 
 /-- The quotient of a compatible `(𝔤, K)`-module by a `(𝔤, K)`-submodule is compatible. -/
 theorem IsCompatible.quotient (hM : M.IsCompatible ι) (P : GKSubmodule M) :

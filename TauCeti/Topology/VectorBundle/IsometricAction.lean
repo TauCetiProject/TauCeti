@@ -98,17 +98,28 @@ theorem map_mul (g h : G) (s : ∀ x, E x) (y : M) :
     Φ (g * h) y (s ((g * h)⁻¹ • y)) = Φ g y (Φ h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y))) :=
   Φ.map_mul' g h s y
 
+/-- Every element equal to the identity moves every section to itself. This is `map_one` for an
+element that equals `1` only propositionally, such as `g * g⁻¹`: the fibre over `k⁻¹ • y` depends
+on `k`, so `k` cannot simply be rewritten to `1`. -/
+theorem apply_of_eq_one {k : G} (hk : k = 1) (s : ∀ x, E x) (y : M) :
+    Φ k y (s (k⁻¹ • y)) = s y := by
+  subst hk
+  exact Φ.map_one s y
+
 /-- Moving a section by `g⁻¹` and then by `g` gives it back. The fibre over `y` is reached through
 the fibre over `g⁻¹ • y`, from the fibre over `g⁻¹⁻¹ • g⁻¹ • y`, which is the fibre over `y` only
 up to the equality of base points; so the identity is stated for a section. -/
 theorem apply_inv_apply (g : G) (s : ∀ x, E x) (y : M) :
     Φ g y (Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y))) = s y := by
   rw [← Φ.map_mul g g⁻¹ s y]
-  -- `g * g⁻¹` equals `1` only propositionally, so generalize it before using `map_one`.
-  have key : ∀ k : G, k = 1 → Φ k y (s (k⁻¹ • y)) = s y := by
-    rintro k rfl
-    exact Φ.map_one s y
-  exact key _ (mul_inv_cancel g)
+  exact Φ.apply_of_eq_one (mul_inv_cancel g) s y
+
+/-- Moving a section by `g` and then by `g⁻¹` gives it back; the companion of `apply_inv_apply`,
+stated for a section for the same reason. -/
+theorem inv_apply_apply (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g⁻¹ y (Φ g (g⁻¹⁻¹ • y) (s (g⁻¹ • g⁻¹⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul g⁻¹ g s y]
+  exact Φ.apply_of_eq_one (inv_mul_cancel g) s y
 
 /-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` are surjective: a vector `v` over `y` is the image of
 the vector over `g⁻¹ • y` to which `g⁻¹` moves it. -/

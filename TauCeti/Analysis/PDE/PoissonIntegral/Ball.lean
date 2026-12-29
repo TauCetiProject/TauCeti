@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.BoundaryConcentration
-import TauCeti.Analysis.InnerProductSpace.Harmonic.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
@@ -47,8 +46,11 @@ the Poisson integral of its boundary values.
 * `TauCeti.integral_ballPoissonKernel`: the Poisson kernel of the ball has mass one.
 * `TauCeti.ballPoissonIntegral`: the Poisson integral of boundary data on the unit sphere.
 * `TauCeti.ballPoissonIntegral_const`, `TauCeti.ballPoissonIntegral_add`,
-  `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`: the Poisson integral is
-  a positive linear operator preserving constants.
+  `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`,
+  `TauCeti.ballPoissonIntegral_mono_ae`: the Poisson integral is a positive linear operator
+  preserving constants.
+* `TauCeti.abs_ballPoissonIntegral_le`: the maximum principle, `|P[g]| ≤ C` in the open ball for
+  `|g| ≤ C`.
 * `TauCeti.ballPoissonIntegral_apply_zero`: at the centre the Poisson integral is the average over
   the sphere.
 * `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
@@ -107,12 +109,7 @@ theorem integral_ballPoissonKernel (hn : n ≠ 0) {x : EuclideanSpace ℝ (Fin n
   have hswap (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
       ballPoissonKernel n x y =
         ballPoissonKernel n (0 + r • (y : EuclideanSpace ℝ (Fin n))) θ := by
-    have hy : ‖(y : EuclideanSpace ℝ (Fin n))‖ = 1 := norm_eq_of_mem_sphere y
-    have hdist : ‖x - y‖ = ‖r • (y : EuclideanSpace ℝ (Fin n)) - θ‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real, norm_sub_sq_real, hxθ,
-        norm_smul, norm_smul, inner_smul_left, inner_smul_left, real_inner_comm, hθ, hy]
-    rw [zero_add, ballPoissonKernel_def, ballPoissonKernel_def, hdist, norm_smul, hy, mul_one,
-      Real.norm_of_nonneg (norm_nonneg x)]
+    rw [zero_add, ← ballPoissonKernel_smul_comm (hθ.trans (norm_eq_of_mem_sphere y).symm), ← hxθ]
   have hu : HarmonicOnNhd (fun z ↦ ballPoissonKernel n z θ)
       (closedBall (0 : EuclideanSpace ℝ (Fin n)) r) := fun z hz ↦ by
     refine harmonicAt_ballPoissonKernel_left hθ fun hzθ ↦ ?_
@@ -321,21 +318,44 @@ theorem ballPoissonIntegral_sub_const (hn : n ≠ 0)
   exact (integral_sub (integrable_ballPoissonKernel_mul hg)
     (integrable_ballPoissonKernel_mul (integrable_const a))).symm
 
+/-- The Poisson integral preserves almost-everywhere order between integrable boundary data in
+the open unit ball. -/
+theorem ballPoissonIntegral_mono_ae {g₁ g₂ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    (hg₁ : Integrable g₁ volume.toSphere) (hg₂ : Integrable g₂ volume.toSphere)
+    (hle : g₁ ≤ᵐ[volume.toSphere] g₂) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    ballPoissonIntegral g₁ x ≤ ballPoissonIntegral g₂ x :=
+  integral_mono_ae (integrable_ballPoissonKernel_mul hg₁)
+    (integrable_ballPoissonKernel_mul hg₂) (hle.mono fun y hy ↦
+      mul_le_mul_of_nonneg_left hy (ballPoissonKernel_pos_on_sphere x hx y).le)
+
 /-- The Poisson integral preserves order between integrable boundary data in the open unit
 ball. -/
 theorem ballPoissonIntegral_mono {g₁ g₂ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
     (hg₁ : Integrable g₁ volume.toSphere) (hg₂ : Integrable g₂ volume.toSphere)
     (hle : g₁ ≤ g₂) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
     ballPoissonIntegral g₁ x ≤ ballPoissonIntegral g₂ x :=
-  integral_mono (integrable_ballPoissonKernel_mul hg₁)
-    (integrable_ballPoissonKernel_mul hg₂) fun y ↦
-      mul_le_mul_of_nonneg_left (hle y) (ballPoissonKernel_pos_on_sphere x hx y).le
+  ballPoissonIntegral_mono_ae hg₁ hg₂ (ae_of_all _ hle) hx
 
 /-- Nonnegative boundary data have a nonnegative Poisson integral in the open unit ball. -/
 theorem ballPoissonIntegral_nonneg {g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
     (hg : 0 ≤ g) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
     0 ≤ ballPoissonIntegral g x :=
   integral_nonneg fun y ↦ mul_nonneg (ballPoissonKernel_pos_on_sphere x hx y).le (hg y)
+
+/-- **Maximum principle.** For `n ≠ 0`, the Poisson integral of boundary data bounded by `C` in
+absolute value almost everywhere on the sphere is bounded by `C` in absolute value in the open unit
+ball. -/
+theorem abs_ballPoissonIntegral_le (hn : n ≠ 0)
+    {g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} {C : ℝ}
+    (hC : ∀ᵐ y ∂volume.toSphere, |g y| ≤ C) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    |ballPoissonIntegral g x| ≤ C := by
+  rw [← ballPoissonIntegral_const hn hx C, ballPoissonIntegral_def, ballPoissonIntegral_def,
+    ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le
+    (integrable_ballPoissonKernel_mul (integrable_const C)) (hC.mono fun y hy ↦ ?_)
+  have hK := ballPoissonKernel_pos_on_sphere x hx y
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos hK]
+  gcongr
 
 /-- The pointwise estimate behind boundary recovery: where the data are `ε`-close to `g z`, the
 integrand is at most `ε` times the kernel; elsewhere, at distance at least `δ` from `z`, the

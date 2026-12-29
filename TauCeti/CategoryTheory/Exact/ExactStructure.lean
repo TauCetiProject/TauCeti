@@ -46,7 +46,8 @@ under isomorphisms in Mathlib's sense, and the inflations and the deflations are
 conflations makes the inflations and the deflations
 `CategoryTheory.MorphismProperty.RespectsIso`, and E0/E0op and E1/E1op are recorded as
 `CategoryTheory.MorphismProperty.ContainsIdentities` and
-`CategoryTheory.MorphismProperty.IsStableUnderComposition` instances. E2/E2op are recorded by
+`CategoryTheory.MorphismProperty.IsStableUnderComposition` instances, and jointly as
+`CategoryTheory.MorphismProperty.IsMultiplicative`. E2/E2op are recorded by
 the corresponding property-specific `HasPushouts`/`HasPullbacks` and
 `IsStableUnderCobaseChange`/`IsStableUnderBaseChange` classes. These assert existence only for
 pushouts of inflations and pullbacks of deflations, without requiring arbitrary pushouts or
@@ -350,9 +351,15 @@ theorem isDeflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsI
 instance (E : ExactStructure C) : E.inflations.IsStableUnderComposition where
   comp_mem := E.isInflation_comp
 
+/-- The inflations contain the identities and are closed under composition. -/
+instance (E : ExactStructure C) : E.inflations.IsMultiplicative where
+
 /-- E1op, as the statement that the deflations are stable under composition. -/
 instance (E : ExactStructure C) : E.deflations.IsStableUnderComposition where
   comp_mem := E.isDeflation_comp
+
+/-- The deflations contain the identities and are closed under composition. -/
+instance (E : ExactStructure C) : E.deflations.IsMultiplicative where
 
 /-- E2 existence, as property-specific availability of pushouts. -/
 instance (E : ExactStructure C) : E.inflations.HasPushouts := E.hasPushouts_inflations

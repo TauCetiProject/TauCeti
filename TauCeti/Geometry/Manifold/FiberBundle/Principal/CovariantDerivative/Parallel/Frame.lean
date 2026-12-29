@@ -356,7 +356,7 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
       hO isPreconnected_connectedComponentIn hzero hb hxO
   filter_upwards [hO.mem_nhds hxO] with b hb x hxb
   -- The point `x` is a right translate of `s b`, and `ξ` is equivariant.
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     ((hs.proj_apply b (hOVW hb).1).trans hxb.symm)
   rw [hξ.apply_op_smul_zero, hconst b hb, hsx₀, h0]
   exact (Lie.adjointContinuousLinearMap (I := IG) g⁻¹).map_zero
@@ -433,7 +433,8 @@ theorem exists_parallelFrame [T2Space B] {b₀ : B}
     exists_linearMap_adTensorialForms_zero_apply_op_smul_eq hV hs.contMDiffOn hs.proj_apply hx₀V
   refine ⟨U₀ ∩ interior N, hU₀.inter isOpen_interior, ⟨hx₀U₀, mem_interior_iff_mem_nhds.2 hN⟩,
     fun b hb ↦ interior_subset hb.2, Z, fun x hx ↦ ?_, fun v x hx ↦ ?_⟩ <;>
-    obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (hs.proj_apply _ (hU₀V hx.1))
+    obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
+      (hs.proj_apply _ (hU₀V hx.1))
   · exact ⟨g⁻¹, fun v ↦ hg ▸ hZ v _ hx.1 g⟩
   · -- Along the horizontal section `s · g` through `x`, `ζ_v` is the constant `Ad(g⁻¹) v`.
     refine gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero hβ hA

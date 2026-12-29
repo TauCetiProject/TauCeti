@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
+import TauCeti.RingTheory.MonomialCurve.TwoGenerator
 
 /-!
 # Examples of universal homeomorphisms
@@ -116,25 +117,16 @@ normalization of the cuspidal cubic. -/
 theorem isUniversalHomeomorphism_cusp_normalization :
     IsUniversalHomeomorphism (Cusp.normalization k) := by
   set A := coordinateRing k
-  have h₂ : (X : k[X]) ^ 2 ∈ A := Algebra.subset_adjoin (by simp)
-  have h₃ : (X : k[X]) ^ 3 ∈ A := Algebra.subset_adjoin (by simp)
   rw [isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective,
     IsIntegralHom.SpecMap_iff, UniversallyInjective.SpecMap_iff, surjective_iff,
     CommRingCat.hom_ofHom]
   have hint : (algebraMap A k[X]).IsIntegral := Algebra.IsIntegral.isIntegral
   refine ⟨hint, fun K _ g₁ g₂ hg ↦ ?_, hint.comap_surjective Subtype.val_injective⟩
   have hA (a : k[X]) (ha : a ∈ A) : g₁ a = g₂ a := congr($hg ⟨a, ha⟩)
-  refine Polynomial.ringHom_ext (fun c ↦ hA _ (Subalgebra.algebraMap_mem A c)) ?_
-  -- `g(t)` is determined by `g(t)²` and `g(t)³` in the field `K`
-  have e₂ : g₁ X ^ 2 = g₂ X ^ 2 := by simpa using hA _ h₂
-  have e₃ : g₁ X ^ 3 = g₂ X ^ 3 := by simpa using hA _ h₃
-  by_cases h : g₁ X = 0
-  · rw [h, zero_pow two_ne_zero, eq_comm, pow_eq_zero_iff two_ne_zero] at e₂
-    rw [h, e₂]
-  · have h' : g₁ X ^ 2 ≠ 0 := pow_ne_zero 2 h
-    calc g₁ X = g₁ X ^ 3 / g₁ X ^ 2 := by field_simp
-      _ = g₂ X ^ 3 / g₂ X ^ 2 := by rw [e₂, e₃]
-      _ = g₂ X := by field_simp [e₂ ▸ h']
+  apply Polynomial.ringHom_ext_of_eqOn_semigroupSubalgebra
+    ((AddSubmonoid.isNumericalSemigroup_closure_pair_iff 2 3).mpr (by decide))
+  rw [Polynomial.semigroupSubalgebra_closure_pair]
+  exact fun _ ha ↦ hA _ ha
 
 end Cusp
 

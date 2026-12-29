@@ -15,13 +15,16 @@ A **morphism** of `(𝔤, K)`-modules `M → N` is a `𝔤`-module morphism comm
 
 ## Main definitions
 
-* `TauCeti.GKModule.Hom M N`: the morphisms of `(𝔤, K)`-modules, with `id` and `comp`.
+* `TauCeti.GKModule.Hom M N`: the morphisms of `(𝔤, K)`-modules, with `id`, `comp` and
+  `inverse` for bijections.
 * `TauCeti.GKModule.Hom.toIntertwiningMap φ`: the underlying intertwining map of the actions of
   `K`.
 * `TauCeti.GKModule.Hom.eigenspace f c`: the eigenspace of an endomorphism for the eigenvalue
   `c`, as a `(𝔤, K)`-submodule.
 * `TauCeti.GKModule.Hom.ker φ`, `TauCeti.GKModule.Hom.range φ`: the kernel and the range of a
   morphism, as `(𝔤, K)`-submodules.
+* `TauCeti.GKSubmodule.comap`, `TauCeti.GKSubmodule.incl` and `TauCeti.GKModule.Hom.codRestrict`
+  for taking inverse images and restricting morphisms to submodules.
 
 ## Main statements
 
@@ -186,8 +189,88 @@ theorem comp_assoc (χ : Hom P Q) (ψ : Hom N P) (φ : Hom M N) :
     (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) :=
   ext fun _ ↦ rfl
 
+/-- The inverse morphism of a bijective morphism of `(𝔤, K)`-modules. -/
+noncomputable def inverse (φ : Hom M N) (h : Function.Bijective φ) : Hom N M :=
+  let e := Equiv.ofBijective φ h
+  { toLieModuleHom := φ.toLieModuleHom.inverse e.symm e.symm_apply_apply e.apply_symm_apply
+    map_ρ := fun a ↦
+      Function.Semiconj.inverse_left (φ.map_ρ_apply a) e.symm_apply_apply e.apply_symm_apply }
+
+@[simp]
+theorem inverse_apply_apply (φ : Hom M N) (h : Function.Bijective φ) (v : V) :
+    φ.inverse h (φ v) = v :=
+  (Equiv.ofBijective φ h).symm_apply_apply v
+
+@[simp]
+theorem apply_inverse_apply (φ : Hom M N) (h : Function.Bijective φ) (w : W) :
+    φ (φ.inverse h w) = w :=
+  (Equiv.ofBijective φ h).apply_symm_apply w
+
+theorem inverse_bijective (φ : Hom M N) (h : Function.Bijective φ) :
+    Function.Bijective (φ.inverse h) :=
+  (Equiv.ofBijective φ h).symm.bijective
+
+/-- A morphism whose image lies in a submodule, with codomain restricted to that submodule. -/
+def codRestrict (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) :
+    Hom M (N.submodule S) where
+  toLieModuleHom := φ.toLieModuleHom.codRestrict S.toLieSubmodule h
+  map_ρ a v := by
+    apply Subtype.ext
+    rw [submodule_ρ_apply_coe]
+    exact φ.map_ρ_apply a v
+
+@[simp]
+theorem codRestrict_apply_coe (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) (v : V) :
+    (φ.codRestrict S h v : W) = φ v :=
+  (rfl)
+
 end Hom
 
 end GKModule
+
+namespace GKSubmodule
+
+variable {M : GKModule Ad V} {N : GKModule Ad W}
+
+/-- Inverse image of a `(𝔤, K)`-submodule along a morphism. -/
+def comap (S : GKSubmodule N) (φ : M.Hom N) : GKSubmodule M where
+  toLieSubmodule := S.toLieSubmodule.comap φ.toLieModuleHom
+  apply_mem a v hv := by
+    apply LieSubmodule.mem_comap.mpr
+    rw [GKModule.Hom.coe_toLieModuleHom, φ.map_ρ_apply]
+    exact S.apply_mem a (LieSubmodule.mem_comap.mp hv)
+
+@[simp]
+theorem mem_comap {S : GKSubmodule N} {φ : M.Hom N} {v : V} :
+    v ∈ S.comap φ ↔ φ v ∈ S :=
+  LieSubmodule.mem_comap
+
+@[simp]
+theorem toLieSubmodule_comap (S : GKSubmodule N) (φ : M.Hom N) :
+    (S.comap φ).toLieSubmodule = S.toLieSubmodule.comap φ.toLieModuleHom :=
+  (rfl)
+
+/-- The inclusion of a `(𝔤, K)`-submodule into the ambient module. -/
+def incl (S : GKSubmodule M) : (M.submodule S).Hom M where
+  toLieModuleHom := S.toLieSubmodule.incl
+  map_ρ a v := M.submodule_ρ_apply_coe S a v
+
+@[simp]
+theorem coe_incl (S : GKSubmodule M) : ⇑S.incl = Subtype.val :=
+  (rfl)
+
+theorem incl_injective (S : GKSubmodule M) : Function.Injective S.incl :=
+  S.toLieSubmodule.injective_incl
+
+@[simp]
+theorem range_incl (S : GKSubmodule M) : S.incl.range = S :=
+  toLieSubmodule_injective S.toLieSubmodule.range_incl
+
+@[simp]
+theorem incl_comp_codRestrict (S : GKSubmodule N) (φ : M.Hom N) (h : ∀ v, φ v ∈ S) :
+    S.incl.comp (φ.codRestrict S h) = φ :=
+  GKModule.Hom.ext fun _ ↦ rfl
+
+end GKSubmodule
 
 end TauCeti

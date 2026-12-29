@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Martingale.Difference.Array
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
-public import TauCeti.Topology.Order.Cadlag.Modulus
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Monotone
 import TauCeti.Probability.BrownianMotion.Basic
 import TauCeti.Probability.CentralLimitTheorem.McLeish
@@ -20,17 +19,23 @@ import TauCeti.Probability.CramerWold
 import TauCeti.Probability.Process.SkorokhodSpace.Aldous
 
 /-!
-# Step paths of martingale difference arrays under McLeish's conditions
+# The functional martingale central limit theorem
 
 Let `X n j` be a martingale difference array on a probability space `(Ω, μ)`, with row filtrations
 `ℱ n`, let `c n ≥ 0` be speeds, and let `S n t = ∑_{j < ⌊c n t⌋} X n j` be the partial sums, read as
 random càdlàg paths `TauCeti.Cadlag.stepPath (c n) fun i ↦ ∑ j ∈ range i, X n j`. Suppose that for
 every `T` the maxima of `|X n j|` over `j < ⌊c n T⌋` are bounded in `L²` uniformly in `n`, and that
 the sums of squares `∑_{j < ⌊c n t⌋} (X n j) ^ 2` converge in probability to `g t` for every
-`t ≥ 0`, with `g` continuous. For `g t = σ² t` these are the hypotheses of the functional martingale
-central limit theorem, whose conclusion is that the paths `S n` converge in law to `σ B` on the
-Skorokhod space, `B` being a Brownian motion. This file proves the two parts of it which come from
-McLeish's central limit theorem.
+`t ≥ 0`, with `g` continuous.
+
+* When `g t = σ² t`, the paths `S n` converge in law to `σ B` on the Skorokhod space, `B` being a
+  Brownian motion (`TauCeti.Cadlag.tendstoInDistribution_stepPath_of_sum_sq`). This is the
+  **functional martingale central limit theorem**. Donsker's theorem is the case `c n = n` and
+  `X n j = ξ j / √n`, with `ξ j` independent, identically distributed, centred and square
+  integrable.
+
+It is deduced from Aldous's criterion and the following two results, which come from McLeish's
+central limit theorem.
 
 * When `g t = σ² t`, the finite-dimensional laws of `S n` converge to those of `σ B`
   (`TauCeti.Cadlag.tendstoInDistribution_stepPath_eval_of_sum_sq`).
@@ -40,8 +45,9 @@ McLeish's central limit theorem.
   have small càdlàg modulus uniformly in `n`
   (`TauCeti.Cadlag.exists_forall_map_stepPath_le_cadlagModulus_le_of_sum_sq`).
 
-The last two results hold for finite measures `μ`. The array is only assumed to be a martingale
-difference array for the row lengths `⌊c n T⌋`, so nothing is assumed on a row with `c n = 0`.
+The results on Aldous's condition and on the modulus hold for finite measures `μ`. The array is only
+assumed to be a martingale difference array for the row lengths `⌊c n T⌋`, so nothing is assumed on
+a row with `c n = 0`.
 
 ## Implementation notes
 
@@ -55,7 +61,7 @@ McLeish's theorem applies with variance `0`.
 ## References
 
 * D. Aldous, *Stopping times and tightness*, Ann. Probab. 6 (1978), 335–340, Theorem 3 and its
-  proof, pp. 337–338.
+  proof, pp. 337–338, on `[0, 1]`, for `σ = 1` and general time scales.
 * D. L. McLeish, *Dependent central limit theorems and invariance principles*, Ann. Probab. 2
   (1974), 620–628.
 -/
@@ -206,5 +212,36 @@ theorem exists_forall_map_stepPath_le_cadlagModulus_le_of_sum_sq [IsFiniteMeasur
     (adapted_stepPath_sum_range hX)
     (fun _ _ _ hτ hτN hδ ↦ tendstoInProbability_dist_stepPath_of_sum_sq hX hmax hg hsq hτ hτN hδ)
     hT hε hη
+
+/-- **The functional martingale central limit theorem** (Aldous, Theorem 3). Let `X` be a martingale
+difference array on a probability space, and let `c n ≥ 0` be speeds. Suppose that
+
+* for every `T` the row maxima `max_{j < ⌊c n T⌋} |X n j|` are bounded in `L²` uniformly in `n`; and
+* for every `t` the sums of squares `∑_{j < ⌊c n t⌋} (X n j) ^ 2` tend to `σ² t` in probability.
+
+Then the step paths `t ↦ ∑_{j < ⌊c n t⌋} X n j` converge in distribution to `σ B`, for the J1
+topology, where `B` is a pre-Brownian motion on any probability space.
+
+The limit is given as a random càdlàg path `Z` with `Z t = σ B t` almost surely for each time `t`;
+no regularity of the paths of `B` and no measurability of `Z` is needed. If `σ = 0`, then `Z` is
+almost surely the zero path. -/
+theorem tendstoInDistribution_stepPath_of_sum_sq [IsProbabilityMeasure μ]
+    (hX : ∀ T : ℝ≥0, IsMartingaleDiffArray μ ℱ (fun n ↦ ⌊c n * T⌋₊) X)
+    (hmax : ∀ T : ℝ≥0, ∃ C : ℝ≥0, ∀ n,
+      ∫⁻ ω, (((range ⌊c n * T⌋₊).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (σ2 : ℝ≥0)
+    (hsq : ∀ t : ℝ≥0, TendstoInMeasure μ
+      (fun n ω ↦ ∑ j ∈ range ⌊c n * t⌋₊, X n j ω ^ 2) atTop fun _ ↦ (σ2 : ℝ) * t)
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {B : ℝ≥0 → Ω' → ℝ} (hB : IsPreBrownianReal B μ') {Z : Ω' → Cadlag ℝ}
+    (hZ : ∀ t, ∀ᵐ ω ∂μ', Z ω t = √σ2 * B t ω) :
+    TendstoInDistribution (fun n ω ↦ stepPath (c n) fun i ↦ ∑ j ∈ range i, X n j ω) atTop Z
+      (fun _ ↦ μ) μ' := by
+  refine tendstoInDistribution_of_aldous (adapted_stepPath_sum_range hX) dense_univ
+    (fun J _ ↦ ?_) fun _ _ _ hτ hτN hδ ↦
+      tendstoInProbability_dist_stepPath_of_sum_sq hX hmax (by fun_prop) hsq hτ hτN hδ
+  refine (tendstoInDistribution_stepPath_eval_of_sum_sq hX hmax σ2 hsq hB J).congr
+    (fun _ ↦ .rfl) ?_
+  filter_upwards [ae_all_iff.2 fun t : J ↦ hZ t] with ω hω using funext fun t ↦ (hω t).symm
 
 end TauCeti.Cadlag

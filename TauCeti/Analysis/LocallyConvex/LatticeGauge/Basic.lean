@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 
 import TauCeti.Analysis.Normed.Group.NullFamily
 
@@ -43,14 +44,17 @@ is.
 Finally, the gauges of a lattice `A₀` in an algebra `A` and of a lattice `M₀` in an `A`-module
 are compatible: `A₀ • M₀ ⊆ M₀` gives
 `latticeGauge K M₀ (a • m) ≤ latticeGauge K A₀ a * latticeGauge K M₀ m`; in particular the gauge
-of a multiplicatively closed lattice is submultiplicative, and it takes the value one at one in
-a nonzero Hausdorff algebra.
+of a multiplicatively closed lattice is submultiplicative, so a balanced absorbent one closed
+under addition is a ring seminorm `TauCeti.latticeGaugeRingSeminorm`, and it takes the value one
+at one in a nonzero Hausdorff algebra.
 
 ## Main definitions
 
 * `TauCeti.latticeGauge`: the scalar lattice gauge of a subset of a module over a normed field.
 * `TauCeti.latticeGaugeSeminorm`: over a nontrivially normed field, the gauge of a balanced
   absorbent set closed under addition, as a seminorm.
+* `TauCeti.latticeGaugeRingSeminorm`: in an algebra, the gauge of a balanced absorbent set closed
+  under addition and multiplication, as a ring seminorm.
 * `TauCeti.latticeGaugeNormedAddCommGroup`, `TauCeti.latticeGaugeNormedSpace`: in a Hausdorff
   uniform module, the gauge of a balanced bounded neighbourhood of zero closed under addition, as
   a norm inducing the given uniform structure.
@@ -59,6 +63,8 @@ a nonzero Hausdorff algebra.
 
 * `TauCeti.latticeGauge_smul`: exact scaling by every scalar of a nontrivially normed field.
 * `TauCeti.latticeGauge_smul_left`, `TauCeti.latticeGauge_mono`: dependence on the lattice.
+* `TauCeti.latticeGauge_map_le`: a linear map carrying one absorbent lattice into another does not
+  increase the gauge.
 * `TauCeti.isNonarchimedean_latticeGauge`: the gauge is ultrametric.
 * `TauCeti.hasBasis_latticeGauge`, `TauCeti.withSeminorms_latticeGaugeSeminorm`: the gauge of a
   balanced bounded neighbourhood of zero (closed under addition, for the seminorm) induces the
@@ -193,6 +199,16 @@ theorem latticeGauge_mono {t : Set M} (hs : Absorbent K s) (hst : s ⊆ t) :
   rw [latticeGauge_def, latticeGauge_def]
   exact csInf_le_csInf (bddBelow_norm_image t x) (nonempty_norm_image hs x)
     (image_mono fun c hc ↦ ⟨hc.1, smul_set_mono hst hc.2⟩)
+
+/-- **Linear maps are contractive for lattice gauges.** A linear map carrying an absorbent set `s`
+into `t` does not increase the gauge: the gauge of `t` at `g x` is at most the gauge of `s` at
+`x`. -/
+theorem latticeGauge_map_le {N : Type*} [AddCommGroup N] [Module K N] {t : Set N}
+    (g : M →ₗ[K] N) (hs : Absorbent K s) (hst : MapsTo g s t) (x : M) :
+    latticeGauge K t (g x) ≤ latticeGauge K s x := by
+  refine le_of_forall_gt fun r hr => ?_
+  obtain ⟨c, hc, ⟨y, hy, rfl⟩, hcr⟩ := (latticeGauge_lt_iff hs).1 hr
+  exact (latticeGauge_le_norm hc ⟨g y, hst hy, (map_smul g c y).symm⟩).trans_lt hcr
 
 /-- The gauge scales exactly by every scalar. -/
 theorem latticeGauge_smul (s : Set M) (a : K) (x : M) :
@@ -505,6 +521,20 @@ variable {K A : Type*} [NontriviallyNormedField K] [Ring A] [Algebra K A] {A₀ 
 theorem latticeGauge_mul_le (hA : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) (a b : A) :
     latticeGauge K A₀ (a * b) ≤ latticeGauge K A₀ a * latticeGauge K A₀ b :=
   latticeGauge_smul_le hA hA hmul a b
+
+variable (K) in
+/-- The scalar lattice gauge of a balanced absorbent set closed under addition and
+multiplication, as a ring seminorm. -/
+noncomputable def latticeGaugeRingSeminorm (hb : Balanced K A₀) (hadd : A₀ + A₀ ⊆ A₀)
+    (hs : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) : RingSeminorm A :=
+  { (latticeGaugeSeminorm K hb hadd hs).toAddGroupSeminorm with
+    mul_le' := latticeGauge_mul_le hs hmul }
+
+@[simp]
+theorem coe_latticeGaugeRingSeminorm (hb : Balanced K A₀) (hadd : A₀ + A₀ ⊆ A₀)
+    (hs : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) :
+    ⇑(latticeGaugeRingSeminorm K hb hadd hs hmul) = latticeGauge K A₀ :=
+  (rfl)
 
 /-- In a nonzero Hausdorff topological algebra, the gauge of a balanced bounded neighbourhood
 `A₀` of zero which contains one and is closed under multiplication takes the value one at one. -/

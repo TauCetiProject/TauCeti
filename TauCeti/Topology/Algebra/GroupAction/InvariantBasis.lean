@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.MulAction
 
 import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -20,6 +21,9 @@ discrete `M` this is one direction of Mathlib's `continuousSMul_iff_stabilizer_i
 criterion applies to the action of a profinite Galois group on a union of finite Galois extensions
 with a non-discrete topology, such as the action of the absolute Galois group of `ℚ_p` on an
 algebraic closure of `ℚ_p` with its `p`-adic topology.
+
+A basis of `G`-stable neighbourhoods of zero also makes the action of `G` on a uniform additive
+group uniformly equicontinuous (`TauCeti.uniformEquicontinuous_smul_of_hasBasis`).
 -/
 
 public section
@@ -51,5 +55,14 @@ theorem continuousSMul_of_isOpen_stabilizer_of_hasBasis {G M : Type*} [Group G]
   refine hadd.congr' ?_
   filter_upwards [hstab₀] with q hq
   rw [← hq, ← smul_add, sub_add_cancel]
+
+/-- **An action with a basis of stable neighbourhoods of zero is uniformly equicontinuous.** -/
+theorem uniformEquicontinuous_smul_of_hasBasis {G M : Type*} [AddGroup M] [UniformSpace M]
+    [IsUniformAddGroup M] [DistribSMul G M] {ι : Type*} {p : ι → Prop} {s : ι → Set M}
+    (hs : (𝓝 (0 : M)).HasBasis p s) (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i) :
+    UniformEquicontinuous fun g : G ↦ (g • · : M → M) := by
+  refine (hs.uniformity_of_nhds_zero.uniformEquicontinuous_iff hs.uniformity_of_nhds_zero).2
+    fun i hi ↦ ⟨i, hi, fun x y hxy g ↦ ?_⟩
+  simpa only [Set.mem_ofPred_eq, ← smul_sub] using hinv i hi g _ hxy
 
 end TauCeti

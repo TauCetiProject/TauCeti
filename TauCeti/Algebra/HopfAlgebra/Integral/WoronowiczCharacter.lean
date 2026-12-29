@@ -14,6 +14,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
+import TauCeti.Algebra.HopfAlgebra.Integral.Kac
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.DiagonalAction
@@ -303,6 +304,17 @@ theorem woronowiczCharacter_zero : h.woronowiczCharacter 0 = Bialgebra.counitAlg
   AlgHom.toLinearMap_injective
     (h.eq_woronowiczCharacter (z := 0) (φ := (Bialgebra.counitAlgHom ℂ A).toLinearMap)
       fun r _ a _ ↦ by simp).symm
+
+/-- For an involutive antipode every Woronowicz character is the counit, since both
+the modular automorphism and the square of the antipode are the identity. -/
+theorem woronowiczCharacter_eq_counit_of_involutive
+    (hS : Function.Involutive (HopfAlgebra.antipode ℂ : A → A)) (z : ℂ) :
+    h.woronowiczCharacter z = Bialgebra.counitAlgHom ℂ A := by
+  have hmod := h.modularAut_eq_refl_iff.mpr ((haar_trace_iff_antipode_involutive h).mpr hS)
+  ext a
+  have hfixed : h.modularAut (HopfAlgebra.antipode ℂ (HopfAlgebra.antipode ℂ a)) =
+      ((1 : ℝ) : ℂ) ^ 2 • a := by simp [hS a, hmod]
+  simpa using h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z one_pos hfixed
 
 section CoefficientMatrix
 

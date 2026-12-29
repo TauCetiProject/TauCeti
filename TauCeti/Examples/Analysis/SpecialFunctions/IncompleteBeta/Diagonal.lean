@@ -70,15 +70,10 @@ theorem incompleteBetaKernel_self_ne_curveIntegral_inv_through_neg_one {s t : �
         ContinuousLinearMap.toSpanSingleton ℂ z⁻¹) +
       ∫ᶜ z in Path.segment (-1 : ℂ) (complexSlope s t),
         ContinuousLinearMap.toSpanSingleton ℂ z⁻¹) := by
-  have hξ := im_complexSlope_pos hs ht hst
-  rw [incompleteBetaKernel_self (mem_slitPlane_iff.2 (Or.inr hξ.ne')) v,
-    arg_complexSlope hs ht hst, curveIntegral_inv_through_neg_one_complexSlope hs ht hst]
+  rw [incompleteBetaKernel_complexSlope_self hs ht hst,
+    curveIntegral_inv_through_neg_one_complexSlope hs ht hst]
   intro h
-  have h' : s = -(1 - s) := by
-    have := congrArg re h
-    simp only [div_ofReal_re, ofReal_re] at this
-    rw [← this]
-    field_simp
+  have h' : s = -(1 - s) := ofReal_injective h
   linarith
 
 end TauCeti.IncompleteBetaDiagonalExample

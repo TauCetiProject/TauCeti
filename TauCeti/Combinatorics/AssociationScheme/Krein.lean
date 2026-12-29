@@ -34,8 +34,13 @@ Scott, are necessary conditions for the existence of a scheme with given paramet
 ## Main definitions
 
 * `TauCeti.kreinParam rel E i j k`: the Krein parameter `q^k_ij`.
+* `TauCeti.kreinMatrix rel E i`: the matrix with entry `q^k_ij` in row `k`, column `j`.
 
 ## Main results
+
+* `TauCeti.dualEigenmatrix_mul_kreinMatrix`: the rows of the dual eigenmatrix are common left
+  eigenvectors of the Krein matrices.
+* `TauCeti.commute_kreinMatrix`: the Krein matrices commute pairwise.
 
 * `TauCeti.hadamard_eq_sum_kreinParam`: `E_i ⊙ E_j = |X|⁻¹ ∑_k q^k_ij E_k`.
 * `TauCeti.kreinParam_nonneg`: the Krein conditions `q^k_ij ≥ 0`.
@@ -145,6 +150,38 @@ theorem dualEigenmatrix_apply_mul_dualEigenmatrix_apply (h : IsAssocScheme rel)
   rw [mul_mul_mul_comm, mul_assoc] at he
   have hn := inv_ne_zero h.natCast_card_ne_zero
   exact mul_left_cancel₀ hn (mul_left_cancel₀ hn he)
+
+/-- The `i`th Krein matrix represents entrywise multiplication by `|X| E_i` in the basis of
+primitive idempotents. Column `j` records the coefficients of the product with `E_j`. -/
+def kreinMatrix (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X ℝ)
+    (i : Fin (d + 1)) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  of fun k j ↦ kreinParam rel E i j k
+
+omit [DecidableEq X] in
+/-- Row `k`, column `j` of the `i`th Krein matrix is the Krein parameter `q^k_ij`. -/
+@[simp] theorem kreinMatrix_apply (i k j : Fin (d + 1)) :
+    kreinMatrix rel E i k j = kreinParam rel E i j k := by simp [kreinMatrix]
+
+/-- Row `l` of the dual eigenmatrix `Q` is a left eigenvector of the `i`th Krein matrix
+with eigenvalue `Q_li`. -/
+theorem dualEigenmatrix_mul_kreinMatrix (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) (i : Fin (d + 1)) :
+    dualEigenmatrix rel E * kreinMatrix rel E i =
+      diagonal (fun l ↦ dualEigenmatrix rel E l i) * dualEigenmatrix rel E := by
+  ext l j
+  rw [Matrix.mul_apply, diagonal_mul]
+  simpa only [kreinMatrix_apply, mul_comm] using
+    (dualEigenmatrix_apply_mul_dualEigenmatrix_apply h hE l i j).symm
+
+/-- The Krein matrices commute since the dual eigenmatrix diagonalizes them simultaneously. -/
+theorem commute_kreinMatrix (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : Commute (kreinMatrix rel E i) (kreinMatrix rel E j) := by
+  have hi : ((Fintype.card X : ℝ)⁻¹ • eigenmatrix rel E) * dualEigenmatrix rel E = 1 := by
+    rw [Matrix.smul_mul, ← Matrix.mul_smul, eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE]
+  apply Matrix.mul_right_injective_of_inv _ _ hi
+  have hQ := dualEigenmatrix_mul_kreinMatrix h hE
+  simp only [← Matrix.mul_assoc, hQ]
+  rw [Matrix.mul_assoc, hQ, Matrix.mul_assoc, hQ, (Matrix.commute_diagonal _ _).left_comm]
 
 /-- The entrywise product `E_i ⊙ E_j` acts on the column space of `E_k` as multiplication by
 `|X|⁻¹ q^k_ij`. -/
