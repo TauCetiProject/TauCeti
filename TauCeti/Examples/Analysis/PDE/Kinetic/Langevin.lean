@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.MicroscopicCoercivity
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -23,7 +22,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory InnerProductSpace Laplacian
+open MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Examples.Langevin
 

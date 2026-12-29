@@ -149,19 +149,13 @@ theorem _root_.ContDiff.variance_le_mul_integral_norm_fderiv_sq_multivariateGaus
     variance f (multivariateGaussian m (v • (1 : Matrix ι ι ℝ))) ≤
       v * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) := by
   obtain ⟨C, n, hC⟩ := hf'
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   have hf₁ : ContDiff ℝ 1 (fun y ↦ f (m + √v • y)) :=
     hf.comp (contDiff_const.add (contDiff_const_smul _))
   have h := hf₁.variance_le_integral_norm_fderiv_sq_stdGaussian
-    ⟨√v * (C * (1 + ‖m‖ + √v) ^ n), n, fun x ↦ by
-      rw [TauCeti.fderiv_comp_add_smul, norm_smul, Real.norm_of_nonneg (sqrt_nonneg v), mul_assoc,
-        mul_assoc, ← mul_pow]
+    ⟨‖√v‖ * (C * (1 + ‖m‖ + ‖√v‖) ^ n), n, fun x ↦ by
+      rw [TauCeti.fderiv_comp_add_smul, norm_smul, mul_assoc]
       gcongr
-      refine (hC _).trans ?_
-      gcongr
-      have := norm_add_le m (√v • x)
-      rw [norm_smul, Real.norm_of_nonneg (sqrt_nonneg v)] at this
-      nlinarith [sqrt_nonneg v, norm_nonneg x, norm_nonneg m]⟩
+      exact norm_comp_add_smul_le_mul_one_add_norm_pow hC m √v x⟩
   rw [integral_multivariateGaussian_smul_one hv, ← integral_const_mul,
     multivariateGaussian_smul_one_eq_map hv, variance_map hf.continuous.aemeasurable (by fun_prop)]
   simpa [TauCeti.fderiv_comp_add_smul, norm_smul, mul_pow, Real.sq_sqrt hv, Function.comp_def]

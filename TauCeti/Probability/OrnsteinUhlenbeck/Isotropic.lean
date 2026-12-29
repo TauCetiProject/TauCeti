@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -72,12 +73,12 @@ theorem integral_mul_laplacian_sub_fderiv_multivariateGaussian (hv : 0 ≤ v)
       √v * (C₁ * (1 + ‖√v‖) ^ m₁) * (1 + ‖x‖) ^ m₁ := by
     rw [norm_fderiv_comp_smul, abs_of_nonneg (Real.sqrt_nonneg v), mul_assoc]
     gcongr
-    exact norm_comp_smul_le_mul_one_add_norm_pow hg' √v x
+    simpa using norm_comp_add_smul_le_mul_one_add_norm_pow hg' 0 √v x
   have hdf (x : EuclideanSpace ℝ ι) : ‖iteratedFDeriv ℝ 2 (fun y ↦ f (√v • y)) x‖ ≤
       ‖√v‖ ^ 2 * (C₂ * (1 + ‖√v‖) ^ m₂) * (1 + ‖x‖) ^ m₂ := by
     rw [norm_iteratedFDeriv_comp_const_smul, mul_assoc]
     gcongr
-    exact norm_comp_smul_le_mul_one_add_norm_pow hf'' √v x
+    simpa using norm_comp_add_smul_le_mul_one_add_norm_pow hf'' 0 √v x
   have hf₂ : Differentiable ℝ (fderiv ℝ fun y ↦ f (√v • y)) := by
     rw [funext fun x ↦ fderiv_comp_smul (f := f) (x := x) √v]
     exact (hf.comp (differentiable_id.const_smul √v)).const_smul √v
@@ -92,7 +93,7 @@ theorem integral_mul_laplacian_sub_fderiv_multivariateGaussian (hv : 0 ≤ v)
       Real.sq_sqrt hv]
     simp
   · ext x
-    simp_rw [gradient, fderiv_comp_smul, map_smul, real_inner_smul_left, real_inner_smul_right]
+    simp_rw [gradient_comp_smul, conj_trivial, real_inner_smul_left, real_inner_smul_right]
     rw [← mul_assoc, Real.mul_self_sqrt hv]
 
 /-- **The Green formula of `N(0, v I)`**, `v ≥ 0`, for a compactly supported function `f` of class
