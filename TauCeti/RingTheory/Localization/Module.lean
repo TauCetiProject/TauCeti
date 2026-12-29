@@ -57,8 +57,8 @@ submonoid `S`:
   map `M → M**` becomes bijective after localizing at `S` exactly when the localization `Mₛ` is
   reflexive over `Rₛ`. Taking duals commutes with localization for finitely presented modules,
   so `(M**)ₛ` is the double dual of `Mₛ` over `Rₛ`.
-* `LinearMap.exists_awayMap_mul_eq`: a linear map from an algebra to its base ring induces
-  an additive map on localizations away from one element with the projection formula.
+* `LinearMap.exists_localizationMap_mul_eq`: a linear map from an algebra to its base ring induces
+  an additive map on localizations at a submonoid and its image with the projection formula.
 * `AlgHom.bijective_localizedModule_map_iff_bijective_awayMap`: for an `R`-algebra map `φ` and
   `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
   when `Localization.awayMap φ (algebraMap R B r)` is bijective.
@@ -362,29 +362,36 @@ theorem bijective_map_dual_eval_iff (f : M →ₗ[R] M') [IsLocalizedModule S f]
 
 end LocalizedModule
 
-/-- An `A`-linear map `B → A` induces an additive map on localizations away from `s`
+/-- An `A`-linear map `B → A` induces an additive map on localizations at `M` and its image
 that agrees with it on coefficients and satisfies the projection formula. -/
-theorem LinearMap.exists_awayMap_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
-    [Algebra A B] (s : A) (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization.Away s S]
-    (S' : Type*) [CommSemiring S'] [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']
+theorem LinearMap.exists_localizationMap_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] (M : Submonoid A) (S : Type*) [CommSemiring S] [Algebra A S]
+    [IsLocalization M S]
+    (S' : Type*) [CommSemiring S'] [Algebra B S']
+    [IsLocalization (Algebra.algebraMapSubmonoid B M) S']
     (σ : B →ₗ[A] A) :
     ∃ r : S' →+ S, (∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b)) ∧
-      ∀ x : S, ∀ y : S', r (IsLocalization.Away.map S S' (algebraMap A B) s x * y) = x * r y := by
-  let F := IsLocalization.Away.map S S' (algebraMap A B) s
+      ∀ x : S, ∀ y : S',
+        r (IsLocalization.map S' (algebraMap A B)
+          (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+            from M.le_comap_map) x * y) = x * r y := by
+  let F : S →+* S' := IsLocalization.map S' (algebraMap A B)
+    (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+      from M.le_comap_map)
   let _ : Algebra S S' := F.toAlgebra
   let _ : Algebra A S' := ((algebraMap B S').comp (algebraMap A B)).toAlgebra
   have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
   have _ : IsScalarTower A S S' :=
-    .of_algebraMap_eq fun a ↦ (IsLocalization.Away.map_eq _ _ _ _ a).symm
-  have _ : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    infer_instance
-  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars (.powers s)
+    .of_algebraMap_eq fun a ↦ by
+      change algebraMap B S' (algebraMap A B a) = F (algebraMap A S a)
+      unfold F
+      rw [IsLocalization.map_eq]
+  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars M
     (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
   have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
-    have h := IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
+    have h := IsLocalizedModule.map_apply M (IsScalarTower.toAlgHom A B S').toLinearMap
       (Algebra.linearMap A S) σ b
-    rw [← IsLocalizedModule.mapExtendScalars_apply_apply (.powers s)
+    rw [← IsLocalizedModule.mapExtendScalars_apply_apply M
       (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
     simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
     exact h

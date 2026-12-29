@@ -113,7 +113,14 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     S' hden'
   have _ := isTopologicalRing_locUniformSpace P' (T.image (algebraMap A B)) (algebraMap A B s)
     S' hden'
-  obtain ⟨r, hrB, hrF⟩ := LinearMap.exists_awayMap_mul_eq s S S' σ
+  have _ : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
+    rw [Algebra.algebraMapSubmonoid_powers]
+    infer_instance
+  obtain ⟨r, hrB, hmul⟩ := LinearMap.exists_localizationMap_mul_eq (.powers s) S S' σ
+  have hrF (x : S) (y : S') :
+      r (IsLocalization.Away.map S S' (algebraMap A B) s x * y) = x * r y := by
+    rw [IsLocalization.Away.map_eq_map]
+    exact hmul x y
   let F := IsLocalization.Away.map S S' (algebraMap A B) s
   have hrc : Continuous r := by
     have hc := continuous_localized_retraction P P' T (T.image (algebraMap A B))
