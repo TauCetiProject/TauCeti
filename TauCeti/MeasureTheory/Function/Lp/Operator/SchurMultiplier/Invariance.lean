@@ -196,7 +196,7 @@ end AbsolutelyContinuous
 
 /-- If `g = f ∘ (φ × ψ)` almost everywhere, and `φ` and `ψ` have left inverses `φ'` and `ψ'` almost
 everywhere, then `f = g ∘ (φ' × ψ')` almost everywhere for the product of the image measures. -/
-private theorem ae_eq_comp_prodMap_of_leftInverse {μ₁ : Measure α₁} {μ₂ : Measure α₂} [SFinite μ₁]
+private theorem ae_eq_comp_prodMap_of_leftInverse {μ₁ : Measure α₁} {μ₂ : Measure α₂}
     [SFinite μ₂] {φ : α₁ → β₁} {ψ : α₂ → β₂} {φ' : β₁ → α₁} {ψ' : β₂ → α₂} {f : β₁ × β₂ → 𝕜}
     {g : α₁ × α₂ → 𝕜} (hf : StronglyMeasurable f) (hg : StronglyMeasurable g)
     (hφ : AEMeasurable φ μ₁) (hψ : AEMeasurable ψ μ₂) (hφ' : AEMeasurable φ' (μ₁.map φ))
