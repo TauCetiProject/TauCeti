@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.MellinTransform
+public import TauCeti.Analysis.LaplaceTransform.TwoSided
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.Convex
@@ -38,6 +39,10 @@ and `|ph z| < π/2` (DLMF 10.32.9).
   `2 K_ν(z) = ∫ e^{-z cosh t + νt} dt` for `Re z > 0`.
 * `Complex.verticalIntegrable_besselK`: for `Re z > 0`, `ν ↦ K_ν(z)` is integrable along every
   vertical line.
+* `Complex.fourierLaplace_exp_neg_mul_cosh`: the same identity in terms of the two-sided Laplace
+  transform, `∫ e^{-z cosh θ} e^{μθ} dθ = 2 K_μ(z)` for `Re z > 0`.
+* `Complex.integrable_fourierLaplace_exp_neg_mul_cosh`: for `Re z > 0`, this transform is
+  integrable along every vertical line.
 
 ## References
 
@@ -170,5 +175,19 @@ theorem verticalIntegrable_besselK {z : ℂ} (hz : 0 < z.re) (b : ℝ) :
     _ = ‖z‖ * (|t| * ‖besselK ((b + 1 : ℝ) + t * I) z‖ +
           |t| * ‖besselK ((b - 1 : ℝ) + t * I) z‖) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (add_le_add (hstepM _ t) (hstepM _ t)) (norm_nonneg z)
+
+/-- **The two-sided Laplace transform of `e^{-z cosh θ}`** is `2 K_μ(z)`, for every complex `μ` and
+`Re z > 0`: Schläfli's integral over the whole line. -/
+theorem fourierLaplace_exp_neg_mul_cosh {z : ℂ} (hz : 0 < z.re) (μ : ℂ) :
+    TauCeti.fourierLaplace (fun θ ↦ cexp (-z * Real.cosh θ)) μ = 2 * besselK μ z := by
+  simp only [two_mul_besselK_eq_integral μ hz, TauCeti.fourierLaplace_def, Complex.exp_add]
+
+/-- The two-sided Laplace transform of `e^{-z cosh θ}`, which is `2 K_μ(z)`, is integrable along
+every vertical line `Re μ = b`, for `Re z > 0`. -/
+theorem integrable_fourierLaplace_exp_neg_mul_cosh {z : ℂ} (hz : 0 < z.re) (b : ℝ) :
+    Integrable fun u : ℝ ↦
+      TauCeti.fourierLaplace (fun θ ↦ cexp (-z * Real.cosh θ)) (b + u * I) := by
+  simp only [fourierLaplace_exp_neg_mul_cosh hz]
+  exact (verticalIntegrable_besselK hz b).const_mul 2
 
 end Complex

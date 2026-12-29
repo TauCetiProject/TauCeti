@@ -73,15 +73,6 @@ private theorem sub_add_mul_I_eq (lam : ℂ) (a t : ℝ) :
   push_cast
   ring
 
-/-- The two-sided Laplace transform of `e^{-z cosh θ}`, which is `2 K_μ(z)`, is integrable along
-vertical lines. -/
-private theorem integrable_fourierLaplace_exp_neg_mul_cosh {z : ℂ} (hz : 0 < z.re) (b : ℝ) :
-    Integrable fun u : ℝ ↦ fourierLaplace (fun θ ↦ cexp (-z * Real.cosh θ)) (b + u * I) := by
-  have hK (μ : ℂ) : fourierLaplace (fun θ ↦ cexp (-z * Real.cosh θ)) μ = 2 * besselK μ z := by
-    simp only [two_mul_besselK_eq_integral μ hz, fourierLaplace_def, Complex.exp_add]
-  simp only [hK]
-  exact (verticalIntegrable_besselK hz b).const_mul 2
-
 /-- The function `e^{-z cosh θ}` is recovered from its two-sided Laplace transform on the line
 `μ = λ - (a + it)`. -/
 private theorem fourierLaplace_exp_neg_mul_cosh_inversion {z : ℂ} (hz : 0 < z.re) (lam : ℂ)
@@ -166,8 +157,8 @@ theorem fourierLaplace_hyperbolaAction_translation_eq_integral_besselK {R : ℂ}
   have hre : 0 < (R * r).re := by rwa [re_mul_ofReal]
   have hinner (t : ℝ) : ∫ θ : ℝ, cexp (-R * r * Real.cosh θ + (lam - (a + t * I)) * θ) =
       2 * besselK (lam - (a + t * I)) (R * r) := by
-    rw [two_mul_besselK_eq_integral _ hre]
-    simp only [neg_mul]
+    rw [← fourierLaplace_exp_neg_mul_cosh hre]
+    simp only [fourierLaplace_def, Complex.exp_add, neg_mul]
   simp_rw [fourierLaplace_hyperbolaAction_translation_of_integrable hRr hi, hinner,
     mul_assoc, integral_const_mul, ← mul_assoc]
   congr 1
