@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.GroupTheory.Divisible
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Order.CountableDenseLinearOrder
+import TauCeti.Algebra.Order.Group.Basic
 import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
 import TauCeti.Order.Compare
 
@@ -24,9 +24,6 @@ abelian group in which the coefficients `g` satisfy the same inequalities.
 ## Main results
 
 * `TauCeti.denselyOrdered_of_isRootableBy`: a divisible ordered abelian group is densely ordered.
-* `TauCeti.mul_zpow_le_one_iff_of_pos` and `TauCeti.mul_zpow_le_one_iff_of_neg`: in any ordered
-  abelian group, `x * b ^ k ≤ 1` is equivalent to a bound of `b ^ (k * m)` by `x ^ (-m)`, from
-  above for `m > 0` and from below for `m < 0`.
 * `TauCeti.exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one`: let `p : G →* M` and `q : G →* N`
   be homomorphisms to ordered abelian groups with `p g ≤ 1 ↔ q g ≤ 1` for all `g`, and let `N` be
   nontrivial and divisible. For every `b : M` and every finite set of pairs `(g, k)` there is
@@ -50,24 +47,6 @@ theorem denselyOrdered_of_isRootableBy (Γ : Type*) [CommGroup Γ] [LinearOrder 
   dense a b hab := by
     obtain ⟨m, hm⟩ := IsRootableBy.exists_root (a * b) (two_ne_zero (α := ℕ))
     exact ⟨m, mem_Ioo_of_sq_eq_mul hab hm⟩
-
-/-- Raising the inequality `x * b ^ k ≤ 1` to a positive power `m` gives an upper bound for
-`b ^ (k * m)`. -/
-@[to_additive /-- Multiplying the inequality `x + k • b ≤ 0` by a positive integer `m` gives
-an upper bound for `(k * m) • b`. -/]
-theorem mul_zpow_le_one_iff_of_pos {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-    (x b : Γ) (k : ℤ) {m : ℤ} (hm : 0 < m) : x * b ^ k ≤ 1 ↔ b ^ (k * m) ≤ x ^ (-m) := by
-  rw [zpow_mul, zpow_neg, ← inv_zpow, zpow_le_zpow_iff_left hm, mul_comm,
-    le_inv_iff_mul_le_one_right]
-
-/-- Raising the inequality `x * b ^ k ≤ 1` to a negative power `m` gives a lower bound for
-`b ^ (k * m)`. -/
-@[to_additive /-- Multiplying the inequality `x + k • b ≤ 0` by a negative integer `m` gives
-a lower bound for `(k * m) • b`. -/]
-theorem mul_zpow_le_one_iff_of_neg {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-    (x b : Γ) (k : ℤ) {m : ℤ} (hm : m < 0) : x * b ^ k ≤ 1 ↔ x ^ (-m) ≤ b ^ (k * m) := by
-  rw [mul_zpow_le_one_iff_of_pos x b k (neg_pos.2 hm), mul_neg, zpow_neg, zpow_neg x (-m),
-    inv_le_inv_iff]
 
 /-- **Solving finitely many inequalities in one unknown.** Let `p : G →* M` and `q : G →* N` be
 homomorphisms to ordered abelian groups that send the same elements of `G` below `1`, where `N` is

@@ -76,20 +76,18 @@ private theorem exists_realize_eq_lift_mul_zpow (t : orderedGroup.Term ((α ⊕ 
     · exact i.elim0
   | func f ts ih =>
     rcases f with f | f
-    · -- `simp` cannot apply `Term.realize_func` to the symbol `.inl f` of a sum of languages.
-      have hf (Γ : Type u) [CommGroup Γ] [LE Γ] (v : (α ⊕ Fin 1) ⊕ Fin 0 → Γ) :=
-        (Term.realize_func v (.inl f : orderedGroup.Functions _) ts).trans
-          (congrFun (orderedGroupStructure_funMap f) _)
+    · -- Evaluate `f` before `cases f`, which unfolds the type of `f` and so blocks the rewriting.
+      simp only [orderedGroupStructure_realize_func]
       cases f with
-      | one => exact ⟨(1, 0), fun Γ _ _ v c => by simp [hf]⟩
+      | one => exact ⟨(1, 0), fun Γ _ _ v c => by simp⟩
       | inv =>
         obtain ⟨s, hs⟩ := ih 0
-        exact ⟨(s.1⁻¹, -s.2), fun Γ _ _ v c => by simp [hf, hs, mul_comm]⟩
+        exact ⟨(s.1⁻¹, -s.2), fun Γ _ _ v c => by simp [hs, mul_comm]⟩
       | mul =>
         obtain ⟨s, hs⟩ := ih 0
         obtain ⟨s', hs'⟩ := ih 1
         exact ⟨(s.1 * s'.1, s.2 + s'.2), fun Γ _ _ v c => by
-          simp [hf, hs, hs', zpow_add, mul_mul_mul_comm]⟩
+          simp [hs, hs', zpow_add, mul_mul_mul_comm]⟩
     · exact isEmptyElim f
 
 /-- An inequality between two terms in the variables `α` and one further variable is, in every

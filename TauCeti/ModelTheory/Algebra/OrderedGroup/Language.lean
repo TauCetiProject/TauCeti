@@ -54,6 +54,17 @@ theorem orderedGroupStructure_funMap {n : ℕ} (f : Language.group.Functions n) 
       @Structure.funMap Language.group Γ (Group.structureOfGroup Γ) n f := by
   exact Eq.refl _
 
+/-- A term headed by a group symbol `f` is evaluated in `orderedGroupStructure Γ` by applying the
+group operation `f` to the values of its arguments. -/
+@[simp]
+theorem orderedGroupStructure_realize_func {α : Type*} {n : ℕ} (f : Language.group.Functions n)
+    (ts : Fin n → orderedGroup.Term α) (v : α → Γ) :
+    @Term.realize orderedGroup Γ (orderedGroupStructure Γ) α v (.func (.inl f) ts) =
+      @Structure.funMap Language.group Γ (Group.structureOfGroup Γ) n f fun i =>
+        @Term.realize orderedGroup Γ (orderedGroupStructure Γ) α v (ts i) :=
+  let := orderedGroupStructure Γ
+  (Term.realize_func v _ ts).trans (congrFun (orderedGroupStructure_funMap f) _)
+
 /-- The symbol `≤` denotes the order of `Γ` in `orderedGroupStructure Γ`. -/
 instance orderedStructure_orderedGroupStructure :
     @OrderedStructure orderedGroup Γ _ _ (orderedGroupStructure Γ) :=
