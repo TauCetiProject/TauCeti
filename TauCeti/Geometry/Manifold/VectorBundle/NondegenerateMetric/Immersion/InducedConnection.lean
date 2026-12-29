@@ -82,9 +82,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section InducedConnection
 
-variable [IsManifold I 1 M]
-
-omit [IsManifold I 1 M] in
 /-- At a point where the induced form is strong, `(∇_X (df Y))^⊤ - (∇_Y (df X))^⊤ = [X, Y]` for a
 torsion-free covariant derivative. -/
 theorem tangentialPart_alongMap_mfderiv_sub [IsManifold I 2 M] (ht : cov.IsTorsionFree)
@@ -100,8 +97,9 @@ theorem tangentialPart_alongMap_mfderiv_sub [IsManifold I 2 M] (ht : cov.IsTorsi
 /-- The product rule for the induced pairing of two vector fields, with the tangential parts of the
 ambient derivatives, at a point where the induced form is strong. The covariant derivative is
 compatible with `g`, and `g` has class at least `C¹`. -/
-theorem IsMetricCompatible.mvfderiv_apply_mfderiv (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
-    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+theorem IsMetricCompatible.mvfderiv_apply_mfderiv [IsManifold I 1 M]
+    (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
+    (hx : (g.inducedFormL I f x).IsInvertible)
     {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x)
     (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ g.inducedFormL I f y (Y y) (Z y)) x v =
@@ -121,7 +119,8 @@ variable (g cov) in
 /-- The **induced connection** of a `C²` map `f : M → N` whose induced forms are strong, for a
 nondegenerate metric and a covariant derivative `∇` on `N`: the covariant derivative on the tangent
 bundle of `M` which differentiates a vector field `Y` to the tangential part of `∇ (df Y)`. -/
-def inducedConnection (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) :
+def inducedConnection [IsManifold I 1 M] (hf : ContMDiff I J 2 f)
+    (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) :
     CovariantDerivative I E (fun x : M ↦ TangentSpace I x) where
   toFun Y x := g.tangentialPart I f x ∘L cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x
   isCovariantDerivativeOnUniv :=
@@ -137,13 +136,12 @@ def inducedConnection (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f 
 /-- The induced connection differentiates `Y` to the tangential part of the derivative of `df Y`
 along `f`. -/
 @[simp]
-theorem inducedConnection_apply (hf : ContMDiff I J 2 f)
+theorem inducedConnection_apply [IsManifold I 1 M] (hf : ContMDiff I J 2 f)
     (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (Y : Π y : M, TangentSpace I y) (x : M)
     (v : TangentSpace I x) :
     g.inducedConnection cov hf hx Y x v =
       g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := (rfl)
 
-omit [IsManifold I 1 M] in
 /-- **The Gauss formula for the induced connection.** The covariant derivative of `df Y` along `f`
 is the sum of the image of the induced derivative of `Y` and the second fundamental form. -/
 theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm
@@ -155,7 +153,6 @@ theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm
   rw [inducedConnection_apply, secondFundamentalForm_apply (hf x) (hx x) hY,
     mfderiv_tangentialPart_add_normalPart]
 
-omit [IsManifold I 1 M] in
 /-- The connection induced by a torsion-free covariant derivative is torsion free. -/
 theorem isTorsionFree_inducedConnection [IsManifold I 2 M]
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
@@ -165,7 +162,6 @@ theorem isTorsionFree_inducedConnection [IsManifold I 2 M]
   rw [inducedConnection_apply, inducedConnection_apply,
     tangentialPart_alongMap_mfderiv_sub ht (hf x) (hx x) hX hY]
 
-omit [IsManifold I 1 M] in
 /-- The connection induced by a covariant derivative compatible with `g` is compatible with every
 nondegenerate metric given by the induced forms, in particular with the induced metric. The metric
 `g` has class at least `C¹`. -/
@@ -180,7 +176,6 @@ theorem isMetricCompatible_inducedConnection [IsManifold I ∞ M]
   simpa only [hgM, inducedConnection_apply] using
     hcov.mvfderiv_apply_mfderiv hk (hf x) (isInvertible_inducedFormL_of_apply_eq (hgM x)) hY hZ v
 
-omit [IsManifold I 1 M] in
 /-- **The induced connection is Levi-Civita.** The Levi-Civita connection of `g` induces the
 Levi-Civita connection of the induced metric, for `g` of class at least `C¹`. -/
 theorem isLeviCivitaConnection_inducedConnection [FiniteDimensional ℝ E] [IsManifold I ∞ M]
@@ -201,7 +196,7 @@ variable [T2Space N] {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivati
 /-- **Regularity of the induced connection at a point.** Where the map is `C^{n+2}`, the induced
 derivative of a `C^{n+1}` vector field along a `C^n` vector field is `C^n`, for a metric and a
 covariant derivative of class `C^n`. -/
-theorem contMDiffAt_inducedConnection_apply (hf : ContMDiff I J 2 f)
+theorem contMDiffAt_inducedConnection_apply [IsManifold I 1 M] (hf : ContMDiff I J 2 f)
     (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (hnk : n ≤ k)
     (hfx : ContMDiffAt I J (n + 1 + 1) f x) {X Y : Π y : M, TangentSpace I y}
     (hX : CMDiffAt n (T% X) x) (hY : CMDiffAt (n + 1) (T% Y) x) :
@@ -213,7 +208,6 @@ theorem contMDiffAt_inducedConnection_apply (hf : ContMDiff I J 2 f)
     contMDiffAt_tangentialPart_apply (hfx.of_le le_self_add) hnk le_rfl (hx x)
       (cov.contMDiffAt_alongMap_apply hdf hX)
 
-omit [IsManifold I 1 M] in
 /-- **Regularity of the induced connection.** The connection induced along a `C^{n+2}` map by a
 metric and a covariant derivative of class `C^n` has class `C^n`. -/
 theorem contMDiffCovariantDerivative_inducedConnection [IsManifold I ∞ M] [T2Space M]
