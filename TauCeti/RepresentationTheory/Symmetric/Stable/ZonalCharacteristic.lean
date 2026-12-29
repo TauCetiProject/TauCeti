@@ -12,6 +12,7 @@ import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.RepresentationTheory.Character.Spherical.Integral
 import TauCeti.RepresentationTheory.Character.Spherical.Orthogonality
+import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.FieldOfValues
 import TauCeti.RepresentationTheory.HeckeAlgebra.FixedDimension
 
 /-!
@@ -39,8 +40,9 @@ for `g_μ` of coset type `μ`. If `ρ` is the Specht module of the shape `2 λ`,
 are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. The coordinate of `Z_ρ` at
 `p_(type g)` is the spherical scalar `|K g K / K| ω(g)`. For irreducible `ρ` it is an algebraic
 integer: it is the eigenvalue of the double coset operator `[K g K]` on `ρ^K` if this fixed space is
-a line, and it vanishes if the fixed space is zero. If the character of `ρ` is moreover rational, as
-for Specht modules, the coordinates are integers.
+a line, and it vanishes if the fixed space is zero. Since the characters of a symmetric group are
+integer-valued, the coordinates are in fact integers, for every representation `ρ` over a field of
+characteristic zero such that `ρ^K` has dimension at most one.
 
 The bijection `|K|⁻¹ ch'` is linear only: the convolution of bi-invariant functions on a fixed
 permutation group does not correspond to the product of symmetric functions, which changes the
@@ -375,27 +377,27 @@ theorem zonalSymmetricFunction_trivial :
   rw [D.zonalSymmetricFunction_eq_sum hα _ hg]
   simp [sphericalFunction_apply]
 
-/-- **The power-sum coordinates of the zonal symmetric function of a representation with rational
-character are integers**, if the space of vectors fixed by the centralizer of the matching has
-dimension at most one. -/
+/-- **The power-sum coordinates of the zonal symmetric function of a representation are integers**,
+if the space of vectors fixed by the centralizer of the matching has dimension at most one. -/
 theorem stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast
-    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
     (h : finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) ≤ 1) (μ : n.Partition) :
     (stablePsumPartBasis k n).repr (D.zonalSymmetricFunction hα ρ) μ ∈
       Set.range ((↑) : ℤ → k) := by
   obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
   rw [stablePsumPartBasis_repr_zonalSymmetricFunction]
-  exact ρ.natCard_orbit_mul_sphericalFunction_mem_range_intCast _ (Set.finite_range _) hρ h g
+  refine ρ.natCard_orbit_mul_sphericalFunction_mem_range_intCast _ (Set.finite_range _)
+    (fun x ↦ ?_) h g
+  obtain ⟨z, hz⟩ := Equiv.Perm.isRationalGroup.character_mem_range_intCast ρ x
+  exact ⟨z, by rw [Rat.cast_intCast, hz]⟩
 
-/-- **The zonal symmetric function of a representation with rational character has integer
-coefficients**, if the space of vectors fixed by the centralizer of the matching has dimension at
-most one: it is the image of a symmetric function over `ℤ`. -/
+/-- **The zonal symmetric function of a representation has integer coefficients**, if the space of
+vectors fixed by the centralizer of the matching has dimension at most one: it is the image of a
+symmetric function over `ℤ`. -/
 theorem zonalSymmetricFunction_mem_range_stableSymmetricMap
-    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
     (h : finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) ≤ 1) :
     D.zonalSymmetricFunction hα ρ ∈ Set.range (stableSymmetricMap (Int.castRingHom k) n) := by
   choose c hc using
-    D.stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast hα ρ hρ h
+    D.stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast hα ρ h
   refine ⟨∑ ν, c ν • stablePsumPart ℤ ν, ?_⟩
   conv_rhs => rw [← (stablePsumPartBasis k n).sum_repr (D.zonalSymmetricFunction _ _)]
   simp [← hc, map_smulₛₗ]
@@ -453,12 +455,6 @@ section Specht
 
 variable (D : PerfectMatching (Fin (2 * n))) [Fintype (centralizer {D.val})]
 
-/-- The character of a complex Specht module has rational values. -/
-private theorem character_spechtModuleℂ_mem_range_ratCast (μ : (2 * n).Partition)
-    (g : Perm (Fin (2 * n))) :
-    Representation.character (spechtModuleℂ μ).ρ g ∈ Set.range ((↑) : ℚ → ℂ) :=
-  ⟨spechtChar μ g, by rw [FDRep.character_ρ, character_spechtModuleℂ_intCast, Rat.cast_intCast]⟩
-
 /-- **The power-sum coordinates of the zonal symmetric function of a complex Specht module are
 integers.** -/
 theorem stablePsumPartBasis_repr_zonalSymmetricFunction_spechtModuleℂ_mem_range
@@ -468,7 +464,6 @@ theorem stablePsumPartBasis_repr_zonalSymmetricFunction_spechtModuleℂ_mem_rang
       Set.range ((↑) : ℤ → ℂ) := by
   have := FDRep.isIrreducible_of_simple (spechtModuleℂ μ)
   exact D.stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast _ _
-    (character_spechtModuleℂ_mem_range_ratCast μ)
     (D.isGelfandPair_centralizer.finrank_invariants_le_one
       (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _) ν
 
@@ -479,7 +474,6 @@ theorem zonalSymmetricFunction_spechtModuleℂ_mem_range (μ : (2 * n).Partition
       Set.range (stableSymmetricMap (Int.castRingHom ℂ) n) := by
   have := FDRep.isIrreducible_of_simple (spechtModuleℂ μ)
   exact D.zonalSymmetricFunction_mem_range_stableSymmetricMap _ _
-    (character_spechtModuleℂ_mem_range_ratCast μ)
     (D.isGelfandPair_centralizer.finrank_invariants_le_one
       (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _)
 
