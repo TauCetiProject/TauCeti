@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.Ramification.ResidueDegree
 import Mathlib.RingTheory.Valuation.Algebraic
 import TauCeti.RingTheory.Valuation.AlgebraicExtension

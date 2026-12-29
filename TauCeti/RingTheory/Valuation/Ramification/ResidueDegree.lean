@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
-public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
-public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.Ramification.Tower
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -42,7 +40,6 @@ extension `vK.HasExtension w` apply to `w.residueDegree K`.
 * `Valuation.HasExtension.residueDegree_eq_one_iff`: `f = 1` exactly when the residue field map is
   surjective.
 * `Valuation.residueDegree_pos`: `0 < f` when the residue field extension is finite.
-* `Valuation.ramificationIdx_mul_residueDegree_le_finrank`: `e · f ≤ [L : K]` for `L / K` finite.
 
 ## References
 
@@ -136,11 +133,5 @@ theorem residueDegree_pos (w : Valuation L Γ)
       (ResidueField w.valuationSubring)] : 0 < w.residueDegree K := by
   rw [residueDegree_def]
   exact finrank_pos
-
-/-- **The fundamental inequality** `e · f ≤ [L : K]` for one valuation `w` on a finite extension
-`L / K`. -/
-theorem ramificationIdx_mul_residueDegree_le_finrank [FiniteDimensional K L] (w : Valuation L Γ) :
-    w.ramificationIdx K * w.residueDegree K ≤ finrank K L :=
-  HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank _ w
 
 end Valuation
