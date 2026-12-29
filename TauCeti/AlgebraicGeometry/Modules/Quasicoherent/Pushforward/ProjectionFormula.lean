@@ -30,8 +30,8 @@ morphism sends `m ⊗ n` to `f^* m ⊗ n`
 (`AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`).
 As `Γ(f^* M, f⁻¹ V)` is the base change `B ⊗[A] Γ(M, V)`
 (`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`), this map is bijective
-(`IsBaseChange.cancelBaseChange`). The affine opens of `Y` form a basis, so the projection morphism is an
-isomorphism.
+(`IsBaseChange.cancelBaseChange`). The affine opens of `Y` form a basis, so the projection
+morphism is an isomorphism.
 
 For a finite locally free `M` and an arbitrary morphism `f` this is
 `AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom`; for a closed immersion it is
