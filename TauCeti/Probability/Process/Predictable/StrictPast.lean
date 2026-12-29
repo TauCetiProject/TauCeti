@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Topology.Order.Announces
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # The σ-algebra of events strictly before a random time
