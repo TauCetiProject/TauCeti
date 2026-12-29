@@ -21,11 +21,11 @@ import TauCeti.Topology.MetricSpace.Thickening
 # Symmetric interval averages
 
 The average `⨍ t in x - r..x + r, f t` of a function over a moving interval of fixed radius is
-differentiable in the center `x` when `f` is continuous at both ends of the interval. Its
-derivative is the centered difference quotient, so it converges to the original derivative
-wherever that derivative exists. Symmetry and concavity survive on intervals with room for the
-averaging window. This allows approximation of concave graphs together with their arc lengths
-on compact subintervals.
+differentiable in the center `x` when `f` is integrable on the interval, and strongly measurable
+near and continuous at both ends. Its derivative is the centered difference quotient, which
+converges to the original derivative as `r → 0` wherever that derivative exists. Symmetry and
+concavity survive on intervals with room for the averaging window. This allows approximation of
+concave graphs together with their arc lengths on compact subintervals.
 
 The derivative comes from the two-endpoint fundamental theorem of calculus
 `intervalIntegral.integral_hasFDerivAt`. The graph integral limit also uses Rademacher's theorem
@@ -53,7 +53,8 @@ theorem intervalAverage_neg_sub_add_of_even (he : ∀ t ∈ uIcc (x - r) (x + r)
 variable [CompleteSpace E]
 
 /-- The derivative of a symmetric interval average with respect to the center is the centered
-difference quotient. Only continuity at the two ends of the interval is needed. -/
+difference quotient. The function must be interval integrable on the window and strongly measurable
+near its two ends, but continuity is needed only at those ends. -/
 theorem _root_.IntervalIntegrable.hasDerivAt_intervalAverage_sub_add
     (hf : IntervalIntegrable f volume (x - r) (x + r))
     (hma : StronglyMeasurableAtFilter f (𝓝 (x - r)))
@@ -76,7 +77,8 @@ theorem _root_.ContinuousOn.hasDerivAt_intervalAverage_sub_add {s : Set ℝ} (hf
     (hf.stronglyMeasurableAtFilter hs _ ha) (hf.stronglyMeasurableAtFilter hs _ hb)
     (hf.continuousAt (hs.mem_nhds ha)) (hf.continuousAt (hs.mem_nhds hb))
 
-/-- Symmetric interval averages tend to the value at the center at points of continuity. -/
+/-- Symmetric interval averages tend to the value at the center at points of continuity, for a
+function strongly measurable near the center. -/
 theorem _root_.ContinuousAt.tendsto_intervalAverage_sub_add (hf : ContinuousAt f x)
     (hm : StronglyMeasurableAtFilter f (𝓝 x)) :
     Tendsto (fun r ↦ ⨍ t in x - r..x + r, f t) (𝓝[≠] 0) (𝓝 (f x)) := by
