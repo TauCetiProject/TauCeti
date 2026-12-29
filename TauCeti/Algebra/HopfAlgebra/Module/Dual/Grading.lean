@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 
+import TauCeti.LinearAlgebra.Submodule.Vanishing
+
 /-!
 # The dual grading of the dual of a module over a Hopf algebra
 
@@ -47,12 +49,12 @@ theorem smul_eq_smul_of_mem_map_dual_piece {n : ι} {a : H} {c : R}
     {φ : Dual R H M} (hφ : φ ∈ ((G.dual hG).map (dualEquiv R H M).symm).piece n) :
     a • φ = c • φ := by
   rw [InternalGrading.mem_dual_map_symm_piece_iff] at hφ
-  refine (dualEquiv R H M).injective (G.linearMap_ext fun p m hm => ?_)
-  rw [dualEquiv_smul_apply, map_smul (dualEquiv R H M), LinearMap.smul_apply]
-  by_cases hp : p = -n
-  · subst hp
-    rw [hc m hm, map_smul]
-  · rw [hφ p _ (ha p hp m hm) hp, hφ p m hm hp, smul_zero]
+  have h := Submodule.comp_eq_smul_of_iSup_eq_top
+    (T := Algebra.lsmul R R M (HopfAlgebra.antipode R a)) G.isInternal.submodule_iSup_eq_top
+    (fun p hp m hm => hφ p m hm hp) hc ha
+  refine (dualEquiv R H M).injective (LinearMap.ext fun m => ?_)
+  rw [dualEquiv_smul_apply, map_smul (dualEquiv R H M)]
+  exact LinearMap.congr_fun h m
 
 /-- If the antipode of `a` shifts the degrees of `M` by `d`, then `a` shifts the degrees of the dual
 grading by `d`. -/
@@ -64,6 +66,7 @@ theorem smul_mem_map_dual_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [InternalGrading.mem_dual_map_symm_piece_iff] at hφ ⊢
   intro p m hm hp
   rw [dualEquiv_smul_apply]
-  exact hφ (p + d) _ (ha p m hm) fun h => hp (by rw [neg_add, ← h]; abel)
+  exact Submodule.apply_map_eq_zero_of_map_mem_add (φ := dualEquiv R H M φ)
+    (T := (HopfAlgebra.antipode R a • ·)) (fun p hp m hm => hφ p m hm hp) ha (neg_add' n d ▸ hp) hm
 
 end TauCeti.BialgebraModule
