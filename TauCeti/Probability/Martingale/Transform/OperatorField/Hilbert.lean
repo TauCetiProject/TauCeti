@@ -113,18 +113,17 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
         eLpNorm u (.ofReal p) μ := by
   have hp1 := ENNReal.one_le_ofReal.mpr hp.le
   obtain ⟨F, hF, hFu, hfF⟩ := hu.exists_martingaleOnCover_ae_eq hp1 hfu
-  -- The path existence theorem uses the underlying real operators. By
-  -- AddMonoidHom.coe_toRealLinearMap, R A x is definitionally A x, so hz, hv and
-  -- the convergence field of the resulting path transfer unchanged.
+  -- The path existence theorem uses the underlying real operators.
   let R (A : H →L[𝕜] K) := (A : H →+ K).toRealLinearMap A.continuous
   have hR (a b : ℤ) (G : ℤ → Ω → H) :
       martingaleTransform (fun ω ↦ R (z ω)) (fun j ω ↦ R (v j ω)) a G b =
         martingaleTransform z v a G b := by
     ext ω
     simp [martingaleTransform_apply, R]
-  obtain ⟨g, t, h⟩ := exists_isTransformPath_of_finiteTest_weak_hardy
+  obtain ⟨g, t, ht⟩ := exists_isTransformPath_of_finiteTest_weak_hardy
     (z := fun ω ↦ R (z ω)) (v := fun j ω ↦ R (v j ω))
-    hz hv hp1 ENNReal.ofReal_ne_top (K := (max p (Real.conjExponent p) - 1).toNNReal)
+    (by simpa [R] using hz) (by simpa [R] using hv)
+    hp1 ENNReal.ofReal_ne_top (K := (max p (Real.conjExponent p) - 1).toNNReal)
     (by
       intro a b hab G hG _ _ hGp
       rw [hR]
@@ -133,8 +132,7 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
           (fun x ↦ (hz x).mono (iInf_le _ a)) hzB (fun k _ ↦ hv k) (fun k _ ↦ hvB k)).trans
             (mul_le_mul_right (eLpNorm_le_eLpNorm_runningMax le_rfl hGp.aestronglyMeasurable) _)))
     hp1 ENNReal.ofReal_ne_top hu hFu
-  have ht : IsTransformPath μ z v F g t :=
-    ⟨h.aestronglyMeasurable_path, h.aestronglyMeasurable_terminal, h.ae_tendsto⟩
+  simp only [R, IsTransformPath.toRealLinearMap_iff] at ht
   have hb (j : ℤ) := (ht.eLpNorm_le_of_contractions hF hp hz hzB j
     (fun k _ ↦ hv k) (fun k _ ↦ hvB k)).trans (mul_le_mul_right ((hFu j).eLpNorm_le hp1) _)
   have hg (j : ℤ) : MemLp (g j) (.ofReal p) μ :=

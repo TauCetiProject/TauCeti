@@ -42,6 +42,8 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
   of the input in the window `[a, b]` and the orbits of the coefficients used there are almost
   everywhere strongly measurable, then the martingale transform started at `a` is a transformed
   path, with terminal transform its value at time `b`.
+* `TauCeti.IsTransformPath.toRealLinearMap_iff`: viewing the coefficients as continuous
+  real-linear maps preserves the transformed path and terminal transform.
 * `TauCeti.IsTransformPath.clm_comp`: continuous linear maps carry transformed paths to
   transformed paths.
 * `TauCeti.IsTransformPath.ae_sub_eq_sum_Ioc`: the increments of a transformed path are the sums
@@ -135,6 +137,17 @@ theorem congr (h : IsTransformPath μ z v f g t) (hf : ∀ j, f j =ᵐ[μ] f' j)
       with ω ⟨c, hc, hgc, htc⟩ hfω hgω htω
     simp only [← hfω, ← hgω, ← htω]
     exact ⟨c, hc, hgc, htc⟩
+
+/-- Viewing the coefficients as real-linear maps preserves the transformed path and
+terminal transform, even without a scalar tower over the coefficient field. -/
+@[simp]
+theorem toRealLinearMap_iff [NormedSpace ℝ E] [NormedSpace ℝ Y] :
+    IsTransformPath μ (fun ω ↦ (z ω : E →+ Y).toRealLinearMap (z ω).continuous)
+      (fun j ω ↦ (v j ω : E →+ Y).toRealLinearMap (v j ω).continuous) f g t ↔
+      IsTransformPath μ z v f g t := by
+  constructor <;> intro h <;>
+    refine ⟨h.aestronglyMeasurable_path, h.aestronglyMeasurable_terminal, ?_⟩ <;>
+    simpa only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using h.ae_tendsto
 
 /-- A continuous linear map applied to a transformed path gives the transformed path for the
 composed coefficients. -/
@@ -237,17 +250,17 @@ theorem aestronglyMeasurable_of_forall_le [CompleteSpace Y] {m' : MeasurableSpac
   have hF (i : ℤ) (hi : i ≤ j) : StronglyMeasurable[m'] (F i) := by
     simpa only [F, dite_eq_left hi] using (hf i hi).stronglyMeasurable_mk
   let G (a : ℤ) := martingaleTransform z v (min a j) F j
+  -- All levels of the constant filtration are `m'`, so the finite transform theorem
+  -- uses the same σ-algebra for every input and coefficient through time `j`.
   have hm (a : ℤ) : StronglyMeasurable[m'] (G a) :=
     stronglyMeasurable_martingaleTransform (ℱ := Filtration.const ℤ m' le_rfl)
       (fun k hk ↦ hF k (mem_Icc.mp hk).2) (min_le_right a j) hz
       (fun k hk ↦ hv k (mem_Ioc.mp hk).2)
-  refine ⟨fun ω ↦ limUnder atBot (G · ω), ?_, ?_⟩
-  · let := m'
-    exact StronglyMeasurable.limUnder hm
-  · have h' := h.congr he (fun _ ↦ .rfl) .rfl
-    filter_upwards [h'.ae_tendsto_martingaleTransform j] with ω hω
-    exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
-      simp only [G, min_eq_left ha])).limUnder_eq.symm
+  refine ⟨_, @StronglyMeasurable.limUnder ℤ Ω Y m' _ _ atBot _ _ _ _ hm, ?_⟩
+  have h' := h.congr he (fun _ ↦ .rfl) .rfl
+  filter_upwards [h'.ae_tendsto_martingaleTransform j] with ω hω
+  exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
+    simp only [G, min_eq_left ha])).limUnder_eq.symm
 
 /-- **Transformed paths are adapted up to null sets.** Let the input be almost everywhere strongly
 measurable at each time for the filtration `ℱ`, let the orbits of the initial coefficient be
