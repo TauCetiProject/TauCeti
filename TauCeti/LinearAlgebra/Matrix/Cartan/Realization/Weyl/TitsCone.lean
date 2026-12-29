@@ -225,6 +225,16 @@ theorem parabolic_eq_stabilizer {lam : Dual K H} (hlam : R.IsDominant lam) :
         ((smul_eq_zero_iff_eq v).not.mpr (R.root_linearIndependent.ne_zero i))
     exact hvi ▸ mul_mem (ih _ (hn ▸ hv) v hvlam rfl) (cs.simple_mem_parabolic hilam)
 
+/-- Two elements of the Weyl group have the same minimal representative modulo the wall parabolic
+of a dominant weight exactly when their translates of the weight coincide. -/
+theorem minimalCosetRep_eq_iff_smul_eq {lam : Dual K H} (hlam : R.IsDominant lam) (u v : W) :
+    (R.weylCoxeterSystem hdiag hoff hzero).minimalCosetRep {i | lam (R.coroot i) = 0} u =
+      (R.weylCoxeterSystem hdiag hoff hzero).minimalCosetRep {i | lam (R.coroot i) = 0} v ↔
+      u • lam = v • lam := by
+  rw [CoxeterSystem.minimalCosetRep_eq_minimalCosetRep_iff,
+    R.parabolic_eq_stabilizer hdiag hoff hzero hlam, MulAction.mem_stabilizer_iff,
+    mul_smul, inv_smul_eq_iff, eq_comm]
+
 /-- Cosets of the standard parabolic on the walls through a dominant weight are the weights
 in its orbit. -/
 noncomputable def parabolicQuotientEquivOrbit {lam : Dual K H} (hlam : R.IsDominant lam) :
