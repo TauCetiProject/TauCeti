@@ -46,8 +46,8 @@ them, and the containment of the closed negative-coordinate disc
 
 * `TauCeti.finite_morseRelCWComplex`: the relative CW complex `TauCeti.morseRelCWComplex` is
   finite.
-* `TauCeti.cellFrontier_morseRelCWComplex_subset`: each of its cells is attached along the base
-  `M_{c-ε}`.
+* `TauCeti.cellFrontier_morseRelCWComplex_subset`: each of its cells is attached along the level
+  `f = c - ε` in the base `M_{c-ε}`.
 * `TauCeti.map_morseRelCWComplex_zero`: the centre of the cell of a chart `φ i` is the centre
   `(φ i)⁻¹ 0` of the chart, the critical point for a normalized Morse chart.
 * `TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`: **Milnor's cell attachment theorem
@@ -178,15 +178,12 @@ private theorem image_morseCellPartialEquiv_ball_subset_source (hε : 0 < ε) (h
 
 /-- Where `f` has the normal form `c - Σ_{j < m} yⱼ² + Σ_{j ≥ m} yⱼ²` in the chart, the
 characteristic map of the cell of `φ` sends the boundary sphere of the sup-norm ball to the level
-`f = c - ε`, in the lower sublevel. -/
+`f = c - ε`. -/
 private theorem mapsTo_morseCellPartialEquiv_sphere {f : M → ℝ} {c : ℝ}
     (hf : ∀ y ∈ φ.source, f y = c + ∑ j, (if j.val < m then -1 else 1) * φ y j ^ 2) (hε : 0 < ε)
-    (hm : m ≤ n) : MapsTo (morseCellPartialEquiv φ hdisc hε hm) (sphere 0 1) {x | f x ≤ c - ε} := by
-  intro x hx
-  rw [mem_ofPred_eq, coe_morseCellPartialEquiv, comp_apply,
-    OpenPartialHomeomorph.apply_morseCellMap_eq_sub_mul_norm_sq hdisc hf _ hε.le
-      (norm_unitBallHomeomorph_symm_eq_one hx).le, norm_unitBallHomeomorph_symm_eq_one hx]
-  linarith
+    (hm : m ≤ n) : MapsTo (morseCellPartialEquiv φ hdisc hε hm) (sphere 0 1) {x | f x = c - ε} :=
+  fun _ hx ↦ OpenPartialHomeomorph.apply_morseCellMap_of_norm_eq_one hdisc hf hm hε.le
+    (norm_unitBallHomeomorph_symm_eq_one hx)
 
 end MorseCell
 
@@ -241,7 +238,7 @@ def morseRelCWComplex (hfc : Continuous f)
       linarith)
     (by
       rintro _ ⟨i, rfl⟩ x hx
-      exact Or.inl (mapsTo_morseCellPartialEquiv_sphere (hdisc i) (hf i) hε _ hx))
+      exact Or.inl (le_of_eq (mapsTo_morseCellPartialEquiv_sphere (hdisc i) (hf i) hε _ hx)))
     (isClosed_le hfc continuous_const)
     (by
       congr 1
@@ -314,11 +311,11 @@ theorem map_morseRelCWComplex_zero (m : ℕ)
   rw [coe_map_morseRelCWComplex, comp_apply, h0, OpenPartialHomeomorph.morseCellMap_zero]
 
 /-- Every cell of `TauCeti.morseRelCWComplex` is attached along the base: the boundary sphere of
-each cell lies on the level `f = c - ε`, in the lower sublevel `{f ≤ c - ε}`. -/
+each cell lies on the level `f = c - ε`, the top level of the lower sublevel `{f ≤ c - ε}`. -/
 theorem cellFrontier_morseRelCWComplex_subset (m : ℕ)
     (j : @cell M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hdisc hf) m) :
     @cellFrontier M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hdisc hf) m j ⊆
-      {x | f x ≤ c - ε} := by
+      {x | f x = c - ε} := by
   rcases j with ⟨i, rfl⟩
   rintro _ ⟨x, hx, rfl⟩
   exact mapsTo_morseCellPartialEquiv_sphere (hdisc i) (hf i) hε _ hx
@@ -365,7 +362,8 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ
     (fun p ↦ (ψ p).toOpenPartialHomeomorph) hψ (manifoldMorseIndex I f ·) hk hε hdisc
     (fun p ↦ (hψp p).2.2.2), finite_morseRelCWComplex _ _ _ _ _ _ _ _, hS,
     fun m ↦ ⟨morseRelCWComplexCellEquiv _ _ _ _ _ _ _ _ m, fun j ↦ ?_⟩,
-    cellFrontier_morseRelCWComplex_subset _ _ _ _ _ _ _ _,
+    fun m j ↦ (cellFrontier_morseRelCWComplex_subset _ _ _ _ _ _ _ _ m j).trans
+      fun _ ↦ le_of_eq,
     (ContinuousMap.inclusion inter_subset_right).comp r, fun x ↦ ?_,
     ⟨G.cast (by ext; rfl) rfl⟩⟩
   · -- The centre `(ψ p)⁻¹ 0` of the chart at `p` is `p`.
