@@ -18,8 +18,8 @@ normal space `B`, for instance a compact Hausdorff space. The module
 module over the ring `C(B, 𝕜)` of continuous functions.
 
 This is the part of Swan's theorem (`TauCeti.FiniteRankAtlas.serreSwanEquivalence`) which concerns
-a single bundle, read for a bundle presented by a Mathlib `VectorBundle`. The two presentations are
-compared by `TauCeti.ContinuousSection.exists_equiv_atlasSection`.
+a single bundle, read for a bundle presented by a Mathlib `VectorBundle`. Its module of sections is
+isomorphic to that of a bundle atlas by `TauCeti.ContinuousSection.exists_equiv_atlasSection`.
 
 ## Main results
 
