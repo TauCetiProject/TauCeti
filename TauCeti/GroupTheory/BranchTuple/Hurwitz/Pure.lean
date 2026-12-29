@@ -22,8 +22,8 @@ So on at most three strands the squares `σ i ^ 2` fix every inner Nielsen class
 tuples, and the Hurwitz action `TauCeti.NielsenClass.hurwitzAction` on these classes factors
 through the strand permutation (`TauCeti.BraidGroup.pureSubgroup_le_ker_iff`). Hence on at most
 three strands every pure braid acts on product-one tuples by simultaneous conjugation. This is
-what makes the braid classes of generating vectors with three branch points of distinct periods
-coincide with their classes up to simultaneous conjugation.
+what makes the braid classes of generating vectors in quotient genus zero with at most three branch
+points of distinct periods coincide with their classes up to simultaneous conjugation.
 
 From four strands on this fails: `σ 0 ^ 2` conjugates the first two entries of
 `((1 2), (2 3), (2 3), (1 2))` in `S₃` by a three-cycle and fixes the last two, whose common
@@ -109,11 +109,11 @@ theorem exists_hurwitzAction_eq_conj_smul_of_mem_pureSubgroup (hr : r ≤ 3) {b 
     refine pureSubgroup_le_ker_iff.2 fun i ↦ Equiv.ext ?_
     rintro ⟨_, t, rfl, ht⟩
     refine Subtype.ext ?_
-    simp only [f, MonoidHom.mk'_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
-      NielsenClass.hurwitzAction_mk, pow_two, map_mul, Equiv.Perm.mul_apply, hurwitzAction_sigma,
+    simp only [f, MonoidHom.mk'_apply, pow_two, Equiv.Perm.mul_apply,
+      Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply]
+    rw [NielsenClass.hurwitzAction_mk, NielsenClass.hurwitzAction_mk, hurwitzAction_sigma,
       hurwitzMove_hurwitzMove_of_le_three hr i ht]
-    exact (NielsenClass.mk_eq_mk_iff_smul.2
-      ⟨_, MonoidHom.mem_range.2 ⟨t (strand i) * t (strandSucc i), map_mul _ _ _⟩, rfl⟩).symm
+    exact (NielsenClass.mk_eq_mk_iff_smul.2 ⟨_, MonoidHom.mem_range.2 ⟨_, rfl⟩, rfl⟩).symm
   have := congrArg Subtype.val (Equiv.ext_iff.1 (hf hb) ⟨_, t, rfl, ht⟩)
   simp only [f, MonoidHom.mk'_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
     NielsenClass.hurwitzAction_mk] at this

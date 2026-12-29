@@ -143,13 +143,13 @@ theorem hurwitz_map {H : Type*} [Group H] (e : G ≃* H) :
 
 /-- Moving the branch entries commutes with automorphisms of `G`. -/
 @[simp]
-theorem hurwitz_mulAut_smul (α : MulAut G) : (α • v).hurwitz β hβ = α • v.hurwitz β hβ :=
-  hurwitz_map β v hβ α
+theorem hurwitz_mulAut_smul (α : MulAut G) : (α • v).hurwitz β hβ = α • v.hurwitz β hβ := by
+  rw [mulAut_smul_def, mulAut_smul_def, hurwitz_map]
 
 /-- Moving the branch entries commutes with simultaneous conjugation. -/
 @[simp]
-theorem hurwitz_smul (g : G) : (g • v).hurwitz β hβ = g • v.hurwitz β hβ :=
-  hurwitz_mulAut_smul β v hβ (MulAut.conj g)
+theorem hurwitz_smul (g : G) : (g • v).hurwitz β hβ = g • v.hurwitz β hβ := by
+  rw [← mulAut_conj_smul, ← mulAut_conj_smul, hurwitz_mulAut_smul]
 
 end hurwitz
 
@@ -274,8 +274,9 @@ theorem map {H : Type*} [Group H] {v w : GenVector G σ} (h : BraidEquiv v w) (e
 
 /-- Applying an automorphism of `G` to both vectors preserves braid equivalence. -/
 theorem mulAut_smul {v w : GenVector G σ} (h : BraidEquiv v w) (α : MulAut G) :
-    BraidEquiv (α • v) (α • w) :=
-  h.map α
+    BraidEquiv (α • v) (α • w) := by
+  rw [mulAut_smul_def, mulAut_smul_def]
+  exact h.map α
 
 end BraidEquiv
 
@@ -288,8 +289,8 @@ theorem braidEquiv_map_iff {H : Type*} [Group H] {v w : GenVector G σ} (e : G �
 /-- Automorphisms of `G` preserve and reflect braid equivalence. -/
 @[simp]
 theorem braidEquiv_mulAut_smul_iff {v w : GenVector G σ} (α : MulAut G) :
-    BraidEquiv (α • v) (α • w) ↔ BraidEquiv v w :=
-  braidEquiv_map_iff α
+    BraidEquiv (α • v) (α • w) ↔ BraidEquiv v w := by
+  rw [mulAut_smul_def, mulAut_smul_def, braidEquiv_map_iff]
 
 /-! ### Braid classes -/
 
