@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
+public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Induction.Coinvariants
 
@@ -17,13 +18,9 @@ Let `G` be an affine group of finite type over a field `F` with a topology. For 
 `P` with unipotent radical `N`, a smooth representation `Z` of `P(F) ⧸ N(F)` can be inflated to
 `P(F)` and induced to `G(F)`. By Frobenius reciprocity, a smooth representation of `G(F)` is
 quasi-cuspidal exactly when it has no nonzero map to a representation induced in this way from a
-proper parabolic subgroup `P`. This is the
-unnormalised parabolic induction `TauCeti.SmoothRep.parabolicInd`, for the quotient homomorphism
-`P(F) → P(F) ⧸ N(F)`.
-
-## Main definitions
-
-* `TauCeti.HopfIdeal.leviQuotientMap`: the quotient homomorphism `P(F) → P(F) ⧸ N(F)`.
+proper parabolic subgroup `P`. This is the unnormalised parabolic induction
+`TauCeti.SmoothRep.parabolicInd`, for the quotient homomorphism `P(F) → P(F) ⧸ N(F)`, which is
+`TauCeti.HopfIdeal.leviQuotientMap`.
 
 ## Main results
 
@@ -52,15 +49,6 @@ universe a u w
 
 variable {F : Type u} [Field F] [TopologicalSpace F] {G : FiniteTypeCommHopfAlgCat.{u, u} F}
   {A : Type a} [CommRing A] {I : HopfIdeal F G}
-
-/-- The quotient homomorphism `P(F) → P(F) ⧸ N(F)`, for the closed subgroup `P` cut out by a Hopf
-ideal and its unipotent radical `N`. For a parabolic subgroup, `P(F) ⧸ N(F)` plays the role of the
-Levi factor, and no splitting is chosen. -/
-noncomputable abbrev _root_.TauCeti.HopfIdeal.leviQuotientMap (I : HopfIdeal F G) :
-    CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F) →ₜ*
-      CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F) ⧸
-        I.unipotentRadicalPoints.subgroupOf _ :=
-  QuotientTopGroup.mk _
 
 /-- **Quasi-cuspidality through parabolic induction.** A smooth representation of `G(F)` is
 quasi-cuspidal if and only if every map from it to a representation parabolically induced from a

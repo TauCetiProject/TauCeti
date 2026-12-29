@@ -135,11 +135,7 @@ theorem liftBialgHom_primitive_bijective [Algebra.FiniteType k H]
       fun p ↦ p.property) := by
   refine ⟨SymmetricAlgebra.liftBialgHom_injective _ Subtype.val_injective, ?_⟩
   -- A faithful representation has an upper-unitriangular coefficient matrix.
-  obtain ⟨M, m, c, hc⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  let : Module.Finite k M := Module.Finite.of_basis c
-  obtain ⟨n, b, hb⟩ := hH.exists_basis_coefficientMatrix_isUpperUnitriangular (M := M)
-  have hsurj := (Comodule.coordinateBialgHom_surjective_iff_of_bases c b).mp hc
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_coordinateBialgHom_surjective
   -- Its primitive logarithm generates `H`, and the range of the lift contains the primitives.
   suffices h : (SymmetricAlgebra.liftBialgHom (Coalgebra.skewPrimitive k (1 : H) 1).subtype
       fun p ↦ p.property).toAlgHom.range = ⊤ from

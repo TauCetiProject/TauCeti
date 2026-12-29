@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Series
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UpperUnitriangular
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import Mathlib.RingTheory.Bialgebra.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.FunctorOfPoints
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Primitive
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Nilpotent
@@ -399,13 +398,10 @@ theorem exists_isDescendingCentralSeries
         I N = HopfIdeal.augmentation k H ∧
         ∀ m, ∃ x : H, Bialgebra.IsPrimitiveElem k (Ideal.Quotient.mk (I m).toIdeal x) ∧
           (I (m + 1)).toIdeal = (I m).toIdeal ⊔ Ideal.span {x} := by
-  obtain ⟨M, n, b, hsurj⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  let : Module.Finite k M := Module.Finite.of_basis b
-  obtain ⟨m, c, hc⟩ := hH.exists_basis_coefficientMatrix_isUpperUnitriangular (M := M)
-  exact Comodule.exists_isDescendingCentralSeries_of_isUpperUnitriangular c hc
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_coordinateBialgHom_surjective
+  exact Comodule.exists_isDescendingCentralSeries_of_isUpperUnitriangular b hb
     (Comodule.upperUnitriangularCoordinateBialgHom_surjective_of_coordinateBialgHom_surjective
-      c hc ((Comodule.coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj))
+      b hb hsurj)
 
 /-- **A unipotent algebraic group is nilpotent**: its group of points over every commutative
 algebra is nilpotent (Milne, *Algebraic Groups*, Proposition 14.21). -/

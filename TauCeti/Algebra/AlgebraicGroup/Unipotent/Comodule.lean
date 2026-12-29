@@ -56,6 +56,8 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
   unipotent subgroup.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_basis_coefficientMatrix_isUpperUnitriangular`:
   upper-unitriangular bases of finite-dimensional comodules.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_coordinateBialgHom_surjective`: a unipotent group of
+  finite type has a faithful upper-unitriangular representation.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_dual_ne_zero_matrixCoefficient_eq_smul_one`
   and
   `TauCeti.unipotentCommHopfAlgProperty.exists_dual_ne_zero_map_matrixCoefficient_eq_smul_one`:
@@ -175,6 +177,19 @@ theorem exists_basis_coefficientMatrix_isUpperUnitriangular {M : Type w} [AddCom
       (coefficientMatrix (C := H) b).IsUpperUnitriangular :=
   exists_basis_coefficientMatrix_isUpperUnitriangular_of_fixed_vectors fun _ _ _ _ _ _ ↦
     hasNonzeroFixedVector_of_finiteDimensional hH
+
+/-- **A unipotent group of finite type has a faithful upper-unitriangular representation**: a
+finite-dimensional subcomodule of the regular comodule and a basis for which the coefficient matrix
+is upper unitriangular and the coordinate morphism `O(GLₙ) → H` is surjective. -/
+theorem exists_coordinateBialgHom_surjective [Algebra.FiniteType k H] :
+    ∃ (M : Subcomodule k H H) (n : ℕ) (b : Module.Basis (Fin n) k M),
+      (coefficientMatrix (C := H) b).IsUpperUnitriangular ∧
+        Function.Surjective (coordinateBialgHom (H := H) b) := by
+  obtain ⟨M, n, b, hsurj⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  have : Module.Finite k M := .of_basis b
+  obtain ⟨m, c, hc⟩ := exists_basis_coefficientMatrix_isUpperUnitriangular hH (M := M)
+  exact ⟨M, m, c, hc, (coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj⟩
 
 /-- **Every nonzero finite-dimensional representation of a unipotent group has a nonzero invariant
 linear functional**: a functional `φ ≠ 0` all of whose matrix coefficients `g ↦ φ(g m)` are the

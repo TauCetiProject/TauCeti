@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import TauCeti.Topology.Algebra.Group.Separation
 
 /-!
 # Compact exhaustions from contracting conjugations
 
-Let `U` be a closed subgroup of a topological group, and suppose that conjugation by the powers of
-some element `t` carries each element of `U` into a compact subgroup `J` eventually. Then `U` is
-the union of an increasing sequence of compact subgroups, each of which embeds into `J`. If `J` is
-profinite of pro-order invertible in a ring `A`, so are these subgroups. This is the hypothesis of
-Jacquet's lemma, `Representation.mem_coinvariantsKer_comp_subtype_iff_exists_smoothAverage_eq_zero`.
+Let `U` be a closed subgroup of a topological group, and let `J` be a compact totally disconnected
+subgroup of pro-order invertible in a semiring `A`. Suppose that conjugation by `t ^ k`, for some
+fixed element `t`, carries each element of `U` into `J` for all large `k`. Then `U` is the union of
+an increasing sequence of compact subgroups of pro-order invertible in `A`. In the construction, the
+`m`-th subgroup consists of the elements of `U` that are carried into `J` for all `k ≥ m`, and
+conjugation by `t ^ m` embeds it into `J`. This exhaustion is the hypothesis of Jacquet's lemma,
+`Representation.mem_coinvariantsKer_comp_subtype_iff_exists_smoothAverage_eq_zero`.
 
 The element `t` is allowed to lie in a larger group `G`, into which the ambient group `Γ` of `U` is
 embedded as a closed subgroup. For example, `U` may be a closed subgroup of the upper unitriangular
@@ -38,47 +41,30 @@ open Filter Topology
 variable {Γ G : Type*} [Group Γ] [TopologicalSpace Γ] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G]
 
-/-- If a closed subgroup `U` is carried into a totally disconnected subgroup `J`, elementwise, by
-conjugations, then the ambient group is Hausdorff: the closure of `1` lies in `U`, it is normal, and
-it meets `J` trivially. -/
-private theorem t2Space_of_forall_exists_conj_mem {f : Γ →* G} (hf : IsClosedEmbedding f)
-    {U : Subgroup Γ} (hU : IsClosed (U : Set Γ)) {J : Subgroup G} [TotallyDisconnectedSpace J]
-    (h : ∀ u ∈ U, ∃ s : G, s * f u * s⁻¹ ∈ J) : T2Space G := by
-  have : T1Space G := IsTopologicalGroup.t1Space G <| isClosed_of_closure_subset fun z hz ↦ by
-    obtain ⟨x, rfl⟩ : z ∈ Set.range f := closure_minimal
-      (Set.singleton_subset_iff.mpr (Set.mem_range.mpr ⟨1, map_one f⟩)) hf.isClosed_range hz
-    have hx : x ∈ closure ({1} : Set Γ) := by
-      rwa [hf.isInducing.closure_eq_preimage_closure_image, Set.image_singleton, map_one]
-    obtain ⟨s, hs⟩ := h x (closure_minimal (Set.singleton_subset_iff.mpr U.one_mem) hU hx)
-    have hc : s * f x * s⁻¹ ∈ closure ({1} : Set G) := by
-      rw [← Subgroup.coe_topologicalClosure_bot] at hz ⊢
-      exact (Subgroup.is_normal_topologicalClosure ⊥).conj_mem _ hz s
-    have h1 : (⟨_, hs⟩ : J) ∈ closure ({1} : Set J) := by
-      rwa [closure_subtype, Set.image_singleton]
-    exact conj_eq_one_iff.mp <| congrArg Subtype.val <|
-      isPreconnected_singleton.closure.subsingleton h1 (subset_closure rfl)
-  infer_instance
-
 /-- Let `f : Γ → G` be a closed embedding of topological groups, `U` a closed subgroup of `Γ`, and
 `J` a compact totally disconnected subgroup of `G` of pro-order invertible in `A`. If conjugation by
 `t ^ k` carries `f u` into `J` for all large `k`, for each `u ∈ U`, then `U` is the union of an
 increasing sequence of compact subgroups of pro-order invertible in `A`. -/
 theorem Subgroup.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq {A : Type*} [Semiring A]
-    {f : Γ →* G} (hf : IsClosedEmbedding f) {U : Subgroup Γ} (hU : IsClosed (U : Set Γ))
+    (U : Subgroup Γ) (hU : IsClosed (U : Set Γ)) {f : Γ →* G} (hf : IsClosedEmbedding f)
     {J : Subgroup G} [CompactSpace J] [TotallyDisconnectedSpace J]
     (hJ : TauCeti.HasUnitProOrder A J) {t : G}
     (ht : ∀ u ∈ U, ∀ᶠ k : ℕ in atTop, t ^ k * f u * (t ^ k)⁻¹ ∈ J) :
     ∃ K : ℕ → Subgroup Γ, Monotone K ∧ U = ⨆ i, K i ∧ ∀ i, CompactSpace (K i) ∧
       TauCeti.HasUnitProOrder A (K i) := by
-  have : T2Space G := t2Space_of_forall_exists_conj_mem hf hU fun u hu ↦
-    let ⟨k, hk⟩ := (ht u hu).exists; ⟨t ^ k, hk⟩
+  have : T2Space G := by
+    refine IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem
+      (totallyDisconnectedSpace_subtype_iff.mp ‹TotallyDisconnectedSpace J›) fun x hx ↦ ?_
+    -- The closed set `f '' U` contains `1`, hence the closure of `1`.
+    have h1 : (1 : G) ∈ f '' U := ⟨1, U.one_mem, map_one f⟩
+    obtain ⟨u, hu, rfl⟩ :=
+      closure_minimal (Set.singleton_subset_iff.mpr h1) (hf.isClosedMap _ hU) hx
+    exact (ht u hu).exists.imp' (t ^ ·) fun _ hk ↦ hk
   -- `c k` is conjugation by `t ^ k`, and `K m` is the set of `u` with `c k u ∈ J` for all `k ≥ m`.
-  let c (k : ℕ) : Γ →* G := (MulAut.conj (t ^ k)).toMonoidHom.comp f
-  have hc (k : ℕ) (x : Γ) : c k x = t ^ k * f x * (t ^ k)⁻¹ := MulAut.conj_apply _ _
-  have hcemb (k : ℕ) : IsClosedEmbedding (c k) := by
-    convert ((Homeomorph.mulLeft (t ^ k)).trans
-      (Homeomorph.mulRight (t ^ k)⁻¹)).isClosedEmbedding.comp hf using 1
-    exact funext (hc k)
+  let c (k : ℕ) : Γ →* G := (TauCeti.ContinuousAut.conj (t ^ k)).toMulEquiv.toMonoidHom.comp f
+  have hc (k : ℕ) (x : Γ) : c k x = t ^ k * f x * (t ^ k)⁻¹ := TauCeti.ContinuousAut.conj_apply _ _
+  have hcemb (k : ℕ) : IsClosedEmbedding (c k) :=
+    (TauCeti.ContinuousAut.conj (t ^ k)).toHomeomorph.isClosedEmbedding.comp hf
   have hJc : IsCompact (J : Set G) := isCompact_iff_compactSpace.mpr inferInstance
   let K (m : ℕ) : Subgroup Γ := U ⊓ ⨅ k ≥ m, J.comap (c k)
   have hK (m : ℕ) (x : Γ) : x ∈ K m ↔ x ∈ U ∧ ∀ k ≥ m, c k x ∈ J := by

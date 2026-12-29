@@ -19,9 +19,9 @@ Over a ring whose points are closed, upper-unitriangular matrices are a closed s
 general linear group. Their diagonal entries equal one and their entries below the diagonal
 vanish. Continuity of ring operations is not required.
 
-Over a commutative ring with continuous multiplication, conjugation by the powers of a diagonal
-matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios `s i / s j` for
-`i < j` are topologically nilpotent.
+Over a commutative ring with separately continuous multiplication, conjugation by the powers of a
+diagonal matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios
+`s i / s j` for `i < j` are topologically nilpotent.
 
 ## Main results
 
@@ -67,7 +67,7 @@ end Closed
 Then conjugation by the powers of the diagonal matrix with entries `s i` contracts each
 upper-unitriangular matrix to `1`. -/
 theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : Type*} [Fintype ι]
-    [LinearOrder ι] [CommRing R] [TopologicalSpace R] [ContinuousMul R]
+    [LinearOrder ι] [CommRing R] [TopologicalSpace R] [SeparatelyContinuousMul R]
     {s : ι → Rˣ} (hs : ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Rˣ) : R))
     {u : GL ι R} (hu : u ∈ upperUnitriangularGroup ι R) :
     Tendsto (fun k : ℕ ↦ GeneralLinearGroup.diagonal s ^ k * u *
@@ -76,12 +76,12 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
   have hval {u : GL ι R} (hu : u ∈ upperUnitriangularGroup ι R) :
       Tendsto (fun k : ℕ ↦ ((GeneralLinearGroup.diagonal s ^ k * u *
         (GeneralLinearGroup.diagonal s ^ k)⁻¹ : GL ι R) : Matrix ι ι R)) atTop (𝓝 1) := by
-    refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+    refine tendsto_iff_tendsto_apply.mpr fun i j ↦ ?_
     have hentry (k : ℕ) : ((GeneralLinearGroup.diagonal s ^ k * u *
         (GeneralLinearGroup.diagonal s ^ k)⁻¹ : GL ι R) : Matrix ι ι R) i j =
         ((s i * (s j)⁻¹ : Rˣ) : R) ^ k * (u : Matrix ι ι R) i j := by
-      rw [← map_pow, diagGL_mul_mul_inv_apply, ← Units.val_pow_eq_pow_val, mul_pow, Units.val_mul,
-        Pi.pow_apply, Pi.pow_apply, inv_pow]
+      rw [← map_pow, diagGL_mul_mul_inv_apply]
+      simp only [Pi.pow_apply, ← inv_pow, Units.val_mul, Units.val_pow_eq_pow_val]
       ring
     obtain ⟨hlow, hdiag⟩ := (isUpperUnitriangular_def _).mp (UpperUnitriangularGroup.mem_iff.mp hu)
     simp only [hentry]

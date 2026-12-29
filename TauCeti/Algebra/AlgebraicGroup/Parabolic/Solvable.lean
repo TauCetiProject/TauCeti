@@ -17,11 +17,12 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 When the solvable radical of a reduced finite-type affine group `G` over an algebraically
 closed field is the whole group, `G` is its own unique Borel subgroup and its only parabolic
-subgroup. Over any field, the solvable radical is contained in every parabolic subgroup, so the
-last statement holds without the assumption that the field is algebraically closed.
+subgroup. Consequently, over an algebraically closed field, a homogeneous quotient of `G` is proper
+exactly when it is the quotient by the whole group. This applies in particular to tori.
 
-Consequently a homogeneous quotient of `G` is proper exactly when it is the quotient by the whole
-group. This applies in particular to tori.
+Over an arbitrary field, the solvable radical is contained in every parabolic subgroup. So if it is
+the whole group, then `G` is its only parabolic subgroup. The properness characterization is not
+stated in this generality.
 
 The properness characterization for arbitrary reduced ambient groups is in
 `Parabolic.ProjectiveOrbit`.
@@ -66,8 +67,7 @@ theorem isParabolicOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_b
 /-- **The solvable radical is contained in every parabolic subgroup**, over any field. -/
 theorem IsParabolic.le_solvableRadicalDefiningIdeal (hI : IsParabolic k G.obj I) :
     I ≤ FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G := by
-  obtain ⟨B, hB, hIB⟩ := IsParabolicOverAlgClosed.exists_le_isBorelOverAlgClosed
-    ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj I).mp hI)
+  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
   exact (CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat
     (K := AlgebraicClosure k) I _).mp (hIB.trans (hB.le_solvableRadicalDefiningIdeal.trans
       (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_le G)))

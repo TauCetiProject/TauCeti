@@ -25,7 +25,9 @@ A group with a topology for which the translations and the inversion are continu
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
 (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
-inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`).
+inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`). It is Hausdorff,
+too, as soon as every element of the closure of `1` has a conjugate in a fixed totally disconnected
+subset (`IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem`).
 
 In a Hausdorff group, any finitely many distinct elements translate a suitable open neighbourhood
 of `1` to pairwise disjoint sets
@@ -103,6 +105,28 @@ theorem t2Space_of_continuousAt_of_eventually_eq {X : Type*} [TopologicalSpace X
     T2Space G :=
   t2Space_of_continuousAt_of_eventually_ne hφ <|
     h.mono fun x hx hx1 he ↦ hx1 (by rw [← hx, he, h.self_of_nhds])
+
+/-- A topological group is Hausdorff if every element of the closure of `1` has a conjugate in a
+fixed totally disconnected subset. -/
+@[to_additive /-- A topological additive group is Hausdorff if every element of the closure of `0`
+has a conjugate in a fixed totally disconnected subset. -/]
+theorem t2Space_of_forall_mem_closure_exists_conj_mem {J : Set G} (hJ : IsTotallyDisconnected J)
+    (h : ∀ x ∈ closure ({1} : Set G), ∃ s : G, s * x * s⁻¹ ∈ J) : T2Space G := by
+  have : T1Space G := IsTopologicalGroup.t1Space G <| isClosed_of_closure_subset fun x hx ↦ by
+    obtain ⟨s, hs⟩ := h x hx
+    obtain ⟨r, hr⟩ := h 1 (subset_closure rfl)
+    have hc : s * x * s⁻¹ ∈ closure ({1} : Set G) := by
+      rw [← Subgroup.coe_topologicalClosure_bot] at hx ⊢
+      exact (Subgroup.is_normal_topologicalClosure ⊥).conj_mem _ hx s
+    -- The closure of `1` is connected, and so is each set between `{1}` and it.
+    have hpre : IsPreconnected ({1, s * x * s⁻¹} : Set G) :=
+      isPreconnected_singleton.subset_closure (by simp)
+        (Set.insert_subset (subset_closure rfl) (Set.singleton_subset_iff.mpr hc))
+    have h1 : (1 : G) ∈ J := by simpa using hr
+    have heq : s * x * s⁻¹ = 1 :=
+      hJ _ (Set.insert_subset h1 (Set.singleton_subset_iff.mpr hs)) hpre (by simp) (by simp)
+    exact conj_eq_one_iff.mp heq
+  infer_instance
 
 /-- A topological group is completely regular for its given topology. -/
 @[to_additive /-- A topological additive group is completely regular for its given topology. -/]

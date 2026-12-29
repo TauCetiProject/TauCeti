@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
 
@@ -18,11 +19,15 @@ closed, its `A`-points `TauCeti.CommHopfAlgCat.quotientPointsSubgroup H I A`, th
 on `I`, form a closed subgroup of `G(A)` for the point topology: they are the intersection of the
 zero sets of the continuous evaluations at the elements of `I`.
 
+Over a topological field `F`, the group of rational points `B(F)` of a closed subgroup `B` maps
+continuously onto its quotient `B(F) ⧸ R_u(B)(F)` by the rational points of the unipotent radical.
+
 ## Main declarations
 
 * `TauCeti.PointTopology.isEmbedding_quotientPointsHom`: the point topology on a quotient
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`.
+* `TauCeti.HopfIdeal.leviQuotientMap`: the quotient homomorphism `B(F) → B(F) ⧸ R_u(B)(F)`.
 -/
 
 public section
@@ -58,3 +63,14 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
 
 end TauCeti.PointTopology
+
+open scoped TauCeti.PointTopology in
+/-- The quotient homomorphism `B(F) → B(F) ⧸ N(F)`, for the closed subgroup `B` cut out by a Hopf
+ideal and its unipotent radical `N`. For a parabolic subgroup, `B(F) ⧸ N(F)` plays the role of the
+Levi factor, and no splitting is chosen. -/
+noncomputable abbrev TauCeti.HopfIdeal.leviQuotientMap {F : Type u} [Field F] [TopologicalSpace F]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} F} (I : HopfIdeal F G) :
+    quotientPointsSubgroup G.obj I (CommAlgCat.of F F) →ₜ*
+      quotientPointsSubgroup G.obj I (CommAlgCat.of F F) ⧸
+        I.unipotentRadicalPoints.subgroupOf _ :=
+  QuotientTopGroup.mk _

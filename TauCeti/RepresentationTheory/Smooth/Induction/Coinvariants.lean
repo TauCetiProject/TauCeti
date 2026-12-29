@@ -210,17 +210,13 @@ theorem subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B) [N
     Subsingleton (Coinvariants ((X.obj.ρ.comp B.subtype).comp N.subtype)) ↔
       ∀ (Z : SmoothRep.{max v w} A (B ⧸ N)) (F : X ⟶ (indFunctor A B).obj
         ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)), F = 0 := by
-  refine ⟨fun _ Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective ?_,
-    fun h ↦ subsingleton_of_forall_eq 0 fun y ↦ ?_⟩
-  · refine Rep.hom_ext (DFunLike.ext _ _ fun y ↦ ?_)
-    rw [Subsingleton.elim (α := Coinvariants ((X.obj.ρ.comp B.subtype).comp N.subtype)) y 0,
-      map_zero, map_zero]
-  · obtain ⟨x, rfl⟩ := Coinvariants.mk_surjective _ y
-    -- Test on the map adjoint to the identity of the coinvariants.
-    let Z : SmoothRep.{max v w} A (B ⧸ N) := ⟨(Rep.res B.subtype X.obj).quotientToCoinvariants N,
-      inferInstanceAs (IsSmooth (Representation.quotientToCoinvariants (X.obj.ρ.comp B.subtype) N))⟩
-    have hx := quotientToCoinvariantsIndHomEquiv_apply_hom_hom_apply_val_val N (Z := Z) (𝟙 _) x 1
-    rw [h Z (quotientToCoinvariantsIndHomEquiv N _), map_one] at hx
-    exact hx.symm
+  -- `Rep.quotientToCoinvariants` is an abbreviation with underlying module the coinvariants.
+  refine (Rep.isZero_iff ((Rep.res B.subtype X.obj).quotientToCoinvariants N)).symm.trans
+    ⟨fun h Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective (h.eq_of_src _ _),
+      fun h ↦ (Limits.IsZero.iff_id_eq_zero _).mpr ?_⟩
+  -- Test on the map adjoint to the identity of the coinvariants.
+  let Z : SmoothRep.{max v w} A (B ⧸ N) := ⟨(Rep.res B.subtype X.obj).quotientToCoinvariants N,
+    inferInstanceAs (IsSmooth (Representation.quotientToCoinvariants (X.obj.ρ.comp B.subtype) N))⟩
+  exact (quotientToCoinvariantsIndHomEquiv N (Z := Z)).injective ((h Z _).trans (h Z _).symm)
 
 end TauCeti.SmoothRep

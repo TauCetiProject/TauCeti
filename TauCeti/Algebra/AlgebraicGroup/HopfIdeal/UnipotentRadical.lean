@@ -180,6 +180,7 @@ instance normal_unipotentRadicalPoints_subgroupOf (B : HopfIdeal k G) :
 
 open scoped Pointwise in
 /-- The rational points of `R_u(gBg⁻¹)` are the conjugates by `g` of those of `R_u(B)`. -/
+@[simp]
 theorem unipotentRadicalPoints_conjugate (B : HopfIdeal k G) (g : WithConv (G →ₐ[k] k)) :
     (B.conjugate g).unipotentRadicalPoints = MulAut.conj g • B.unipotentRadicalPoints := by
   rw [unipotentRadicalPoints, unipotentRadical_conjugate]

@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Profinite.CompactExhaustion
@@ -27,12 +23,12 @@ import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 /-!
 # Unipotent groups over local fields are unions of compact subgroups
 
-Let `F` be a nonarchimedean local field of residue characteristic `p`, and let `U` be a unipotent
-algebraic group over `F`. Then `U(F)` is the union of an increasing sequence of compact subgroups,
-which are pro-`p`, so their pro-orders are invertible in each ring in which `p` is a unit. Indeed
-`U` is a closed subgroup of a group of upper unitriangular matrices, and conjugation by the powers
-of `diag(1, ϖ⁻¹, ϖ⁻², …)`, for a uniformizer `ϖ`, contracts each such matrix into a given compact
-open pro-`p` subgroup of `GL_n(F)`.
+Let `F` be a nonarchimedean local field of residue characteristic `p`, let `A` be a semiring in
+which `p` is a unit, and let `U` be a unipotent algebraic group over `F`. Then `U(F)` is the union
+of an increasing sequence of compact subgroups of pro-order invertible in `A`
+(`TauCeti.HasUnitProOrder`). For the proof, `U` is a closed subgroup of a group of upper
+unitriangular matrices, and conjugation by the powers of `diag(1, ϖ⁻¹, ϖ⁻², …)`, for a uniformizer
+`ϖ`, contracts each such matrix into a given compact open pro-`p` subgroup of `GL_n(F)`.
 
 No hypothesis of smoothness or connectedness is needed, and `F` may have positive characteristic.
 
@@ -44,6 +40,8 @@ No hypothesis of smoothness or connectedness is needed, and `F` may have positiv
   closed subgroup of an affine group.
 * `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints`: the
   statement for the unipotent radical of a closed subgroup, such as a parabolic subgroup.
+* `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on every compact
+  subgroup is trivial on the rational points of each unipotent radical.
 
 ## References
 
@@ -59,39 +57,21 @@ open scoped ValuativeRel TauCeti.PointTopology
 
 namespace TauCeti
 
-universe u
+universe u v
 
 variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {p : ℕ} [CharP 𝓀[F] p] {A : Type*} [Semiring A]
-
-/-- The group `GL_n(F)` over a nonarchimedean local field of residue characteristic `p` has a
-compact open subgroup of pro-order invertible in each semiring in which `p` is a unit. -/
-private theorem exists_openSubgroup_generalLinear (hp : IsUnit (p : A)) (n : ℕ) :
-    ∃ J : OpenSubgroup (Matrix.GeneralLinearGroup (Fin n) F),
-      CompactSpace J ∧ HasUnitProOrder A J := by
-  obtain ⟨U, hUc, hU⟩ := HopfAlgebra.exists_openSubgroup_isCompact_isProP (E := F)
-    (GeneralLinear.coordinateHopfAlgebra 𝒪[F] n) p
-  let e := GeneralLinear.pointsContinuousMulEquiv (k := 𝒪[F]) (R := F) n
-  have := isCompact_iff_compactSpace.mp hUc
-  have : IsTopologicalGroup U := inferInstanceAs (IsTopologicalGroup U.toSubgroup)
-  exact ⟨U.comap e.symm.toMonoidHom e.symm.continuous,
-    isCompact_iff_compactSpace.mp (e.symm.toHomeomorph.isCompact_preimage.mpr hUc),
-    (hU.hasUnitProOrder hp).comap hUc (f := e.symm.toMonoidHom) e.symm.toHomeomorph.isEmbedding⟩
 
 /-- **The rational points of a unipotent group over a nonarchimedean local field form an increasing
 union of compact subgroups** of pro-order invertible in `A`, if the residue characteristic of the
 field is a unit in `A`. -/
 theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder
-    {H : Type u} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
+    {H : Type v} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
     (hH : unipotentCommHopfAlgProperty F (CommHopfAlgCat.of F H)) (hp : IsUnit (p : A)) :
     ∃ K : ℕ → Subgroup (WithConv (H →ₐ[F] F)), Monotone K ∧ ⨆ i, K i = ⊤ ∧
       ∀ i, CompactSpace (K i) ∧ HasUnitProOrder A (K i) := by
   -- Realize `H` as a closed subgroup of the upper unitriangular group.
-  obtain ⟨M, m, b₀, hb₀⟩ := Comodule.exists_coordinateBialgHom_surjective (k := F) (H := H)
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup F
-  have : Module.Finite F M := .of_basis b₀
-  obtain ⟨n, b, hb⟩ := hH.exists_basis_coefficientMatrix_isUpperUnitriangular (M := M)
-  have hsurj := (Comodule.coordinateBialgHom_surjective_iff_of_bases b₀ b).mp hb₀
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_coordinateBialgHom_surjective
   let e := GeneralLinear.pointsContinuousMulEquiv (k := F) (R := F) n
   let f : WithConv (H →ₐ[F] F) →* Matrix.GeneralLinearGroup (Fin n) F :=
     e.toMonoidHom.comp (BialgHom.mapDomain (Comodule.coordinateBialgHom (H := H) b))
@@ -114,10 +94,11 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
       rw [inv_inv, pow_sub _ (Fin.le_def.mp hij.le), mul_comm]
     rw [h, Units.val_pow_eq_pow_val, isTopologicallyNilpotent_pow_iff (Nat.sub_ne_zero_of_lt hij)]
     exact hπ.isTopologicallyNilpotent_coe
-  obtain ⟨J, hJc, hJ⟩ := exists_openSubgroup_generalLinear (F := F) hp n
-  have : CompactSpace J.toSubgroup := hJc
+  obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F (Fin n) p
+  have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
+  have : IsTopologicalGroup J := inferInstanceAs (IsTopologicalGroup J.toSubgroup)
   obtain ⟨K, hmono, hK, h⟩ := Subgroup.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq
-    (A := A) (U := ⊤) hf isClosed_univ (J := J.toSubgroup) hJ
+    (A := A) ⊤ isClosed_univ hf (J := J.toSubgroup) (hJ.hasUnitProOrder hp)
     (t := Matrix.GeneralLinearGroup.diagonal s)
     fun x _ ↦ (tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup hs
       (hfu x)).eventually (J.isOpen.mem_nhds J.one_mem)
@@ -129,7 +110,8 @@ nonarchimedean local field `F` whose residue characteristic is a unit in `A`. Th
 rational points is the union of an increasing sequence of compact subgroups of `Spec H (F)` of
 pro-order invertible in `A`. -/
 theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder
-    {H : _root_.CommHopfAlgCat.{u} F} [Algebra.FiniteType F H] {I : HopfIdeal F H}
+    {H : _root_.CommHopfAlgCat.{v} F} {I : HopfIdeal F H}
+    [Algebra.FiniteType F (CommHopfAlgCat.quotient H I)]
     (hI : unipotentCommHopfAlgProperty F (CommHopfAlgCat.quotient H I)) (hp : IsUnit (p : A)) :
     ∃ K : ℕ → Subgroup (WithConv (H →ₐ[F] F)), Monotone K ∧
       CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F) = ⨆ i, K i ∧
@@ -159,5 +141,20 @@ theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalP
   exists_monotone_compactSpace_hasUnitProOrder
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
       B.smoothUnipotent_unipotentRadical).2 hp
+
+/-- A homomorphism on the rational points of an affine group over a nonarchimedean local field that
+is trivial on every compact subgroup, such as an unramified character, is trivial on the rational
+points of the unipotent radical of each closed subgroup. -/
+theorem _root_.MonoidHom.eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} F} (χ : WithConv (G →ₐ[F] F) →* M)
+    (hχ : ∀ K : Subgroup (WithConv (G →ₐ[F] F)), IsCompact (K : Set (WithConv (G →ₐ[F] F))) →
+      ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}
+    (hg : g ∈ I.unipotentRadicalPoints) : χ g = 1 := by
+  obtain ⟨K, -, hK, h⟩ :=
+    I.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints (A := PUnit.{1})
+      (p := ringChar 𝓀[F]) (isUnit_of_subsingleton _)
+  have hle : I.unipotentRadicalPoints ≤ χ.ker :=
+    hK ▸ iSup_le fun i g hg ↦ hχ (K i) (isCompact_iff_compactSpace.mpr (h i).1) g hg
+  exact hle hg
 
 end TauCeti

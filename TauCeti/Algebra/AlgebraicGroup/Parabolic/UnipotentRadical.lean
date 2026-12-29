@@ -56,8 +56,7 @@ theorem IsParabolic.le_unipotentRadical_of_le (hI : IsParabolic k G.obj I) (hJI 
   let F := FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) f
   have hF : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom F) :=
     CommHopfAlgCat.baseChangeMap_surjective f.hom (CommHopfAlgCat.mkQuotient_surjective _ _)
-  obtain ⟨B, hB, hIB⟩ := IsParabolicOverAlgClosed.exists_le_isBorelOverAlgClosed
-    ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj I).mp hI)
+  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
   -- The Borel subgroup `B` of `G` over `K` lies in `P`, hence in `Q`, where it is again Borel.
   have hker : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom F) hF ≤ B := fun x hx ↦
     hIB (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI

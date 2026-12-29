@@ -13,9 +13,6 @@ public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Torus.SolvableRadical
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CompactExhaustion
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
-import TauCeti.RepresentationTheory.Coinvariants
-import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 
 /-!
@@ -47,9 +44,9 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
 * `Representation.isQuasiCuspidal_iff_of_exact`: under the same hypothesis, the middle term of a
   short exact sequence of smooth representations is quasi-cuspidal if and only if the outer two are.
 * `TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_iff`: invariance under twists by smooth
-  characters that are trivial on the unipotent radicals of the proper parabolic subgroups. By
-  `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`, this covers the characters that are trivial on
-  every compact subgroup.
+  characters that are trivial on the unipotent radicals of the proper parabolic subgroups. Over a
+  nonarchimedean local field, this covers the characters that are trivial on every compact subgroup,
+  by `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`.
 * `Representation.isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le`: it suffices to test
   a set of parabolic subgroups such that every proper one is contained in a conjugate of a member.
 * `Representation.IsQuasiCuspidal.of_torus`: every smooth representation of a torus is
@@ -134,13 +131,8 @@ theorem IsQuasiCuspidal.of_iSup_range_eq_top {ι : Type*} {U : ι → Type*}
     {π : ∀ i, Representation A (WithConv (G →ₐ[F] F)) (U i)} [∀ i, IsQuasiCuspidal (π i)]
     (f : ∀ i, (π i).IntertwiningMap ρ) (hf : ⨆ i, LinearMap.range (f i).toLinearMap = ⊤) :
     IsQuasiCuspidal ρ := by
-  have hsmooth : IsSmooth ρ := by
-    rw [isSmooth_iff_forall_mem_smoothVectors]
-    have h : ⊤ ≤ ρ.smoothVectors.toSubmodule := hf ▸ iSup_le fun i ↦ by
-      rintro _ ⟨x, rfl⟩
-      exact (f i).apply_mem_smoothVectors ((π i).smoothVectors_eq_top ▸ Subrepresentation.mem_top)
-    exact fun v ↦ h Submodule.mem_top
-  refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨hsmooth, fun I hI hI' ↦ ?_⟩
+  refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr
+    ⟨isSmooth_of_iSup_range_eq_top f hf, fun I hI hI' ↦ ?_⟩
   refine top_le_iff.mp (hf ▸ iSup_le fun i ↦ ?_)
   rw [LinearMap.range_eq_map, ← IsQuasiCuspidal.coinvariantsKer_eq_top (ρ := π i) hI hI']
   exact coinvariantsKer_map_le (k := A) (K := A) _ id _
@@ -162,10 +154,10 @@ instance IsQuasiCuspidal.directSum {ι : Type*} {U : ι → Type*} [∀ i, AddCo
     [∀ i, Module A (U i)] (π : ∀ i, Representation A (WithConv (G →ₐ[F] F)) (U i))
     [∀ i, IsQuasiCuspidal (π i)] : IsQuasiCuspidal (Representation.directSum π) := by
   classical
-  refine .of_iSup_range_eq_top (π := π) (fun i ↦ ⟨DirectSum.lof A ι U i, fun g ↦ ?_⟩) ?_
-  · ext x : 1
-    simp [directSum_apply]
-  · exact DFinsupp.iSup_range_lsingle
+  refine .of_iSup_range_eq_top (IntertwiningMap.lof π) ?_
+  simp only [IntertwiningMap.lof_toLinearMap]
+  -- `DirectSum.lof` is by definition `DFinsupp.lsingle`.
+  exact DFinsupp.iSup_range_lsingle
 
 /-- **Extensions of quasi-cuspidal representations.** Let `V → W → X → 0` be an exact sequence of
 representations of `G(F)` with `W` smooth. If `V` and `X` are quasi-cuspidal, so is `W`. -/
@@ -299,7 +291,7 @@ theorem _root_.TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_iff (hχ : Is
 
 end Twist
 
-/-! ### Subrepresentations and twists -/
+/-! ### Subrepresentations -/
 
 section LocalField
 
@@ -331,20 +323,6 @@ theorem isQuasiCuspidal_iff_of_exact (hp : IsUnit (p : A)) [IsSmooth σ] {i : ρ
     {f : σ.IntertwiningMap τ} (hi : Injective i) (hif : Exact i f) (hf : Surjective f) :
     IsQuasiCuspidal σ ↔ IsQuasiCuspidal ρ ∧ IsQuasiCuspidal τ :=
   ⟨fun _ ↦ ⟨.of_injective hp i hi, .of_surjective f hf⟩, fun ⟨_, _⟩ ↦ .of_exact hif hf⟩
-
-/-- A character that is trivial on every compact subgroup, such as an unramified character, is
-trivial on the rational points of the unipotent radical of each closed subgroup. -/
-theorem _root_.MonoidHom.eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
-    {χ : WithConv (G →ₐ[F] F) →* M}
-    (hχ : ∀ K : Subgroup (WithConv (G →ₐ[F] F)), IsCompact (K : Set (WithConv (G →ₐ[F] F))) →
-      ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}
-    (hg : g ∈ I.unipotentRadicalPoints) : χ g = 1 := by
-  obtain ⟨K, -, hK, h⟩ :=
-    I.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints (A := PUnit.{1})
-      (p := ringChar 𝓀[F]) (isUnit_of_subsingleton _)
-  have hle : I.unipotentRadicalPoints ≤ χ.ker :=
-    hK ▸ iSup_le fun i g hg ↦ hχ (K i) (isCompact_iff_compactSpace.mpr (h i).1) g hg
-  exact hle hg
 
 end LocalField
 
