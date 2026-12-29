@@ -18,9 +18,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
-import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.Ico
 
 /-!
 # Values of the standard circle character of `ZMod N`
@@ -74,6 +74,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
+* `ZMod.norm_sum_range_stdAddChar_mul_add_sq`: the exact squared norm at nonzero frequency.
 * `ZMod.dist_stdAddChar`: the distance `2 sin (π (j - k) / N)` of the values at `j` and `k`.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`: the same bound as
@@ -388,28 +389,26 @@ theorem two_div_norm_stdAddChar_sub_one_le (k : ZMod N) :
       · rw [min_eq_right h]
         exact le_add_of_nonneg_left (by positivity)
 
+private theorem stdAddChar_ne_one {k : ZMod N} (hk : k ≠ 0) : stdAddChar k ≠ 1 := by
+  simpa only [AddChar.map_zero_eq_one] using injective_stdAddChar.ne hk
+
+private theorem sum_range_stdAddChar_mul_add_mul_sub_one (a x : ZMod N) (H : ℕ) :
+    (∑ j ∈ range H, stdAddChar (a * (x + (j : ZMod N)))) * (stdAddChar a - 1) =
+      stdAddChar (a * x) * (stdAddChar (a * (H : ZMod N)) - 1) := by
+  simp_rw [mul_add, AddChar.map_add_eq_mul, ← mul_sum, mul_assoc]
+  congr 1
+  simpa only [mul_comm a] using AddChar.sum_range_nat_mul_mul_sub_one stdAddChar a H
+
 /-- A geometric sum of standard additive-character values on an interval is bounded by
 the reciprocal chord length of its nonzero frequency. -/
 theorem norm_sum_range_stdAddChar_mul_add_le (a k : ZMod N) (H : ℕ)
     (hk : k ≠ 0) :
     ‖∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))‖ ≤
       2 / ‖stdAddChar k - 1‖ := by
-  have hz : stdAddChar k ≠ 1 := by
-    intro h
-    apply hk
-    apply injective_stdAddChar
-    simpa only [AddChar.map_zero_eq_one] using h
-  have heq : ∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N))) =
-      stdAddChar (k * a) * ∑ j ∈ range H, (stdAddChar k) ^ j := by
-    rw [mul_sum]
-    apply sum_congr rfl
-    intro j _
-    simp only [mul_add, AddChar.map_add_eq_mul]
-    congr 1
-    simpa only [nsmul_eq_mul, mul_comm] using
-      (stdAddChar (N := N)).map_nsmul_eq_pow j k
-  rw [heq, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
-  exact TauCeti.norm_geom_sum_le (by simp [ZMod.stdAddChar_apply]) hz H
+  rw [le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr (stdAddChar_ne_one hk))),
+    ← norm_mul, sum_range_stdAddChar_mul_add_mul_sub_one, norm_mul, AddChar.norm_apply, one_mul]
+  simpa only [AddChar.norm_apply, norm_one, one_add_one_eq_two] using
+    norm_sub_le (stdAddChar (k * (H : ZMod N))) 1
 
 /-- The chord from `1` to the standard character at `k` has length `2 sin (π k / N)`, where `k`
 is taken to be its least nonnegative representative. -/
@@ -425,6 +424,23 @@ theorem norm_stdAddChar_sub_one (k : ZMod N) :
     ring_nf
   rw [hchar, TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc hk]
   ring_nf
+
+/-- The interval geometric sum at a nonzero frequency: its squared modulus is
+`(1 - cos (2 π a N / q)) / (2 sin² (π a / q))`. -/
+theorem norm_sum_range_stdAddChar_mul_add_sq {q : ℕ} [NeZero q]
+    {a : ZMod q} (ha : a ≠ 0) (x : ZMod q) (N : ℕ) :
+    ‖∑ j ∈ range N, stdAddChar (a * (x + (j : ZMod q)))‖ ^ 2 =
+      (1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re) / (2 * Real.sin (π * a.val / q) ^ 2) := by
+  have hs : Real.sin (π * a.val / q) ≠ 0 := by
+    intro h
+    have hz := norm_stdAddChar_sub_one a
+    rw [h, mul_zero, norm_eq_zero, sub_eq_zero] at hz
+    exact stdAddChar_ne_one ha hz
+  have hnorm := congrArg (‖·‖ ^ 2) (sum_range_stdAddChar_mul_add_mul_sub_one a x N)
+  simp only [norm_mul, AddChar.norm_apply, one_mul, norm_stdAddChar_sub_one a] at hnorm
+  rw [Complex.norm_sub_one_sq_eq_of_norm_eq_one (AddChar.norm_apply _ _)] at hnorm
+  rw [eq_div_iff (by positivity)]
+  linear_combination hnorm / 2
 
 /-- The distance of the values of the standard character at `j` and `k` is `2 sin (π (j - k) / N)`,
 where `j - k` is taken to be its least nonnegative representative. -/
@@ -452,14 +468,8 @@ theorem sum_norm_sum_range_stdAddChar_mul_add_le_sum_min (a : ZMod N) (H : ℕ) 
         ‖∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))‖ ≤
       ∑ b ∈ Ico 1 N, min (H : ℝ) (Real.sin (π * b / N))⁻¹ := by
   let g (b : ℕ) : ℝ := min (H : ℝ) (Real.sin (π * b / N))⁻¹
-  have hg : g 0 = 0 := by simp [g]
-  calc
-    _ ≤ ∑ k ∈ univ.erase (0 : ZMod N), g k.val :=
-      sum_le_sum fun k hk ↦ norm_sum_range_stdAddChar_mul_add_le_min a k H (mem_erase.mp hk).1
-    _ = ∑ k : ZMod N, g k.val := by
-      rw [← sum_erase_add _ _ (mem_univ (0 : ZMod N)), val_zero, hg, add_zero]
-    _ = ∑ b ∈ range N, g b := sum_val_eq_sum_range g
-    _ = _ := by rw [sum_range_eq_add_Ico _ (NeZero.pos N), hg, zero_add]
+  rw [← sum_val_erase_zero_eq_sum_Ico g]
+  exact sum_le_sum fun k hk ↦ norm_sum_range_stdAddChar_mul_add_le_min a k H (mem_erase.mp hk).1
 
 /-- The sum `σ = ∑_{k < m} e(k / (d m))` of the first `m` powers of `e(1 / (d m))` satisfies
 `‖σ‖ · 2 sin (π / (d m)) = 2 sin (π / d)`. So `‖σ‖ = sin (π / d) / sin (π / (d m))` when

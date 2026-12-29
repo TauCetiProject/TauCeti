@@ -183,6 +183,34 @@ theorem sum_inv_val_eq_harmonic {K : Type*} [DivisionRing K] [CharZero K] [NeZer
   push_cast
   simp
 
+/-- A nonnegative sum over the nonzero residues is at most the sum over `±b`, `b ≤ q / 2`. -/
+theorem sum_erase_zero_le_sum_Icc_half {q : ℕ} [NeZero q] {M : Type*} [AddCommMonoid M]
+    [PartialOrder M] [IsOrderedAddMonoid M] {G : ZMod q → M} (hG : ∀ a, 0 ≤ G a) :
+    ∑ a ∈ univ.erase (0 : ZMod q), G a ≤ ∑ b ∈ Icc 1 (q / 2), (G b + G (-b)) := by
+  classical
+  have hinj : Set.InjOn (Nat.cast : ℕ → ZMod q) (Icc 1 (q / 2) : Finset ℕ) := by
+    refine (CharP.natCast_injOn_Iio (ZMod q) q).mono fun b hb ↦ ?_
+    have := mem_Icc.mp hb
+    exact Set.mem_Iio.mpr (by omega)
+  have hsub : univ.erase (0 : ZMod q) ⊆ (Icc 1 (q / 2)).image (Nat.cast : ℕ → ZMod q) ∪
+      (Icc 1 (q / 2)).image fun b : ℕ ↦ -(b : ZMod q) := by
+    intro a ha
+    have ha₀ : a ≠ 0 := (mem_erase.mp ha).1
+    have hv := Nat.pos_of_ne_zero ((val_ne_zero a).mpr ha₀)
+    have hlt := a.val_lt
+    simp only [mem_union, mem_image, mem_Icc]
+    rcases le_or_gt a.val (q / 2) with h | h
+    · exact .inl ⟨a.val, ⟨hv, h⟩, natCast_zmod_val a⟩
+    · refine .inr ⟨q - a.val, ⟨by omega, by omega⟩, ?_⟩
+      rw [Nat.cast_sub hlt.le, natCast_self, natCast_zmod_val, zero_sub, neg_neg]
+  calc _ ≤ ∑ a ∈ (Icc 1 (q / 2)).image (Nat.cast : ℕ → ZMod q) ∪
+        (Icc 1 (q / 2)).image (fun b : ℕ ↦ -(b : ZMod q)), G a :=
+        sum_le_sum_of_subset_of_nonneg hsub fun a _ _ ↦ hG a
+    _ ≤ _ := by
+      rw [sum_add_distrib, ← sum_image hinj, ← sum_image (f := G) (g := fun b : ℕ ↦ -(b : ZMod q))
+        fun b hb c hc h ↦ hinj hb hc (neg_injective h), ← sum_union_inter]
+      exact le_add_of_nonneg_right (sum_nonneg fun a _ ↦ hG a)
+
 /-- The sum of reciprocal least nonnegative representatives of the nonzero residues is
 bounded by one plus the logarithm of the modulus. -/
 theorem sum_inv_val_le_one_add_log {N : ℕ} [NeZero N] :

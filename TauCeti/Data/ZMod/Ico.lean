@@ -39,6 +39,17 @@ theorem natCast_ne_zero_of_mem_Ico {n k : ℕ} (hk : k ∈ Ico 1 n) : (k : ZMod 
   rw [Ne, natCast_eq_zero_iff]
   exact Nat.not_dvd_of_pos_of_lt hk.1 hk.2
 
+/-- The least representatives of the nonzero residues modulo `q` run from `1` to `q - 1`. -/
+theorem sum_val_erase_zero_eq_sum_Ico {q : ℕ} [NeZero q] {M : Type*} [AddCommMonoid M]
+    (g : ℕ → M) : ∑ a ∈ univ.erase (0 : ZMod q), g a.val = ∑ b ∈ Ico 1 q, g b := by
+  refine sum_nbij' val (Nat.cast : ℕ → ZMod q) ?_ ?_ ?_ ?_ ?_
+  · exact fun a ha ↦ mem_Ico.mpr ⟨Nat.pos_of_ne_zero ((val_ne_zero a).mpr
+      (mem_erase.mp ha).1), a.val_lt⟩
+  · exact fun b hb ↦ mem_erase.mpr ⟨natCast_ne_zero_of_mem_Ico hb, mem_univ _⟩
+  · exact fun a _ ↦ natCast_zmod_val a
+  · exact fun _ hb ↦ val_natCast_of_lt (mem_Ico.mp hb).2
+  · exact fun _ _ ↦ rfl
+
 /-- A sum over the residues `1, …, p - 1` is a sum over the units of `ZMod p`. -/
 theorem sum_Ico_one_natCast_eq_sum_units {p : ℕ} [Fact p.Prime] {M : Type*} [AddCommMonoid M]
     (f : ZMod p → M) : ∑ k ∈ Ico 1 p, f k = ∑ u : (ZMod p)ˣ, f u :=

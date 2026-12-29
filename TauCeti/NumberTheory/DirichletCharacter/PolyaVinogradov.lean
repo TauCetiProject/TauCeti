@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 import Mathlib.Analysis.Fourier.ZMod
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Fourier.ZMod.IntervalSum
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Zeta
@@ -73,22 +74,8 @@ private lemma norm_interval_sum_le_fourier (χ : DirichletCharacter ℂ N)
     ‖∑ j ∈ range H, χ (a + (j : ZMod N))‖ ≤
       (Real.sqrt N / N) * ∑ k ∈ univ.erase (0 : ZMod N),
         ‖∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))‖ := by
-  have hz : 𝓕 (χ : ZMod N → ℂ) 0 = 0 := by
-    rw [dft_apply_zero]
-    exact MulChar.sum_eq_zero_of_ne_one hχ₀
-  have hi (x : ZMod N) : χ x = (N : ℂ)⁻¹ *
-      ∑ k ∈ univ.erase (0 : ZMod N), stdAddChar (k * x) * 𝓕 χ k := by
-    have h := congr_fun ((dft (N := N) (E := ℂ)).symm_apply_apply χ) x
-    rw [invDFT_apply] at h
-    rw [← h, smul_eq_mul, ← sum_erase_add _ _ (mem_univ (0 : ZMod N))]
-    simp only [hz, mul_zero, add_zero, smul_eq_mul]
-  have heq : ∑ j ∈ range H, χ (a + (j : ZMod N)) = (N : ℂ)⁻¹ *
-      ∑ k ∈ univ.erase (0 : ZMod N),
-        (∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))) * 𝓕 χ k := by
-    simp_rw [hi, ← mul_sum]
-    rw [sum_comm]
-    simp_rw [sum_mul]
-  rw [heq, norm_mul, norm_inv, Complex.norm_natCast]
+  rw [sum_range_add_eq_inv_mul_sum_erase (MulChar.sum_eq_zero_of_ne_one hχ₀), norm_mul,
+    norm_inv, Complex.norm_natCast]
   calc (N : ℝ)⁻¹ * ‖∑ k ∈ univ.erase (0 : ZMod N),
         (∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))) * 𝓕 χ k‖
       ≤ (N : ℝ)⁻¹ * ∑ k ∈ univ.erase (0 : ZMod N),
