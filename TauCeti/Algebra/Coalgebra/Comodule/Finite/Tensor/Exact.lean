@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
@@ -49,13 +50,6 @@ universe u v
 variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
   (X : FGComoduleCat.{u, v, u} R H)
 
-/-- The forgetful functor from finitely generated comodules to modules is monoidal. This is the
-monoidal structure of `TauCeti.FGComoduleCat.moduleFiberFunctor`. -/
-private noncomputable instance :
-    (forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)).Monoidal :=
-  -- The fibre functor also forgets the coaction, so the two functors are equal by definition.
-  inferInstanceAs (moduleFiberFunctor.{u, v, u} (R := R) (C := H)).Monoidal
-
 section Colimits
 
 /-- Tensoring on the left with a finitely generated comodule preserves finite colimits. -/
@@ -67,8 +61,6 @@ instance preservesFiniteColimits_tensorLeft : PreservesFiniteColimits (tensorLef
 
 /-- Tensoring on the right with a finitely generated comodule preserves finite colimits. -/
 instance preservesFiniteColimits_tensorRight : PreservesFiniteColimits (tensorRight X) :=
-  have := preservesFiniteColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight
-    ((forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)).obj X))
   have := preservesFiniteColimits_of_natIso (Functor.Monoidal.commTensorRight
     (forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)) X)
   preservesFiniteColimits_of_reflects_of_preserves (tensorRight X)
@@ -97,8 +89,6 @@ instance preservesFiniteLimits_tensorRight : PreservesFiniteLimits (tensorRight 
   -- The module underlying the image of `X` in modules is `X`, by definition.
   have : Module.Flat R ((forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)).obj X) :=
     ‹Module.Flat R X›
-  have := preservesFiniteLimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight
-    ((forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)).obj X))
   have := preservesFiniteLimits_of_natIso (Functor.Monoidal.commTensorRight
     (forget₂ (FGComoduleCat.{u, v, u} R H) (ModuleCat.{u} R)) X)
   preservesFiniteLimits_of_reflects_of_preserves (tensorRight X)
