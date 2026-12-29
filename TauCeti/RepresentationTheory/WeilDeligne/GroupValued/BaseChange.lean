@@ -18,10 +18,12 @@ import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.RestrictScalars
 Let `(φ, N)` be a Weil–Deligne parameter with values in an affine group `G` over a field `E`
 (`TauCeti.GroupWeilDeligneParameter`), and let `E → E'` be a homomorphism of fields. Its **scalar
 extension** is the parameter with values in the base change `G_{E'}`, with coordinate algebra
-`E' ⊗[E] H`, given by the composite of `φ` with `G(E) → G_{E'}(E')` and by the image of `N` in
-`Lie G_{E'} = E' ⊗ Lie G`. The composite with the base change `E' ⊗[E] M` of a representation is the
-scalar extension of the composite with `M`
-(`TauCeti.GroupWeilDeligneParameter.algebraicComp_baseChange`).
+`E' ⊗[E] H`, given by the composite of `φ` with `G(E) → G_{E'}(E')` and by the image of `N` under
+`Lie G → Lie G_{E'}`. Here `Lie G_{E'}` is the space of `E'`-valued tangent vectors of `G` at the
+identity (`TauCeti.tangentBaseChangeLieEquiv`). If the cotangent space of `G` at the identity is
+finite-dimensional, it is `E' ⊗ Lie G`; the results on the adjoint representation assume this, and
+the others do not. The composite with the base change `E' ⊗[E] M` of a representation is the scalar
+extension of the composite with `M` (`TauCeti.GroupWeilDeligneParameter.algebraicComp_baseChange`).
 
 The field `E'` is any field with the structure of an `E`-algebra. For an isomorphism `γ : E → E'`,
 such as an automorphism of an algebraically closed field or an isomorphism from an algebraic closure
@@ -34,17 +36,19 @@ that the conditions defined by Weil numbers do not see `γ`:
 * `(φ, N)` is pure exactly when its transport is.
 
 The second statement needs an argument if `E'` is larger than `E`, since not every representation of
-`G_{E'}` comes from one of `G`. Every representation `M` of `G_{E'}` is a quotient of the base
-change of a representation of `G`. The same holds for its dual, so `M` also embeds in the dual of
-such a base change. Purity passes to an object that is at once a quotient and a subobject of pure
-ones (`TauCeti.WeilDeligneParameter.IsPure.of_surjective_of_injective`). This does not use that `G`
-is linearly reductive, although purity does not pass to quotients or subobjects separately.
+`G_{E'}` comes from one of `G`. Every finite-dimensional representation `M` of `G_{E'}` is a
+quotient of the base change of a finite-dimensional representation of `G`. The same holds for its
+dual, so `M` also embeds in the dual of such a base change. Purity passes to an object that is at
+once a quotient and a subobject of pure ones
+(`TauCeti.WeilDeligneParameter.IsPure.of_surjective_of_injective`). This does not use that `G` is
+linearly reductive, although purity does not pass to quotients or subobjects separately.
 
 ## Main definitions
 
 * `TauCeti.GroupWeilDeligneParameter.baseChange E' D`: the scalar extension of `D` to `E'`.
 * `TauCeti.GroupWeilDeligneParameter.baseChangeAdjointCompIso`: the scalar extension of the
-  composite with the adjoint representation is the adjoint composite of the scalar extension.
+  composite with the adjoint representation is the adjoint composite of the scalar extension, if the
+  cotangent space of `G` at the identity is finite-dimensional.
 
 ## Main results
 
@@ -58,8 +62,9 @@ is linearly reductive, although purity does not pass to quotients or subobjects 
   preserves and reflects geometric parameters, and preserves weights.
 * `TauCeti.GroupWeilDeligneParameter.isPure_baseChange_iff`: scalar extension preserves and reflects
   purity, for an arbitrary affine group.
-* `TauCeti.GroupWeilDeligneParameter.isPure_adjointComp_baseChange_iff`: the same for purity of the
-  composite with the adjoint representation.
+* `TauCeti.GroupWeilDeligneParameter.isPure_adjointComp_baseChange_iff`: scalar extension preserves
+  and reflects purity of the composite with the adjoint representation, for an affine group whose
+  cotangent space at the identity is finite-dimensional.
 
 ## References
 
