@@ -95,11 +95,17 @@ value at a lag `h` is `∑_s b_{s+h} b_s` (`latticeAutocorrelation_apply`). -/
 noncomputable def latticeAutocorrelation (b : (ι → ℤ) →₀ ℝ) : (ι → ℤ) →₀ ℝ :=
   (AddMonoidAlgebra.ofCoeff b * AddMonoidAlgebra.ofCoeff (b.mapDomain Neg.neg)).coeff
 
-/-- Expand the convolution as a sum over pairs of lags. -/
+/-- The autocorrelation is the convolution of the coefficients with their reflection. -/
 theorem latticeAutocorrelation_def (b : (ι → ℤ) →₀ ℝ) :
     latticeAutocorrelation b =
+      (AddMonoidAlgebra.ofCoeff b * AddMonoidAlgebra.ofCoeff (b.mapDomain Neg.neg)).coeff :=
+  (rfl)
+
+/-- Expand the convolution as a sum over pairs of lags. -/
+theorem latticeAutocorrelation_eq_sum_single (b : (ι → ℤ) →₀ ℝ) :
+    latticeAutocorrelation b =
       b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs') := by
-  simp only [latticeAutocorrelation, AddMonoidAlgebra.mul_def,
+  simp only [latticeAutocorrelation_def, AddMonoidAlgebra.mul_def,
     Finsupp.sum_mapDomain_index_inj neg_injective]
   simp only [Finsupp.sum, AddMonoidAlgebra.coeff_sum,
     AddMonoidAlgebra.coeff_single, sub_eq_add_neg]
@@ -107,7 +113,7 @@ theorem latticeAutocorrelation_def (b : (ι → ℤ) →₀ ℝ) :
 /-- The autocorrelation of `b` at the lag `h` is `∑_s b_{s+h} b_s`. -/
 theorem latticeAutocorrelation_apply (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) :
     latticeAutocorrelation b h = b.sum fun s bs ↦ b (s + h) * bs := by
-  rw [latticeAutocorrelation, AddMonoidAlgebra.coeff_mul_apply_right,
+  rw [latticeAutocorrelation_def, AddMonoidAlgebra.coeff_mul_apply_right,
     AddMonoidAlgebra.coeff_ofCoeff, Finsupp.sum_mapDomain_index_inj neg_injective]
   simp only [neg_neg, add_comm h]
 
@@ -123,7 +129,7 @@ theorem latticeAutocorrelation_apply_zero (b : (ι → ℤ) →₀ ℝ) :
 theorem latticeAutocorrelation_apply_neg (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) :
     latticeAutocorrelation b (-h) = latticeAutocorrelation b h := by
   classical
-  simp only [latticeAutocorrelation_def, Finsupp.sum_apply, single_apply]
+  simp only [latticeAutocorrelation_eq_sum_single, Finsupp.sum_apply, single_apply]
   rw [Finsupp.sum_comm]
   refine Finsupp.sum_congr fun s _ ↦ Finsupp.sum_congr fun s' _ ↦ ?_
   rw [mul_comm, ← neg_sub, neg_inj]
@@ -187,6 +193,12 @@ theorem latticePairing_zero_right (s : ι → ℤ) : latticePairing s 0 = 0 := b
 theorem latticePairing_single_left [DecidableEq ι] (i : ι) (n : ℤ) (u : ι → ℝ) :
     latticePairing (Pi.single i n) u = (n : ℝ) * u i := by
   simp [latticePairing_def, Pi.single_apply, ite_mul]
+
+/-- A frequency supported at one coordinate pairs with that lattice component. -/
+@[simp]
+theorem latticePairing_single_right [DecidableEq ι] (s : ι → ℤ) (i : ι) (t : ℝ) :
+    latticePairing s (Pi.single i t) = (s i : ℝ) * t := by
+  exact dotProduct_single (fun k ↦ (s k : ℝ)) t i
 
 /-- The pairing is odd in the lattice point. -/
 @[simp]
@@ -356,6 +368,7 @@ theorem carSymbol_smul (a : ℝ) (c : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) 
     Complex.sub_re, re_sarSymbol, Complex.one_re]
 
 /-- Reflecting the coefficients reflects the frequency in the simultaneous symbol. -/
+@[simp]
 theorem sarSymbol_mapDomain_neg (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
     sarSymbol (b.mapDomain Neg.neg) u = sarSymbol b (-u) := by
   simp only [sarSymbol_eq_one_sub_linearCombination, linearCombination_mapDomain,
@@ -424,7 +437,7 @@ theorem sq_norm_sarSymbol (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
           simp [he, latticePairing_add_left, add_mul, Complex.exp_add] }
     have hχ (s : ι → ℤ) : χ (Multiplicative.ofAdd s) = e s := rfl
     simpa only [hχ, AddMonoidAlgebra.lift_apply, AddMonoidAlgebra.coeff_ofCoeff,
-      L, linearCombination_apply, latticeAutocorrelation] using
+      L, linearCombination_apply, latticeAutocorrelation_def] using
       (map_mul (AddMonoidAlgebra.lift ℝ ℂ _ χ) (AddMonoidAlgebra.ofCoeff b)
         (AddMonoidAlgebra.ofCoeff (b.mapDomain Neg.neg))).symm
   have hnormsq : ‖sarSymbol b u‖ ^ 2 = (sarSymbol b u * sarSymbol b (-u)).re := by
