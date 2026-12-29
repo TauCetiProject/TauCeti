@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Kummer.Cohomology
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Kummer
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 
 /-!
 # The second Kummer sequence and the étale first Chern class
@@ -27,7 +28,7 @@ Read elementwise: `c₁(L)` vanishes exactly when `L` is an `n`-th power
 (`AlgebraicGeometry.Scheme.etaleFirstChernClass_eq_one_iff`), a class of `H²(X_ét, μ_n)` maps to
 zero in `H²(X_ét, 𝔾_m)` exactly when it is a Chern class
 (`AlgebraicGeometry.Scheme.exists_etaleFirstChernClass_eq_iff`), and every `n`-torsion class of
-`H²(X_ét, 𝔾_m)` comes from `H²(X_ét, μ_n)`
+`H²(X_ét, 𝔾_m)` comes from `H²(X_ét, μ_n)`. The last statement holds in every degree
 (`AlgebraicGeometry.Scheme.exists_map_muToGmEtale_eq`).
 
 ## References
@@ -43,7 +44,7 @@ open CategoryTheory Sheaf TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
-universe u
+universe u w
 
 variable (X : Scheme.{u}) {n : ℕ}
 
@@ -79,6 +80,10 @@ lemma etalePicKummerBoundary_mk (L : LineBundleClass X) :
 
 end Boundary
 
+section Projection
+
+variable [HasExt.{w} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
+
 /-- The map `H²(X_ét, μ_n) → H²(X_ét, 𝔾_m)[n]` induced by the inclusion `μ_n ⊂ 𝔾_m`. -/
 def etaleBrauerKummerProj (n : ℕ) : Multiplicative ((muEtale X n).H 2) →*
     (powMonoidHom (α := Multiplicative ((GmEtale X).H 2)) n).ker :=
@@ -91,6 +96,15 @@ lemma coe_etaleBrauerKummerProj (y : Multiplicative ((muEtale X n).H 2)) :
     (etaleBrauerKummerProj X n y : Multiplicative ((GmEtale X).H 2)) =
       .ofAdd (H.map (muToGmEtale X n) 2 y.toAdd) := by
   rw [etaleBrauerKummerProj, H.coe_kummerProj, MulEquiv.refl_symm, MulEquiv.refl_apply]
+
+/-- For `n` invertible on `X`, every `n`-torsion class of `H^q(X_ét, 𝔾_m)` comes from
+`H^q(X_ét, μ_n)`, in every degree `q`. -/
+theorem exists_map_muToGmEtale_eq (hn : IsUnit (n : Γ(X, ⊤))) {q : ℕ} {x : (GmEtale X).H q}
+    (hx : n • x = 0) : ∃ y : (muEtale X n).H q, H.map (muToGmEtale X n) q y = x :=
+  (H.exact_map_map (shortExact_muToGmEtale_powHomEtale X hn) q x).1
+    ((map_powHomEtale_apply X n q x).trans hx)
+
+end Projection
 
 variable (hn : IsUnit (n : Γ(X, ⊤)))
 
@@ -121,16 +135,5 @@ theorem exists_etaleFirstChernClass_eq_iff {y : (muEtale X n).H 2} :
     ← ofAdd_zero, Equiv.apply_eq_iff_eq] at h
   rw [h, Set.mem_range, (TauCeti.powerClassHom_surjective (LineBundleClass X) n).exists]
   simp only [TauCeti.powerClassHom_apply, etalePicKummerBoundary_mk]
-
-include hn in
-/-- Every `n`-torsion class of `H²(X_ét, 𝔾_m)` comes from `H²(X_ét, μ_n)`. -/
-theorem exists_map_muToGmEtale_eq {x : (GmEtale X).H 2} (hx : n • x = 0) :
-    ∃ y : (muEtale X n).H 2, H.map (muToGmEtale X n) 2 y = x := by
-  have hmem : Multiplicative.ofAdd x ∈
-      (powMonoidHom (α := Multiplicative ((GmEtale X).H 2)) n).ker := by
-    rw [MonoidHom.mem_ker, powMonoidHom_apply, ← ofAdd_nsmul, hx, ofAdd_zero]
-  obtain ⟨y, hy⟩ := (etale_brauer_kummer_sequence X hn).2.2 ⟨_, hmem⟩
-  refine ⟨y.toAdd, Multiplicative.ofAdd.injective ?_⟩
-  rw [← coe_etaleBrauerKummerProj, hy]
 
 end AlgebraicGeometry.Scheme

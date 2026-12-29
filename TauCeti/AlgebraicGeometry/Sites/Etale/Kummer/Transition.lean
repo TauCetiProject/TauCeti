@@ -52,13 +52,13 @@ open CategoryTheory Sheaf TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
-universe u
+universe u w
 
 variable (S : Scheme.{u})
 
 section Maps
 
-variable {k n : ℕ}
+variable [HasExt.{w} (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u})] {k n : ℕ}
 
 /-- In every degree, `ζ ↦ ζ ^ m` from `μ_k` to `μ_n` followed by `μ_n ⊂ 𝔾_m` is `m` times the map
 induced by `μ_k ⊂ 𝔾_m`. On the second Kummer sequence it induces multiplication by `m` from
@@ -95,17 +95,11 @@ theorem coe_etaleBrauerKummerProj_map_muInclEtale (h : n ∣ k) (y : (muEtale S 
   rw [coe_etaleBrauerKummerProj, coe_etaleBrauerKummerProj, toAdd_ofAdd, toAdd_ofAdd,
     map_muToGmEtale_map_muInclEtale]
 
-end Maps
-
-section ChernClass
-
-variable {k m n : ℕ}
-
 /-- **Kummer transition for connecting maps.** Let `k` and `n` be invertible on `S` and
 `m * n = k * c`. Then `ζ ↦ ζ ^ m`, `u ↦ u ^ m` and `u ↦ u ^ c` map the Kummer sequence of exponent
 `k` to that of exponent `n`, so in every degree `ζ ↦ ζ ^ m` carries the Kummer connecting map of
 exponent `k` to `c` times that of exponent `n`. -/
-theorem map_muPowEtale_δ {c : ℕ} (hc : m * n = k * c) (hk : IsUnit (k : Γ(S, ⊤)))
+theorem map_muPowEtale_δ {m c : ℕ} (hc : m * n = k * c) (hk : IsUnit (k : Γ(S, ⊤)))
     (hn : IsUnit (n : Γ(S, ⊤))) (q : ℕ) (x : (GmEtale S).H q) :
     H.map (muPowEtale S m (Dvd.intro c hc.symm)) (q + 1)
         (H.δ (shortExact_muToGmEtale_powHomEtale S hk) q (q + 1) rfl x) =
@@ -121,6 +115,12 @@ theorem map_muPowEtale_δ {c : ℕ} (hc : m * n = k * c) (hk : IsUnit (k : Γ(S,
         rw [← powHomEtale_mul, ← powHomEtale_mul, hc] } x
   dsimp only at h
   rw [← h, map_powHomEtale_apply, map_nsmul]
+
+end Maps
+
+section ChernClass
+
+variable {k m n : ℕ}
 
 /-- **Kummer transition for Chern classes.** For `k` and `n` invertible on `S` and
 `m * n = k * c`, the map `ζ ↦ ζ ^ m` from `μ_k` to `μ_n` sends the Chern class of `L` in
