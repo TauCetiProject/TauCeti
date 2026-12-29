@@ -66,6 +66,9 @@ the autonomous Hamiltonian vector field.
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
   (`TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse`).
+  Conversely,
+  `TauCeti.SymplecticForm.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField`
+  turns a solution for `H_t` into one for `-H_{-t}`.
 * `TauCeti.SymplecticForm.periodic_iff_isFixedPt_timeDependentHamiltonianFlow`: for a Hamiltonian of
   period `T`, a solution `x` is `T`-periodic exactly when `x(0)` is a fixed point of the evolution
   from `0` to `T`.
@@ -389,6 +392,15 @@ theorem hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     HasDerivAt (fun s ↦ x (-s)) (omega.hamiltonianVectorField (H t) (x (-t))) t :=
   omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg
     (by simpa only [neg_neg, Pi.neg_def] using hx (-t))
+
+/-- **Time reversal of Hamiltonian orbits, to the reversed Hamiltonian.** Reversing time,
+`t ↦ x(-t)`, turns an orbit `x` of `H_t` into an orbit of the reversed Hamiltonian `-H_{-t}`. -/
+theorem hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
+    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) (t : ℝ) :
+    HasDerivAt (fun s ↦ x (-s)) (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
+  omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
+    (H := fun t y ↦ -H (-t) y) (by simpa only [neg_neg] using hx) t
 
 /-- **The Hamiltonian vector field of the reversed Hamiltonian.** At each time `t`, the
 Hamiltonian vector field of the reversed Hamiltonian `-H_{-t}` is `-X_{H_{-t}}`. -/
