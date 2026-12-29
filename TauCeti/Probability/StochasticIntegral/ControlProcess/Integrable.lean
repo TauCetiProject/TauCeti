@@ -51,6 +51,7 @@ the stochastic integral.
   `V` are in `L²((⊥, t], dA)` for all `t`.
 * `TauCeti.IsControlIntegrable.mono`, `TauCeti.IsControlIntegrable.of_tendsto`: stability under
   domination and under dominated pointwise limits.
+* `TauCeti.IsControlIntegrable.mono_filtration`: stability under enlargement of the filtration.
 * `MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove`: a predictable process with
   paths bounded on each `[⊥, t]` is integrable with respect to every process.
 * `TauCeti.IsControlIntegrable.induction`: the monotone class principle.
@@ -117,6 +118,13 @@ namespace IsControlIntegrable
 theorem memLp (hV : IsControlIntegrable 𝓕 A V) (ω : Ω) (t : ι) :
     MemLp (V · ω) 2 ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ t)) :=
   (isControlIntegrable_iff_memLp.1 hV).2 ω t
+
+/-- A process integrable with respect to `A` for a filtration is integrable with respect to `A` for
+every larger filtration. -/
+theorem mono_filtration {𝓖 : Filtration ι mΩ} (hV : IsControlIntegrable 𝓕 A V) (h : 𝓕 ≤ 𝓖) :
+    IsControlIntegrable 𝓖 A V where
+  isStronglyPredictable := hV.isStronglyPredictable.mono_filtration h
+  lintegral_ne_top := hV.lintegral_ne_top
 
 /-! ### Domination -/
 

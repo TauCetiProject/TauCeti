@@ -52,6 +52,9 @@ the predictable processes.
   on the time index.
 * `TauCeti.IsElementaryIntegralExtension.ae_induction`: an induction principle for the almost sure
   properties of the paths of the integrals of predictable processes.
+* `TauCeti.IsElementaryIntegralExtension.ae_forall_apply_eq_of_sub_bot`: at time `t` and along the
+  path `ω`, the integral of a predictable process depends on the integrator only through its
+  increments up to `t` along `ω`, outside a null set which does not depend on `t`.
 * `TauCeti.IsElementaryIntegralExtension.indist`: **uniqueness** of the extension, on the
   predictable processes, if the time index has a countable cofinal sequence.
 * `TauCeti.IsElementaryIntegralExtension.congr_integral`,
@@ -294,25 +297,48 @@ theorem ae_induction (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     filter_upwards [hφ_lim, ae_all_iff.2 fun n ↦ (hW n).2] with ω h_int h_p
     exact lim (fun k ↦ h_p (φ k)) (fun t ↦ (h_lim t ω).comp hφ.tendsto_atTop) h_int
 
+/-- **Comparison of two integrals along the paths**: let `I` be an extension of the elementary
+integral against `X` under the measure `P`, and `J` an extension of the elementary integral against
+`Y` under `P'`. Let `V` be a predictable process which belongs to both domains, and `Q` a measure
+absolutely continuous with respect to `P` and `P'`. Then for `Q`-almost every `ω`, the integrals
+`I V` and `J V` take the same value along `ω` at every time `t` such that the paths of `X` and `Y`
+at `ω` have the same increments from `⊥` up to `t`.
+
+The null set does not depend on `t`. No measurability of `X` and `Y` is assumed. The time index is
+assumed to have a countable cofinal sequence. -/
+theorem ae_forall_apply_eq_of_sub_bot {P' Q : Measure Ω}
+    (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hJ : IsElementaryIntegralExtension B Y 𝓕 P' J S') (hP : Q ≪ P) (hP' : Q ≪ P')
+    (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) (hVS' : V ∈ S') :
+    ∀ᵐ ω ∂Q, ∀ t, (∀ s ≤ t, X s ω - X ⊥ ω = Y s ω - Y ⊥ ω) → I V t ω = J V t ω := by
+  refine (hV.induction_of_dominated (D := S ∩ S') (Φ := V)
+    (motive := fun V ↦ (V ∈ S ∧ V ∈ S') ∧ ∀ᵐ ω ∂Q, ∀ t,
+      (∀ s ≤ t, X s ω - X ⊥ ω = Y s ω - Y ⊥ ω) → I V t ω = J V t ω)
+    (fun W ↦ ⟨W, ⟨hI.mem_simple W, hJ.mem_simple W⟩, fun _ _ ↦ le_rfl⟩)
+    (fun W ↦ ⟨⟨hI.mem_simple W, hJ.mem_simple W⟩, ?_⟩)
+    (fun V W _ _ ⟨⟨hV, hV'⟩, hV_eq⟩ ⟨⟨hW, hW'⟩, hW_eq⟩ ↦
+      ⟨⟨hI.add_mem hV hW, hJ.add_mem hV' hW'⟩, ?_⟩)
+    (fun W V Φ _ hΦ h_le h_lim hW ↦ ?_) ⟨hVS, hVS'⟩ fun _ _ ↦ le_rfl).2
+  · filter_upwards [hP.ae_le (hI.simple W), hP'.ae_le (hJ.simple W)] with ω h₁ h₂ t ht
+    rw [h₁ t, h₂ t, W.integral_apply_eq_of_sub_bot ht]
+  · filter_upwards [hP.ae_le (hI.add hV hW), hP'.ae_le (hJ.add hV' hW'), hV_eq, hW_eq]
+      with ω h₁ h₂ hVω hWω t ht
+    simp only [h₁ t, h₂ t, Pi.add_apply, hVω t ht, hWω t ht]
+  · have hWS (n : ℕ) : W n ∈ S := (hW n).1.1
+    have hWS' (n : ℕ) : W n ∈ S' := (hW n).1.2
+    refine ⟨⟨hI.mem_of_tendsto hWS hΦ.1 h_le h_lim, hJ.mem_of_tendsto hWS' hΦ.2 h_le h_lim⟩, ?_⟩
+    filter_upwards [(hI.tendstoUcp hWS hΦ.1 h_le h_lim).ae_forall_apply_eq
+      (hJ.tendstoUcp hWS' hΦ.2 h_le h_lim) hP hP', ae_all_iff.2 fun n ↦ (hW n).2]
+      with ω hω h_eq t ht
+    exact hω t fun n ↦ h_eq n t ht
+
 /-- **Uniqueness of the extension of the elementary integral**: two extensions of the elementary
 integral against `X` agree, up to indistinguishability, on the predictable processes which belong to
 both domains. The time index is assumed to have a countable cofinal sequence. -/
 protected theorem indist (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hJ : IsElementaryIntegralExtension B X 𝓕 P J S') (hV : IsStronglyPredictable 𝓕 V)
-    (hVS : V ∈ S) (hVS' : V ∈ S') : I V ≡ᵐ[P] J V := by
-  refine (hV.induction_of_dominated (D := S ∩ S') (Φ := V)
-    (motive := fun V ↦ (V ∈ S ∧ V ∈ S') ∧ I V ≡ᵐ[P] J V)
-    (fun W ↦ ⟨W, ⟨hI.mem_simple W, hJ.mem_simple W⟩, fun _ _ ↦ le_rfl⟩)
-    (fun W ↦ ⟨⟨hI.mem_simple W, hJ.mem_simple W⟩, (hI.simple W).trans (hJ.simple W).symm⟩)
-    (fun V W _ _ ⟨⟨hV, hV'⟩, hV_eq⟩ ⟨⟨hW, hW'⟩, hW_eq⟩ ↦
-      ⟨⟨hI.add_mem hV hW, hJ.add_mem hV' hW'⟩,
-        (hI.add hV hW).trans ((hV_eq.add hW_eq).trans (hJ.add hV' hW').symm)⟩)
-    (fun W V Φ _ hΦ h_le h_lim hW ↦ ?_) ⟨hVS, hVS'⟩ fun _ _ ↦ le_rfl).2
-  have hWS (n : ℕ) : W n ∈ S := (hW n).1.1
-  have hWS' (n : ℕ) : W n ∈ S' := (hW n).1.2
-  exact ⟨⟨hI.mem_of_tendsto hWS hΦ.1 h_le h_lim, hJ.mem_of_tendsto hWS' hΦ.2 h_le h_lim⟩,
-    ((hI.tendstoUcp hWS hΦ.1 h_le h_lim).congr fun n ↦ (hW n).2).indist
-      (hJ.tendstoUcp hWS' hΦ.2 h_le h_lim)⟩
+    (hVS : V ∈ S) (hVS' : V ∈ S') : I V ≡ᵐ[P] J V :=
+  (hI.ae_forall_apply_eq_of_sub_bot hJ .rfl .rfl hV hVS hVS').mono fun _ h t ↦ h t fun _ _ ↦ rfl
 
 end IsElementaryIntegralExtension
 
