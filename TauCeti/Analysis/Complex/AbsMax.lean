@@ -57,6 +57,9 @@ maximum principle and the comparison of imaginary parts hold with upper limits a
 `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`); the latter applies to a map
 into a strip known only through the behaviour of its imaginary part at the frontier.
 
+Uniform convergence of holomorphic functions on the frontier of a bounded set propagates to its
+closure (`Complex.tendstoUniformlyOn_closure_of_frontier`).
+
 ## Main results
 
 * `Complex.norm_le_re_of_forall_mem_frontier_norm_le_re`
@@ -72,6 +75,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `Complex.norm_le_of_forall_mem_frontier_eventually_norm_le`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le`
 * `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`
+* `Complex.tendstoUniformlyOn_closure_of_frontier`
 -/
 
 public section
@@ -459,3 +463,22 @@ theorem Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq {u v : ℂ �
     (hvc.add continuousOn_const) (fun z hz => ⟨subset_closure hz.1, hz.2⟩) fun z hz => ?_⟩
   rw [inter_comm]
   exact hF.isClosed.isOpen_compl.inter_closure ⟨hz.2, hz.1⟩
+
+/-! ### Uniform limits -/
+
+/-- **Maximum modulus principle for uniform limits.** Let `g` and, eventually along a filter `l`,
+the functions `G i` be complex differentiable on a bounded set `U` and continuous on its closure.
+If `G i → g` uniformly on the frontier of `U` along `l`, then `G i → g` uniformly on the closure
+of `U`. -/
+theorem Complex.tendstoUniformlyOn_closure_of_frontier {ι E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F] [NormedSpace ℂ F] {G : ι → E → F}
+    {g : E → F} {l : Filter ι} {U : Set E} (hU : Bornology.IsBounded U)
+    (hG : ∀ᶠ i in l, DiffContOnCl ℂ (G i) U) (hg : DiffContOnCl ℂ g U)
+    (h : TendstoUniformlyOn G g l (frontier U)) :
+    TendstoUniformlyOn G g l (closure U) := by
+  rw [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [hG, h (ε / 2) (half_pos hε)] with i hi hi' z hz
+  simp only [dist_eq_norm] at hi' ⊢
+  exact (Complex.norm_le_of_forall_mem_frontier_norm_le hU (hg.sub hi)
+    (fun w hw => (hi' w hw).le) hz).trans_lt (half_lt_self hε)
