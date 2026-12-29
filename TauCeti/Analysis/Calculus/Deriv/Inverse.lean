@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -23,8 +24,14 @@ Over any nontrivially normed field, if `g` inverts `f` on the left on a set cont
 which derivatives at `x` are unique, `f` is differentiable at `x` and `g` is differentiable at
 `f x`, then these two derivatives are inverse to each other
 (`Set.LeftInvOn.deriv_mul_deriv_eq_one`). In particular this holds if `g` inverts `f` near `x`
-(`TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse`). The other results are about real
-functions.
+(`TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse`).
+
+Over a complete field, a function `h` with nonzero strict derivative `h'` at `x` is invertible near
+`x`, so `f ∘ h` is differentiable at `x` exactly when `f` is differentiable at `h x`
+(`HasStrictDerivAt.differentiableAt_comp_iff`). The chain rule `(f ∘ h)′(x) = h' f′(h x)` then holds
+for every `f` (`HasStrictDerivAt.deriv_scomp_of_ne_zero`).
+
+The other results are about real functions.
 
 Let `f : ℝ → ℝ` be continuous and strictly monotone on a neighbourhood `s` of `x`, with nonzero
 derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
@@ -69,6 +76,36 @@ theorem TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse {𝕜 : Type*}
     deriv g (f x) * deriv f x = 1 :=
   LeftInvOn.deriv_mul_deriv_eq_one (s := {y | g (f y) = y}) (fun _ hy => hy)
     (uniqueDiffWithinAt_of_mem_nhds hgf) hgf.self_of_nhds hg hf
+
+section StrictDeriv
+
+variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {h : 𝕜 → 𝕜} {h' x : 𝕜}
+
+/-- Composition on the right with a function that has a nonzero strict derivative at `x` neither
+creates nor destroys differentiability at the point. -/
+theorem HasStrictDerivAt.differentiableAt_comp_iff (hh : HasStrictDerivAt h h' x) (h0 : h' ≠ 0)
+    {f : 𝕜 → F} : DifferentiableAt 𝕜 (f ∘ h) x ↔ DifferentiableAt 𝕜 f (h x) := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comp x hh.hasDerivAt.differentiableAt⟩
+  set g := hh.localInverse h h' x h0
+  have hgx : g (h x) = x := (hh.eventually_left_inverse h0).self_of_nhds
+  rw [← hgx] at hf
+  refine (hf.comp (h x)
+    (hh.to_localInverse h0).hasDerivAt.differentiableAt).congr_of_eventuallyEq ?_
+  filter_upwards [hh.eventually_right_inverse h0] with y hy
+  exact congrArg f hy.symm
+
+/-- **The chain rule for a locally invertible inner function.** If `h` has a nonzero strict
+derivative `h'` at `x`, then `(f ∘ h)′(x) = h' • f′(h x)` for every `f`: if `f` is not
+differentiable at `h x`, then `f ∘ h` is not differentiable at `x` and both sides are `0`. -/
+theorem HasStrictDerivAt.deriv_scomp_of_ne_zero (hh : HasStrictDerivAt h h' x) (h0 : h' ≠ 0)
+    (f : 𝕜 → F) : deriv (f ∘ h) x = h' • deriv f (h x) := by
+  by_cases hf : DifferentiableAt 𝕜 f (h x)
+  · exact (hf.hasDerivAt.scomp x hh.hasDerivAt).deriv
+  · rw [deriv_zero_of_not_differentiableAt hf, smul_zero,
+      deriv_zero_of_not_differentiableAt (mt (hh.differentiableAt_comp_iff h0).1 hf)]
+
+end StrictDeriv
 
 /-- The inverse `invFunOn f s` of a function `f : ℝ → ℝ` that is continuous and strictly monotone
 on a neighbourhood `s` of `x`, with nonzero derivative `f'` at `x`, has derivative `f'⁻¹` at
