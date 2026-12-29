@@ -183,10 +183,9 @@ lemma rlp_map (T : MorphismProperty C) : (T.map F).rlp = T.rlp.inverseImage G :=
 the morphisms of `T` exactly when its image under the left adjoint has the left lifting
 property against `T`. -/
 lemma llp_strictMap (T : MorphismProperty D) :
-    (T.strictMap G).llp = T.llp.inverseImage F := by
-  refine eq_of_forall_le_iff fun P ↦ ?_
-  rw [le_llp_iff_le_rlp, strictMap_le_iff_le_inverseImage, ← adj.rlp_strictMap,
-    ← le_llp_iff_le_rlp, strictMap_le_iff_le_inverseImage]
+    (T.strictMap G).llp = T.llp.inverseImage F :=
+  gc_llp_rlp.l_comm_of_u_comm gc_llp_rlp (gc_strictMap F).dual (gc_strictMap G)
+    fun P ↦ (adj.rlp_strictMap P).symm
 
 /-- A morphism has the left lifting property against the essential image `T.map G` of `T` under a
 right adjoint `G` exactly when its image under the left adjoint has the left lifting property
