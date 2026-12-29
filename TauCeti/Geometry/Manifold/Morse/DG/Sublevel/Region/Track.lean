@@ -99,16 +99,6 @@ variable {Y : Type*} [TopologicalSpace Y] {θ₀ : C(W₀, Y)} {θ : C(W₁, Y)}
   (hθ₀ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀, θ₀ ⟨x, x.property⟩ = y₀)
   (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
 
-include hW₀ h₀ hf₀ hc₀ hdense₀ in
-/-- The point at which the two halves of a continuation configuration from `W₀` meet lies in `W₁`,
-when `φ` sends `W₀` into `W₁`. -/
-theorem snd_val_fst_mem_of_mapsTo {φ : C(M, M')} (hφ : MapsTo φ W₀ W₁)
-    (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) {r : M'}
-    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) : w.val.2.val.1 ∈ W₁ := by
-  rw [← mem_morseContinuationSpace.1 w.property,
-    ← hX₀.coe_target_regionLatourPath hf₀ hdense₀ hW₀ hc₀ h₀ p w.val.1]
-  exact hφ (Subtype.property _)
-
 /-- The two halves of a continuation configuration between saturated regions meet, as Moore paths in
 the two regions: `φ` sends the end of the first to the start of the second. -/
 theorem mapsToRestrict_target_regionLatourPath {φ : C(M, M')} (hφ : MapsTo φ W₀ W₁)
@@ -116,7 +106,8 @@ theorem mapsToRestrict_target_regionLatourPath {φ : C(M, M')} (hφ : MapsTo φ 
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     φ.mapsToRestrict hφ (hX₀.regionLatourPath hf₀ hdense₀ hW₀ hc₀ h₀ p w.val.1).target =
       (hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ r
-        ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo hX₁ hf₁ hW₀ h₀ hf₀ hc₀ hdense₀ hφ p w⟩).source := by
+        ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property
+          w⟩).source := by
   rw [source_regionNegLatourPath]
   refine Subtype.ext ?_
   rw [ContinuousMap.coe_mapsToRestrict_apply, coe_target_regionLatourPath]
@@ -136,7 +127,7 @@ def regionTrackEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
     C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) where
   toFun w := ⟨(hX₀.regionLatourPath hf₀ hdense₀ hW₀ hc₀ h₀ p w.val.1).mapTrack H
       (hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ r
-        ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo hX₁ hf₁ hW₀ h₀ hf₀ hc₀ hdense₀ hφ p w⟩)
+        ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property w⟩)
       (hX₀.mapsToRestrict_target_regionLatourPath hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀
         hdense₁ hφ p r w),
     by rw [MoorePath.source_mapTrack, source_regionLatourPath, hθ₀],
@@ -157,7 +148,7 @@ theorem toMoorePath_regionTrackEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f�
         w).toMoorePath =
       (hX₀.regionLatourPath hf₀ hdense₀ hW₀ hc₀ h₀ p w.val.1).mapTrack H
         (hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ r
-          ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo hX₁ hf₁ hW₀ h₀ hf₀ hc₀ hdense₀ hφ p w⟩)
+          ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property w⟩)
         (hX₀.mapsToRestrict_target_regionLatourPath hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀
         hdense₁ hφ p r w) :=
   (rfl)
@@ -195,9 +186,10 @@ theorem regionTrackEvaluation_morseContinuationSpaceTargetComp
     p y z w b
   have hsnd : hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ z
       ⟨(hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p y z (w, b)).val.2,
-        hX₀.snd_val_fst_mem_of_mapsTo hX₁ hf₁ hW₀ h₀ hf₀ hc₀ hdense₀ hφ p _⟩ =
+        hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property _⟩ =
       (hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ y
-        ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo hX₁ hf₁ hW₀ h₀ hf₀ hc₀ hdense₀ hφ p w⟩).trans
+        ⟨w.val.2,
+          hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property w⟩).trans
         (hX₁.regionLevelPath hf₁ hdense₁ hW₁ y z b)
         (by rw [target_regionNegLatourPath, source_regionLevelPath]) := by
     refine MoorePath.map_subtypeVal_injective ?_

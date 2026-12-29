@@ -24,7 +24,8 @@ with the same ends, homotopic to `F` relative to the ends.
 If `F` sends a compact set `K` into an open set `U` at every time, then so do the new homotopy and
 all the intermediate ones
 (`TauCeti.IsAdaptedPseudoGradient.exists_isParametrizedMorseSmaleMap_homotopicWith`). First `F` is
-made constant near its ends and smoothed relative to them, staying close to `F`; then it is composed
+made constant near its ends and smoothed relative to them, staying close to `F`
+(`ContinuousMap.Homotopy.exists_contMDiff_homotopicWith`); then it is composed
 with small ordered flows of `M'`, damped at the two ends
 (`TauCeti.IsAdaptedPseudoGradient.frequently_isParametrizedMorseSmaleMap_orderedFlowOf`).
 
@@ -73,61 +74,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {φ₀ φ₁ : C(M, M')}
 
-/-- **Smoothing a homotopy with control on a compact set.** Let `F` be a homotopy between smooth
-maps `φ₀` and `φ₁` of closed manifolds, sending a compact set `K` into an open set `U` at every
-time. Then `F` is homotopic, through homotopies from `φ₀` to `φ₁` sending `K` into `U` at every
-time, to the restriction to `[0, 1]` of a smooth family parametrized by `ℝ`. -/
-private theorem exists_contMDiff_homotopicWith (hφ₀ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ₀)
-    (hφ₁ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ₁) (F : φ₀.Homotopy φ₁) {K : Set M} (hK : IsCompact K)
-    {U : Set M'} (hU : IsOpen U) (hF : ∀ t, ∀ x ∈ K, F (t, x) ∈ U) :
-    ∃ g : C(ℝ × M, M'), ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ g ∧
-      F.toContinuousMap.HomotopicWith
-        (g.comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id M)))
-        fun f ↦ (∀ x, f (0, x) = φ₀ x) ∧ (∀ x, f (1, x) = φ₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U := by
-  obtain ⟨c, hc₀, hc₁, N, hN, hcN⟩ := F.exists_timeCollar ⊤ hφ₀ hφ₁
-  let f : C(M × ℝ, M') := ⟨fun p ↦ F (c p.2, p.1), by fun_prop⟩
-  -- Points close to the image of `K` under `F` lie in `U`.
-  have hC : IsCompact (F '' univ ×ˢ K) := (isCompact_univ.prod hK).image F.continuous
-  have hCU : F '' univ ×ˢ K ⊆ U := by
-    rintro _ ⟨⟨t, x⟩, hx, rfl⟩
-    exact hF t x hx.2
-  have hD : {q : M' × M' | q.1 ∈ U ∨ q.2 ∉ F '' univ ×ˢ K} ∈ 𝓝ˢ (diagonal M') :=
-    ((hU.preimage continuous_fst).union
-      (hC.isClosed.isOpen_compl.preimage continuous_snd)).mem_nhdsSet.2 fun q hq ↦ by
-        by_cases h : q.2 ∈ F '' univ ×ˢ K
-        · exact .inl (show q.1 ∈ U from (mem_diagonal_iff.1 hq) ▸ hCU h)
-        · exact .inr h
-  obtain ⟨g, hg, G, hG⟩ := f.exists_contMDiff_homotopyRel ⊤
-    (isClosed_univ.prod (Finite.isClosed (by simp))) hN hcN hD
-  refine ⟨g.comp .prodSwap, hg.comp (contMDiff_snd.prodMk contMDiff_fst), ?_⟩
-  -- First the time of `F` is reparametrized, then `G` smooths the result.
-  let c' : C(unitInterval × unitInterval, unitInterval) := ⟨fun p ↦
-    ⟨(1 - p.1) * p.2 + p.1 * c p.2, by
-    constructor
-    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.nonneg p.2),
-        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.nonneg (c p.2))]
-    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.one_sub_nonneg p.2),
-        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.one_sub_nonneg (c p.2))]⟩, by fun_prop⟩
-  let G₀ : F.toContinuousMap.HomotopyWith (f.comp (.comp .prodSwap
-      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id M))))
-      fun f ↦ (∀ x, f (0, x) = φ₀ x) ∧ (∀ x, f (1, x) = φ₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
-    { toFun p := F (c' (p.1, p.2.1), p.2.2)
-      map_zero_left p := by simp [c']
-      map_one_left p := by simp [c', f]
-      prop' s := ⟨fun x ↦ by simp [c', hc₀], fun x ↦ by simp [c', hc₁],
-        fun t x hx ↦ hF _ x hx⟩ }
-  let G₁ : (f.comp (.comp .prodSwap
-      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id M)))).HomotopyWith
-      ((g.comp .prodSwap).comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id M)))
-      fun f ↦ (∀ x, f (0, x) = φ₀ x) ∧ (∀ x, f (1, x) = φ₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
-    { toFun p := G (p.1, (p.2.2, p.2.1))
-      map_zero_left p := by simp
-      map_one_left p := by simp
-      prop' s := ⟨fun x ↦ (G.eq_fst s (x := (x, (0 : ℝ))) (by simp)).trans (by simp [f, hc₀]),
-        fun x ↦ (G.eq_fst s (x := (x, (1 : ℝ))) (by simp)).trans (by simp [f, hc₁]),
-        fun t x hx ↦ (hG s (x, t)).resolve_right fun h ↦ h ⟨(c t, x), ⟨mem_univ _, hx⟩, rfl⟩⟩ }
-  exact ⟨G₀.trans G₁⟩
-
 /-- **Morse–Smale perturbations of a homotopy, with fixed ends.** Let `f₀` and `f₁` be Morse
 functions on closed manifolds `M` and `M'` with adapted pseudo-gradients, and let `F` be a homotopy
 between smooth maps `φ₀` and `φ₁` from `M` to `M'`, sending a compact set `K` into an open set `U`
@@ -144,7 +90,7 @@ theorem exists_isParametrizedMorseSmaleMap_homotopicWith (hX₀ : IsAdaptedPseud
       F.toContinuousMap.HomotopicWith Φ
         fun f ↦ (∀ x, f (0, x) = φ₀ x) ∧ (∀ x, f (1, x) = φ₁ x) ∧
           ∀ t, ∀ x ∈ K, f (t, x) ∈ U := by
-  obtain ⟨g, hg, ⟨G⟩⟩ := exists_contMDiff_homotopicWith hφ₀ hφ₁ F hK hU hF
+  obtain ⟨g, hg, ⟨G⟩⟩ := F.exists_contMDiff_homotopicWith ⊤ hφ₀ hφ₁ hK hU hF
   obtain ⟨hg₀, hg₁, hgK⟩ := by simpa using G.prop 1
   obtain ⟨k, V, hV, hsurj⟩ :=
     exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E')) (M := M')

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Perturbation
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Representing
+import TauCeti.Topology.Homotopy.Family
 
 /-!
 # Independence of the direct maps between DG Morse data
@@ -185,6 +186,12 @@ private def transRefl (T : D₀.DirectMapDatum D₁ Hj) : D₀.DirectMapDatum D�
       split_ifs
       exacts [T.mapHomotopy_mem _ x hx, by simpa using T.mapsTo hx] }
 
+omit [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] in
+/-- The homotopy of `T.transRefl` is that of `T` followed by a constant homotopy. -/
+private theorem transRefl_mapHomotopy_apply (T : D₀.DirectMapDatum D₁ Hj)
+    (p : unitInterval × M) : T.transRefl.mapHomotopy p = T.mapHomotopy.trans (.refl T.map) p :=
+  rfl
+
 /-- Putting a constant homotopy behind the homotopy of a direct map datum changes its direct cocycle
 by a parametrized cocycle. -/
 private theorem nonempty_parametrizedCocycle_transRefl (T : D₀.DirectMapDatum D₁ Hj) :
@@ -205,9 +212,7 @@ private theorem nonempty_parametrizedCocycle_transRefl (T : D₀.DirectMapDatum 
     simp [h]
   · have h : r (s, 0) = s := by simp [r]
     exact congrArg (fun t ↦ T.mapHomotopy (t, x)) h
-  · -- By definition, the homotopy of `T.transRefl` is that of `T` followed by a constant homotopy.
-    change T.mapHomotopy (r (s, 1), x) = T.mapHomotopy.trans (.refl T.map) (s, x)
-    rw [ContinuousMap.Homotopy.trans_apply]
+  · rw [transRefl_mapHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
     split_ifs with hs
     · refine congrArg (fun t ↦ T.mapHomotopy (t, x)) (Subtype.ext ?_)
       have h : (s : ℝ) * (1 + 1) ∈ Icc (0 : ℝ) 1 :=
@@ -219,7 +224,7 @@ private theorem nonempty_parametrizedCocycle_transRefl (T : D₀.DirectMapDatum 
     · have h : r (s, 1) = 1 := projIcc_of_right_le zero_le_one (by
         simp only [not_le, Icc.coe_one] at hs ⊢
         linarith)
-      simp [h]
+      exact (congrArg (fun t ↦ T.mapHomotopy (t, x)) h).trans (by simp)
 
 /-- **The direct cocycles of two direct map data with normalized homotopies are compared by a
 parametrized cocycle.** The Morse–Smale maps of `T` and `T'` are joined by the homotopies from `g`,
@@ -242,13 +247,10 @@ private theorem nonempty_parametrizedCocycle_transRefl_transRefl (T T' : D₀.Di
   · rw [ContinuousMap.Homotopy.trans_apply]
     split_ifs
     exacts [hQW _ l x hx, (R.prop _).2.2 l x hx]
-  · -- By definition, the homotopy of `T.transRefl` is that of `T` followed by a constant homotopy.
-    change _ = T.mapHomotopy.trans (.refl T.map) (s, x)
-    simp only [ContinuousMap.Homotopy.trans_apply]
+  · simp only [transRefl_mapHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
     split_ifs
     exacts [hQ₀ _ x, (R.prop _).1 x]
-  · change _ = T'.mapHomotopy.trans (.refl T'.map) (s, x)
-    simp only [ContinuousMap.Homotopy.trans_apply]
+  · simp only [transRefl_mapHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
     split_ifs
     exacts [hQ₁ _ x, (R.prop _).2.1 x]
 

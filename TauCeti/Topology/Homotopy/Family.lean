@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Basic
-public import TauCeti.Topology.ContinuousMap.CodRestrict
 import Mathlib.Topology.Algebra.Algebra
 import TauCeti.Topology.Homotopy.Trans
 
@@ -24,14 +23,6 @@ towards their common start. The homotopy can be chosen to restrict to `H₀` and
 ends of `H₀⁻¹ · H₁` (`ContinuousMap.Homotopy.exists_homotopy_symm_trans`). It fills the triangle
 with edges `H₀`, `H₁` and `H₀⁻¹ · H₁`.
 
-The file also restricts a homotopy between maps `X → Y` which sends `s` into `t` at every time to a
-homotopy between maps `s → t` (`ContinuousMap.Homotopy.mapsToRestrict`).
-
-## Main definitions
-
-* `ContinuousMap.Homotopy.mapsToRestrict`: the restriction of a homotopy to subsets of the source
-  and of the target.
-
 ## Main results
 
 * `Continuous.homotopy_trans`: a family of concatenations of homotopies is continuous.
@@ -45,6 +36,27 @@ open Set unitInterval
 
 variable {Λ X Y : Type*} [TopologicalSpace Λ] [TopologicalSpace X] [TopologicalSpace Y]
 
+/-- A family of homotopies `F l : f₀ l ≃ f₁ l` which is continuous in the parameter `l`, the time
+and the point, as a homotopy between maps `Λ × X → Y`. -/
+private def familyHomotopy {f₀ f₁ : Λ → C(X, Y)} (F : ∀ l, (f₀ l).Homotopy (f₁ l))
+    (hF : Continuous fun p : Λ × (I × X) ↦ F p.1 p.2) :
+    (⟨fun q ↦ f₀ q.1 q.2, by
+        simpa [Function.comp_def] using
+          hF.comp (f := fun q : Λ × X ↦ (q.1, ((0 : I), q.2))) (by fun_prop)⟩ :
+      C(Λ × X, Y)).Homotopy ⟨fun q ↦ f₁ q.1 q.2, by
+        simpa [Function.comp_def] using
+          hF.comp (f := fun q : Λ × X ↦ (q.1, ((1 : I), q.2))) (by fun_prop)⟩ where
+  toFun p := F p.2.1 (p.1, p.2.2)
+  continuous_toFun := hF.comp (f := fun p : I × (Λ × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)
+  map_zero_left q := by simp
+  map_one_left q := by simp
+
+/-- The values of the homotopy of a family of homotopies are those of the family. -/
+private theorem familyHomotopy_apply {f₀ f₁ : Λ → C(X, Y)} (F : ∀ l, (f₀ l).Homotopy (f₁ l))
+    (hF : Continuous fun p : Λ × (I × X) ↦ F p.1 p.2) (p : I × (Λ × X)) :
+    familyHomotopy F hF p = F p.2.1 (p.1, p.2.2) :=
+  rfl
+
 /-- **A family of concatenations of homotopies is continuous.** If two families of homotopies
 `F l : f₀ l ≃ f₁ l` and `G l : f₁ l ≃ f₂ l` are continuous in the parameter `l`, the time and the
 point, then so are their concatenations. -/
@@ -53,49 +65,13 @@ theorem Continuous.homotopy_trans {f₀ f₁ f₂ : Λ → C(X, Y)} {F : ∀ l, 
     (hG : Continuous fun p : Λ × (I × X) ↦ G p.1 p.2) :
     Continuous fun p : Λ × (I × X) ↦ ((F p.1).trans (G p.1)) p.2 := by
   -- The families are homotopies between maps `Λ × X → Y`, whose concatenation is continuous.
-  let F' : (⟨fun q ↦ f₀ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hF.comp (f := fun q : Λ × X ↦ (q.1, ((0 : I), q.2))) (by fun_prop)⟩ :
-      C(Λ × X, Y)).Homotopy ⟨fun q ↦ f₁ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hF.comp (f := fun q : Λ × X ↦ (q.1, ((1 : I), q.2))) (by fun_prop)⟩ :=
-    { toFun p := F p.2.1 (p.1, p.2.2)
-      continuous_toFun := hF.comp (f := fun p : I × (Λ × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)
-      map_zero_left q := by simp
-      map_one_left q := by simp }
-  let G' : (⟨fun q ↦ f₁ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hG.comp (f := fun q : Λ × X ↦ (q.1, ((0 : I), q.2))) (by fun_prop)⟩ :
-      C(Λ × X, Y)).Homotopy ⟨fun q ↦ f₂ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hG.comp (f := fun q : Λ × X ↦ (q.1, ((1 : I), q.2))) (by fun_prop)⟩ :=
-    { toFun p := G p.2.1 (p.1, p.2.2)
-      continuous_toFun := hG.comp (f := fun p : I × (Λ × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)
-      map_zero_left q := by simp
-      map_one_left q := by simp }
-  refine ((F'.trans G').continuous.comp
+  refine (((familyHomotopy F hF).trans (familyHomotopy G hG)).continuous.comp
     (f := fun p : Λ × (I × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)).congr fun p ↦ ?_
-  simp only [Function.comp_apply, ContinuousMap.Homotopy.trans_apply]
-  rfl
+  simp [familyHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
 
 namespace ContinuousMap.Homotopy
 
 variable {f₀ f₁ g : C(X, Y)}
-
-/-- **The restriction of a homotopy to subsets** `s` of the source and `t` of the target, when it
-sends `s` into `t` at every time. -/
-def mapsToRestrict {s : Set X} {t : Set Y} (H : f₀.Homotopy f₁) (h₀ : MapsTo f₀ s t)
-    (h₁ : MapsTo f₁ s t) (hH : ∀ r, ∀ x ∈ s, H (r, x) ∈ t) :
-    (f₀.mapsToRestrict h₀).Homotopy (f₁.mapsToRestrict h₁) where
-  toFun p := ⟨H (p.1, p.2), hH _ _ p.2.property⟩
-  map_zero_left x := Subtype.ext (by simp)
-  map_one_left x := Subtype.ext (by simp)
-
-@[simp]
-theorem coe_mapsToRestrict_apply {s : Set X} {t : Set Y} (H : f₀.Homotopy f₁)
-    (h₀ : MapsTo f₀ s t) (h₁ : MapsTo f₁ s t) (hH : ∀ r, ∀ x ∈ s, H (r, x) ∈ t) (p : I × s) :
-    (H.mapsToRestrict h₀ h₁ hH p : Y) = H (p.1, p.2) :=
-  (rfl)
 
 /-- **Filling the triangle of two homotopies with the same start.** For homotopies `H₀` from `g` to
 `f₀` and `H₁` from `g` to `f₁`, the homotopy `H₀⁻¹ · H₁`, as a map `[0, 1] × X → Y`, is the end of a

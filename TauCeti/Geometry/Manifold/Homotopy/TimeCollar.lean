@@ -13,12 +13,11 @@ public import Mathlib.Topology.Homotopy.Basic
 
 `ContinuousMap.Homotopy.exists_timeCollar` reparametrizes the time of a continuous homotopy between
 `C^n` maps by a continuous function `c : ℝ → [0, 1]`, with `c 0 = 0` and `c 1 = 1`, so that the
-resulting map on `N × ℝ` is `C^n` near `N × {0, 1}`, where it is constant in time. This supplies
-endpoint collars for relative smooth approximation without requiring finite-dimensional models or
-`IsManifold` instances.
+resulting map on `N × ℝ` is `C^n` near `N × {0, 1}`. This supplies endpoint collars for relative
+smooth approximation without requiring finite-dimensional models or `IsManifold` instances.
 
-The function `c` clamps `3 * t - 1` to the unit interval, so the map is constant in time
-for `t < 1 / 3` and `t > 2 / 3`.
+The proof takes for `c` the clamp of `3 * t - 1` to the unit interval, so that the map is constant
+in time for `t < 1 / 3` and `t > 2 / 3`, where it is `C^n` because `f₀` and `f₁` are.
 
 ## References
 

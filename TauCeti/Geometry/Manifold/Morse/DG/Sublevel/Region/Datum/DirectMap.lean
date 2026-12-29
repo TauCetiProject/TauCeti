@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Track
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.FundamentalClasses
-public import TauCeti.Topology.Homotopy.Family
+public import TauCeti.Topology.Homotopy.Restrict
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Perturbation
 
 /-!

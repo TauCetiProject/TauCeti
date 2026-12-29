@@ -84,6 +84,9 @@ theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
 * `ContinuousMap.exists_contMDiff_homotopyRel`, `ContinuousMap.exists_contMDiff_homotopicRel`,
   `ContinuousMap.exists_contMDiff_homotopic`, `ContinuousMap.Homotopic.exists_contMDiff_homotopy`:
   the same for a compact Hausdorff target without boundary points.
+* `ContinuousMap.Homotopy.exists_contMDiff_homotopicWith`: a homotopy between `C^n` maps into a
+  compact Hausdorff target without boundary points, sending a compact set into an open set at every
+  time, is homotopic through such homotopies to a `C^n` one.
 * `ContinuousMap.Homotopic.exists_contMDiff_homotopy_Icc`: homotopic `C^n` maps from a compact
   manifold into a Hausdorff target without boundary points are joined by a `C^n` homotopy
   parametrized by `[0, 1]`.
@@ -325,6 +328,63 @@ theorem Homotopy.exists_contMDiff_homotopy_of_isCompact_closure_range {f₀ f₁
     (isClosed_univ.prod (Finite.isClosed (by simp))) hU hH'U
   exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₀]),
     fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₁])⟩
+
+/-- **Smoothing a homotopy with control on a compact set.** Let `H` be a homotopy between `C^n`
+maps `f₀` and `f₁` from a σ-compact Hausdorff manifold, possibly with corners, into a compact
+Hausdorff manifold without boundary points, sending a compact set `K` into an open set `U` at every
+time. Then `H` is homotopic, through homotopies from `f₀` to `f₁` sending `K` into `U` at every
+time, to the restriction to `[0, 1]` of a `C^n` family parametrized by `ℝ`. -/
+theorem Homotopy.exists_contMDiff_homotopicWith [CompactSpace M] {f₀ f₁ : C(N, M)}
+    (H : f₀.Homotopy f₁) (n : ℕ∞) (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁)
+    {K : Set N} (hK : IsCompact K) {U : Set M} (hU : IsOpen U)
+    (hH : ∀ t, ∀ x ∈ K, H (t, x) ∈ U) :
+    ∃ g : C(ℝ × N, M), ContMDiff (𝓘(ℝ).prod I) J n g ∧
+      H.toContinuousMap.HomotopicWith
+        (g.comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))
+        fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U := by
+  obtain ⟨c, hc₀, hc₁, V, hV, hcV⟩ := H.exists_timeCollar n hf₀ hf₁
+  let f : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
+  -- Points close to the image of `K` under `H` lie in `U`.
+  have hC : IsCompact (H '' univ ×ˢ K) := (isCompact_univ.prod hK).image H.continuous
+  have hCU : H '' univ ×ˢ K ⊆ U := by
+    rintro _ ⟨⟨t, x⟩, hx, rfl⟩
+    exact hH t x hx.2
+  have hD : {q : M × M | q.1 ∈ U ∨ q.2 ∉ H '' univ ×ˢ K} ∈ 𝓝ˢ (diagonal M) :=
+    ((hU.preimage continuous_fst).union
+      (hC.isClosed.isOpen_compl.preimage continuous_snd)).mem_nhdsSet.2 fun q hq ↦ by
+        by_cases h : q.2 ∈ H '' univ ×ˢ K
+        · exact .inl (show q.1 ∈ U from (mem_diagonal_iff.1 hq) ▸ hCU h)
+        · exact .inr h
+  obtain ⟨g, hg, G, hG⟩ := f.exists_contMDiff_homotopyRel n
+    (isClosed_univ.prod (Finite.isClosed (by simp))) hV hcV hD
+  refine ⟨g.comp .prodSwap, hg.comp (contMDiff_snd.prodMk contMDiff_fst), ?_⟩
+  -- First the time of `H` is reparametrized, then `G` smooths the result.
+  let c' : C(unitInterval × unitInterval, unitInterval) := ⟨fun p ↦
+    ⟨(1 - p.1) * p.2 + p.1 * c p.2, by
+    constructor
+    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.nonneg p.2),
+        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.nonneg (c p.2))]
+    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.one_sub_nonneg p.2),
+        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.one_sub_nonneg (c p.2))]⟩, by fun_prop⟩
+  let G₀ : H.toContinuousMap.HomotopyWith (f.comp (.comp .prodSwap
+      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N))))
+      fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
+    { toFun p := H (c' (p.1, p.2.1), p.2.2)
+      map_zero_left p := by simp [c']
+      map_one_left p := by simp [c', f]
+      prop' s := ⟨fun x ↦ by simp [c', hc₀], fun x ↦ by simp [c', hc₁],
+        fun t x hx ↦ hH _ x hx⟩ }
+  let G₁ : (f.comp (.comp .prodSwap
+      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))).HomotopyWith
+      ((g.comp .prodSwap).comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))
+      fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
+    { toFun p := G (p.1, (p.2.2, p.2.1))
+      map_zero_left p := by simp
+      map_one_left p := by simp
+      prop' s := ⟨fun x ↦ (G.eq_fst s (x := (x, (0 : ℝ))) (by simp)).trans (by simp [f, hc₀]),
+        fun x ↦ (G.eq_fst s (x := (x, (1 : ℝ))) (by simp)).trans (by simp [f, hc₁]),
+        fun t x hx ↦ (hG s (x, t)).resolve_right fun h ↦ h ⟨(c t, x), ⟨mem_univ _, hx⟩, rfl⟩⟩ }
+  exact ⟨G₀.trans G₁⟩
 
 /-- **Homotopic `C^n` maps into a compact manifold are `C^n` homotopic.** Two homotopic `C^n` maps
 from a σ-compact Hausdorff manifold, possibly with corners, into a compact Hausdorff manifold

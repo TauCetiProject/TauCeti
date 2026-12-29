@@ -341,6 +341,15 @@ variable [Countable ι] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
 
 /-! ### Continuation configurations starting in a saturated region -/
 
+include hW₀ hφ h₀ hf₀ hc₀ hdense₀ in
+/-- The point at which the two halves of a continuation configuration from a critical point in
+`W₀` meet lies in `W₁`, when `φ` maps `W₀` into `W₁`. -/
+theorem snd_val_fst_mem_of_mapsTo {p : criticalPoints 𝓘(ℝ, E) f₀} {r : M'} (hp : (p : M) ∈ W₀)
+    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) : w.val.2.val.1 ∈ W₁ := by
+  rw [← mem_morseContinuationSpace.1 w.property,
+    ← hX₀.target_morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1, MoorePath.target_def]
+  exact hφ (hX₀.morseLatourPath_apply_mem hf₀ hW₀ hc₀ h₀ (hdense₀ p) hp w.val.1 _)
+
 include hW₀ hW₁ hφ in
 /-- **A continuation configuration starting in a saturated region stays in the regions**: when `φ`
 maps `W₀` into `W₁`, the Moore path in `M'` of a configuration along `φ` from a critical point in
@@ -349,18 +358,15 @@ theorem morseContinuationPath_apply_mem {p : criticalPoints 𝓘(ℝ, E) f₀}
     (r : criticalPoints 𝓘(ℝ, E') f₁) (hp : (p : M) ∈ W₀)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) (t : NNReal) :
     hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r w t ∈ W₁ := by
-  -- The half-trajectory of `X₀` stays in `W₀`; in particular its end lies in `W₀`.
+  -- The half-trajectory of `X₀` stays in `W₀`.
   have hleft := hX₀.morseLatourPath_apply_mem hf₀ hW₀ hc₀ h₀ (hdense₀ p) hp w.val.1
-  have hend : w.val.2.val.1 ∈ W₁ := by
-    rw [← mem_morseContinuationSpace.1 w.property,
-      ← hX₀.target_morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1, MoorePath.target_def]
-    exact hφ (hleft _)
   rw [morseContinuationPath_apply, MoorePath.trans_apply]
   split_ifs
   · rw [MoorePath.map_apply]
     exact hφ (hleft t)
   · -- The reversed half-trajectory of `-X₁` starts at the image of this end.
-    exact hX₁.symm_morseLatourPath_neg_apply_mem hf₁ hdense₁ hW₁ hc₁ h₁ r w.val.2 hend _
+    exact hX₁.symm_morseLatourPath_neg_apply_mem hf₁ hdense₁ hW₁ hc₁ h₁ r w.val.2
+      (hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ hp w) _
 
 include hf₀ hc₀ hc₁ hdense₀ hdense₁ hW₀ hW₁ hφ h₀ h₁ in
 /-- **No continuation configuration leaves the saturated regions**: when `φ` maps `W₀` into `W₁`,
