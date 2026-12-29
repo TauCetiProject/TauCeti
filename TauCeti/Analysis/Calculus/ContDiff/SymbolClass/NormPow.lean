@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Euclidean.Inversion.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Geometry.Euclidean.Inversion
 
 /-!
 # Powers of the norm and inversion as symbols at infinity

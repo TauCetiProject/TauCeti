@@ -18,7 +18,6 @@ import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.ConformallyFlat
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Brill–Lindquist initial data
@@ -482,7 +481,7 @@ for the Brill–Lindquist factor `φ` and the factor `s = TauCeti.brillLindquist
 `ψ` multiplies squared lengths. -/
 theorem pullbackMetricCoeff_brillLindquistEnd (hm : ∀ i, 0 ≤ m i) (p : brillLindquistDomain c)
     (e : Option ι) {y : EuclideanSpace ℝ (Fin n)}
-    (hmem : ∀ᶠ z in 𝓝 y, brillLindquistEndMap m c e z ∈ brillLindquistDomain c) :
+    (hmem : brillLindquistEndMap m c e y ∈ brillLindquistDomain c) :
     (letI : RiemannianBundle
         (fun x : brillLindquistDomain c ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
       ⟨(brillLindquistMetric m c hm).toRiemannianMetric⟩;
@@ -490,8 +489,6 @@ theorem pullbackMetricCoeff_brillLindquistEnd (hm : ∀ i, 0 ≤ m i) (p : brill
       (brillLindquist m c (brillLindquistEndMap m c e y) ^ (4 / (n - 2 : ℝ)) *
         brillLindquistEndScale m e y) • 1 := by
   have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
-  have hcoe : (fun z ↦ (brillLindquistEnd m c p e z : EuclideanSpace ℝ (Fin n))) =ᶠ[𝓝 y]
-      brillLindquistEndMap m c e := hmem.mono fun z hz ↦ coe_brillLindquistEnd hz
   have hsmooth : ContDiffAt ℝ ∞ (brillLindquistEndMap m c e) y := by
     rcases e with _ | i
     · rw [funext (brillLindquistEndMap_none m c)]
@@ -499,7 +496,11 @@ theorem pullbackMetricCoeff_brillLindquistEnd (hm : ∀ i, 0 ≤ m i) (p : brill
     · -- The parametrization of the end at `cᵢ` maps the origin to the pole `cᵢ`.
       refine contDiffAt_brillLindquistEndMap _ ?_
       rintro rfl
-      exact mem_brillLindquistDomain.1 hmem.self_of_nhds i (by simp)
+      exact mem_brillLindquistDomain.1 hmem i (by simp)
+  have hmem_nhds := hsmooth.continuousAt.eventually_mem
+    ((brillLindquistDomain c).isOpen.mem_nhds hmem)
+  have hcoe : (fun z ↦ (brillLindquistEnd m c p e z : EuclideanSpace ℝ (Fin n))) =ᶠ[𝓝 y]
+      brillLindquistEndMap m c e := hmem_nhds.mono fun z hz ↦ coe_brillLindquistEnd hz
   have hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
       (brillLindquistEnd m c p e) y := by
     refine ContMDiffAt.mdifferentiableAt (n := ∞) ?_ (by simp)
@@ -516,7 +517,7 @@ theorem pullbackMetricCoeff_brillLindquistEnd (hm : ∀ i, 0 ≤ m i) (p : brill
 private theorem pullbackMetricCoeff_brillLindquistEnd_eq_one_add_kelvinTransform_rpow_smul_one
     [DecidableEq ι] (hn : 3 ≤ n) (hm : ∀ i, 0 < m i) (p : brillLindquistDomain c) (e : Option ι)
     {y : EuclideanSpace ℝ (Fin n)} (hy : y ≠ 0)
-    (hmem : ∀ᶠ z in 𝓝 y, brillLindquistEndMap m c e z ∈ brillLindquistDomain c) :
+    (hmem : brillLindquistEndMap m c e y ∈ brillLindquistDomain c) :
     (letI : RiemannianBundle
         (fun x : brillLindquistDomain c ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
       ⟨(brillLindquistMetric m c fun i ↦ (hm i).le).toRiemannianMetric⟩;
@@ -570,7 +571,7 @@ theorem eventually_isAsymptoticallyEuclideanEnd_brillLindquistEnd (hn : 3 ≤ n)
       (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hd hinv).1
   · filter_upwards [(hasBasis_cobounded_compl_closedBall 0).mem_of_mem (i := R) trivial] with y hy
     exact pullbackMetricCoeff_brillLindquistEnd_eq_one_add_kelvinTransform_rpow_smul_one hn hm p e
-      (hne hy) (eventually_of_mem (hopen.mem_nhds hy) fun z hz ↦ (hR hz).1)
+      (hne hy) (hR hy).1
 
 /-- **The masses of the Brill–Lindquist data.** The normalized fluxes of the Brill–Lindquist metric
 through large coordinate spheres of an end tend to `Σᵢ mᵢ` at infinity and to
@@ -589,8 +590,7 @@ theorem tendsto_normalizedCoordinateFlux_brillLindquistEnd [DecidableEq ι] (hn 
   refine tendsto_normalizedCoordinateFlux_of_pullbackMetricCoeff_eq_smul_one hn
     (contDiffAt_endProfile (m := m) hc e) ?_
   filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop 0,
-    Metric.eventually_cobounded_eventually_nhds.2 (eventually_brillLindquistEndMap_mem hm hc e)]
-    with y hy hmem
+    eventually_brillLindquistEndMap_mem hm hc e] with y hy hmem
   exact pullbackMetricCoeff_brillLindquistEnd_eq_one_add_kelvinTransform_rpow_smul_one hn hm p e
     (norm_pos_iff.1 hy) hmem
 
