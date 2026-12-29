@@ -146,6 +146,18 @@ private theorem deformationTargetToSection_apply (q : DeformationTargetSection o
       ((q x).1 0, s.selfDualPartForm o hQ b x (q x).2) := by
   simp [deformationTargetToSection]
 
+omit [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
+  [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)] in
+/-- The self-dual two-form of a vector of `Λ⁺_s` has the same two-vector as that vector. -/
+private theorem alternatingFormEquiv_symm_selfDualFormEquiv_symm {x : M}
+    (hsx : o[s, x] = oM.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
+    (alternatingFormEquiv (TangentSpace I x) 2).symm
+        ((selfDualFormEquiv hsx).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
+      s.selfDualTwoVector o hQ b x α := by
+  rw [coe_selfDualFormEquiv_symm_apply, selfDualTwoVector_apply, LinearEquiv.symm_apply_eq,
+    ← s.twoFormBundleEquivAlternatingForm_twoFormEquiv (hQ := hQ) (b := b),
+    LinearEquiv.apply_symm_apply]
+
 variable [T2Space M] [ContMDiffFiberBundle ∞ SpinC s.P I IC]
 
 /-- The map `(f, η) ↦ (f, η⁺)` is bijective when `s` induces the orientation of `M`: at every point
@@ -165,11 +177,10 @@ private theorem bijective_deformationTargetToSection
   · obtain ⟨β, hβ⟩ := s.exists_smoothForm_eq_selfDualTwoVector hs
       (ContMDiffSection.sndLinearMap ℝ I ℝ Λ⁺ ∞ (Trivial M ℝ) (s.selfDualTwoFormBundle o hQ b) w)
     -- At every point `β` is the self-dual two-form of the vector of `Λ⁺_s`.
-    have hβ' (x : M) : β.val x = (selfDualFormEquiv (hso x)).symm (w x).2 := by
-      rw [coe_selfDualFormEquiv_symm_apply, ← (alternatingFormEquiv _ 2).symm.injective.eq_iff,
-        hβ, ContMDiffSection.sndLinearMap_apply, selfDualTwoVector_apply,
-        LinearEquiv.eq_symm_apply, ← s.twoFormBundleEquivAlternatingForm_twoFormEquiv (hQ := hQ)
-          (b := b), LinearEquiv.apply_symm_apply]
+    have hβ' (x : M) : β.val x = (selfDualFormEquiv (hso x)).symm (w x).2 :=
+      (alternatingFormEquiv _ 2).symm.injective <| by
+        rw [hβ, ContMDiffSection.sndLinearMap_apply,
+          alternatingFormEquiv_symm_selfDualFormEquiv_symm]
     have hmem : β ∈ SmoothForm.selfDualForms (I := I) (M := M) oM :=
       SmoothForm.coe_mem_selfDualForms_iff.1 <|
         RoughForm.mem_selfDualForms_iff_forall_mem_selfDualSubspace.2 fun x ↦ by
@@ -206,13 +217,9 @@ theorem deformationTargetEquiv_apply_eq_deformationTargetFiberEval (q : Deformat
     ((s.deformationTargetEquiv o hQ b hs hso q x).1,
       s.selfDualTwoVector o hQ b x (s.deformationTargetEquiv o hQ b hs hso q x).2) =
       deformationTargetFiberEval oM x (q x) := by
-  rw [deformationTargetEquiv_apply, ← selfDualFormEquiv_apply (hso x), selfDualTwoVector_apply,
+  rw [deformationTargetEquiv_apply, ← selfDualFormEquiv_apply (hso x),
+    ← s.alternatingFormEquiv_symm_selfDualFormEquiv_symm (hso x), LinearEquiv.symm_apply_apply,
     SeibergWitten.deformationTargetFiberEval_apply]
-  refine Prod.ext rfl ?_
-  dsimp only
-  rw [LinearEquiv.symm_apply_eq, ← twoFormBundleEquivAlternatingForm_symm_apply,
-    LinearEquiv.eq_symm_apply, ← coe_selfDualFormEquiv_symm_apply (hso x),
-    LinearEquiv.symm_apply_apply]
 
 omit [FiniteDimensional ℝ EM] [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)] [T2Space M]
