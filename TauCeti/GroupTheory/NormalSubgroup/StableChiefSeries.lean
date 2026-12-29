@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.JordanHolder
 public import TauCeti.GroupTheory.Commutator.Basic
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
@@ -172,15 +173,10 @@ When `M ≤ N` this is the quotient of `N` by `M`. -/
 abbrev Factor (M N : StableNormalSubgroup Γ G) : Type _ :=
   (N : Subgroup G) ⧸ (M : Subgroup G).subgroupOf N
 
-/-- `Γ` acts on the factor `N ⧸ M` through its action on `N`. -/
-instance (M N : StableNormalSubgroup Γ G) : MulDistribMulAction Γ (M.Factor N) where
-  smul γ := QuotientGroup.map _ _ (MulDistribMulAction.toMonoidHom (N : Subgroup G) γ)
-    fun _ hx ↦ M.smul_mem γ hx
-  one_smul q := QuotientGroup.induction_on q fun x ↦ congrArg QuotientGroup.mk (one_smul Γ x)
-  mul_smul γ δ q :=
-    QuotientGroup.induction_on q fun x ↦ congrArg QuotientGroup.mk (mul_smul γ δ x)
-  smul_mul _ := map_mul _
-  smul_one _ := map_one _
+/-- Stability of `M` under `Γ` lets the action on `N` descend to the factor `N ⧸ M`. -/
+instance (M N : StableNormalSubgroup Γ G) :
+    MulAction.QuotientAction Γ ((M : Subgroup G).subgroupOf N) :=
+  MulAction.quotientAction_of_smul_mem fun γ _ hx ↦ M.smul_mem γ hx
 
 @[simp]
 theorem smul_mk {M N : StableNormalSubgroup Γ G} (γ : Γ) (x : (N : Subgroup G)) :

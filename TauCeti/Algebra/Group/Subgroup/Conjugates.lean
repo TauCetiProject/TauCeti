@@ -90,6 +90,7 @@ theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Su
   simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
 
 /-- The image of the conjugate of `H` by `g` is the conjugate of the image of `H` by `f g`. -/
+@[simp]
 theorem map_conj_smul {G K : Type*} [Group G] [Group K] (H : Subgroup G) (f : G →* K) (g : G) :
     (MulAut.conj g • H).map f = MulAut.conj (f g) • H.map f := by
   simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using H.map_map_conj f g

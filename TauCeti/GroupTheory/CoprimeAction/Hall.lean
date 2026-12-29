@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Hall
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.Group.Subgroup.Conjugates
-import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Local
 import TauCeti.GroupTheory.Coset.Card
