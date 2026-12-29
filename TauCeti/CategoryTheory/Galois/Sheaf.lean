@@ -76,7 +76,7 @@ variable (G)
 -- The stalk and germ constructions use the presheaf on sections.
 @[expose]
 def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u :=
-  Functor.homPresheaf (toAction G)
+  Presheaf.restrictedYoneda (toAction G)
 
 variable {G}
 
@@ -88,7 +88,7 @@ def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G
 /-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
 -- Use this comparison explicitly so simp can apply the finite-site restriction
 -- and postcomposition laws before passing to the generic equivalence.
-theorem homPresheafObjEquiv_toAction (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+theorem homPresheafObjEquiv_def (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
     homPresheafObjEquiv X S = Functor.homPresheafObjEquiv (toAction G) X S :=
   (rfl)
 

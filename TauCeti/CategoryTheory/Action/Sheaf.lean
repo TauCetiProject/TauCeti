@@ -21,7 +21,7 @@ compatible maps glue uniquely. Equivariance of the glued map can be checked on t
 
 ## Main declarations
 
-* `Functor.homPresheaf` is functorial in the target.
+* `Functor.homPresheafObjEquiv` identifies sections of restricted Yoneda with equivariant maps.
 * `Functor.isSheaf_homPresheaf` gives descent under the two conditions above.
 -/
 
@@ -35,49 +35,39 @@ namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {G : Type*} [Monoid G] (F : C ⥤ Action (Type u) G)
 
-/-- The presheaf of equivariant maps to a `G`-set, functorial in the target. -/
--- The finite-site stalk construction uses the section type by reduction.
-@[expose]
-def homPresheaf : Action (Type u) G ⥤ Cᵒᵖ ⥤ Type u :=
-  Presheaf.restrictedYoneda F
-
-/-- A section of `(homPresheaf F).obj X` over `S` is a `G`-map from `F.obj S` to `X`. -/
+/-- A section of restricted Yoneda over `S` is a `G`-map from `F.obj S` to `X`. -/
+-- Use the normal form of `Presheaf.restrictedYoneda_obj_obj` for the composition laws.
 def homPresheafObjEquiv (X : Action (Type u) G) (S : C) :
-    ((homPresheaf F).obj X).obj (op S) ≃ ((F.obj S).V →[G] X.V) :=
+    (F.obj S ⟶ X) ≃ ((F.obj S).V →[G] X.V) :=
   Action.homEquivMulActionHom
 
 /-- A section evaluates by applying the underlying map of the action morphism. -/
--- Keep this explicit so simp can use the restriction and postcomposition laws first.
+-- Both restricted Yoneda maps simplify to composition. Evaluation gives a common normal form.
+@[simp]
 theorem homPresheafObjEquiv_apply (X : Action (Type u) G) (S : C)
-    (φ : ((homPresheaf F).obj X).obj (op S)) (s : (F.obj S).V) :
+    (φ : F.obj S ⟶ X) (s : (F.obj S).V) :
     homPresheafObjEquiv F X S φ s = φ.hom s :=
   (congrArg (fun ψ : (F.obj S).V →[G] X.V ↦ ψ s) (Action.homEquivMulActionHom_apply φ)).trans
     (Action.Hom.toMulActionHom_apply φ s)
 
 /-- Restriction of `G`-maps is precomposition. -/
-@[simp]
 theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : C}
-    (f : T ⟶ S) (φ : ((homPresheaf F).obj X).obj (op S)) (t : (F.obj T).V) :
-    homPresheafObjEquiv F X T (((homPresheaf F).obj X).map f.op φ) t =
+    (f : T ⟶ S) (φ : ((Presheaf.restrictedYoneda F).obj X).obj (op S)) (t : (F.obj T).V) :
+    homPresheafObjEquiv F X T (((Presheaf.restrictedYoneda F).obj X).map f.op φ) t =
       homPresheafObjEquiv F X S φ ((F.map f).hom t) := by
-  rw [homPresheafObjEquiv_apply, homPresheafObjEquiv_apply]
-  -- Restricted Yoneda acts by composition of action morphisms.
-  exact types_comp_apply _ _ _
+  simp
 
 /-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
-@[simp]
 theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
-    (S : C) (φ : ((homPresheaf F).obj X).obj (op S))
+    (S : C) (φ : ((Presheaf.restrictedYoneda F).obj X).obj (op S))
     (s : (F.obj S).V) :
-    homPresheafObjEquiv F Y S (((homPresheaf F).map f).app (op S) φ) s =
+    homPresheafObjEquiv F Y S (((Presheaf.restrictedYoneda F).map f).app (op S) φ) s =
       f.hom (homPresheafObjEquiv F X S φ s) := by
-  rw [homPresheafObjEquiv_apply, homPresheafObjEquiv_apply]
-  -- Restricted Yoneda acts by composition of action morphisms.
-  exact types_comp_apply _ _ _
+  simp
 
-/-- Sections of `(homPresheaf F).obj X` are determined by their values. -/
+/-- Sections of `(Presheaf.restrictedYoneda F).obj X` are determined by their values. -/
 theorem homPresheafObj_ext {X : Action (Type u) G} {S : C}
-    {φ ψ : ((homPresheaf F).obj X).obj (op S)}
+    {φ ψ : ((Presheaf.restrictedYoneda F).obj X).obj (op S)}
     (h : ∀ s, homPresheafObjEquiv F X S φ s = homPresheafObjEquiv F X S ψ s) : φ = ψ :=
   (homPresheafObjEquiv F X S).injective (MulActionHom.ext h)
 
@@ -90,12 +80,12 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
       (F.map f).hom t = (F.map k).hom v → ∃ p : (F.obj (pullback f k)).V,
         (F.map (pullback.fst f k)).hom p = t ∧ (F.map (pullback.snd f k)).hom p = v)
     (X : Action (Type u) G) :
-    Presheaf.IsSheaf J ((homPresheaf F).obj X) := by
+    Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj X) := by
   -- This is one descent step: the same unique glued function supplies equivariance,
   -- the restriction equations and uniqueness of the equivariant map.
   rw [isSheaf_iff_isSheaf_of_type]
   intro S R hR x hx
-  obtain ⟨y, hy, unique⟩ := Types.existsUnique_glue_of_jointlySurjective
+  obtain ⟨y, hy, unique⟩ := Types.existsUnique_gluing_of_jointlySurjective
     (F := F ⋙ Action.forget (Type u) G) (R := R.arrows) (M := X.V) (cover hR)
     (fun f k _ _ t v h ↦ lift f k t v h)
     (fun f hf t ↦ homPresheafObjEquiv F X _ (x f hf) t) (by

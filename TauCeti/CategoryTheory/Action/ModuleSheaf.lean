@@ -88,7 +88,7 @@ theorem modulePresheafObj_ext {S : C} {φ ψ : (modulePresheaf F ρ).obj (op S)}
 /-- Forgetting the module structure gives the presheaf of maps to the underlying action. -/
 noncomputable def modulePresheafCompForgetIso :
     modulePresheaf F ρ ⋙ forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u} ⋙
-      CategoryTheory.forget AddCommGrpCat.{u} ≅ (homPresheaf F).obj ρ.toAction :=
+      CategoryTheory.forget AddCommGrpCat.{u} ≅ (Presheaf.restrictedYoneda F).obj ρ.toAction :=
   -- The action on M in ρ.toAction is MulAction.compHom M ρ, so g acts by ρ g.
   -- Both directions and restriction keep the same function.
   NatIso.ofComponents (fun S ↦ Equiv.toIso
@@ -115,7 +115,8 @@ theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : C)
 variable {J : GrothendieckTopology C}
 
 /-- Descent for equivariant maps implies descent for equivariant functions as modules. -/
-theorem isSheaf_modulePresheaf (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.toAction)) :
+theorem isSheaf_modulePresheaf
+    (h : Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj ρ.toAction)) :
     Presheaf.IsSheaf J (modulePresheaf F ρ) :=
   Presheaf.isSheaf_of_isSheaf_comp _ _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
     (Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat.{u})
@@ -125,13 +126,14 @@ theorem isSheaf_modulePresheaf (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.t
 -- The public map_hom equality needs the underlying presheaf of each sheaf
 -- in its source and target types, before the equality can be stated.
 @[expose]
-noncomputable def moduleSheaf (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.toAction)) :
+noncomputable def moduleSheaf
+    (h : Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj ρ.toAction)) :
     Sheaf J (ModuleCat.{u} Λ) :=
   ⟨modulePresheaf F ρ, isSheaf_modulePresheaf F ρ h⟩
 
 /-- The underlying presheaf of the sheaf of equivariant functions. -/
 @[simp]
-theorem moduleSheaf_obj (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.toAction)) :
+theorem moduleSheaf_obj (h : Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj ρ.toAction)) :
     (moduleSheaf F ρ h).obj = modulePresheaf F ρ :=
   (rfl)
 
@@ -181,7 +183,7 @@ variable (Λ) in
 @[expose]
 noncomputable def moduleSheafFunctor
    
-    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction)) :
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj V.ρ.toAction)) :
     Rep.{u} Λ G ⥤ Sheaf J (ModuleCat.{u} Λ) where
   obj V := moduleSheaf F V.ρ (h V)
   map f := ObjectProperty.homMk (modulePresheafMap F f.hom)
@@ -191,7 +193,7 @@ noncomputable def moduleSheafFunctor
 /-- The functor assigns the sheaf of equivariant functions to a representation. -/
 @[simp]
 theorem moduleSheafFunctor_obj
-    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction))
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj V.ρ.toAction))
     (V : Rep.{u} Λ G) :
     (moduleSheafFunctor F Λ h).obj V = moduleSheaf F V.ρ (h V) :=
   (rfl)
@@ -199,7 +201,7 @@ theorem moduleSheafFunctor_obj
 /-- The map of sheaves acts by postcomposition with the intertwiner. -/
 @[simp]
 theorem moduleSheafFunctor_map_hom
-    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction))
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((Presheaf.restrictedYoneda F).obj V.ρ.toAction))
     {V W : Rep.{u} Λ G} (f : V ⟶ W) :
     ((moduleSheafFunctor F Λ h).map f).hom = modulePresheafMap F f.hom :=
   (rfl)

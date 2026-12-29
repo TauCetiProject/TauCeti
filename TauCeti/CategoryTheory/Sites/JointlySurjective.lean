@@ -22,7 +22,7 @@ generates: they are the jointly surjective ones
 generates a covering sieve exactly when it is jointly surjective
 (`CategoryTheory.Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`).
 Compatible functions glue uniquely on a jointly surjective presieve if pairs of points with
-equal images lift to pullbacks (`CategoryTheory.Types.existsUnique_glue_of_jointlySurjective`).
+equal images lift to pullbacks (`CategoryTheory.Types.existsUnique_gluing_of_jointlySurjective`).
 This gives the descent step for sheaves of equivariant maps.
 -/
 
@@ -89,7 +89,7 @@ open Limits
 
 /-- Functions on the members of a jointly surjective presieve glue uniquely when they agree
 on pullbacks. It suffices that pairs of points over the same base point lift to a pullback. -/
-theorem existsUnique_glue_of_jointlySurjective {C : Type*} [Category* C]
+theorem existsUnique_gluing_of_jointlySurjective {C : Type*} [Category* C]
     {F : C ⥤ Type u} {S : C} {R : Presieve S} [R.HasPairwisePullbacks] {M : Type*}
     (cover : ∀ s : F.obj S, ∃ (T : C) (f : T ⟶ S), R f ∧ s ∈ Set.range (F.map f))
     (lift : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (hf : R f) (hk : R k)

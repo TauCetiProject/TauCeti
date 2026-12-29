@@ -84,7 +84,7 @@ noncomputable def etaleStalkGaloisModuleSheafEquiv :
   ((Scheme.pointSmallEtaleSheafFiberIso _).app _ ≪≫
     (galoisModuleSheaf K Ω ρ).obj.mapIso (toEtaleSpecObjIso (.of K) (finiteEtaleField K Ω)).op ≪≫
     galoisModuleSheafObjIso K Ω ρ _ ≪≫
-    (ContAction.modulePresheaf ρ).mapIso
+    (Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ).mapIso
       ((specCompGaloisEquivalenceFunctorIso K Ω).app (op (finiteEtaleField K Ω))).symm.op
     ).toLinearEquiv ≪≫ₗ
     -- `σ • AlgHom.id K Ω` is `σ` as an algebra map, so `Gal(Ω/K)` acts simply transitively on

@@ -30,7 +30,7 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 /-- Equivariant maps to any `G`-set form a sheaf on smooth sets. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
-      ((Functor.homPresheaf (Action.isSmooth G).ι).obj X) :=
+      ((Presheaf.restrictedYoneda (Action.isSmooth G).ι).obj X) :=
   -- SmoothSet.forgetToType forgets the action after the inclusion. Its map on
   -- points is therefore the action map used in both the cover and the lift.
   Functor.isSheaf_homPresheaf (Action.isSmooth G).ι
