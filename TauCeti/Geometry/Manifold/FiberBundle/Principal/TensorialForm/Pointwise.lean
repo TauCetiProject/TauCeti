@@ -596,7 +596,8 @@ theorem eventually_forall_apply_eq_zero {ζ : adTensorialForms G P IB IG 0}
   set b₀ := proj G P x
   have hb₀ := mem_baseSet_trivializationAt G P b₀
   -- The local section `b ↦ s b · g₀` through `x`.
-  obtain ⟨g₀, hg₀⟩ := exists_op_smul_eq_of_proj_eq (x := preferredSection G P b₀ b₀) (y := x)
+  obtain ⟨g₀, hg₀⟩ :=
+    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (x := preferredSection G P b₀ b₀) (y := x)
     (proj_preferredSection hb₀)
   have hc : ContinuousAt (fun b ↦ op g₀ • preferredSection G P b₀ b) b₀ :=
     (contMDiff_const_smul (I := IB.prod IG) (n := ∞) (op g₀)).continuous.continuousAt.comp
@@ -606,7 +607,7 @@ theorem eventually_forall_apply_eq_zero {ζ : adTensorialForms G P IB IG 0}
     rwa [hg₀] at this
   filter_upwards [ht.eventually h,
     (trivializationAt G P b₀).open_baseSet.mem_nhds hb₀] with b hb hbV y hy
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (x := op g₀ • preferredSection G P b₀ b) (y := y)
     (by rw [ManifoldTotalSpace.proj_smul, proj_preferredSection hbV, hy])
   rw [(mem_adTensorialForms.1 ζ.property).apply_op_smul_zero, hb]

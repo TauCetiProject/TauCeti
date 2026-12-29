@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Stable
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Dynamics.Flow.LevelCrossing
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Level slices of connecting gradient trajectories
@@ -110,9 +111,7 @@ theorem IsNegativeGradient.existsUnique_time_value_of_mem_unstableSet_inter_stab
     (hx : x ∈ unstableSet φ p ∩ stableSet φ q)
     {c : ℝ} (hc : f q < c ∧ c < f p) :
     ∃! t : ℝ, f (φ t x) = c := by
-  have hpq : p ≠ q := by
-    rintro rfl
-    exact lt_asymm hc.1 hc.2
+  have hpq : p ≠ q := Set.ne_of_mem_Ioo_apply (Set.mem_Ioo.2 hc)
   exact Flow.existsUnique_apply_flow_eq_of_mem_unstableSet_inter_stableSet
     (continuous_iff_continuousAt.2 fun t ↦
       ContinuousAt.comp' (f := fun u : ℝ ↦ φ u x) (hf t).continuousAt

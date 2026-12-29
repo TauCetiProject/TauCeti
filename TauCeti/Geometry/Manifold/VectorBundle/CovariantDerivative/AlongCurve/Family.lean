@@ -83,8 +83,8 @@ theorem alongCurve_mfderiv_family (ht : cov.IsTorsionFree)
     (f := fun t s ↦ Φ t (c s)) (u := t₀) (v := (0 : ℝ)) cov ht
     (by rwa [minSmoothness_of_isRCLikeNormedField])
   rw [← hcomm]
-  have hX := (contMDiffAt_familyVariationField (Φ := Φ) (t₀ := t₀) (x := c 0) hΦ).mdifferentiableAt
-    (by norm_num)
+  have hX := (contMDiffAt_familyVariationField (Φ := Φ) (t₀ := t₀) (x := c 0) (m := 1) hΦ
+    (by norm_num)).mdifferentiableAt one_ne_zero
   have h := (CovariantDerivative.alongMap_curveVelocity (Φ t₀) cov (familyVariationField J Φ t₀)
     hc1 hX).symm
   simp only [familyVariationField_def] at h ⊢

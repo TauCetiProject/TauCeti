@@ -29,7 +29,9 @@ In a division ring, a nonzero `a` is separated from its inverse unless it is a s
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
 each other (`TauCeti.add_inv_eq_add_inv_iff`), the case `q = 1` of the same statement for
 `t ↦ t + q / t` (`TauCeti.add_div_eq_add_div_iff`). This sum is the coefficient `a` for which
-`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`, which vanishes exactly when
+`x = x⁻¹`, that is when `x ^ 2 = 1` (`TauCeti.sq_eq_four_iff_eq_inv`,
+`TauCeti.sq_eq_four_iff_sq_eq_one`). Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
@@ -111,6 +113,19 @@ theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
   have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
   rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
   abel
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a self-inverse root.** For a root `x`
+of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x = x⁻¹`, since `a² - 4 = (x - x⁻¹)²`. -/
+theorem sq_eq_four_iff_eq_inv {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x = x⁻¹ := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff, sub_eq_zero]
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a square root of unity.** For a root
+`x` of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x ^ 2 = 1`. -/
+theorem sq_eq_four_iff_sq_eq_one {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x ^ 2 = 1 := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff,
+    sub_inv_eq_zero_iff (sq_sub_mul_add_one_eq_zero_iff.mp h).1]
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies

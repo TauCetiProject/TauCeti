@@ -117,6 +117,7 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   off-diagonal blocks.
 * `Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`: the parallelogram bound
   `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order.
+* `Matrix.posSemidef_conjTranspose_mul_inv_mul`: `Aᴴ (A Aᴴ)⁻¹ A` is positive semidefinite.
 
 ## References
 
@@ -602,6 +603,14 @@ theorem PosSemidef.conjTranspose_sub_mul_mul_sub_le {G : Matrix m m R} (hG : G.P
   abel
 
 end Parallelogram
+
+/-- The matrix `Aᴴ (A Aᴴ)⁻¹ A`, the orthogonal projection onto the column space of `Aᴴ` when `A Aᴴ`
+is invertible, is positive semidefinite. No hypothesis on `A` is needed: when `A Aᴴ` is singular
+its inverse is `0`. -/
+theorem posSemidef_conjTranspose_mul_inv_mul {R m n : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n R) :
+    (Aᴴ * (A * Aᴴ)⁻¹ * A).PosSemidef :=
+  (posSemidef_self_mul_conjTranspose A).inv.conjTranspose_mul_mul_same A
 
 end Matrix
 

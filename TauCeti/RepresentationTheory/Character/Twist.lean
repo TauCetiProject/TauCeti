@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.RepresentationTheory.Admissible
+public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -69,6 +71,8 @@ representation need neither.
   representations exactly when it intertwines their twists by a common character.
 * `Representation.algebraMap_intertwiningMap_charTwist_bijective_iff`: the twist has scalar
   endomorphisms exactly when the representation does.
+* `Representation.isGFinite_charTwist_iff`: twisting preserves the vectors whose orbit spans a
+  finite-dimensional subspace.
 * `Representation.isIrreducible_charTwist_iff`: **the twist of an irreducible representation is
   irreducible**, and conversely.
 * `Representation.hasFiniteMultiplicities_charTwist_iff`: the twist has finite multiplicities
@@ -515,6 +519,17 @@ section Field
 
 variable [Field k] [Monoid G] [AddCommGroup V] [Module k V] (χ : G →* kˣ)
   (ρ : Representation k G V)
+
+/-- A vector is `G`-finite for a character twist if and only if it is `G`-finite for the
+original representation. The acting monoid need not be a group. -/
+@[simp]
+theorem isGFinite_charTwist_iff (v : V) : (charTwist χ ρ).IsGFinite v ↔ ρ.IsGFinite v := by
+  rw [isGFinite_iff, isGFinite_iff]
+  suffices h : Submodule.span k (Set.range fun g ↦ charTwist χ ρ g v) =
+      Submodule.span k (Set.range fun g ↦ ρ g v) by rw [h]
+  simpa only [Submodule.map_span, ← Set.range_comp, Function.comp_def,
+    LinearMap.applyₗ_apply_apply] using
+    congrArg (Submodule.map (LinearMap.applyₗ (R := k) v)) (span_range_charTwist χ ρ)
 
 /-- **A twist of an irreducible representation is irreducible**, and only a twist of an irreducible
 one is: twisting by a character does not change the lattice of subrepresentations. -/

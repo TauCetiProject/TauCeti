@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Basic
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 
 /-!
 # Transverse Y-flow lines: the Morse–Smale condition for three pseudo-gradients
@@ -72,6 +73,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   unfolding `isMorseSmaleTriple_iff`, its pointwise form
   `IsMorseSmaleTriple.span_mtangentConeAt_sup_eq_top_and_inf_sup_eq_top`, and the exchange of the
   two leaves `IsMorseSmaleTriple.swap` and `isMorseSmaleTriple_comm`.
+* `IsMorseSmaleTriple.isMorseSmalePair_left` and `IsMorseSmaleTriple.isMorseSmalePair_right`: the
+  root and either leaf of a Morse–Smale triple form a Morse–Smale pair.
 * `IsMorseSmaleTriple.exists_isSliceChart_morseYSlice`,
   `IsMorseSmaleTriple.span_mtangentConeAt_morseYSlice` and
   `IsMorseSmaleTriple.finrank_span_mtangentConeAt_morseYSlice_add_manifoldMorseIndex`: the Y-slice
@@ -163,6 +166,16 @@ theorem swap (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) : IsMorseSmaleTriple hX�
   have hU : Codisjoint _ (_ ⊓ _) := h'.1.codisjoint_inf_right_of_codisjoint_inf_left h'.2
   exact ⟨hU.mono_right inf_le_right, Codisjoint.codisjoint_inf_left_of_codisjoint_inf_right
     (h'.2.mono_left inf_le_right).symm (by rwa [inf_comm] at hU)⟩
+
+/-- **The root and the first leaf of a Morse–Smale triple form a Morse–Smale pair.** -/
+theorem isMorseSmalePair_left (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) : IsMorseSmalePair hX₀ hX₁ :=
+  isMorseSmalePair_iff.2 fun _ _ y hy ↦
+    let ⟨_, _, hc⟩ := hX₂.exists_mem_stableSet y
+    (h ((hX₀.mem_morseYSlice hX₁ hX₂).2 ⟨hy.1, hy.2, hc⟩)).1
+
+/-- **The root and the second leaf of a Morse–Smale triple form a Morse–Smale pair.** -/
+theorem isMorseSmalePair_right (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) : IsMorseSmalePair hX₀ hX₂ :=
+  h.swap.isMorseSmalePair_left
 
 end IsMorseSmaleTriple
 

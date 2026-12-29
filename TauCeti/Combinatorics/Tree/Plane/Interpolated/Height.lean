@@ -35,6 +35,8 @@ length `(M + 2) / n`, it is therefore close to the contour function before every
 ## Main results
 
 * `TauCeti.PlaneTree.norm_heightFunction`: its largest value is the height of the tree.
+* `TauCeti.PlaneTree.dist_interpolate_heights_heightFunction`: the convention `H_n = 0` changes the
+  interpolation by exactly the depth `H_{n - 1}` of the last vertex.
 * `TauCeti.PlaneTree.abs_contourTime_sub_div_le`: the time of the first visit of the `k`-th vertex.
 * `TauCeti.PlaneTree.dist_heightFunction_contourFunction_le`: the comparison with the contour
   function.
@@ -110,6 +112,27 @@ theorem heightFunction_apply_zero (t : PlaneTree α) : t.heightFunction 0 = 0 :=
 theorem heightFunction_apply_one (t : PlaneTree α) : t.heightFunction 1 = 0 := by
   rw [heightFunction_apply_of_mul_eq (k := t.size) t (by simp),
     List.getD_eq_default _ _ (by simp), Nat.cast_zero]
+
+/-- The effect of the convention `H_n = 0`. If the depths `H_0, …, H_{n - 1}` are followed by
+`H_{n - 1}` instead of `0`, the interpolation at speed `n` moves by the depth `H_{n - 1}` of the
+last vertex, in the uniform distance. -/
+theorem dist_interpolate_heights_heightFunction (t : PlaneTree α) :
+    dist (interpolate t.size fun k ↦ (t.heights.getD (min k (t.size - 1)) 0 : ℝ))
+      t.heightFunction = t.heights.getD (t.size - 1) 0 := by
+  refine le_antisymm ?_ ?_
+  · rw [heightFunction_eq_interpolate, dist_eq_norm, ← interpolate_sub]
+    refine norm_interpolate_le fun k hk ↦ ?_
+    obtain hk | rfl := hk.lt_or_eq
+    · rw [min_eq_left (Nat.le_sub_one_of_lt hk), sub_self, abs_zero]
+      positivity
+    · rw [min_eq_right (Nat.sub_le _ _), List.getD_eq_default _ _ t.length_heights.le,
+        Nat.cast_zero, sub_zero, Nat.abs_cast]
+  · -- The two functions differ by `H_{n - 1}` at the time `1`.
+    have h := ContinuousMap.dist_apply_le_dist
+      (f := interpolate t.size fun k ↦ (t.heights.getD (min k (t.size - 1)) 0 : ℝ))
+      (g := t.heightFunction) 1
+    rwa [interpolate_apply_one, min_eq_right (Nat.sub_le _ _), heightFunction_apply_one,
+      Real.dist_0_eq_abs, Nat.abs_cast] at h
 
 /-- The largest value of the height function is the height of the tree. -/
 @[simp]

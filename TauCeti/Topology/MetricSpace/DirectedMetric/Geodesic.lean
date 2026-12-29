@@ -108,6 +108,19 @@ theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × 
     exact le_antisymm (directedPathLength_le _ _ hst)
       (le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ (hp n τ hτ hs ht).ge)
 
+/-- Every path is geodesic for differences of a real potential on space-time.
+The increments telescope along any partition. Taking the time coordinate as the
+potential gives the elapsed time between the endpoints. -/
+theorem isDirectedGeodesic_sub {X : Type*} (u : X × ℝ → ℝ) (γ : ℝ → X)
+    {s t : ℝ} (hst : s < t) :
+    IsDirectedGeodesic (fun p q ↦ ↑(u q - u p)) γ s t := by
+  refine le_antisymm (directedPathLength_le _ _ hst) (le_directedPathLength_iff.mpr ?_)
+  intro n τ _ hs ht
+  rw [← EReal.coe_finsetSum]
+  have h := Fin.sum_univ_succ_sub_castSucc (fun i ↦ u (γ (τ i), τ i))
+  rw [hs, ht] at h
+  exact le_of_eq (congrArg (fun r : ℝ ↦ (r : EReal)) h.symm)
+
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
 when all spatial increments are proportional to their time increments. -/
 theorem sum_dirichletMetric_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : StrictMono τ)

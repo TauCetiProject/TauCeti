@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.SingleDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Torsion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
+import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Cohomological dimension passes to closed subgroups
@@ -40,6 +42,8 @@ reduction is needed, since the strict predicate already ranges over all discrete
   subgroup `U` of a profinite group `G` with `cd_p G ≤ n`.
 * `TauCeti.cohomologicalDimensionAt_le_of_isClosed`: **`cd_p U ≤ cd_p G`** in `ℕ∞`, for `U` closed
   in the profinite group `G`.
+* `TauCeti.cohomologicalDimensionAt_le_of_injective`: `cd_p H ≤ cd_p G` when the compact group `H`
+  admits an injective continuous homomorphism to the profinite group `G`.
 * `TauCeti.StrictCohomologicalDimensionLE.of_isClosed`: the strict vanishing predicate
   `scd_p U ≤ n` for a closed subgroup `U` of a profinite group `G` with `scd_p G ≤ n`.
 * `TauCeti.strictCohomologicalDimensionAt_le_of_isClosed`: **`scd_p U ≤ scd_p G`** in `ℕ∞`, for `U`
@@ -84,6 +88,15 @@ theorem cohomologicalDimensionAt_le_of_isClosed {U : Subgroup G} (hU : IsClosed 
   | coe n =>
     exact (cohomologicalDimensionAt_le_iff p U n).2
       (((cohomologicalDimensionAt_le_iff p G n).1 hcd.le).of_isClosed hU)
+
+/-- **`cd_p H ≤ cd_p G` for an injective continuous homomorphism `H → G`** from a compact group to a
+profinite group, which identifies `H` with a closed subgroup of `G`. -/
+theorem cohomologicalDimensionAt_le_of_injective {H : Type u} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [CompactSpace H] (f : H →ₜ* G) (hf : Function.Injective f) :
+    cohomologicalDimensionAt.{u} p H ≤ cohomologicalDimensionAt.{u} p G := by
+  have hemb := f.continuous.isClosedEmbedding hf
+  exact (cohomologicalDimensionAt_congr (f.equivRangeOfIsEmbedding hemb.isEmbedding)).le.trans
+    (cohomologicalDimensionAt_le_of_isClosed hemb.isClosed_range)
 
 /-- **`scd_p ≤ n` passes to closed subgroups**, as the vanishing predicate: for `U` closed in a
 profinite group `G` with `StrictCohomologicalDimensionLE p G n`,
