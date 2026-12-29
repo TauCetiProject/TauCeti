@@ -19,6 +19,9 @@ The right uniformity of a topological group induces its original topology. Unifo
 therefore makes every topological group completely regular, and a T0 topological group is T35.
 The additive counterparts use the corresponding right uniformity.
 
+A group with a topology for which the translations and the inversion are continuous is an R₀ space
+(`SeparatelyContinuousMul.r0Space`).
+
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
 (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
@@ -62,6 +65,16 @@ theorem SeparatelyContinuousMul.t2Space_of_mem_nhds {G : Type*} [Group G] [Topol
     map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₁),
     map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₂)] at hd
   exact h ((Filter.disjoint_map e.injective).mp (by rwa [e.map_nhds_eq, e.map_nhds_eq]))
+
+/-- A group whose multiplication is separately continuous and whose inversion is continuous is an
+R₀ space. -/
+@[to_additive /-- An additive group whose addition is separately continuous and whose negation is
+continuous is an R₀ space. -/]
+theorem SeparatelyContinuousMul.r0Space {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [ContinuousInv G] : R0Space G where
+  specializes_symm := ⟨fun x y h ↦ by
+    -- The map `z ↦ x * z⁻¹ * y` exchanges `x` and `y`.
+    simpa using h.map ((continuous_inv.const_mul x).mul_const y)⟩
 
 namespace IsTopologicalGroup
 
