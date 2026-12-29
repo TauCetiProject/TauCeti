@@ -343,6 +343,16 @@ theorem coeff_map {G : Type*} (t : CoordTensor F ι) (f : F → G)
   rfl
 
 @[simp]
+protected theorem map_id (t : CoordTensor F ι) : t.map id = t :=
+  ext rfl fun _ => rfl
+
+/-- Applying `f` and then `g` to the coordinates applies `g ∘ f` to them. -/
+@[simp]
+protected theorem map_map {G H : Type*} (t : CoordTensor F ι) (f : F → G) (g : G → H) :
+    (t.map f).map g = t.map (g ∘ f) :=
+  ext rfl fun _ => rfl
+
+@[simp]
 protected theorem map_zero {G : Type*} [Zero F] [Zero G] {f : F → G} (hf : f 0 = 0) :
     (0 : CoordTensor F ι).map f = 0 :=
   ext rfl fun _ => hf
