@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.PowerBasis
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -242,11 +243,9 @@ theorem exists_sub_mulVec_eq_aeval_mulVec {b x₀ x : ι → R} {k : ℕ}
   obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
   refine ⟨1 - X * q, ?_, by simp, ?_⟩
   · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · have h := (natDegree_lt_iff_degree_lt hq0).2 hq
-      have hX := natDegree_X_le (R := R)
-      exact natDegree_mul_le.trans (by omega)
+    rw [mul_comm X]
+    exact natDegree_le_of_degree_le (Order.le_of_lt_succ
+      (degree_mul_lt_of_degree_lt_of_natDegree_le hq natDegree_X_le))
   · rw [map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec, ← mulVec_mulVec, hqx,
       mulVec_sub, sub_sub_sub_cancel_right]
 
