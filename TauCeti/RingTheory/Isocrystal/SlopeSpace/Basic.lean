@@ -49,6 +49,8 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
 * `LinearMap.slopeSpace_zero_eq_span_fixedPoints`: if `σ` has elements of every period, then the
   slope space of slope `0` is spanned by the fixed vectors.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
@@ -116,6 +118,15 @@ theorem slopeSpace_def (Φ : V →ₛₗ[σ] V) (π : L) (q : ℚ) : slopeSpace 
 theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (ha : (a : ℚ) = r * q)
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
+
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
 
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
@@ -298,12 +309,11 @@ minimal period `n > 0`. This assumption cannot be dropped. If `σ = id` and `Φ 
 `2 ≠ 0` in `L`, then the slope space is `V` and `0` is the only fixed vector. -/
 theorem slopeSpace_zero_eq_span_fixedPoints (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
     Φ.slopeSpace π 0 = Submodule.span L (fixedPoints Φ) := by
-  refine le_antisymm (slopeSpace_le_iff.2 fun n a v hn ha hv ↦ ?_)
-    (Submodule.span_le.2 fun v hv ↦ mem_slopeSpace_zero_of_apply_eq hv)
+  rw [slopeSpace_zero]
+  refine le_antisymm (Submodule.span_le.2 fun v ⟨n, hn, hv⟩ ↦ ?_)
+    (Submodule.span_mono fun v hv ↦ mk_mem_periodicPts one_pos hv)
   obtain ⟨c, rfl⟩ := hper n hn.ne'
-  have ha0 : a = 0 := by simpa using ha
-  exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn)
-    (hv.trans (by simp [ha0]))
+  exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn) hv
 
 /-! ### Subobjects -/
 

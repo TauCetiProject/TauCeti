@@ -245,7 +245,7 @@ and `b ∈ Lˣ`, if `ρ ∈ Gal(AlgebraicClosure L/L)` represents the absolute l
 `ψ` of the image of `ρ` in `H` along `G_L ≃ H`. -/
 theorem subgroupInvMap_characterCarryCocycle_of_mk_eq_artinMap {L : Type} [Field L]
     [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
-    [ValuativeExtension K L] [FiniteDimensional K L] (σ : L →ₐ[K] SeparableClosure K)
+    [FiniteDimensional K L] (σ : L →ₐ[K] SeparableClosure K)
     (ψ : Additive ↥σ.fieldRange.fixingSubgroup →+ AddCircle (1 : ℚ))
     (hψ : IsOpen (ψ.ker : Set (Additive ↥σ.fieldRange.fixingSubgroup))) (b : Lˣ)
     (ρ : Field.absoluteGaloisGroup L)
@@ -315,7 +315,6 @@ theorem exists_subgroupInvMap_characterCarryCocycle_eq (H : Subgroup (AbsoluteGa
   let _ := algebraicExtensionValuativeRel K E
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
-  have := algebraicExtension_valuativeExtension K E
   obtain ⟨b, ρ, hρS, hρ⟩ := (denseRange_artinMap E).exists_mem_open
     (QuotientGroup.isOpenMap_coe _ hS) ⟨_, Set.mem_image_of_mem _ hh⟩
   exact ⟨embeddedUnitsInvariants K E E.val b,
