@@ -17,7 +17,8 @@ import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
 point `y₀` of `Y`, and `S` a chain system representing the fundamental classes of the trajectory
-spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
+spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with coefficients in the chains
+`C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
 computes the homology of `Z`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasiIso_dgMorseComplex_naturality`).
 Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of the

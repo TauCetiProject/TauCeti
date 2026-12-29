@@ -314,6 +314,25 @@ theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationCompar
   -- `QuasiIso` instances, which are proofs, then agree.
   rfl
 
+/-- The fibration comparison of a copy of a Brown model (`TauCeti.BrownModel.copy`) is a
+quasi-isomorphism when that of the model is. -/
+instance quasiIso_projFibrationComparisonCochainMap_copy (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] :
+    QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p) := by
+  subst hm
+  assumption
+
+/-- Brown's isomorphism for a cocycle equal to that of the model is induced by the fibration
+comparison of the copy of the model with this cocycle, followed by the identification of the
+homology of the reindexed chain complex. -/
+theorem fibrationHomologyIsoOfCocycleEq_hom (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (fibrationHomologyIsoOfCocycleEq hm p n).hom =
+      homologyMap ((M.copy m hm).projFibrationComparisonCochainMap p) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom := by
+  rw [← fibrationHomologyIso_copy, fibrationHomologyIso_hom]
+
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
 model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
 is `l_*` on the total spaces. -/

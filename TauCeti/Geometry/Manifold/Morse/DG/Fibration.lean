@@ -36,12 +36,15 @@ a chain map (`TauCeti.IsAdaptedPseudoGradient.morseFibrationComparison_coefficie
 natural in maps over `Y` (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `cubicalChainModuleLinearMap_proj_morseFibrationComparison_mapRange`).
 The fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1) says that for
-`Y = M` and `θ` homotopic to the identity, `Ψ` is a quasi-isomorphism for every Hurewicz fibration
-`p`, so that the DG Morse homology of `M` with coefficients in the chains on the fibre is the
-homology of the total space `Z' ≃ Z`. This file reduces that theorem to a statement about the
-path-loop fibration; over a ring whose only unit is `1`, the natural quasi-isomorphisms over a
-closed connected manifold are `TauCeti.IsMorse.exists_quasiIso_dgMorseComplex_naturality`, in
-`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`.
+`Y = M`, `θ` homotopic to the identity and every Hurewicz fibration `p`, a chain map to the chains
+on the total space induces an isomorphism from the index spectral sequence to the Serre spectral
+sequence. In particular it is a quasi-isomorphism, so that the DG Morse homology of `M` with
+coefficients in the chains on the fibre is the homology of the total space `Z' ≃ Z`. This file
+reduces the quasi-isomorphism part, for the map `Ψ`, to a statement about the path-loop fibration;
+over a ring whose only unit is `1`, the natural quasi-isomorphisms over a closed connected manifold
+are `TauCeti.IsMorse.exists_quasiIso_dgMorseComplex_naturality`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`. The spectral sequences are compared
+separately, from `E²` on, in `TauCeti.Geometry.Manifold.Morse.DG.Fibration.SpectralSequence`.
 
 Following Brown, this reduces to the path-loop fibration. The Barraud–Cornea cocycle is a
 twisting cocycle on the finitely many critical points, so its free module
