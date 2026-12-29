@@ -430,10 +430,8 @@ theorem exists_projection_exponential_bounds_neg_restrict_orthogonal
       (∀ t : ℝ, t ≤ 0 → ∀ x : Uᗮ,
         ‖exp (t • -B.restrict hU) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖) := by
   have hinj : Function.Injective (B.restrict hU) :=
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      have h : B (x : E) = 0 := by
-        rw [← coe_restrict_apply hU, hx, ZeroMemClass.coe_zero]
-      exact Subtype.ext (U.inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
+    (LinearMap.injective_restrict_iff (f := (B : E →ₗ[ℝ] E)) hU).2
+      (U.orthogonal_disjoint.symm.mono_right hker)
   exact (hasLyapunovForm_of_isSymmetric_of_injective (hB.restrict_invariant hU)
     hinj).neg.exists_projection_exponential_bounds
 

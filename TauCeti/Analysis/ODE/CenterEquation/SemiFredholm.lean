@@ -359,7 +359,7 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_fold [FiniteDimensional ℝ E
   obtain ⟨A, P, hA, hAP, K, α, hα, hs, hu⟩ :=
     exists_dichotomy_orthogonal_of_fold hBsymm hBv hfold hfold' he htop hker
   exact exists_forall_norm_toWeightedSobolev_le_of_dichotomy q (ι := .refl ℝ _) w hw hwP hv hB
-    hBsymm hBv hfold hfold' he htop hA hs hu hα hAP hq hq'
+    hBsymm hBv hfold hfold' he htop (fun x ↦ by simpa using hA x) hs hu hα hAP hq hq'
 
 /-- **The semi-Fredholm estimate on the whole line.** Let the velocity `v = u_s` of a trajectory in
 a Hilbert space be smooth and never vanish, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)`
@@ -440,7 +440,7 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
       hinj).neg.exists_projection_exponential_bounds
   obtain ⟨M, T, hM⟩ := exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity (a := a) q
     (ι := .refl ℝ _) hv hne hc hB hBsymm hBv hfold hfold' he htop (by rwa [neg_neg])
-    hA hs hu hα hAP hs' hu' hα' hAP' hq hq'
+    (fun x ↦ by simpa using hA x) hs hu hα hAP hs' hu' hα' hAP' hq hq'
   obtain ⟨M', R, hR, hM'⟩ := D.exists_compact_estimate_of_norm_le_mul_add_norm
     (isCompactOperator_windowCLM _ q (Metric.isBounded_Ioo _ _)) hM
   exact ⟨D.finiteDimensional_ker_of_compact_estimate hR hM', D.isClosed_range_of_compact_estimate
