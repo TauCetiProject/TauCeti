@@ -597,17 +597,11 @@ theorem norm_pow_sub_pow_lt {x y : ℂ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
   have hk : ‖x ^ k - y ^ k‖ ≤ k * ‖x - y‖ := by
     simpa only [one_pow, mul_one] using TauCeti.norm_pow_sub_pow_le hx hy k
-  calc
-    _ = ‖(x ^ 2 - y ^ 2) * x ^ k + (x ^ k - y ^ k) * y ^ 2‖ := by
-      rw [pow_add, pow_add]
-      congr 1
-      ring
-    _ ≤ ‖x ^ 2 - y ^ 2‖ + ‖x ^ k - y ^ k‖ :=
-      norm_add_le_of_le (TauCeti.norm_mul_pow_le_of_norm_le_one _ hx k)
-        (TauCeti.norm_mul_pow_le_of_norm_le_one _ hy 2)
-    _ < _ := by
-      rw [Nat.cast_add, Nat.cast_ofNat, add_mul]
-      exact add_lt_add_of_lt_of_le hs hk
+  rw [pow_add, pow_add, Nat.cast_add, Nat.cast_ofNat, add_mul]
+  apply lt_of_le_of_lt _ (add_lt_add_of_lt_of_le hs hk)
+  apply TauCeti.norm_mul_sub_mul_le <;> rw [norm_pow]
+  · exact pow_le_one₀ (norm_nonneg _) hy
+  · exact pow_le_one₀ (norm_nonneg _) hx
 
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/

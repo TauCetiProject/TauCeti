@@ -13,8 +13,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Hypocycloids
 
-For `3 ≤ n`, on the closed exterior of the unit disc the inverse power term of the hypocycloid map
-strictly decreases distances. The strict inequality already holds for the normalized
+For `3 ≤ n`, the hypocycloid map is injective on the closed exterior of the unit disc
+and maps the unit circle to a Jordan curve.
+
+On this exterior the inverse power term strictly decreases distances.
+The strict inequality already holds for the normalized
 square map on the closed disc, by the parallelogram law.
 -/
 
