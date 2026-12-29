@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
@@ -26,8 +27,7 @@ because `A ↦ A ⊗ Q_Λ` is an fpqc sheaf
 which make the glued map a homomorphism hold because they hold locally.
 
 An algebra `A` over the `O`-algebra `R` is regarded as an algebra over `O` through
-`TauCeti.ELDatum.PeriodicSystem.algebraTestRing`, which files using these sheaves activate as a
-local instance.
+`CommAlgCat.baseAlgebra`, which files using these sheaves activate as a local instance.
 
 ## Main definitions
 
@@ -68,17 +68,8 @@ variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
   {R : Type u} [CommRing R] [Algebra O R]
 
-/-- An algebra over the `O`-algebra `R`, as an algebra over `O`. -/
-abbrev algebraTestRing (A : CommAlgCat.{u} R) : Algebra O A :=
-  .compHom A (algebraMap O R)
-
-attribute [local instance 10] algebraTestRing
-
-/-- The `O`-algebra structure `algebraTestRing` on an `R`-algebra is compatible with `O → R`. -/
-theorem isScalarTower_testRing (A : CommAlgCat.{u} R) : IsScalarTower O R A :=
-  .of_algebraMap_eq' rfl
-
-attribute [local instance] isScalarTower_testRing
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
 
 section Descent
 
@@ -245,8 +236,9 @@ theorem isSheaf_autPresheaf (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgC
 
 /-- The value of a section of the presheaf of isomorphisms over an `R`-algebra `A` at an `R`-point
 `g : A → R`. -/
--- Stated for a general `A`: for `A = R` the `O`-algebra structure `algebraTestRing` agrees with the
--- given one only propositionally, and elaboration of `Iso.ofPoint` would select the given one.
+-- Stated for a general `A`: for `A = R` the `O`-algebra structure `CommAlgCat.baseAlgebra` agrees
+-- with the given one only propositionally, and elaboration of `Iso.ofPoint` would select the given
+-- one.
 private def ofSection {P Q : PeriodicSystem.{u, u} D R} {A : CommAlgCat.{u} R} (g : A →ₐ[R] R)
     (e : (isoPresheaf P Q).obj (op (op A))) : P.Iso Q :=
   .ofPoint g e
@@ -280,6 +272,15 @@ theorem isoPresheafSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e 
     (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     (isoPresheafSectionsEquiv P Q e).val X = e.baseChange X.unop.unop :=
   (rfl)
+
+/-- The isomorphism `P ≃ Q` given by a global section `s` has the values of `s` as its extensions of
+scalars. -/
+@[simp]
+theorem baseChange_isoPresheafSectionsEquiv_symm (P Q : PeriodicSystem.{u, u} D R)
+    (s : (isoPresheaf P Q).sections) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    ((isoPresheafSectionsEquiv P Q).symm s).baseChange X.unop.unop = s.val X :=
+  (isoPresheafSectionsEquiv_apply_val P Q _ X).symm.trans <|
+    congrArg (fun t ↦ t.val X) ((isoPresheafSectionsEquiv P Q).apply_symm_apply s)
 
 /-- The sheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`, for a
 topology `J` coarser than the fpqc topology. -/

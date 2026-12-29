@@ -669,7 +669,7 @@ namespace Iso
 variable {P} {Q : PeriodicSystem.{u, w'} D R} {T : PeriodicSystem.{u, w''} D R}
 
 @[simp]
-theorem equiv_toBaseChange_baseChange (e : P.Iso Q) (Λ : D.Lattice) (m : P.obj Λ) :
+theorem baseChange_equiv_toBaseChange (e : P.Iso Q) (Λ : D.Lattice) (m : P.obj Λ) :
     (e.baseChange S).equiv Λ (P.toBaseChange S Λ m) = Q.toBaseChange S Λ (e.equiv Λ m) :=
   e.baseChange_equiv_tmul S Λ 1 m
 

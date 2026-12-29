@@ -31,6 +31,8 @@ isomorphism `Q ≃ Q'` which induces `f`.
 
 ## Main results
 
+* `TauCeti.ELDatum.PeriodicSystem.IsLocallyIso.refl`, `.symm`, `.trans`: being locally isomorphic is
+  an equivalence relation.
 * `TauCeti.ELDatum.PeriodicSystem.isoTorsorHomEquiv`: the morphisms between the torsors of `Q` and
   `Q'` are the isomorphisms `Q ≃ Q'`.
 * `TauCeti.ELDatum.PeriodicSystem.mk_isoTorsor_eq_mk_isoTorsor_iff`: the class of the torsor
@@ -58,8 +60,8 @@ variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
   {R : Type u} [CommRing R] [Algebra O R]
 
-attribute [local instance 10] algebraTestRing
-attribute [local instance] isScalarTower_testRing
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
 
 variable (J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ)
 
@@ -76,15 +78,55 @@ theorem isLocallyIso_iff {P Q : PeriodicSystem.{u, u} D R} : IsLocallyIso J P Q 
   Iff.rfl
 
 variable {J} {P Q Q' Q'' : PeriodicSystem.{u, u} D R}
-  (hJ : J ≤ CommAlgCat.fpqcTopology R)
+
+namespace IsLocallyIso
+
+/-- Isomorphic periodic systems are locally isomorphic. -/
+theorem of_iso (e : P.Iso Q) : IsLocallyIso J P Q :=
+  (isLocallyIso_iff J).2 fun X ↦ J.superset_covering
+    (fun Y _ _ ↦ ⟨⟨Y, ⟨e.baseChange Y.unop⟩⟩, ⟨𝟙 Y⟩⟩) (J.top_mem X)
+
+variable (P) in
+/-- Every periodic system is locally isomorphic to itself. -/
+@[refl]
+protected theorem refl : IsLocallyIso J P P :=
+  of_iso (.refl P)
+
+/-- Being locally isomorphic is symmetric. -/
+@[symm]
+protected theorem symm (h : IsLocallyIso J P Q) : IsLocallyIso J Q P := by
+  refine (isLocallyIso_iff J).2 fun X ↦ J.superset_covering ?_ ((isLocallyIso_iff J).1 h X)
+  rintro _ _ ⟨⟨A, ⟨e⟩⟩, a⟩
+  exact ⟨⟨A, ⟨e.symm⟩⟩, a⟩
+
+/-- Being locally isomorphic is transitive. -/
+@[trans]
+protected theorem trans (h : IsLocallyIso J P Q) (h' : IsLocallyIso J Q Q') :
+    IsLocallyIso J P Q' := by
+  refine (isLocallyIso_iff J).2 fun X ↦ J.superset_covering ?_
+    (J.intersection_covering ((isLocallyIso_iff J).1 h X) ((isLocallyIso_iff J).1 h' X))
+  -- Over an object `Y` which maps to an object of each covering family, both isomorphisms exist.
+  rintro Y _ ⟨⟨⟨_, ⟨e⟩⟩, ⟨a⟩⟩, ⟨⟨_, ⟨e'⟩⟩, ⟨a'⟩⟩⟩
+  exact ⟨⟨Y, ⟨(e.mapAlgHom a.unop.hom).trans (e'.mapAlgHom a'.unop.hom)⟩⟩, ⟨𝟙 Y⟩⟩
+
+/-- Periodic systems which are locally isomorphic for a topology are so for every finer one. -/
+theorem mono {J' : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ} (hJJ' : J ≤ J')
+    (h : IsLocallyIso J P Q) : IsLocallyIso J' P Q :=
+  (isLocallyIso_iff J').2 fun X ↦ hJJ' X ((isLocallyIso_iff J).1 h X)
+
+end IsLocallyIso
+
+variable (hJ : J ≤ CommAlgCat.fpqcTopology R)
 
 /-- An automorphism `g` of `A ⊗ P` acts on an isomorphism `e : A ⊗ P ≃ A ⊗ Q` by
 `g • e = e ∘ g⁻¹`. -/
 instance (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     MulAction ((autSheaf P hJ).obj.obj X) ((isoSheaf P Q hJ).obj.obj X) where
   smul g e := Iso.trans (Iso.symm g) e
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
+  -- `1` is `refl` and `g * g'` is `g'.trans g` by definition (`Iso.one_def`, `Iso.mul_def`)
+  one_smul e := (congrArg (Iso.trans · e) Iso.refl_symm).trans (Iso.refl_trans e)
+  mul_smul g g' e := (congrArg (Iso.trans · e) (Iso.symm_trans g' g)).trans <|
+    Iso.trans_assoc (Iso.symm g) (Iso.symm g') e
 
 /-- The action of automorphisms of `A ⊗ P` on isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
 theorem isoSheaf_smul_def (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
@@ -140,7 +182,8 @@ def isoTorsorMap (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q') (e : Q.Iso 
         ((isoPresheaf_map_apply P Q' f (φ.trans (e.baseChange X.unop.unop))).trans <|
           (Iso.mapAlgHom_trans f.unop.unop.hom φ (e.baseChange X.unop.unop)).trans
             (congrArg (Iso.trans _) (e.mapAlgHom_baseChange f.unop.unop.hom))).symm }⟩
-  map_smul _ _ _ := rfl
+  -- both sides are composites of `g⁻¹`, `φ` and the extension of scalars of `e`
+  map_smul X g φ := Iso.trans_assoc (Iso.symm g) φ (e.baseChange X.unop.unop)
 
 @[simp]
 theorem isoTorsorMap_hom_hom_app (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
@@ -156,7 +199,9 @@ theorem isoTorsorMap_bijective (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q
   refine ⟨fun e e' hee ↦ (isoPresheafSectionsEquiv Q Q').injective ?_, fun f ↦ ?_⟩
   · refine ((isLocallyIso_iff J).mp h).sections_ext (isoSheaf Q Q' hJ) fun ⟨A, ⟨φ⟩⟩ ↦ ?_
     have hφ : φ.trans (e.baseChange A.unop) = φ.trans (e'.baseChange A.unop) :=
-      congrArg (fun f ↦ f.hom.hom.app (op A) φ) hee
+      (isoTorsorMap_hom_hom_app hJ h h' e (op A) φ).symm.trans <|
+        (congrArg (fun f ↦ f.hom.hom.app (op A) φ) hee).trans
+          (isoTorsorMap_hom_hom_app hJ h h' e' (op A) φ)
     refine (isoPresheafSectionsEquiv_apply_val Q Q' e _).trans <| Eq.trans ?_
       (isoPresheafSectionsEquiv_apply_val Q Q' e' _).symm
     exact (φ.symm_trans_self_assoc _).symm.trans <|
@@ -177,25 +222,33 @@ theorem isoTorsorMap_bijective (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q
         exact congrArg₂ Iso.trans (Iso.mapAlgHom_symm a.unop.unop.hom φ).symm hf }⟩
     obtain ⟨s, hs⟩ := (isoTorsor hJ h).exists_sections_eq_of_smul_invariant k
       fun X (g : Iso _ _) (φ : Iso _ _) ↦ by
-        refine (congrArg (Iso.trans _) (f.map_smul X g φ)).trans ?_
+        -- `f (g • φ) = g • f φ`, and `g` acts on both torsors by composition with `g⁻¹`
+        refine (congrArg₂ (fun ψ : Iso _ _ ↦ (Iso.symm ψ).trans) (isoTorsor_smul hJ h X g φ)
+          ((f.map_smul X g φ).trans (isoTorsor_smul hJ h' X g _))).trans ?_
+        rw [Iso.symm_trans, Iso.symm_symm]
         exact (φ.symm.trans_assoc g _).trans (congrArg _ (g.self_trans_symm_assoc _))
     refine ⟨(isoPresheafSectionsEquiv Q Q').symm s, ?_⟩
     ext X (φ : Iso _ _)
-    have hX : ((isoPresheafSectionsEquiv Q Q').symm s).baseChange X.unop.unop = s.val X :=
-      (isoPresheafSectionsEquiv_apply_val Q Q' _ X).symm.trans <|
-        congrArg (fun t ↦ t.val X) ((isoPresheafSectionsEquiv Q Q').apply_symm_apply s)
-    exact (congrArg (Iso.trans φ) (hX.trans (hs X φ).symm)).trans (φ.self_trans_symm_assoc _)
+    exact (isoTorsorMap_hom_hom_app hJ h h' _ X φ).trans <|
+      (congrArg (Iso.trans φ) ((baseChange_isoPresheafSectionsEquiv_symm Q Q' s X).trans
+        (hs X φ).symm)).trans (φ.self_trans_symm_assoc _)
 
 @[simp]
 theorem isoTorsorMap_refl (h : IsLocallyIso J P Q) : isoTorsorMap hJ h h (.refl Q) = 𝟙 _ := by
   ext X (φ : Iso _ _)
-  exact congrArg (Iso.trans φ) (Iso.baseChange_refl _)
+  exact (isoTorsorMap_hom_hom_app hJ h h _ X φ).trans <|
+    (congrArg (Iso.trans φ) (Iso.baseChange_refl _)).trans (Iso.trans_refl φ)
 
 theorem isoTorsorMap_trans (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
     (h'' : IsLocallyIso J P Q'') (e : Q.Iso Q') (e' : Q'.Iso Q'') :
     isoTorsorMap hJ h h'' (e.trans e') = isoTorsorMap hJ h h' e ≫ isoTorsorMap hJ h' h'' e' := by
   ext X (φ : Iso _ _)
-  exact congrArg (Iso.trans φ) (Iso.baseChange_trans _ e e')
+  refine (isoTorsorMap_hom_hom_app hJ h h'' _ X φ).trans <|
+    (congrArg (Iso.trans φ) (Iso.baseChange_trans _ e e')).trans <|
+      (Iso.trans_assoc φ _ _).symm.trans ?_
+  -- a composite of morphisms of torsors is evaluated one morphism after the other
+  exact ((isoTorsorMap_hom_hom_app hJ h' h'' e' X _).trans <|
+    congrArg (Iso.trans · _) (isoTorsorMap_hom_hom_app hJ h h' e X φ)).symm
 
 /-- **The torsor of isomorphisms determines the periodic system**: the isomorphisms `Q ≃ Q'` are the
 morphisms from the torsor of `Q` to the torsor of `Q'`. -/
@@ -207,6 +260,19 @@ def isoTorsorHomEquiv (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q') :
 theorem isoTorsorHomEquiv_apply (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
     (e : Q.Iso Q') : isoTorsorHomEquiv hJ h h' e = isoTorsorMap hJ h h' e :=
   (rfl)
+
+/-- The isomorphism `Q ≃ Q'` given by a morphism `f` of torsors is determined by `e ∘ φ = f(φ)` for
+the sections `φ` of the torsor of `Q`. -/
+@[simp]
+theorem trans_baseChange_isoTorsorHomEquiv_symm (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
+    (f : isoTorsor hJ h ⟶ isoTorsor hJ h') (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (φ : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
+    φ.trans (((isoTorsorHomEquiv hJ h h').symm f).baseChange X.unop.unop) =
+      f.hom.hom.app X φ :=
+  (isoTorsorMap_hom_hom_app hJ h h' _ X φ).symm.trans <|
+    congrArg (fun f ↦ f.hom.hom.app X φ) <|
+      (isoTorsorHomEquiv_apply hJ h h' _).symm.trans <|
+        (isoTorsorHomEquiv hJ h h').apply_symm_apply f
 
 /-- Two periodic systems which are locally isomorphic to `P` are isomorphic if and only if their
 torsors of isomorphisms have the same class. -/
@@ -220,6 +286,7 @@ theorem mk_isoTorsor_eq_mk_isoTorsor_iff (h : IsLocallyIso J P Q) (h' : IsLocall
 isomorphic. -/
 theorem mk_isoTorsor_eq_one_iff (h : IsLocallyIso J P Q) :
     Sheaf.NonabelianH1.mk (isoTorsor hJ h) = 1 ↔ Nonempty (P.Iso Q) :=
+  -- the sections of the torsor are those of `isoPresheaf P Q` (`isoTorsor_sheaf`)
   (Sheaf.NonabelianH1.mk_eq_one_iff _).trans <|
     Set.nonempty_coe_sort.symm.trans (isoPresheafSectionsEquiv P Q).nonempty_congr.symm
 

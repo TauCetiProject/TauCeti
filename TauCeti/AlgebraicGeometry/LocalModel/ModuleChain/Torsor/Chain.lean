@@ -65,8 +65,8 @@ namespace TauCeti.ELDatum
 
 open PeriodicSystem
 
-attribute [local instance 10] algebraTestRing
-attribute [local instance] isScalarTower_testRing
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
 
 variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B]
   [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
@@ -87,7 +87,7 @@ private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, u} D R) (A A' : C
     [Algebra A A'] [IsScalarTower R A A'] {i : Algebra O A'} [IsScalarTower O A A']
     (e : ((M.toPeriodicSystem.baseChange A).baseChange A').Iso (D.standard A')) :
     IsIsoOver (D.standard R) M.toPeriodicSystem A' := by
-  obtain rfl : i = algebraTestRing A' := by
+  obtain rfl : i = CommAlgCat.baseAlgebra O A' := by
     refine Algebra.algebra_ext _ _ fun r ↦ ?_
     rw [IsScalarTower.algebraMap_apply O A A']
     exact (IsScalarTower.algebraMap_apply R A A' _).symm
@@ -110,11 +110,19 @@ def autPointsPresheafIso :
   NatIso.ofComponents
     (fun X ↦ ((autPointsEquiv hϖ X.unop.unop).trans
       (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr).toGrpIso)
-    fun {_ Y} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
-      (congrArg (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
-        (mapAlgHom_autPointsEquiv hϖ (f.unop.unop.hom.restrictScalars O) x).symm).trans
-      ((autPresheaf_map_apply (D.standard R) f _).trans
-        (Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm f.unop.unop.hom _)).symm
+    fun {_ Y} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
+      let e := (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
+      -- the presheaf of points restricts `x` by composition with `f`
+      have hx : ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
+          HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra).map f x =
+            AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
+        HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
+          ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
+      -- the components of the isomorphism are the given equivalences, by definition of `toGrpIso`
+      exact (congrArg (fun y ↦ e (autPointsEquiv hϖ Y.unop.unop y)) hx).trans <|
+        (congrArg e (mapAlgHom_autPointsEquiv hϖ _ x).symm).trans
+          ((autPresheaf_map_apply (D.standard R) f _).trans
+            (Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm f.unop.unop.hom _)).symm
 
 variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
@@ -141,6 +149,17 @@ theorem autPointsPresheafIso_hom_app_apply (A : CommAlgCat.{u} R)
     (autPointsPresheafIso hϖ R).hom.app (op (op A)) f =
       (D.latticeSystem.baseChangeTowerIso R A).symm.autCongr (autPointsEquiv hϖ A f) :=
   (rfl)
+
+/-- The point of the group scheme over an `R`-algebra `A` given by an automorphism `e` of
+`A ⊗ (R ⊗ Λ)` is the point given by the corresponding automorphism of `A ⊗ Λ`. -/
+theorem autPointsPresheafIso_inv_app_apply (A : CommAlgCat.{u} R)
+    (e : ((D.standard R).baseChange A).Iso ((D.standard R).baseChange A)) :
+    (autPointsPresheafIso hϖ R).inv.app (op (op A)) e =
+      (autPointsEquiv hϖ A).symm ((D.latticeSystem.baseChangeTowerIso R A).autCongr e) :=
+  -- the component is the inverse of the composite of the two equivalences by definition
+  congrArg (autPointsEquiv hϖ A).symm <| show
+      (D.latticeSystem.baseChangeTowerIso R A).symm.autCongr.symm e = _ by
+    rw [Iso.autCongr_symm_apply, Iso.autCongr_apply, Iso.symm_symm]
 
 @[simp]
 theorem autPointsSheafIso_hom_hom :
@@ -184,7 +203,8 @@ theorem torsor_smul (M : ModuleChain.{u, u} D R) (X : (CommAlgCat.{u} R)ᵒᵖ�
     (e : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
     g • (show (M.torsor hϖ hJ hZ).sheaf.obj.obj X from e) =
       (Iso.symm ((autPointsPresheafIso hϖ R).hom.app X g)).trans e :=
-  (rfl)
+  (Sheaf.Torsor.ofIso_smul (autPointsSheafIso hϖ hJ).symm
+    (isoTorsor hJ (M.isLocallyIso_standard hϖ hZ)) g e).trans <| isoTorsor_smul hJ _ X _ e
 
 /-- **A chain of modules is determined by its torsor**: the isomorphisms between two chains are the
 morphisms between their torsors. The isomorphism `e` corresponds to composition with the extensions
@@ -205,11 +225,23 @@ theorem torsorHomEquiv_hom_hom_app {M M' : ModuleChain.{u, u} D R}
     congrArg Sheaf.Torsor.Hom.hom (isoTorsorHomEquiv_apply hJ _ _ e)
   (congrArg (fun f ↦ f.hom.app X φ) h).trans <| isoTorsorMap_hom_hom_app hJ _ _ e X φ
 
+/-- The isomorphism `e : M ≃ M'` given by a morphism `f` of torsors is determined by
+`e ∘ φ = f(φ)` for the sections `φ` of the torsor of `M`. -/
+@[simp]
+theorem trans_baseChange_torsorHomEquiv_symm {M M' : ModuleChain.{u, u} D R}
+    (f : M.torsor hϖ hJ hZ ⟶ M'.torsor hϖ hJ hZ) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (φ : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
+    φ.trans (((torsorHomEquiv hϖ hJ hZ M M').symm f).baseChange X.unop.unop) =
+      f.hom.hom.app X φ :=
+  (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).symm.trans <|
+    congrArg (fun f ↦ f.hom.hom.app X φ) ((torsorHomEquiv hϖ hJ hZ M M').apply_symm_apply f)
+
 @[simp]
 theorem torsorHomEquiv_refl (M : ModuleChain.{u, u} D R) :
     torsorHomEquiv hϖ hJ hZ M M (.refl _) = 𝟙 _ := by
   ext X (φ : PeriodicSystem.Iso _ _)
-  exact (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans (congrArg φ.trans (Iso.baseChange_refl _))
+  exact (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans <|
+    (congrArg φ.trans (Iso.baseChange_refl _)).trans φ.trans_refl
 
 @[simp]
 theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
@@ -219,7 +251,8 @@ theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
       torsorHomEquiv hϖ hJ hZ M M' e ≫ torsorHomEquiv hϖ hJ hZ M' M'' e' := by
   ext X (φ : PeriodicSystem.Iso _ _)
   refine (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans <|
-    (congrArg φ.trans (Iso.baseChange_trans _ e e')).trans ?_
+    (congrArg φ.trans (Iso.baseChange_trans _ e e')).trans <| (φ.trans_assoc _ _).symm.trans ?_
+  -- a composite of morphisms of torsors is evaluated one morphism after the other
   exact ((torsorHomEquiv_hom_hom_app hϖ hJ hZ e' X _).trans <|
     congrArg (PeriodicSystem.Iso.trans · _) (torsorHomEquiv_hom_hom_app hϖ hJ hZ e X φ)).symm
 
@@ -236,6 +269,7 @@ standard chain. -/
 theorem mk_torsor_eq_one_iff {M : ModuleChain.{u, u} D R} :
     Sheaf.NonabelianH1.mk (M.torsor hϖ hJ hZ) = 1 ↔
       Nonempty ((D.standard R).Iso M.toPeriodicSystem) :=
+  -- the sections of the torsor are those of `isoPresheaf` (`torsor_sheaf`)
   (Sheaf.NonabelianH1.mk_eq_one_iff _).trans <|
     Set.nonempty_coe_sort.symm.trans (isoPresheafSectionsEquiv _ _).nonempty_congr.symm
 

@@ -307,7 +307,7 @@ theorem ofPoint_equiv_apply (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.bas
 @[simp]
 theorem ofPoint_baseChange (g : S →ₐ[R] R) (e : P.Iso Q) : ofPoint g (e.baseChange S) = e := by
   ext Λ m
-  rw [ofPoint_equiv_apply, equiv_toBaseChange_baseChange, baseChangeMap_toBaseChange,
+  rw [ofPoint_equiv_apply, baseChange_equiv_toBaseChange, baseChangeMap_toBaseChange,
     baseChangeSelfIso_equiv_toBaseChange]
 
 /-- The extension of scalars to `S'` of the value of `e` at an `R`-point `g : S → R` is the
@@ -317,7 +317,7 @@ theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.base
     (ofPoint g e).baseChange S' = e.mapAlgHom ((Algebra.ofId R S').comp g) :=
   toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦ by
     rw [toHom_hom, toHom_hom, Representation.Equiv.coe_toIntertwiningMap,
-      Representation.Equiv.coe_toIntertwiningMap, equiv_toBaseChange_baseChange,
+      Representation.Equiv.coe_toIntertwiningMap, baseChange_equiv_toBaseChange,
       mapAlgHom_equiv_toBaseChange, ofPoint_equiv_apply, toBaseChange_baseChangeSelfIso_equiv,
       baseChangeMap_baseChangeMap]
 
