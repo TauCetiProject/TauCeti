@@ -219,9 +219,11 @@ theorem finite_negativePSSPlanes_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
     hL hnd hJ hJc (E := (∫ _ in (0 : ℝ)..1, C) - ω.hamiltonianAction H x) (fun b u hu ↦ ?_) hregEnd
     (periodicOrbitsIn.hasDerivAt x) hindex.symm).subset fun u hu ↦ ⟨mem_floerPlanes.2 ?_,
       (mem_negativePSSPlanes_iff_exists_mem_floerPlanes.1 hu).2⟩
-  · obtain ⟨y, hy⟩ := exists_mem_negativePSSPlanes_of_mem_floerPlanes hH hHs hB hJeq
+  · obtain ⟨y, hy⟩ := exists_mem_negativePSSPlanes_of_floer_plane hH hHs hB hJeq
       (fun t y _ ↦ by rw [← hJeq (-T₀, t) le_rfl]; exact (hJc _ y).tames)
-      hL hnd hJ hu
+      hL hnd hJ (contDiff_one_of_mem_floerPlanes hu) (apply_mem_of_mem_floerPlanes hu)
+      (isComplexLinearMap_of_mem_floerPlanes hu) (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu))
     exact hreg y u hy
   · obtain ⟨⟨E, hE⟩, -⟩ := mem_negativePSSPlanes_iff_exists_mem_floerPlanes.1 hu
     exact ⟨contDiff_one_of_mem_floerPlanes hE, apply_mem_of_mem_floerPlanes hE,

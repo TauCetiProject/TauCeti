@@ -30,9 +30,9 @@ chain is meant to represent the unit of Hamiltonian Floer homology.
   `∫₀¹ h(t) dt - A_H(x)`. So the unit chain is supported on orbits of action at most `∫₀¹ h(t) dt`,
   for instance the integral of the maxima of `H(t)` on a compact set `B`.
 * **Asymptotics.** When the orbits in a compact set `B` are nondegenerate, every finite-energy
-  solution on the negative plane with values in `B` whose loops along the end have converging
-  actions ends at one of them, if the suspended vector field of `H` is globally Lipschitz and the
-  almost complex structures far out on the end do not depend on `s`.
+  solution on the negative plane with values in `B` ends at one of them, if the suspended vector
+  field of `H` is globally Lipschitz and the almost complex structures far out on the end do not
+  depend on `s`.
 
 Finiteness for regular data, and the boundary of the unit chain, are treated in
 `TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Cycle.lean`. The unit chain at a maximum of `H`
@@ -50,8 +50,8 @@ is computed in `TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Maximum.lean`.
   negative PSS plane and the action of its end.
 * `TauCeti.SymplecticForm.hamiltonianAction_le_integral_of_pssUnitChain_ne_zero`: the action of the
   unit chain.
-* `TauCeti.SymplecticForm.exists_mem_negativePSSPlanes_of_mem_floerPlanes`: finite-energy planes
-  whose loops along the end have converging actions end at orbits.
+* `TauCeti.SymplecticForm.exists_mem_negativePSSPlanes_of_floer_plane`: finite-energy solutions on
+  the negative plane end at orbits.
 
 ## References
 
@@ -272,14 +272,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {B : Set V} {T₀ : ℝ} {u : ℝ × ℝ → V}
 
-/-- **Finite-energy negative PSS planes with converging actions end at orbits.** Let `H` be a smooth
-one-periodic Hamiltonian with globally Lipschitz suspended vector field whose one-periodic orbits in
-a compact set `B` are nondegenerate, and let `J(z, x)` be smooth almost complex structures which on
-the part `s ≤ -T₀` of the end are `J_e(t, x)`, tamed by `ω` for `x ∈ B`. Let `u` be a solution in
-`B` of the Floer equation of the negative PSS plane, of energy at most `E`, such that the actions
-of its loops along the end converge to some `b` (the condition `u ∈ floerPlanes … B E b`). Then `u`
-is a negative PSS plane ending at a one-periodic orbit of `H` in `B`. -/
-theorem exists_mem_negativePSSPlanes_of_mem_floerPlanes (hH : Periodic H 1)
+/-- **Finite-energy negative PSS planes end at orbits.** Let `H` be a smooth one-periodic
+Hamiltonian with globally Lipschitz suspended vector field whose one-periodic orbits in a compact
+set `B` are nondegenerate, and let `J(z, x)` be smooth almost complex structures which on the part
+`s ≤ -T₀` of the end are `J_e(t, x)`, tamed by `ω` for `x ∈ B`. Then every `C¹` solution `u` in `B`
+of the Floer equation of the negative PSS plane with finite energy is a negative PSS plane ending at
+a one-periodic orbit of `H` in `B`. That the actions of its loops along the end converge is part of
+the conclusion. -/
+theorem exists_mem_negativePSSPlanes_of_floer_plane (hH : Periodic H 1)
     (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hB : IsCompact B)
     (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
     (hJet : ∀ t, ∀ y ∈ B, ω.Tames (Je t y))
@@ -288,14 +288,22 @@ theorem exists_mem_negativePSSPlanes_of_mem_floerPlanes (hH : Periodic H 1)
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)) {E b : ℝ}
-    (hu : u ∈ ω.floerPlanes (negative.perturbation H) J (fun t y ↦ -H (-t) y) B E b) :
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hu : ContDiff ℝ 1 u) (huB : ∀ z, u z ∈ B)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv
+        (fun z y ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u z :
+          ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z y ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u z) ≠ ⊤) :
     ∃ x : ω.periodicOrbitsIn H B, u ∈ ω.negativePSSPlanes J H B x := by
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   -- The negative plane given by `H` is the positive one given by `-H(-t)`.
-  obtain ⟨y, hyp, hy, hyB, rfl, κ, hκ, C, hexp⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes
+  obtain ⟨y, hyp, hy, hyB, hyA, κ, hκ, C, hexp⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane
       (T₀ := max T₀ 2) (Je := fun t ↦ Je (-t))
       (fun w x _ hw ↦ perturbation_negative_eq_smul_endAngularForm_positive
         ((le_max_right _ _).trans hw) x) hH' hB (fun t ↦ hJet (-t))
@@ -304,11 +312,11 @@ theorem exists_mem_negativePSSPlanes_of_mem_floerPlanes (hH : Periodic H 1)
       (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
         (hHs.of_le (by simp)) hH hnd)
       (contDiff_uncurry_perturbation hH hHs 1) (contDiff_uncurry_perturbation hH hHs Complex.I) hJ
-      hu
+      hu huB hfl hE
   have hxp : Periodic (fun t ↦ y (-t)) 1 := Periodic.comp_neg hyp
   refine ⟨⟨fun t ↦ y (-t), mem_periodicOrbitsIn.2 ⟨hxp,
     ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hy, fun t ↦ hyB _⟩⟩,
-    ⟨E, ?_⟩, ?_⟩
+    ⟨_, mem_floerPlanes.2 ⟨hu, huB, hfl, (ENNReal.ofReal_toReal hE).ge, ?_⟩⟩, ?_⟩
   · have hA := ω.hamiltonianAction_comp_neg hH hxp
     simp only [neg_neg] at hA
     rwa [← hA]
