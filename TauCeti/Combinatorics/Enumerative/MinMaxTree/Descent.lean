@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.MinMaxTree.Shift
+public import TauCeti.Combinatorics.Enumerative.MinMaxTree.Equivalence
 
 /-!
 # The descents of the shifts of a permutation
@@ -27,12 +27,19 @@ set in a way that depends only on the shape of `M(σ)`. Under the substitution `
 `d ↦ a b + b a`, a vertex with one child corresponds to a letter `c` and a vertex with two children
 to a letter `d` in the `cd`-word of the tree.
 
+If `ψ_i` does not fix `σ`, then it changes whether `i` is a descent, and it does not change which
+positions after `i` are descents. So a permutation is determined, among the permutations
+M-equivalent to it, by its descent set.
+
 ## Main results
 
 * `Equiv.Perm.descentSet_minMaxShift_of_left_eq_nil_of_right_ne_nil`: the descent set of `ψ_i σ` if
   the vertex `σ i` has only a right child.
 * `Equiv.Perm.descentSet_minMaxShift_of_left_ne_nil`: the descent set of `ψ_i σ` if the vertex `σ i`
   has two children.
+* `Equiv.Perm.MinMaxEquiv.descentSet_inj`: two M-equivalent permutations with the same descent
+  set are equal. `Equiv.Perm.injOn_descentSubset_minMaxEquiv` is this statement on the whole class,
+  with the descents counted from `1`.
 
 ## References
 
@@ -46,6 +53,10 @@ to a letter `d` in the `cd`-word of the tree.
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There descents are counted from `1`, and the change of
   the descent `i - 1` at a vertex with two children is computed directly; here it follows from the
   fact that exactly one of `i - 1` and `i` is a descent.
+* `MinMaxEquiv.descentSet_inj` and `injOn_descentSubset_minMaxEquiv` are the statement of
+  `injOn_descentSet_mClass` in `EnumerativeCombinatorics/Permutation/CDIndex/MEquivalence.lean`
+  there. That file proves it by counting, and here it follows from the last position at which an
+  operator is applied.
 -/
 
 public section
@@ -151,5 +162,46 @@ theorem descentSet_minMaxShift_of_left_ne_nil
     tauto
   · have := σ.mem_descentSet_minMaxShift_iff_of_ne hj fun h ↦ absurd h (by omega)
     tauto
+
+/-! ### Descents in an M-equivalence class -/
+
+variable {σ} {τ : Perm (Fin n)} {S : Finset (Fin n)}
+
+/-- The operators for the positions in `S` do not change whether a position after all of these
+positions is a descent. -/
+theorem mem_descentSet_minMaxShifts_iff_of_forall_lt {j : ℕ} (h : ∀ i ∈ S, (i : ℕ) < j) :
+    j ∈ descentSet (σ.minMaxShifts S) ↔ j ∈ descentSet σ :=
+  minMaxShifts_induction (p := fun τ ↦ j ∈ descentSet τ ↔ j ∈ descentSet σ) .rfl
+    fun i hi τ hτ ↦ (τ.mem_descentSet_minMaxShift_iff_of_ne (h i hi).ne' fun hj ↦
+      absurd (h i hi) (by omega)).trans hτ
+
+/-- **Descents separate the permutations in an M-equivalence class**: two M-equivalent permutations
+have the same descent set only if they are equal. -/
+theorem MinMaxEquiv.descentSet_inj (h : σ.MinMaxEquiv τ) :
+    descentSet σ = descentSet τ ↔ σ = τ := by
+  refine ⟨fun hD ↦ ?_, fun h ↦ h ▸ rfl⟩
+  obtain ⟨S, rfl⟩ := minMaxEquiv_def.1 h
+  clear h
+  induction S using Finset.induction_on_max with
+  | empty => rw [minMaxShifts_empty]
+  | insert i S hi ih =>
+    -- The operator for the last position `i` fixes the permutation: otherwise it would change
+    -- whether `i` is a descent, and the operators for the earlier positions do not.
+    have hlt := mem_descentSet_minMaxShifts_iff_of_forall_lt (σ := σ) (j := i) hi
+    rw [minMaxShifts_insert _ fun h ↦ (hi i h).false] at hD ⊢
+    have hfix : (σ.minMaxShifts S).minMaxShift i = σ.minMaxShifts S := by
+      refine (minMaxShift_eq_self_iff _ _).2 <| by_contra fun hr ↦ ?_
+      have := self_mem_descentSet_minMaxShift_iff _ hr
+      rw [← hD, hlt] at this
+      exact iff_not_self this
+    rw [hfix] at hD ⊢
+    exact ih hD
+
+/-- Different permutations in an M-equivalence class have different descent sets, with positions
+counted from `1`. -/
+theorem injOn_descentSubset_minMaxEquiv (σ : Perm (Fin n)) :
+    Set.InjOn (fun τ : Perm (Fin n) ↦ descentSubset τ) {τ | σ.MinMaxEquiv τ} := by
+  intro τ hτ υ hυ h
+  exact (MinMaxEquiv.descentSet_inj (hτ.symm.trans hυ)).1 (descentSubset_inj.1 h)
 
 end Equiv.Perm

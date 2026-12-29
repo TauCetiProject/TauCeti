@@ -231,6 +231,13 @@ theorem descentSubset_def {n : ℕ} (u : Fin n → L) :
     descentSubset u = (descentSet u).image (· + 1) := by
   rfl
 
+/-- Two words have the same `descentSubset` exactly when they have the same `descentSet`. -/
+@[simp]
+theorem descentSubset_inj {n : ℕ} {u v : Fin n → L} :
+    descentSubset u = descentSubset v ↔ descentSet u = descentSet v := by
+  rw [descentSubset_def, descentSubset_def,
+    (Finset.image_injective (add_left_injective 1)).eq_iff]
+
 /-- The elements of `descentSubset u` are the `i + 1` for the descents `i` of `u`. -/
 theorem mem_descentSubset {n : ℕ} {u : Fin n → L} {s : ℕ} :
     s ∈ descentSubset u ↔ ∃ i ∈ descentSet u, i + 1 = s := by
