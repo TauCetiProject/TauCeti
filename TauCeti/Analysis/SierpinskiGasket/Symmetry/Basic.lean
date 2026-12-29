@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Projection
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
+import TauCeti.Analysis.SierpinskiGasket.Neighbors
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 
 /-!
@@ -15,8 +16,8 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 An affine map `σ` of the plane that sends corners to corners, `σ pᵢ = p_(π i)`, carries the cell map
 `Fᵢ` to `F_(π i)` (`map_cellMap_of_corner`), hence the map `F_w` of a word `w` to that of the word
 `π w` (`map_wordMap_of_corner`). If `π` is a permutation, then `σ` is a symmetry of the gasket: it
-maps the vertex set `V_m` of each level and every attractor onto themselves
-(`image_vertices_of_corner`, `image_eq_of_isAttractor_of_corner`).
+maps the vertex set `V_m` and the edge set of each level and every attractor onto themselves
+(`image_vertices_of_corner`, `image_edges_of_corner`, `image_eq_of_isAttractor_of_corner`).
 
 The reflection in the perpendicular bisector of the side joining `pᵢ` and `pⱼ` is a symmetry: it
 exchanges `pᵢ` and `pⱼ` and fixes the third corner (`reflection_perpBisector_corner`).
@@ -69,6 +70,22 @@ theorem image_vertices_of_corner (hσ : ∀ i, σ (corner i) = corner (π i)) (m
     · simpa using wordMap_corner_mem_vertices ((List.ofFn w).map π.symm) (π.symm i)
     · rw [map_wordMap_of_corner hσ, hσ, List.map_map, Equiv.self_comp_symm, List.map_id,
         Equiv.apply_symm_apply]
+
+/-- An affine map permuting the corners maps the set of edges of level `m` onto itself. -/
+theorem image_edges_of_corner (hσ : ∀ i, σ (corner i) = corner (π i)) (m : ℕ) :
+    Sym2.map σ '' edges m = edges m := by
+  refine Subset.antisymm (image_subset_iff.2 fun e he ↦ ?_) fun e he ↦ ?_
+  · obtain ⟨w, i, rfl⟩ := mem_edges.1 he
+    rw [mem_preimage, Sym2.map_mk, map_wordMap_of_corner hσ, map_wordMap_of_corner hσ, hσ, hσ]
+    simpa using wordMap_corner_mem_neighbors ((List.ofFn w).map π)
+      (π.injective.ne (by simp : i ≠ i + 1))
+  · obtain ⟨w, i, rfl⟩ := mem_edges.1 he
+    refine ⟨s(sierpinskiIFS.wordMap ((List.ofFn w).map π.symm) (corner (π.symm i)),
+      sierpinskiIFS.wordMap ((List.ofFn w).map π.symm) (corner (π.symm (i + 1)))), ?_, ?_⟩
+    · simpa using wordMap_corner_mem_neighbors ((List.ofFn w).map π.symm)
+        (π.symm.injective.ne (by simp : i ≠ i + 1))
+    · simp only [Sym2.map_mk, map_wordMap_of_corner hσ, hσ, List.map_map, Equiv.self_comp_symm,
+        List.map_id, Equiv.apply_symm_apply]
 
 /-- An affine map permuting the corners maps the set `V_*` of all vertices onto itself. -/
 theorem image_vertexSet_of_corner (hσ : ∀ i, σ (corner i) = corner (π i)) :

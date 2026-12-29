@@ -114,8 +114,9 @@ lemma mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful
       (fullyFaithfulSheafToPresheaf J A) (Functor.FullyFaithful.id _)
       (Iso.refl _) (Iso.refl _) F).trans ?_
     simp only [Iso.refl_inv, NatTrans.id_app, Adjunction.comp_counit_app]
-    exact (Category.id_comp _).trans
-      ((eq_whisker (CategoryTheory.Functor.map_id _ _) _).trans (Category.id_comp _))
+    -- The comparison maps are identities after unfolding the constructed pullback and pushforward.
+    erw [Category.id_comp, CategoryTheory.Functor.map_id, Category.id_comp]
+    rfl
   have : Mono (adj.counit.app F) := by
     rw [h]
     have := mono_lanAdjunction_op_counit_app_of_fullyFaithful hG hclosed F.obj

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
+import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
 # The Floer equation and the energy on the end of a PSS plane
@@ -28,6 +30,16 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
 
 ## Main results
 
+* `TauCeti.Floer.PSSPlane.comp_realChart_negative_cylindricalEndLift` and
+  `TauCeti.Floer.PSSPlane.tendstoUniformly_comp_realChart_negative_iff`: a map read along the end
+  lift of the negative plane is the reflection `z ↦ -z` of the map read along that of the positive
+  plane, so its end loops converge uniformly exactly when those on the positive plane converge to
+  the reversed limit.
+* `TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_comp_realChart_negative_add`: translates of maps
+  read along the end lift of the positive plane that converge in `C¹`, locally uniformly, give
+  reflected translates along the end lift of the negative plane converging to the reflected limit.
+* `TauCeti.Floer.PSSPlane.periodic_of_tendsto_comp_realChart_cylindricalEndLift`: a pointwise limit
+  of the loops of a map along the end of a PSS plane is `1`-periodic.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift`:
   in a manifold with a smooth two-form, a solution of the Floer equation for `𝔎` read along `ψ`
   solves the Floer equation of a cylinder for `H(t) dt` there.
@@ -65,11 +77,73 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
 
 public section
 
-open Set Function MeasureTheory
+open Set Filter Function MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti
+
+namespace Floer.PSSPlane
+
+/-! ### The end of the negative plane -/
+
+/-- A map read in the end lift of the negative plane is the reflection of the map read in the end
+lift of the positive plane. -/
+theorem comp_realChart_negative_cylindricalEndLift {X : Type*} (f : ℝ × ℝ → X) :
+    f ∘ realChart negative.cylindricalEndLift =
+      fun z ↦ (f ∘ realChart positive.cylindricalEndLift) (-z) := funext fun z ↦ by
+  rw [comp_apply, comp_apply, ← realChart_negative_cylindricalEndLift_neg (-z).1 (-z).2]
+  simp
+
+/-- **The end loops of the negative plane, read on the positive plane.** The loops of `f` along the
+end of the negative plane converge uniformly to `g` as `s → -∞` exactly when its loops along the end
+of the positive plane converge uniformly to `t ↦ g(-t)` as `s → ∞`. -/
+theorem tendstoUniformly_comp_realChart_negative_iff {X : Type*} [UniformSpace X] {f : ℝ × ℝ → X}
+    {g : ℝ → X} :
+    TendstoUniformly (fun s t ↦ (f ∘ realChart negative.cylindricalEndLift) (s, t)) g atBot ↔
+      TendstoUniformly (fun s t ↦ (f ∘ realChart positive.cylindricalEndLift) (s, t))
+        (fun t ↦ g (-t)) atTop := by
+  simp only [tendstoUniformly_atBot_iff_atTop_comp_neg, comp_apply,
+    realChart_negative_cylindricalEndLift_neg]
+
+/-- Maps read in the end lift of the positive plane and translated by `(σ_n, 0)` converge to `g` in
+`C¹`, locally uniformly, along a filter `l`. Then, read in the end lift of the negative plane and
+translated by `(-σ_n, 0)`, they converge to the reflected map `z ↦ g(-z)` in the same sense. -/
+theorem tendstoLocallyUniformly_comp_realChart_negative_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → E} {g : ℝ × ℝ → E} {σ : ι → ℝ}
+    (h : TendstoLocallyUniformly
+      (fun n z ↦ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0))) g l)
+    (hd : TendstoLocallyUniformly
+      (fun n z ↦ fderiv ℝ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0)))
+      (fderiv ℝ g) l) :
+    TendstoLocallyUniformly
+        (fun n z ↦ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
+        (fun z ↦ g (-z)) l ∧
+      TendstoLocallyUniformly
+        (fun n z ↦ fderiv ℝ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
+        (fderiv ℝ fun z ↦ g (-z)) l := by
+  have hadd (z : ℝ × ℝ) (s : ℝ) : -(z + (-s, 0)) = -z + (s, 0) := by
+    rw [neg_add, Prod.neg_mk (-s), neg_neg, neg_zero]
+  refine ⟨(h.comp _ continuous_neg).congr fun n z ↦ ?_, ?_⟩
+  · rw [comp_realChart_negative_cylindricalEndLift]
+    simp only [comp_apply, hadd]
+  · rw [funext (fderiv_comp_neg g)]
+    exact (hd.comp _ continuous_neg).neg.congr fun n z ↦ by
+      rw [comp_realChart_negative_cylindricalEndLift, fderiv_comp_neg, hadd, Pi.neg_apply,
+        Pi.neg_apply, comp_apply]
+
+/-- **The limit of the end loops is periodic.** If the loops `t ↦ u(ψ(s, t))` of a map `u` along the
+end lift `ψ` of a PSS plane converge pointwise to `x` along a nontrivial filter, then `x` is
+`1`-periodic, as each loop is. -/
+theorem periodic_of_tendsto_comp_realChart_cylindricalEndLift {X : Type*}
+    [TopologicalSpace X] [T2Space X] (p : PSSPlane) {u : ℝ × ℝ → X} {x : ℝ → X} {l : Filter ℝ}
+    [l.NeBot]
+    (h : ∀ t, Tendsto (fun s ↦ (u ∘ realChart p.cylindricalEndLift) (s, t)) l (𝓝 (x t))) :
+    Periodic x 1 := fun t ↦
+  tendsto_nhds_unique (h (t + 1)) <|
+    (h t).congr fun s ↦ (periodic_comp_realChart_cylindricalEndLift p u s t).symm
+
+end Floer.PSSPlane
 
 namespace SmoothTwoForm
 
