@@ -155,8 +155,8 @@ automorphisms of the standard chain over `R`. -/
 def autPointsSheafIso : autPointsSheaf D hJ ≅ autSheaf (D.standard R) hJ :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso (autPointsPresheafIso hϖ R)
 
--- This lemma and the next one are for `rw`: `simp` first rewrites the composite presheaf in the type
--- of the left-hand side (`Functor.comp_obj`), so they are not in simp normal form.
+-- This lemma and the next one are for `rw`: `simp` first rewrites the composite presheaf in the
+-- type of the left-hand side (`Functor.comp_obj`), so they are not in simp normal form.
 /-- A point of the group scheme over an `R`-algebra `A` acts on `A ⊗ (R ⊗ Λ) ≃ A ⊗ Λ` through
 `TauCeti.ELDatum.autPointsEquiv`. -/
 theorem autPointsPresheafIso_hom_app_apply (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
@@ -212,6 +212,14 @@ def torsor (M : ModuleChain.{u, u} D R) : Sheaf.Torsor (autPointsSheaf D hJ) :=
 theorem torsor_sheaf (M : ModuleChain.{u, u} D R) :
     (M.torsor hϖ hJ hZ).sheaf = isoSheaf (D.standard R) M.toPeriodicSystem hJ :=
   (rfl)
+
+/-- The restriction maps of the torsor of a chain are the extensions of scalars. -/
+@[simp]
+theorem torsor_sheaf_obj_map_apply (M : ModuleChain.{u, u} D R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+    (f : X ⟶ Y)
+    (e : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
+    (M.torsor hϖ hJ hZ).sheaf.obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  isoPresheaf_map_apply _ _ f e
 
 /-- A point `g` of the group scheme acts on an isomorphism `e` from the standard chain to `M` by
 `g • e = e ∘ g⁻¹`. -/

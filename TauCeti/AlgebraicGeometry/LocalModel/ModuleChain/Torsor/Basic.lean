@@ -160,6 +160,7 @@ theorem isoTorsor_sheaf (h : IsLocallyIso J P Q) : (isoTorsor hJ h).sheaf = isoS
   (rfl)
 
 /-- The restriction maps of the torsor of isomorphisms are the extensions of scalars. -/
+@[simp]
 theorem isoTorsor_sheaf_obj_map_apply (h : IsLocallyIso J P Q) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
     (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
     (isoTorsor hJ h).sheaf.obj.map f e = e.mapAlgHom f.unop.unop.hom :=
