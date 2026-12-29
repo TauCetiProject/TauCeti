@@ -28,8 +28,9 @@ residue of any unit `a` of `R` whose image in `K` is the tame unit
 * `TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff_tameSymbolHom`: its kernel is that of the
   tame symbol of the valuation.
 * `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff` and
-  `TauCeti.IsDiscreteValuationRing.coe_tameHom_eq_residue_iff`: having finite order, or being the
-  residue of a given element of `R`, can also be tested on the tame symbol of the valuation.
+  `TauCeti.IsDiscreteValuationRing.coe_toMul_tameHom_eq_residue_iff`: having finite order, or
+  being the residue of a given element of `R`, can also be tested on the tame symbol of the
+  valuation.
 * `TauCeti.IsDiscreteValuationRing.tameHom_degreeMap`: the ramification formula along a local
   homomorphism of discrete valuation rings.
 * `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap`: tame symbols of finite order
@@ -81,7 +82,7 @@ theorem isOfFinAddOrder_tameHom_iff (x : degree K 2) :
 
 /-- The tame symbol of `R` at a class is the residue of `a : R` exactly when the tame symbol of the
 normalized valuation of `R` is the residue of the image of `a` in the valuation ring. -/
-theorem coe_tameHom_eq_residue_iff {x : degree K 2} {a : R} :
+theorem coe_toMul_tameHom_eq_residue_iff {x : degree K 2} {a : R} :
     ((tameHom R K x).toMul : IsLocalRing.ResidueField R) = IsLocalRing.residue R a ↔
       (((v).tameSymbolHom (degreeTwoEquiv K x)).toMul :
         IsLocalRing.ResidueField (v).valuationSubring) =

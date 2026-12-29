@@ -29,8 +29,8 @@ rings of `X`.
 
 The main step is the blowup of a closed point `p` of codimension two. The only new codimension-one
 point is the generic point of the exceptional curve, a projective line over `κ(p)`. By tame
-reciprocity the tame symbol there has no poles on that line, so it is algebraic over
-`κ(p)` (`AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_tameHom_genericPoint`), and therefore has
+reciprocity the tame symbol there has no poles on that line, so it is algebraic over `κ(p)`
+(`AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_toMul_tameHom_genericPoint`), and therefore has
 finite order. A discrete valuation ring centred at a point of codimension two either has a residue
 field algebraic over that of its centre, where the claim is immediate, or its centre moves to a
 point of codimension at most one after finitely many such blowups.
@@ -121,7 +121,7 @@ private theorem isOfFinAddOrder_tameHom_blowupToBase [IsLocallyNoetherian X] {p 
     exact (IdealSheafData.eq_subschemeι_genericPoint_of_blowupToBase_ker_fromSpecResidueField_eq
       hp hdim ⟨y, hy⟩ hyp).symm
   subst hyi
-  have hint := π.isIntegralElem_coe_tameHom_genericPoint
+  have hint := π.isIntegralElem_coe_toMul_tameHom_genericPoint
     (projectiveLine.isCurveOver (X.residueField p)).topologicalKrullDim_eq_one.le i hy
     (fun _ ↦ IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two hp hdim hX _)
     (TauCeti.MilnorK.degreeMap π.functionFieldMap.hom 2 c) fun z _ hz hne ↦

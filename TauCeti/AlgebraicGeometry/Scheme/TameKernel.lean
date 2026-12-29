@@ -49,8 +49,8 @@ where the codimension-one points include the generic points of the components of
   finitely many codimension-one points of a Noetherian scheme.
 * `AlgebraicGeometry.Scheme.mem_divisionHull_tameKernel_iff`: the division hull of the tame kernel
   consists of the classes whose tame symbols have finite order.
-* `AlgebraicGeometry.Scheme.exists_coe_tameHom_eq_residue_stalkSpecializes` and
-  `AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_tameHom_genericPoint`: consequences of tame
+* `AlgebraicGeometry.Scheme.exists_coe_toMul_tameHom_eq_residue_stalkSpecializes` and
+  `AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_toMul_tameHom_genericPoint`: consequences of tame
   reciprocity for a class whose other tame symbols have finite order. Its tame symbol along a
   regular curve has no poles on the curve, so it is algebraic over the residue field of the
   base when the curve is contracted by a universally closed morphism.
@@ -170,9 +170,9 @@ of the closure of `w` at `z`, the quotient of `𝒪_{X,z}` by the prime of `w`, 
 target of a surjection `ψ`, is a discrete valuation ring. If the tame symbols of a class at the
 other points of codimension one through `z` have finite order, then its tame symbol at `w` is the
 residue of a germ at `z`. This is tame reciprocity in the two-dimensional ring `𝒪_{X,z}`. -/
-theorem exists_coe_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetherian X] [IsNormalScheme X]
-    {w z : X} (h : w ⤳ z) (hw : Order.coheight w = 1) (hz : Order.coheight z ≤ 2)
-    [IsDiscreteValuationRing (X.presheaf.stalk w)]
+theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetherian X]
+    [IsNormalScheme X] {w z : X} (h : w ⤳ z) (hw : Order.coheight w = 1)
+    (hz : Order.coheight z ≤ 2) [IsDiscreteValuationRing (X.presheaf.stalk w)]
     {B : Type*} [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
     {ψ : X.presheaf.stalk z →+* B} (hψ : Function.Surjective ψ)
     (hker : RingHom.ker ψ =
@@ -214,7 +214,7 @@ theorem exists_coe_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetherian X] [
   refine ⟨a, ?_⟩
   rw [tameHom_def]
   -- `X.residue w` is by definition the residue map of the local ring at `w`.
-  refine TauCeti.IsDiscreteValuationRing.coe_tameHom_eq_residue_iff.2 (ha.trans ?_)
+  refine TauCeti.IsDiscreteValuationRing.coe_toMul_tameHom_eq_residue_iff.2 (ha.trans ?_)
   congr 2
   exact (Scheme.algebraMap_stalkSpecializes h a).symm
 
@@ -225,7 +225,7 @@ discrete valuation rings, such that the image of `E` has codimension one and con
 codimension at most two. If the tame symbols of a class at the points of codimension one other than
 the generic point `w` of `E` have finite order, then its tame symbol at `w` is integral, that is
 algebraic, over the residue field of `f w`. -/
-theorem Hom.isIntegralElem_coe_tameHom_genericPoint [IsLocallyNoetherian X] [IsNormalScheme X]
+theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X] [IsNormalScheme X]
     {S E : Scheme.{u}} (f : X ⟶ S) [UniversallyClosed f] [IsIntegral E]
     [hDVR : ∀ e : CodimensionOnePoint E, IsDiscreteValuationRing (E.presheaf.stalk (e : E))]
     (hE : topologicalKrullDim E ≤ 1) (i : E ⟶ X) [IsClosedImmersion i]
@@ -246,7 +246,7 @@ theorem Hom.isIntegralElem_coe_tameHom_genericPoint [IsLocallyNoetherian X] [IsN
     exact ⟨a, by rw [TopCat.Presheaf.stalkSpecializes_refl, ConcreteCategory.id_apply, ha]⟩
   · have : IsDiscreteValuationRing (E.presheaf.stalk e) :=
       hDVR ⟨e, (Scheme.coheight_eq_one_iff_ne_genericPoint hE).2 he⟩
-    obtain ⟨a, ha⟩ := exists_coe_tameHom_eq_residue_stalkSpecializes hz hi (hX e)
+    obtain ⟨a, ha⟩ := exists_coe_toMul_tameHom_eq_residue_stalkSpecializes hz hi (hX e)
       (i.stalkMap_surjective e) (i.ker_stalkMap_eq_comap_maximalIdeal e) c
       fun y _ hy _ hne ↦ hc y hy hne
     exact ⟨a, ha.symm⟩
