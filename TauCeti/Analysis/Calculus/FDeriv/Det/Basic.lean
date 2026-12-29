@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Topology.Instances.Matrix.Trace
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Algebra.Module.Alternating.Determinant
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -75,33 +76,31 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-private noncomputable def detMultilinear :
-    ContinuousMultilinearMap 𝕜 (fun _ : n => n → 𝕜) 𝕜 :=
-  { (detRowAlternating : (n → 𝕜) [⋀^n]→ₗ[𝕜] 𝕜).toMultilinearMap with
-    cont := by
-      -- The alternating map acts on rows; expose its determinant expression for continuity.
-      change Continuous (fun M : n → n → 𝕜 => (Matrix.of M).det)
-      simp only [det_apply, Matrix.of_apply]
-      fun_prop }
-
 /-- The determinant is smooth, including at singular matrices. -/
 @[fun_prop]
 theorem contDiff_det {r : ℕ∞ω} : ContDiff 𝕜 r (det : Matrix n n 𝕜 → 𝕜) := by
-  have h := (detMultilinear (n := n) (𝕜 := 𝕜)).contDiff.comp
-    (ofContinuousLinearEquiv 𝕜 : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜).symm.contDiff (n := r)
-  rwa [coe_ofContinuousLinearEquiv_symm] at h
+  have h :=
+    (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap.contDiff.comp
+      (ofContinuousLinearEquiv 𝕜 : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜).symm.contDiff (n := r)
+  rw [coe_ofContinuousLinearEquiv_symm] at h
+  have hdet : (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap ∘
+      of.symm = det := funext fun A => detRowContinuousAlternating_apply (of.symm A)
+  rwa [hdet] at h
 
 /-- The determinant is differentiable at every matrix over a nontrivially normed field. -/
 theorem differentiable_det : Differentiable 𝕜 (det : Matrix n n 𝕜 → 𝕜) :=
-  fun A => (detMultilinear.hasFDerivAt (fun i => A i)).differentiableAt
+  contDiff_det.differentiable one_ne_zero
 
 /-- The differential of the determinant is the sum of determinants with one row replaced. -/
 theorem fderiv_det_eq_sum_updateRow (A H : Matrix n n 𝕜) :
     fderiv 𝕜 det A H = ∑ i, (A.updateRow i (H i)).det := by
+  let D := (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap
+  have hD : (det : Matrix n n 𝕜 → 𝕜) = D :=
+    funext fun M => (detRowContinuousAlternating_apply M).symm
+  rw [hD]
   -- Matrices are row families; this presents the determinant to multilinear differentiation.
-  change fderiv 𝕜 (detMultilinear : (n → n → 𝕜) → 𝕜) (fun i => A i) (fun i => H i) = _
-  rw [(detMultilinear.hasFDerivAt (fun i => A i)).fderiv,
-    ContinuousMultilinearMap.linearDeriv_apply]
+  change fderiv 𝕜 (D : (n → n → 𝕜) → 𝕜) (fun i => A i) (fun i => H i) = _
+  rw [(D.hasFDerivAt (fun i => A i)).fderiv, ContinuousMultilinearMap.linearDeriv_apply]
   exact Finset.sum_congr rfl fun _ _ => rfl
 
 /-- **The chain rule for the determinant, by rows.** For a matrix field `A : E → n → n → 𝕜`
