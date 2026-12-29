@@ -37,7 +37,8 @@ through the form `TauCeti.SemiboundedForm.ofModel` on the range of `j`.
 * `ContinuousLinearMap.mem_range_iff_exists_tendsto_closedFormOperator`,
   `ContinuousLinearMap.tendsto_inner_closedFormOperator`: the form through sequences of `dom A`.
 * `ContinuousLinearMap.formRayleighQuotients`: the values `re (p u u) / ‖j u‖ ^ 2` for `j u ∈ K`.
-* `ContinuousLinearMap.sInf_formRayleighQuotients_eq`: the two infima agree on a reducing subspace.
+* `ContinuousLinearMap.sInf_formRayleighQuotients_eq_rayleighBottom`: the two infima agree on a
+  reducing subspace.
 * `ContinuousLinearMap.isGLB_formRayleighQuotients_top`,
   `ContinuousLinearMap.isGLB_formRayleighQuotients_spectralBottom`,
   `ContinuousLinearMap.isLeast_sInf_formRayleighQuotients`,
@@ -63,15 +64,15 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace �
 /-! ### Rayleigh quotients of the form -/
 
 /-- The **Rayleigh quotients** of a form `p` on `V` along `j : V →L[𝕜] H` on a subspace `K` of `H`:
-the values `re (p u u) / ‖j u‖ ^ 2` for the nonzero vectors `u` with `j u ∈ K`. -/
+the values `re (p u u) / ‖j u‖ ^ 2` for the vectors `u` with `j u ∈ K` and `j u ≠ 0`. -/
 noncomputable def formRayleighQuotients (j : V →L[𝕜] H) (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (K : Submodule 𝕜 H) : Set ℝ :=
-  (fun u ↦ re (p u u) / ‖j u‖ ^ 2) '' {u | j u ∈ K ∧ u ≠ 0}
+  (fun u ↦ re (p u u) / ‖j u‖ ^ 2) '' {u | j u ∈ K ∧ j u ≠ 0}
 
 /-- The definition of `ContinuousLinearMap.formRayleighQuotients`. -/
 theorem formRayleighQuotients_def (j : V →L[𝕜] H) (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (K : Submodule 𝕜 H) :
-    formRayleighQuotients j p K = (fun u ↦ re (p u u) / ‖j u‖ ^ 2) '' {u | j u ∈ K ∧ u ≠ 0} :=
+    formRayleighQuotients j p K = (fun u ↦ re (p u u) / ‖j u‖ ^ 2) '' {u | j u ∈ K ∧ j u ≠ 0} :=
   (rfl)
 
 /-- The Rayleigh quotients of `p` along `j` are those of the form transported to the range of
@@ -82,11 +83,11 @@ theorem _root_.TauCeti.SemiboundedForm.rayleighQuotients_ofModel (j : V →L[�
     (SemiboundedForm.ofModel j hj p hp hb).rayleighQuotients K = formRayleighQuotients j p K := by
   let e := SemiboundedForm.toOfModel j hj p hp hb
   rw [SemiboundedForm.rayleighQuotients_def, formRayleighQuotients_def]
-  have hset : {x : (SemiboundedForm.ofModel j hj p hp hb).domain | (x : H) ∈ K ∧ x ≠ 0} =
-      e '' {u | j u ∈ K ∧ u ≠ 0} := by
+  have hset : {x : (SemiboundedForm.ofModel j hj p hp hb).domain | (x : H) ∈ K ∧ (x : H) ≠ 0} =
+      e '' {u | j u ∈ K ∧ j u ≠ 0} := by
     ext x
     obtain ⟨u, rfl⟩ := e.surjective x
-    simp [e]
+    simp [e, map_eq_zero_iff j hj]
   rw [hset, Set.image_image]
   simp only [e, SemiboundedForm.ofModel_form_toOfModel, SemiboundedForm.coe_toOfModel]
 
@@ -155,16 +156,10 @@ include hj in
 `t * ‖j u‖ ^ 2 ≤ re (p u u)` for every `u` with `j u ∈ K`. -/
 theorem mem_lowerBounds_formRayleighQuotients_iff {K : Submodule 𝕜 H} {t : ℝ} :
     t ∈ lowerBounds (formRayleighQuotients j p K) ↔
-      ∀ u, j u ∈ K → t * ‖j u‖ ^ 2 ≤ re (p u u) := by
-  have hpos {u : V} (h0 : u ≠ 0) : 0 < ‖j u‖ ^ 2 := by
-    have : j u ≠ 0 := (map_ne_zero_iff j hj).2 h0
-    positivity
-  refine ⟨fun h u hu ↦ ?_, ?_⟩
-  · rcases eq_or_ne u 0 with rfl | h0
-    · simp
-    · exact (le_div_iff₀ (hpos h0)).1 (h ⟨u, ⟨hu, h0⟩, rfl⟩)
-  · rintro h _ ⟨u, ⟨hu, h0⟩, rfl⟩
-    exact (le_div_iff₀ (hpos h0)).2 (h u hu)
+      ∀ u, j u ∈ K → t * ‖j u‖ ^ 2 ≤ re (p u u) :=
+  mem_lowerBounds_div_norm_sq_iff (S := (K : Set H)) fun u hu ↦ by
+    obtain rfl : u = 0 := (map_eq_zero_iff j hj).1 hu
+    simp
 
 variable {K : Submodule 𝕜 H} [K.HasOrthogonalProjection]
   (hK : (closedFormOperator j hj hdense p).IsReducing K)
@@ -197,11 +192,11 @@ theorem formRayleighQuotients_nonempty (hK0 : K ≠ ⊥) : (formRayleighQuotient
 /-- **The two Rayleigh infima agree.** On a subspace `K` that reduces the operator `A` of the closed
 form `p`, the infimum of `re (p u u) / ‖j u‖ ^ 2` over the nonzero `u` with `j u ∈ K` is the infimum
 of `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors `x` of `dom A ∩ K`. -/
-theorem sInf_formRayleighQuotients_eq :
+theorem sInf_formRayleighQuotients_eq_rayleighBottom :
     sInf (formRayleighQuotients j p K) =
-      sInf ((closedFormOperator j hj hdense p).rayleighQuotients K) := by
+      (closedFormOperator j hj hdense p).rayleighBottom K := by
   have hb := exists_lowerBound j hc hcoercive
-  have h := SemiboundedForm.sInf_rayleighQuotients_eq (K := K)
+  have h := SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom (K := K)
     (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
     (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense)
     (by rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense])
@@ -262,8 +257,8 @@ theorem isLeast_sInf_formRayleighQuotients :
     IsLeast (LinearPMap.realSpectrum
       ((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem))
       (sInf (formRayleighQuotients j p K)) := by
-  rw [sInf_formRayleighQuotients_eq j hj hdense hp hc hcoercive hK]
-  exact hK.isLeast_sInf_rayleighQuotients
+  rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
+  exact hK.isLeast_rayleighBottom
     (isSelfAdjoint_of_coercive j hj hdense hp hc hcoercive)
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
@@ -275,8 +270,8 @@ theorem le_sInf_formRayleighQuotients_iff
     t ≤ sInf (formRayleighQuotients j p K) ↔
       (((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem).spectralPVM
         (hK.isSelfAdjoint_restrict hA)).proj (Set.Iio t) measurableSet_Iio = 0 := by
-  rw [sInf_formRayleighQuotients_eq j hj hdense hp hc hcoercive hK]
-  exact hK.le_sInf_rayleighQuotients_iff hA
+  rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
+  exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero hA
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
 end Complex

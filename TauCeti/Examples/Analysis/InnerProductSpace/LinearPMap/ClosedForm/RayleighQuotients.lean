@@ -251,7 +251,8 @@ theorem dense_preimage_domain : Dense {u | incl u ∈ diagSucc.domain} :=
 
 /-! ### A line that does not reduce the operator -/
 
-private theorem vec_ne_zero : vec ≠ 0 := fun h ↦ by
+private theorem incl_vec_ne_zero : incl vec ≠ 0 := by
+  refine (map_ne_zero_iff incl incl_injective).2 fun h ↦ ?_
   have h' := norm_vec_sq
   rw [h, norm_zero, zero_pow two_ne_zero] at h'
   exact (by positivity : Real.pi ^ 2 / 6 ≠ 0) h'.symm
@@ -264,7 +265,7 @@ theorem rayleighQuotients_span_incl_vec : diagSucc.rayleighQuotients (ℂ ∙ in
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hx
   have ha0 : a ≠ 0 := by
     rintro rfl
-    exact h0 (Subtype.ext (by rw [← ha, zero_smul]; rfl))
+    exact h0 (by rw [← ha, zero_smul])
   refine incl_vec_notMem_domain ((Submodule.smul_mem_iff _ ha0).1 ?_)
   rw [ha]
   exact x.property
@@ -272,7 +273,7 @@ theorem rayleighQuotients_span_incl_vec : diagSucc.rayleighQuotients (ℂ ∙ in
 /-- **Check.** The line spanned by `incl vec` does not reduce `diagSucc`. -/
 theorem not_isReducing_span_incl_vec : ¬diagSucc.IsReducing (ℂ ∙ incl vec) := fun h ↦ by
   have hne := h.rayleighQuotients_nonempty isSelfAdjoint_diagSucc.dense_domain
-    (by simpa using (map_ne_zero_iff incl incl_injective).2 vec_ne_zero)
+    (by simpa using incl_vec_ne_zero)
   rw [rayleighQuotients_span_incl_vec] at hne
   exact not_nonempty_empty hne
 
@@ -283,12 +284,12 @@ theorem formRayleighQuotients_span_incl_vec :
       {Real.pi ^ 2 / 6 / ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3} := by
   rw [formRayleighQuotients_def, ← norm_vec_sq, ← norm_incl_vec_sq]
   refine Subset.antisymm ?_ (singleton_subset_iff.2
-    ⟨vec, ⟨Submodule.mem_span_singleton_self _, vec_ne_zero⟩, ?_⟩)
+    ⟨vec, ⟨Submodule.mem_span_singleton_self _, incl_vec_ne_zero⟩, ?_⟩)
   · rintro _ ⟨u, ⟨hu, h0⟩, rfl⟩
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hu
     obtain rfl : a • vec = u := incl_injective (by rw [_root_.map_smul, ha])
     have ha0 : ‖a‖ ^ 2 ≠ 0 := by
-      have : a ≠ 0 := fun h ↦ h0 (by rw [h, zero_smul])
+      have : a ≠ 0 := fun h ↦ h0 (by rw [h, zero_smul, _root_.map_zero])
       positivity
     simp only [mem_singleton_iff, innerSL_apply_apply]
     rw [inner_self_eq_norm_sq, _root_.map_smul, norm_smul, norm_smul, mul_pow, mul_pow,
@@ -381,10 +382,11 @@ theorem spectrum_restrict_evenSpan :
 theorem sInf_formRayleighQuotients_evenSpan :
     sInf (formRayleighQuotients incl form evenSpan) = 2 := by
   have : Nontrivial evenSpan := ⟨⟨evenBasis 0, 0, evenBasis.orthonormal.ne_zero 0⟩⟩
-  rw [sInf_formRayleighQuotients_eq incl incl_injective denseRange_incl form_eq_star one_pos
-    form_coercive (by rw [closedFormOperator_eq_diagSucc]; exact isReducing_evenSpan),
+  rw [sInf_formRayleighQuotients_eq_rayleighBottom incl incl_injective denseRange_incl
+    form_eq_star one_pos form_coercive
+    (by rw [closedFormOperator_eq_diagSucc]; exact isReducing_evenSpan),
     closedFormOperator_eq_diagSucc]
-  refine (isReducing_evenSpan.isLeast_sInf_rayleighQuotients isSelfAdjoint_diagSucc
+  refine (isReducing_evenSpan.isLeast_rayleighBottom isSelfAdjoint_diagSucc
     (closedFormOperator_eq_diagSucc ▸ bddBelow_realSpectrum_closedFormOperator incl incl_injective
       denseRange_incl form_eq_star one_pos form_coercive)).unique ⟨?_, fun t ht ↦ ?_⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan]
@@ -403,7 +405,8 @@ theorem succ_mem_formRayleighQuotients {K : Submodule ℂ ℓ²(ℕ, ℂ)} {n : 
     (hn : stdBasis n ∈ K) : (n : ℝ) + 1 ∈ formRayleighQuotients incl form K := by
   have h : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   rw [formRayleighQuotients_def]
-  refine ⟨stdBasis n, ⟨?_, stdBasis.orthonormal.ne_zero n⟩, ?_⟩
+  refine ⟨stdBasis n,
+    ⟨?_, (map_ne_zero_iff incl incl_injective).2 (stdBasis.orthonormal.ne_zero n)⟩, ?_⟩
   · rw [incl_stdBasis]
     exact K.smul_mem _ hn
   · simp only [innerSL_apply_apply]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighQuotients
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
@@ -22,23 +22,26 @@ include the Rayleigh quotients `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero 
 (`TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`), hence the same infimum. Over `ℂ` this
 infimum is the bottom of the spectrum of the reduced part of `A`.
 
-The proof does not show that `dom A ∩ K` is dense in the part of the form domain in `K`. If
-`t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `γ` is a lower bound of `q`, then with the orthogonal
-projection `P` onto `K`
+The comparison of lower bounds on `K` is
+`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`. A lower bound on `K` also gives a
+bound off `K`: if `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `γ` is a lower bound of `q`, then
+with the orthogonal projection `P` onto `K`
 
 `t * ‖P u‖ ^ 2 + γ * ‖u - P u‖ ^ 2 ≤ re (q u u)`
 
-for `u` in the domain of `A`, since the form of `A` splits along `K ⊕ Kᗮ`. Both sides are continuous
-for the form norm, so the inequality holds on the form domain.
+for every `u` of the form domain, since the form of `A` splits along `K ⊕ Kᗮ`.
 
 Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vector of the form domain.
 
 ## Main declarations
 
 * `TauCeti.SemiboundedForm.rayleighQuotients`: the set of Rayleigh quotients of a form on `K`.
-* `TauCeti.SemiboundedForm.forall_mul_norm_sq_le_re_form_iff`: on a reducing subspace, the form and
-  its operator have the same lower bounds.
-* `TauCeti.SemiboundedForm.sInf_rayleighQuotients_eq`: the two infima agree.
+* `TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`,
+  `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_iff`: on a reducing subspace, the Rayleigh
+  quotients of the form and of its operator have the same lower bounds.
+* `TauCeti.SemiboundedForm.mul_norm_starProjection_sq_add_le_re_form`: a lower bound on a reducing
+  subspace and a lower bound of the form combine to a bound on the whole form domain.
+* `TauCeti.SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom`: the two infima agree.
 * `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_top`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_spectralBottom`,
   `TauCeti.SemiboundedForm.isLeast_sInf_rayleighQuotients`,
@@ -63,16 +66,16 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 /-- The **Rayleigh quotients** of a semibounded form `q` on a subspace `K`: the values
 `re (q u u) / ‖u‖ ^ 2` for the nonzero vectors `u` of the form domain that lie in `K`. -/
 noncomputable def rayleighQuotients (q : SemiboundedForm 𝕜 H) (K : Submodule 𝕜 H) : Set ℝ :=
-  (fun u : q.domain ↦ re (q.form u u) / ‖(u : H)‖ ^ 2) '' {u | (u : H) ∈ K ∧ u ≠ 0}
+  (fun u : q.domain ↦ re (q.form u u) / ‖(u : H)‖ ^ 2) '' {u | (u : H) ∈ K ∧ (u : H) ≠ 0}
 
 /-- The definition of `TauCeti.SemiboundedForm.rayleighQuotients`. -/
 theorem rayleighQuotients_def (q : SemiboundedForm 𝕜 H) (K : Submodule 𝕜 H) :
     q.rayleighQuotients K =
-      (fun u : q.domain ↦ re (q.form u u) / ‖(u : H)‖ ^ 2) '' {u | (u : H) ∈ K ∧ u ≠ 0} :=
+      (fun u : q.domain ↦ re (q.form u u) / ‖(u : H)‖ ^ 2) '' {u | (u : H) ∈ K ∧ (u : H) ≠ 0} :=
   (rfl)
 
 /-- A nonzero vector of the form domain in `K` gives a Rayleigh quotient of `q` on `K`. -/
-theorem div_mem_rayleighQuotients {u : q.domain} (hu : (u : H) ∈ K) (h0 : u ≠ 0) :
+theorem div_mem_rayleighQuotients {u : q.domain} (hu : (u : H) ∈ K) (h0 : (u : H) ≠ 0) :
     re (q.form u u) / ‖(u : H)‖ ^ 2 ∈ q.rayleighQuotients K :=
   ⟨u, ⟨hu, h0⟩, rfl⟩
 
@@ -86,25 +89,16 @@ theorem rayleighQuotients_mono {K' : Submodule 𝕜 H} (h : K ≤ K') :
 @[simp]
 theorem rayleighQuotients_bot : q.rayleighQuotients ⊥ = ∅ := by
   rw [rayleighQuotients_def, Set.image_eq_empty, Set.eq_empty_iff_forall_notMem]
-  exact fun u hu ↦ hu.2 (Subtype.ext ((Submodule.mem_bot 𝕜).1 hu.1))
+  exact fun u hu ↦ hu.2 ((Submodule.mem_bot 𝕜).1 hu.1)
 
 /-- A number `t` is a lower bound of the Rayleigh quotients of `q` on `K` exactly when
 `t * ‖u‖ ^ 2 ≤ re (q u u)` for every `u` of the form domain in `K`. -/
 theorem mem_lowerBounds_rayleighQuotients_iff {t : ℝ} :
     t ∈ lowerBounds (q.rayleighQuotients K) ↔
-      ∀ u : q.domain, (u : H) ∈ K → t * ‖(u : H)‖ ^ 2 ≤ re (q.form u u) := by
-  refine ⟨fun h u hu ↦ ?_, ?_⟩
-  · rcases eq_or_ne u 0 with rfl | h0
-    · simp
-    · have h0' : 0 < ‖(u : H)‖ ^ 2 := by
-        have : (u : H) ≠ 0 := fun h ↦ h0 (Subtype.ext h)
-        positivity
-      exact (le_div_iff₀ h0').1 (h (div_mem_rayleighQuotients hu h0))
-  · rintro h _ ⟨u, ⟨hu, h0⟩, rfl⟩
-    have h0' : 0 < ‖(u : H)‖ ^ 2 := by
-      have : (u : H) ≠ 0 := fun h ↦ h0 (Subtype.ext h)
-      positivity
-    exact (le_div_iff₀ h0').2 (h u hu)
+      ∀ u : q.domain, (u : H) ∈ K → t * ‖(u : H)‖ ^ 2 ≤ re (q.form u u) :=
+  mem_lowerBounds_div_norm_sq_iff (S := (K : Set H)) fun u hu ↦ by
+    obtain rfl : u = 0 := Subtype.ext hu
+    simp
 
 /-- A lower bound of a form is a lower bound of its Rayleigh quotients on every subspace. -/
 theorem IsLowerBound.mem_lowerBounds_rayleighQuotients (hγ : q.IsLowerBound γ)
@@ -123,8 +117,7 @@ theorem rayleighQuotients_operator_subset (hd : Dense (q.domain : Set H)) (K : S
   rw [LinearPMap.rayleighQuotients_def]
   rintro _ ⟨x, ⟨hx, h0⟩, rfl⟩
   have h := div_mem_rayleighQuotients (q := q) (K := K)
-    (u := ⟨x, q.domain_operator_le hd x.property⟩) hx fun h ↦ h0 (Subtype.ext (congrArg
-      (fun z : q.domain ↦ (z : H)) h))
+    (u := ⟨x, q.domain_operator_le hd x.property⟩) hx h0
   rwa [form_eq_inner_operator] at h
 
 variable [K.HasOrthogonalProjection]
@@ -157,21 +150,6 @@ theorem mul_norm_starProjection_sq_add_le_re_form (hq : q.IsClosed)
           ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
   simpa only [p, formCLM_toFormSpace, inclusion_toFormSpace] using hu
 
-/-- **Lower bounds on a reducing subspace.** Let `K` reduce the operator `A` of a closed form `q`.
-Then `t * ‖u‖ ^ 2 ≤ re (q u u)` for every `u` of the form domain in `K` exactly when
-`t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` for every `x` of `dom A` in `K`. -/
-theorem forall_mul_norm_sq_le_re_form_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    (hK : (q.operator hd).IsReducing K) {t : ℝ} :
-    (∀ u : q.domain, (u : H) ∈ K → t * ‖(u : H)‖ ^ 2 ≤ re (q.form u u)) ↔
-      ∀ x : (q.operator hd).domain, (x : H) ∈ K →
-        t * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
-  refine ⟨fun h x hx ↦ ?_, fun h u hu ↦ ?_⟩
-  · have := h ⟨x, q.domain_operator_le hd x.property⟩ hx
-    rwa [form_eq_inner_operator] at this
-  · obtain ⟨γ, hγ⟩ := q.exists_isLowerBound
-    have := mul_norm_starProjection_sq_add_le_re_form hq hd hγ hK h u
-    simpa [Submodule.starProjection_eq_self_iff.2 hu] using this
-
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same lower bounds. -/
 theorem lowerBounds_rayleighQuotients_eq (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
@@ -179,7 +157,14 @@ theorem lowerBounds_rayleighQuotients_eq (hq : q.IsClosed) (hd : Dense (q.domain
     lowerBounds (q.rayleighQuotients K) = lowerBounds ((q.operator hd).rayleighQuotients K) := by
   ext t
   rw [mem_lowerBounds_rayleighQuotients_iff, LinearPMap.mem_lowerBounds_rayleighQuotients_iff,
-    forall_mul_norm_sq_le_re_form_iff hq hd hK]
+    forall_mem_mul_norm_sq_le_re_form_iff hq hd hK]
+
+/-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
+same greatest lower bound. -/
+theorem isGLB_rayleighQuotients_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+    (hK : (q.operator hd).IsReducing K) {m : ℝ} :
+    IsGLB (q.rayleighQuotients K) m ↔ IsGLB ((q.operator hd).rayleighQuotients K) m :=
+  isGLB_congr (lowerBounds_rayleighQuotients_eq hq hd hK)
 
 /-- A closed form has Rayleigh quotients on every nonzero subspace that reduces its operator. -/
 theorem rayleighQuotients_nonempty (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
@@ -190,14 +175,14 @@ theorem rayleighQuotients_nonempty (hq : q.IsClosed) (hd : Dense (q.domain : Set
 /-- **The two Rayleigh infima agree.** On a subspace `K` that reduces the operator `A` of a closed
 form `q`, the infimum of `re (q u u) / ‖u‖ ^ 2` over the form domain is the infimum of
 `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the domain of `A`. For `K = 0` both are infima of the empty set. -/
-theorem sInf_rayleighQuotients_eq (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+theorem sInf_rayleighQuotients_eq_rayleighBottom (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
     (hK : (q.operator hd).IsReducing K) :
-    sInf (q.rayleighQuotients K) = sInf ((q.operator hd).rayleighQuotients K) := by
+    sInf (q.rayleighQuotients K) = (q.operator hd).rayleighBottom K := by
+  rw [LinearPMap.rayleighBottom_def]
   rcases eq_or_ne K ⊥ with rfl | hK0
   · simp
-  have h := isGLB_csInf (rayleighQuotients_nonempty hq hd hK hK0) (q.bddBelow_rayleighQuotients K)
-  rw [IsGLB, lowerBounds_rayleighQuotients_eq hq hd hK] at h
-  exact (IsGLB.sInf_eq h).symm
+  · exact ((isGLB_rayleighQuotients_iff hq hd hK).1 (isGLB_csInf
+      (rayleighQuotients_nonempty hq hd hK hK0) (q.bddBelow_rayleighQuotients K))).sInf_eq.symm
 
 end RCLike
 
@@ -243,8 +228,8 @@ theorem isLeast_sInf_rayleighQuotients (hq : q.IsClosed) (hd : Dense (q.domain :
     (hK : (q.operator hd).IsReducing K) :
     IsLeast (LinearPMap.realSpectrum ((q.operator hd).restrict hK.isInvariant.apply_mem))
       (sInf (q.rayleighQuotients K)) := by
-  rw [sInf_rayleighQuotients_eq hq hd hK]
-  exact hK.isLeast_sInf_rayleighQuotients (q.isSelfAdjoint_operator hd hq)
+  rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
+  exact hK.isLeast_rayleighBottom (q.isSelfAdjoint_operator hd hq)
     (bddBelow_realSpectrum_operator hq hd)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
@@ -256,9 +241,9 @@ theorem le_sInf_rayleighQuotients_iff (hq : q.IsClosed) (hd : Dense (q.domain : 
       (((q.operator hd).restrict hK.isInvariant.apply_mem).spectralPVM
         (hK.isSelfAdjoint_restrict (q.isSelfAdjoint_operator hd hq))).proj
           (Set.Iio t) measurableSet_Iio = 0 := by
-  rw [sInf_rayleighQuotients_eq hq hd hK]
-  exact hK.le_sInf_rayleighQuotients_iff (q.isSelfAdjoint_operator hd hq)
-    (bddBelow_realSpectrum_operator hq hd)
+  rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
+  exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero
+    (q.isSelfAdjoint_operator hd hq) (bddBelow_realSpectrum_operator hq hd)
 
 end Complex
 

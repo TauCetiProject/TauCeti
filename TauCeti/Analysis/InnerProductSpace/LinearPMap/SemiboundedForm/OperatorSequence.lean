@@ -81,13 +81,6 @@ private theorem tendsto_add_mul_iff_cauchySeq (hd : Dense (q.domain : Set H)) {�
     rw [hsq]
     ring
 
-/-- Convergence in a form space implies convergence of the underlying vectors. -/
-private theorem tendsto_coe_of_tendsto_toFormSpace {β : ℝ} (hβ : q.IsAdmissibleShift β)
-    {f : ℕ → q.domain} {u : q.domain}
-    (hf : Tendsto (fun n ↦ q.toFormSpace hβ (f n)) atTop (𝓝 (q.toFormSpace hβ u))) :
-    Tendsto (fun n ↦ (f n : H)) atTop (𝓝 (u : H)) := by
-  simpa [Function.comp_def] using ((q.inclusion hβ).continuous.tendsto _).comp hf
-
 /-- In a closed form, a sequence that is Cauchy in a form space and converges in `H` converges in
 the form space, to the same vector. -/
 private theorem exists_tendsto_toFormSpace_of_cauchySeq (hq : q.IsClosed) {β : ℝ}
@@ -113,11 +106,7 @@ theorem mem_domain_iff_exists_tendsto_operator (hq : q.IsClosed) (hd : Dense (q.
   obtain ⟨β, hβ⟩ := q.exists_isAdmissibleShift
   refine ⟨fun hx ↦ ?_, fun ⟨s, hsx, hs⟩ ↦ ?_⟩
   · -- The operator domain is dense in the form space.
-    obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1
-      (denseRange_toFormSpace_domain_operator hq hd hβ (q.toFormSpace hβ ⟨x, hx⟩))
-    choose s hs using hy
-    have hs' : Tendsto (fun n ↦ q.toFormSpace hβ ⟨s n, q.domain_operator_le hd (s n).property⟩)
-        atTop (𝓝 (q.toFormSpace hβ ⟨x, hx⟩)) := hyx.congr fun n ↦ (hs n).symm
+    obtain ⟨s, hs'⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hβ ⟨x, hx⟩
     have hsx : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) :=
       tendsto_coe_of_tendsto_toFormSpace hβ hs'
     exact ⟨s, hsx, (tendsto_add_mul_iff_cauchySeq hd hβ hsx α).2 hs'.cauchySeq⟩
