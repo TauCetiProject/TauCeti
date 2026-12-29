@@ -33,6 +33,8 @@ of the Schwartz reconstructions gives density of the smooth sections.
   a Schwartz reconstruction is the distributional section of a smooth section.
 * `TauCeti.SquareChartPartition.ofContMDiffSection`: the canonical linear map of smooth sections
   into the distributional Sobolev space.
+* `TauCeti.SquareChartPartition.tendsto_ofContMDiffSection_of_le`: convergence of smooth sections
+  in `H^s` implies convergence in `H^r` for `r ≤ s`.
 * `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`: that map has dense range.
 * `TauCeti.SquareChartPartition.eq_of_forall_ofContMDiffSection`: continuous functions on
   `H^s × H^t` are determined by their values on pairs of smooth sections.
@@ -42,8 +44,9 @@ public section
 
 noncomputable section
 
-open Bundle Set
-open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM BesselPotentialSpace
+open Bundle Set Filter
+open scoped Manifold ContDiff Topology Distributions SchwartzMap CompactConvergenceCLM
+  BesselPotentialSpace
 
 namespace TauCeti.SquareChartPartition
 
@@ -109,6 +112,14 @@ theorem toDistribution_ofContMDiffSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) 
 theorem inclusion_ofContMDiffSection {r s : ℝ} (h : r ≤ s) (u : Cₛ^∞⟮I; G, W⟯) :
     A.inclusion h (A.ofContMDiffSection s u) = A.ofContMDiffSection r u :=
   A.toDistribution_injective r (by simp)
+
+/-- Smooth sections that converge in `H^s` converge in `H^r` for every `r ≤ s`. -/
+theorem tendsto_ofContMDiffSection_of_le {r s : ℝ} (h : r ≤ s) {J : Type*} {l : Filter J}
+    {u : J → Cₛ^∞⟮I; G, W⟯} {v : Cₛ^∞⟮I; G, W⟯}
+    (hu : Tendsto (fun j ↦ A.ofContMDiffSection s (u j)) l (𝓝 (A.ofContMDiffSection s v))) :
+    Tendsto (fun j ↦ A.ofContMDiffSection r (u j)) l (𝓝 (A.ofContMDiffSection r v)) := by
+  simpa only [Function.comp_def, inclusion_ofContMDiffSection] using
+    ((A.inclusion h).continuous.tendsto _).comp hu
 
 /-- Distinct smooth sections give distinct elements of the Sobolev space. -/
 theorem ofContMDiffSection_injective (s : ℝ) : Function.Injective (A.ofContMDiffSection s) := by
