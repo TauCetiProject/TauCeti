@@ -43,6 +43,8 @@ homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 * `HomologicalComplex.moduleCat_quasiIsoAt_iff`: quasi-isomorphisms in one degree, on elements.
 * `CochainComplex.moduleCat_quasiIsoAt_iff`: the same for cochain complexes indexed by `ℤ`, with
   neighbouring degrees `n - 1` and `n + 1`.
+* `HomologicalComplex.moduleCat_exists_d_eq_of_quasiIsoAt`: relative cycles of a quasi-isomorphism
+  are relative boundaries, for any complex shape.
 * `ChainComplex.moduleCat_quasiIso_iff`: quasi-isomorphisms of chain complexes indexed by `ℤ` are
   the maps whose relative cycles are relative boundaries.
 * `ChainComplex.quasiIsoAt_of_surjective_of_injective`: a chain map of complexes indexed by `ℕ`
@@ -142,6 +144,25 @@ theorem moduleCat_quasiIsoAt_iff (φ : K ⟶ L) {n p m : ι} (hp : c.prev n = p)
     obtain ⟨b, hb⟩ := hz'
     exact (hzero x hx).2 (hinj x hx b hb)
 
+/-- **Relative cycles of a quasi-isomorphism are relative boundaries.** Let `φ : K ⟶ L` be a chain
+map of complexes of modules which is a quasi-isomorphism in degrees `i` and `j`, for consecutive
+degrees `i ⟶ j`. If `x : K.X j` and `y : L.X i` satisfy `d x = 0` and `d y = φ x`, then there are
+`u : K.X i` and `v : L.X h`, for `h = c.prev i`, with `d u = x` and `φ u + d v = y`. -/
+theorem moduleCat_exists_d_eq_of_quasiIsoAt (φ : K ⟶ L) {h i j k : ι} (hh : c.prev i = h)
+    (hij : c.Rel i j) (hk : c.next j = k) [QuasiIsoAt φ i] [QuasiIsoAt φ j] {x : K.X j}
+    (hx : K.d j k x = 0) {y : L.X i} (hy : L.d i j y = φ.f j x) :
+    ∃ u : K.X i, K.d i j u = x ∧ ∃ v : L.X h, φ.f i u + L.d h i v = y := by
+  -- `x` is a cycle whose image is a boundary, hence a boundary `d a`; then `y - φ a` is a cycle,
+  -- hence `φ c + d v` for a cycle `c`, and `u = a + c` works.
+  obtain ⟨a, ha⟩ := ((moduleCat_quasiIsoAt_iff φ (c.prev_eq' hij) hk).1 inferInstance).2 x hx y hy
+  have hcyc : L.d i j (y - φ.f i a) = 0 := by
+    rw [map_sub, hy, Hom.comm_apply, ha, sub_self]
+  obtain ⟨c, hc, v, hv⟩ :=
+    ((moduleCat_quasiIsoAt_iff φ hh (c.next_eq' hij)).1 inferInstance).1 _ hcyc
+  refine ⟨a + c, by rw [map_add, ha, hc, add_zero], v, ?_⟩
+  rw [hv, map_add]
+  abel
+
 /-- **Quasi-isomorphisms pass to exhaustive unions, on elements.** Let `φ : K ⟶ L` be a chain map
 of complexes of modules, and let `φ' i : K' i ⟶ L' i` be quasi-isomorphisms with degreewise
 injective chain maps `a i : K' i ⟶ K` and `b i : L' i ⟶ L` intertwining `φ' i` with `φ`. If every
@@ -220,19 +241,9 @@ theorem moduleCat_quasiIso_iff {K L : ChainComplex (ModuleCat R) ℤ} (φ : K �
   rw [quasiIso_iff]
   constructor
   · intro hq h i j k hh hi hj x hx y hy
-    -- `x` is a cycle whose image is a boundary, hence a boundary `d a`; then `y - φ a` is a
-    -- cycle, hence `φ c + d v` for a cycle `c`, and `u = a + c` works.
-    obtain ⟨a, ha⟩ := ((HomologicalComplex.moduleCat_quasiIsoAt_iff φ
-      ((ComplexShape.down ℤ).prev_eq' hi.symm) ((ComplexShape.down ℤ).next_eq' hj.symm)).1
-        (hq j)).2 x hx y hy
-    have hcyc : L.d i j (y - φ.f i a) = 0 := by
-      rw [map_sub, hy, HomologicalComplex.Hom.comm_apply, ha, sub_self]
-    obtain ⟨c, hc, v, hv⟩ := ((HomologicalComplex.moduleCat_quasiIsoAt_iff φ
-      ((ComplexShape.down ℤ).prev_eq' hh.symm) ((ComplexShape.down ℤ).next_eq' hi.symm)).1
-        (hq i)).1 _ hcyc
-    refine ⟨a + c, by rw [map_add, ha, hc, add_zero], v, ?_⟩
-    rw [hv, map_add]
-    abel
+    exact HomologicalComplex.moduleCat_exists_d_eq_of_quasiIsoAt φ
+      ((ComplexShape.down ℤ).prev_eq' hh.symm) hi.symm ((ComplexShape.down ℤ).next_eq' hj.symm)
+      hx hy
   · intro H n
     refine (HomologicalComplex.moduleCat_quasiIsoAt_iff φ (ChainComplex.prev ℤ n)
       (ChainComplex.next ℤ n)).2 ⟨fun y hy ↦ ?_, fun x hx b hb ↦ ?_⟩

@@ -400,6 +400,20 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
   rw [funext ha]
   exact J.formTranspose.bijective.comp a.bijective
 
+/-- A retract `P` of a reflexive module `Q` is reflexive. -/
+theorem formDualEval_bijective_of_comp_eq_id (i : P →ₗ[R] Q) (p : Q →ₗ[R] P)
+    (h : p ∘ₗ i = LinearMap.id) (hQ : Function.Bijective (J.formDualEval Q)) :
+    Function.Bijective (J.formDualEval P) := by
+  have hi : Function.Injective i := LinearMap.injective_of_comp_eq_id i p h
+  have hp : Function.Surjective (J.formDualMap (J.formDualMap p)) :=
+    LinearMap.surjective_of_comp_eq_id (J.formDualMap (J.formDualMap i)) _ <| by
+      rw [← formDualMap_comp, ← formDualMap_comp, h, formDualMap_id, formDualMap_id]
+  refine ⟨.of_comp (f := J.formDualMap (J.formDualMap i)) ?_, .of_comp (g := p) ?_⟩
+  · rw [← LinearMap.coe_comp, ← formDualEval_naturality]
+    exact hQ.injective.comp hi
+  · rw [← LinearMap.coe_comp, formDualEval_naturality]
+    exact hp.comp hQ.surjective
+
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
     Function.Bijective (J.formDualMap u) := by

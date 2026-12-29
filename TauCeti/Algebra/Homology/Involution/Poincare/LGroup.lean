@@ -371,6 +371,11 @@ theorem mk_eq_mk_iff {X Y : J.SymmetricPoincareComplex n} :
   simp [← ofIsometryClass_mk, ofIsometryClass_eq_iff, IsometryClass.mem_boundaries_iff,
     ← IsometryClass.mk_orthogonalSum, IsometryClass.mk_eq_mk_iff]
 
+/-- Isometric Poincaré complexes have the same class in the short symmetric L-group. -/
+theorem mk_eq_mk_of_isIsometric {X Y : J.SymmetricPoincareComplex n} (h : IsIsometric X Y) :
+    mk X = mk Y :=
+  congrArg ofIsometryClass (IsometryClass.mk_eq_mk_iff.2 h)
+
 /-- The class of an orthogonal sum is the sum of the classes. -/
 @[simp]
 theorem mk_orthogonalSum (X Y : J.SymmetricPoincareComplex n) :
