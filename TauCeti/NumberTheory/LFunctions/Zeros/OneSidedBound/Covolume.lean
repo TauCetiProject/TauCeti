@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Covolume comparison for a one-sided prime-sum bound
@@ -62,12 +63,10 @@ private theorem covolume_scale_bounds {n d : ℕ} {b : ℝ}
     linarith
   have hdim := (mul_le_mul_of_nonneg_right hfrac (Nat.cast_nonneg d)).trans hspan
   refine ⟨lt_of_lt_of_le (by positivity) hdim, hdim, ?_⟩
-  calc
-    log (1 + 2 * b ^ 2) ≤ log (3 * b ^ 2) := by gcongr; linarith
-    _ = log 3 + 2 * log b := by
-      rw [log_mul (by norm_num) (pow_ne_zero _ hb₀), log_pow]
-      norm_num
-    _ ≤ _ := by linarith [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 3)]
+  refine (Real.log_one_add_mul_le (a := 2) (b := b ^ 2) (by norm_num) (by linarith)).trans ?_
+  rw [log_pow]
+  push_cast
+  exact add_le_add_left (Real.log_one_add_le_self (by norm_num : (-1 : ℝ) < 2)) _
 
 /-- The original upper, lower and index bounds give a fourth power of `log b` uniformly
 for `log b ≥ 64`. The two covolume errors cost four units and the index costs at most
