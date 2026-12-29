@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Data.ENat.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Simplicial
 public import TauCeti.Combinatorics.SimpleGraph.TreeDecomposition.Basic
 import Mathlib.Data.Set.Subset
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Data.ENat.LeastBound
 
 /-!
 # Treewidth
@@ -112,8 +113,8 @@ theorem glue {s t : Set V} (hs : (G.induce s).HasTreewidthLE k)
       ∃ i, ∀ v (hv : v ∈ r'), v ∈ r → ⟨v, hv⟩ ∈ D.bag i := by
     have hfin : (Subtype.val ⁻¹' r : Set r').Finite :=
       (Set.toFinite r).preimage Subtype.val_injective.injOn
-    obtain ⟨i, hi⟩ := D.exists_subset_bag_of_isClique (s := hfin.toFinset) fun u hu v hv huv ↦
-      hr (by simpa using hu) (by simpa using hv) (Subtype.coe_ne_coe.2 huv)
+    obtain ⟨i, hi⟩ := D.exists_subset_bag_of_isClique (s := hfin.toFinset) <|
+      isClique_induce_iff.2 (hr.subset (by simp))
     exact ⟨i, fun v hv hvr ↦ hi (by simpa using hvr)⟩
   have : Finite ↥(s ∩ t) := Finite.Set.finite_inter_of_left s t
   obtain ⟨i, hi⟩ := key _ hclique s D₁
@@ -187,7 +188,7 @@ theorem IsAcyclic.hasTreewidthLE_one [Finite V] (hG : G.IsAcyclic) : G.HasTreewi
   have := hs.to_subtype
   obtain ⟨v, hv⟩ := (hG.induce s).exists_degree_le_one
   have hcard : ((G.induce s).neighborSet v).encard ≤ 1 := by
-    rw [← coe_neighborFinset, Set.encard_coe_eq_coe_finsetCard]
+    rw [encard_neighborSet]
     exact_mod_cast hv
   exact ⟨v, .of_subsingleton (Set.encard_le_one_iff_subsingleton.1 hcard),
     mod_cast hcard⟩
@@ -197,36 +198,28 @@ theorem IsAcyclic.hasTreewidthLE_one [Finite V] (hG : G.IsAcyclic) : G.HasTreewi
 /-- The **treewidth** of a graph: the least `k` for which it has a tree decomposition over a
 finite tree with at most `k + 1` vertices in every bag. It is `⊤` for infinite graphs. -/
 noncomputable def treewidth (G : SimpleGraph V) : ℕ∞ :=
-  sInf ((↑) '' {k : ℕ | G.HasTreewidthLE k})
+  TauCeti.leastENatBound G.HasTreewidthLE
 
 /-- The treewidth is at most `k` exactly when the graph has a tree decomposition over a finite
 tree with at most `k + 1` vertices in every bag. -/
 @[simp]
-theorem treewidth_le_iff : G.treewidth ≤ k ↔ G.HasTreewidthLE k := by
-  refine ⟨fun h ↦ ?_, fun h ↦ sInf_le (Set.mem_image_of_mem _ h)⟩
-  have hne : ((↑) '' {k : ℕ | G.HasTreewidthLE k} : Set ℕ∞).Nonempty := by
-    by_contra hempty
-    rw [treewidth, Set.not_nonempty_iff_eq_empty.1 hempty, sInf_empty] at h
-    exact ENat.natCast_ne_top k (top_le_iff.1 h)
-  obtain ⟨l, hl, hle⟩ := csInf_mem hne
-  exact HasTreewidthLE.mono hl (by rw [← Nat.cast_le (α := ℕ∞), hle]; exact h)
-
-/-- The treewidth is finite exactly for finite graphs. -/
-theorem treewidth_ne_top_iff : G.treewidth ≠ ⊤ ↔ Finite V := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
-  · obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 h
-    exact (treewidth_le_iff.1 hk.ge).finite
-  · exact ne_top_of_le_ne_top (ENat.natCast_ne_top _)
-      (treewidth_le_iff.2 (hasTreewidthLE_of_card_le G (Nat.le_succ _)))
+theorem treewidth_le_iff : G.treewidth ≤ k ↔ G.HasTreewidthLE k :=
+  TauCeti.leastENatBound_le_iff_of_monotone (fun _ _ hkl h ↦ h.mono hkl) k
 
 /-- The treewidth is `⊤` exactly for infinite graphs. -/
 @[simp]
 theorem treewidth_eq_top_iff : G.treewidth = ⊤ ↔ Infinite V := by
-  rw [← not_finite_iff_infinite, ← treewidth_ne_top_iff (G := G), not_ne_iff]
+  rw [treewidth, TauCeti.leastENatBound_eq_top_iff, ← not_finite_iff_infinite, ← not_exists]
+  exact not_congr ⟨fun ⟨_, h⟩ ↦ h.finite,
+    fun _ ↦ ⟨_, hasTreewidthLE_of_card_le G (Nat.le_succ _)⟩⟩
+
+/-- The treewidth is finite exactly for finite graphs. -/
+theorem treewidth_ne_top_iff : G.treewidth ≠ ⊤ ↔ Finite V := by
+  rw [Ne, treewidth_eq_top_iff, not_infinite_iff_finite]
 
 /-- Treewidth does not increase in subgraphs. -/
 theorem IsContained.treewidth_le (h : H ⊑ G) : H.treewidth ≤ G.treewidth :=
-  sInf_le_sInf (Set.image_mono fun _ hk ↦ HasTreewidthLE.of_isContained hk h)
+  TauCeti.leastENatBound_antitone fun _ hk ↦ HasTreewidthLE.of_isContained hk h
 
 /-- Treewidth is monotone in the edges. -/
 theorem treewidth_mono : Monotone (treewidth : SimpleGraph V → ℕ∞) :=
@@ -279,10 +272,9 @@ theorem treewidth_eq_zero_iff [Finite V] : G.treewidth = 0 ↔ G = ⊥ := by
   refine ⟨fun h ↦ eq_bot_iff_forall_not_adj.2 fun u v huv ↦ ?_, ?_⟩
   · simpa [h] using huv.one_le_treewidth
   · rintro rfl
-    refine nonpos_iff_eq_zero.1 ?_
-    rw [← Nat.cast_zero, treewidth_le_iff]
-    refine hasTreewidthLE_of_forall_exists_isSimplicial fun s ⟨v, hv⟩ ↦ ⟨⟨v, hv⟩, ?_⟩
-    simp [isSimplicial_def, neighborSet]
+    refine TauCeti.leastENatBound_eq_zero_iff.2
+      (hasTreewidthLE_of_forall_exists_isSimplicial fun s ⟨v, hv⟩ ↦ ⟨⟨v, hv⟩, ?_⟩)
+    simp [isSimplicial_def]
 
 /-- **Finite forests have treewidth at most `1`.** -/
 theorem IsAcyclic.treewidth_le_one [Finite V] (hG : G.IsAcyclic) : G.treewidth ≤ 1 := by

@@ -144,9 +144,8 @@ def reindex (D : G.TreeDecomposition ι) (e : ι ≃ κ) : G.TreeDecomposition �
   isTree_tree := (Iso.comap e.symm D.tree).isTree_iff.2 D.isTree_tree
   exists_mem_bag_of_adj h := by simpa [e.symm.surjective.exists] using D.exists_mem_bag_of_adj h
   connected_induce_setOf_mem_bag v :=
-    (D.connected_induce_setOf_mem_bag v).map
-      (induceHom (Iso.comap e.symm D.tree).symm.toHom fun i hi ↦ by simpa using hi)
-      fun i ↦ ⟨⟨e.symm i, i.property⟩, Subtype.ext (e.apply_symm_apply i)⟩
+    ((Iso.comap e.symm D.tree).induce (e.symm.bijOn fun _ ↦ Iff.rfl)).connected_iff.2
+      (D.connected_induce_setOf_mem_bag v)
 
 @[simp]
 theorem tree_reindex (D : G.TreeDecomposition ι) (e : ι ≃ κ) :
