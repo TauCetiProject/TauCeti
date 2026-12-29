@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Shrink
-public import TauCeti.Combinatorics.Young.ColumnDiagram
+public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Product
+import Mathlib.Algebra.Ring.Shrink
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The branching map of the definite theta-lift weights
@@ -25,11 +30,15 @@ for `diag(u, 1)`, `u` unitary. A fixed such matrix is the *branching map*.
 * `TauCeti.ThetaLift.definiteTopDiagram`, `TauCeti.ThetaLift.definiteBottomDiagram`: the Young
   diagrams of the definite weights.
 * `TauCeti.ThetaLift.definiteShift`: the determinant shift of the last lift.
+* `TauCeti.ThetaLift.branchingCellBound`: an explicit bound for the cells counted in the norm
+  bound.
 * `TauCeti.ThetaLift.IsBranchingMap`: an integer matrix is a branching map.
 * `TauCeti.ThetaLift.branching`: the branching map.
 
 ## Main results
 
+* `TauCeti.ThetaLift.rowLen_definiteTopDiagram` (and the bottom analogue): the rows of the
+  diagrams.
 * `TauCeti.ThetaLift.definiteTopWeight_eq_rowLen_definiteTopDiagram` (and the bottom analogue):
   the weights are the diagrams twisted by the shift.
 * `TauCeti.ThetaLift.exists_isBranchingMap`: a branching map exists.
@@ -39,7 +48,10 @@ for `diag(u, 1)`, `u` unitary. A fixed such matrix is the *branching map*.
   equivariant for `diag(g, z)` and for `g ↦ diag(g, 1)` over commutative rings in any universe.
 * `TauCeti.ThetaLift.sum_card_filter_cells_definiteBottomDiagram_le`: the cells counted in the
   norm bound are at most `TauCeti.ThetaLift.branchingCellBound`.
-* `TauCeti.ThetaLift.IsBranchingMap.gram_le_exp`: the `exp (x ^ 70)` Gram bound under explicit
+* `TauCeti.ThetaLift.pow_branchingCellBound_le_exp`: the resulting constant is at most
+  `exp (x ^ 70)` under explicit size conditions on the parameters.
+* `TauCeti.ThetaLift.IsBranchingMap.gram_le_of_pow_le`,
+  `TauCeti.ThetaLift.IsBranchingMap.gram_le_exp`: the `exp (x ^ 70)` Gram bound under explicit
   size conditions on the parameters.
 
 ## Provenance
@@ -67,32 +79,34 @@ namespace TauCeti.ThetaLift
 /-- The Young diagram of the top weight of a chain of `m + 1` definite theta lifts: it has the
 definite column counts of `definiteTopWeight` as columns of height `h` below the top rank. -/
 def definiteTopDiagram (k step m a g κ₁ : ℕ) : YoungDiagram :=
-  columnDiagram (k + (m + 1) * (2 * step) - 1 + 1)
+  ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
     (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
 
 /-- The Young diagram of the bottom weight: it has the kept and shortened column counts of
 `definiteBottomWeight` as columns of height `h` below the corank-one rank. -/
 def definiteBottomDiagram (k step m a g κ₁ : ℕ) : YoungDiagram :=
-  columnDiagram (k + (m + 1) * (2 * step) - 1)
+  ofColCounts (k + (m + 1) * (2 * step) - 1)
     (branchColumnCount
       (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
       (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)))
 
 /-- The row `i` of the top diagram counts the top columns of height above `i`. -/
+@[simp]
 theorem rowLen_definiteTopDiagram (k step m a g κ₁ i : ℕ) :
     (definiteTopDiagram k step m a g κ₁).rowLen i =
       ∑ h ∈ Ioo i (k + (m + 1) * (2 * step) - 1 + 1),
-        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h :=
-  rowLen_columnDiagram _ _ _
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h := by
+  rw [definiteTopDiagram, rowLen_ofColCounts]
 
 /-- The row `i` of the bottom diagram counts the kept and shortened columns of height above `i`. -/
+@[simp]
 theorem rowLen_definiteBottomDiagram (k step m a g κ₁ i : ℕ) :
     (definiteBottomDiagram k step m a g κ₁).rowLen i =
       ∑ h ∈ Ioo i (k + (m + 1) * (2 * step) - 1),
         branchColumnCount
           (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
-          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h :=
-  rowLen_columnDiagram _ _ _
+          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h := by
+  rw [definiteBottomDiagram, rowLen_ofColCounts]
 
 /-- The top weight with determinant shift `e` is the top diagram twisted by `e`. -/
 theorem definiteTopWeight_eq_rowLen_definiteTopDiagram (k step m a g κ₁ : ℕ) (e : ℤ)
@@ -119,28 +133,21 @@ theorem definiteShift_def (k step m g κ₁ : ℕ) :
     definiteShift k step m g κ₁ =
       (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ))) := (rfl)
 
-/-- A diagram with columns of height below `n + 1` has at most `n` rows. -/
-private theorem colLen_zero_columnDiagram_succ_le (n : ℕ) (κ : ℕ → ℕ) :
-    (columnDiagram (n + 1) κ).colLen 0 ≤ n := by
-  by_contra! h
-  have hmem := mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr h)
-  rw [rowLen_columnDiagram, sum_eq_zero fun x hx ↦ by simp only [mem_Ioo] at hx; omega] at hmem
-  exact Nat.lt_irrefl 0 hmem
-
 /-- Without extra height-one columns, a definite column count vanishes below the initial rank. -/
 private theorem definiteColumnCount_zero_of_lt {k step M first tail h : ℕ} (hh : h < k) :
     definiteColumnCount k step M 0 first tail h = 0 := by
   rw [definiteColumnCount_def, ite_self, zero_add]
   exact sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hj ↦ by omega
 
-/-- At a positive height `h ≥ k` the bottom column count is at most `(m + 1) * (3 * (g - step))`:
-each lift keeps at most `g - step` columns of height `h` and shortens at most `2 * (g - step)` of
-height `h + 1`, since the first lift and the height-one columns lie too low. -/
+/-- At a positive height `h ≥ k` the bottom column count is at most
+`(m + 1) * (3 * (g - step))`. -/
 private theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h) (hh : 0 < h) :
     branchColumnCount
         (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
         (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h ≤
       (m + 1) * (3 * (g - step)) := by
+  -- each lift keeps at most `g - step` columns of height `h` and shortens at most
+  -- `2 * (g - step)` of height `h + 1`; the first lift and the height-one columns lie too low
   rw [branchColumnCount_def]
   refine (Nat.add_le_add_left (Nat.sub_le _ _) _).trans ?_
   have h1 : h + 1 ≠ 1 := by omega
@@ -151,25 +158,25 @@ private theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk :
             split_ifs with h₁ h₂ <;> first | omega | (subst h₂; rw [zero_mul] at h₁; omega))
     _ = _ := by rw [card_range, smul_eq_mul, smul_eq_mul]; ring
 
-/-- In a column diagram with at most `B` columns of each height `k ≤ h < n`, at most `n * (n * B)`
-cells lie in columns of height `k ≤ h < n`. -/
-private theorem card_filter_cells_columnDiagram_le {n k B : ℕ} {κ : ℕ → ℕ}
+/-- If the column counts `κ` are at most `B` at the positive heights `k ≤ h < n`, then at most
+`n * (n * B)` cells of their diagram lie in columns of height `k ≤ h < n`. -/
+private theorem card_filter_cells_ofColCounts_le {n k B : ℕ} {κ : ℕ → ℕ}
     (hB : ∀ h, k ≤ h → 0 < h → h < n → κ h ≤ B) :
-    ((columnDiagram n κ).cells.filter fun x ↦
-      k ≤ (columnDiagram n κ).colLen x.2 ∧ (columnDiagram n κ).colLen x.2 < n).card ≤
+    ((ofColCounts n κ).cells.filter fun x ↦
+      k ≤ (ofColCounts n κ).colLen x.2 ∧ (ofColCounts n κ).colLen x.2 < n).card ≤
       n * (n * B) := by
-  have hsub : ((columnDiagram n κ).cells.filter fun x ↦
-      k ≤ (columnDiagram n κ).colLen x.2 ∧ (columnDiagram n κ).colLen x.2 < n) ⊆
-      range n ×ˢ range ((columnDiagram n κ).rowLen (k - 1)) := by
+  have hsub : ((ofColCounts n κ).cells.filter fun x ↦
+      k ≤ (ofColCounts n κ).colLen x.2 ∧ (ofColCounts n κ).colLen x.2 < n) ⊆
+      range n ×ˢ range ((ofColCounts n κ).rowLen (k - 1)) := by
     rintro ⟨i, j⟩ hx
     obtain ⟨hc, hk, hn⟩ := mem_filter.mp hx
     dsimp only at hk hn
-    have hi : i < (columnDiagram n κ).colLen j := mem_iff_lt_colLen.mp hc
+    have hi : i < (ofColCounts n κ).colLen j := mem_iff_lt_colLen.mp hc
     exact mem_product.mpr ⟨mem_range.mpr (by omega),
       mem_range.mpr (mem_iff_lt_rowLen.mp
         (mem_iff_lt_colLen.mpr (show k - 1 < _ by dsimp only; omega)))⟩
   refine (card_le_card hsub).trans ?_
-  rw [card_product, card_range, card_range, rowLen_columnDiagram]
+  rw [card_product, card_range, card_range, rowLen_ofColCounts]
   refine Nat.mul_le_mul_left _ ((sum_le_card_nsmul _ _ B fun h hh ↦ ?_).trans ?_)
   · simp only [mem_Ioo] at hh
     exact hB h (by omega) (by omega) hh.2
@@ -190,13 +197,13 @@ theorem branchingCellBound_def (c k step m g : ℕ) :
 
 /-- **The cell bound is small.** If `16 ≤ x`, `c ≤ x ^ 12`, the bottom rank
 `N = k + (m + 1) * (2 * step) - 1` is at most `x ^ 6`, `m + 1 ≤ x` and `g ≤ x ^ 41`, then
-`L = branchingCellBound c k step m g` satisfies `((L ^ L) ^ 3) ^ 2 ≤ exp (x ^ 70)`. Indeed
-`L ≤ 3 x ^ 66`, so `log (((L ^ L) ^ 3) ^ 2) = 6 L log L ≤ 1188 x ^ 67 ≤ x ^ 70`. -/
+`L = branchingCellBound c k step m g` satisfies `((L ^ L) ^ 3) ^ 2 ≤ exp (x ^ 70)`. -/
 theorem pow_branchingCellBound_le_exp {c k step m g : ℕ} {x : ℝ} (hx : 16 ≤ x)
     (hc : (c : ℝ) ≤ x ^ 12) (hN : ((k + (m + 1) * (2 * step) - 1 : ℕ) : ℝ) ≤ x ^ 6)
     (hm : (m : ℝ) + 1 ≤ x) (hg : (g : ℝ) ≤ x ^ 41) :
     ((((branchingCellBound c k step m g : ℕ) : ℝ) ^ branchingCellBound c k step m g) ^ 3) ^ 2 ≤
       Real.exp (x ^ 70) := by
+  -- `L ≤ 3 x ^ 66`, so `log (((L ^ L) ^ 3) ^ 2) = 6 L log L ≤ 1188 x ^ 67 ≤ x ^ 70`
   set L := branchingCellBound c k step m g with hLdef
   have hL : (L : ℝ) ≤ 3 * x ^ 66 := by
     have hg' : ((g - step : ℕ) : ℝ) ≤ x ^ 41 := (Nat.cast_le.mpr (Nat.sub_le g step)).trans hg
@@ -230,8 +237,7 @@ variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] (k step m g : ℕ) (a κ₁ 
 omit [DecidableEq Φ] in
 /-- **Explicit bound for the norm count.** Summed over the places, at most
 `branchingCellBound |Φ| k step m g` cells of the bottom diagrams lie in columns of height
-`k ≤ h < N`, `N = k + (m + 1) * (2 * step) - 1` the bottom rank: there are at most `N` such
-heights, each below `N`, and at most `(m + 1) * (3 * (g - step))` columns of each height. -/
+`k ≤ h < N`, `N = k + (m + 1) * (2 * step) - 1` the bottom rank. -/
 theorem sum_card_filter_cells_definiteBottomDiagram_le :
     ∑ τ, ((definiteBottomDiagram k step m (a τ) g (κ₁ τ)).cells.filter fun x ↦
         k ≤ (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 ∧
@@ -239,8 +245,9 @@ theorem sum_card_filter_cells_definiteBottomDiagram_le :
             k + (m + 1) * (2 * step) - 1).card ≤
       branchingCellBound (Fintype.card Φ) k step m g := by
   rw [branchingCellBound_def, ← smul_eq_mul, ← card_univ]
-  exact sum_le_card_nsmul _ _ _ fun τ _ ↦
-    card_filter_cells_columnDiagram_le fun h hk hh _ ↦ branchColumnCount_definite_le hk hh
+  refine sum_le_card_nsmul _ _ _ fun τ _ ↦ ?_
+  rw [definiteBottomDiagram]
+  exact card_filter_cells_ofColCounts_le fun h hk hh _ ↦ branchColumnCount_definite_le hk hh
 
 variable [∀ τ, DecidableEq (BoundedSSYT (k + (m + 1) * (2 * step) - 1 + 1)
     (definiteTopDiagram k step m (a τ) g (κ₁ τ)))]
@@ -312,21 +319,21 @@ theorem exists_isBranchingMap (hrank : 0 < k + (m + 1) * (2 * step))
   have hkept : definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
       (k + (m + 1) * (2 * step) - 1) = 0 := definiteColumnCount_pred_finalRank hrank _ _
   have hν (τ : Φ) (i : ℕ) : (definiteTopDiagram k step m (a τ) g (κ₁ τ)).rowLen i =
-      (columnDiagram (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
+      (ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
         definiteColumnCount k step (m + 1) (a τ) (κ₁ τ - (k / 2 + step)) (2 * (g - step)) h -
           definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).rowLen i +
-      (columnDiagram (k + (m + 1) * (2 * step) - 1 + 1)
+      (ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
         (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))).rowLen i := by
-    rw [rowLen_definiteTopDiagram, rowLen_columnDiagram, rowLen_columnDiagram, ← sum_add_distrib]
+    rw [rowLen_definiteTopDiagram, rowLen_ofColCounts, rowLen_ofColCounts, ← sum_add_distrib]
     exact sum_congr rfl fun h hh ↦
       (Nat.sub_add_cancel (hle τ h (Ioo_subset_Ioo_left (Nat.zero_le i) hh))).symm
   have hκ₀ (τ : Φ) (i : ℕ) : (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).rowLen i =
-      ((columnDiagram (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
+      ((ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
         definiteColumnCount k step (m + 1) (a τ) (κ₁ τ - (k / 2 + step)) (2 * (g - step)) h -
           definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).dropRows 1).rowLen i +
-      (columnDiagram (k + (m + 1) * (2 * step) - 1 + 1)
+      (ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
         (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))).rowLen i := by
-    rw [rowLen_definiteBottomDiagram, rowLen_dropRows, rowLen_columnDiagram, rowLen_columnDiagram,
+    rw [rowLen_definiteBottomDiagram, rowLen_dropRows, rowLen_ofColCounts, rowLen_ofColCounts,
       add_comm 1 i]
     simp only [branchColumnCount_def, sum_add_distrib]
     rw [add_comm]
@@ -339,7 +346,7 @@ theorem exists_isBranchingMap (hrank : 0 < k + (m + 1) * (2 * step))
       obtain rfl : h = k + (m + 1) * (2 * step) - 1 := by simp only [mem_Ioo] at hh hout; omega
       exact hkept
   have hexp (τ : Φ) : definiteShift k step m g (κ₁ τ) +
-      (((columnDiagram (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
+      (((ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
         definiteColumnCount k step (m + 1) (a τ) (κ₁ τ - (k / 2 + step)) (2 * (g - step)) h -
           definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).rowLen 0 : ℕ) : ℤ) =
         definiteBranchExponent k step m (a τ) g (κ₁ τ) := by
@@ -348,16 +355,16 @@ theorem exists_isBranchingMap (hrank : 0 < k + (m + 1) * (2 * step))
     rw [hkept, Nat.cast_zero, add_zero] at hsum
     rw [definiteShift_def, definiteBranchExponent_def]
     simp only [definiteTopWeight_apply, definiteBottomWeight_apply]
-    rw [hsum, rowLen_columnDiagram, Nat.cast_sum]
+    rw [hsum, rowLen_ofColCounts, Nat.cast_sum]
   obtain ⟨br, hne, heq, hnorm, huniq⟩ := exists_int_prodBranchingMatrix (q := fun _ ↦ k)
     (N := fun _ ↦ k + (m + 1) * (2 * step) - 1) (fun τ ↦ definiteShift k step m g (κ₁ τ))
-    hν hκ₀ (fun _ ↦ colLen_zero_columnDiagram_succ_le _ _)
-    (fun _ ↦ colLen_zero_columnDiagram_succ_le _ _) fun _ i _ ↦ by
-      rw [rowLen_columnDiagram, rowLen_columnDiagram]
+    hν hκ₀ (fun _ ↦ Nat.le_of_lt_succ (colLen_zero_ofColCounts_lt (Nat.succ_pos _) _))
+    (fun _ ↦ Nat.le_of_lt_succ (colLen_zero_ofColCounts_lt (Nat.succ_pos _) _)) fun _ i _ ↦ by
+      rw [rowLen_ofColCounts, rowLen_ofColCounts]
       exact sum_subset (Ioo_subset_Ioo_left (Nat.zero_le i)) fun h hh hout ↦
         definiteColumnCount_zero_of_lt (by simp only [mem_Ioo] at hh hout; omega)
   simp only [hexp] at heq
-  exact ⟨br, hne, heq, hnorm, huniq⟩
+  exact ⟨br, by rw [IsBranchingMap]; exact ⟨hne, heq, hnorm, huniq⟩⟩
 
 /-- **The branching map** of the definite chains: a fixed integer matrix satisfying
 `IsBranchingMap`, when the final rank is positive and the kept columns fit within the top
@@ -380,38 +387,10 @@ theorem isBranchingMap_branching (hrank : 0 < k + (m + 1) * (2 * step))
     IsBranchingMap k step m g a κ₁ (branching k step m g a κ₁ hrank hle) :=
   Classical.choose_spec (exists_isBranchingMap k step m g a κ₁ hrank hle)
 
-/-- A unit whose value and inverse lie in the range of an injective monoid hom is an image. -/
-private theorem exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] {ψ : M →* N}
-    (hψ : Function.Injective ψ) {u : Nˣ} (h₁ : (u : N) ∈ Set.range ψ)
-    (h₂ : ((u⁻¹ : Nˣ) : N) ∈ Set.range ψ) : ∃ v : Mˣ, Units.map ψ v = u := by
-  obtain ⟨a, ha⟩ := h₁
-  obtain ⟨b, hb⟩ := h₂
-  exact ⟨⟨a, b, hψ (by simp [ha, hb]), hψ (by simp [ha, hb])⟩, Units.ext ha⟩
-
-/-- A matrix with entries in the range of `φ` is the image of a matrix under `φ`. -/
-private theorem mem_range_mapMatrix {R T : Type*} [CommRing R] [CommRing T] {n : ℕ}
-    {φ : R →+* T} {A : Matrix (Fin n) (Fin n) T} (h : ∀ i j, A i j ∈ Set.range φ) :
-    A ∈ Set.range φ.mapMatrix := by
-  choose B hB using h
-  exact ⟨Matrix.of B, Matrix.ext fun i j ↦ hB i j⟩
-
-/-- Base change of the diagonal matrix `diag(1, …, 1, c)`. -/
-private theorem map_diagonal_snoc {R T : Type*} [CommRing R] [CommRing T] {n : ℕ} (φ : R →+* T)
-    (c : Rˣ) :
-    GeneralLinearGroup.map φ (GeneralLinearGroup.diagonal (Fin.snoc (1 : Fin n → Rˣ) c)) =
-      GeneralLinearGroup.diagonal (Fin.snoc (1 : Fin n → Tˣ) (Units.map φ.toMonoidHom c)) := by
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  rw [GeneralLinearGroup.val_map_apply, Matrix.map_apply,
-    GeneralLinearGroup.coe_diagonal_apply_apply, GeneralLinearGroup.coe_diagonal_apply_apply]
-  split_ifs
-  · induction i using Fin.lastCases <;> simp
-  · exact map_zero φ
-
 variable {k step m g a κ₁} in
 /-- **Base change to every universe.** A branching map intertwines
 `ρ_top(diag(g, z))` with `∏_τ z_τ ^ n_τ • ρ_bottom(g)` over every commutative ring `T`, in any
-universe. The entries of `g`, `g⁻¹`, `z` and `z⁻¹` lie in a countable subring of `T`, isomorphic
-to a ring in `Type`, where the defining identity applies. -/
+universe. -/
 theorem IsBranchingMap.mul_prodSchurRep_diagonal_glBlockSucc
     {br : Matrix (∀ τ, BoundedSSYT (k + (m + 1) * (2 * step) - 1)
         (definiteBottomDiagram k step m (a τ) g (κ₁ τ)))
@@ -430,41 +409,40 @@ theorem IsBranchingMap.mul_prodSchurRep_diagonal_glBlockSucc
           (fun τ ↦ definiteBottomDiagram k step m (a τ) g (κ₁ τ))
           (fun τ ↦ definiteShift k step m g (κ₁ τ)) x : Matrix _ _ T) *
           br.map (Int.castRingHom T)) := by
-  let s : Set T := insert 0
-    ((Set.range fun p : Φ × Fin _ × Fin _ ↦ (x p.1).val p.2.1 p.2.2) ∪
+  let s : Set T :=
+    (Set.range fun p : Φ × Fin _ × Fin _ ↦ (x p.1).val p.2.1 p.2.2) ∪
       (Set.range fun p : Φ × Fin _ × Fin _ ↦ (x p.1)⁻¹.val p.2.1 p.2.2) ∪
-      (Set.range fun τ ↦ (z τ : T)) ∪ Set.range fun τ ↦ (((z τ)⁻¹ : Tˣ) : T))
-  have hc : s.Countable := (((Set.countable_range _).union (Set.countable_range _)).union
-    (Set.countable_range _)).union (Set.countable_range _) |>.insert 0
-  obtain ⟨v, hv⟩ := hc.exists_eq_range (Set.insert_nonempty _ _)
-  -- a ring `R` in `Type` and an injective ring hom `φ : R →+* T` whose range contains `s`
-  let f : MvPolynomial ℕ ℤ →+* T := MvPolynomial.eval₂Hom (Int.castRingHom T) v
-  have : Small.{0} f.range := small_of_surjective f.rangeRestrict_surjective
-  let φ : Shrink.{0} f.range →+* T := f.range.subtype.comp (Shrink.ringEquiv f.range).toRingHom
-  have hφ : Function.Injective φ := Subtype.val_injective.comp (Shrink.ringEquiv f.range).injective
-  have hs (t : T) (ht : t ∈ s) : t ∈ Set.range φ := by
-    obtain ⟨i, rfl⟩ : t ∈ Set.range v := hv ▸ ht
-    exact ⟨(Shrink.ringEquiv f.range).symm ⟨v i, RingHom.mem_range.mpr
-      ⟨MvPolynomial.X i, MvPolynomial.eval₂Hom_X' _ _ _⟩⟩, by simp [φ]⟩
-  choose y hy using fun τ ↦ exists_units_map_eq (ψ := φ.mapMatrix.toMonoidHom) (u := x τ)
-    (Matrix.map_injective hφ)
-    (mem_range_mapMatrix fun i j ↦ hs _ (Or.inr (Or.inl (Or.inl (Or.inl ⟨(τ, i, j), rfl⟩)))))
-    (mem_range_mapMatrix fun i j ↦ hs _ (Or.inr (Or.inl (Or.inl (Or.inr ⟨(τ, i, j), rfl⟩)))))
-  choose w hw using fun τ ↦ exists_units_map_eq (ψ := φ.toMonoidHom) (u := z τ) hφ
-    (hs _ (Or.inr (Or.inl (Or.inr ⟨τ, rfl⟩)))) (hs _ (Or.inr (Or.inr ⟨τ, rfl⟩)))
+      (Set.range fun τ ↦ (z τ : T)) ∪ Set.range fun τ ↦ (((z τ)⁻¹ : Tˣ) : T)
+  -- the entries of `x`, `x⁻¹`, `z` and `z⁻¹` generate a countable subring of `T`, which is
+  -- isomorphic to a ring in `Type`, where the defining identity applies
+  obtain ⟨R, _, φ, hφ, hs⟩ : ∃ (R : Type) (_ : CommRing R) (φ : R →+* T),
+      Function.Injective φ ∧ s ⊆ φ.range := by
+    have : Countable s := (((Set.countable_range _).union (Set.countable_range _)).union
+      (Set.countable_range _)).union (Set.countable_range _)
+    let e := Shrink.ringEquiv (Algebra.adjoin ℤ s)
+    exact ⟨Shrink.{0} (Algebra.adjoin ℤ s), inferInstance,
+      (Algebra.adjoin ℤ s).val.toRingHom.comp e.toRingHom, Subtype.val_injective.comp e.injective,
+      fun t ht ↦ ⟨e.symm ⟨t, Algebra.subset_adjoin ht⟩, by simp⟩⟩
+  choose y hy using fun τ ↦ (GeneralLinearGroup.mem_range_map_iff_of_injective (g := x τ) hφ).2
+    ⟨fun i j ↦ hs (Or.inl (Or.inl (Or.inl ⟨(τ, i, j), rfl⟩))),
+      fun i j ↦ hs (Or.inl (Or.inl (Or.inr ⟨(τ, i, j), rfl⟩)))⟩
+  choose w hw using fun τ ↦ exists_units_map_eq_of_mem_range hφ (u := z τ)
+    (hs (Or.inl (Or.inr ⟨τ, rfl⟩))) (hs (Or.inr ⟨τ, rfl⟩))
+  clear hs s
   obtain rfl : x = fun τ ↦ GeneralLinearGroup.map φ (y τ) := funext fun τ ↦ (hy τ).symm
-  obtain rfl : z = fun τ ↦ Units.map φ.toMonoidHom (w τ) := funext fun τ ↦ (hw τ).symm
-  have hint : br.map (Int.castRingHom T) = (br.map (Int.castRingHom _)).map φ := by
-    rw [Matrix.map_map]
-    exact congrArg br.map (funext fun i ↦ (map_intCast φ i).symm)
-  have hgl : (fun τ ↦ GeneralLinearGroup.diagonal (Fin.snoc 1 (Units.map φ.toMonoidHom (w τ))) *
+  obtain rfl : z = fun τ ↦ Units.map (φ : R →* T) (w τ) := funext fun τ ↦ (hw τ).symm
+  have hgl : (fun τ ↦ GeneralLinearGroup.diagonal
+      (Fin.snoc 1 (Units.map (φ : R →* T) (w τ))) *
       glBlockSucc T _ (GeneralLinearGroup.map φ (y τ))) = fun τ ↦ GeneralLinearGroup.map φ
         (GeneralLinearGroup.diagonal (Fin.snoc 1 (w τ)) * glBlockSucc _ _ (y τ)) :=
-    funext fun τ ↦ by rw [map_mul, map_diagonal_snoc, RingHom.map_glBlockSucc]
+    funext fun τ ↦ by
+      rw [map_mul, map_diagGL, RingHom.map_glBlockSucc, ← Function.comp_def (Units.map _),
+        Fin.comp_snoc]
+      simp only [map_comp_one]
   rw [hgl, prodSchurRep_map, prodSchurRep_map, GeneralLinearGroup.val_map_apply,
-    GeneralLinearGroup.val_map_apply, hint, ← Matrix.map_mul, ← Matrix.map_mul, hbr.2.1 _ y w,
-    Matrix.map_smul' _ _ _ (map_mul φ), map_prod]
-  simp only [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe]
+    GeneralLinearGroup.val_map_apply, ← Matrix.map_map_intCastRingHom φ br, ← Matrix.map_mul,
+    ← Matrix.map_mul, hbr.2.1 _ y w, Matrix.map_smul' _ _ _ (map_mul φ), map_prod]
+  simp only [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
 
 variable {k step m g a κ₁} in
 /-- A branching map intertwines `g ↦ ρ_top(diag(g, 1))` with `ρ_bottom` over every commutative
@@ -487,7 +465,7 @@ theorem IsBranchingMap.mul_prodSchurRep_glBlockSucc
         br.map (Int.castRingHom T) := by
   have h1 : (Fin.snoc (1 : Fin (k + (m + 1) * (2 * step) - 1) → Tˣ) 1 :
       Fin (k + (m + 1) * (2 * step) - 1 + 1) → Tˣ) = 1 :=
-    Fin.snoc_init_self (1 : Fin (k + (m + 1) * (2 * step) - 1 + 1) → Tˣ)
+    funext fun i ↦ by induction i using Fin.lastCases <;> simp
   simpa only [Pi.one_apply, h1, map_one, one_mul, _root_.one_zpow, Units.val_one, prod_const_one,
     one_smul] using hbr.mul_prodSchurRep_diagonal_glBlockSucc T x 1
 
