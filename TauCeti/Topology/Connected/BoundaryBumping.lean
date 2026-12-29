@@ -27,8 +27,8 @@ preconnected, locally connected space, without compactness and without a separat
   `TauCeti.connectedComponentIn_closure_inter_frontier_nonempty`: the forms with the frontier of
   `s`, for a component of a closed set, the closure of a component of any set, and a component of
   the closure.
-* `TauCeti.exists_isClosed_isConnected_ssuperset`: a proper closed connected subset can be enlarged,
-  as a closed connected set, inside any open set containing it.
+* `IsClosed.exists_isClosed_isConnected_ssuperset`: a proper closed connected subset can be
+  enlarged, as a closed connected set, inside any open set containing it.
 * `TauCeti.closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace`:
   boundary bumping in a preconnected, locally connected space.
 
@@ -117,9 +117,10 @@ theorem connectedComponentIn_closure_inter_frontier_nonempty [CompactSpace X]
 
 /-- In a compact preconnected Hausdorff space, a closed connected set `k`, not the whole space, is
 strictly contained in a closed connected subset of any given open set containing `k`. -/
-theorem exists_isClosed_isConnected_ssuperset [CompactSpace X] [PreconnectedSpace X] [T2Space X]
-    {k u : Set X} (hkc : IsClosed k) (hk : IsConnected k) (hk' : k ≠ univ) (hu : IsOpen u)
-    (hku : k ⊆ u) : ∃ l, IsClosed l ∧ IsConnected l ∧ k ⊂ l ∧ l ⊆ u := by
+theorem _root_.IsClosed.exists_isClosed_isConnected_ssuperset [CompactSpace X]
+    [PreconnectedSpace X] [T2Space X] {k u : Set X} (hkc : IsClosed k) (hk : IsConnected k)
+    (hk' : k ≠ univ) (hu : IsOpen u) (hku : k ⊆ u) :
+    ∃ l, IsClosed l ∧ IsConnected l ∧ k ⊂ l ∧ l ⊆ u := by
   obtain ⟨y, hy⟩ := (ne_univ_iff_exists_notMem k).mp hk'
   obtain ⟨x, hx⟩ := hk.nonempty
   -- an open neighbourhood `w` of `k` whose closure lies in `u` and misses `y`
@@ -140,9 +141,9 @@ the closure of a component of a proper subset `s` meets the closure of `sᶜ`. -
 theorem closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace
     [PreconnectedSpace X] [LocallyConnectedSpace X] (hs : s ≠ univ) (hx : x ∈ s) :
     (closure (connectedComponentIn s x) ∩ closure sᶜ).Nonempty := by
-  obtain ⟨p, hp⟩ : (frontier (connectedComponentIn s x)).Nonempty :=
-    nonempty_frontier_iff.mpr ⟨⟨x, mem_connectedComponentIn hx⟩, fun h ↦
-      hs (univ_subset_iff.mp (h ▸ connectedComponentIn_subset s x))⟩
+  obtain ⟨p, hp⟩ : (frontier (connectedComponentIn s x)).Nonempty := by
+    rw [← compl_compl s] at hx ⊢
+    exact nonempty_frontier_connectedComponentIn_compl (nonempty_compl.mpr hs) hx
   exact ⟨p, frontier_subset_closure hp, by
     simpa only [closure_compl] using frontier_connectedComponentIn_subset_compl_interior x hp⟩
 
