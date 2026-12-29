@@ -110,6 +110,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   kernel `(x ^ 2 + b ^ 2) ^ (-s)` is integrable on the line for `b ≠ 0` and `1 / 2 < s`, with
   total mass `|b| ^ (1 - 2 s) * Β(1 / 2, s - 1 / 2)`;
 * `ProbabilityTheory.beta_comm` — symmetry of `Β`;
+* `ProbabilityTheory.mul_beta_one_half_left` — `s Β(1/2, s) = √π Γ(s + 1) / Γ(s + 1/2)` for
+  `s ≠ 0`;
 * `ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self` — Legendre's duplication
   formula as a relation between `Β(1/2, a)` and `Β(a, a)`;
 * `ProbabilityTheory.beta_one_half_one_half` — the value `Β(1/2, 1/2) = π`;
@@ -957,6 +959,13 @@ theorem beta_comm (a b : ℝ) : beta a b = beta b a := by
 theorem beta_self_one_sub (a : ℝ) : beta a (1 - a) = Real.pi / Real.sin (Real.pi * a) := by
   rw [ProbabilityTheory.beta, add_sub_cancel, Real.Gamma_one, div_one,
     Real.Gamma_mul_Gamma_one_sub]
+
+/-- For `s ≠ 0`, `s Β(1/2, s) = √π Γ(s + 1) / Γ(s + 1/2)`: the case `p = s + 1/2` of
+`TauCeti.mul_beta_sub`, with `Γ(1/2) = √π`. -/
+theorem mul_beta_one_half_left {s : ℝ} (hs : s ≠ 0) :
+    s * beta (1 / 2) s = √Real.pi * Real.Gamma (s + 1) / Real.Gamma (s + 1 / 2) := by
+  have h := TauCeti.mul_beta_sub (s + 1 / 2) hs
+  rwa [add_sub_cancel_left, Real.Gamma_one_half_eq, mul_comm (Real.Gamma _), beta_comm] at h
 
 variable (a) in
 /-- Legendre's duplication formula expressed through the symmetric beta integral. -/
