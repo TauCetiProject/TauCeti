@@ -138,11 +138,7 @@ finite. -/
 @[to_additive (attr := simp) /-- With a finite generating family, the asymptotic dimension vanishes
 if and only if the additive group is finite. -/]
 theorem asdim_eq_zero_iff [Finite ι] : P.asdim = 0 ↔ Finite G := by
-  rw [P.asdim_eq_zero_iff_boundedSpace, P.toWithWordMetric.toEquiv.finite_iff]
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
-    (Bornology.IsBounded.all univ)
-  exact finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
+  rw [P.asdim_eq_zero_iff_boundedSpace, P.boundedSpace_withWordMetric_iff]
 
 end Generators
 

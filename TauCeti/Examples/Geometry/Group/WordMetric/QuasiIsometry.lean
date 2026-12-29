@@ -80,8 +80,8 @@ theorem wordLength_ofSet_univ_le_one {G : Type*} [Group G] (g : G) :
 
 /-- For an infinite group, the word metric of the family of all elements is not quasi-isometric to
 that of a finite generating family. -/
-theorem not_quasiIsometric_ofSet_univ {G ι : Type*} [Group G] [Infinite G] [Finite ι]
-    (P : Generators G ι) :
+theorem _root_.Group.Generators.not_quasiIsometric_ofSet_univ {G ι : Type*} [Group G] [Infinite G]
+    [Finite ι] (P : Generators G ι) :
     ¬ Metric.QuasiIsometric (Generators.ofSet (Subgroup.closure_univ (G := G))).WithWordMetric
       P.WithWordMetric := by
   intro h

@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Group.WordMetric.Space
 public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
 import Mathlib.Data.Fintype.Order
-import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Analysis.Polynomial.Exp.Growth
-import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.Geometry.Group.WordMetric.Coarse
 
 /-!
 # Quasi-isometries of word metrics
@@ -30,8 +29,8 @@ Finiteness of the kernel alone is not enough. If conjugation by an element `t` r
   finite generating families is a quasi-isometry, with explicit constants.
 * `Group.Generators.exists_quasiIsometryWith_map`: homomorphisms with finite kernel and image of
   finite index are quasi-isometries.
-* `Group.Generators.not_quasiIsometricEmbeddingWith_zpow`: the powers of an element conjugate to a
-  proper power of itself are not quasi-isometrically embedded.
+* `Group.Generators.not_quasiIsometricEmbeddingWith_zpow`: if `a` is conjugate to `a ^ m` with
+  `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of `ℤ`.
 
 ## References
 
@@ -84,16 +83,17 @@ theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H �
   have hK (h : H) : ∃ g, Q.wordLength ((f g)⁻¹ * h) ≤ K := by
     obtain ⟨_, ⟨g, rfl⟩, hg⟩ := Q.exists_wordLength_le_of_finiteIndex f.range h
     exact ⟨g, by rwa [← Q.wordLength_inv, mul_inv_rev, inv_inv]⟩
-  -- Finitely many elements have images of length at most `2 * K + 1`.
-  have hfin : {g | Q.wordLength (f g) ≤ 2 * K + 1}.Finite :=
-    (Q.finite_setOf_wordLength_le _).preimage' fun h _ ↦ Set.finite_coe_iff.1 (f.finite_fiber h)
-  obtain ⟨M, hM⟩ := (hfin.image P.wordLength).bddAbove
+  -- The elements whose images have length at most `2 * K + 1` have bounded length.
+  obtain ⟨M, hM⟩ : ∃ M, ∀ g, Q.wordLength (f g) ≤ 2 * K + 1 → P.wordLength g ≤ M := by
+    obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
+      (2 * K + 1)
+    exact ⟨⌊R⌋₊, fun g hg ↦ Nat.le_floor (hR g (by exact_mod_cast hg))⟩
   have hlip := (P.lipschitzWith_map Q f
     (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
   have hemb := (hlip.weaken (le_max_left _ (M : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
     fun x y ↦ by
-      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hK
-        (fun g hg ↦ hM ⟨g, hg, rfl⟩) ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
+      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hK hM
+        ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
       rw [map_mul, map_inv] at h
       simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
       calc _ ≤ (M : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
@@ -103,9 +103,9 @@ theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H �
   obtain ⟨g, hg⟩ := hK (Q.toWithWordMetric.symm y)
   exact ⟨P.toWithWordMetric g, by simpa [Q.dist_eq_wordLength] using hg⟩
 
-/-- **Distorted cyclic subgroups.** If conjugation by `t` raises `a` to a power `m ≠ ±1`, then
-`n ↦ a ^ n` is not a quasi-isometric embedding of `ℤ` into any word metric of the group. The
-generating family may be infinite, and `a` may have finite order. -/
+/-- If `t * a * t⁻¹ = a ^ m` with `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of
+`ℤ` into any word metric of the group. The generating family may be infinite, and `a` may have finite
+order. -/
 theorem not_quasiIsometricEmbeddingWith_zpow {a t : G} {m : ℤ} (hm : m.natAbs ≠ 1)
     (h : t * a * t⁻¹ = a ^ m) (L C : ℝ) :
     ¬ QuasiIsometricEmbeddingWith L C fun n : ℤ ↦ P.toWithWordMetric (a ^ n) := by
