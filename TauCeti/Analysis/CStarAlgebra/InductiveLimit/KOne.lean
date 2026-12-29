@@ -603,9 +603,8 @@ omit [IsDirectedOrder ι] [Nonempty ι] in
 instance directedSystem_unitizationKOneSystem :
     DirectedSystem (fun i ↦ UnitizationKOne ℂ (A i)) (unitizationKOneSystem A f · · ·) where
   map_self i y := by
-    have h : ofClass (f i i le_rfl) = NonUnitalStarAlgHom.id ℂ (A i) :=
-      NonUnitalStarAlgHom.ext fun a ↦ DirectedSystem.map_self' f a
-    rw [unitizationKOneSystem_apply, h, UnitizationKOne.map_id, MonoidHom.id_apply]
+    rw [unitizationKOneSystem_apply, nonUnitalStarAlgHom_ofClass_f_self, UnitizationKOne.map_id,
+      MonoidHom.id_apply]
   map_map {i j k} hij hjk y := by
     rw [unitizationKOneSystem_apply, unitizationKOneSystem_apply, unitizationKOneSystem_apply,
       unitizationKOne_map_f_map_f]
@@ -638,9 +637,7 @@ theorem unitizationKOneDirectLimitHom_injective :
   induction z using DirectLimit.induction with | _ i y
   rw [unitizationKOneDirectLimitHom_mk] at hz
   obtain ⟨j, hij, hj⟩ := exists_unitizationKOne_map_f_eq_one_of_map_of_eq_one hz
-  rw [DirectLimit.eq_of_le (f := unitizationKOneSystem A f) ⟨i, y⟩ j hij,
-    unitizationKOneSystem_apply, hj]
-  exact (DirectLimit.one_def j).symm
+  exact (DirectLimit.exists_eq_one _).2 ⟨j, hij, (unitizationKOneSystem_apply hij y).trans hj⟩
 
 variable (A f) in
 /-- **Continuity of `K₁`.** For a directed system of possibly nonunital C⋆-algebras, with connecting

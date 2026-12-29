@@ -209,9 +209,8 @@ omit [IsDirectedOrder ι] [Nonempty ι] in
 instance directedSystem_unitizationKZeroSystem :
     DirectedSystem (fun i ↦ UnitizationKZero ℂ (A i)) (unitizationKZeroSystem A f · · ·) where
   map_self i y := by
-    have h : ofClass (f i i le_rfl) = NonUnitalStarAlgHom.id ℂ (A i) :=
-      NonUnitalStarAlgHom.ext fun a ↦ DirectedSystem.map_self' f a
-    rw [unitizationKZeroSystem_apply, h, UnitizationKZero.map_id, AddMonoidHom.id_apply]
+    rw [unitizationKZeroSystem_apply, nonUnitalStarAlgHom_ofClass_f_self, UnitizationKZero.map_id,
+      AddMonoidHom.id_apply]
   map_map {i j k} hij hjk y := by
     rw [unitizationKZeroSystem_apply, unitizationKZeroSystem_apply, unitizationKZeroSystem_apply,
       unitizationKZero_map_f_map_f]
