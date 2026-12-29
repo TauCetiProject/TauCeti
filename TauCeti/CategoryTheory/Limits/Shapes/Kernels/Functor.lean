@@ -18,6 +18,7 @@ a functor `X ↦ ker (α_X)`, and their inclusions are natural.
 
 * `CategoryTheory.NatTrans.kernelFunctor α`: the functor `X ↦ ker (α_X)`. It is additive if `F` is.
 * `CategoryTheory.NatTrans.kernelFunctorι α`: its inclusion into `F`.
+* `CategoryTheory.NatTrans.isLimitKernelFunctor α X`: the inclusion at `X` is a kernel of `α_X`.
 -/
 
 public section
@@ -46,6 +47,24 @@ noncomputable def kernelFunctorι : α.kernelFunctor ⟶ F where
 @[simp]
 theorem kernelFunctorι_app (X : C) : α.kernelFunctorι.app X = kernel.ι (α.app X) :=
   (rfl)
+
+@[reassoc]
+theorem kernelFunctorι_app_comp_app (X : C) : α.kernelFunctorι.app X ≫ α.app X = 0 := by
+  rw [kernelFunctorι_app, kernel.condition]
+
+@[reassoc (attr := simp)]
+theorem kernelFunctorι_comp : α.kernelFunctorι ≫ α = 0 :=
+  NatTrans.ext (funext α.kernelFunctorι_app_comp_app)
+
+instance mono_kernelFunctorι_app (X : C) : Mono (α.kernelFunctorι.app X) := by
+  rw [kernelFunctorι_app]
+  exact equalizer.ι_mono
+
+/-- The inclusion `ker (α_X) ⟶ F X` is a kernel of `α_X`. -/
+noncomputable def isLimitKernelFunctor (X : C) :
+    IsLimit (KernelFork.ofι (α.kernelFunctorι.app X) (α.kernelFunctorι_app_comp_app X)) :=
+  IsLimit.ofIsoLimit (kernelIsKernel (α.app X))
+    (Fork.ext (Iso.refl _) ((Category.id_comp _).trans (α.kernelFunctorι_app X)))
 
 end
 

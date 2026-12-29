@@ -120,8 +120,7 @@ theorem exists_epi_free_of_isQuasicoherent_restrict {X : Scheme.{u}} {V : X.Open
   let F' : V.toScheme.Modules := SheafOfModules.free P.generators.I
   let π : F' ⟶ N.restrict V.ι := P.generators.π
   have hπ : Epi π := P.generators.epi
-  let e : j.obj F ≅ F' :=
-    (restrictFunctorIsoPullback V.ι).app _ ≪≫ SheafOfModules.pullbackObjFreeIso _ _
+  let e : j.obj F ≅ F' := restrictFreeIso V.ι P.generators.I
   -- `N'` is `j_* (N|_V)`, and `N''` is the image of the transpose of the generators of `N|_V`.
   let p := adj.homEquiv _ _ (e.hom ≫ π)
   have hp : Epi (j.map p) := by
