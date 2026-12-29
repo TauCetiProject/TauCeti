@@ -57,6 +57,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.localHomologyCross_eq_negOnePow_smul_boundary`: these satisfy relation (5.11).
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: representing
   twisting and cell chain systems exist over every commutative ring.
+* `IsMorseSmale.exists_representsFundamentalClasses_and_hasRepresentingCellChains`: the packaged
+  form, a twisting chain system which represents the fundamental classes of the trajectory spaces
+  and has representing cell chains.
 
 ## References
 
@@ -420,6 +423,22 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting
         (fun x y _ ↦ finrank_euclideanSpace_fin) (fun x ↦ finrank_euclideanSpace_fin)
         (fun x _ ↦ finrank_euclideanSpace_fin) τ o ho) ho R
   exact ⟨μ, hμ, S, hS, ν, hν, Γ, hΓ⟩
+
+include h hf hc hdense in
+/-- **Chain systems representing the fundamental classes of the trajectory spaces and of the Latour
+cells exist over every commutative ring** (Barraud–Damian–Humilière–Oancea, Proposition 5.2.6 and
+Chapter 7): the packaged form of
+`exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`. -/
+theorem exists_representsFundamentalClasses_and_hasRepresentingCellChains
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] :
+    ∃ S : TwistingChainSystem
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp hc) k,
+      hX.RepresentsFundamentalClasses hc S ∧ hX.HasRepresentingCellChains hc S :=
+  let ⟨μ, hμ, S, hS, hΓ⟩ :=
+    h.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting hf hc hdense k
+  ⟨S, (hX.representsFundamentalClasses_iff hc).2 ⟨μ, hμ, hS⟩,
+    (hX.hasRepresentingCellChains_iff hc).2 hΓ⟩
 
 end IsMorseSmale
 

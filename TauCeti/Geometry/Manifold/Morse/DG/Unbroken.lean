@@ -23,14 +23,14 @@ chain system on these spaces representing classes of `H_{ind x - ind y - 1}(L(x,
 the fundamental classes relative to the boundary.
 
 In general the existence and uniqueness of such representing chain systems rest on the corner
-structure of the compactified trajectory spaces, which gives, in every index difference, existence
-for the fundamental classes when `1` is the only unit of the coefficients
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`) and
-uniqueness up to homotopy of chain systems representing the same classes
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`).
-This file treats, in every index difference, the case in which no trajectory breaks: the boundary
-`∂L(x, y)` is empty whenever `ind y < ind x`, as it is when no critical value lies strictly
-between two others
+structure of the compactified trajectory spaces, which gives, in every index difference and over
+every commutative ring, existence for the fundamental classes
+(`exists_representsFundamentalClasses_and_hasRepresentingCellChains`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`) and uniqueness up to homotopy of chain systems
+representing the same classes
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`). This file
+treats, in every index difference, the case in which no trajectory breaks: the boundary `∂L(x, y)`
+is empty whenever `ind y < ind x`, as it is when no critical value lies strictly between two others
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem`).
 Then a representing chain system is a choice of a cycle representing each class, and the general
 results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and

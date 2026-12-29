@@ -30,9 +30,8 @@ is computed by a Brown model (`TauCeti.BrownModel`), and the direct map is
 of a manifold is such a `Y'`.
 
 The hypothesis on `M` is that the Barraud–Cornea cocycle of `f` is the cocycle of a Brown model `N`
-of `Y`. Over a commutative ring whose only unit is `1`, such as `ZMod 2`, it holds when the adapted
-pseudo-gradient is Morse–Smale, `θ` is a weak homotopy equivalence and the chain system represents
-the fundamental classes of the trajectory spaces
+of `Y`. It holds when the adapted pseudo-gradient is Morse–Smale, `θ` is a weak homotopy equivalence
+and the chain system has representing cell chains
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`), and then a lift `ψ`
 of any `φ` to any Brown model of `Y'` exists too.
 
@@ -47,7 +46,7 @@ of any `φ` to any Brown model of `Y'` exists too.
   `TauCeti.IsAdaptedPseudoGradient`: the direct map is the map of total spaces.
 * `exists_brownModel_rowFiniteContinuationCocycle_map_homotopy` in the namespace
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the Brown model `N`, the lift `ψ` and its homotopy
-  exist over a commutative ring whose only unit is `1`.
+  exist for a chain system with representing cell chains.
 
 ## References
 
@@ -165,22 +164,28 @@ end Pullback
 
 namespace IsMorseSmale
 
-/-- **Lifts of maps out of a DG Morse complex exist**, over a commutative ring whose only unit is
-`1`, such as `ZMod 2`. Let `θ : M → Y` be a weak homotopy equivalence sending the critical points of
-the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental classes of the
-trajectory spaces. For every map `φ : Y → Y'` with `φ y₀ = y'` and every Brown model `N'` of `Y'` at
-`y'`, the Barraud–Cornea cocycle of `S` is the cocycle of a Brown model `N` of `Y`, and some
-continuation cocycle `ψ` from its image under `C_*(Ωφ)` to the cocycle of `N'` lifts `φ` up to a
-homotopy `k`. These are the data of
+universe u
+
+/-- **Lifts of maps out of a DG Morse complex exist**, over every commutative ring. Let `θ : M → Y`
+be a weak homotopy equivalence sending the critical points of the Morse function `f` to `y₀`, and
+`S` a chain system with representing cell chains. For every map `φ : Y → Y'` with `φ y₀ = y'` and
+every Brown model `N'` of `Y'` at `y'`, the Barraud–Cornea cocycle of `S` is the cocycle of a Brown
+model `N` of `Y`, and some continuation cocycle `ψ` from its image under `C_*(Ωφ)` to the cocycle of
+`N'` lifts `φ` up to a homotopy `k`. These are the data of
 `homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom`. -/
-theorem exists_brownModel_rowFiniteContinuationCocycle_map_homotopy {ι : Type} [Countable ι]
+theorem exists_brownModel_rowFiniteContinuationCocycle_map_homotopy
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {Y Y' : Type u} [TopologicalSpace Y] [TopologicalSpace Y'] {θ : C(M, Y)} {y₀ : Y} {y' : Y'}
+    {K : Type*} {P : Type u} {indP : P → ℤ} {R : Type u} [CommRing R]
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {ι : Type u} [Countable ι]
     {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) [Subsingleton Rˣ]
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
     {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
-    (hS : hX.RepresentsFundamentalClasses hc S) (hθw : θ.IsWeakHomotopyEquivalence)
+    (hS : hX.HasRepresentingCellChains hc S) (hθw : θ.IsWeakHomotopyEquivalence)
     (φ : C(Y, Y')) (hφ : φ y₀ = y') (N' : BrownModel Y' y' K R P indP) :
     ∃ (N : BrownModel Y y₀ K R (criticalPoints 𝓘(ℝ, E) f)
         fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))

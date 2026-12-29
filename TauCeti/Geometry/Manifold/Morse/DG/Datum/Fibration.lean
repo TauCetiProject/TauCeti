@@ -118,8 +118,10 @@ theorem homologyMap_directHom_fibrationHomologyIso_hom (l : C(Z, Z'))
   have := D₁.pathConnectedSpace hp₁
   -- Chains of the Latour cells representing fundamental classes complete the two Barraud–Cornea
   -- cocycles to Brown models, between which the direct cocycle preserves the augmentations.
-  obtain ⟨μ₀, Γ₀, hμ₀, hΓ₀, hε₀⟩ := D₀.exists_cellChainSystem_isRepresenting hp₀ Unit
-  obtain ⟨μ₁, Γ₁, hμ₁, hΓ₁, hε₁⟩ := D₁.exists_cellChainSystem_isRepresenting hp₁ Unit
+  obtain ⟨μ₀, Γ₀, hμ₀, hΓ₀, hε₀⟩ :=
+    D₀.exists_cellChainSystem_isRepresenting D₀.hasRepresentingCellChains hp₀ Unit
+  obtain ⟨μ₁, Γ₁, hμ₁, hΓ₁, hε₁⟩ :=
+    D₁.exists_cellChainSystem_isRepresenting D₁.hasRepresentingCellChains hp₁ Unit
   obtain ⟨μT, hμT, hT⟩ := (D₀.isAdapted.continuationRepresentsFundamentalClasses_iff
     ..).1 T.representsFundamentalClasses
   have hN₀ := D₀.isAdapted.morseBrownModel_cocycle D₀.isMorseSmale D₀.isMorse D₀.level_ne
