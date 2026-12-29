@@ -41,6 +41,8 @@ infinite, while `K₂(ℤ)` has order two.
 * `TauCeti.AlgebraicK2.exact_map_intCast_ratTotalTameHom`: exactness of the sequence at `K₂(ℚ)`;
   `TauCeti.AlgebraicK2.ratTotalTameHom_eq_zero_iff` states it for a single element.
   Injectivity of `K₂(ℤ) → K₂(ℚ)` is `TauCeti.AlgebraicK2.map_intCast_injective`.
+* `TauCeti.AlgebraicK2.ratTotalTameHom_apply_eq_zero_iff`: the coordinate at `p` of the total tame
+  symbol is trivial exactly at the classes that are unramified at the `p`-adic valuation.
 * `TauCeti.AlgebraicK2.unramifiedSubgroup_padicValuation`,
   `TauCeti.AlgebraicK2.unramifiedSubgroup_valuation_rat`: the classes of `K₂(ℚ)` that are
   unramified at every prime are those that come from `K₂(ℤ)`.
@@ -93,6 +95,13 @@ theorem ratTotalTameHom_apply (x : Additive (AlgebraicK2 ℚ)) (p : Nat.Primes) 
   obtain ⟨y, rfl⟩ := (SymbolGroup.equivAlgebraicK2 ℚ).surjective x
   rw [ratTotalTameHom_equivAlgebraicK2, SymbolGroup.ratTotalTameHom_apply,
     SymbolGroup.ratTameHom_apply, Valuation.algebraicK2TameSymbolHom_equivAlgebraicK2]
+
+/-- The coordinate at `p` of the total tame symbol of a class is trivial exactly when the class is
+unramified at the `p`-adic valuation. -/
+theorem ratTotalTameHom_apply_eq_zero_iff {x : Additive (AlgebraicK2 ℚ)} {p : Nat.Primes} :
+    ratTotalTameHom x p = 0 ↔ (Rat.padicValuation p).algebraicK2TameSymbolHom x.toMul = 1 := by
+  rw [ratTotalTameHom_apply, ofMul_eq_zero, map_eq_one_iff _
+    (Units.map_injective (Rat.residueFieldPadicValuationEquiv p).injective)]
 
 /-- The tame symbols of an element of `K₂(ℤ)` are trivial. -/
 @[simp]
@@ -165,9 +174,7 @@ theorem unramifiedSubgroup_padicValuation :
   ext x
   rw [← toMul_ofMul x, ← ratTotalTameHom_eq_zero_iff, mem_unramifiedSubgroup_iff,
     DirectSum.ext_iff]
-  refine forall_congr' fun p ↦ ?_
-  rw [ratTotalTameHom_apply, DirectSum.zero_apply, ofMul_eq_zero, map_eq_one_iff _
-    (Units.map_injective (Rat.residueFieldPadicValuationEquiv p).injective)]
+  simp only [DirectSum.zero_apply, ratTotalTameHom_apply_eq_zero_iff]
 
 /-- The classes of `K₂(ℚ)` that are unramified at every prime of `ℤ` are those that come from
 `K₂(ℤ)`. The ring `R` may be `ℤ` itself or the ring of integers of `ℚ`. -/

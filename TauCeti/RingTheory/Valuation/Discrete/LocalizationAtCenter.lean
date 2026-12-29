@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
 import TauCeti.RingTheory.Localization.AtPrime.FractionRing
@@ -136,8 +135,23 @@ theorem IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero
     {p : IsDedekindDomain.HeightOneSpectrum A | (p.valuation K).ord x ≠ 0}.Finite := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  · exact (finite_setOfPred_valuation_ne_one hx).subset fun p hp h ↦ hp <| by
-      rw [Valuation.ord_def, h, WithZero.log_one, neg_zero]
+  -- The nonzero primes of `A` are its primes of height one, and the valuation ring at such a prime
+  -- is centred at it.
+  have h1 (p : IsDedekindDomain.HeightOneSpectrum A) : p.asIdeal.height = 1 :=
+    le_antisymm
+      (WithBot.coe_le_coe.1 <| Ideal.height_le_ringKrullDim_of_isPrime.trans
+        (Order.krullDimLE_iff 1 _ |>.1 inferInstance))
+      (Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 (Ideal.height_eq_zero_iff_eq_bot.not.2 p.ne_bot)))
+  let toPrime (p : IsDedekindDomain.HeightOneSpectrum A) :
+      {q : PrimeSpectrum A // q.asIdeal.height = 1} := ⟨⟨p.asIdeal, p.isPrime⟩, h1 p⟩
+  let ofPrime (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
+      IsDedekindDomain.HeightOneSpectrum A :=
+    ⟨q.val.asIdeal, q.val.isPrime, Ideal.ne_bot_of_height_eq_one q.property⟩
+  have hinj : Function.Injective toPrime := fun p q h ↦
+    IsDedekindDomain.HeightOneSpectrum.ext (congrArg (fun q ↦ q.val.asIdeal) h)
+  -- `ofPrime (toPrime p)` is `p` by definition.
+  exact (TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt
+    (fun q ↦ (ofPrime q).isCenteredAt_valuationSubring) (Units.mk0 x hx)).preimage hinj.injOn
 
 /-- Let `A` be a domain with fraction field `K`, and `v q` a valuation of `K` centred at `q` for
 every prime `q` of height one, where the localizations `A_q` are valuation rings. An element

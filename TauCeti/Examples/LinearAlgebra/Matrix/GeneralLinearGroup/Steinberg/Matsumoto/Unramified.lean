@@ -40,15 +40,19 @@ private noncomputable abbrev padic (p : Nat.Primes) : Valuation ℚ (WithZero (M
 
 /-- A Steinberg symbol is ramified for the `p`-adic valuations if its tame symbol at some `p`, read
 in `ZMod p`, is not `1`. -/
-theorem notMem_of_ratTameHom_ne_one {a b : ℚˣ} (p : Nat.Primes)
+private theorem notMem_of_ratTameHom_ne_one {a b : ℚˣ} (p : Nat.Primes)
     (h : ((ratTameHom p (symbol a b)).toMul : ZMod p) ≠ 1) :
-    steinbergSymbol a b (.all _ _) ∉
-      unramifiedSubgroup fun p : Nat.Primes ↦ Rat.padicValuation p := fun hab ↦ h <| by
-  rw [ratTameHom_apply, ← Valuation.algebraicK2TameSymbolHom_equivAlgebraicK2,
-    equivAlgebraicK2_symbol, toMul_ofMul, toMul_ofMul, mem_unramifiedSubgroup_iff.1 hab p,
-    map_one, Units.val_one]
+    steinbergSymbol a b (.all _ _) ∉ unramifiedSubgroup padic := fun hab ↦ h <| by
+  have h0 : ratTotalTameHom (.ofMul (steinbergSymbol a b (.all _ _))) p = 0 := by
+    rw [ratTotalTameHom_apply_eq_zero_iff, toMul_ofMul]
+    exact mem_unramifiedSubgroup_iff.1 hab p
+  rw [ratTotalTameHom_steinbergSymbol] at h0
+  rw [h0, toMul_zero, Units.val_one]
 
-example : steinbergSymbol (-1 : ℚˣ) (-1) (.refl _) ∈ unramifiedSubgroup padic :=
+/-- The symbol `{-1, -1}` is unramified for the `p`-adic valuations. -/
+theorem steinbergSymbol_neg_one_neg_one_mem_unramifiedSubgroup :
+    steinbergSymbol (-1 : ℚˣ) (-1) (.refl _) ∈
+      unramifiedSubgroup fun p : Nat.Primes ↦ Rat.padicValuation p :=
   steinbergSymbol_mem_unramifiedSubgroup (fun _ ↦ by simp)
     (fun _ ↦ by simp) _
 
