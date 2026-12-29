@@ -301,11 +301,15 @@ theorem toRelativeProjSectionAlgebra_comp_relativeProjMap_sectionAlgebra_map
     congr 1
     refine CommMon.relativeProjMap_congr ?_ _ _
     exact congrArg (·.hom) (pullback_map_sectionAlgebra_map_comp_sectionAlgebraCounit L f e.hom)
+  -- the first factor of the right side is the morphism of projective bundles induced by `e`
+  rw [show CommMon.relativeProjMap _ hσ =
+    projectiveBundle.mapOfEpi ((toQuasicoherent X).map e.hom).hom from
+      (projectiveBundle.mapOfEpi_def _).symm] at key
   rw [toRelativeProjSectionAlgebra_def, toRelativeProjSectionAlgebra_def]
   -- As in `toRelativeProjSectionAlgebra_relativeProjToBase`, the composites out of
   -- `projectiveBundle X M.obj` cannot be reassociated by `rw`, so the steps are terms.
   exact (Category.assoc _ _ _).trans ((congrArg ((projectiveBundle.rankOne M).inv ≫ ·) key).trans
-    (projectiveBundle.rankOne_inv_comp_relativeProjMap_assoc e _))
+    (projectiveBundle.rankOne_inv_comp_mapOfEpi_assoc e _))
 
 /-- **The morphism to the relative `Proj` of the section algebra pulls `𝒪(n)` back to
 `L^{⊗ n}`**, for every `n ∈ ℤ`. Along the three factors of `toRelativeProjSectionAlgebra`, the

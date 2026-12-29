@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
@@ -33,8 +34,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 ## Main declarations
 
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
-* `rankOne_inv_comp_relativeProjMap` and `rankOne_inv_comp_relativeProjMap_assoc`: its inverse is
-  natural in `L` along isomorphisms.
+* `rankOne_inv_comp_mapOfEpi`: its inverse is natural in `L` along isomorphisms.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
@@ -127,35 +127,19 @@ theorem rankOne_inv_projection (L : InvertibleSheaf S) :
   rw [← rankOne_hom, Iso.inv_hom_id]
 
 /-- **The rank-one comparison is natural in the invertible sheaf.** An isomorphism `e : L ≅ M`
-induces the isomorphism `P(M) ⟶ P(L)` of relative `Proj`s of graded symmetric algebras over `S`,
-which carries the inverse of `P(M) ≅ S` to the inverse of `P(L) ≅ S`. -/
-theorem rankOne_inv_comp_relativeProjMap {L M : InvertibleSheaf S} (e : L ≅ M) :
-    (rankOne M).inv ≫
-        CommMon.relativeProjMap
-          ((gradedSymmetricAlgebra S).mapIso ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom
-          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso ((gradedSymmetricAlgebra S).mapIso
-            ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom U) =
+induces the isomorphism `mapOfEpi e : P(M) ⟶ P(L)` of projective bundles over `S`, which carries
+the inverse of `P(M) ≅ S` to the inverse of `P(L) ≅ S`. -/
+@[reassoc]
+theorem rankOne_inv_comp_mapOfEpi {L M : InvertibleSheaf S} (e : L ≅ M) :
+    (rankOne M).inv ≫ mapOfEpi ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom =
       (rankOne L).inv := by
   refine (cancel_mono (rankOne L).hom).mp ?_
-  rw [Iso.inv_hom_id, rankOne_hom]
-  -- `projectiveBundle S L.obj` and its projection are the relative `Proj` of `Sym L` and its
-  -- structure morphism only after unfolding `InvertibleSheaf.toQuasicoherent`, so the steps are
-  -- terms.
-  exact (Category.assoc _ _ _).trans ((congrArg ((rankOne M).inv ≫ ·)
-    (CommMon.relativeProjMap_relativeProjToBase _ _)).trans (rankOne_inv_projection M))
-
-/-- `rankOne_inv_comp_relativeProjMap`, followed by any morphism out of `P(L)`. It is stated by
-hand: `P(L)` is the relative `Proj` of `Sym L` only after unfolding
-`InvertibleSheaf.toQuasicoherent`, so `@[reassoc]` cannot reassociate the composite. -/
-theorem rankOne_inv_comp_relativeProjMap_assoc {L M : InvertibleSheaf S} (e : L ≅ M) {Z : Scheme}
-    (h : projectiveBundle S L.obj ⟶ Z) :
-    (rankOne M).inv ≫
-        CommMon.relativeProjMap
-          ((gradedSymmetricAlgebra S).mapIso ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom
-          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso ((gradedSymmetricAlgebra S).mapIso
-            ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom U) ≫ h =
-      (rankOne L).inv ≫ h :=
-  (Category.assoc _ _ _).symm.trans (congrArg (· ≫ h) (rankOne_inv_comp_relativeProjMap e))
+  rw [Category.assoc, Iso.inv_hom_id, rankOne_hom]
+  -- `projection S L.obj` is the projection of `P(F)` for `F` the quasicoherent sheaf underlying
+  -- `L` only after unfolding `InvertibleSheaf.toQuasicoherent`, so the step is a term.
+  exact (congrArg ((rankOne M).inv ≫ ·)
+    (mapOfEpi_projection ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom)).trans
+      (rankOne_inv_projection M)
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/
