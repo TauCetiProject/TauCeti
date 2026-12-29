@@ -20,7 +20,7 @@ abelian group and `X` a topological space. Composition with the structure map `A
 `A`-linear map `Hom_ℤ(W, C(X, A)) → Hom_ℤ(W, C(X, B))`, where `C(X, -)` denotes locally constant
 functions.
 
-If `W` is free, `X` is compact and `B` is finitely presented as an `A`-module, this map exhibits
+If `W` is free and `B` is finitely presented as an `A`-module, this map exhibits
 `Hom_ℤ(W, C(X, B))` as the extension of scalars of `Hom_ℤ(W, C(X, A))`: a basis of `W` identifies
 the two sides with products of copies of `C(X, A)` and `C(X, B) = B ⊗[A] C(X, A)`, and tensoring
 with a finitely presented module commutes with products.
@@ -77,7 +77,7 @@ section BaseChange
 variable (A B : Type*) [CommRing A] [Ring B] [Algebra A B]
   (W : Type*) [AddCommGroup W] (X : Type*) [TopologicalSpace X]
 
-variable [Module.FinitePresentation A B] [Module.Free ℤ W] [CompactSpace X]
+variable [Module.FinitePresentation A B] [Module.Free ℤ W]
 
 private theorem bijective_tensorSMul_comp_baseChange_mapCoeff :
     Function.Bijective (tensorSMul A B (W →+ LocallyConstant X B) ∘ₗ
@@ -105,10 +105,12 @@ private theorem bijective_tensorSMul_comp_baseChange_mapCoeff :
       simpa using congrArg₂ (· + ·) (congrArg (fun f ↦ f i x) hs) (congrArg (fun f ↦ f i x) ht)
   rw [← eB.bijective.of_comp_iff']
   refine (congrArg Function.Bijective (funext h)).mpr ?_
-  exact ((Function.Bijective.piMap fun _ ↦ locallyConstantScalarRightHom_bijective A A B X).comp
+  exact ((Function.Bijective.piMap fun _ ↦
+    locallyConstantScalarRightHom_bijective_of_discreteQuotient A A B X fun Q ↦
+      piScalarRightHom_bijective_of_finitePresentation A A B Q).comp
     (piRightHom_bijective_of_finitePresentation A)).comp (eA.lTensor B).bijective
 
-/-- For a free abelian group `W`, a compact space `X` and an `A`-algebra `B` which is finitely
+/-- For a free abelian group `W`, a topological space `X` and an `A`-algebra `B` which is finitely
 presented as an `A`-module, `Hom_ℤ(W, C(X, B))` is the extension of scalars of
 `Hom_ℤ(W, C(X, A))`, by `b ⊗ μ ↦ b • μ`. -/
 noncomputable def locallyConstantHomBaseChange :
