@@ -818,6 +818,29 @@ theorem norm_pow_sub_one_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
   (norm_pow_sub_one_le_norm_sub_one
     (norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])).le n).trans_lt hx
 
+/-- In an ultrametric ring with a multiplicative norm, raising a principal unit to a power `n`
+with `‖n‖ = 1` preserves its distance from `1`: `‖x - 1‖ < 1` implies `‖x ^ n - 1‖ = ‖x - 1‖`.
+Over `ℚ_[p]` this is the case of `n` prime to `p`. -/
+theorem norm_pow_sub_one_eq_norm_sub_one {R : Type*} [SeminormedRing R] [NormMulClass R]
+    [IsUltrametricDist R] {x : R} (hx : ‖x - 1‖ < 1) {n : ℕ}
+    (hn : ‖(n : R)‖ = 1) : ‖x ^ n - 1‖ = ‖x - 1‖ := by
+  -- `x ^ n - 1 = (n + ∑ i < n, (x ^ i - 1)) (x - 1)`, and the first factor has norm one.
+  -- A multiplicative norm has `‖1‖ = ‖1‖ ^ 2`, so `‖1‖ ≤ 1` and hence `‖x‖ ≤ 1`.
+  have h1 : ‖(1 : R)‖ ≤ 1 := by
+    have h := norm_mul (1 : R) 1
+    rw [one_mul] at h
+    nlinarith [norm_nonneg (1 : R)]
+  have hx1 : ‖x‖ ≤ 1 := by
+    simpa using (IsUltrametricDist.norm_add_le_max (x - 1) 1).trans (max_le hx.le h1)
+  have hsum : ‖∑ i ∈ Finset.range n, (x ^ i - 1)‖ < ‖(n : R)‖ := by
+    rw [hn]
+    exact (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
+      norm_pow_sub_one_le_norm_sub_one hx1 i).trans_lt hx
+  have hgeom : ∑ i ∈ Finset.range n, x ^ i = n + ∑ i ∈ Finset.range n, (x ^ i - 1) := by
+    simp [Finset.sum_sub_distrib]
+  rw [← geom_sum_mul, norm_mul, hgeom, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
+    hsum.ne', max_eq_left hsum.le, hn, one_mul]
+
 /-- In an ultrametric seminormed ring with `‖1‖ = 1`, if `‖a‖ = 1` and `‖a - b‖ < ‖b - 1‖`, then
 `‖b‖ = 1`. -/
 theorem norm_eq_one_of_norm_sub_lt_norm_sub_one {R : Type*} [SeminormedRing R] [NormOneClass R]
