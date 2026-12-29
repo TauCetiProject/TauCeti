@@ -192,7 +192,9 @@ theorem linearIndepOn_rigidityMatrix_one_iff {p : V → EuclideanSpace ℝ (Fin 
   have himg : completeGraphEdge '' (t '' F) = (↑) '' F := by simp [image_image, ht]
   rw [← LinearMap.linearIndepOn_iff_of_injOn _ hinj.injOn, hrow, ← himg,
     ← linearIndepOn_completeGraphVector_iff (K := ℝ)]
-  have htinj : Function.Injective t := fun e e' h ↦ Subtype.ext (by rw [← ht, ← ht, h])
+  have htinj : Function.Injective t :=
+    .of_comp (f := completeGraphEdge) (by simpa only [Function.comp_def, ht] using
+      Subtype.val_injective)
   exact (LinearIndependent.units_smul_iff (fun e : F ↦ completeGraphVector ℝ V (t e))
     fun e : F ↦ Units.mk0 _ (hc e)).trans (linearIndepOn_image_iff _ htinj.injOn).symm
 
@@ -262,8 +264,8 @@ theorem isLinearMatroid_comap_rigidityMatroid [Countable V] (hp : IsGenericPlace
       (G.rigidityMatrix p).row where
   ground_eq := by simp
   indep_iff {I} := by
-    rw [comap_indep_iff, hp.rigidityMatroid_indep_iff, preimage_image_eq _ Subtype.val_injective]
-    simp [Subtype.val_injective.injOn]
+    rw [comap_indep_iff_of_injOn Subtype.val_injective.injOn, hp.rigidityMatroid_indep_iff,
+      preimage_image_eq _ Subtype.val_injective, and_iff_right (Subtype.coe_image_subset _ _)]
 
 /-- The rank of a set of edges in the rigidity matroid is the rank of the corresponding rows of the
 rigidity matrix at any generic placement. -/
@@ -275,9 +277,9 @@ theorem eRk_rigidityMatroid_image [Finite V] (hp : IsGenericPlacement p) (F : Se
 /-- The rank of the rigidity matroid is the rank of the rigidity matrix at any generic placement. -/
 theorem eRank_rigidityMatroid [Finite V] (hp : IsGenericPlacement p) :
     (G.rigidityMatroid d).eRank = (G.rigidityMatrix p).rank := by
-  have h := hp.isLinearMatroid_comap_rigidityMatroid (G := G)
-  rw [← h.eRank_eq_rank, ← eRk_ground (comap _ _), h.ground_eq, eRk_comap, image_univ,
-    Subtype.range_coe, ← SimpleGraph.rigidityMatroid_ground (d := d), eRk_ground]
+  rw [← hp.isLinearMatroid_comap_rigidityMatroid.eRank_eq_rank, ← eRk_univ_eq (comap _ _),
+    eRk_comap, image_univ, Subtype.range_coe,
+    eRk_eq_eRank SimpleGraph.rigidityMatroid_ground.subset]
 
 end TauCeti.IsGenericPlacement
 
@@ -309,13 +311,10 @@ theorem Hom.rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Inject
     {I : Set (Sym2 V)} (hI : I ⊆ G.edgeSet) :
     (H.rigidityMatroid d).Indep (Sym2.map f '' I) ↔ (G.rigidityMatroid d).Indep I := by
   classical
-  have hE : Sym2.map f '' I ⊆ H.edgeSet := (image_mono hI).trans f.image_edgeSet_subset
-  have hpre : ((↑) ⁻¹' (Sym2.map f '' I) : Set H.edgeSet) = f.mapEdgeSet '' ((↑) ⁻¹' I) := by
-    ext ⟨e, he⟩
-    simp only [mem_preimage, mem_image, Subtype.ext_iff, Hom.mapEdgeSet_coe, Subtype.exists]
-    exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, hI ha, ha, h⟩, fun ⟨a, _, ha, h⟩ ↦ ⟨a, ha, h⟩⟩
-  simp only [rigidityMatroid_indep_iff, hI, hE, true_and, hpre,
-    f.linearIndepOn_rigidityMatrix_image_iff hf]
+  obtain ⟨F, rfl⟩ := subset_range_iff_exists_image_eq.1 (hI.trans_eq Subtype.range_coe.symm)
+  rw [image_comm (g' := Subtype.val) (f' := f.mapEdgeSet) fun e ↦ (f.mapEdgeSet_coe e).symm]
+  simp only [rigidityMatroid_indep_iff, Subtype.coe_image_subset, true_and,
+    preimage_image_eq _ Subtype.val_injective, f.linearIndepOn_rigidityMatrix_image_iff hf]
   -- Every placement of `G` extends along `f` to a placement of `H`.
   exact ⟨fun ⟨q, hq⟩ ↦ ⟨_, hq⟩, fun ⟨q, hq⟩ ↦
     ⟨Function.extend f q 0, by rwa [Function.extend_comp hf]⟩⟩
@@ -334,11 +333,7 @@ theorem Hom.rigidityMatroid_map (f : G →g H) (hf : Function.Injective f) :
 /-- The rigidity matroid of a spanning subgraph is the restriction to its edges. -/
 theorem rigidityMatroid_eq_restrict_of_le {G' : SimpleGraph V} (h : G' ≤ G) :
     G'.rigidityMatroid d = G.rigidityMatroid d ↾ G'.edgeSet := by
-  refine ext_indep (by simp) fun I hI ↦ ?_
-  rw [rigidityMatroid_ground] at hI
-  have := (Hom.ofLE h).rigidityMatroid_indep_image_iff (d := d) Function.injective_id hI
-  rw [restrict_indep_iff, and_iff_left hI, ← this]
-  simp
+  simpa using (Hom.ofLE h).rigidityMatroid_map (d := d) Function.injective_id
 
 /-- Isomorphic graphs have isomorphic rigidity matroids. -/
 theorem Iso.rigidityMatroid_map (φ : G ≃g H) :
@@ -355,25 +350,24 @@ end Hom
 @[simp]
 theorem rigidityMatroid_zero [Countable V] : G.rigidityMatroid 0 = loopyOn G.edgeSet := by
   classical
-  refine eq_loopyOn_iff.2 ⟨rigidityMatroid_ground, fun I hIE hI ↦ ?_⟩
-  obtain ⟨q, hq⟩ := (rigidityMatroid_indep_iff.1 hI).2
-  refine eq_empty_of_forall_notMem fun e he ↦ ?_
-  exact hq.ne_zero (i := ⟨e, by simpa using hIE he⟩) he (Subsingleton.elim _ _)
+  obtain ⟨p, hp⟩ := exists_isGenericPlacement V 0
+  refine eq_loopyOn_iff_loops.2 ⟨(loops_subset_ground _).trans_eq rigidityMatroid_ground
+    |>.antisymm fun e he ↦ ?_, rigidityMatroid_ground⟩
+  exact comap_isLoop_iff.1 <| (hp.isLinearMatroid_comap_rigidityMatroid.isLoop_iff (i := ⟨e, he⟩)).2
+    (Subsingleton.elim _ _)
 
 /-- In positive dimension the rigidity matroid has no loops: a single edge is independent. -/
 instance [Countable V] [NeZero d] : (G.rigidityMatroid d).Loopless := by
   classical
   obtain ⟨p, hp⟩ := exists_isGenericPlacement V d
-  refine loopless_iff_forall_isNonloop.2 fun e he ↦ indep_singleton.1 <|
-    hp.rigidityMatroid_indep_iff.2 ⟨by simpa using he, ?_⟩
+  refine loopless_iff_forall_not_isLoop.2 fun e he hl ↦ ?_
   rw [rigidityMatroid_ground] at he
-  have hs : ((↑) ⁻¹' {e} : Set G.edgeSet) = {⟨e, he⟩} := by
-    ext
-    simp [Subtype.ext_iff]
-  rw [hs, linearIndepOn_singleton_iff]
+  -- The row of a loop vanishes.
+  have h := (hp.isLinearMatroid_comap_rigidityMatroid.isLoop_iff (i := ⟨e, he⟩)).1
+    (comap_isLoop_iff.2 hl)
+  clear hl
   induction e with
   | _ u v =>
-    intro h
     have h0 := (rigidityMatrix_apply_mk (p := p) he u 0).symm.trans (congrFun h (u, 0))
     simp [(G.ne_of_adj he), sub_eq_zero, hp.apply_ne_apply (G.ne_of_adj he)] at h0
 

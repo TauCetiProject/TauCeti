@@ -103,13 +103,8 @@ theorem indep_range_fiveEdges : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).
     (range fun i ↦ (fiveEdges i : Sym2 (Fin 4))) := by
   refine rigidityMatroid_indep_iff.2
     ⟨range_subset_iff.2 fun i ↦ (fiveEdges i).property, fourPoints, ?_⟩
-  have h : ((↑) ⁻¹' range fun i ↦ (fiveEdges i : Sym2 (Fin 4)) :
-      Set (⊤ : SimpleGraph (Fin 4)).edgeSet) = fiveEdges '' univ := by
-    ext e
-    simp [Subtype.ext_iff]
-  rw [h]
-  exact LinearIndepOn.image_of_comp fiveEdges _
-    (linearIndepOn_univ_iff.2 linearIndependent_fiveEdges)
+  rw [range_comp' Subtype.val fiveEdges, preimage_image_eq _ Subtype.val_injective]
+  exact (linearIndepOn_range_iff (by decide) _).2 linearIndependent_fiveEdges
 
 -- In particular the triangle on `0`, `1`, `2` is independent.
 example : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).Indep {s(0, 1), s(0, 2), s(1, 2)} := by
@@ -125,8 +120,7 @@ example : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).eRank = 5 := by
     exact_mod_cast rank_rigidityMatrix_le hp
   · have hinj : Function.Injective fun i ↦ (fiveEdges i : Sym2 (Fin 4)) := by decide
     have h := indep_range_fiveEdges.encard_le_eRank
-    rwa [← image_univ, hinj.encard_image, encard_univ, ENat.card_eq_coe_fintype_card,
-      Fintype.card_fin] at h
+    rwa [hinj.encard_range, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h
 
 /-! ### Dimension one -/
 
