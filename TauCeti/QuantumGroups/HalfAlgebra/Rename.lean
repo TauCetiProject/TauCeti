@@ -105,20 +105,9 @@ theorem freePairing_lift_ι_comp_right (hf : Function.Injective f) (y : FreeAlge
     (x : FreeAlgebra R I) :
     freePairing χ y (lift R (ι R ∘ f) x) =
       freePairing (fun a b => χ (f a) (f b)) (killCompl hf y) x := by
-  induction y using FreeAlgebra.induction_ι_mul generalizing x with
-  | one =>
-    rw [freePairing_one_left, map_one (killCompl hf), freePairing_one_left,
-      ← algebraMapInv_killCompl hf (lift R (ι R ∘ f) x), killCompl_lift_ι_comp hf]
-  | smul r y hy => simp [hy]
-  | add y z hy hz => simp [hy, hz]
-  | ι_mul l y hy =>
-    rw [freePairing_ι_mul_left, map_mul]
-    by_cases hl : ∃ i, f i = l
-    · obtain ⟨i, rfl⟩ := hl
-      rw [freeRemove_lift_ι_comp χ hf, hy, killCompl_ι hf, freePairing_ι_mul_left]
-    · rw [freeRemove_lift_ι_comp_of_ne χ (not_exists.1 hl),
-        killCompl_ι_eq_zero hf (not_exists.1 hl), zero_mul, map_zero, map_zero,
-        LinearMap.zero_apply]
+  -- Exchanging the arguments transposes the matrix, so this is the adjunction for the transpose.
+  rw [← freePairing_swap χ (χ' := fun a b => χ b a) fun _ _ => rfl, freePairing_lift_ι_comp _ hf,
+    freePairing_swap (fun a b => χ (f a) (f b)) fun _ _ => rfl]
 
 /-- The embedding of free algebras along an injection of index types preserves Lusztig's form. -/
 @[simp]

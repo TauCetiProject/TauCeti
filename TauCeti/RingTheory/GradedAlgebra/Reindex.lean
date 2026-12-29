@@ -32,12 +32,10 @@ span of `e ∘ f` in degree `β` with that of `e` in degree `β.mapDomain f`. -/
 theorem wordSpan_comp_single {I' : Type*} (f : I' → I) (e : I → A) (β : I' →₀ ℕ) :
     wordSpan R (e ∘ f) (fun i => Finsupp.single i 1) β =
       wordSpan R e (fun i => Finsupp.single i 1) (β.mapDomain f) := by
-  refine le_antisymm ((wordSpan_le_iff _ _).2 fun w hw => ?_)
-    ((wordSpan_le_iff _ _).2 fun w hw => ?_)
-  · rw [← List.map_map]
-    refine prod_mem_wordSpan_of_eq ?_
-    rw [← hw, ← Finsupp.mapDomain.addMonoidHom_apply, map_list_sum, List.map_map, List.map_map]
-    simp [Function.comp_def]
+  refine le_antisymm (fun x hx => ?_) ((wordSpan_le_iff _ _).2 fun w hw => ?_)
+  · exact map_mem_of_mem_wordSpan (ℬ := wordSpan R e fun i => Finsupp.single i 1) (AlgHom.id R A)
+      (Finsupp.mapDomain.addMonoidHom f)
+      (fun s => by simpa using mem_wordSpan_self e (fun i => Finsupp.single i 1) (f s)) hx
   · obtain ⟨w, rfl, hw'⟩ := List.exists_map_eq_of_sum_map_single_one_eq_mapDomain hw
     rw [List.map_map]
     exact prod_mem_wordSpan_of_eq hw'
