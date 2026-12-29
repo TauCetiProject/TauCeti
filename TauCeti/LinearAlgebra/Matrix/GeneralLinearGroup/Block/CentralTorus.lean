@@ -23,8 +23,6 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 ## Main definitions
 
 * `TauCeti.BlockTriangularGroup.blockScalar b`: the homomorphism `(α → Rˣ) →* P`.
-* `TauCeti.BlockTriangularGroup.reindex e b`: the isomorphism of parabolic subgroups given by a
-  relabelling `e` of the indices.
 
 ## Main results
 
@@ -33,6 +31,8 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 * `TauCeti.BlockTriangularGroup.coe_blockScalar_const`: a constant family gives a scalar matrix.
 * `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
   subgroup.
+* `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
+  matrices to block-scalar matrices.
 * `TauCeti.blockRadicalAdDet_blockScalar`: the displayed formula.
 -/
 
@@ -93,37 +93,11 @@ theorem diagBlock_blockScalar (u : α → Rˣ) (x : α) :
   refine Units.ext (Matrix.ext fun i j ↦ ?_)
   simp [diagonal_apply, Subtype.ext_iff, i.property]
 
-section Reindex
-
-/-- A relabelling `e : m ≃ n` of the indices identifies the block upper triangular group of the
-ranking `b` of `m` with that of the ranking `b ∘ e.symm` of `n`. -/
-def reindex (e : m ≃ n) (b : m → α) :
-    blockTriangularGroup R b ≃* blockTriangularGroup R (b ∘ e.symm) :=
-  ((e.reindexGL R).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
-    ext g
-    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
-      mem_blockTriangularGroup_iff]
-    simp [BlockTriangular, e.forall_congr_left]
-
-/-- The relabelling isomorphism relabels the rows and columns. -/
-@[simp]
-theorem coe_reindex (e : m ≃ n) (p : blockTriangularGroup R b) :
-    (reindex e b p : GL n R) = e.reindexGL R p :=
-  (rfl)
-
-/-- Relabelling the indices preserves the unipotent radicals. -/
-theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R b) :
-    reindex e b p ∈ (diagBlocks R (b ∘ e.symm)).ker ↔ p ∈ (diagBlocks R b).ker := by
-  simp only [mem_ker_diagBlocks_iff, coe_reindex, Equiv.coe_reindexGL, submatrix_apply,
-    e.forall_congr_left, Function.comp_apply, Matrix.one_apply, e.symm.injective.eq_iff]
-
 /-- Relabelling the indices carries block-scalar matrices to block-scalar matrices. -/
 theorem reindex_blockScalar (e : m ≃ n) (u : α → Rˣ) :
     reindex e b (blockScalar b u) = blockScalar (b ∘ e.symm) u := by
   refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
   simp [diagonal_apply]
-
-end Reindex
 
 end BlockTriangularGroup
 
@@ -146,11 +120,10 @@ theorem blockRadicalAdDet_blockScalar (u : α → Rˣ) :
     ext p
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, Prod.ext_iff]
     exact ⟨And.right, fun h ↦ ⟨by rwa [h.1, h.2], h⟩⟩
-  rw [Finset.prod_congr rfl (g := fun _ ↦ u x.1 / u x.2), Finset.prod_const, hfib,
-    Finset.card_product, ← Fintype.card_subtype, ← Fintype.card_subtype, diagBlock_blockScalar,
-    diagBlock_blockScalar, GeneralLinearGroup.det_scalar, GeneralLinearGroup.det_scalar, ← pow_mul,
-    ← pow_mul, mul_comm (Fintype.card {j // b j = x.2}), div_pow, div_eq_mul_inv]
-  intro p hp
-  rw [← (Finset.mem_filter.1 hp).2]
+  have hcongr : ∀ p ∈ ({p | b p.1 < b p.2} : Finset (m × m)).filter fun p ↦ (b p.1, b p.2) = x,
+      u (b p.1) / u (b p.2) = u x.1 / u x.2 := fun p hp ↦ by rw [← (Finset.mem_filter.1 hp).2]
+  rw [Finset.prod_congr rfl hcongr, Finset.prod_const, hfib]
+  simp [diagBlock_blockScalar, GeneralLinearGroup.det_scalar, Fintype.card_subtype,
+    div_eq_mul_inv, mul_pow, ← pow_mul, mul_comm]
 
 end TauCeti

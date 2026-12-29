@@ -26,28 +26,29 @@ central character `ω` satisfies `|ι (ω z)| = 1`, and its exponents `χ` satis
 `|ι (χ a)| ≤ δ_P(a) ^ (1/2)` on the negative cones. In particular `ι`-temperedness depends on `ι`
 only through the absolute values of these elements of `E`. They do depend on `ι` in
 general: a root of `X⁴ - X³ - X² - X + 1` on the unit circle has a conjugate of absolute value
-greater than `1`. If all the values of the exponents are Weil `q`-numbers of integer weights, then
-their absolute values are the same at every embedding, and a representation which is tempered at one
-embedding is tempered at all of them.
+greater than `1`. If `E` is algebraically closed and all the values of the exponents are Weil
+`q`-numbers of integer weights, then their absolute values are the same at every embedding, and a
+representation which is tempered at one embedding is tempered at all of them.
 
 The same statements are proved for Casselman's strict criterion.
 
 ## Main definitions
 
 * `Representation.IsIotaTempered ι ρ`: `ℂ ⊗[E, ι] ρ` is tempered.
-* `Representation.SatisfiesIotaCasselmanCriterion ι ρ`: `ℂ ⊗[E, ι] ρ` satisfies Casselman's strict
-  criterion.
+* `Representation.SatisfiesIotaStrictCasselmanCriterion ι ρ`: `ℂ ⊗[E, ι] ρ` satisfies Casselman's
+  strict criterion.
 * `Representation.IsAbsolutelyTempered ρ`: `ρ` is `ι`-tempered for every `ι`.
 * `Representation.HasWeilExponents ρ q`: all values of the exponents of `ρ` are Weil `q`-numbers of
   integer weights.
 
 ## Main results
 
-* `Representation.isIotaTempered_iff`, `Representation.satisfiesIotaCasselmanCriterion_iff`: the
-  criteria in terms of the central character and the exponents of `ρ` itself.
+* `Representation.isIotaTempered_iff`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_iff`: the criteria in terms of the
+  central character and the exponents of `ρ` itself.
 * `Representation.HasWeilExponents.isIotaTempered_iff`,
-  `Representation.HasWeilExponents.satisfiesIotaCasselmanCriterion_iff`: independence of the
-  embedding for representations with Weil exponents.
+  `Representation.HasWeilExponents.satisfiesIotaStrictCasselmanCriterion_iff`: independence of the
+  embedding for representations with Weil exponents over an algebraically closed field.
 * `Representation.HasWeilExponents.isAbsolutelyTempered_iff`: such a representation is absolutely
   tempered as soon as it is `ι`-tempered for one `ι`.
 * `Representation.isIotaTempered_ofLinearCharacter_iff`: the case of characters of `GL₁`.
@@ -174,8 +175,8 @@ def IsIotaTempered : Prop :=
 
 /-- A representation `ρ` of `GL m F` over a field `E` satisfies **Casselman's strict criterion at a
 field embedding** `ι : E →+* ℂ` if the complex representation `ℂ ⊗[E, ι] ρ` satisfies it. -/
-def SatisfiesIotaCasselmanCriterion : Prop :=
-  (ρ.baseChangeAlong ι).SatisfiesCasselmanCriterion
+def SatisfiesIotaStrictCasselmanCriterion : Prop :=
+  (ρ.baseChangeAlong ι).SatisfiesStrictCasselmanCriterion
 
 /-- A representation `ρ` of `GL m F` over a field `E` is **absolutely tempered** if it is
 `ι`-tempered for every field embedding `ι : E →+* ℂ`. -/
@@ -188,9 +189,10 @@ variable {ι ρ}
 theorem isIotaTempered_def : IsIotaTempered ι ρ ↔ (ρ.baseChangeAlong ι).IsTempered :=
   .rfl
 
-/-- Unfolding of `Representation.SatisfiesIotaCasselmanCriterion`. -/
-theorem satisfiesIotaCasselmanCriterion_def :
-    SatisfiesIotaCasselmanCriterion ι ρ ↔ (ρ.baseChangeAlong ι).SatisfiesCasselmanCriterion :=
+/-- Unfolding of `Representation.SatisfiesIotaStrictCasselmanCriterion`. -/
+theorem satisfiesIotaStrictCasselmanCriterion_def :
+    SatisfiesIotaStrictCasselmanCriterion ι ρ ↔
+      (ρ.baseChangeAlong ι).SatisfiesStrictCasselmanCriterion :=
   .rfl
 
 /-- Unfolding of `Representation.IsAbsolutelyTempered`. -/
@@ -199,9 +201,9 @@ theorem isAbsolutelyTempered_def :
   .rfl
 
 /-- A representation satisfying Casselman's strict criterion at `ι` is `ι`-tempered. -/
-theorem SatisfiesIotaCasselmanCriterion.isIotaTempered (h : SatisfiesIotaCasselmanCriterion ι ρ) :
-    IsIotaTempered ι ρ :=
-  SatisfiesCasselmanCriterion.isTempered h
+theorem SatisfiesIotaStrictCasselmanCriterion.isIotaTempered
+    (h : SatisfiesIotaStrictCasselmanCriterion ι ρ) : IsIotaTempered ι ρ :=
+  SatisfiesStrictCasselmanCriterion.isTempered h
 
 /-- For a complex representation, temperedness is `ι`-temperedness for the identity embedding. -/
 @[simp]
@@ -245,7 +247,7 @@ theorem isIotaTempered_iff : IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧
 
 /-- **Casselman's strict criterion at `ι`** in terms of the central character and the exponents of
 `ρ` itself, over an algebraically closed field `E`. -/
-theorem satisfiesIotaCasselmanCriterion_iff : SatisfiesIotaCasselmanCriterion ι ρ ↔
+theorem satisfiesIotaStrictCasselmanCriterion_iff : SatisfiesIotaStrictCasselmanCriterion ι ρ ↔
     IsAdmissible ρ ∧
     (∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
       ∀ z, ‖ι (ω z)‖ = 1) ∧
@@ -253,7 +255,7 @@ theorem satisfiesIotaCasselmanCriterion_iff : SatisfiesIotaCasselmanCriterion ι
       ∀ a ∈ blockNegativeCone F b, (∃ i j, normalizedAbsoluteValue F (a (b i) : F) ≠
         normalizedAbsoluteValue F (a (b j) : F)) →
           ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a := by
-  rw [satisfiesIotaCasselmanCriterion_def, satisfiesCasselmanCriterion_iff,
+  rw [satisfiesIotaStrictCasselmanCriterion_def, satisfiesStrictCasselmanCriterion_iff,
     isAdmissible_baseChangeAlong_iff, hasUnitaryCentralCharacter_baseChangeAlong_iff]
   refine and_congr_right' (and_congr_right' (forall₂_congr fun r b ↦ ?_))
   simp only [isBlockExponent_baseChangeAlong_iff]
@@ -261,8 +263,9 @@ theorem satisfiesIotaCasselmanCriterion_iff : SatisfiesIotaCasselmanCriterion ι
 
 variable [CharZero E] {q : ℝ}
 
-/-- **Independence of the embedding.** If all values of the exponents of `ρ` are Weil `q`-numbers of
-integer weights, then `ρ` is `ι`-tempered for one embedding exactly when it is for another. -/
+/-- **Independence of the embedding.** Let `ρ` be a representation over an algebraically closed
+field `E`. If all values of the exponents of `ρ` are Weil `q`-numbers of integer weights, then `ρ`
+is `ι`-tempered for one embedding exactly when it is for another. -/
 theorem HasWeilExponents.isIotaTempered_iff (h : HasWeilExponents ρ q) (ι ι' : E →+* ℂ) :
     IsIotaTempered ι ρ ↔ IsIotaTempered ι' ρ := by
   rw [Representation.isIotaTempered_iff, Representation.isIotaTempered_iff,
@@ -271,18 +274,18 @@ theorem HasWeilExponents.isIotaTempered_iff (h : HasWeilExponents ρ q) (ι ι' 
   simp only [h.norm_apply_eq ι ι' hχ]
 
 /-- **Independence of the embedding for Casselman's strict criterion**, for a representation with
-Weil exponents. -/
-theorem HasWeilExponents.satisfiesIotaCasselmanCriterion_iff (h : HasWeilExponents ρ q)
+Weil exponents over an algebraically closed field `E`. -/
+theorem HasWeilExponents.satisfiesIotaStrictCasselmanCriterion_iff (h : HasWeilExponents ρ q)
     (ι ι' : E →+* ℂ) :
-    SatisfiesIotaCasselmanCriterion ι ρ ↔ SatisfiesIotaCasselmanCriterion ι' ρ := by
-  rw [Representation.satisfiesIotaCasselmanCriterion_iff,
-    Representation.satisfiesIotaCasselmanCriterion_iff,
+    SatisfiesIotaStrictCasselmanCriterion ι ρ ↔ SatisfiesIotaStrictCasselmanCriterion ι' ρ := by
+  rw [Representation.satisfiesIotaStrictCasselmanCriterion_iff,
+    Representation.satisfiesIotaStrictCasselmanCriterion_iff,
     h.exists_norm_centralCharacter_eq_one_iff ι ι']
   refine and_congr_right' (and_congr_right' <| forall₄_congr fun r b χ hχ ↦ ?_)
   simp only [h.norm_apply_eq ι ι' hχ]
 
 /-- **Tempered at one embedding implies absolutely tempered**, for a representation with Weil
-exponents. -/
+exponents over an algebraically closed field `E`. -/
 theorem HasWeilExponents.isAbsolutelyTempered_iff (h : HasWeilExponents ρ q) (ι : E →+* ℂ) :
     IsAbsolutelyTempered ρ ↔ IsIotaTempered ι ρ :=
   ⟨fun hρ ↦ hρ ι, fun hι ι' ↦ (h.isIotaTempered_iff ι ι').1 hι⟩

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
@@ -21,8 +21,9 @@ Let `F` be a nonarchimedean local field. This file defines temperedness of a com
 `ρ` of `GL m F` by Casselman's criterion on exponents. A ranking `b : m → Fin r` of the indices
 defines a parabolic subgroup `P = M N`, and the split central torus of `M` consists of the
 block-scalar matrices with entry `a (b i)` in row `i`, for families of units `a`. Let `δ_P(a)` be
-the factor by which conjugation by `a` scales Haar measure on `N`. The *negative cone* consists of
-the families `a` whose roots `a (b i) / a (b j)`, for `b i < b j`, have absolute value at most `1`.
+the factor by which conjugation by `a` scales Haar measure on `N` (`TauCeti.blockScalarModulus`).
+The *negative cone* (`TauCeti.blockNegativeCone`) consists of the families `a` whose roots
+`a (b i) / a (b j)`, for `b i < b j`, have absolute value at most `1`.
 Then `ρ` is *tempered* when it is admissible, its central character is unitary and
 
 `|χ a| ≤ δ_P(a) ^ (1/2)` for every exponent `χ` of `ρ` along `b` and every `a` in the negative cone.
@@ -43,18 +44,15 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main definitions
 
-* `TauCeti.blockNegativeCone F b`: the negative cone of the block-scalar torus.
-* `TauCeti.blockScalarModulus F b a`: the modulus `δ_P(a)`.
 * `Representation.HasUnitaryCentralCharacter ρ`: scalar matrices act through a unitary character.
 * `Representation.IsTempered ρ`: temperedness.
-* `Representation.SatisfiesCasselmanCriterion ρ`: Casselman's strict criterion.
+* `Representation.SatisfiesStrictCasselmanCriterion ρ`: Casselman's strict criterion.
 
 ## Main results
 
-* `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
 * `Representation.HasUnitaryCentralCharacter.norm_exponent_eq_one`: exponents have absolute value
   `1` on the elements which are compact modulo the centre.
-* `Representation.SatisfiesCasselmanCriterion.isTempered`: the strict criterion implies
+* `Representation.SatisfiesStrictCasselmanCriterion.isTempered`: the strict criterion implies
   temperedness.
 * `Representation.isTempered_iff_forall_monotone`: standard parabolic subgroups suffice.
 * `Representation.isTempered_iff_of_subsingleton`,
@@ -72,7 +70,7 @@ and the condition is a consequence of the unitarity of the central character.
 
 public section
 
-open Matrix ValuativeRel TauCeti.BlockTriangularGroup
+open Matrix
 
 namespace Representation
 
@@ -123,114 +121,6 @@ end Representation
 variable {F V W m α : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [Fintype m] [DecidableEq m] [LinearOrder α]
 
-namespace TauCeti
-
-section Cone
-
-variable (F) (b : m → α)
-
-/-- **The negative cone** of the block-scalar torus for a ranking `b`: the families `a` with
-`|a (b i)| ≤ |a (b j)|` whenever `b i < b j`. For these the roots of the torus in the unipotent
-radical, `a (b i) / a (b j)`, have absolute value at most `1`, so that conjugation by `a` contracts
-the unipotent radical. The walls are included. -/
-def blockNegativeCone : Submonoid (α → Fˣ) where
-  carrier := {a | ∀ i j, b i < b j →
-    normalizedAbsoluteValue F (a (b i) : F) ≤ normalizedAbsoluteValue F (a (b j) : F)}
-  one_mem' := by simp
-  mul_mem' ha hc i j hij := by
-    simpa using mul_le_mul' (ha i j hij) (hc i j hij)
-
-variable {F b}
-
-omit [Fintype m] [DecidableEq m] in
-/-- Membership in the negative cone. -/
-@[simp]
-theorem mem_blockNegativeCone_iff {a : α → Fˣ} : a ∈ blockNegativeCone F b ↔ ∀ i j, b i < b j →
-    normalizedAbsoluteValue F (a (b i) : F) ≤ normalizedAbsoluteValue F (a (b j) : F) :=
-  .rfl
-
-omit [Fintype m] [DecidableEq m] in
-/-- Relabelling the indices does not change the negative cone. -/
-@[simp]
-theorem blockNegativeCone_comp_symm (e : Equiv.Perm m) :
-    blockNegativeCone F (b ∘ e.symm) = blockNegativeCone F b := by
-  ext a
-  simp only [mem_blockNegativeCone_iff, Function.comp_apply]
-  exact ⟨fun h i j hij ↦ by simpa using h (e i) (e j) (by simpa using hij), fun h i j ↦ h _ _⟩
-
-variable (F b)
-
-/-- **The modulus of a block-scalar matrix** for the parabolic subgroup `P = M N` of a ranking `b`:
-the factor `δ_P(a) = |det(Ad(a) | Lie N)|` by which `u ↦ a u a⁻¹` scales Haar measure on `N`. -/
-noncomputable def blockScalarModulus (a : α → Fˣ) : ℚ≥0 :=
-  normalizedAbsoluteValue F (blockRadicalAdDet F b (blockScalar b a) : F)
-
-variable {F b}
-
-/-- Unfolding of `TauCeti.blockScalarModulus`. -/
-theorem blockScalarModulus_def (a : α → Fˣ) : blockScalarModulus F b a =
-    normalizedAbsoluteValue F (blockRadicalAdDet F b (blockScalar b a) : F) :=
-  (rfl)
-
-/-- The modulus of a block-scalar matrix is the factor by which its conjugation scales Haar measure
-on the unipotent radical. -/
-theorem conjModulus_blockScalar (a : α → Fˣ) :
-    (unitriangularSubgroup b F).conjModulus (Subgroup.inclusion
-        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) (blockScalar b a)) =
-      blockScalarModulus F b a :=
-  conjModulus_unitriangularSubgroup _
-
-/-- The modulus of a block-scalar matrix is the product of the absolute values of the ratios
-`a (b i) / a (b j)` over the entries `(i, j)` above the diagonal blocks. -/
-theorem blockScalarModulus_eq_prod (a : α → Fˣ) :
-    blockScalarModulus F b a = ∏ p : m × m with b p.1 < b p.2,
-      normalizedAbsoluteValue F (a (b p.1) : F) / normalizedAbsoluteValue F (a (b p.2) : F) := by
-  simp only [blockScalarModulus_def, blockRadicalAdDet_blockScalar, Units.coe_prod, map_prod,
-    Units.val_div_eq_div_val, map_div₀]
-
-/-- The modulus of a block-scalar matrix is positive. -/
-theorem blockScalarModulus_pos (a : α → Fˣ) : 0 < blockScalarModulus F b a :=
-  (normalizedAbsoluteValue F).pos (Units.ne_zero _)
-
-/-- The modulus is at most `1` on the negative cone. -/
-theorem blockScalarModulus_le_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone F b) :
-    blockScalarModulus F b a ≤ 1 := by
-  rw [blockScalarModulus_eq_prod]
-  exact Finset.prod_le_one fun p hp ↦ div_le_one_of_le₀ (ha _ _ (by simpa using hp)) zero_le
-
-/-- The modulus is less than `1` at an element of the negative cone for which some root in the
-unipotent radical has absolute value less than `1`. -/
-theorem blockScalarModulus_lt_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone F b) {i j : m}
-    (hij : b i < b j)
-    (h : normalizedAbsoluteValue F (a (b i) : F) < normalizedAbsoluteValue F (a (b j) : F)) :
-    blockScalarModulus F b a < 1 := by
-  have hpos (x : α) : 0 < normalizedAbsoluteValue F (a x : F) :=
-    (normalizedAbsoluteValue F).pos (a x).ne_zero
-  rw [blockScalarModulus_eq_prod, ← Finset.prod_const_one]
-  exact Finset.prod_lt_prod₀ (fun p _ ↦ div_pos (hpos _) (hpos _))
-    (fun p hp ↦ div_le_one_of_le₀ (ha _ _ (by simpa using hp)) zero_le)
-    ⟨(i, j), by simpa using hij, (div_lt_one (hpos _)).2 h⟩
-
-/-- The modulus is `1` at a family whose values at the ranks which occur have equal absolute
-values. -/
-theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : ∀ i j,
-    normalizedAbsoluteValue F (a (b i) : F) = normalizedAbsoluteValue F (a (b j) : F)) :
-    blockScalarModulus F b a = 1 := by
-  rw [blockScalarModulus_eq_prod]
-  exact Finset.prod_eq_one fun p _ ↦ by
-    rw [ha p.1 p.2, div_self ((normalizedAbsoluteValue F).ne_zero (Units.ne_zero _))]
-
-/-- Relabelling the indices does not change the modulus. -/
-@[simp]
-theorem blockScalarModulus_comp_symm (e : Equiv.Perm m) (a : α → Fˣ) :
-    blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
-  simp only [blockScalarModulus_eq_prod, Finset.prod_filter]
-  exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp
-
-end Cone
-
-end TauCeti
-
 namespace Representation
 
 open TauCeti
@@ -261,7 +151,7 @@ same absolute value. Casselman proved that this characterises the admissible rep
 unitary central character whose matrix coefficients are square-integrable modulo the centre. That
 theorem is not used here, and this file makes no statement about matrix coefficients. -/
 @[mk_iff]
-structure SatisfiesCasselmanCriterion : Prop extends IsAdmissible ρ where
+structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
   /-- The central character is unitary. -/
   hasUnitaryCentralCharacter : ρ.HasUnitaryCentralCharacter
   /-- The squares of the absolute values of the exponents are less than the modulus on the negative
@@ -281,9 +171,10 @@ theorem Equiv.isTempered_iff {σ : Representation ℂ (GL m F) W} (e : ρ.Equiv 
     e.isBlockExponent_iff]
 
 /-- Equivalent representations satisfy Casselman's strict criterion together. -/
-theorem Equiv.satisfiesCasselmanCriterion_iff {σ : Representation ℂ (GL m F) W} (e : ρ.Equiv σ) :
-    ρ.SatisfiesCasselmanCriterion ↔ σ.SatisfiesCasselmanCriterion := by
-  simp only [Representation.satisfiesCasselmanCriterion_iff, e.isAdmissible_iff,
+theorem Equiv.satisfiesStrictCasselmanCriterion_iff {σ : Representation ℂ (GL m F) W}
+    (e : ρ.Equiv σ) :
+    ρ.SatisfiesStrictCasselmanCriterion ↔ σ.SatisfiesStrictCasselmanCriterion := by
+  simp only [Representation.satisfiesStrictCasselmanCriterion_iff, e.isAdmissible_iff,
     e.hasUnitaryCentralCharacter_iff, e.isBlockExponent_iff]
 
 /-- The normalised form of the temperedness bound: an exponent divided by the square root of the
@@ -349,7 +240,7 @@ theorem isTempered_iff_forall_monotone [LinearOrder m] : ρ.IsTempered ↔
   simpa using hb _ he χ (by simpa using hχ) a (by simpa using ha)
 
 /-- **Casselman's strict criterion implies temperedness.** -/
-theorem SatisfiesCasselmanCriterion.isTempered (h : ρ.SatisfiesCasselmanCriterion) :
+theorem SatisfiesStrictCasselmanCriterion.isTempered (h : ρ.SatisfiesStrictCasselmanCriterion) :
     ρ.IsTempered where
   toIsAdmissible := h.toIsAdmissible
   hasUnitaryCentralCharacter := h.hasUnitaryCentralCharacter
@@ -367,7 +258,7 @@ character: there are no proper parabolic subgroups. -/
 theorem isTempered_iff_of_subsingleton [Subsingleton m] :
     ρ.IsTempered ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter := by
   refine ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
-    SatisfiesCasselmanCriterion.isTempered ⟨h, hω, fun r b χ _ a _ ⟨i, j, hij⟩ ↦ ?_⟩⟩
+    SatisfiesStrictCasselmanCriterion.isTempered ⟨h, hω, fun r b χ _ a _ ⟨i, j, hij⟩ ↦ ?_⟩⟩
   exact absurd (by rw [Subsingleton.elim i j]) hij
 
 /-- **A character of `GL₁`** is tempered exactly when it is smooth and unitary. -/
@@ -393,7 +284,7 @@ theorem not_isTempered_of_isTrivial [Nontrivial m] [Nontrivial V] [ρ.IsTrivial]
   let a : Fin 2 → Fˣ := ![ϖ, 1]
   have hb₀ : b i₀ = 0 := by simp [b]
   have hb₁ : b j₀ = 1 := by simp [b, hij.symm]
-  have ha : a ∈ blockNegativeCone F b := fun i j hbij ↦ by
+  have ha : a ∈ blockNegativeCone F b := mem_blockNegativeCone_iff.2 fun i j hbij ↦ by
     have hi : b i = 0 := by omega
     have hj : b j = 1 := by omega
     simpa [a, hi, hj] using hϖ1.le
