@@ -116,13 +116,6 @@ theorem IsWeightedProjection.smul (hp : IsWeightedProjection α β N u p) (c : �
   simp only [Pi.smul_apply, eval_smul, smul_eq_mul, ← mul_sub, mul_assoc]
   rw [integral_const_mul, hp.integral_eq_zero hr, mul_zero]
 
-private theorem integrable_mul_eval_jacobiMeasure (hu : Integrable u (jacobiMeasure α β))
-    (r : ℝ[X]) : Integrable (fun x ↦ u x * r.eval x) (jacobiMeasure α β) := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    r.continuous.continuousOn
-  exact hu.mul_bdd r.continuous.aestronglyMeasurable
-    ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ hC x (Ioo_subset_Icc_self hx))
-
 /-- The sum of weighted projections projects the sum of integrable inputs. -/
 theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
     (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
@@ -174,16 +167,12 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
   have hu : MemLp u 2 (jacobiMeasure α β) := by
     have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
     simpa only [sub_add_cancel] using hsub.add hqL
-  obtain ⟨s, hs, heval, horth⟩ := exists_partialSum_eq_eval hμ.integrable_pow
-    (isOrthogonal_jacobi hα hβ) N (fun t _ ↦ hu.integrable_mul
-      (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top t))
-  have := isFiniteMeasure_jacobiMeasure hα hβ
-  have heq : p = s := hp.eq hα hβ (hu.integrable (by norm_num)) ⟨hs, horth⟩
-  have h := integral_sq_sub_partialSum_le hμ.integrable_pow (isOrthogonal_jacobi hα hβ)
-    hu.aestronglyMeasurable hq
-  simp_rw [heval, ← heq] at h
   have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
     hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
+  have h := (hmem p).integral_sq_le_integral_add_sq_of_integral_mul_eq_zero
+    (hμ.memLp_eval ENNReal.ofNat_ne_top (p - q))
+    (hp.integral_eq_zero ((natDegree_sub_le _ _).trans (max_le hp.natDegree_le hq)))
+  simp only [eval_sub, sub_add_sub_cancel] at h
   rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q)]
   simp only [Real.norm_eq_abs, sq_abs]
   exact ENNReal.ofReal_le_ofReal h
@@ -223,29 +212,31 @@ theorem IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le (hα : -1 
       fun x ↦ iteratedDeriv m u x - (derivative^[m] p).eval x :=
     (ae_mem_Ioo_jacobiMeasure (α + m) (β + m)).mono fun x hx ↦
       iteratedDeriv_sub_eval (hu.contDiffAt (isOpen_Ioo.mem_nhds hx)) p
-  have hwm : MemLp (iteratedDeriv m w) 2 (jacobiMeasure (α + m) (β + m)) :=
-    (hum.sub hP).ae_eq hsub.symm
+  have hwm := (hum.sub hP).ae_eq hsub.symm
   have h0 (q : ℝ[X]) (hq : q.natDegree ≤ N) :
       ∫ x, iteratedDeriv 0 w x * q.eval x ∂jacobiMeasure α β = 0 := by
     simpa only [iteratedDeriv_zero] using hp.integral_eq_zero hq
   have horth : ∫ x, iteratedDeriv m w x * (derivative^[m] p).eval x
       ∂jacobiMeasure (α + m) (β + m) = 0 := by
     rcases hmN.lt_or_eq with h | h
-    · refine integral_mul_eval_eq_zero_iterated hα hβ hD hwm h0 le_rfl ?_
+    · refine integral_mul_eval_jacobiMeasure_eq_zero_of_forall_hasDerivAt hα hβ hD hwm h0 le_rfl ?_
       have := natDegree_iterate_derivative p m
       have := hp.natDegree_le
       omega
     · simp [iterate_derivative_eq_zero (hp.natDegree_le.trans_lt (h ▸ Nat.lt_succ_self N : N < m))]
-  -- `∂^m (u - p)` is orthogonal to `∂^m p`, so its norm is at most that of `∂^m u`.
   have hcontr := hwm.integral_sq_le_integral_add_sq_of_integral_mul_eq_zero hP horth
-  nth_rw 2 [integral_congr_ae (g := fun x ↦ iteratedDeriv m u x ^ 2)
-    (hsub.mono fun x hx ↦ by simp only [hx, sub_add_cancel])] at hcontr
+  have hint : ∫ x, (iteratedDeriv m w x + (derivative^[m] p).eval x) ^ 2
+      ∂jacobiMeasure (α + m) (β + m) =
+      ∫ x, iteratedDeriv m u x ^ 2 ∂jacobiMeasure (α + m) (β + m) :=
+    integral_congr_ae (hsub.mono fun x hx ↦ by simp only [hx, sub_add_cancel])
   rw [weightedNormSq_eq_ofReal_integral hum,
-    weightedNormSq_eq_ofReal_integral (memLp_of_memLp_iterated hα hβ hD hwm hlm),
+    weightedNormSq_eq_ofReal_integral
+      (memLp_two_jacobiMeasure_of_forall_hasDerivAt hα hβ hD hwm hlm),
     ← ENNReal.ofReal_mul (Finset.prod_nonneg fun j hj ↦ ?_)]
   · simp only [Real.norm_eq_abs, sq_abs]
     exact ENNReal.ofReal_le_ofReal
-      ((prod_mul_integral_sq_le hα hβ hD hwm h0 hmN hlm le_rfl).trans hcontr)
+      ((prod_mul_integral_sq_jacobiMeasure_le hα hβ hD hwm h0 hmN hlm le_rfl).trans
+        (hcontr.trans_eq hint))
   · have hj' : (j : ℝ) ≤ N := by
       exact_mod_cast Nat.lt_succ_iff.1 ((Finset.mem_Ico.1 hj).2.trans_le hmN)
     have := j.cast_nonneg (α := ℝ)

@@ -40,9 +40,11 @@ inequality for functions orthogonal to the first `n` Jacobi polynomials.
   derivative of a Jacobi polynomial.
 * `Polynomial.mul_integral_sq_jacobiMeasure_le`: the Poincaré inequality.
 
-* `Polynomial.memLp_of_memLp_iterated` propagates square integrability down a derivative chain.
-* `Polynomial.integral_mul_eval_eq_zero_iterated` propagates orthogonality up the chain.
-* `Polynomial.prod_mul_integral_sq_le` iterates the inequality between two derivative orders.
+* `Polynomial.memLp_two_jacobiMeasure_of_forall_hasDerivAt` propagates square integrability
+  down a derivative chain.
+* `Polynomial.integral_mul_eval_jacobiMeasure_eq_zero_of_forall_hasDerivAt` propagates
+  orthogonality up the chain.
+* `Polynomial.prod_mul_integral_sq_jacobiMeasure_le` iterates the inequality between orders.
 
 ## References
 
@@ -148,7 +150,8 @@ theorem memLp_two_jacobiMeasure_of_hasDerivAt (hα : -1 < α) (hβ : -1 < β)
 /-- If `D (j + 1)` is the derivative of `D j` on `(-1, 1)` for `j < m` and `D m` is square
 integrable for the Jacobi measure with parameters `α + m`, `β + m`, then so is every `D j`
 with `j ≤ m`, for parameters `α + j`, `β + j`. -/
-theorem memLp_of_memLp_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ} {m : ℕ}
+theorem memLp_two_jacobiMeasure_of_forall_hasDerivAt
+    (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ} {m : ℕ}
     (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m))) {j : ℕ} (hj : j ≤ m) :
     MemLp (D j) 2 (jacobiMeasure (α + j) (β + j)) := by
@@ -295,7 +298,8 @@ variable {N : ℕ}
 /-- If the derivative chain starts orthogonal to polynomials of degree at most `N` and its
 last term is square integrable for the shifted measure, then for `j ≤ m`, `D j` is orthogonal
 to every polynomial `q` with `q.natDegree + j ≤ N` for the corresponding shifted measure. -/
-theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
+theorem integral_mul_eval_jacobiMeasure_eq_zero_of_forall_hasDerivAt
+    (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
     {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
     (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
@@ -305,7 +309,7 @@ theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : 
   | zero => simpa using h0 q hq
   | succ j ih =>
     have := j.cast_nonneg (α := ℝ)
-    have hL := memLp_of_memLp_iterated hα hβ hD hm hj
+    have hL := memLp_two_jacobiMeasure_of_forall_hasDerivAt hα hβ hD hm hj
     simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
     rw [integral_mul_eval_jacobiMeasure_add_one_add_one (by linarith) (by linarith) (hD j hj) hL]
     refine ih (by omega) ?_
@@ -318,7 +322,7 @@ theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : 
           (natDegree_derivative_le q)).trans (by omega)
 
 /-- The Poincaré inequality, iterated from the order `l` to the order `k`. -/
-theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
+theorem prod_mul_integral_sq_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
     {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
     (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
@@ -332,11 +336,12 @@ theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ
     have hkN : k ≤ N := by omega
     have hkN' : (k : ℝ) ≤ N := by exact_mod_cast hkN
     have := k.cast_nonneg (α := ℝ)
-    have hL := memLp_of_memLp_iterated hα hβ hD hm hk
+    have hL := memLp_two_jacobiMeasure_of_forall_hasDerivAt hα hβ hD hm hk
     simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
     have h := mul_integral_sq_jacobiMeasure_le (n := N + 1 - k) (by linarith) (by linarith)
-      (hD k hk) hL fun i hi ↦ integral_mul_eval_eq_zero_iterated hα hβ hD hm h0 (by omega)
-        (by have := natDegree_jacobi_le (α + k) (β + k) i; omega)
+      (hD k hk) hL fun i hi ↦
+        integral_mul_eval_jacobiMeasure_eq_zero_of_forall_hasDerivAt hα hβ hD hm h0 (by omega)
+          (by have := natDegree_jacobi_le (α + k) (β + k) i; omega)
     rw [Nat.cast_sub (by omega), Nat.cast_add_one] at h
     rw [Finset.prod_Ico_succ_top hlk, mul_right_comm]
     refine (mul_le_mul_of_nonneg_right (ih (by omega) (by omega))

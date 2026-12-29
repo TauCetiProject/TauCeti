@@ -213,9 +213,10 @@ theorem eq_of_integral_sub_mul_eval_eq_zero
     exact (hf _ hd).sub (integrable_eval_mul_eval hint r _)
   refine (pairing_self_pos_of_natDegree_lt hint (sub_ne_zero.2 hne)
     ((Nat.cast_le.2 hd).trans_lt hn)).ne' ?_
-  rw [pairing_def, ← sub_zero (0 : ℝ)]
-  nth_rw 1 [← hqorth _ hd]
-  rw [← hporth _ hd, ← integral_sub (hi q) (hi p)]
+  have h := integral_sub (hi q) (hi p)
+  rw [hqorth _ hd, hporth _ hd, sub_zero] at h
+  rw [pairing_def]
+  refine Eq.trans ?_ h
   simp only [eval_sub]
   congr with x
   ring

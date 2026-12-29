@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Beta
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
@@ -296,5 +297,14 @@ theorem integrable_eval_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (q : ℝ[X
   refine Integrable.of_bound (by fun_prop) 1 ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx => ?_)
   rw [norm_pow, Real.norm_eq_abs]
   exact pow_le_one₀ (abs_nonneg x) (abs_le.2 ⟨hx.1.le, hx.2.le⟩)
+
+/-- Multiplication by a polynomial preserves integrability against any Jacobi measure. -/
+theorem integrable_mul_eval_jacobiMeasure {u : ℝ → ℝ}
+    (hu : Integrable u (jacobiMeasure α β))
+    (r : ℝ[X]) : Integrable (fun x ↦ u x * r.eval x) (jacobiMeasure α β) := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    r.continuous.continuousOn
+  exact hu.mul_bdd r.continuous.aestronglyMeasurable
+    ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ hC x (Ioo_subset_Icc_self hx))
 
 end Polynomial

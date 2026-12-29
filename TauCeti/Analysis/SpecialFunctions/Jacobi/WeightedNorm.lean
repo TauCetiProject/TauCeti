@@ -87,14 +87,8 @@ theorem weightedNormSq_add_le [TopologicalSpace E] [ESeminormedAddMonoid E] {g :
   rw [← lintegral_add_left' (hg.eNorm.pow_const 2), ← lintegral_const_mul' _ _ (by norm_num)]
   refine lintegral_mono fun x ↦ ?_
   refine (pow_le_pow_left₀ zero_le (eNorm_add_le (g x) (h x)) 2).trans ?_
-  generalize ‖g x‖ₑ = a, ‖h x‖ₑ = b
-  by_cases ha : a = ⊤
-  · simp [ha]
-  by_cases hb : b = ⊤
-  · simp [hb]
-  lift a to NNReal using ha
-  lift b to NNReal using hb
-  exact_mod_cast (add_sq_le (a := a) (b := b))
+  simpa [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
+    ENNReal.rpow_add_le_mul_rpow_add_rpow ‖g x‖ₑ ‖h x‖ₑ one_le_two
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}
