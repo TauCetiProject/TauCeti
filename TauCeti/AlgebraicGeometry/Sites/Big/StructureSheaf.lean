@@ -459,6 +459,7 @@ lemma muIncl_comp_muToGm (h : n ∣ k) : muIncl S h ≫ muToGm S k = muToGm S n 
 
 /-- On sections over an `S`-scheme `T`, the map `μ_k ⟶ μ_n` raises a root of unity to the
 `m`-th power. -/
+@[simp]
 lemma coe_muPow_app_apply (m : ℕ) (h : k ∣ m * n) (T : Over S)
     (ζ : Additive (rootsOfUnity k Γ(T.left, ⊤))) :
     ((Additive.toMul (α := rootsOfUnity n Γ(T.left, ⊤)) ((muPow S m h).hom.app (op T) ζ) :
@@ -469,6 +470,7 @@ lemma coe_muPow_app_apply (m : ℕ) (h : k ∣ m * n) (T : Over S)
 
 /-- On sections over an `S`-scheme `T`, the inclusion `μ_n ⟶ μ_k` regards an `n`-th root of
 unity as a `k`-th root of unity. -/
+@[simp]
 lemma coe_muIncl_app_apply (h : n ∣ k) (T : Over S)
     (ζ : Additive (rootsOfUnity n Γ(T.left, ⊤))) :
     ((Additive.toMul (α := rootsOfUnity k Γ(T.left, ⊤)) ((muIncl S h).hom.app (op T) ζ) :
@@ -493,6 +495,11 @@ lemma muIncl_comp_muIncl (h : n ∣ k) (h' : k ∣ l) :
 /-- The inclusion of `μ_n` into itself is the identity. -/
 @[simp]
 lemma muIncl_self (h : n ∣ n) : muIncl S h = 𝟙 (mu S n) :=
+  mu_hom_ext S (by simp)
+
+/-- The map `ζ ↦ ζ ^ 1` from `μ_k` to `μ_n` is the inclusion. -/
+@[simp]
+lemma muPow_one (h : k ∣ 1 * n) : muPow S 1 h = muIncl S (h.trans (one_mul n).dvd) :=
   mu_hom_ext S (by simp)
 
 /-- The inclusion `μ_n ⟶ μ_k` followed by `ζ ↦ ζ ^ m` is `ζ ↦ ζ ^ m` on `μ_n`. -/

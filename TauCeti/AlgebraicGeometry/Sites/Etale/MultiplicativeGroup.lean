@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 
 /-!
 # The sheaves `𝔾_m` and `μ_n` on the small étale site
@@ -207,6 +208,20 @@ in additive notation. -/
 lemma powHomEtale_eq_nsmul_id (n : ℕ) : powHomEtale S n = n • 𝟙 (GmEtale S) := by
   rw [powHomEtale, powHom_eq_nsmul_id, Functor.map_nsmul, CategoryTheory.Functor.map_id]
 
+section Cohomology
+
+universe w
+
+variable [HasExt.{w} (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u})]
+
+/-- The `m`-th power map of `𝔾_m` acts on cohomology in every degree as multiplication by `m`. -/
+@[simp]
+lemma map_powHomEtale_apply (m q : ℕ) (x : (GmEtale S).H q) :
+    Sheaf.H.map (powHomEtale S m) q x = m • x := by
+  rw [powHomEtale_eq_nsmul_id, Sheaf.H.map_nsmul_apply, Sheaf.H.map_id_apply]
+
+end Cohomology
+
 /-- The inclusion `μ_n ⟶ 𝔾_m` followed by the `n`-th power map is zero. -/
 @[reassoc (attr := simp)]
 lemma muToGmEtale_comp_powHomEtale (n : ℕ) : muToGmEtale S n ≫ powHomEtale S n = 0 := by
@@ -294,6 +309,12 @@ lemma muInclEtale_comp_muInclEtale (h : n ∣ k) (h' : k ∣ l) :
 @[simp]
 lemma muInclEtale_self (h : n ∣ n) : muInclEtale S h = 𝟙 (muEtale S n) := by
   rw [muInclEtale, muIncl_self, CategoryTheory.Functor.map_id]
+
+/-- The map `ζ ↦ ζ ^ 1` from `μ_k` to `μ_n` on the small étale site is the inclusion. -/
+@[simp]
+lemma muPowEtale_one (h : k ∣ 1 * n) :
+    muPowEtale S 1 h = muInclEtale S (h.trans (one_mul n).dvd) := by
+  rw [muPowEtale, muPow_one]
 
 /-- The inclusion `μ_n ⟶ μ_k` followed by `ζ ↦ ζ ^ m` is `ζ ↦ ζ ^ m` on `μ_n`. -/
 @[reassoc (attr := simp)]
