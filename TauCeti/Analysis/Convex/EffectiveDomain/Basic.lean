@@ -11,6 +11,7 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -130,10 +131,8 @@ theorem eventually_forall_apply_add_lt_of_convex_epigraph {V : Type*} [AddCommMo
   -- The chord bound `(1 - 1 / T) * r + 1 / T * M` tends to `r` as `T → ∞`.
   have h : Tendsto (fun T : ℝ ↦ (((1 - 1 / T) * r + 1 / T * M : ℝ) : EReal)) atTop (𝓝 r) := by
     refine EReal.tendsto_coe.2 ?_
-    have h0 := tendsto_inv_atTop_zero (𝕜 := ℝ)
-    simpa only [one_div, sub_zero, one_mul, zero_mul, add_zero] using
-      (((tendsto_const_nhds (x := (1 : ℝ))).sub h0).mul (tendsto_const_nhds (x := r))).add
-        (h0.mul (tendsto_const_nhds (x := M)))
+    simpa only [Function.comp_def, AffineMap.lineMap_apply_ring, one_div] using
+      (AffineMap.tendsto_lineMap_zero (R := ℝ) r M).comp tendsto_inv_atTop_zero
   filter_upwards [h.eventually_lt_const hrc, eventually_ge_atTop 1] with T hT hT1 f hf x d hx hd
   simpa only [one_smul] using
     (hf.apply_add_smul_le_of_convex_epigraph hx hd zero_le_one hT1).trans_lt hT

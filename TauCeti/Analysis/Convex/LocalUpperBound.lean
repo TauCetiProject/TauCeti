@@ -57,18 +57,25 @@ theorem TauCeti.eventually_mem_nhds_and_tendsto_dilation (x₀ : E) {U : Set E} 
     fun_prop
   simpa [smul_smul, hT0.ne'] using h.tendsto (x + T⁻¹ • (x₀ - x))
 
+private theorem Convex.exists_inter_sublevel_mem_nhds_of_eventually_le
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M)
+    {c : EReal} (hc : f x < c) {U : Set E} (hU : U ∈ 𝓝 x) :
+    ∃ T : ℝ, U ∩ {y | f y < c} ∈ 𝓝 (x + T⁻¹ • (x₀ - x)) := by
+  obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
+  obtain ⟨T, hT, hU', hcont⟩ :=
+    ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
+      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x₀ hU)).exists
+  refine ⟨T, inter_mem hU' ?_⟩
+  filter_upwards [hcont.eventually hM] with z hz
+  simpa only [mem_ofPred_eq, add_sub_cancel] using hT f hf x (z - x) hxr.le hz
+
 /-- A convex function bounded above near a point is upper semicontinuous there. -/
 theorem Convex.upperSemicontinuousAt_of_eventually_le
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) :
     UpperSemicontinuousAt f x := by
   intro c hc
-  obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
-  obtain ⟨T, hT, _, hcont⟩ :=
-    ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
-      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x (univ_mem (f := 𝓝 x)))).exists
-  simp only [sub_self, smul_zero, add_zero] at hcont
-  filter_upwards [hcont.eventually hM] with z hz
-  simpa only [add_sub_cancel] using hT f hf x (z - x) hxr.le hz
+  obtain ⟨T, hT⟩ := hf.exists_inter_sublevel_mem_nhds_of_eventually_le hM hc univ_mem
+  simpa only [eventually_iff, gt_iff_lt, univ_inter, sub_self, smul_zero, add_zero] using hT
 
 /-- If a convex function is bounded above near some point, every neighbourhood of a point in
 a strict sublevel set contains a nonempty open subset of that sublevel set. -/
@@ -76,13 +83,8 @@ theorem Convex.interior_inter_sublevel_nonempty_of_eventually_le
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M)
     {c : EReal} (hc : f x < c) {U : Set E} (hU : U ∈ 𝓝 x) :
     (interior (U ∩ {y | f y < c})).Nonempty := by
-  obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
-  obtain ⟨T, hT, hU', hcont⟩ :=
-    ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
-      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x₀ hU)).exists
-  refine ⟨_, mem_interior_iff_mem_nhds.2 (inter_mem hU' ?_)⟩
-  filter_upwards [hcont.eventually hM] with z hz
-  simpa only [mem_ofPred_eq, add_sub_cancel] using hT f hf x (z - x) hxr.le hz
+  obtain ⟨T, hT⟩ := hf.exists_inter_sublevel_mem_nhds_of_eventually_le hM hc hU
+  exact ⟨_, mem_interior_iff_mem_nhds.2 hT⟩
 
 end
 

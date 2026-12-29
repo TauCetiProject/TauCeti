@@ -68,10 +68,11 @@ theorem _root_.Convex.gammaLimsup_le_of_dense_limsup_le {V : Type*} [AddCommGrou
   obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_interior
     (hg.interior_inter_sublevel_nonempty_of_eventually_le hM hc hU)
   obtain ⟨hdU, hdc⟩ := interior_subset hd
+  rw [mem_ofPred_eq] at hdc
   calc limsup (fun n ↦ ⨅ y ∈ U, f n y) atTop ≤ limsup (fun n ↦ f n d) atTop :=
         limsup_le_limsup (Eventually.of_forall fun n ↦ iInf₂_le d hdU)
     _ ≤ g d := hfD d hdD
-    _ ≤ c := (show g d < c from hdc).le
+    _ ≤ c := hdc.le
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : ℕ → E → EReal} {g : E → EReal} {x : E}

@@ -118,25 +118,20 @@ theorem closedBall_subset_closure_convexHull_of_forall_exists_dist_le {E : Type*
   have hsub : s ⊆ {z | u - ‖φ‖ * ε < φ z} := fun a ha ↦ by
     obtain ⟨b, hb, hba⟩ := hst a ha
     have h1 := hφt b (subset_closure (subset_convexHull ℝ t hb))
-    have h2 : φ b - φ a ≤ ‖φ‖ * ε := by
-      rw [← map_sub]
-      refine (le_abs_self _).trans ((φ.le_opNorm _).trans ?_)
-      gcongr
-      rwa [← dist_eq_norm]
+    have h2 : φ b - φ a ≤ ‖φ‖ * ε :=
+      (Real.sub_le_dist _ _).trans (φ.lipschitzWith.dist_le_mul_of_le hba)
     simp only [mem_ofPred_eq]
     linarith
   have hball : ∀ z ∈ closedBall y ε, RCLike.re ((-φ) z) ≤ ‖φ‖ * ε - u := by
     intro z hz
-    have hz' : z ∈ closedBall x (r + ε) := by
-      rw [mem_closedBall] at hz hy ⊢
-      exact (dist_triangle z y x).trans (by linarith)
+    have hz' : z ∈ closedBall x (r + ε) :=
+      Metric.closedBall_subset_closedBall' (by rw [mem_closedBall] at hy; linarith) hz
     have h : u - ‖φ‖ * ε < φ z :=
       convexHull_min hsub (convex_halfSpace_gt φ.isLinear _) (hs hz')
-    change -(φ z) ≤ ‖φ‖ * ε - u
+    simp only [RCLike.re_to_real, neg_apply]
     linarith
   have h := (StrongDual.re_apply_add_mul_norm_le_iff (f := -φ) hε).2 hball
-  rw [norm_neg] at h
-  change -(φ y) + ε * ‖φ‖ ≤ ‖φ‖ * ε - u at h
+  simp only [norm_neg, RCLike.re_to_real, neg_apply] at h
   linarith
 
 end TauCeti
