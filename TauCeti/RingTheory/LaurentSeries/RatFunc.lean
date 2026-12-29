@@ -37,7 +37,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   expansion agrees with the finite-support inclusion and coefficient extension.
 * `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
 * `RatFunc.coe_eq_coe_iff_denom_mul_eq_num`: a power series `f` is the expansion of a rational
-  function `p` exactly when `denom p * f = num p`.
+  function `p` exactly when `denom p * f = num p`. In that case `denom p` does not vanish at `0`
+  (`TauCeti.RatFunc.coeff_zero_denom_ne_zero_of_coe_eq`).
 * `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
   and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
@@ -362,6 +363,18 @@ end RatFunc
 namespace TauCeti.RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- If the Laurent expansion at `0` of a rational function `p` is a power series, then the
+denominator of `p` does not vanish at `0`. -/
+theorem coeff_zero_denom_ne_zero_of_coe_eq {f : PowerSeries K} {p : RatFunc K}
+    (h : (f : K⸨X⸩) = p) : p.denom.coeff 0 ≠ 0 := by
+  rw [Polynomial.coeff_zero_eq_eval_zero]
+  intro h0
+  have h1 : 0 = p.num.eval 0 := by
+    simpa [Polynomial.coeff_zero_eq_eval_zero, h0] using
+      congrArg PowerSeries.constantCoeff (RatFunc.coe_eq_coe_iff_denom_mul_eq_num.1 h)
+  simpa [Polynomial.coe_aeval_eq_eval, h0, ← h1] using
+    Polynomial.aeval_ne_zero_of_isCoprime p.isCoprime_num_denom (0 : K)
 
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
