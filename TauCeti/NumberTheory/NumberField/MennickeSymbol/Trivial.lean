@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MennickeSymbol.Basic
 import Mathlib.Algebra.Field.Shrink
 import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerNonresidue
+import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.NumberTheory.NumberField.MennickeSymbol.Exponent
@@ -306,7 +307,7 @@ private theorem subsingleton_mennickeGroup_zero
       MennickeGroup.of p = MennickeGroup.of p' ^ ℓ := by
     rcases hK with ⟨w, hw⟩ | ⟨v, hv⟩
     · obtain rfl : ℓ = 2 :=
-        (Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).mp 
+        (Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).mp
           (TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal hw ▸ hdvd)
       exact exists_of_eq_pow M hℓ p hb (mem_span_singleton_self q) hqb hqa (e := -1) (by simp)
         ⟨0, -1, by simp⟩ fun 𝔪 h𝔪 _ x hx ↦ (isAdmissibleModulus_rayClassField 𝔪).sq_ne_neg_one
@@ -363,6 +364,23 @@ end Reduction
 variable {K : Type*} [Field K] [NumberField K] {A : Type*} [CommRing A] [Algebra (𝓞 K) A]
   (M : Submonoid (𝓞 K)) [IsLocalization M A] {I : Ideal A}
 
+/-- A localization of the ring of integers of a number field is a localization of the ring of
+integers of an isomorphic number field in `Type`. -/
+private theorem exists_ringEquiv_isLocalization_map :
+    ∃ (K' : Type) (_ : Field K') (_ : NumberField K') (e : K ≃+* K') (_ : Algebra (𝓞 K') A),
+      (algebraMap (𝓞 K') A).comp (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 K') =
+        algebraMap (𝓞 K) A ∧
+      IsLocalization (M.map (RingOfIntegers.mapRingEquiv e)) A := by
+  have : Small.{0} K := Module.Finite.small.{0} ℚ K
+  let e : K ≃+* Shrink.{0} K := (Shrink.ringEquiv K).symm
+  let E := RingOfIntegers.mapRingEquiv e
+  let := ((algebraMap (𝓞 K) A).comp E.symm.toRingHom).toAlgebra
+  refine ⟨Shrink.{0} K, inferInstance, .of_ringEquiv K _ e, e, this, ?_,
+    IsLocalization.isLocalization_of_base_ringEquiv M A E⟩
+  ext x
+  rw [RingHom.algebraMap_toAlgebra]
+  exact congrArg (algebraMap (𝓞 K) A) (E.symm_apply_apply x)
+
 include M in
 /-- **Triviality of the universal Mennicke group.** Let `A` be a localization of the ring of
 integers of a number field `K`. If `K` has a real place, or if some prime of `𝓞 K` generates the
@@ -371,31 +389,17 @@ theorem subsingleton_mennickeGroup
     (hK : (∃ w : InfinitePlace K, w.IsReal) ∨
       ∃ v : HeightOneSpectrum (𝓞 K), v.asIdeal.map (algebraMap (𝓞 K) A) = ⊤) :
     Subsingleton (MennickeGroup I) := by
-  have : Small.{0} K := Module.Finite.small.{0} ℚ K
-  let e : K ≃+* Shrink.{0} K := (Shrink.ringEquiv K).symm
-  have : NumberField (Shrink.{0} K) := .of_ringEquiv K (Shrink.{0} K) e
-  let E := RingOfIntegers.mapRingEquiv e
-  let : Algebra (𝓞 (Shrink.{0} K)) A := ((algebraMap (𝓞 K) A).comp E.symm.toRingHom).toAlgebra
-  have := IsLocalization.isLocalization_of_base_ringEquiv M A E
-  refine subsingleton_mennickeGroup_zero (M.map E) (hK.imp ?_ ?_)
-  · exact fun ⟨w, hw⟩ ↦ ⟨w.comap (e.symm : Shrink.{0} K →+* K),
-      (InfinitePlace.isReal_comap_iff e.symm).mpr hw⟩
-  · refine fun ⟨v, hv⟩ ↦ ⟨.equivOfRingEquiv E v, ?_⟩
-    rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, Ideal.map_map, ← hv]
-    congr 1
-    ext x
-    simp [RingHom.algebraMap_toAlgebra]
+  obtain ⟨_, _, _, e, _, halg, _⟩ := exists_ringEquiv_isLocalization_map M (A := A)
+  refine subsingleton_mennickeGroup_zero (M.map (RingOfIntegers.mapRingEquiv e)) (hK.imp ?_ ?_)
+  · exact fun ⟨w, hw⟩ ↦ ⟨w.comap (e.symm : _ →+* K), (InfinitePlace.isReal_comap_iff e.symm).mpr hw⟩
+  · refine fun ⟨v, hv⟩ ↦ ⟨.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v, ?_⟩
+    rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, Ideal.map_map, halg, hv]
 
 include M in
 /-- **The universal Mennicke group of the unit ideal of an arithmetic ring is trivial**, for every
 localization `A` of the ring of integers of a number field. -/
 theorem subsingleton_mennickeGroup_top : Subsingleton (MennickeGroup (⊤ : Ideal A)) := by
-  have : Small.{0} K := Module.Finite.small.{0} ℚ K
-  let e : K ≃+* Shrink.{0} K := (Shrink.ringEquiv K).symm
-  have : NumberField (Shrink.{0} K) := .of_ringEquiv K (Shrink.{0} K) e
-  let E := RingOfIntegers.mapRingEquiv e
-  let : Algebra (𝓞 (Shrink.{0} K)) A := ((algebraMap (𝓞 K) A).comp E.symm.toRingHom).toAlgebra
-  have := IsLocalization.isLocalization_of_base_ringEquiv M A E
-  exact subsingleton_mennickeGroup_top_zero (M.map E)
+  obtain ⟨_, _, _, e, _, -, _⟩ := exists_ringEquiv_isLocalization_map M (A := A)
+  exact subsingleton_mennickeGroup_top_zero (M.map (RingOfIntegers.mapRingEquiv e))
 
 end NumberField

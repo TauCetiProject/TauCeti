@@ -36,9 +36,8 @@ local-global principle for `n`-th powers, which needs fewer roots of unity; see
 
 ## Main results
 
-* `NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_forall_pow_sub_notMem`: for
-  `n ≠ 0`, infinitely many primes have Frobenius class `[σ]` and do not have `e` as an `n`-th power
-  residue.
+* `NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_forall_pow_sub_notMem`:
+  infinitely many primes have Frobenius class `[σ]` and do not have `e` as an `n`-th power residue.
 
 ## References
 
@@ -94,16 +93,12 @@ private theorem infinite_frobeniusPrimeSet_inter_of_pow_eq [IsGalois K L] [IsGal
     rintro rfl
     exact he 0 (by simp [hn])
   have : IsGalois L M := .tower_top_of_isGalois K L M
+  have : IsScalarTower (𝓞 K) L M := .to₁₃₄ (𝓞 K) K L M
   have hαL : (α : M) ∉ Set.range (algebraMap L M) := by
     rintro ⟨y, hy⟩
     have hy' : y ^ n = algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) e) :=
       (algebraMap L M).injective <| by
-        have h := congrArg (algebraMap (𝓞 M) M) hα
-        rw [map_pow, ← RingOfIntegers.coe_eq_algebraMap, ← hy, ← map_pow] at h
-        rw [h]
-        simp only [← IsScalarTower.algebraMap_apply]
-        rw [IsScalarTower.algebraMap_apply (𝓞 K) K M, IsScalarTower.algebraMap_apply (𝓞 K) K L,
-          ← IsScalarTower.algebraMap_apply K L M]
+        simpa [hy, ← IsScalarTower.algebraMap_apply] using congrArg (algebraMap (𝓞 M) M) hα
     exact he ⟨y, IsIntegral.of_pow (NeZero.pos n) (hy' ▸ RingOfIntegers.isIntegral_coe _)⟩
       (RingOfIntegers.ext hy')
   -- Some extension `ρ` of `σ` to `M` moves `α`: correct any extension by an element of `Gal(M/L)`.
@@ -160,8 +155,7 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_forall_pow_sub_notMem [IsGalois K
       exact_mod_cast hn)
   have hα' : α ^ n = algebraMap (𝓞 M) M (algebraMap (𝓞 K) (𝓞 M) e) := by
     rw [Polynomial.eval_map_algebraMap, Polynomial.aeval_map_algebraMap] at hα
-    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply (𝓞 K) K M]
-    simpa [f, sub_eq_zero] using hα
+    simpa [f, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using hα
   exact infinite_frobeniusPrimeSet_inter_of_pow_eq (M := M) hn he (α := ⟨α, IsIntegral.of_pow hn'
     (hα' ▸ RingOfIntegers.isIntegral_coe _)⟩) (RingOfIntegers.ext hα') σ
 

@@ -12,13 +12,15 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
+import TauCeti.RingTheory.MennickeSymbol.Reciprocity
 
 /-!
 # Power reduction for Mennicke symbols
 
-A Mennicke symbol `[b/a]` depends only on `b` modulo `a`, and `[c q / a] ^ n = [cⁿ q / a]` for
-`q ∈ I` dividing `a - 1`, because `[q/a] = 1`. So `[b/a]` is an `n`-th power as soon as `b` is
-congruent modulo `a` to an `n`-th power times such a `q`.
+A Mennicke symbol `[b/a]` depends only on `b` modulo `a`, and for `q ∈ I` dividing `a - 1` the map
+`c ↦ [c q / a]` is a homomorphism on the units modulo `a` (`Ideal.MennickeGroup.unitsHom`). So
+`[b/a]` is an `n`-th power as soon as `b` is congruent modulo `a` to an `n`-th power times such a
+`q`.
 
 If `A ⧸ a` is a finite field and `ℓ` is a prime number, this applies to every numerator `b`,
 provided that some `e` with `q e ^ ℓ ∣ a - 1` is not an `ℓ`-th power modulo `a`: the group
@@ -48,7 +50,8 @@ namespace Ideal.IsMennickeSymbol
 variable {A C : Type*} [CommRing A] [Group C] {I : Ideal A} {s : MennickePair I → C}
 
 /-- **A symbol whose numerator is an `n`-th power up to a trivial factor is an `n`-th power.** If
-`q ∈ I` divides `a - 1` and `b ≡ cⁿ q` modulo `a`, then `[b/a] = [c q / a] ^ n`. -/
+`q ∈ I` divides `a - 1` and `b ≡ cⁿ q` modulo `a`, then `[b/a]` is the `n`-th power of a symbol with
+the same denominator. -/
 theorem exists_eq_pow_of_dvd_snd_sub_pow_mul (hs : IsMennickeSymbol s) {p : MennickePair I}
     {c q : A} (n : ℕ) (hq : q ∈ I) (hqa : q ∣ p.fst - 1) (hdvd : p.fst ∣ p.snd - c ^ n * q) :
     ∃ p' : MennickePair I, p'.fst = p.fst ∧ s p = s p' ^ n := by
@@ -58,18 +61,20 @@ theorem exists_eq_pow_of_dvd_snd_sub_pow_mul (hs : IsMennickeSymbol s) {p : Menn
     linear_combination -ht
   let r : MennickePair I := ⟨p.fst, c ^ n * q, p.fst_sub_one_mem, I.mul_mem_left _ hq, hcop⟩
   rw [hs.map_eq_of_dvd_snd_sub (p := r) (q := p) rfl hdvd]
-  rcases n with _ | n
+  obtain rfl | hn := eq_or_ne n 0
   · exact ⟨p, rfl, (hs.map_eq_one_of_dvd_fst_sub isUnit_one (by simpa [r] using hqa)).trans
       (pow_zero _).symm⟩
+  have hc : IsCoprime p.fst c := (IsCoprime.pow_right_iff hn.pos).mp hcop.of_mul_right_left
   let p' : MennickePair I := ⟨p.fst, c * q, p.fst_sub_one_mem, I.mul_mem_left _ hq,
-    ((IsCoprime.pow_right_iff n.succ_pos).mp hcop.of_mul_right_left).mul_right
-      hcop.of_mul_right_right⟩
-  let r' : MennickePair I := ⟨p.fst, (c * q) ^ (n + 1), p.fst_sub_one_mem,
-    I.pow_mem_of_mem p'.snd_mem _ n.succ_pos, p'.isCoprime.pow_right⟩
+    hc.mul_right hcop.of_mul_right_right⟩
   refine ⟨p', rfl, ?_⟩
-  rw [← hs.map_eq_pow_of_snd_eq_pow (p := p') (q := r') rfl rfl]
-  exact (hs.map_eq_of_snd_eq_mul_pow_of_dvd (p := r) (q := r') (n := n) hq hqa rfl
-    (by simp only [r, r']; ring)).symm
+  -- Both symbols are values of the homomorphism `(A ⧸ a)ˣ →* C_I`, `b ↦ [b q / a]`.
+  obtain ⟨u, hu⟩ := Quotient.isUnit_mk_span_singleton_iff.mpr hc
+  have h : MennickeGroup.of r = MennickeGroup.of p' ^ n := by
+    rw [← MennickeGroup.unitsHom_apply p.fst_sub_one_mem (p := p') hu hq hqa rfl rfl, ← map_pow]
+    exact (MennickeGroup.unitsHom_apply _ (p := r) (u := u ^ n) (b := c ^ n) (by simp [hu])
+      hq hqa rfl rfl).symm
+  simpa using congrArg (MennickeGroup.lift ⟨s, hs⟩) h
 
 /-- **Power reduction at a prime denominator.** Let `ℓ` be a prime number and let `(a, b)` be a pair
 of level `I` such that `A ⧸ a` is a finite field. Suppose that `e ∈ A` is not an `ℓ`-th power

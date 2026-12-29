@@ -77,8 +77,7 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
-  `a ≡ 1` modulo `c`, and `[b cⁿ / a] = [b/a]`
-  (`Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_pow_of_dvd`).
+  `a ≡ 1` modulo `c`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_one_sub_eq_mul`: `[b t / a] = [b/a]` when
   `1 - a = t r` with `r ∈ I`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: `[b u / a] = [b/a]` for a unit `u`; in
@@ -427,20 +426,6 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   let r : MennickePair I := ⟨p.fst, c, p.fst_sub_one_mem, hc, ⟨1, -k, by linear_combination hk⟩⟩
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
-
-/-- Multiplying the second entry by a power of an element `c ∈ I` with `a ≡ 1` modulo `c` does not
-change the symbol: `[b cⁿ / a] = [b/a]`. -/
-theorem map_eq_of_snd_eq_mul_pow_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePair I} {c : A}
-    (hc : c ∈ I) (hca : c ∣ p.fst - 1) (hfst : q.fst = p.fst) {n : ℕ}
-    (hsnd : q.snd = p.snd * c ^ n) : s q = s p := by
-  induction n generalizing q with
-  | zero => exact congrArg s (by ext <;> simp [hfst, hsnd])
-  | succ n ih =>
-    have ⟨k, hk⟩ := hca
-    let r : MennickePair I := ⟨p.fst, p.snd * c ^ n, p.fst_sub_one_mem, I.mul_mem_right _ p.snd_mem,
-      p.isCoprime.mul_right (IsCoprime.pow_right ⟨1, -k, by linear_combination hk⟩)⟩
-    rw [hs.map_eq_of_snd_eq_mul_of_dvd (p := r) hc hca hfst
-      (by simp [r, hsnd, pow_succ, mul_assoc]), ih (q := r) rfl rfl]
 
 /-- Multiplying the second entry by an element `t` of `A`, not necessarily in `I`, such that
 `1 - a = t r` for some `r ∈ I` does not change the symbol: `[b t / a] = [b/a]`. -/
