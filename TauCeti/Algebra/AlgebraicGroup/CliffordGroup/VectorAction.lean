@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 
 /-!
 # The vector action `ρ : GPin(q) ⟶ O(q)` as a morphism of group schemes
@@ -51,34 +51,25 @@ namespace GeneralPin
 
 variable (b : Module.Basis (Fin N) R (CliffordAlgebra q))
 
-/-- The vector action on Hopf-algebra points. -/
-private noncomputable def vectorActionPointsHom (A : Type w) [CommRing A] [Algebra R A] :
-    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A) →*
-      HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
-        (CommAlgCat.of R A) :=
-  (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A).symm.toMonoidHom.comp
-    ((cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
-      (algebraMap_injective_of_projective _)).comp (pointsMulEquiv b A).toMonoidHom)
-
-private theorem pointsMulEquivOrthogonalGroup_vectorActionPointsHom {A : Type w} [CommRing A]
-    [Algebra R A]
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A (vectorActionPointsHom b A p) =
-      cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
-        (algebraMap_injective_of_projective _) (pointsMulEquiv b A p) :=
-  (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A).apply_symm_apply _
-
-private theorem mapValue_vectorActionPointsHom {A : Type w} [CommRing A] [Algebra R A]
+/-- The vector action on points is compatible with change of the value algebra. -/
+private theorem cliffordGroupToOrthogonal_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
     {B : Type w'} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    AlgHom.mapValue (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q) φ
-        (vectorActionPointsHom b A p) =
-      vectorActionPointsHom b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) := by
-  refine QuadraticOrthogonal.points_ext_of_algHom φ fun x ↦
-    ι_injective_of_projective (baseChangeForm q B) ?_
-  rw [QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_mapValue_apply,
-    pointsMulEquivOrthogonalGroup_vectorActionPointsHom,
-    pointsMulEquivOrthogonalGroup_vectorActionPointsHom, ← baseChangeFormMap_ι,
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A))
+    (g : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
+      (CommAlgCat.of R A))
+    (h : cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
+        (algebraMap_injective_of_projective _) (pointsMulEquiv b A p) =
+      QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A g) :
+    cliffordGroupToOrthogonal (baseChangeForm q B) (ι_injective_of_projective _)
+        (algebraMap_injective_of_projective _)
+        (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p)) =
+      QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q B
+        (AlgHom.mapValue (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q) φ g) := by
+  rw [← MulEquiv.symm_apply_eq]
+  refine (QuadraticOrthogonal.points_ext_of_algHom φ fun x ↦
+    ι_injective_of_projective (baseChangeForm q B) ?_).symm
+  rw [QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_mapValue_apply, ← h,
+    MulEquiv.apply_symm_apply, ← baseChangeFormMap_ι,
     ι_cliffordGroupToOrthogonal_apply, ι_cliffordGroupToOrthogonal_apply,
     coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap]
   simp [← map_inv]
@@ -86,8 +77,11 @@ private theorem mapValue_vectorActionPointsHom {A : Type w} [CommRing A] [Algebr
 /-- **The coordinate morphism `O(O(q)) ⟶ O(GPin(q))`** of the vector action. -/
 noncomputable def vectorActionMap :
     QuadraticOrthogonal.coordinateHopfAlgebra R n q ⟶ coordinateHopfAlgebra b :=
-  CommHopfAlgCat.homOfPointsHom (fun A ↦ vectorActionPointsHom b A)
-    (mapValue_vectorActionPointsHom b)
+  CommHopfAlgCat.homOfPoints (fun A ↦ QuadraticMap.orthogonalGroup (baseChangeForm q A))
+    (fun A ↦ ((cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
+      (algebraMap_injective_of_projective _)).comp (pointsMulEquiv b A).toMonoidHom).toMulHom)
+    (fun A ↦ QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A)
+    fun f ↦ cliffordGroupToOrthogonal_mapValue_eq b f.hom
 
 /-- **The vector action `ρ : GPin(q) ⟶ O(q)`**, a morphism of group schemes over `R`. -/
 noncomputable def vectorAction : groupScheme b ⟶ QuadraticOrthogonal.groupScheme R n q :=
@@ -111,9 +105,13 @@ theorem pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap
           QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b))) =
       cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
         (algebraMap_injective_of_projective _) (pointsMulEquiv b A p) := by
-  rw [← pointsMulEquivOrthogonalGroup_vectorActionPointsHom, vectorActionMap,
-    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (vectorActionPointsHom b A) p
-      (mapValue_vectorActionPointsHom b _ _)]
+  unfold vectorActionMap
+  refine CommHopfAlgCat.apply_comp_homOfPoints (A := CommAlgCat.of R A) _ _ _
+    (fun f ↦ cliffordGroupToOrthogonal_mapValue_eq b f.hom)
+    (fun p ↦ cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
+      (algebraMap_injective_of_projective _) (pointsMulEquiv b A p))
+    (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A) (fun _ φ ↦ ?_) p
+  exact cliffordGroupToOrthogonal_mapValue_eq b φ
 
 /-- **The matrix of `ρ(g)` acts by twisted conjugation**: `ι(ρ(g) v) = α(g) ι(v) g⁻¹`. -/
 theorem ι_mulVec_toConv_comp_vectorActionMap

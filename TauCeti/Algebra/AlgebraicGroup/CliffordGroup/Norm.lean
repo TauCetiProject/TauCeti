@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Nondegenerate
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
@@ -55,35 +55,28 @@ universe u w w'
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
   (hq : IsDiscrNondegenerate q) (b : Module.Basis (Fin N) R (CliffordAlgebra q))
 
-/-- The Clifford norm on Hopf-algebra points. -/
-private noncomputable def normPointsHom (A : Type w) [CommRing A] [Algebra R A] :
-    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A) →*
-      HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
-        (CommAlgCat.of R A) :=
-  (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm.toMonoidHom.comp
-    ((hq.baseChangeForm A).cliffordGroupNorm.comp (pointsMulEquiv b A).toMonoidHom)
-
-private theorem multiplicativeGroup_pointsMulEquiv_normPointsHom {A : Type w} [CommRing A]
-    [Algebra R A]
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    MultiplicativeGroup.pointsMulEquiv (normPointsHom hq b A p) =
-      (hq.baseChangeForm A).cliffordGroupNorm (pointsMulEquiv b A p) :=
-  (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).apply_symm_apply _
-
-private theorem mapValue_normPointsHom {A : Type w} [CommRing A] [Algebra R A] {B : Type w'}
+/-- The Clifford norm of points is compatible with change of the value algebra. -/
+private theorem cliffordGroupNorm_mapValue_eq {A : Type w} [CommRing A] [Algebra R A] {B : Type w'}
     [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    AlgHom.mapValue (H := R[T;T⁻¹]) φ (normPointsHom hq b A p) =
-      normPointsHom hq b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) := by
-  apply (MultiplicativeGroup.pointsMulEquiv (R := R) (A := B)).injective
-  rw [MultiplicativeGroup.pointsMulEquiv_mapValue, multiplicativeGroup_pointsMulEquiv_normPointsHom,
-    multiplicativeGroup_pointsMulEquiv_normPointsHom]
-  exact ((hq.baseChangeForm A).cliffordGroupNorm_eq_map_of_eq_map
-    (hq.baseChangeForm B) φ (coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap b φ p)).symm
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A))
+    (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
+      (CommAlgCat.of R A))
+    (h : (hq.baseChangeForm A).cliffordGroupNorm (pointsMulEquiv b A p) =
+      MultiplicativeGroup.pointsMulEquiv c) :
+    (hq.baseChangeForm B).cliffordGroupNorm
+        (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p)) =
+      MultiplicativeGroup.pointsMulEquiv (AlgHom.mapValue (H := R[T;T⁻¹]) φ c) := by
+  rw [MultiplicativeGroup.pointsMulEquiv_mapValue, ← h]
+  exact (hq.baseChangeForm A).cliffordGroupNorm_eq_map_of_eq_map
+    (hq.baseChangeForm B) φ (coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap b φ p)
 
 /-- **The coordinate morphism `O(𝔾_m) ⟶ O(GPin(q))`** of the Clifford norm. -/
 noncomputable def normMap : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra b :=
-  CommHopfAlgCat.homOfPointsHom (fun A ↦ normPointsHom hq b A) (mapValue_normPointsHom hq b)
+  CommHopfAlgCat.homOfPoints (fun A ↦ Aˣ)
+    (fun A ↦ ((hq.baseChangeForm A).cliffordGroupNorm.comp
+      (pointsMulEquiv b A).toMonoidHom).toMulHom)
+    (fun _ ↦ MultiplicativeGroup.pointsMulEquiv)
+    fun f ↦ cliffordGroupNorm_mapValue_eq hq b f.hom
 
 /-- **The Clifford norm `N : GPin(q) ⟶ 𝔾_m`** of a nondegenerate form, a morphism of group schemes
 over `R`. -/
@@ -106,9 +99,13 @@ theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap {A : Type w} [Com
     MultiplicativeGroup.pointsMulEquiv
         (toConv (p.ofConv.comp ((normMap hq b).hom : R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra b))) =
       (hq.baseChangeForm A).cliffordGroupNorm (pointsMulEquiv b A p) := by
-  rw [← multiplicativeGroup_pointsMulEquiv_normPointsHom hq b, normMap,
-    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (normPointsHom hq b A) p
-      (mapValue_normPointsHom hq b _ _)]
+  unfold normMap
+  refine CommHopfAlgCat.apply_comp_homOfPoints
+    (K := _root_.CommHopfAlgCat.of R R[T;T⁻¹]) (A := CommAlgCat.of R A) _ _ _
+    (fun f ↦ cliffordGroupNorm_mapValue_eq hq b f.hom)
+    (fun p ↦ (hq.baseChangeForm A).cliffordGroupNorm (pointsMulEquiv b A p))
+    MultiplicativeGroup.pointsMulEquiv (fun _ φ ↦ ?_) p
+  exact cliffordGroupNorm_mapValue_eq hq b φ
 
 /-! ### The group scheme `Pin(q)` -/
 

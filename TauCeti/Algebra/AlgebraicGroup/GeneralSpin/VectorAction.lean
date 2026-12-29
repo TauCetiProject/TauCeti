@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 
 /-!
 # The vector action `ρ : GSpin(q) ⟶ O(q)` and its factorization through `ker(det)`
@@ -100,7 +99,9 @@ theorem pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap :
         (Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p)) := by
   rw [← generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap,
     ← GeneralPin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap, vectorActionMap_def,
-    CommHopfAlgCat.toConv_comp_hom_comp]
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
 /-- **The matrix of `ρ(g)` acts by conjugation**: `ι(ρ(g) v) = g ι(v) g⁻¹`. -/
 theorem ι_mulVec_toConv_comp_vectorActionMap (v : Fin n → A) :

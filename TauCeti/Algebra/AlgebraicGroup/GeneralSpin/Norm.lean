@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
@@ -92,7 +91,9 @@ theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap {A : Type w} [Com
   rw [← QuadraticForm.IsDiscrNondegenerate.cliffordGroupNorm_inclusion,
     ← generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap,
     ← GeneralPin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap, normMap_def,
-    CommHopfAlgCat.toConv_comp_hom_comp]
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
 /-! ### The group scheme `Spin(q)` -/
 

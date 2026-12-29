@@ -67,20 +67,9 @@ variable {R : Type*} [CommRing R]
 
 section Split
 
-open TauCeti.QuadraticForm (splitForm)
+open TauCeti.QuadraticForm (splitForm polarBilin_splitForm_single)
 
 variable {l : ℕ}
-
-/-- The polar form of the split form represents the coordinate forms, twice over for the middle
-one. -/
-private theorem polarBilin_splitForm_single (i : Fin l) :
-    (splitForm R l).polarBilin (Pi.single i 1) =
-      if i = i.rev then (2 : R) • (Pi.basisFun R (Fin l)).coord i
-      else (Pi.basisFun R (Fin l)).coord i.rev := by
-  refine LinearMap.ext fun v ↦ ?_
-  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
-    TauCeti.QuadraticForm.polar_splitForm_single]
-  split_ifs <;> simp
 
 private theorem contractLeft_coord_eq_zero {x : CliffordAlgebra (splitForm R l)}
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) {i : Fin l}

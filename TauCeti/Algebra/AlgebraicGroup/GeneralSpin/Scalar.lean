@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 import TauCeti.LinearAlgebra.Span.Pi
@@ -62,36 +62,29 @@ universe u w w'
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
   (b : Module.Basis (Fin N) R (CliffordAlgebra q))
 
-/-- The scalars on Hopf-algebra points. -/
-private noncomputable def scalarPointsHom (A : Type w) [CommRing A] [Algebra R A] :
-    HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹]) (CommAlgCat.of R A) →*
-      HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A) :=
-  (pointsMulEquiv b A).symm.toMonoidHom.comp
-    ((scalarSpecialCliffordGroup (baseChangeForm q A)).comp
-      (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).toMonoidHom)
-
-private theorem pointsMulEquiv_scalarPointsHom {A : Type w} [CommRing A] [Algebra R A]
+/-- The scalars on points are compatible with change of the value algebra. -/
+private theorem scalarSpecialCliffordGroup_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
+    {B : Type w'} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
-      (CommAlgCat.of R A)) :
-    pointsMulEquiv b A (scalarPointsHom b A c) =
-      scalarSpecialCliffordGroup (baseChangeForm q A) (MultiplicativeGroup.pointsMulEquiv c) :=
-  (pointsMulEquiv b A).apply_symm_apply _
-
-private theorem mapValue_scalarPointsHom {A : Type w} [CommRing A] [Algebra R A] {B : Type w'}
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-    (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
-      (CommAlgCat.of R A)) :
-    AlgHom.mapValue (H := coordinateHopfAlgebra b) φ (scalarPointsHom b A c) =
-      scalarPointsHom b B (AlgHom.mapValue (H := R[T;T⁻¹]) φ c) := by
-  refine (pointsMulEquiv b B).injective (Subtype.ext (Units.ext ?_))
-  rw [coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, pointsMulEquiv_scalarPointsHom,
-    pointsMulEquiv_scalarPointsHom, Units.coe_map, coe_scalarSpecialCliffordGroup,
-    coe_scalarSpecialCliffordGroup, MultiplicativeGroup.pointsMulEquiv_mapValue, Units.coe_map]
-  exact baseChangeFormMap_algebraMap φ _
+      (CommAlgCat.of R A))
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A))
+    (h : scalarSpecialCliffordGroup (baseChangeForm q A) (MultiplicativeGroup.pointsMulEquiv c) =
+      pointsMulEquiv b A p) :
+    scalarSpecialCliffordGroup (baseChangeForm q B)
+        (MultiplicativeGroup.pointsMulEquiv (AlgHom.mapValue (H := R[T;T⁻¹]) φ c)) =
+      pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, ← h, Units.coe_map,
+    coe_scalarSpecialCliffordGroup, coe_scalarSpecialCliffordGroup,
+    MultiplicativeGroup.pointsMulEquiv_mapValue, Units.coe_map]
+  exact (baseChangeFormMap_algebraMap φ _).symm
 
 /-- **The coordinate morphism `O(GSpin(q)) ⟶ O(𝔾_m)`** of the scalars. -/
 noncomputable def scalarMap : coordinateHopfAlgebra b ⟶ _root_.CommHopfAlgCat.of R R[T;T⁻¹] :=
-  CommHopfAlgCat.homOfPointsHom (fun A ↦ scalarPointsHom b A) (mapValue_scalarPointsHom b)
+  CommHopfAlgCat.homOfPoints (fun A ↦ specialCliffordGroup (baseChangeForm q A))
+    (fun A ↦ ((scalarSpecialCliffordGroup (baseChangeForm q A)).comp
+      (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).toMonoidHom).toMulHom)
+    (fun A ↦ pointsMulEquiv b A) fun f ↦ scalarSpecialCliffordGroup_mapValue_eq b f.hom
 
 /-- **The scalars `𝔾_m ⟶ GSpin(q)`**, a morphism of group schemes over `R`. -/
 noncomputable def scalar :
@@ -115,9 +108,14 @@ theorem pointsMulEquiv_toConv_comp_scalarMap
     pointsMulEquiv b A
         (toConv (c.ofConv.comp ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹]))) =
       scalarSpecialCliffordGroup (baseChangeForm q A) (MultiplicativeGroup.pointsMulEquiv c) := by
-  rw [← pointsMulEquiv_scalarPointsHom b, scalarMap,
-    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (scalarPointsHom b A) c
-      (mapValue_scalarPointsHom b _ _)]
+  unfold scalarMap
+  refine CommHopfAlgCat.apply_comp_homOfPoints
+    (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹]) (A := CommAlgCat.of R A) _ _ _
+    (fun f ↦ scalarSpecialCliffordGroup_mapValue_eq b f.hom)
+    (fun c ↦ scalarSpecialCliffordGroup (baseChangeForm q A)
+      (MultiplicativeGroup.pointsMulEquiv c))
+    (pointsMulEquiv b A) (fun _ φ ↦ ?_) c
+  exact scalarSpecialCliffordGroup_mapValue_eq b φ
 
 /-- **The scalars embed in `GSpin(q)`** on points. -/
 theorem toConv_comp_scalarMap_injective :
@@ -164,7 +162,9 @@ theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq
   rw [← (hq.baseChangeForm A).specialCliffordGroupNorm_scalarSpecialCliffordGroup,
     ← pointsMulEquiv_toConv_comp_scalarMap b,
     ← multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap,
-    CommHopfAlgCat.toConv_comp_hom_comp]
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
 /-! ### The kernel of the vector action as a group scheme -/
 
@@ -223,7 +223,9 @@ theorem isIso_scalarVectorActionKernelMap (hq : IsDiscrNondegenerate q) :
         toConv (c.ofConv.comp
           ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) := by
     rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarVectorActionKernelMap,
-      CommHopfAlgCat.toConv_comp_hom_comp]
+      ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (_ ≫ _),
+      CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
   refine ⟨fun c c' h ↦ toConv_comp_scalarMap_injective b ?_, fun p ↦ ?_⟩
   · exact (hcomp c).symm.trans ((congrArg _ h).trans (hcomp c'))
   · obtain ⟨c, hc⟩ := (toConv_comp_vectorActionMap_eq_one_iff b hq _).mp
