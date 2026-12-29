@@ -10,7 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 /-!
 # Complex powers with an oscillatory exponential factor
 
-The bound separates radial decay from exponential decay along a vertical contour.
+For `Re d ≤ 0` and `0 < r ≤ ‖z‖`,
+`‖z^d e^{iκz}‖ ≤ e^{π|Im d|} r^{Re d} e^{-κ Im z}`.
+This estimates contour integrals of `z^d e^{iκz}` on paths bounded away from zero.
 -/
 
 public section
@@ -19,8 +21,8 @@ open scoped Real
 
 namespace Complex
 
-/-- A lower bound on the modulus controls complex powers with nonpositive real exponent
-multiplied by an oscillatory exponential. -/
+/-- For `Re d ≤ 0` and `0 < r ≤ ‖z‖`,
+`‖z^d e^{iκz}‖ ≤ e^{π|Im d|} r^{Re d} e^{-κ Im z}`. -/
 theorem norm_cpow_mul_exp_mul_I_le_of_le_norm {κ : ℝ} {d z : ℂ} {r : ℝ}
     (hd : d.re ≤ 0) (hr : 0 < r) (hrz : r ≤ ‖z‖) :
     ‖z ^ d * cexp (κ * z * I)‖ ≤
