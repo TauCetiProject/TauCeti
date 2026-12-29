@@ -9,15 +9,12 @@ public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Morse.Trajectory
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Examples.ExponentialConvergence
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Gradient trajectories of the quadratic well
@@ -54,11 +51,11 @@ trajectories of Morse functions
   (`TauCeti.not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_sq`). For
   `x₀ = 0` the trajectory is the equilibrium at the critical point: its energy and tail length
   vanish, and the decay bound holds with the constant `0`.
-* **A forward curve with an endpoint.** The convergence and decay theorems are stated for curves
-  that solve the curve equation on `[0, ∞)`, with a one-sided derivative at the endpoint `0`, and
-  a prescribed continuation of such a curve to negative times need not be an integral curve. The
-  curve `γ(t) = x₀ exp (-2 max(t, 0))`, which is `x₀ exp (-2 t)` for `t ≥ 0` and the constant
-  `x₀` for `t < 0`, solves the curve equation on `[0, ∞)`
+* **A forward curve with an endpoint.** The compact-trapping convergence theorem assumes the
+  equation on `[0, ∞)`, with a right derivative at zero. The exponential distance bound needs
+  the equation only on `(0, ∞)` and continuity on `[0, ∞)`. A continuation to negative times
+  need not be an integral curve. The curve `γ(t) = x₀ exp (-2 max(t, 0))` equals
+  `x₀ exp (-2 t)` for `t ≥ 0` and the constant `x₀` for `t < 0`. It solves the equation on `[0, ∞)`
   (`TauCeti.isMIntegralCurveOn_Ici_neg_mgradient_sq`). For `x₀ ≠ 0` its left derivative at `0`
   vanishes while `-grad f (x₀) = -2 x₀` does not, so it is an integral curve on no open interval
   containing `0` (`TauCeti.not_isMIntegralCurveOn_Ioo_neg_mgradient_sq`). For `x₀ ≠ 0` the

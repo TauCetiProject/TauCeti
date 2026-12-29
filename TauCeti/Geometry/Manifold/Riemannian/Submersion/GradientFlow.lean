@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
 import TauCeti.Analysis.Calculus.Lojasiewicz
-import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Order.Interval.Basic
 

@@ -49,8 +49,8 @@ weight grows at most like `δ |s| + c` there, with `δ < κ`, the Hessian term f
 variable is dominated by `C'' exp (-(κ - δ) |s|)`. The cutoff derivative term is continuous
 with compact support. The same argument at the positive end uses support in `[b, ∞)`.
 
-So there is a rate `κ > 0` such that, for every weight of slope less than `κ` at an end, the end
-tails of all free variables in the kernel of the limiting Hessian lie in `Lʳ` for every `r ≠ 0`
+For these cutoffs and continuous weights of growth rate less than `κ` at the given end, the
+end tails of all free variables in the kernel of the limiting Hessian lie in `Lʳ` for every `r ≠ 0`
 (`IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atBot` and
 `IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atTop`). These are the hypotheses
 `hmem` of the extended operator `TauCeti.WeakDerivStep.endTailL` along `γ`, used for instance in
@@ -134,10 +134,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 compact set on which the `C²` function `f` takes the value `a`, and at each point `p` of which `f`
 is `C³` and for some `lam > 0` satisfies the bound `lam * (f p - f x) ≤ ‖∇f x‖ ^ 2`. There is a
 rate `κ > 0` such that for every continuous path `γ` solving the negative gradient equation
-on `(-∞, T)` and converging at `-∞` to `p ∈ K`, every weight `w` growing at most like `δ |s| + c`
-with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line `(b, ∞)`, with `|χ| ≤ 1` and
-compactly supported derivative, and every free variable `v ∈ ker Hess f(p)`, its end tail lies in
-`Lʳ` for every `r ≠ 0`. -/
+on `(-∞, T)` and converging at `-∞` to `p ∈ K`, every continuous weight `w` growing at most like
+`δ |s| + c` with `δ < κ` on the support of a `C¹` cutoff `χ` vanishing on a half-line `(b, ∞)`,
+with `|χ| ≤ 1` and compactly supported derivative, and every free variable `v ∈ ker Hess f(p)`,
+the end tail of `v` lies in `Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2) :
@@ -166,10 +166,10 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
 compact set on which the `C²` function `f` takes the value `a`, and at each point `q` of which `f`
 is `C³` and for some `lam > 0` satisfies the bound `lam * (f x - f q) ≤ ‖∇f x‖ ^ 2`. There is a
 rate `κ > 0` such that for every continuous path `γ` solving the negative gradient equation
-on `(T, ∞)` and converging at `+∞` to `q ∈ K`, every weight `w` growing at most like `δ |s| + c`
-with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line `(-∞, b)`, with `|χ| ≤ 1` and
-compactly supported derivative, and every free variable `v ∈ ker Hess f(q)`, its end tail lies in
-`Lʳ` for every `r ≠ 0`. -/
+on `(T, ∞)` and converging at `+∞` to `q ∈ K`, every continuous weight `w` growing at most like
+`δ |s| + c` with `δ < κ` on the support of a `C¹` cutoff `χ` vanishing on a half-line `(-∞, b)`,
+with `|χ| ≤ 1` and compactly supported derivative, and every free variable `v ∈ ker Hess f(q)`,
+the end tail of `v` lies in `Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ q ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 q, lam * (f x - f q) ≤ ‖∇ f x‖ ^ 2) :
@@ -204,10 +204,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- **The weighted-tail condition at the negative end.** Let `γ` be continuous, solve the
 negative gradient equation for a `C²` function `f` on `(-∞, T)`, and converge at `-∞` to a point
 `p` at which `f` is `C³` and for some `lam > 0` satisfies the bound
-`lam * (f p - f x) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
-at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
-`(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(p)` lies in `Lʳ` for every `r ≠ 0`. -/
+`lam * (f p - f x) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every continuous weight
+`w` growing at most like `δ |s| + c` with `δ < κ` on the support of a `C¹` cutoff `χ` vanishing on
+a half-line `(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every
+free variable `v ∈ ker Hess f(p)` lies in `Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atBot {T : ℝ}
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iio T)) (hγc : Continuous γ)
     (hf : ContDiff ℝ 2 f) (hp : ContDiffAt ℝ 3 f p)
@@ -224,10 +224,10 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot {T : ℝ}
 /-- **The weighted-tail condition at the positive end.** Let `γ` be continuous, solve the
 negative gradient equation for a `C²` function `f` on `(T, ∞)`, and converge at `+∞` to a point
 `q` at which `f` is `C³` and for some `lam > 0` satisfies the bound
-`lam * (f x - f q) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
-at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
-`(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(q)` lies in `Lʳ` for every `r ≠ 0`. -/
+`lam * (f x - f q) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every continuous weight
+`w` growing at most like `δ |s| + c` with `δ < κ` on the support of a `C¹` cutoff `χ` vanishing on
+a half-line `(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every
+free variable `v ∈ ker Hess f(q)` lies in `Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atTop {T : ℝ}
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi T)) (hγc : Continuous γ)
     (hf : ContDiff ℝ 2 f) {q : E}

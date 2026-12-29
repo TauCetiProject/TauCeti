@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Calculus.Morse.Linearization
 -- inside proofs; no declaration below exposes their APIs.
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.Morse.Convergence
 import TauCeti.Analysis.Calculus.Morse.Lojasiewicz.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall
 

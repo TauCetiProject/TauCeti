@@ -12,7 +12,6 @@ public import TauCeti.Topology.OmegaLimit
 -- convergence are used only inside proofs; no declaration below exposes their APIs.
 import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -65,6 +64,8 @@ and a map into a compact set with a unique cluster point converges to it
   to `0`.
 * `IsIntegralCurveOn.gradient_eq_zero_of_mapClusterPt`: every point of the ω-limit set is
   a critical point.
+* `IsIntegralCurveOn.exists_norm_gradient_lt`: a negative gradient trajectory with energy
+  bounded below attains arbitrarily small gradient norm, without compactness.
 * `IsIntegralCurveOn.gradient_eq_zero_of_tendsto`: a convergent trajectory along which `f` is
   bounded below ends at a critical point, wherever the gradient is continuous at the limit.
 * `IsIntegralCurveOn.exists_tendsto_atTop`: **a confined negative gradient trajectory
@@ -223,6 +224,23 @@ theorem gradient_eq_zero_of_mapClusterPt
 
 /-! ### Convergence -/
 
+/-- A lower bound on the energy of a negative gradient trajectory on `[s, ∞)` forces its
+gradient norm below every positive threshold somewhere on that ray. Otherwise the energy
+drop grows at least linearly with elapsed time. Only differentiability along the ray is needed. -/
+theorem exists_norm_gradient_lt {s b κ : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici s))
+    (hf : ∀ t ∈ Ici s, DifferentiableAt ℝ f (γ t)) (hb : ∀ t ∈ Ici s, b ≤ f (γ t))
+    (hκ : 0 < κ) : ∃ t ≥ s, ‖∇ f (γ t)‖ < κ := by
+  by_contra! h
+  have hsq := sq_pos_of_pos hκ
+  obtain ⟨t, ht⟩ := exists_gt ((f (γ s) - b) / κ ^ 2 + s)
+  have hst : s ≤ t :=
+    (le_add_of_nonneg_left (div_nonneg (sub_nonneg.mpr (hb s le_rfl)) hsq.le)).trans ht.le
+  have hdrop := hγ.mul_sq_le_sub_of_le_norm_gradient hst Icc_subset_Ici_self
+    (fun u hu ↦ hf u hu.1) hκ.le (fun u hu ↦ h u hu.1)
+  exact ((div_lt_iff₀ hsq).mp (lt_sub_iff_add_lt.mpr ht)).not_ge
+    (hdrop.trans (sub_le_sub_left (hb t hst) _))
+
 /-- **A convergent negative gradient trajectory ends at a critical point.** If a forward
 negative gradient trajectory converges to `p`, the gradient is continuous at `p`, and `f` stays
 bounded below along the trajectory, then `p` is a critical point of `f`: otherwise the speed
@@ -239,22 +257,9 @@ theorem gradient_eq_zero_of_tendsto {t₀ b : ℝ} {p : E}
   obtain ⟨T₀, hT₀⟩ := eventually_atTop.mp ((eventually_ge_atTop t₀).and
     (((hgrad.tendsto.comp hp).norm).eventually (lt_mem_nhds (half_lt_self
       (norm_pos_iff.mpr hne)))))
-  have hT₀t₀ : t₀ ≤ T₀ := (hT₀ T₀ le_rfl).1
-  set T := T₀ + (f (γ T₀) - b) / δ ^ 2 + 1 with hT
-  have hTT₀ : T₀ ≤ T := by
-    have : 0 ≤ (f (γ T₀) - b) / δ ^ 2 :=
-      div_nonneg (sub_nonneg.mpr (hb T₀ hT₀t₀)) (sq_nonneg _)
-    linarith
-  have hdrop := mul_sq_le_sub_of_le_norm_gradient hTT₀ hγ
-    (fun t ht ↦ mem_Ici.mpr (hT₀t₀.trans ht.1)) (fun t ht ↦ hf t (hT₀t₀.trans ht.1)) hδpos.le
-    (fun t ht ↦ (hT₀ t ht.1).2.le)
-  have hlow := hb T (hT₀t₀.trans hTT₀)
-  have hkey : (T - T₀) * δ ^ 2 = f (γ T₀) - b + δ ^ 2 := by
-    rw [hT]
-    field_simp
-    ring
-  nlinarith [sq_pos_of_pos hδpos]
-
+  obtain ⟨t, ht, hlt⟩ := (hγ.mono (Ici_subset_Ici.mpr (hT₀ T₀ le_rfl).1)).exists_norm_gradient_lt
+    (fun t ht ↦ hf t (hT₀ t ht).1) (fun t ht ↦ hb t (hT₀ t ht).1) hδpos
+  exact (hT₀ t ht).2.not_gt hlt
 
 /-- **A negative gradient trajectory that never leaves a compact set converges to a critical point
 of `f` in it**, provided `f` has only finitely many critical points there.

@@ -51,11 +51,13 @@ exponent `1 / 2` at each end, only the difference `f p - f x` near the negative 
 inequality holds in product coordinates at a point of a Morse–Bott critical manifold
 (`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). There is a threshold `δ₀ > 0`, smaller
 than the rates of exponential convergence at both ends and than both spectral gaps, such that
-every weight of growth rate below `δ₀` whose slope has limits in `(-δ₀, 0)` and `(0, δ₀)` meets
-both conditions. The extended operator is then Fredholm of index
-`morseIndex f p - morseIndex f q + dim ker Hess f(p)`, which is `λ_C - λ_D + dim C`: the expected
-dimension of the space of trajectories from `C` to `D` near `γ` (its dimension when the operator
-is surjective), before dividing by the translations of time. The spectral gaps come from the
+every continuous weight of growth rate below `δ₀` with continuous slope tending to limits
+in `(-δ₀, 0)` and `(0, δ₀)` meets both conditions. The extended operator is then
+Fredholm of index
+`morseIndex f p - morseIndex f q + dim ker Hess f(p)`. For a genuine negative gradient trajectory
+from `C` to `D` this equals `λ_C - λ_D + dim C`, the expected dimension before dividing by
+time translations. The local dimension interpretation requires a global solution at which the
+trajectory equation is regular. The spectral gaps come from the
 finiteness of the spectrum (`Module.End.eventually_nhdsNE_not_hasEigenvalue`).
 
 For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 < δ < δ₀`. The
@@ -77,9 +79,11 @@ of two critical manifolds of a Morse–Bott function, the nonzero spectrum of th
 away from zero uniformly (`IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`). If moreover `f`
 is `C³` and satisfies the Łojasiewicz inequality at every point of `K⁻` and `K⁺`, and is constant
 on each, continuous paths from `K⁻` to `K⁺` solving the equation near both ends converge at one
-common exponential rate (`IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot` and
-its `atTop` companion). One threshold `δ₀ > 0` serves every such path. Every
-weight of growth rate below `δ₀` whose slope has limits in `(-δ₀, 0)` and `(0, δ₀)` meets the
+common exponential rate (`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its
+`atTop` counterpart). The admissible weight growth rate then comes from
+`IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot` and its `atTop` counterpart.
+One threshold `δ₀ > 0` serves every such path. Every continuous weight of growth rate below
+`δ₀` with continuous slope tending to limits in `(-δ₀, 0)` and `(0, δ₀)` meets the
 weighted-tail condition and makes each extended operator Fredholm of index
 `morseIndex f p - morseIndex f q + dim ker Hess f(p)`. The case of singletons gives the
 statement for a single path.
@@ -335,8 +339,11 @@ on half-lines `(b₀, ∞)` and `(-∞, b₁)`. Then:
   `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
 
 So one weight, for instance `δ log (cosh s)` with `0 < δ < δ₀`, serves every such path between the
-two families. The common rate is `IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot`
-and its `atTop` companion, and the common spectral gap is
+two families. The common convergence rate comes from
+`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its `atTop` counterpart.
+The admissible weight growth rate comes from
+`IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot` and its `atTop` counterpart,
+and the common spectral gap from
 `ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`. The
 case of a single trajectory, with `K⁻ = {p}` and `K⁺ = {q}`, is
 `ContDiff.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`. -/

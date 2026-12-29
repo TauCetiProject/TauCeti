@@ -170,30 +170,16 @@ theorem tendsto_comp_atTop_of_lojasiewicz :
   set m := min (ε ^ θ) (e₀ ^ θ)
   have hmpos : 0 < m :=
     lt_min (Real.rpow_pos_of_pos hεpos θ) (Real.rpow_pos_of_pos (hεpos.trans_le hεe₀) θ)
-  have hspeed : ∀ t ∈ Ici s, c * m ≤ ‖∇ f (γ t)‖ := by
-    intro t ht
-    have ht₀ := hs.trans_le ht
-    have hlo : ε ≤ f (γ t) - b := sub_le_sub (hge t ht₀) le_rfl
-    have hhi : f (γ t) - b ≤ e₀ := sub_le_sub (hanti hs ht₀ ht) le_rfl
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ hc.le) (hL t ht₀ (ha.trans_le (hge t ht₀)))
-    rcases le_total 0 θ with hθ₀ | hθ₀
-    · exact (min_le_left _ _).trans (Real.rpow_le_rpow hεpos.le hlo hθ₀)
-    · exact (min_le_right _ _).trans (Real.rpow_le_rpow_of_nonpos (hεpos.trans_le hlo) hhi hθ₀)
-  set κ := c * m
-  have hκpos : 0 < κ := mul_pos hc hmpos
-  set T := s + e₀ / κ ^ 2 + 1 with hT
-  have hsT : s ≤ T := by
-    have : 0 ≤ e₀ / κ ^ 2 := div_nonneg (hεpos.le.trans hεe₀) (sq_nonneg _)
-    linarith
-  have hdrop := mul_sq_le_sub_of_le_norm_gradient hsT hγ
-    (Icc_subset_Ici_self.trans (Ici_subset_Ioi.mpr hs))
-    (fun t ht ↦ hf t (hs.trans_le ht.1)) hκpos.le fun t ht ↦ hspeed t ht.1
-  have hlow := hb T (hs.trans_le hsT)
-  have hkey : (T - s) * κ ^ 2 = e₀ + κ ^ 2 := by
-    rw [hT]
-    field_simp
-    ring
-  nlinarith [sq_pos_of_pos hκpos]
+  obtain ⟨t, ht, hlt⟩ := (hγ.mono (Ici_subset_Ioi.mpr hs)).exists_norm_gradient_lt
+    (fun t ht ↦ hf t (hs.trans_le ht)) (fun t ht ↦ hb t (hs.trans_le ht)) (mul_pos hc hmpos)
+  have ht₀ := hs.trans_le ht
+  have hlo : ε ≤ f (γ t) - b := sub_le_sub (hge t ht₀) le_rfl
+  have hhi : f (γ t) - b ≤ e₀ := sub_le_sub (hanti hs ht₀ ht) le_rfl
+  refine hlt.not_ge ((mul_le_mul_of_nonneg_left ?_ hc.le).trans
+    (hL t ht₀ (ha.trans_le (hge t ht₀))))
+  rcases le_total 0 θ with hθ₀ | hθ₀
+  · exact (min_le_left _ _).trans (Real.rpow_le_rpow hεpos.le hlo hθ₀)
+  · exact (min_le_right _ _).trans (Real.rpow_le_rpow_of_nonpos (hεpos.trans_le hlo) hhi hθ₀)
 
 include hfc hθ
 

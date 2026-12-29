@@ -26,9 +26,9 @@ on `(0, ∞)`. If the curve has a cluster point `p` satisfying the local square-
 `Manifold.riemannianEDist I` to that point is bounded by `C * exp (-c * t)` for some `C, c > 0`
 and every `t ≥ 0`. This intrinsic distance induces the topology of the manifold
 (`PseudoEMetricSpace.ofRiemannianMetric`), so it is continuous along the curve.
-The eventual estimate
-`TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` supplies the tail
-bound, and `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient` supplies compact-trap
+The eventual estimate `IsMIntegralCurveOn.eventually_riemannianEDist_neg_mgradient` uses
+`TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` on a shifted
+trajectory, and `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient` supplies compact-trap
 convergence. Continuity on the initial compact time interval absorbs that interval into `C`.
 No adapted metric or positivity of the Hessian is required, so a trajectory may converge to a
 saddle. The distance estimate also holds on manifolds with boundary and at points of
@@ -131,8 +131,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M} {p : M}
 
-/-- Transfer the eventual maximal-flow estimate to a prescribed forward curve. -/
-private theorem eventually_riemannianEDist_neg_mgradient
+/-- **Eventual exponential decay on an open ray.** Suppose a negative gradient solution on
+`(0, ∞)` has a cluster point `p` where the local square-gradient inequality holds for energy
+at least `f p`. The extended distance to `p` decays exponentially for all sufficiently large
+times. No hypothesis at zero is needed. -/
+theorem IsMIntegralCurveOn.eventually_riemannianEDist_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
@@ -185,7 +188,7 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
     exact ENNReal.continuousOn_toReal.comp
       (continuous_edist.comp_continuousOn (hγc.prodMk continuousOn_const))
       fun t ht ↦ by rw [IsRiemannianManifold.out (I := I)]; exact hfin t ht
-  obtain ⟨c, hc, C, _, hbound⟩ := eventually_riemannianEDist_neg_mgradient hγ hf hloj hp
+  obtain ⟨c, hc, C, _, hbound⟩ := hγ.eventually_riemannianEDist_neg_mgradient hf hloj hp
   have hbound' : ∀ᶠ t in atTop,
       (Manifold.riemannianEDist I (γ t) p).toReal ≤ C * Real.exp (-(c * t)) := by
     filter_upwards [hbound] with t ht

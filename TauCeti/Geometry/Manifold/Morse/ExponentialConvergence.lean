@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Riemannian.PathELength
 public import TauCeti.Geometry.Manifold.Morse.GradientFlow
 -- The estimates use the scalar and normed-space Łojasiewicz bounds, Grönwall's inequality
 -- and the length formula only inside proofs.
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Analysis.Calculus.Lojasiewicz.Comparison
-import TauCeti.Analysis.Calculus.Morse.Basic
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -110,7 +106,7 @@ nonnegative times and has a critical cluster point in `K`. Suppose the one-sided
 holds near each critical point `p` in `K` for `f y > f p`, with `c > 0` and `θ < 1` allowed to
 depend on `p`. Then the trajectory converges to a critical point in `K`
 (`ContMDiff.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`), and with exponent
-`1 / 2` it does so exponentially fast, in the namespace `TauCeti`
+`1 / 2` it does so exponentially fast
 (`ContMDiff.` +
 `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`).
 This applies when every critical point in `K` is nondegenerate
@@ -184,7 +180,7 @@ The last four results assume `BoundarylessManifold I M`.
   `c > 0` and `θ < 1` holds converges to one of them.
 * `ContMDiff.` +
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`
-  in `TauCeti`: a forward trajectory trapped in a compact set `K` converges exponentially fast
+  gives exponential convergence of a forward trajectory trapped in a compact set `K`
   to a critical point in `K` if the square-gradient inequality (exponent `1 / 2`) holds near
   each critical point in `K`.
 * `ContMDiff.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:

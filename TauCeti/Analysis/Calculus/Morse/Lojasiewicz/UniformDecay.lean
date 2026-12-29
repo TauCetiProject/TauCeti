@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
-public import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Analysis.ODE.ScalarComparison
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # A uniform rate of exponential convergence near a compact critical set
@@ -168,9 +169,7 @@ theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hfc : ContinuousOn (f ∘ 
     (hfc.mono Icc_subset_Ici_self) (fun s hs ↦ hf s hs.1) (fun s hs ↦ hL s hs.1) ht
   -- The square root of the energy decays at half the rate of the energy.
   have hdecay : √(f (γ t) - b) ≤ √(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) := by
-    have hsq : Real.exp (-(lam * (t - T))) = Real.exp (-(lam / 2 * (t - T))) ^ 2 := by
-      rw [← Real.exp_natCast_mul]
-      ring_nf
+    have hsq := (TauCeti.exp_neg_half_mul_sq lam (t - T)).symm
     calc √(f (γ t) - b) ≤ √((f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) ^ 2) :=
           Real.sqrt_le_sqrt (hsq ▸ he)
       _ = √(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) := by
@@ -216,24 +215,20 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
   rw [MapsTo] at hcon
   push Not at hcon
   obtain ⟨t₁, ht₁, hout⟩ := hcon
-  set A := Ici T ∩ γ ⁻¹' (thickening δ K)ᶜ
-  have hAbdd : BddBelow A := ⟨T, fun s hs ↦ hs.1⟩
-  have hsA : sInf A ∈ A := (hγc.preimage_isClosed_of_isClosed isClosed_Ici
-    isOpen_thickening.isClosed_compl).csInf_mem ⟨t₁, ht₁, hout⟩ hAbdd
-  have hbefore : ∀ u ∈ Ico T (sInf A), γ u ∈ thickening δ K := fun u hu ↦ by
-    by_contra h
-    exact (csInf_le hAbdd ⟨hu.1, h⟩).not_gt hu.2
-  have hTs : T < sInf A := lt_of_le_of_ne hsA.1 fun h ↦
-    hsA.2 (h ▸ thickening_mono (by linarith [show 0 ≤ ρ by positivity]) _ hT)
-  have hclose : γ (sInf A) ∈ closedBall (γ T) ρ := by
-    refine isClosed_closedBall.closure_subset (((hγc _ hsA.1).mono
+  have hstart : γ T ∈ thickening δ K :=
+    thickening_mono (by linarith [show 0 ≤ ρ by positivity]) _ hT
+  obtain ⟨s, _, hTs, hsout, _, hbefore⟩ := isOpen_thickening.exists_first_exit
+    (hγc.mono Icc_subset_Ici_self) hstart
+    ⟨t₁, ⟨ht₁, le_rfl⟩, hout⟩
+  have hclose : γ s ∈ closedBall (γ T) ρ := by
+    refine isClosed_closedBall.closure_subset (((hγc s hTs.le).mono
       Ico_subset_Ici_self).mem_closure (by rw [closure_Ico hTs.ne]; exact right_mem_Icc.2 hTs.le)
       fun u hu ↦ ?_)
     rw [mem_closedBall, dist_eq_norm]
     exact hlength u hu.1 fun v hv ↦ hbefore v ⟨hv.1, hv.2.trans_lt hu.2⟩
-  refine hsA.2 (mem_thickening_iff.2 ⟨z, hzK, ?_⟩)
+  refine hsout (mem_thickening_iff.2 ⟨z, hzK, ?_⟩)
   rw [mem_closedBall] at hclose
-  linarith [dist_triangle (γ (sInf A)) (γ T) z]
+  linarith [dist_triangle (γ s) (γ T) z]
 
 end Explicit
 
@@ -338,8 +333,7 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : �
   filter_upwards [eventually_ge_atTop T] with t ht
   calc ‖γ t - q‖ ≤ C * √(f (γ T) - b) * Real.exp (-(κ * (t - T))) := hbound t ht
     _ = C * √(f (γ T) - b) * Real.exp (κ * T) * Real.exp (-(κ * t)) := by
-        rw [show -(κ * (t - T)) = κ * T + -(κ * t) by ring, Real.exp_add]
-        ring
+        rw [TauCeti.exp_neg_mul_sub κ t T, ← mul_assoc]
     _ ≤ (C * √(f (γ T) - b) * Real.exp (κ * T) + 1) * Real.exp (-(κ * t)) := by
         gcongr
         linarith
