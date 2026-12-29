@@ -214,8 +214,7 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
       Algebra.FinitePresentation R B ∧ (∀ w ∈ P, χ (wildInertiaToWeil K w) = 1) ∧
         ∀ (A : Type u) [CommRing A] [Algebra R A] (ψ : LParameter ρ η A),
           (∀ w ∈ P, ψ (wildInertiaToWeil K w) = 1) → ∃! g : B →ₐ[R] A, χ.map g = ψ := by
-  have := isFinitelyPresented_quotient_of_eq_closure hφ
-    (notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ) hΔ P hP
+  have := isFinitelyPresented_quotient_of_eq_closure hφ hΔ P hP
   have : Algebra.FiniteType R H := .of_surjective
     (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
   have : Algebra.FinitePresentation R H := .of_finiteType.1 this
