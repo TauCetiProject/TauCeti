@@ -9,15 +9,15 @@ public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
+public import TauCeti.Analysis.Complex.Fuchsian.LevelTwo.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Map
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
 public import TauCeti.Analysis.Complex.Fuchsian.Descent
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
-public import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
-public import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -36,9 +36,10 @@ This file identifies the eta-quotient `TauCeti.ModularForm.modularLambda` with t
 covering of the twice-punctured plane.  The acting group is always its effective image in
 `PSL(2, ℝ)`; in particular, the central pair `±1` is not counted twice.
 
-The first part fixes the effective group and the two punctured targets and descends lambda to the
-ordinary orbit quotient.  Keeping this elementary layer separate makes the later compactification
-argument insensitive to representatives in `SL(2, ℤ)`.
+The first part uses the effective level-two group `TauCeti.UpperHalfPlane.GammaTwoPSL`, the
+thrice-punctured sphere `TauCeti.ThricePuncturedSphere.opens` as target, and descends lambda to
+the ordinary orbit quotient `TauCeti.UpperHalfPlane.YTwo`. Keeping this elementary layer separate
+makes the later compactification argument insensitive to representatives in `SL(2, ℤ)`.
 
 This is the implementation of §2.2 of the plan accepted in TauCetiRoadmap PR #2434.  The precise
 accepted-files packet is
@@ -49,66 +50,24 @@ public noncomputable section
 
 open Complex Filter MulAction OnePoint Set Subgroup Topology UpperHalfPlane
 open TauCeti.RiemannSurface
+open TauCeti.UpperHalfPlane (GammaTwoPSL YTwo)
 open scoped ContDiff Manifold MatrixGroups
 
 namespace TauCeti.ModularForm
 
-/-- The effective level-two modular group acting on the upper half-plane.  Mapping to
-`PSL(2, ℝ)` divides out exactly the scalar kernel `±1`. -/
-abbrev GammaTwoEffective : Subgroup PSL(2, ℝ) :=
-  (CongruenceSubgroup.Gamma 2).map sl2zToPSL2R
-
-instance : DiscreteTopology GammaTwoEffective :=
-  Subgroup.discreteTopology_map_sl2zToPSL2R (CongruenceSubgroup.Gamma 2)
-
-private theorem conjugate_S_not_mem_Gamma_two (γ : SL(2, ℤ)) :
-    γ * ModularGroup.S * γ⁻¹ ∉ CongruenceSubgroup.Gamma 2 := by
-  intro h
-  have hS : ModularGroup.S ∈ CongruenceSubgroup.Gamma 2 := by
-    simpa [mul_assoc] using
-      (CongruenceSubgroup.Gamma_normal 2).conj_mem _ h γ⁻¹
-  norm_num [CongruenceSubgroup.Gamma_mem] at hS
-
-private theorem conjugate_T_inv_S_not_mem_Gamma_two (γ : SL(2, ℤ)) :
-    γ * (ModularGroup.T⁻¹ * ModularGroup.S) * γ⁻¹ ∉
-      CongruenceSubgroup.Gamma 2 := by
-  intro h
-  have hTS : ModularGroup.T⁻¹ * ModularGroup.S ∈ CongruenceSubgroup.Gamma 2 := by
-    simpa [mul_assoc] using
-      (CongruenceSubgroup.Gamma_normal 2).conj_mem _ h γ⁻¹
-  norm_num [CongruenceSubgroup.Gamma_mem, ModularGroup.coe_T,
-    ModularGroup.coe_S, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply,
-    Fin.sum_univ_two] at hTS
-
-/-- The effective action of `Γ(2)/{±I}` has no elliptic stabilizers. -/
-theorem stabilizer_gammaTwoEffective_eq_bot (τ : ℍ) :
-    MulAction.stabilizer GammaTwoEffective τ = ⊥ := by
-  rw [← Subgroup.card_eq_one]
-  by_contra h
-  rcases (CongruenceSubgroup.Gamma 2).exists_smul_eq_of_card_stabilizer_ne_one h with
-    ⟨γ, rfl, -⟩ | ⟨γ, rfl, -⟩
-  · exact h (by simpa [conjugate_S_not_mem_Gamma_two γ] using
-      (CongruenceSubgroup.Gamma 2).card_stabilizer_map_smul_I γ)
-  · exact h (by simpa [conjugate_T_inv_S_not_mem_Gamma_two γ] using
-      (CongruenceSubgroup.Gamma 2).card_stabilizer_map_smul_ρ γ)
-
-/-- Equivalently, `Γ(2)/{±I}` acts freely on the upper half-plane. -/
-instance : IsCancelSMul GammaTwoEffective ℍ :=
-  isCancelSMul_iff_stabilizer_eq_bot.mpr stabilizer_gammaTwoEffective_eq_bot
-
 /-! ### The three normalized cusp data -/
 
 /-- The normalized width-two datum at the cusp `∞` of `Γ(2)`. -/
-abbrev gammaTwoCuspDatumInfty : GammaTwoEffective.CuspDatum :=
+abbrev gammaTwoCuspDatumInfty : GammaTwoPSL.CuspDatum :=
   TauCeti.cuspDatumInftyGamma 2
 
 /-- The width-two datum at the cusp `0`, transported from `∞` by `S`. -/
-def gammaTwoCuspDatumZero : GammaTwoEffective.CuspDatum :=
+def gammaTwoCuspDatumZero : GammaTwoPSL.CuspDatum :=
   gammaTwoCuspDatumInfty.conj
     (TauCeti.conjAct_sl2zToPSL2R_smul_map_Gamma (N := 2) ModularGroup.S)
 
 /-- The width-two datum at the cusp `1`, transported from `∞` by `T S`. -/
-def gammaTwoCuspDatumOne : GammaTwoEffective.CuspDatum :=
+def gammaTwoCuspDatumOne : GammaTwoPSL.CuspDatum :=
   gammaTwoCuspDatumInfty.conj
     (TauCeti.conjAct_sl2zToPSL2R_smul_map_Gamma (N := 2)
       (ModularGroup.T * ModularGroup.S))
@@ -207,15 +166,15 @@ theorem neg_inv_modularLambda_TS_div_sixteen (τ : ℍ) :
   ring
 
 /-- The cusp orbit represented by `∞`. -/
-def gammaTwoCuspInfty : GammaTwoEffective.CuspOrbit :=
+def gammaTwoCuspInfty : GammaTwoPSL.CuspOrbit :=
   gammaTwoCuspDatumInfty.cuspOrbit
 
 /-- The cusp orbit represented by `0 = S ∞`. -/
-def gammaTwoCuspZero : GammaTwoEffective.CuspOrbit :=
+def gammaTwoCuspZero : GammaTwoPSL.CuspOrbit :=
   gammaTwoCuspDatumZero.cuspOrbit
 
 /-- The cusp orbit represented by `1 = T S ∞`. -/
-def gammaTwoCuspOne : GammaTwoEffective.CuspOrbit :=
+def gammaTwoCuspOne : GammaTwoPSL.CuspOrbit :=
   gammaTwoCuspDatumOne.cuspOrbit
 
 /-- The datum at `∞` agrees with the arithmetic cusp represented by the identity matrix. -/
@@ -268,7 +227,7 @@ theorem gammaTwoCuspOne_eq_cuspOrbitOfSL2Z :
 
 /-- Every cusp of `Γ(2)` is represented by exactly one of the standard parity classes.  This
 first theorem records exhaustiveness; pairwise distinctness below upgrades it to uniqueness. -/
-theorem gammaTwoCuspOrbit_eq_infty_or_zero_or_one (C : GammaTwoEffective.CuspOrbit) :
+theorem gammaTwoCuspOrbit_eq_infty_or_zero_or_one (C : GammaTwoPSL.CuspOrbit) :
     C = gammaTwoCuspInfty ∨ C = gammaTwoCuspZero ∨ C = gammaTwoCuspOne := by
   obtain ⟨g, rfl⟩ := (CongruenceSubgroup.Gamma 2).cuspOrbitOfSL2Z_surjective C
   rcases Int.even_or_odd (g 1 0) with hc | hc
@@ -307,7 +266,7 @@ theorem gammaTwoCuspOrbit_eq_infty_or_zero_or_one (C : GammaTwoEffective.CuspOrb
       simp [ModularGroup.coe_T_zpow]
 
 /-- The ordered list of the three standard cusp orbits. -/
-def gammaTwoCuspOfFin : Fin 3 → GammaTwoEffective.CuspOrbit :=
+def gammaTwoCuspOfFin : Fin 3 → GammaTwoPSL.CuspOrbit :=
   ![gammaTwoCuspInfty, gammaTwoCuspZero, gammaTwoCuspOne]
 
 /-- The three standard representatives exhaust all cusp orbits. -/
@@ -345,31 +304,25 @@ theorem gammaTwoCuspZero_ne_one : gammaTwoCuspZero ≠ gammaTwoCuspOne := by
     simpa [gammaTwoCuspOfFin] using h)
   norm_num at hfin
 
-/-- The punctured lambda plane as an open complex submanifold. -/
-def lambdaPuncturedPlaneOpens : TopologicalSpace.Opens ℂ where
-  carrier := {z | z ≠ 0 ∧ z ≠ 1}
-  is_open' := isOpen_compl_singleton.inter isOpen_compl_singleton
-
-/-- The natural target of the modular lambda function. -/
-abbrev LambdaPuncturedPlane := lambdaPuncturedPlaneOpens
-
 /-- The natural target of the integral coordinate `x = λ / 16`. -/
 abbrev ScaledLambdaPuncturedPlane := {z : ℂ // z ≠ 0 ∧ z ≠ 1 / 16}
 
 /-- Division by sixteen identifies the two punctured targets.  Packaging this as an equivalence
 keeps every covering-space statement for `λ` and `x = λ / 16` literally interchangeable. -/
 def lambdaPuncturedPlaneEquivScaled :
-    LambdaPuncturedPlane ≃ ScaledLambdaPuncturedPlane where
+    ThricePuncturedSphere.opens ≃ ScaledLambdaPuncturedPlane where
   toFun z := by
-    refine ⟨z / 16, div_ne_zero z.property.1 (by norm_num), ?_⟩
+    refine ⟨z / 16, div_ne_zero (ThricePuncturedSphere.mem_opens.1 z.property).1
+      (by norm_num), ?_⟩
     intro h
-    apply z.property.2
+    apply (ThricePuncturedSphere.mem_opens.1 z.property).2
     calc
       (z : ℂ) = 16 * (z / 16) := by ring
       _ = 16 * ((1 : ℂ) / 16) := congrArg (fun w : ℂ ↦ 16 * w) h
       _ = 1 := by norm_num
   invFun z := by
-    refine ⟨16 * z, mul_ne_zero (by norm_num) z.property.1, ?_⟩
+    refine ⟨16 * z, ThricePuncturedSphere.mem_opens.2
+      ⟨mul_ne_zero (by norm_num) z.property.1, ?_⟩⟩
     intro h
     apply z.property.2
     apply (eq_div_iff (by norm_num : (16 : ℂ) ≠ 0)).2
@@ -385,7 +338,7 @@ def lambdaPuncturedPlaneEquivScaled :
 
 /-- The rescaling `λ ↦ λ / 16` is a homeomorphism of the two punctured targets. -/
 def lambdaPuncturedPlaneHomeomorphScaled :
-    LambdaPuncturedPlane ≃ₜ ScaledLambdaPuncturedPlane where
+    ThricePuncturedSphere.opens ≃ₜ ScaledLambdaPuncturedPlane where
   toEquiv := lambdaPuncturedPlaneEquivScaled
   continuous_toFun :=
     (continuous_subtypeVal.div continuous_const (fun _ ↦ by norm_num)).subtype_mk _
@@ -393,14 +346,15 @@ def lambdaPuncturedPlaneHomeomorphScaled :
     (continuous_const.mul continuous_subtypeVal).subtype_mk _
 
 /-- The native modular lambda function, with its two omitted values recorded in the codomain. -/
-def modularLambdaToPuncturedPlane (τ : ℍ) : LambdaPuncturedPlane :=
-  ⟨modularLambda τ, modularLambda_ne_zero τ.im_pos, modularLambda_ne_one τ.im_pos⟩
+def modularLambdaToPuncturedPlane (τ : ℍ) : ThricePuncturedSphere.opens :=
+  ⟨modularLambda τ, ThricePuncturedSphere.mem_opens.2
+    ⟨modularLambda_ne_zero τ.im_pos, modularLambda_ne_one τ.im_pos⟩⟩
 
 /-- Native lambda is holomorphic with its punctured codomain, not merely after coercion to `ℂ`. -/
 theorem mdifferentiable_modularLambdaToPuncturedPlane :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) modularLambdaToPuncturedPlane := by
   apply ContMDiff.mdifferentiable (n := 1)
-  · apply (TauCeti.ContMDiff.subtypeVal_comp_iff lambdaPuncturedPlaneOpens _).mp
+  · apply (TauCeti.ContMDiff.subtypeVal_comp_iff ThricePuncturedSphere.opens _).mp
     have hcomp : Subtype.val ∘ modularLambdaToPuncturedPlane =
         (fun τ : ℍ ↦ modularLambda τ) := by
       funext τ
@@ -453,7 +407,7 @@ theorem lambdaPuncturedPlaneEquivScaled_symm_apply (τ : ℍ) :
   exact lambdaPuncturedPlaneEquivScaled.symm_apply_apply _
 
 /-- Lambda is invariant under the effective image of `Γ(2)`. -/
-theorem modularLambdaToPuncturedPlane_smul (g : GammaTwoEffective) (τ : ℍ) :
+theorem modularLambdaToPuncturedPlane_smul (g : GammaTwoPSL) (τ : ℍ) :
     modularLambdaToPuncturedPlane (g • τ) = modularLambdaToPuncturedPlane τ := by
   apply Subtype.ext
   obtain ⟨γ, hγ, hγg⟩ := g.property
@@ -465,7 +419,7 @@ theorem modularLambdaToPuncturedPlane_smul (g : GammaTwoEffective) (τ : ℍ) :
   exact modularLambda_smul hγ τ
 
 /-- The normalized coordinate is invariant under the effective image of `Γ(2)`. -/
-theorem scaledModularLambdaToPuncturedPlane_smul (g : GammaTwoEffective) (τ : ℍ) :
+theorem scaledModularLambdaToPuncturedPlane_smul (g : GammaTwoPSL) (τ : ℍ) :
     scaledModularLambdaToPuncturedPlane (g • τ) = scaledModularLambdaToPuncturedPlane τ := by
   apply Subtype.ext
   simp only [scaledModularLambdaToPuncturedPlane_coe]
@@ -474,7 +428,7 @@ theorem scaledModularLambdaToPuncturedPlane_smul (g : GammaTwoEffective) (τ : �
 
 /-- Lambda descended to the ordinary effective orbit quotient. -/
 def modularLambdaOnGammaTwoQuotient :
-    orbitRel.Quotient GammaTwoEffective ℍ → LambdaPuncturedPlane :=
+    YTwo → ThricePuncturedSphere.opens :=
   MulAction.orbitRelQuotientLift modularLambdaToPuncturedPlane
     modularLambdaToPuncturedPlane_smul
 
@@ -487,14 +441,14 @@ theorem modularLambdaOnGammaTwoQuotient_mk (τ : ℍ) :
 /-- The complex-valued lambda function on the coarse effective quotient is holomorphic. -/
 theorem mdifferentiable_modularLambdaOnGammaTwoQuotient :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
-      (fun p : orbitRel.Quotient GammaTwoEffective ℍ ↦
-        ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ)) := by
-  apply (GammaTwoEffective.mdifferentiable_iff_comp_quotientMk).2
+      (fun p : YTwo ↦
+        ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ)) := by
+  apply (GammaTwoPSL.mdifferentiable_iff_comp_quotientMk).2
   simpa [Function.comp_def] using mdifferentiable_modularLambda
 
 /-- The normalized coordinate descended to the ordinary effective orbit quotient. -/
 def scaledModularLambdaOnGammaTwoQuotient :
-    orbitRel.Quotient GammaTwoEffective ℍ → ScaledLambdaPuncturedPlane :=
+    YTwo → ScaledLambdaPuncturedPlane :=
   MulAction.orbitRelQuotientLift scaledModularLambdaToPuncturedPlane
     scaledModularLambdaToPuncturedPlane_smul
 
@@ -509,10 +463,10 @@ theorem scaledModularLambdaOnGammaTwoQuotient_mk (τ : ℍ) :
 /-- Lambda on the compactified level-two quotient.  The three cusp branches are normalized so
 that the representatives `∞`, `0`, `1` map to `0`, `1`, `∞`, respectively.  The subsequent cusp
 classification theorem proves that the final branch contains only the cusp of `∞`. -/
-def modularLambdaSphere (x : GammaTwoEffective.CompactifiedQuotient) : OnePoint ℂ := by
+def modularLambdaSphere (x : GammaTwoPSL.CompactifiedQuotient) : OnePoint ℂ := by
   classical
   exact match x with
-    | .ofQuotient p => ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ)
+    | .ofQuotient p => ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ)
     | .ofCusp C =>
         if C = gammaTwoCuspOne then (∞ : OnePoint ℂ)
         else if C = gammaTwoCuspZero then ((1 : ℂ) : OnePoint ℂ)
@@ -521,34 +475,34 @@ def modularLambdaSphere (x : GammaTwoEffective.CompactifiedQuotient) : OnePoint 
 /-- A complex-valued representative of the normalized reciprocal germ at the pole of lambda.
 Its assigned cusp values are immaterial to the punctured meromorphic germ. -/
 private def normalizedReciprocalLambdaCompactified :
-    GammaTwoEffective.CompactifiedQuotient → ℂ
+    GammaTwoPSL.CompactifiedQuotient → ℂ
   | .ofQuotient p =>
-      -(((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ)⁻¹) / 16
+      -(((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ)⁻¹) / 16
   | .ofCusp _ => 0
 
 @[simp]
 private theorem normalizedReciprocalLambdaCompactified_ofQuotient
-    (p : orbitRel.Quotient GammaTwoEffective ℍ) :
+    (p : YTwo) :
     normalizedReciprocalLambdaCompactified
         (_root_.Subgroup.CompactifiedQuotient.ofQuotient p) =
-      -(((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ)⁻¹) / 16 :=
+      -(((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ)⁻¹) / 16 :=
   rfl
 
 /-- A complex-valued representative of lambda at its two finite cusps.  Its arbitrary value at
 the pole cusp is used only as a representative of the punctured meromorphic germ. -/
 private def modularLambdaFiniteCompactified
-    (x : GammaTwoEffective.CompactifiedQuotient) : ℂ := by
+    (x : GammaTwoPSL.CompactifiedQuotient) : ℂ := by
   classical
   exact match x with
-    | .ofQuotient p => ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ)
+    | .ofQuotient p => ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ)
     | .ofCusp C => if C = gammaTwoCuspZero then 1 else 0
 
 @[simp]
 private theorem modularLambdaFiniteCompactified_ofQuotient
-    (p : orbitRel.Quotient GammaTwoEffective ℍ) :
+    (p : YTwo) :
     modularLambdaFiniteCompactified
         (_root_.Subgroup.CompactifiedQuotient.ofQuotient p) =
-      ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ) :=
+      ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ) :=
   rfl
 
 @[simp]
@@ -565,9 +519,9 @@ private theorem modularLambdaFiniteCompactified_ofCuspZero :
 
 @[simp]
 theorem modularLambdaSphere_ofQuotient
-    (p : orbitRel.Quotient GammaTwoEffective ℍ) :
+    (p : YTwo) :
     modularLambdaSphere (_root_.Subgroup.CompactifiedQuotient.ofQuotient p) =
-      ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ) :=
+      ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ) :=
   by simp [modularLambdaSphere]
 
 theorem modularLambdaSphere_ofQuotient_mk (τ : ℍ) :
@@ -601,7 +555,7 @@ theorem modularLambdaSphere_ofCuspInfty :
 
 /-- The cusp represented by `1` is the unique point mapped to infinity. -/
 theorem modularLambdaSphere_eq_infty_iff
-    (x : GammaTwoEffective.CompactifiedQuotient) :
+    (x : GammaTwoPSL.CompactifiedQuotient) :
     modularLambdaSphere x = (∞ : OnePoint ℂ) ↔
       x = _root_.Subgroup.CompactifiedQuotient.ofCusp gammaTwoCuspOne := by
   cases x with
@@ -764,10 +718,7 @@ private theorem modularLambdaSphere_comp_cuspInftyChart_symm_eventuallyEq :
     gammaTwoCuspDatumInfty le_rfl (F := modularLambdaFiniteCompactified)
     (f := fun τ : ℍ ↦ modularLambda τ) (fun τ ↦ by simp)
   have hFG := hF.trans cuspExtension_modularLambda_at_infty_eventuallyEq
-  simp only [Filter.EventuallyEq]
-  rw [← nhdsWithin_univ, ← compl_union_self {(0 : ℂ)}, nhdsWithin_union,
-    eventually_sup, nhdsWithin_singleton, eventually_pure]
-  constructor
+  refine eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ ?_
   · filter_upwards [hFG, self_mem_nhdsWithin] with q hq hq0
     have hqne : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq0
     rw [Function.comp_apply,
@@ -793,10 +744,7 @@ private theorem modularLambdaSphere_comp_cuspZeroChart_symm_eventuallyEq :
     gammaTwoCuspDatumZero le_rfl (F := modularLambdaFiniteCompactified)
     (f := fun τ : ℍ ↦ modularLambda τ) (fun τ ↦ by simp)
   have hFG := hF.trans cuspExtension_modularLambda_at_zero_eventuallyEq
-  simp only [Filter.EventuallyEq]
-  rw [← nhdsWithin_univ, ← compl_union_self {(0 : ℂ)}, nhdsWithin_union,
-    eventually_sup, nhdsWithin_singleton, eventually_pure]
-  constructor
+  refine eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ ?_
   · filter_upwards [hFG, self_mem_nhdsWithin] with q hq hq0
     have hqne : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq0
     rw [Function.comp_apply,
@@ -824,10 +772,7 @@ private theorem modularLambdaSphere_comp_cuspOneChart_symm_eventuallyEq :
     (f := fun τ : ℍ ↦ -((modularLambda τ)⁻¹) / 16) (fun τ ↦ by simp)
   have hFG := hF.trans
     cuspExtension_neg_inv_modularLambda_div_sixteen_at_one_eventuallyEq
-  simp only [Filter.EventuallyEq]
-  rw [← nhdsWithin_univ, ← compl_union_self {(0 : ℂ)}, nhdsWithin_union,
-    eventually_sup, nhdsWithin_singleton, eventually_pure]
-  constructor
+  refine eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ ?_
   · filter_upwards [hFG, self_mem_nhdsWithin] with q hq hq0
     have hqne : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq0
     rw [Function.comp_apply,
@@ -839,10 +784,10 @@ private theorem modularLambdaSphere_comp_cuspOneChart_symm_eventuallyEq :
         gammaTwoCuspDatumOne le_rfl hqne,
       normalizedReciprocalLambdaCompactified_ofQuotient] at hq
     let w := modularLambdaOnGammaTwoQuotient
-      (Quotient.mk (orbitRel GammaTwoEffective ℍ)
+      (Quotient.mk (orbitRel GammaTwoPSL ℍ)
         (gammaTwoCuspDatumOne.scaling⁻¹ •
           UpperHalfPlane.ofComplex (Function.Periodic.invQParam gammaTwoCuspDatumOne.width q)))
-    have hw : (w : ℂ) ≠ 0 := w.property.1
+    have hw : (w : ℂ) ≠ 0 := (ThricePuncturedSphere.mem_opens.1 w.property).1
     have hgerm : modularLambdaSphereCuspOneGerm q = (w : ℂ)⁻¹ := by
       unfold modularLambdaSphereCuspOneGerm
       rw [← hq]
@@ -852,7 +797,7 @@ private theorem modularLambdaSphere_comp_cuspOneChart_symm_eventuallyEq :
       exact inv_ne_zero hw
     rw [OnePoint.invChart_symm_of_ne_zero hgerm0, hgerm]
     rw [show modularLambdaOnGammaTwoQuotient
-      (Quotient.mk (orbitRel GammaTwoEffective ℍ)
+      (Quotient.mk (orbitRel GammaTwoPSL ℍ)
         (gammaTwoCuspDatumOne.scaling⁻¹ •
           UpperHalfPlane.ofComplex
             (Function.Periodic.invQParam gammaTwoCuspDatumOne.width q))) = w by rfl]
@@ -990,7 +935,7 @@ theorem localMultiplicity_modularLambdaSphere_ofCuspOne :
 /-- The compactified lambda map, bundled as a finite holomorphic map of compact Riemann
 surfaces. -/
 def modularLambdaFiniteHolomorphicMap :
-    FiniteHolomorphicMap GammaTwoEffective.CompactifiedQuotient (OnePoint ℂ) :=
+    FiniteHolomorphicMap GammaTwoPSL.CompactifiedQuotient (OnePoint ℂ) :=
   FiniteHolomorphicMap.ofMDifferentiable mdifferentiable_modularLambdaSphere
     ⟨_root_.Subgroup.CompactifiedQuotient.ofCusp gammaTwoCuspInfty,
       _root_.Subgroup.CompactifiedQuotient.ofCusp gammaTwoCuspOne, by simp⟩
@@ -1015,7 +960,7 @@ theorem degree_modularLambdaSphere : degree modularLambdaSphere = 1 := by
 /-- Modular lambda identifies the compactified effective level-two quotient with the Riemann
 sphere. -/
 def modularLambdaBiholomorph :
-    GammaTwoEffective.CompactifiedQuotient ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ :=
+    GammaTwoPSL.CompactifiedQuotient ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ :=
   biholomorphOfDegreeEqOne modularLambdaFiniteHolomorphicMap (by simp)
 
 @[simp]
@@ -1025,9 +970,9 @@ theorem coe_modularLambdaBiholomorph :
 
 @[simp]
 theorem modularLambdaBiholomorph_ofQuotient
-    (p : orbitRel.Quotient GammaTwoEffective ℍ) :
+    (p : YTwo) :
     modularLambdaBiholomorph (_root_.Subgroup.CompactifiedQuotient.ofQuotient p) =
-      ((modularLambdaOnGammaTwoQuotient p : LambdaPuncturedPlane) : ℂ) := by
+      ((modularLambdaOnGammaTwoQuotient p : ThricePuncturedSphere.opens) : ℂ) := by
   simp
 
 @[simp]
@@ -1064,7 +1009,7 @@ theorem modularLambdaOnGammaTwoQuotient_bijective :
     exact _root_.Subgroup.CompactifiedQuotient.ofQuotient.inj
       (modularLambdaBiholomorph.injective h)
   · obtain ⟨x, hx⟩ := modularLambdaBiholomorph.surjective
-      (((z : LambdaPuncturedPlane) : ℂ) : OnePoint ℂ)
+      (((z : ThricePuncturedSphere.opens) : ℂ) : OnePoint ℂ)
     cases x with
     | ofQuotient p =>
         refine ⟨p, Subtype.ext ?_⟩
@@ -1079,71 +1024,44 @@ theorem modularLambdaOnGammaTwoQuotient_bijective :
               (_root_.Subgroup.CompactifiedQuotient.ofCusp gammaTwoCuspInfty) = _ at hx
             rw [coe_modularLambdaBiholomorph, modularLambdaSphere_ofCuspInfty] at hx
             exact OnePoint.coe_injective hx
-          exact (z.property.1 hz.symm).elim
+          exact ((ThricePuncturedSphere.mem_opens.1 z.property).1 hz.symm).elim
         · have hz : (1 : ℂ) = z := by
             change (⇑modularLambdaBiholomorph)
               (_root_.Subgroup.CompactifiedQuotient.ofCusp gammaTwoCuspZero) = _ at hx
             rw [coe_modularLambdaBiholomorph, modularLambdaSphere_ofCuspZero] at hx
             exact OnePoint.coe_injective hx
-          exact (z.property.2 hz.symm).elim
+          exact ((ThricePuncturedSphere.mem_opens.1 z.property).2 hz.symm).elim
         · simp at hx
 
+/-- The descended lambda map is the restriction of the compactified biholomorphism, so an open
+embedding, and it is onto. -/
 private theorem isHomeomorph_modularLambdaOnGammaTwoQuotient :
     IsHomeomorph modularLambdaOnGammaTwoQuotient := by
-  let z₀ : LambdaPuncturedPlane := ⟨1 / 2, by
-    change (1 / 2 : ℂ) ≠ 0 ∧ (1 / 2 : ℂ) ≠ 1
-    norm_num⟩
-  let z₁ : LambdaPuncturedPlane := ⟨1 / 3, by
-    change (1 / 3 : ℂ) ≠ 0 ∧ (1 / 3 : ℂ) ≠ 1
-    norm_num⟩
-  let e : orbitRel.Quotient GammaTwoEffective ℍ ≃ LambdaPuncturedPlane :=
-    Equiv.ofBijective modularLambdaOnGammaTwoQuotient
-      modularLambdaOnGammaTwoQuotient_bijective
-  have he : ⇑e = modularLambdaOnGammaTwoQuotient := rfl
-  have hz : z₀ ≠ z₁ := by
-    intro h
-    have := congrArg Subtype.val h
-    norm_num [z₀, z₁] at this
-  have hne : modularLambdaOnGammaTwoQuotient (e.symm z₀) ≠
-      modularLambdaOnGammaTwoQuotient (e.symm z₁) := by
-    rw [← he, e.apply_symm_apply, e.apply_symm_apply]
-    exact hz
-  let g : orbitRel.Quotient GammaTwoEffective ℍ → ℂ :=
-    fun p ↦ modularLambdaOnGammaTwoQuotient p
-  have hneC : g (e.symm z₀) ≠ g (e.symm z₁) := by
-    intro h
-    exact hne (Subtype.ext h)
-  have hnot : ∀ p, ¬ EventuallyConst g (𝓝 p) :=
-    not_eventuallyConst_of_ne mdifferentiable_modularLambdaOnGammaTwoQuotient hneC
-  have hopenC : IsOpenMap g := isOpenMap_of_forall_not_eventuallyConst
-    mdifferentiable_modularLambdaOnGammaTwoQuotient hnot
-  have hcont : Continuous modularLambdaOnGammaTwoQuotient :=
-    mdifferentiable_modularLambdaOnGammaTwoQuotient.continuous.subtype_mk _
-  have hopen : IsOpenMap modularLambdaOnGammaTwoQuotient := by
-    intro U hU
-    have hUg : IsOpen (g '' U) := hopenC U hU
-    have hpre : IsOpen (((↑) : LambdaPuncturedPlane → ℂ) ⁻¹' (g '' U)) :=
-      hUg.preimage continuous_subtypeVal
-    convert hpre using 1
-    ext z
-    constructor
-    · rintro ⟨x, hxU, hx⟩
-      exact ⟨x, hxU, congrArg Subtype.val hx⟩
-    · rintro ⟨x, hxU, hx⟩
-      exact ⟨x, hxU, Subtype.ext hx⟩
-  exact ⟨hcont, hopen, modularLambdaOnGammaTwoQuotient_bijective.1,
-    modularLambdaOnGammaTwoQuotient_bijective.2⟩
+  have hι : IsOpenEmbedding (((↑) : ℂ → OnePoint ℂ) ∘
+      ((↑) : ThricePuncturedSphere.opens → ℂ)) :=
+    OnePoint.isOpenEmbedding_coe.comp ThricePuncturedSphere.opens.isOpenEmbedding'
+  have hcomp : (((↑) : ℂ → OnePoint ℂ) ∘ ((↑) : ThricePuncturedSphere.opens → ℂ)) ∘
+      modularLambdaOnGammaTwoQuotient =
+      modularLambdaBiholomorph ∘ _root_.Subgroup.CompactifiedQuotient.ofQuotient := by
+    funext p
+    simp
+  have hemb : IsOpenEmbedding modularLambdaOnGammaTwoQuotient := by
+    rw [← IsOpenEmbedding.of_comp_iff _ hι, hcomp]
+    exact modularLambdaBiholomorph.toHomeomorph.isOpenEmbedding.comp
+      _root_.Subgroup.CompactifiedQuotient.isOpenEmbedding_ofQuotient
+  exact isHomeomorph_iff_isEmbedding_surjective.2
+    ⟨hemb.isEmbedding, modularLambdaOnGammaTwoQuotient_bijective.2⟩
 
 /-- The descended lambda map is a homeomorphism from the effective orbit quotient onto the
 twice-punctured plane. -/
 noncomputable def modularLambdaQuotientHomeomorph :
-    orbitRel.Quotient GammaTwoEffective ℍ ≃ₜ LambdaPuncturedPlane :=
+    YTwo ≃ₜ ThricePuncturedSphere.opens :=
   isHomeomorph_modularLambdaOnGammaTwoQuotient.homeomorph
     modularLambdaOnGammaTwoQuotient
 
 @[simp]
 theorem modularLambdaQuotientHomeomorph_apply
-    (p : orbitRel.Quotient GammaTwoEffective ℍ) :
+    (p : YTwo) :
     modularLambdaQuotientHomeomorph p = modularLambdaOnGammaTwoQuotient p :=
   by simp [modularLambdaQuotientHomeomorph]
 
@@ -1158,7 +1076,7 @@ theorem modularLambdaToPuncturedPlane_surjective :
 /-- Two upper-half-plane points have the same lambda value exactly when they differ by an
 element of the effective level-two modular group. -/
 theorem modularLambda_eq_iff_gammaTwoEffective_orbit {τ υ : ℍ} :
-    modularLambda τ = modularLambda υ ↔ ∃ g : GammaTwoEffective, g • τ = υ := by
+    modularLambda τ = modularLambda υ ↔ ∃ g : GammaTwoPSL, g • τ = υ := by
   have hsub : modularLambdaToPuncturedPlane τ = modularLambdaToPuncturedPlane υ ↔
       modularLambda τ = modularLambda υ := Subtype.ext_iff
   rw [← hsub, ← modularLambdaOnGammaTwoQuotient_mk,
@@ -1170,13 +1088,13 @@ theorem modularLambda_eq_iff_gammaTwoEffective_orbit {τ υ : ℍ} :
 
 /-- Native lambda is the quotient covering for the free effective `Γ(2)` action. -/
 theorem isQuotientCoveringMap_modularLambdaToPuncturedPlane :
-    IsQuotientCoveringMap modularLambdaToPuncturedPlane GammaTwoEffective := by
+    IsQuotientCoveringMap modularLambdaToPuncturedPlane GammaTwoPSL := by
   have hq : IsQuotientCoveringMap
-      (Quotient.mk (orbitRel GammaTwoEffective ℍ)) GammaTwoEffective :=
+      (Quotient.mk (orbitRel GammaTwoPSL ℍ)) GammaTwoPSL :=
     isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul
   have hfun : modularLambdaToPuncturedPlane =
       modularLambdaQuotientHomeomorph ∘
-        Quotient.mk (orbitRel GammaTwoEffective ℍ) := by
+        Quotient.mk (orbitRel GammaTwoPSL ℍ) := by
     funext τ
     rw [Function.comp_apply, modularLambdaQuotientHomeomorph_apply,
       modularLambdaOnGammaTwoQuotient_mk]
@@ -1213,7 +1131,7 @@ theorem deriv_modularLambda_ne_zero (τ : ℍ) : deriv modularLambda τ ≠ 0 :=
 /-- The native holomorphic lambda map is a universal cover: its source is the simply connected
 upper half-plane and its deck action is the effective group `Γ(2)/{±I}`. -/
 theorem modularLambda_universalCovering :
-    IsQuotientCoveringMap modularLambdaToPuncturedPlane GammaTwoEffective ∧
+    IsQuotientCoveringMap modularLambdaToPuncturedPlane GammaTwoPSL ∧
       SimplyConnectedSpace ℍ ∧
         MDifferentiable 𝓘(ℂ) 𝓘(ℂ) modularLambdaToPuncturedPlane :=
   ⟨isQuotientCoveringMap_modularLambdaToPuncturedPlane, inferInstance,
@@ -1222,21 +1140,18 @@ theorem modularLambda_universalCovering :
 /-- The deck group attached to a finite-index subgroup is its normalizer quotient inside the
 effective level-two group. -/
 abbrev gammaTwoFiniteCoverDeckGroup {Δ : Subgroup PSL(2, ℝ)}
-    (_h : Δ ≤ GammaTwoEffective) :=
-  (Δ.subgroupOf GammaTwoEffective).normalizerQuotient
+    (_h : Δ ≤ GammaTwoPSL) :=
+  (Δ.subgroupOf GammaTwoPSL).normalizerQuotient
 
 /-- The ordinary complex-valued modular lambda function is surjective onto exactly the
 complement of `0` and `1`. -/
 theorem modularLambda_surjective_onto_punctured :
     Set.range (fun τ : ℍ ↦ modularLambda τ) = ({0, 1}ᶜ : Set ℂ) := by
-  apply Set.Subset.antisymm
-  · rintro z ⟨τ, rfl⟩
-    simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨modularLambda_ne_zero τ.im_pos, modularLambda_ne_one τ.im_pos⟩
-  · intro z hz
-    have hz' : z ≠ 0 ∧ z ≠ 1 := by simpa [Set.mem_compl_iff] using hz
-    obtain ⟨τ, hτ⟩ := modularLambdaToPuncturedPlane_surjective
-      (⟨z, hz'⟩ : LambdaPuncturedPlane)
-    exact ⟨τ, congrArg Subtype.val hτ⟩
+  have h : (fun τ : ℍ ↦ modularLambda τ) = ((↑) : ThricePuncturedSphere → ℂ) ∘
+      (ThricePuncturedSphere.opensHomeomorph ∘ modularLambdaToPuncturedPlane) := by
+    funext τ
+    simp
+  rw [h, (ThricePuncturedSphere.opensHomeomorph.surjective.comp
+    modularLambdaToPuncturedPlane_surjective).range_comp, ThricePuncturedSphere.range_coe]
 
 end TauCeti.ModularForm
