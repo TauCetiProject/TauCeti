@@ -44,11 +44,13 @@ def recenteredEndChart (c : ℝ) : Puncture → ℝ × ℝ → ℝ × ℝ
   | q => positiveEndChart q
 
 /-- At the output the recentred end chart is `c + φ'_∞`. -/
-theorem recenteredEndChart_apply_inf (c : ℝ) :
-    recenteredEndChart c inf = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
+@[simp]
+theorem recenteredEndChart_apply_inf (c : ℝ) (ζ : ℝ × ℝ) :
+    recenteredEndChart c inf ζ = positiveEndChart inf ζ + (c, 0) :=
   (rfl)
 
 /-- At the inputs the recentred end charts are the positive end charts. -/
+@[simp]
 theorem recenteredEndChart_apply_of_ne_inf {q : Puncture} (hq : q ≠ inf) (c : ℝ) :
     recenteredEndChart c q = positiveEndChart q := by
   cases q
