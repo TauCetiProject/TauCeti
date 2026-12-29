@@ -47,7 +47,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter
-open scoped Polynomial Topology
+open scoped Topology
 
 namespace TauCeti
 
@@ -159,23 +159,19 @@ theorem isBigO_regularizedGamma_add_one_diag_sub_two_term :
     (fun a : ℝ => regularizedGamma (a + 1) a -
       (1 / 2 - 2 / 3 * (Real.sqrt (2 * Real.pi * a))⁻¹))
       =O[atTop] fun a : ℝ => a ^ (-3 / 2 : ℝ) := by
-  have hp : (.X : ℝ[X]) ^ 1 ∣
-      .C (23 / 270) * .X + .C (-23 / 3024) * .X ^ 2 + .C (-259 / 77760) * .X ^ 3 :=
-    ⟨.C (23 / 270) + .C (-23 / 3024) * .X + .C (-259 / 77760) * .X ^ 2, by ring⟩
-  have hpoly := Polynomial.isBigO_eval_of_X_pow_dvd (tendsto_inv_atTop_zero (𝕜 := ℝ)) hp
   have hsqrt : (fun a : ℝ => (Real.sqrt (2 * Real.pi * a))⁻¹) =O[atTop]
       fun a : ℝ => a ^ (-1 / 2 : ℝ) :=
     ((isBigO_refl _ _).const_mul_left (Real.sqrt (2 * Real.pi))⁻¹).congr_left fun a => by
       rw [Real.sqrt_mul (by positivity) a, mul_inv, Real.inv_sqrt_eq_rpow a]
-  have hterm := (hsqrt.mul hpoly).congr' .rfl
+  have hterm := (hsqrt.mul (tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+    (23 / 270) (-23 / 3024) (-259 / 77760))).congr' .rfl
     (g₂ := fun a : ℝ => a ^ (-3 / 2 : ℝ)) (by
       filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
-      rw [pow_one, ← Real.rpow_neg_one, ← Real.rpow_add ha]
+      rw [← Real.rpow_neg_one, ← Real.rpow_add ha]
       norm_num)
   refine ((isBigO_regularizedGamma_add_one_diag_sub.trans
     (isBigO_rpow_rpow_atTop_of_le (by norm_num))).add hterm).congr_left fun a => ?_
-  simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-    Polynomial.eval_pow, div_eq_mul_inv, mul_inv, inv_pow]
+  simp only [div_eq_mul_inv, mul_inv, inv_pow]
   ring
 
 /-- **DLMF 8.11.13** on `(0, ∞)`: `P(a, a) → 1 / 2` as `a → +∞`. -/

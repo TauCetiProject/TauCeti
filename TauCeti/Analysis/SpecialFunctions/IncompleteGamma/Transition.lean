@@ -100,22 +100,14 @@ private theorem integral_exp_mul_sq_mul_one_sub {c : ℝ} (hc : c ≠ 0) (a y : 
     ∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2) * (1 - c * (2 * √2 / 3) * s ^ 3 / √a) =
       (∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2)) -
         √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * Real.exp (c * y ^ 2) + 1) := by
-  have hd (s : ℝ) : HasDerivAt
-      (fun s => √2 / (3 * c * √a) * ((c * s ^ 2 - 1) * Real.exp (c * s ^ 2)))
-      (Real.exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a)) s := by
-    have h1 : HasDerivAt (fun s : ℝ => c * s ^ 2) (c * (2 * s)) s := by
-      simpa using (hasDerivAt_pow 2 s).const_mul c
-    refine (((h1.sub_const 1).mul h1.exp).const_mul (√2 / (3 * c * √a))).congr_deriv ?_
-    rcases eq_or_ne (√a) 0 with h0 | h0
-    · simp [h0]
-    · field_simp
-      ring
   have hint : ∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
       √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * Real.exp (c * y ^ 2) + 1) := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+    have h (s : ℝ) : Real.exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
+        c * (2 * √2 / 3) / √a * (s ^ 3 * Real.exp (c * s ^ 2)) := by ring
+    simp_rw [h]
+    rw [intervalIntegral.integral_const_mul, integral_pow_three_mul_exp_mul_sq hc]
     simp
-    ring
+    field_simp
   simp_rw [mul_sub, mul_one]
   rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _), hint]
@@ -668,7 +660,8 @@ private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 
   have ha2 : (a : ℂ) * ((√a)⁻¹ : ℝ) = (√a : ℝ) := by
     rw [← ofReal_mul, ← div_eq_mul_inv, Real.div_sqrt]
   have hee := exp_neg_mul_exp (π * I * a)
-  rw [div_eq_mul_inv, inv_Gamma_one_sub (Gamma_ne_zero_of_re_pos (by simpa using ha)),
+  have hΓ : Gamma (a : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using ha)
+  rw [div_eq_mul_inv, (inv_mul_eq_iff_eq_mul₀ hΓ).mp (inv_Gamma_mul_inv_Gamma_one_sub (a : ℂ)),
     Gamma_ofReal, hV, upperIncompleteGammaLog_one_sub_log_add_pi_mul_I ha,
     cexp_one_sub_mul_log_add_pi_mul_I_add a ha, hpow, exp_add_pi_mul_I, exp_ofReal_log hx,
     Real.sqrt_mul zero_le_two] at hD

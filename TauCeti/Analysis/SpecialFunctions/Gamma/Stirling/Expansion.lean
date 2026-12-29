@@ -45,7 +45,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter
-open scoped Polynomial Topology
+open scoped Topology
 
 namespace TauCeti
 
@@ -167,21 +167,15 @@ theorem isBigO_inv_mul_Gamma_sub_stirling :
       (a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a)⁻¹ * A a *
         (1 - 1 / (12 * a) + 1 / (288 * a ^ 2) + 139 / (51840 * a ^ 3)) * inv_mul_cancel₀ hpi0
 
-/-- A cubic polynomial in `a⁻¹` without constant term is `O(a⁻¹)`. -/
-private theorem isBigO_inv_cubic (c₁ c₂ c₃ : ℝ) :
-    (fun a : ℝ => c₁ * a⁻¹ + c₂ * a⁻¹ ^ 2 + c₃ * a⁻¹ ^ 3) =O[atTop] fun a => a⁻¹ := by
-  have hp : (.X : ℝ[X]) ^ 1 ∣ .C c₁ * .X + .C c₂ * .X ^ 2 + .C c₃ * .X ^ 3 :=
-    ⟨.C c₁ + .C c₂ * .X + .C c₃ * .X ^ 2, by ring⟩
-  simpa using Polynomial.isBigO_eval_of_X_pow_dvd tendsto_inv_atTop_zero hp
-
 /-- Stirling's formula with its leading term: `a^{1/2 - a} e^a Γ(a) = √(2π) + O(a⁻¹)` as
 `a → +∞`. -/
 theorem isBigO_mul_Gamma_sub_sqrt_two_pi :
     (fun a : ℝ => a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a - Real.sqrt (2 * Real.pi))
       =O[atTop] fun a : ℝ => a⁻¹ :=
   ((isBigO_mul_Gamma_sub_stirling.trans ((isBigO_rpow_rpow_atTop_of_le (by norm_num)).congr_right
-    Real.rpow_neg_one)).add ((isBigO_inv_cubic (1 / 12) (1 / 288) (-139 / 51840)).const_mul_left
-      (Real.sqrt (2 * Real.pi)))).congr_left fun a => by
+    Real.rpow_neg_one)).add ((tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+      (1 / 12) (1 / 288) (-139 / 51840)).const_mul_left (Real.sqrt (2 * Real.pi)))).congr_left
+    fun a => by
     simp only [div_eq_mul_inv, mul_inv, inv_pow]
     ring
 
@@ -192,8 +186,9 @@ theorem isBigO_inv_mul_Gamma_sub_inv_sqrt_two_pi :
       =O[atTop] fun a : ℝ => a⁻¹ :=
   ((isBigO_inv_mul_Gamma_sub_stirling.trans
     ((isBigO_rpow_rpow_atTop_of_le (by norm_num)).congr_right Real.rpow_neg_one)).add
-    ((isBigO_inv_cubic (-1 / 12) (1 / 288) (139 / 51840)).const_mul_left
-      (Real.sqrt (2 * Real.pi))⁻¹)).congr_left fun a => by
+    ((tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+      (-1 / 12) (1 / 288) (139 / 51840)).const_mul_left (Real.sqrt (2 * Real.pi))⁻¹)).congr_left
+    fun a => by
     simp only [div_eq_mul_inv, mul_inv, inv_pow]
     ring
 

@@ -20,7 +20,6 @@ formula enters series with reciprocal Gamma factors.
 ## Main results
 
 * `Complex.inv_Gamma_mul_inv_Gamma_one_sub`: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` (DLMF 5.5.3).
-* `Complex.inv_Gamma_one_sub`: `Γ(1 - x)⁻¹ = Γ(x) sin(πx)/π` when `Γ(x) ≠ 0`.
 * `Real.abs_inv_Gamma_one_sub_le`: `|Γ(1 - x)⁻¹| ≤ Γ(x)` for `x > 0`.
 * `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
@@ -43,13 +42,6 @@ vanish. -/
 theorem inv_Gamma_mul_inv_Gamma_one_sub (x : ℂ) :
     (Gamma x)⁻¹ * (Gamma (1 - x))⁻¹ = sin (π * x) / π := by
   rw [← mul_inv, Gamma_mul_Gamma_one_sub, inv_div]
-
-/-- The reflection formula solved for `Γ(1 - x)⁻¹`: `Γ(1 - x)⁻¹ = Γ(x) sin(πx)/π` whenever
-`Γ(x) ≠ 0`, that is, for every complex `x` that is not a nonpositive integer. At a positive integer
-both sides vanish. -/
-theorem inv_Gamma_one_sub {x : ℂ} (hx : Gamma x ≠ 0) :
-    (Gamma (1 - x))⁻¹ = Gamma x * (sin (π * x) / π) := by
-  rw [← inv_Gamma_mul_inv_Gamma_one_sub, mul_inv_cancel_left₀ hx]
 
 /-- The reflection formula with a shifted argument: `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` for every
 complex `x`. Dividing by `x` gives `Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/(πx)` for `x ≠ 0`. -/
