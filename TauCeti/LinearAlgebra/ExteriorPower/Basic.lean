@@ -146,6 +146,8 @@ by vectors of that submodule does not change the product.
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.ι_mul_coe_map_eq_zero`: if `⋀ⁿ⁺¹ M` vanishes, then left multiplication
+  by `f m` kills the image of `⋀ⁿ M` under a linear map `f`.
 * `TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`: over a field, exterior
   multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector when `k < dim V`.
 * `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
@@ -1029,6 +1031,17 @@ theorem ι_mul_mem_exteriorPower (m : M) {n : ℕ} {x : _root_.ExteriorAlgebra R
     _root_.ExteriorAlgebra.ι R m * x ∈ ⋀[R]^(n + 1) M := by
   rw [_root_.ExteriorAlgebra.exteriorPower, pow_succ']
   exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ m) hx
+
+/-- If `⋀ⁿ⁺¹ M` vanishes, then `ι (f m) * x = 0` for every `x` in the image of `⋀ⁿ M` under a
+linear map `f`. -/
+theorem ι_mul_coe_map_eq_zero {n : ℕ} [Subsingleton (⋀[R]^(n + 1) M)] (f : M →ₗ[R] N) (m : M)
+    (x : ⋀[R]^n M) :
+    _root_.ExteriorAlgebra.ι R (f m) * (exteriorPower.map n f x : _root_.ExteriorAlgebra R N) =
+      0 := by
+  have h0 : _root_.ExteriorAlgebra.ι R m * (x : _root_.ExteriorAlgebra R M) = 0 :=
+    congrArg Subtype.val
+      (Subsingleton.elim (⟨_, ι_mul_mem_exteriorPower m x.property⟩ : ⋀[R]^(n + 1) M) 0)
+  rw [exteriorPower.coe_map, ← _root_.ExteriorAlgebra.map_apply_ι, ← map_mul, h0, map_zero]
 
 /-- The product `ι m₁ ι m₂` of two vectors lies in the second exterior power. -/
 theorem ι_mul_ι_mem_exteriorPower_two (m₁ m₂ : M) :

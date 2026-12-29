@@ -48,7 +48,10 @@ which the exterior operator of an orthogonal sum of two planes splits
 * `TauCeti.exteriorPower.isCompl_prodSquareMixed_prodSquareDiag`: they are complementary.
 * `TauCeti.exteriorPower.prodSquareMixedEquiv` and `TauCeti.exteriorPower.prodSquareDiagEquiv`:
   their identifications with `M ⊗ N` and `⋀²M × ⋀²N`, natural in `M` and `N`
-  (`map_prodMap_prodSquareMixedEquiv`, `map_prodMap_prodSquareDiagEquiv`).
+  (`map_prodMap_prodSquareMixedEquiv`, `map_prodMap_prodSquareDiagEquiv`), with inverses given by
+  the components of `prodSquareEquiv` (`prodSquareMixedEquiv_symm_apply`,
+  `prodSquareDiagEquiv_symm_apply`). Their elements are the images of these identifications
+  (`mem_prodSquareMixed_iff_exists`, `mem_prodSquareDiag_iff_exists`).
 
 ## References
 
@@ -293,6 +296,21 @@ theorem coe_prodSquareMixedEquiv_tmul (m : M) (n : N) :
       ιMulti R 2 ![((m, 0) : M × N), (0, n)] := by
   simp [coe_prodSquareMixedEquiv_apply]
 
+/-- The inverse of the embedding of `M ⊗ N` as the mixed summand is the mixed component of
+`prodSquareEquiv`. -/
+theorem prodSquareMixedEquiv_symm_apply (x : prodSquareMixed R M N) :
+    (prodSquareMixedEquiv R M N).symm x = (prodSquareEquiv R M N x).2.2 := by
+  obtain ⟨h₁, h₂⟩ := mem_prodSquareMixed_iff.1 x.property
+  rw [LinearEquiv.symm_apply_eq, Subtype.ext_iff, coe_prodSquareMixedEquiv_apply,
+    wedgeTwo_map_inl_inr, LinearEquiv.eq_symm_apply]
+  exact Prod.ext h₁ (Prod.ext h₂ rfl)
+
+/-- An element of `⋀²(M × N)` lies in the mixed summand exactly when it is the image of some
+`t : M ⊗ N`. -/
+theorem mem_prodSquareMixed_iff_exists {x : ⋀[R]^2 (M × N)} :
+    x ∈ prodSquareMixed R M N ↔ ∃ t, (prodSquareMixedEquiv R M N t : ⋀[R]^2 (M × N)) = x :=
+  Iff.rfl
+
 variable (R M N) in
 /-- The diagonal summand of `⋀²(M × N)` is a copy of `⋀²M × ⋀²N`, embedded by
 `(x, y) ↦ ⋀²inl x + ⋀²inr y`. -/
@@ -305,6 +323,23 @@ theorem coe_prodSquareDiagEquiv_apply (x : ⋀[R]^2 M × ⋀[R]^2 N) :
     (prodSquareDiagEquiv R M N x : ⋀[R]^2 (M × N)) =
       map 2 (LinearMap.inl R M N) x.1 + map 2 (LinearMap.inr R M N) x.2 :=
   (rfl)
+
+/-- The inverse of the embedding of `⋀²M × ⋀²N` as the diagonal summand consists of the components
+of `prodSquareEquiv` in `⋀²M` and `⋀²N`. -/
+theorem prodSquareDiagEquiv_symm_apply (x : prodSquareDiag R M N) :
+    (prodSquareDiagEquiv R M N).symm x =
+      ((prodSquareEquiv R M N x).1, (prodSquareEquiv R M N x).2.1) := by
+  have h := mem_prodSquareDiag_iff.1 x.property
+  rw [LinearEquiv.symm_apply_eq, Subtype.ext_iff, coe_prodSquareDiagEquiv_apply,
+    ← LinearMap.coprod_apply, coprod_map_inl_map_inr, LinearEquiv.eq_symm_apply]
+  exact Prod.ext rfl (Prod.ext rfl ((prodSquareEquiv_apply_snd_snd _).trans h))
+
+/-- An element of `⋀²(M × N)` lies in the diagonal summand exactly when it is
+`⋀²inl a + ⋀²inr b` for some `a : ⋀²M` and `b : ⋀²N`. -/
+theorem mem_prodSquareDiag_iff_exists {x : ⋀[R]^2 (M × N)} :
+    x ∈ prodSquareDiag R M N ↔
+      ∃ a b, map 2 (LinearMap.inl R M N) a + map 2 (LinearMap.inr R M N) b = x :=
+  ⟨fun ⟨⟨a, b⟩, h⟩ ↦ ⟨a, b, h⟩, fun ⟨a, b, h⟩ ↦ ⟨(a, b), h⟩⟩
 
 section map
 

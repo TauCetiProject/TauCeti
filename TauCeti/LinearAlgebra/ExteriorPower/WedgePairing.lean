@@ -20,7 +20,9 @@ wedge product of pure exterior products concatenates their vector families. Pair
 `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). A
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
-finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
+finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments;
+it vanishes on a pair whose wedge product vanishes. The wedge product of the images of `⋀ᵏ M` and
+`⋀ˡ M` under a linear map vanishes when `⋀ᵏ⁺ˡ M` does (`exteriorPower.wedge_map_map_eq_zero`).
 In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`, and
 exchanging the two arguments multiplies it by the sign `(-1) ^ (k * l)`.
 On the exterior-power bases induced by a basis `b`, Mathlib's
@@ -121,6 +123,19 @@ theorem wedge_map_apply {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[
     wedge R N k l (exteriorPower.map k f x) (exteriorPower.map l f y) =
       exteriorPower.map (k + l) f (wedge R M k l x y) :=
   LinearMap.congr_fun₂ (wedge_map f) x y
+
+/-- If `⋀ᵏ⁺ˡ M` vanishes, the wedge product of the images of `⋀ᵏ M` and `⋀ˡ M` under a linear map
+vanishes. -/
+theorem wedge_map_map_eq_zero {N : Type*} [AddCommGroup N] [Module R N]
+    [Subsingleton (⋀[R]^(k + l) M)] (f : M →ₗ[R] N) (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
+    wedge R N k l (exteriorPower.map k f x) (exteriorPower.map l f y) = 0 := by
+  rw [wedge_map_apply, Subsingleton.elim (wedge R M k l x y) 0, map_zero]
+
+/-- The wedge pairing vanishes on a pair whose wedge product vanishes. -/
+theorem wedgePairing_eq_zero_of_wedge_eq_zero (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = Module.finrank R M) {x : ⋀[R]^k M} {y : ⋀[R]^l M}
+    (h : wedge R M k l x y = 0) : wedgePairing vol hkl x y = 0 := by
+  rw [LinearMap.compr₂_apply, h, map_zero]
 
 /-- A wedge pairing transported from a specified top degree is the wedge product followed by
 the trivialisation in that degree. -/
