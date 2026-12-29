@@ -16,8 +16,10 @@ then the principal value of `t ↦ tⁿ f(t)` at `x` exists and
 
 `H(tⁿ f)(x) = xⁿ L - π⁻¹ ∑_{k < n} xᵏ ∫ t^{n-1-k} f(t) dt`.
 
-The integrability of `tⁿ f` itself is not needed. More generally, if a multiplier `p` satisfies
-`p(t) - p(x) = (t - x) q(t)`, as a polynomial does with a polynomial `q`, then
+The integrability of `tⁿ f` itself is not needed. More generally, suppose that a multiplier `p`
+satisfies `p(t) - p(x) = (t - x) q(t)`, as a polynomial does with a polynomial `q`, that `q f` is
+integrable, and that the truncated integrals of `f` at `x` converge absolutely for all small
+`ε > 0`. Then
 
 `H(p f)(x) = p(x) L - π⁻¹ ∫ q(t) f(t) dt`.
 
@@ -97,7 +99,8 @@ theorem hilbertTruncated_smul_of_sub_eq {p q : ℝ → ℝ} {ε : ℝ} (hε : 0 
     smul_sub, smul_comm (p x) Real.pi⁻¹]
 
 /-- **The Hilbert transform of a multiple.** If the multiplier `p` satisfies
-`p y - p x = (y - x) q y` for all `y`, as a polynomial does with a polynomial `q`, and
+`p y - p x = (y - x) q y` for all `y`, as a polynomial does with a polynomial `q`, if the truncated
+integrals of `f` at `x` converge absolutely for all small `ε > 0`, if `q f` is integrable, and if
 `H f (x) = L`, then `H(p f)(x) = p(x) L - π⁻¹ ∫ q f`. -/
 theorem HasHilbertTransformAt.smul_of_sub_eq {p q : ℝ → ℝ} (h : HasHilbertTransformAt f L x)
     (hpq : ∀ y, p y - p x = (y - x) * q y)

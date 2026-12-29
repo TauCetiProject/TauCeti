@@ -21,23 +21,25 @@ import TauCeti.RingTheory.Polynomial.ShiftedLegendre.GeneratingFunction
 /-!
 # Hilbert transforms of the Legendre polynomials
 
-For `-1 < x < 1`, the Hilbert transform on `(-1, 1)` of a Legendre polynomial is, as a principal
+For real `x ≠ ±1`, the Hilbert transform on `(-1, 1)` of a Legendre polynomial is, as a principal
 value at `x`,
 
 `π⁻¹ ∫₋₁¹ Pₖ(t) / (x - t) dt =
   (2/π) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`.
 
-The bracket is the Legendre function of the second kind `Qₖ(x)` on the cut. By orthogonality, the
-Hilbert transform of `p Pₖ` is `p(x)` times that of `Pₖ`, for every polynomial `p` of degree at
-most `k` (Neumann's formula).
+Here `log` is Mathlib's `Real.log`, so for `|x| > 1`, where its argument is negative, it is
+`log |(1 + x)/(1 - x)|`. For `-1 < x < 1` the bracket is the Legendre function of the second kind
+`Qₖ(x)` on the cut. By orthogonality, the Hilbert transform of `p Pₖ` is `p(x)` times that of `Pₖ`,
+for every polynomial `p` of degree at most `k` (Neumann's formula).
 
 The functions on `(-1, 1)` are written as indicators, extended by `0` to the real line.
 
 ## Main results
 
-* `TauCeti.hasHilbertTransformAt_indicator_legP`: the Hilbert transform of `Pₖ` on `(-1, 1)`.
+* `TauCeti.hasHilbertTransformAt_indicator_legP`: the Hilbert transform of `Pₖ` on `(-1, 1)`, at
+  every point other than `±1`.
 * `TauCeti.hasHilbertTransformAt_indicator_mul_legP`: the Hilbert transform of `p Pₖ` on
-  `(-1, 1)`, for a polynomial `p` of degree at most `k`.
+  `(-1, 1)`, for a polynomial `p` of degree at most `k`, at the same points.
 
 In the theorem names, `legP` stands for `Pₖ(x)`, that is, for the evaluation
 `((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)` displayed in the statements; it
@@ -92,19 +94,19 @@ private theorem sum_Icc_legP_mul_legP_rec (k : ℕ) (x : ℝ) :
     push_cast
     linear_combination h
 
-private theorem hasHilbertTransformAt_indicator_one (hx : x ∈ Ioo (-1 : ℝ) 1) :
+private theorem hasHilbertTransformAt_indicator_one (hx₁ : x ≠ -1) (hx₂ : x ≠ 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun _ ↦ (1 : ℝ))
       (Real.pi⁻¹ * Real.log ((1 + x) / (1 - x))) x := by
-  have h := hasHilbertTransformAt_indicator_Icc (a := -1) (b := 1) (by norm_num) hx.1.ne' hx.2.ne
-    (1 : ℝ)
-  rw [abs_of_pos (by linarith [hx.1]), abs_sub_comm, abs_of_pos (by linarith [hx.2]),
-    sub_neg_eq_add, add_comm x, smul_eq_mul, mul_one] at h
+  have h := hasHilbertTransformAt_indicator_Icc (a := -1) (b := 1) (by norm_num) hx₁ hx₂ (1 : ℝ)
+  rw [abs_sub_comm x 1, ← abs_div, Real.log_abs, sub_neg_eq_add, add_comm x, smul_eq_mul,
+    mul_one] at h
   exact (hasHilbertTransformAt_congr_ae (indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc)).2 h
 
-/-- **The Hilbert transforms of the Legendre polynomials**: for `-1 < x < 1`, the Hilbert transform
-of `Pₖ` on `(-1, 1)` is
-`(2/π) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`. -/
-theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
+/-- **The Hilbert transforms of the Legendre polynomials**: the Hilbert transform of `Pₖ` on
+`(-1, 1)` is `(2/π) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)` at
+every point `x ≠ ±1`, inside the interval as well as outside. Outside, `Real.log` is the logarithm
+of the absolute value of its negative argument. -/
+theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx₁ : x ≠ -1) (hx₂ : x ≠ 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun t ↦
         ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
       (2 / Real.pi * (1 / 2 * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
@@ -115,7 +117,7 @@ theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ
   have h₀ : HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun t ↦
       ((shiftedLegendre 0).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
       (Real.pi⁻¹ * Real.log ((1 + x) / (1 - x))) x := by
-    simpa using hasHilbertTransformAt_indicator_one hx
+    simpa using hasHilbertTransformAt_indicator_one hx₁ hx₂
   have hint (k : ℕ) := integrable_indicator_Ioo (continuous_legP k)
   induction k using Nat.twoStepInduction with
   | zero =>
@@ -156,11 +158,13 @@ theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ
         linear_combination legP_succ_succ k y
       · simp [hy]
 
-/-- **Neumann's formula**: for `-1 < x < 1` and a polynomial `p` of degree at most `k`, the Hilbert
-transform of `p Pₖ` on `(-1, 1)` is `p(x)` times the Hilbert transform of `Pₖ`, that is
-`(2/π) p(x) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`. -/
+/-- **Neumann's formula**: for a polynomial `p` of degree at most `k`, the Hilbert transform of
+`p Pₖ` on `(-1, 1)` is `p(x)` times the Hilbert transform of `Pₖ`, that is
+`(2/π) p(x) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`, at every
+point `x ≠ ±1`, inside the interval as well as outside. Outside, `Real.log` is the logarithm of the
+absolute value of its negative argument. -/
 theorem hasHilbertTransformAt_indicator_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.natDegree ≤ k)
-    (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    (hx₁ : x ≠ -1) (hx₂ : x ≠ 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun t ↦
         p.eval t * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
       (2 / Real.pi * p.eval x *
@@ -186,7 +190,7 @@ theorem hasHilbertTransformAt_indicator_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.
         r.eval t * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) := by
     ext y
     exact (indicator_mul_right _ (fun y ↦ r.eval y) _).symm
-  have h := (hasHilbertTransformAt_indicator_legP k hx).smul_of_sub_eq hpq
+  have h := (hasHilbertTransformAt_indicator_legP k hx₁ hx₂).smul_of_sub_eq hpq
     ((integrable_indicator_Ioo (continuous_legP k)).eventually_integrableOn_inv_sub_smul x)
     (by
       rw [hmul]
