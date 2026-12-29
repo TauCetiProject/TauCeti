@@ -60,6 +60,8 @@ its case of one variable (`ExcursionFamily.ofSingle`).
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.toAlgHom_substitute`: compatibility with all words.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.toAlgHom_substitute_prod_filter`: compatibility with
   ordered products over the fibres of a map.
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.exists_map_eq`: a family with values in the range
+  of an injective homomorphism of the coefficients comes from the smaller algebra.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp`,
   `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp_map`: naturality of the bijection.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.instSubsingleton`: for trivial `N`, and `k` small in
@@ -345,6 +347,28 @@ theorem map_id (Θ : ExcursionFamily N φ hφ q A) : Θ.map (AlgHom.id k A) = Θ
 theorem map_map (ψ' : B →ₐ[k] D) (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) :
     (Θ.map ψ).map ψ' = Θ.map (ψ'.comp ψ) :=
   ext_apply fun _ f γ ↦ by simp
+
+/-- An injective homomorphism of the coefficients is injective on excursion families. -/
+theorem map_injective {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ) :
+    Function.Injective (map ψ : ExcursionFamily N φ hφ q A → ExcursionFamily N φ hφ q B) :=
+  fun Θ Θ' h ↦ ext_apply fun n f γ ↦ hψ <| by rw [← map_apply, h, map_apply]
+
+/-- An excursion family with all its values in the range of an injective homomorphism `ψ` of the
+coefficients is the image of an excursion family under `ψ`. -/
+theorem exists_map_eq {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ) (Θ : ExcursionFamily N φ hφ q B)
+    (h : ∀ n (f : invariants N φ hφ n) (γ : Fin n → Γ), Θ.toAlgHom n f γ ∈ ψ.range) :
+    ∃ Θ' : ExcursionFamily N φ hφ q A, Θ'.map ψ = Θ := by
+  let e := AlgEquiv.ofInjective ψ hψ
+  let Ψ (n : ℕ) : invariants N φ hφ n →ₐ[k] ((Fin n → Γ) → A) := AlgHom.pi fun γ ↦
+    e.symm.toAlgHom.comp <|
+      ((Pi.evalAlgHom k _ γ).comp (Θ.toAlgHom n)).codRestrict ψ.range fun f ↦ h n f γ
+  have hΨ (n : ℕ) (f : invariants N φ hφ n) (γ : Fin n → Γ) : ψ (Ψ n f γ) = Θ.toAlgHom n f γ :=
+    congrArg Subtype.val (e.apply_symm_apply ⟨_, h n f γ⟩)
+  exact ⟨{
+    toAlgHom := Ψ
+    toAlgHom_componentFunctions g γ := hψ (by simp [hΨ])
+    toAlgHom_reindex ζ f γ := hψ (by simp [hΨ])
+    toAlgHom_substitute_mulLast f γ := hψ (by simp [hΨ]) }, ext_apply hΨ⟩
 
 section Comap
 

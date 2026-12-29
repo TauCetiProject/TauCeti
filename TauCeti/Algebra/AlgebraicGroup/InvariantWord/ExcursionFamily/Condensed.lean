@@ -1,0 +1,331 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
+import TauCeti.GroupTheory.Finiteness
+
+/-!
+# Condensed excursion families
+
+Let `Γ` be a topological group with a homomorphism `q : Γ →* Q`, and let `k` be a topological ring,
+for instance `ℤ_ℓ`. An excursion family `Θ` for `Γ` with values in a `k`-algebra `A` without a
+topology is *condensed* if each function `Θₙ f : Γⁿ → A` is FG-continuous on the compact subsets of
+`Γⁿ` (`TauCeti.FGContinuousOnCompacts`). For Hausdorff `Γ` this means that the `Θₙ f` are maps of
+condensed sets from `Γⁿ` to the relatively discrete condensed algebra of `A`. This is the continuity
+condition of Fargues and Scholze.
+
+Suppose that `k` is noetherian and profinite. Let `i : D →* Γ` be a homomorphism from an abstract
+group with dense image. A condensed family is determined by its restriction to `D`. The converse
+problem is to extend a family from `D` to `Γ`. For crossed cocycles with values in an affine group
+`Spec H`, the group `D` is called a *discretization* of `Γ` if each crossed cocycle of `D` extends
+to a condensed crossed cocycle of `Γ` (`TauCeti.InvariantWordAlgebra.IsDiscretization`). The main
+example is the discretized Weil group of a local field, modulo an open subgroup of wild inertia.
+
+The main theorem extends excursion families from a finitely generated discretization `D`. Let `K`
+be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` at the unit, for
+instance `K = ℚ_ℓ` for a reductive group. Let `A` be a `k`-algebra that embeds in `K ⊗ A`. Then
+restriction is a bijection from the condensed excursion families of `Γ` with values in `A` to all
+excursion families of `D` with values in `A`.
+
+For the proof, the excursion family of the universal crossed cocycle of `D` extends to `Γ`. Its
+values are functions on the scheme of crossed cocycles. On `D` they are invariant functions, and by
+density this holds on `Γ`. After extension of scalars to `K` each excursion family is an image of
+this one, and its values on `Γ` are in `A`, again by density.
+
+## Main definitions
+
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.IsCondensed`: condensed excursion families.
+* `TauCeti.InvariantWordAlgebra.IsDiscretization`: discretizations of a topological group.
+* `TauCeti.InvariantWordAlgebra.IsDiscretization.restrictEquiv`: restriction to a discretization as
+  a bijection.
+
+## Main results
+
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle`: the excursion family of a
+  condensed crossed cocycle is condensed.
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.IsCondensed.eq_of_comap_eq`: a condensed family is
+  determined on a dense subgroup.
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.IsCondensed.exists_map_eq_of_comap_eq_map`: a
+  condensed family has values in a subalgebra if this holds on a dense subgroup.
+* `TauCeti.InvariantWordAlgebra.IsDiscretization.exists_isCondensed_comap_eq`: the extension of
+  excursion families from a discretization.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459, Section VIII.1 and the discussion after Proposition VIII.3.7.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory TensorProduct WithConv
+open TauCeti.crossedCocycleFunctor
+
+universe u v w x y a b
+
+namespace TauCeti.InvariantWordAlgebra
+
+namespace ExcursionFamily
+
+section Defs
+
+variable {k : Type u} [CommRing k] [TopologicalSpace k] {Q : Type v} [Group Q] {Γ : Type w}
+  [MulOne Γ] [TopologicalSpace Γ] {N : CommAlgCat.{a} k ⥤ GrpCat.{b}}
+  {φ : ∀ R, Q →* MulAut (N.obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
+    N.map a (φ R q n) = φ T q (N.map a n)} {q : Γ →* Q}
+
+section Semiring
+
+variable {A B : Type*} [Semiring A] [Algebra k A] [Semiring B] [Algebra k B]
+
+/-- An excursion family `Θ` for a topological group `Γ` is *condensed* if all its values
+`Θₙ f : Γⁿ → A` are FG-continuous on compact subsets. -/
+def IsCondensed (Θ : ExcursionFamily N φ hφ q A) : Prop :=
+  ∀ n (f : invariants N φ hφ n), FGContinuousOnCompacts k fun γ ↦ Θ.toAlgHom n f γ
+
+/-- An excursion family is condensed exactly when all its values are FG-continuous on compact
+subsets. -/
+theorem isCondensed_iff {Θ : ExcursionFamily N φ hφ q A} : Θ.IsCondensed ↔
+    ∀ n (f : invariants N φ hφ n), FGContinuousOnCompacts k fun γ ↦ Θ.toAlgHom n f γ := .rfl
+
+/-- For a discrete group, each excursion family is condensed. -/
+theorem isCondensed_of_discreteTopology [DiscreteTopology Γ] (Θ : ExcursionFamily N φ hφ q A) :
+    Θ.IsCondensed :=
+  fun _ _ ↦ .of_isLocallyConstant (.of_discrete _)
+
+/-- A homomorphism of the coefficients preserves condensed families. -/
+theorem IsCondensed.map {Θ : ExcursionFamily N φ hφ q A} (hΘ : Θ.IsCondensed) (ψ : A →ₐ[k] B) :
+    (Θ.map ψ).IsCondensed :=
+  fun n f ↦ by simpa [Function.comp_def] using (hΘ n f).map ψ.toLinearMap
+
+/-- The restriction of a condensed family along a continuous homomorphism is condensed. -/
+theorem IsCondensed.comap {Γ' : Type*} [MulOne Γ'] [TopologicalSpace Γ'] {q' : Γ' →* Q}
+    {Θ : ExcursionFamily N φ hφ q' A} (hΘ : Θ.IsCondensed) {g : Γ →* Γ'} (hg : q'.comp g = q)
+    (hgc : Continuous g) : (Θ.comap g hg).IsCondensed :=
+  fun n f ↦ by
+    simpa using (hΘ n f).comp (g := fun γ : Fin n → Γ ↦ g ∘ γ) (by fun_prop)
+
+end Semiring
+
+variable [IsTopologicalRing k] [CompactSpace k] [T2Space k] [IsNoetherianRing k]
+  {A : Type*} [Semiring A] [Algebra k A] {B : Type*} [Ring B] [Algebra k B]
+
+/-- Over a noetherian profinite ring, an excursion family is condensed if its image under an
+injective homomorphism of the coefficients is condensed. -/
+theorem isCondensed_map_iff {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ)
+    {Θ : ExcursionFamily N φ hφ q A} : (Θ.map ψ).IsCondensed ↔ Θ.IsCondensed :=
+  ⟨fun h n f ↦ (fgContinuousOnCompacts_comp_iff_of_injective ψ.toLinearMap hψ).1
+    (by simpa using h n f), fun h ↦ h.map ψ⟩
+
+variable [WeaklyLocallyCompactSpace Γ] {D : Type*} [MulOne D] {qD : D →* Q} {i : D →* Γ}
+  (hi : q.comp i = qD)
+
+omit [MulOne Γ] [WeaklyLocallyCompactSpace Γ] [MulOne D] in
+/-- The tuples with entries in a dense subset are dense. -/
+private theorem denseRange_comp {i : D → Γ} (hd : DenseRange i) (n : ℕ) :
+    DenseRange fun δ : Fin n → D ↦ i ∘ δ :=
+  -- By definition, `Pi.map (fun _ ↦ i) δ` is `i ∘ δ`.
+  DenseRange.piMap fun _ ↦ hd
+
+/-- **Condensed families are determined on a dense subgroup.** Over a noetherian profinite ring,
+two condensed families of a weakly locally compact group agree if their restrictions along a
+homomorphism with dense image agree. -/
+theorem IsCondensed.eq_of_comap_eq {Θ Θ' : ExcursionFamily N φ hφ q B} (hΘ : Θ.IsCondensed)
+    (hΘ' : Θ'.IsCondensed) (hd : DenseRange i) (h : Θ.comap i hi = Θ'.comap i hi) : Θ = Θ' :=
+  ext_apply fun n f γ ↦ (denseRange_comp hd n).induction_on
+    (p := fun γ ↦ Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) γ ((hΘ n f).isClosed_eq (hΘ' n f))
+    fun δ ↦ by simpa using congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
+
+/-- **Descent of the coefficients.** Let `ψ : A → B` be an injective homomorphism of algebras over
+a noetherian profinite ring. If the restriction of a condensed family with values in `B` to a dense
+subgroup has values in `A`, then the condensed family comes from a condensed family with values in
+`A`. -/
+theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ)
+    {Θ : ExcursionFamily N φ hφ q B} (hΘ : Θ.IsCondensed) (hd : DenseRange i)
+    {Ξ : ExcursionFamily N φ hφ qD A} (h : Θ.comap i hi = Ξ.map ψ) :
+    ∃ Θ' : ExcursionFamily N φ hφ q A, Θ'.IsCondensed ∧ Θ'.map ψ = Θ ∧ Θ'.comap i hi = Ξ := by
+  -- The values are in the range of `ψ`, because their classes modulo this range vanish on a dense
+  -- subset.
+  let π := (LinearMap.range ψ.toLinearMap).mkQ
+  obtain ⟨Θ', rfl⟩ := exists_map_eq hψ Θ fun n f γ ↦ by
+    have : π (Θ.toAlgHom n f γ) = 0 :=
+      (denseRange_comp hd n).induction_on
+        (p := fun γ ↦ π (Θ.toAlgHom n f γ) = 0) γ (((hΘ n f).map π).isClosed_eq (.const 0))
+        fun δ ↦ by
+          have hδ := congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
+          rw [comap_apply, map_apply] at hδ
+          exact (Submodule.Quotient.mk_eq_zero _).2 ⟨_, hδ.symm⟩
+    exact (Submodule.Quotient.mk_eq_zero _).1 this
+  exact ⟨Θ', (isCondensed_map_iff hψ).1 hΘ, rfl, map_injective hψ (by rw [map_comap, h])⟩
+
+end Defs
+
+end ExcursionFamily
+
+/-- The functor of points of the affine group `Spec H` on commutative `k`-algebras. -/
+local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
+
+variable {k : Type u} [CommRing k] [TopologicalSpace k] {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] [TopologicalSpace Γ]
+  {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q) (g : 𝐏[k, H].obj R),
+    𝐏[k, H].map b (φ R x g) = φ T x (𝐏[k, H].map b g)}
+  {q : Γ →* Q}
+
+/-- **The excursion family of a condensed crossed cocycle is condensed.** Here `q` is locally
+constant. -/
+theorem ExcursionFamily.isCondensed_ofCocycle [IsTopologicalRing k] (hq : IsLocallyConstant q)
+    {S : CommAlgCat.{a} k} {c : CrossedCocycle ((φ S).comp q)}
+    (hc : IsCondensedFamily (R := k) (H := H) (A := S) c) :
+    (ofCocycle (hφ := hφ) c).IsCondensed := fun n f ↦ by
+  have : Small.{a} k := small_of_injective (Bialgebra.algebraMap_injective (R := k) H)
+  -- The coproduct `T` of `n` copies of `H` has a universal tuple `u` of points.
+  let T := ∐ fun _ : Fin n ↦ CommAlgCat.of k H
+  let u (i : Fin n) : 𝐏[k, H].obj T := toConv (Limits.Sigma.ι (fun _ ↦ CommAlgCat.of k H) i).hom
+  let p (γ : Fin n → Γ) : T ⟶ S := Limits.Sigma.desc fun i ↦ CommAlgCat.ofHom (c (γ i)).ofConv
+  have hι (γ : Fin n → Γ) (i : Fin n) : (p γ).hom.comp (u i).ofConv = (c (γ i)).ofConv :=
+    (CommAlgCat.hom_comp (Limits.Sigma.ι (fun _ ↦ CommAlgCat.of k H) i) (p γ)).symm.trans
+      ((congrArg CommAlgCat.Hom.hom (Limits.Sigma.ι_comp_desc _ i)).trans (CommAlgCat.hom_ofHom _))
+  have hp (h : T) : FGContinuousOnCompacts k fun γ ↦ (p γ).hom h := by
+    refine isCondensedFamily_iff.1 ((isCondensedFamily_iff_of_adjoin_eq_top
+      (x := fun γ ↦ toConv (p γ).hom) (CommAlgCat.adjoin_range_ι_eq_top_of_isColimit
+        (Limits.coproductIsCoproduct fun _ : Fin n ↦ CommAlgCat.of k H))).2 ?_) h
+    rintro _ ⟨⟨⟨i⟩, x⟩, rfl⟩
+    convert (isCondensedFamily_iff.1 hc x).comp (continuous_apply (A := fun _ ↦ Γ) i) using 2 with γ
+    exact AlgHom.congr_fun (hι γ i) x
+  have hf (γ : Fin n → Γ) : (ofCocycle (hφ := hφ) c).toAlgHom n f γ =
+      (p γ).hom (f.val T fun i ↦ SemidirectProduct.mk (u i) ((q ∘ γ) i)) := by
+    refine (ofCocycle_apply c f γ).trans (Eq.trans (congrArg (f.val S) (funext fun i ↦ ?_))
+      ((mem_invariants.1 f.property).1 (p γ) _).symm)
+    let y : (points 𝐏[k, H] φ hφ).obj T := SemidirectProduct.mk (u i) (q (γ i))
+    have hy : 𝐏[k, H].map (p γ) y.left = c (γ i) :=
+      (HopfAlgebra.pointsFunctor_map_eq_mapValue (p γ) (u i)).trans <|
+        (AlgHom.mapValue_apply _ _).trans (WithConv.ofConv_injective (hι γ i))
+    exact SemidirectProduct.ext
+      ((c.left_toSemidirectHom (γ i)).trans ((points_map_left _ φ hφ (p γ) y).trans hy).symm)
+      ((c.right_toSemidirectHom (γ i)).trans (points_map_right _ φ hφ (p γ) y).symm)
+  have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
+    (IsLocallyConstant.iff_eventually_eq _).2 fun γ ↦ by
+      filter_upwards [Filter.eventually_all.2 fun i ↦ (continuous_apply i).continuousAt.eventually
+        ((IsLocallyConstant.iff_eventually_eq _).1 hq (γ i))] with δ hδ using funext hδ
+  simpa only [hf] using hqn.fgContinuousOnCompacts_apply
+    (F := fun s γ ↦ (p γ).hom (f.val T fun i ↦ SemidirectProduct.mk (u i) (s i))) fun s ↦ hp _
+
+variable (φ q) in
+/-- Let `Γ` be a topological group with a homomorphism `q : Γ →* Q`. A homomorphism `i : D →* Γ`
+from an abstract group is a *discretization* of `Γ` for the crossed cocycles with values in the
+affine group if its image is dense and each crossed cocycle of `D` is the restriction of a condensed
+crossed cocycle of `Γ`. -/
+structure IsDiscretization {D : Type x} [Group D] (i : D →* Γ) : Prop where
+  /-- The image is dense. -/
+  denseRange : DenseRange i
+  /-- Each crossed cocycle of `D` extends to a condensed crossed cocycle of `Γ`. -/
+  exists_isCondensedFamily (S : CommAlgCat.{a} k) (c : CrossedCocycle ((φ S).comp (q.comp i))) :
+    ∃ c' : CrossedCocycle ((φ S).comp q), IsCondensedFamily (R := k) (H := H) (A := S) c' ∧
+      ∀ d, c' (i d) = c d
+
+namespace IsDiscretization
+
+variable (φ q) in
+/-- A discrete group is a discretization of itself. -/
+protected theorem id [DiscreteTopology Γ] :
+    IsDiscretization (k := k) (H := H) φ q (MonoidHom.id Γ) where
+  denseRange := Function.surjective_id.denseRange
+  exists_isCondensedFamily _ c := ⟨c, .of_isLocallyConstant (.of_discrete _), fun _ ↦ rfl⟩
+
+variable [IsTopologicalRing k] [CompactSpace k] [T2Space k] [IsNoetherianRing k]
+  [WeaklyLocallyCompactSpace Γ] {D : Type x} [Group D] [Group.FG D] {i : D →* Γ}
+
+/-- The comparison from the invariant word algebra to the invariant functions on crossed cocycles,
+as an excursion family for `D`, extends to a condensed excursion family for `Γ`. -/
+private theorem exists_comap_eq_cocycleComparison (h : IsDiscretization φ q i)
+    (hq : IsLocallyConstant q) :
+    ∃ Θ : ExcursionFamily 𝐏[k, H] φ hφ q (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)),
+      Θ.IsCondensed ∧ Θ.comap i rfl =
+        ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i)) := by
+  have : Countable D := IsMulFG.countable D
+  have := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor (H := H)
+    (fun R ↦ (φ R).comp (q.comp i)) fun _ _ b d g ↦ hφ b (q (i d)) g
+  obtain ⟨B, ⟨e⟩⟩ := this
+  let c : CrossedCocycle ((φ B).comp (q.comp i)) := e.homEquiv (𝟙 B)
+  obtain ⟨c', hc', hcc'⟩ := h.exists_isCondensedFamily B c
+  let j : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B :=
+    ((Pi.evalAlgHom k _ c).comp (Pi.evalAlgHom k _ B)).comp
+      (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)).val
+  have hj : Function.Injective j := val_homEquiv_id_injective 𝐏[k, H] φ hφ (q.comp i) e
+  -- The family of `c` is the image of the comparison under the evaluation at `c`.
+  have hc : (ExcursionFamily.ofCocycle (hφ := hφ) c').comap i rfl =
+      (ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i))).map j := by
+    rw [ExcursionFamily.comap_ofCocycle, ← ExcursionFamily.homEquiv_comp,
+      ← Equiv.symm_apply_eq, ExcursionFamily.homEquiv_symm_ofCocycle,
+      CrossedCocycle.ext (c' := c) fun d ↦ (c'.comapOfEq_apply i _ d).trans (hcc' d)]
+    exact AlgHom.ext (evalCocycle_apply c)
+  obtain ⟨Θ, hΘ, -, hΘ'⟩ := (ExcursionFamily.isCondensed_ofCocycle (hφ := hφ) hq
+    hc').exists_map_eq_of_comap_eq_map rfl hj h.denseRange hc
+  exact ⟨Θ, hΘ, hΘ'⟩
+
+variable {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K] {l : Module.Dual K (K ⊗[k] H)}
+
+/-- **Extension of excursion families.** Let `D` be a finitely generated discretization of `Γ`, and
+let `q` be locally constant. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral
+with value `1` at the unit. If `A` embeds in `K ⊗ A`, then each excursion family of `D` with values
+in `A` is the restriction of a condensed excursion family of `Γ`. -/
+theorem exists_isCondensed_comap_eq (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
+    (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
+    ∃ Θ : ExcursionFamily 𝐏[k, H] φ hφ q A, Θ.IsCondensed ∧ Θ.comap i rfl = Ξ := by
+  obtain ⟨Θ₁, hΘ₁, hΘ₁'⟩ := h.exists_comap_eq_cocycleComparison (hφ := hφ) hq
+  obtain ⟨χ, hχ⟩ := (comp_cocycleComparison_bijective φ hφ (q.comp i) hl hl1 (K ⊗[k] A)).2
+    (Algebra.TensorProduct.includeRight.comp (ExcursionFamily.homEquiv.symm Ξ))
+  obtain ⟨Θ, hΘ, -, hΘ'⟩ := (hΘ₁.map χ).exists_map_eq_of_comap_eq_map rfl hA h.denseRange
+    (Ξ := Ξ) (by
+      rw [← ExcursionFamily.map_comap, hΘ₁', ← ExcursionFamily.homEquiv_comp]
+      simpa using congrArg ExcursionFamily.homEquiv hχ)
+  exact ⟨Θ, hΘ, hΘ'⟩
+
+/-- **Restriction to a discretization**, as a bijection from the condensed excursion families of
+`Γ` to the excursion families of `D`. The hypotheses are those of
+`TauCeti.InvariantWordAlgebra.IsDiscretization.exists_isCondensed_comap_eq`. -/
+def restrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A)) :
+    {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} ≃
+      ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A :=
+  .ofBijective (fun Θ ↦ Θ.val.comap i rfl)
+    ⟨fun Θ Θ' e ↦ Subtype.ext (Θ.property.eq_of_comap_eq rfl Θ'.property h.denseRange e),
+      fun Ξ ↦
+        have ⟨Θ, hΘ, e⟩ := h.exists_isCondensed_comap_eq hq hl hl1 hA Ξ
+        ⟨⟨Θ, hΘ⟩, e⟩⟩
+
+@[simp]
+theorem restrictEquiv_apply (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
+    (Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed}) :
+    h.restrictEquiv hq hl hl1 hA Θ = Θ.val.comap i rfl :=
+  (rfl)
+
+/-- The extension of an excursion family of the discretization restricts to this family. -/
+@[simp]
+theorem comap_restrictEquiv_symm (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
+    (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
+    ((h.restrictEquiv hq hl hl1 hA).symm Ξ).val.comap i rfl = Ξ :=
+  (h.restrictEquiv hq hl hl1 hA).apply_symm_apply Ξ
+
+end IsDiscretization
+
+end TauCeti.InvariantWordAlgebra
