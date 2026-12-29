@@ -93,16 +93,19 @@ theorem monomial_add_nsmul_sub_monomial_mem_span (γ v : σ →₀ ℕ) (n : ℕ
     add_comm v]
   ring
 
-variable [IsDomain R]
-
-/-- Over a domain, `1 - x^γ` and `1 - x^γ'` are associated exactly when `γ = γ'`. -/
+/-- Over a nontrivial commutative ring, `1 - x^γ` and `1 - x^γ'` are associated exactly when
+`γ = γ'`. -/
 @[simp]
-theorem associated_one_sub_monomial_iff {γ γ' : σ →₀ ℕ} :
+theorem associated_one_sub_monomial_iff [Nontrivial R] {γ γ' : σ →₀ ℕ} :
     Associated (1 - monomial γ (1 : R)) (1 - monomial γ' 1) ↔ γ = γ' := by
-  refine ⟨fun ⟨u, hu⟩ => ?_, fun h => h ▸ Associated.refl _⟩
-  have hinj {a b : σ →₀ ℕ} (h : 1 - monomial a (1 : R) = 1 - monomial b 1) : a = b :=
+  refine ⟨fun h => ?_, fun h => h ▸ Associated.refl _⟩
+  -- Pass to a residue field `R ⧸ m`, where the units of the polynomial ring are constants.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  obtain ⟨u, hu⟩ := h.map (map (Ideal.Quotient.mk m))
+  simp only [map_sub, map_one, map_monomial] at hu
+  have hinj {a b : σ →₀ ℕ} (h : 1 - monomial a (1 : R ⧸ m) = 1 - monomial b 1) : a = b :=
     monomial_left_injective one_ne_zero (sub_right_injective h)
-  have hzero {a : σ →₀ ℕ} (h : 1 - monomial a (1 : R) = 0) : a = 0 :=
+  have hzero {a : σ →₀ ℕ} (h : 1 - monomial a (1 : R ⧸ m) = 0) : a = 0 :=
     hinj (h.trans (by simp))
   by_cases hγ : γ = 0
   · subst hγ
@@ -111,12 +114,14 @@ theorem associated_one_sub_monomial_iff {γ γ' : σ →₀ ℕ} :
   · subst hγ'
     exact hzero ((Units.mul_left_eq_zero u).1 (by simpa using hu))
   -- The unit is a constant, and both polynomials have constant coefficient `1`.
-  obtain ⟨r, -, hr⟩ := (isUnit_iff_eq_C_of_isReduced (P := (u : MvPolynomial σ R))).1 u.isUnit
+  obtain ⟨r, -, hr⟩ := (isUnit_iff_eq_C_of_isReduced (P := (u : MvPolynomial σ (R ⧸ m)))).1 u.isUnit
   have h1 := congrArg constantCoeff hu
   rw [map_mul, constantCoeff_one_sub_monomial hγ, constantCoeff_one_sub_monomial hγ', hr,
     constantCoeff_C, one_mul] at h1
   rw [hr, h1, C_1, mul_one] at hu
   exact hinj hu
+
+variable [IsDomain R]
 
 /-- If `γ = m • γ'` is a proper multiple, then `1 - x^γ` is reducible. -/
 private theorem eq_one_of_irreducible_one_sub_monomial {γ : σ →₀ ℕ}
