@@ -213,21 +213,17 @@ theorem of_forall_abs_add_le {g : α → ℝ} {Θ r δ : ℝ} (hΘ : 0 < Θ) (hr
       (Set.preimage_mono hst)))) (fun s t hs ht => ?_) fun t ht => ?_
   · rw [Set.preimage_union, ← sup_principal, inf_sup_left]
     exact hs.sup ht
-  · -- the ray `θ = -t Θ / (Θ + r)` has `|θ| < Θ` and `|t + θ| < r`
-    have hs : 0 < Θ + r := add_pos hΘ hr
-    have ht' : |t| / (Θ + r) < 1 := (div_lt_one hs).2 ((abs_le.2 ht).trans_lt (by linarith))
-    have hθ : |-(t / (Θ + r) * Θ)| < Θ := by
-      rw [abs_neg, abs_mul, abs_div, abs_of_pos hs, abs_of_pos hΘ]
-      exact mul_lt_of_lt_one_left hΘ ht'
-    have htr : |t + -(t / (Θ + r) * Θ)| < r := by
-      rw [show t + -(t / (Θ + r) * Θ) = t / (Θ + r) * r by field_simp; ring, abs_mul, abs_div,
-        abs_of_pos hs, abs_of_pos hr]
-      exact mul_lt_of_lt_one_left hr ht'
+  · -- some `y` has `|y| < Θ` and `|t - y| < r`; the ray `θ = -y` serves near `t`
+    obtain ⟨y, htr, hy⟩ := exists_dist_lt_lt (x := t) (z := 0) hr hΘ <| by
+      rw [Real.dist_0_eq_abs]
+      exact (abs_le.2 ht).trans_lt (by linarith)
+    rw [Real.dist_eq, sub_eq_add_neg] at htr
+    rw [Real.dist_0_eq_abs, ← abs_neg] at hy
     obtain ⟨c, hc, hcr⟩ := exists_between htr
-    refine ⟨{y | |y + -(t / (Θ + r) * Θ)| ≤ c}, mem_nhdsWithin_of_mem_nhds ?_, ?_⟩
+    refine ⟨{x | |x + -y| ≤ c}, mem_nhdsWithin_of_mem_nhds ?_, ?_⟩
     · exact (continuous_add_const _).abs.continuousAt.eventually_le_const hc
     · simpa only [sub_sub_cancel, Set.preimage, Set.mem_ofPred_eq] using
-        h _ hθ (r - c) (sub_pos.2 hcr)
+        h _ hy (r - c) (sub_pos.2 hcr)
 
 /-- An expansion passes, with the same coefficients, to a scale that agrees termwise eventually
 along `l`. -/
