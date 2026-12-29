@@ -474,10 +474,7 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
     periodic_of_tendsto_comp_realChart_cylindricalEndLift _ (hwx 0).tendsto_at
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hx' (t : ℝ) : HasDerivAt (fun t ↦ x (-t))
-      (ω.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
-    ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
-      (H := fun t y ↦ -H (-t) y) (by simpa using hx) t
+  have hx' := ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx
   -- Reversing time negates the Conley–Zehnder index and the action.
   have hCZ {z : ℝ → F} (hz : Continuous z) (hzp : Periodic z 1) :=
     ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH hz hzp

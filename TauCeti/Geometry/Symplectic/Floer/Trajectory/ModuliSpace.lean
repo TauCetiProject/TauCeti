@@ -355,10 +355,7 @@ theorem comp_neg (hHper : Periodic H 1) (hu : IsFloerTrajectory ω H J x₀ x₁
     IsFloerTrajectory ω (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) (fun t ↦ x₁ (-t))
       (fun t ↦ x₀ (-t)) fun z ↦ u (-z) where
   contMDiff_one := hu.contMDiff_one.comp contDiff_neg.contMDiff
-  apply_add_one s t := by
-    have h := hu.apply_add_one (-s) (-t - 1)
-    rw [sub_add_cancel] at h
-    rw [Prod.neg_mk, Prod.neg_mk, neg_add, ← sub_eq_add_neg, h]
+  apply_add_one s := Periodic.comp_neg (f := fun t ↦ u (-s, t)) (hu.apply_add_one (-s))
   isComplexLinearMap z := (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z _
     (by simp) fun _ _ ↦ rfl).2 (hu.isComplexLinearMap (-z))
   integrableOn := (ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff u (by simp)
