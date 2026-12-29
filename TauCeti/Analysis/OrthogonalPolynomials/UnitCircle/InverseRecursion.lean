@@ -91,7 +91,9 @@ theorem reversedPoly_monicOP_succ_add_C_mul {n : ℕ}
     Complex.conj_conj, Complex.conj_ofReal, reversedPoly_succ_X_mul (natDegree_monicOP μ n).le]
     using congrArg (reversedPoly (n + 1)) (monicOP_succ_add_C_mul_reversedPoly hμ)
 
-private theorem one_sub_norm_verblunsky_sq_ne_zero {n : ℕ}
+/-- The denominator `ρₙ² = 1 - |αₙ|²` of the inverse Szegő recursion is nonzero
+if the measure is definite through degree `n + 1` whenever its mass is positive and finite. -/
+theorem one_sub_norm_verblunsky_sq_ne_zero {n : ℕ}
     (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree ≤ ↑(n + 1) → polyInner μ p p = 0 → p = 0) :
     ((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
   by_cases hm : μ.real Set.univ = 0
@@ -163,11 +165,16 @@ private theorem definite_of_eval_monicOP_ne_zero {N : ℕ}
     rw [polyInner_def, polyInner_def]
     apply integral_congr_ae
     filter_upwards [ae_eval_eq_zero_of_polyInner_self_eq_zero hp0] with z hz
-    have he := congrArg (Polynomial.eval (z : ℂ)) (EuclideanDomain.mod_add_div Φ p)
-    simp only [eval_add, eval_mul, hz, zero_mul, add_zero] at he
-    simp only [he]
+    simp only [Polynomial.eval_mod_eq_self_of_root (p := Φ) hz]
   obtain ⟨z, hz⟩ := (ae_eval_eq_zero_of_polyInner_self_eq_zero hnull).exists
   exact h z hz
+
+/-- The monic orthogonal polynomial `Φ_N` has no zeros on the unit circle if and only if
+the measure is definite through degree `N` whenever its mass is positive and finite. -/
+theorem forall_eval_monicOP_ne_zero_iff {N : ℕ} :
+    (∀ z : Circle, (monicOP μ N).eval (z : ℂ) ≠ 0) ↔
+      (μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree ≤ N → polyInner μ p p = 0 → p = 0) :=
+  ⟨definite_of_eval_monicOP_ne_zero, eval_monicOP_ne_zero⟩
 
 /-- **Geronimus' uniqueness theorem** for polynomials. If the first measure is definite
 through degree `N`, equality of `Φ_N` implies equality of `Φₖ` for every `k ≤ N`. -/
@@ -177,8 +184,8 @@ theorem monicOP_eq_of_monicOP_eq {N k : ℕ}
   induction N, hk using Nat.le_induction with
   | base => exact h
   | succ n _ ih =>
-    have hν := definite_of_eval_monicOP_ne_zero (ν := ν) (N := n + 1)
-      (by rw [← h]; exact eval_monicOP_ne_zero hμ)
+    have hν := (forall_eval_monicOP_ne_zero_iff (μ := ν) (N := n + 1)).mp
+      (by rw [← h]; exact forall_eval_monicOP_ne_zero_iff.mpr hμ)
     have hα : verblunsky μ n = verblunsky ν n := by rw [verblunsky_def, verblunsky_def, h]
     apply ih (fun hm p hp ↦ hμ hm p (hp.trans (by exact_mod_cast n.le_succ)))
     refine mul_left_cancel₀ X_ne_zero ?_
