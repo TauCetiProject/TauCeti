@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
-import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 import Mathlib.Tactic.Linarith
 
 /-!

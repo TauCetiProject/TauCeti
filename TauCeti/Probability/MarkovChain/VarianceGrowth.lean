@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.MarkovChain.MartingaleIncrement
 import TauCeti.Probability.Moments.Covariance.Sum
+import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
 # The variance of the sums along a finite Markov chain
