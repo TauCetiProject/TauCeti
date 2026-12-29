@@ -309,8 +309,8 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
       Γ.matsOfSize (60 * (ϱ + 1) ^ 2)}
   have h_compact : IsCompact K := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize _)
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) :=
-    integrable_besselOrbitalIntegrand (μ := μ) hW.stronglyMeasurable hW.exists_norm_le h_compact
-      (γ := splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)
+    integrable_besselOrbitalIntegrand (μ := μ) hW.stronglyMeasurable hW.exists_norm_le
+      h_compact.measure_lt_top.ne (γ := splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)
       fun y hy hy' ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx hy hy'
   rw [besselOrbitalIntegral_eq_integral (h_integrable hp),
     besselOrbitalIntegral_eq_integral (h_integrable hq),

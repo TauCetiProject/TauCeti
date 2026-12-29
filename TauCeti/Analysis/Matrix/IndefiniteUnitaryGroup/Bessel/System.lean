@@ -103,13 +103,12 @@ theorem besselOrbitalIntegral_apply (μ : Measure G) (W : G → EuclideanSpace �
   (rfl)
 
 /-- The tensor integrand `y ↦ (W y x.1 * conj (W (γ⁻¹ * y) x.2))_x` of
-`besselOrbitalIntegral μ W γ` is integrable when `W` is strongly measurable and bounded, `μ` is
-finite on compact sets, and the points where both `W y` and `W (γ⁻¹ * y)` are nonzero lie in a
-compact set `K`. -/
-theorem integrable_besselOrbitalIntegrand [TopologicalSpace G] [MeasurableMul G] [Fintype I]
-    {μ : Measure G} [IsFiniteMeasureOnCompacts μ] {W : G → EuclideanSpace ℂ I}
+`besselOrbitalIntegral μ W γ` is integrable when `W` is strongly measurable and bounded, and
+the points where both `W y` and `W (γ⁻¹ * y)` are nonzero lie in a set `K` of finite measure. -/
+theorem integrable_besselOrbitalIntegrand [MeasurableMul G] [Fintype I]
+    {μ : Measure G} {W : G → EuclideanSpace ℂ I}
     (hW_meas : StronglyMeasurable W) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C) {K : Set G}
-    (hK : IsCompact K) {γ : G} (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ K) :
+    (hK : μ K ≠ ⊤) {γ : G} (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ K) :
     Integrable (fun y : G ↦ WithLp.toLp (p := 2) fun x : I × I ↦
       W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ := by
   obtain ⟨C, hC⟩ := hW_bdd
@@ -125,7 +124,7 @@ theorem integrable_besselOrbitalIntegrand [TopologicalSpace G] [MeasurableMul G]
       exact hsupp y (fun h0 ↦ h1 (by rw [h0, PiLp.zero_apply]))
         (fun h0 ↦ h2 (by rw [h0, PiLp.zero_apply, map_zero]))
   refine (integrableOn_iff_integrable_of_support_subset hsupp').1
-    (Measure.integrableOn_of_bounded hK.measure_lt_top.ne hmeas.aestronglyMeasurable (M := C * C)
+    (Measure.integrableOn_of_bounded hK hmeas.aestronglyMeasurable (M := C * C)
       (.of_forall fun y ↦ ?_))
   rw [norm_mul, RCLike.norm_conj]
   exact mul_le_mul ((PiLp.norm_apply_le _ _).trans (hC _))

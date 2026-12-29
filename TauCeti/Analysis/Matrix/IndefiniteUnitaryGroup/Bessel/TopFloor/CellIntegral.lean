@@ -263,7 +263,7 @@ private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unita
         S.matsOfSize (60 * (ϱ + 1) ^ 2)} :=
     isCompact_setOf_mem_matsOfSize_complexSize (60 * (ϱ + 1) ^ 2)
   have hf_int : Integrable f μ :=
-    integrable_besselOrbitalIntegrand hW_meas hW_bdd hK
+    integrable_besselOrbitalIntegrand hW_meas hW_bdd hK.measure_lt_top.ne
       fun y hy hy' ↦ mem_matsOfSize_of_ne_zero_of_isHead hρ hcut hp_head hτ hy hy'
   have hJ_eq : besselOrbitalIntegral μ W (wp * τ) = ∫ y, f y ∂μ :=
     besselOrbitalIntegral_eq_integral hf_int
