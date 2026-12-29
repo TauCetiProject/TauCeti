@@ -9,11 +9,11 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
@@ -168,15 +168,6 @@ theorem Scheme.Hom.pointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [I
     Iso.symm_inv, eqToIso.hom, Iso.refl_symm, Iso.refl_hom, Category.comp_id, Over.comp_left,
     Over.eqToHom_left, eqToHom_refl, Category.id_comp, specPointsEquivAlgHom_symm_apply_left]
 
-/-- The spectrum of `R` as an `R`-algebra is the unit of the schemes over `Spec R`. -/
-instance _root_.TauCeti.AlgebraicGeometry.isIso_toUnit_algSpec_self :
-    IsIso (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R)))) := by
-  have : IsIso ((Over.forget _).map
-      (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))))) := by
-    rw [Over.forget_map, Over.toUnit_left]
-    exact Spec.isIso_map_algebraMap_self R
-  exact isIso_of_reflects_iso _ (Over.forget _)
-
 end AlgebraicGeometry
 
 namespace AlgHom
@@ -232,8 +223,10 @@ theorem toSection_bijective :
 /-- The section of a composite `A → B → R` is the image of the section of `B → R`. -/
 theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
     (q.comp f).toSection =
-      q.toSection ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op := by
-  rw [toSection, toSection, Category.assoc, ← Functor.map_comp, ← op_comp, ← CommAlgCat.ofHom_comp]
+      q.toSection ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op :=
+  (comp_algSpec_map_eq_of_comp_eq R (t := CommAlgCat.ofHom f)
+    (p := CommAlgCat.ofHom (q.comp f)) (p' := CommAlgCat.ofHom q)
+    (CommAlgCat.ofHom_comp f q).symm (q.comp f).toUnit_comp_toSection q.toUnit_comp_toSection).symm
 
 end Section
 

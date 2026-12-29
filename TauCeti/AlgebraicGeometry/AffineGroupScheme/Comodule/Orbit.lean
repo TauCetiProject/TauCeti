@@ -25,6 +25,7 @@ The section of `q` is `AlgHom.toSection q`.
 
 ## Main definitions
 
+* `WithConv.toGroupSection`: the group section associated to an algebra map `H → R`.
 * `TauCeti.ComoduleAlgebra.HasClosedOrbit`: the orbit of the rational point of `q : A → R` is
   closed.
 
@@ -104,19 +105,33 @@ theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     algSpec_map_left_ofAlgHom]
   exact PrimeSpectrum.closure_range_comap _
 
+/-- The point of the group scheme `Spec H` given by the algebra homomorphism underlying `g`. -/
+noncomputable def _root_.WithConv.toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] :=
+  g.ofConv.toSection
+
+/-- The group section is the section of the underlying algebra homomorphism. -/
+theorem _root_.WithConv.toGroupSection_def (g : WithConv (H →ₐ[R] R)) :
+    g.toGroupSection = g.ofConv.toSection :=
+  (rfl)
+
+/-- Every section of the affine group scheme comes from a unique convolution point. -/
+theorem _root_.WithConv.toGroupSection_bijective :
+    Function.Bijective (WithConv.toGroupSection : WithConv (H →ₐ[R] R) →
+      (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H])) :=
+  AlgHom.toSection_bijective.comp (WithConv.equiv (H →ₐ[R] R)).bijective
+
 /-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
 by `g⁻¹`. -/
 theorem _root_.WithConv.toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
-    (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) •
-      q.toSection = (q.pointAct g⁻¹).toSection := by
+    g.toGroupSection • q.toSection = (q.pointAct g⁻¹).toSection := by
   refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
   refine (ModObj.comp_smul _ _ _).trans ?_
   rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
-  -- The scheme of `𝐆[R, H]` is `𝐗[R, H]` by definition.
-  have hg : toUnit 𝐗[R, R] ≫
-      (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) =
-        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op :=
-    AlgHom.toUnit_comp_toSection g.ofConv
+  have hg : toUnit 𝐗[R, R] ≫ g.toGroupSection =
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op := by
+    rw [WithConv.toGroupSection_def]
+    exact AlgHom.toUnit_comp_toSection g.ofConv
   have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
     AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
   simp only [hg, hi]

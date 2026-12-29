@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
-import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -37,8 +36,8 @@ Under the hypotheses above:
   `ψ i` that extends uniquely along each equivariant map `A i → A j` that is compatible with `ψ i`
   and `ψ j`.
 
-Two rational points have the same image in the affine quotient exactly when they agree on the
-coinvariants (`AlgHom.projection_toSection_left_apply_eq_iff`).
+The proof uses `AlgHom.projection_toSection_left_apply_eq_iff` from
+`TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra` to compare quotient images.
 
 ## References
 
@@ -68,35 +67,10 @@ local notation "𝐗[" R ", " A "]" =>
 
 attribute [local instance] specModObj
 
-/-- The image in the affine quotient of the section of `q` is the point of the restriction of
-`q` to the coinvariants. -/
--- This is not a `simp` lemma: `simp` first rewrites its left side with `AlgHom.toSection_left`.
-theorem _root_.AlgHom.projection_toSection_left_apply
-    {R H A : Type u} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
-    [ComoduleAlgebra R H A] (q : A →ₐ[R] R)
-    (a : (𝟙_ (Over (Spec (CommRingCat.of R)))).left) :
-    AffineQuotient.projection R H A (q.toSection.left a) =
-      Spec.map (CommRingCat.ofHom (q.comp (coinvariants R H A).val : _ →+* R)) a := by
-  rw [AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp, Scheme.Hom.comp_apply,
-    AlgHom.toSection_left, AffineQuotient.projection_def]
-  -- The algebra map from the coinvariants to `A` is the inclusion by definition.
-  rfl
-
 section Field
 
 variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
-
-/-- Two rational points have the same image in the affine quotient exactly when they agree on the
-coinvariants. -/
-theorem _root_.AlgHom.projection_toSection_left_apply_eq_iff (q r : A →ₐ[k] k)
-    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
-    AffineQuotient.projection k H A (q.toSection.left a) =
-        AffineQuotient.projection k H A (r.toSection.left a) ↔
-      q.comp (coinvariants k H A).val = r.comp (coinvariants k H A).val := by
-  rw [AlgHom.projection_toSection_left_apply,
-    AlgHom.projection_toSection_left_apply]
-  exact AlgHom.specMap_apply_inj a
 
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
 
@@ -137,10 +111,8 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Bialgebra.IsGeometricallyReducti
       ((AlgHom.projection_toSection_left_apply_eq_iff q r a).2 h)
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
-  -- The underlying scheme of `𝐆[k, H]` is `𝐗[k, H]` by definition, so `y` is a section.
-  obtain ⟨g, rfl⟩ := AlgHom.toSection_bijective (R := k) (A := H).2 y
-  exact ⟨(toConv g)⁻¹, AlgHom.toSection_bijective.1
-    ((WithConv.toSection_smul_toSection (toConv g) q).symm.trans hy)⟩
+  obtain ⟨g, rfl⟩ := WithConv.toGroupSection_bijective (R := k) (H := H).2 y
+  exact ⟨g⁻¹, AlgHom.toSection_bijective.1 ((g.toSection_smul_toSection q).symm.trans hy)⟩
 
 end Field
 
@@ -194,7 +166,8 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
       ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H],
         g • (q j).toSection = r.toSection := by
     obtain ⟨g, rfl⟩ := (hq j).exists_pointAct_eq hH hr ((hqψ j).trans hrψ.symm)
-    exact ⟨_, (WithConv.toSection_smul_toSection g⁻¹ (q j)).trans (by rw [inv_inv])⟩
+    exact ⟨(g⁻¹).toGroupSection, (WithConv.toSection_smul_toSection g⁻¹ (q j)).trans
+      (by rw [inv_inv])⟩
   refine ⟨?_, fun r hr hrψ hrf g hg ↦ ?_⟩
   · obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 w
     refine ⟨r, ⟨⟨?_, ?_⟩, ?_⟩, fun r' ⟨⟨hr', hrψ'⟩, hrf'⟩ ↦ ?_⟩
@@ -206,9 +179,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     · exact AlgHom.toSection_bijective.1 (huniq _
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
-    -- The underlying scheme of `𝐆[k, H]` is `𝐗[k, H]` by definition, so this section
-    -- is a point of the group scheme.
-    have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) (g⁻¹.ofConv.toSection)
+    have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) (g⁻¹).toGroupSection
       ((WithConv.toSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
     rw [hg'] at h
     exact AlgHom.toSection_bijective.1
