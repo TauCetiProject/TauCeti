@@ -59,7 +59,8 @@ In the `TauCeti.HopfIdeal` namespace:
 * `isMaximalTorus_iff_isIso`: a closed subgroup is a maximal torus exactly when it maps
   isomorphically onto `G ⧸ U`.
 * `IsMaximalTorus.isIso_productMapOfNormal_unipotentRadical`: `G = U ⋊ T`.
-* `IsMaximalTorus.groupLike_eq_one_of_isSolvable`: a character of `G` trivial on `T` is trivial.
+* `IsMaximalTorus.groupLike_eq_one_of_sub_one_mem_of_isSolvable`: a character of `G` trivial on `T`
+  is trivial.
 * `IsMaximalTorus.exists_conjugate_le` and
   `IsMaximalTorus.exists_conjugate_le_of_multiplicativeType`: diagonalizable subgroups, that is,
   subgroups of multiplicative type, are conjugate into `T` by a rational point of `U`.
@@ -140,8 +141,8 @@ theorem IsMaximalTorus.isIso_productMapOfNormal_unipotentRadical (hJ : IsMaximal
 
 /-- **A character of a smooth connected solvable group that is trivial on a maximal torus is
 trivial**, over an algebraically closed field: it is also trivial on the unipotent radical. -/
-theorem IsMaximalTorus.groupLike_eq_one_of_isSolvable (hJ : IsMaximalTorus k G.obj J)
-    {χ : GroupLike k G} (hχ : (χ : G) - 1 ∈ J) : χ = 1 := by
+theorem IsMaximalTorus.groupLike_eq_one_of_sub_one_mem_of_isSolvable
+    (hJ : IsMaximalTorus k G.obj J) {χ : GroupLike k G} (hχ : (χ : G) - 1 ∈ J) : χ = 1 := by
   have := isMaximalTorus_iff_isIso.mp hJ
   let N := unipotentRadicalDefiningIdeal G
   let ι := CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G)
@@ -152,8 +153,8 @@ theorem IsMaximalTorus.groupLike_eq_one_of_isSolvable (hJ : IsMaximalTorus k G.o
   have hinj := (ConcreteCategory.bijective_of_isIso (ι ≫ CommHopfAlgCat.mkQuotient G.obj J)).1
   have h : (⟨χ, hN⟩ : N.coinvariants) = 1 := hinj <| by
     rw [map_one, _root_.CommHopfAlgCat.comp_apply]
-    have hχ' := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr hχ
-    rwa [map_sub, map_one, sub_eq_zero] at hχ'
+    have hχ' := congrArg GroupLike.val (CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff.mpr hχ)
+    rwa [BialgHom.val_mapGroupLike, GroupLike.val_one] at hχ'
   exact GroupLike.val_injective (congrArg Subtype.val h)
 
 /-- **Diagonalizable subgroups of a smooth connected solvable group are conjugate into a maximal

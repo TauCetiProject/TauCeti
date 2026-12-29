@@ -27,9 +27,6 @@ the determinant of the adjoint action of the image of `g` on `Lie Q`.
 
 ## Main declarations
 
-* `Derivation.adjointRepresentation_eq_one_of_isCentralPoint`: central points act trivially.
-* `Derivation.adjointRepresentation_eq_conj_endOfPoint`: the adjoint representation is the action
-  of points on the adjoint comodule.
 * `Derivation.det_adjointRepresentation`: `det (Ad g)` is the value at `g` of the determinant of the
   coefficient matrix of the adjoint comodule.
 * `TauCeti.CommHopfAlgCat.det_adjointRepresentation_eq_mul`: multiplicativity along a homomorphism
@@ -52,35 +49,8 @@ universe u v w
 variable {R : Type u} {H : Type v} {A : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing A] [Algebra R A]
 
-/-- **Central points act trivially on the Lie algebra**, for points with values in any commutative
-`R`-algebra. -/
-theorem adjointRepresentation_eq_one_of_isCentralPoint {g : WithConv (H →ₐ[R] A)}
-    (hg : HopfAlgebra.IsCentralPoint g) : adjointRepresentation R H A g = 1 := by
-  have h : pointInCounitAlgebra A g =
-      AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H A).symm.toAlgHom g := by
-    rw [AlgHom.mapValue_apply]
-    ext x
-    exact (pointInCounitAlgebra_apply A g x).trans
-      (Bialgebra.CounitAlgebra.algEquivSelf_symm_apply R H A _).symm
-  refine LinearMap.ext fun d ↦ ?_
-  rw [adjointRepresentation_apply, one_apply_eq_self, h]
-  exact adDerivation_eq_self_of_isCentralPoint d (hg.mapValue _)
-
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-/-- The adjoint representation on `A`-valued tangent vectors is the action of the `A`-points on the
-scalar extension of the adjoint comodule. -/
-theorem adjointRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[R] A)) :
-    letI := adjointComodule (R := R) (H := H)
-    adjointRepresentation R H A g = (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).conj
-      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv) := by
-  let _ := adjointComodule (R := R) (H := H)
-  refine LinearMap.ext fun d ↦ ?_
-  obtain ⟨x, rfl⟩ := (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).surjective d
-  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
-    ← adDerivation_pointsMulEquiv_symm]
-  exact adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv g x
 
 /-- **The determinant of the adjoint representation is a character**: at a point `g` it is the value
 of the determinant of the coefficient matrix of the adjoint comodule. This determinant is group-like

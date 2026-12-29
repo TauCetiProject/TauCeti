@@ -153,15 +153,10 @@ theorem leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint (l : H →ₐc[R] Lauren
     centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
   -- The two points correspond under the isomorphism between the coordinate rings of `𝔾ₘ`.
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  constructor
-  · intro h
-    convert h.mapValue e.symm.toBialgHom.toAlgHom using 1
-    refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
-    rw [AlgHom.mapValue_apply]
-    exact (e.symm_apply_apply (l x)).symm
-  · intro h
-    convert h.mapValue e.toBialgHom.toAlgHom using 1
-    rw [AlgHom.mapValue_apply, ofConv_toConv, comp_toAlgHom]
+  have he : Function.Injective (e.toBialgHom.toAlgHom.toLinearMap.rTensor H) :=
+    (e.toLinearEquiv.rTensor H).injective
+  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective he, AlgHom.mapValue_apply,
+    ofConv_toConv, comp_toAlgHom]
 
 /-- Every dynamic Levi contains the center: a central point lies in `Z(l)`. -/
 theorem mem_levi_of_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) {g : WithConv (H →ₐ[R] A)}

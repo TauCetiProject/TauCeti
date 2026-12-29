@@ -10,10 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
-import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
-import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Closure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
@@ -39,11 +39,8 @@ a reductive group such a subgroup is central. A central subgroup of `U(λ)` lies
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal`:
-  a smooth connected solvable subgroup of `P(λ)` lies in a Borel subgroup of `G` that contains
-  `U(λ)`.
-* `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_eq_bot_of_le`: if `U(λ)` and `U(-λ)`
-  lie in one solvable subgroup of a reductive group, then `Z(λ) = G`.
+* `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal`:
+  if `U(λ)` and `U(-λ)` lie in one solvable subgroup of a reductive group, then `Z(λ) = G`.
 * `TauCeti.reductiveCommHopfAlgProperty.isCentralPoint_cocharacter_of_forall_comp_eq`:
   **Weyl-invariant cocharacters of a maximal torus are central.**
 
@@ -63,39 +60,6 @@ universe u w
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-namespace HopfIdeal
-
-/-- **A smooth connected solvable subgroup of the dynamic parabolic `P(λ)` lies in a Borel subgroup
-of `G` that contains `U(λ)`.** Here `G` is a smooth affine group over an algebraically closed field
-and `λ` is any cocharacter. In the order on Hopf ideals, `B ≤ I` says that the subgroup cut out by
-`B` contains the one cut out by `I`. -/
-theorem IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal
-    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) {I : HopfIdeal k H}
-    (hI : IsBorelCandidate k H I) (hl : parabolicDefiningHopfIdeal l ≤ I) :
-    ∃ B : HopfIdeal k H, IsBorelOverAlgClosed k H B ∧ B ≤ I ∧
-      B ≤ l.unipotentDefiningHopfIdeal := by
-  let P := parabolicDefiningHopfIdeal l
-  let q := FiniteTypeCommHopfAlgCat.mkQuotient H P
-  have hq : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom q) :=
-    CommHopfAlgCat.mkQuotient_surjective _ _
-  have hcomap {J : HopfIdeal k H} (hJ : P ≤ J) :
-      (J.map (Bialgebra.Quotient.mkBialgHom P.toIdeal)).comapOfSurjective
-        (FiniteTypeCommHopfAlgCat.toBialgHom q) hq = J := comapOfSurjective_map_mkBialgHom hJ
-  -- Choose a maximal smooth connected solvable subgroup of `P(λ)` containing the given one.
-  obtain ⟨J, hJI, hJ⟩ := exists_minimal_isBorelCandidate_le _
-    ((isBorelCandidate_comapOfSurjective_iff q hq _).mp ((hcomap hl).symm ▸ hI))
-  -- It contains the normal subgroup `U(λ)` of `P(λ)`.
-  have hJU := (BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic l
-    |>.isSolvableRadicalCandidate).le_of_minimal_isBorelCandidate hJ
-  obtain ⟨B, hBJ, hB⟩ := exists_minimal_isBorelCandidate_le H
-    ((isBorelCandidate_comapOfSurjective_iff q hq J).mpr hJ.prop)
-  refine ⟨B, (isBorelOverAlgClosed_iff k H B).mpr ⟨inferInstance, hB⟩, hBJ.trans ?_, hBJ.trans ?_⟩
-  · exact (comapOfSurjective_mono _ hq hJI).trans (hcomap hl).le
-  · refine (comapOfSurjective_mono _ hq hJU).trans (hcomap ?_).le
-    exact BialgHom.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l
-
-end HopfIdeal
-
 namespace reductiveCommHopfAlgProperty
 
 open HopfIdeal
@@ -107,50 +71,33 @@ private theorem levi_le_normalizer_iSup_unipotent (l : H →ₐc[k] LaurentPolyn
     levi k l ≤ Subgroup.normalizer
       (↑(⨆ b : Bool, unipotent k (cond b l l.oppositeCocharacter)) :
         Set (WithConv (H →ₐ[k] k))) := by
-  intro z hz
-  rw [Subgroup.mem_normalizer_iff_map_conj_eq, Subgroup.map_iSup]
-  refine iSup_congr fun b ↦ ?_
-  have hzP : z ∈ parabolic k (cond b l l.oppositeCocharacter) := by
-    cases b
-    · exact levi_le_parabolic (by rwa [Bool.cond_false, levi_oppositeCocharacter])
-    · exact levi_le_parabolic hz
-  refine le_antisymm ?_ fun u hu ↦ ⟨z⁻¹ * u * z, ?_, by simp [mul_assoc]⟩
-  · rintro _ ⟨u, hu, rfl⟩
-    exact conj_mem_unipotent hzP hu
-  · have h := conj_mem_unipotent (inv_mem hzP) hu
-    rwa [inv_inv] at h
-
-/-- The rational points of `U(λ)` are dense in it, for a smooth group over an algebraically closed
-field. -/
-private theorem vanishingIdeal_unipotent [Algebra.Smooth k H]
-    (l : H →ₐc[k] LaurentPolynomial k) :
-    vanishingIdeal (unipotent k l) = l.unipotentDefiningHopfIdeal := by
-  have : IsReduced (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) := isReduced_of_smooth k _
-  rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal]
-  exact vanishingIdeal_quotientPointsSubgroup _
+  refine (le_iInf fun b ↦ Subgroup.le_normalizer_iff.mpr fun z hz u hu ↦
+    conj_mem_unipotent ?_ hu).trans (Subgroup.iInf_normalizer_le_normalizer_iSup _)
+  cases b
+  · exact levi_le_parabolic (by rwa [Bool.cond_false, levi_oppositeCocharacter])
+  · exact levi_le_parabolic hz
 
 /-- The closure of the subgroup generated by the points of `U(λ)` and `U(-λ)` is normal in a smooth
 connected group, because its normalizer contains the three factors of the big cell. -/
 private theorem isNormal_vanishingIdeal_iSup_unipotent [Algebra.Smooth k H]
     [ConnectedSpace (PrimeSpectrum H)] (l : H →ₐc[k] LaurentPolynomial k) :
     (vanishingIdeal (⨆ b : Bool, unipotent k (cond b l l.oppositeCocharacter))).IsNormal := by
-  have : IsReduced (H ⧸ (leviDefiningHopfIdeal l).toIdeal) := isReduced_of_smooth k _
   have hU (b : Bool) := (le_iSup (fun b ↦ unipotent k (cond b l l.oppositeCocharacter)) b).trans
     Subgroup.le_normalizer
   rw [← normalizer_eq_bot_iff]
-  refine l.eq_bot_of_le_of_le_of_le ?_ ?_ ?_
-  · rw [← vanishingIdeal_unipotent]
-    exact normalizer_vanishingIdeal_le_of_le_normalizer (hU false)
-  · rw [← vanishingIdeal_quotientPointsSubgroup (leviDefiningHopfIdeal l),
-      quotientPointsSubgroup_leviDefiningHopfIdeal]
+  refine l.eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal ?_ ?_ ?_
+  · rw [← BialgHom.vanishingIdeal_levi]
     exact normalizer_vanishingIdeal_le_of_le_normalizer (levi_le_normalizer_iSup_unipotent l)
-  · rw [← vanishingIdeal_unipotent]
+  · rw [← BialgHom.vanishingIdeal_unipotent]
     exact normalizer_vanishingIdeal_le_of_le_normalizer (hU true)
+  · rw [← BialgHom.vanishingIdeal_unipotent]
+    exact normalizer_vanishingIdeal_le_of_le_normalizer (hU false)
 
 /-- **If `U(λ)` and `U(-λ)` lie in one solvable subgroup of a reductive group, then `λ` is
 central**: the dynamic Levi `Z(λ)` is the whole group. The solvable subgroup is cut out by `B`; it
 need not be smooth or connected. -/
-theorem leviDefiningHopfIdeal_eq_bot_of_le (hH : reductiveCommHopfAlgProperty k H)
+theorem leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal
+    (hH : reductiveCommHopfAlgProperty k H)
     (l : H →ₐc[k] LaurentPolynomial k) {B : HopfIdeal k H}
     (hB : geometricallySolvablePointsCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj B))
     (hu : B ≤ l.unipotentDefiningHopfIdeal)
@@ -159,7 +106,7 @@ theorem leviDefiningHopfIdeal_eq_bot_of_le (hH : reductiveCommHopfAlgProperty k 
   have := hH.smooth
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
   let U (b : Bool) := unipotent k (cond b l l.oppositeCocharacter)
-  have hU (b) := vanishingIdeal_unipotent (cond b l l.oppositeCocharacter)
+  have hU (b) := BialgHom.vanishingIdeal_unipotent (cond b l l.oppositeCocharacter)
   -- Let `N` be the closure of the subgroup `S` generated by the points of `U(λ)` and `U(-λ)`.
   let S := ⨆ b, U b
   -- `N` is smooth, connected and solvable, so it lies in the radical, which is central.
@@ -225,7 +172,7 @@ theorem isCentralPoint_cocharacter_of_forall_comp_eq {X : Type w} [CommGroup X]
   have hnU := BialgHom.conjugate_unipotentDefiningHopfIdeal_cocharacter π hπ ⟨n, hn'⟩ ψ⁻¹
   rw [MonoidHom.inv_comp, hψ _ ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq
     π hπ).mpr ⟨_, rfl⟩)] at hnU
-  refine hH.leviDefiningHopfIdeal_eq_bot_of_le _
+  refine hH.leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal _
     ((isBorelOverAlgClosed_iff k H B).mp hB).2.prop.geometricallySolvable hBU ?_
   rw [← BialgHom.cocharacter_inv, ← hnU, ← hnC]
   exact conjugate_mono n hCU

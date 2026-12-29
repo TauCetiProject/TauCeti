@@ -38,8 +38,8 @@ is étale, and an étale monomorphism is an open immersion.
   `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, whose coordinate morphism is also defined there.
 * `BialgHom.isDominant_specMap_tripleBigCellCoordinateMap`: for a smooth connected affine group over
   a field, the last map is dominant.
-* `BialgHom.eq_bot_of_le_of_le_of_le`: hence a closed subgroup of such a group that contains
-  `U_G(-λ)`, `Z_G(λ)` and `U_G(λ)` is the whole group.
+* `BialgHom.eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal`: hence a closed
+  subgroup of such a group that contains `Z_G(λ)`, `U_G(λ)` and `U_G(-λ)` is the whole group.
 
 ## References
 
@@ -166,12 +166,13 @@ theorem tripleBigCellCoordinateMap_injective [Algebra.Smooth k H]
     l.isDominant_specMap_tripleBigCellCoordinateMap.denseRange
 
 /-- **The factors of the big cell generate the group.** A closed subgroup of a smooth connected
-affine group `G` over a field that contains `U_G(-λ)`, `Z_G(λ)` and `U_G(λ)` is equal to `G`. In
+affine group `G` over a field that contains `Z_G(λ)`, `U_G(λ)` and `U_G(-λ)` is equal to `G`. In
 the order on Hopf ideals, `I ≤ J` says that the subgroup cut out by `I` contains the one cut out
 by `J`. -/
-theorem eq_bot_of_le_of_le_of_le [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
-    {I : HopfIdeal k H} (hv : I ≤ l.oppositeCocharacter.unipotentDefiningHopfIdeal)
-    (hz : I ≤ leviDefiningHopfIdeal l) (hu : I ≤ l.unipotentDefiningHopfIdeal) : I = ⊥ := by
+theorem eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] {I : HopfIdeal k H} (hz : I ≤ leviDefiningHopfIdeal l)
+    (hu : I ≤ l.unipotentDefiningHopfIdeal)
+    (hv : I ≤ l.oppositeCocharacter.unipotentDefiningHopfIdeal) : I = ⊥ := by
   -- The multiplication map is a point of `G` over the coordinate ring of the big cell. It is the
   -- product of three points of the subgroup cut out by `I`.
   have key := l.toConv_comp_tripleBigCellCoordinateMap (A := l.TripleBigCellRing) (.id k _)

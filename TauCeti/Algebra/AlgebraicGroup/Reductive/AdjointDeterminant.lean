@@ -76,7 +76,7 @@ theorem det_adjointRepresentation_eq_one {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   let b := Module.finBasis k (Module.Dual k (Bialgebra.CotangentSpace k G))
   let χ : GroupLike k G := ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (C := G) b⟩
   -- The determinant is a character `χ` of `G`, and it is trivial on the center.
-  have hχ : χ = 1 := hG.groupLike_eq_one <|
+  have hχ : χ = 1 := hG.groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal <|
     (CommHopfAlgCat.mem_centerDefiningIdeal_iff G.obj).mpr fun B z hz ↦ by
       rw [map_sub, map_one, sub_eq_zero]
       exact (Derivation.det_adjointRepresentation b z).symm.trans <| by

@@ -26,8 +26,8 @@ subgroup, and such a subgroup is the whole group.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsMaximalTorus.groupLike_eq_one`: a character trivial on a maximal torus is
-  trivial.
+* `TauCeti.HopfIdeal.IsMaximalTorus.groupLike_eq_one_of_sub_one_mem`: a character trivial on a
+  maximal torus is trivial.
 * `TauCeti.HopfIdeal.IsMaximalTorus.mapGroupLike_mkQuotient_injective`: restriction of characters
   to a maximal torus is injective.
 
@@ -51,8 +51,8 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u
 /-- **A character of a connected group that is trivial on a maximal torus is trivial.** Here `G` is
 a reduced connected affine group of finite type over an algebraically closed field. That the
 character `χ` is trivial on the maximal torus cut out by `J` is the condition `χ - 1 ∈ J`. -/
-theorem IsMaximalTorus.groupLike_eq_one (hJ : IsMaximalTorus k G.obj J) {χ : GroupLike k G}
-    (hχ : (χ : G) - 1 ∈ J) : χ = 1 := by
+theorem IsMaximalTorus.groupLike_eq_one_of_sub_one_mem (hJ : IsMaximalTorus k G.obj J)
+    {χ : GroupLike k G} (hχ : (χ : G) - 1 ∈ J) : χ = 1 := by
   obtain ⟨B, hBJ, hB⟩ := hJ.exists_isBorelOverAlgClosed_le
   have hBc := ((isBorelOverAlgClosed_iff k G B).mp hB).2.prop
   have : IsReduced (FiniteTypeCommHopfAlgCat.quotient G B) :=
@@ -63,24 +63,23 @@ theorem IsMaximalTorus.groupLike_eq_one (hJ : IsMaximalTorus k G.obj J) {χ : Gr
     hBc.geometricallySolvable.isSolvable
   -- The restriction of `χ` to the solvable group `B` is trivial.
   let q := (CommHopfAlgCat.mkQuotient G.obj B).hom
-  have hq : q.mapGroupLike χ = 1 := (hJ.map_of_le hBJ).groupLike_eq_one_of_isSolvable <| by
-    rw [BialgHom.val_mapGroupLike, ← map_one q, ← map_sub]
-    exact HopfIdeal.mem_map_of_mem _ hχ
+  have hq : q.mapGroupLike χ = 1 :=
+    (hJ.map_of_le hBJ).groupLike_eq_one_of_sub_one_mem_of_isSolvable <| by
+      rw [BialgHom.val_mapGroupLike, ← map_one q, ← map_sub]
+      exact HopfIdeal.mem_map_of_mem _ hχ
   -- So the normal subgroup `ker χ` contains `B`, and is the whole group.
-  have hle : ofGroupLikeSub χ.isGroupLikeElem_val .one ≤ B := by
-    rw [ofGroupLikeSub_le_iff, ← CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj B, map_sub, map_one,
-      sub_eq_zero, ← BialgHom.val_mapGroupLike, hq, GroupLike.val_one]
+  have hle : ofGroupLikeSub χ.isGroupLikeElem_val .one ≤ B :=
+    (ofGroupLikeSub_le_iff _ _).mpr (CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff.mp hq)
   have hmem := sub_mem_ofGroupLikeSub χ.isGroupLikeElem_val (.one (R := k) (A := G))
-  rw [hB.eq_bot_of_le_of_isNormal hle (isNormal_ofGroupLikeSub_one χ), mem_bot,
+  rw [hB.eq_bot_of_le_of_isNormal hle (isNormal_ofGroupLikeSub _ _), mem_bot,
     sub_eq_zero] at hmem
   exact GroupLike.val_injective hmem
 
 /-- **Characters of a connected group are determined on a maximal torus**: restriction of
 characters to a maximal torus is injective. -/
 theorem IsMaximalTorus.mapGroupLike_mkQuotient_injective (hJ : IsMaximalTorus k G.obj J) :
-    Function.Injective (CommHopfAlgCat.mkQuotient G.obj J).hom.mapGroupLike := by
-  refine (injective_iff_map_eq_one _).2 fun χ hχ ↦ hJ.groupLike_eq_one ?_
-  rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff, map_sub, map_one, sub_eq_zero,
-    ← BialgHom.val_mapGroupLike, hχ, GroupLike.val_one]
+    Function.Injective (CommHopfAlgCat.mkQuotient G.obj J).hom.mapGroupLike :=
+  (injective_iff_map_eq_one _).2 fun _ hχ ↦ hJ.groupLike_eq_one_of_sub_one_mem
+    (CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff.mp hχ)
 
 end TauCeti.HopfIdeal

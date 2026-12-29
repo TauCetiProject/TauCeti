@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterKernel
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.WeylInvariant
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
@@ -32,8 +33,8 @@ scalars to an algebraic closure, since the formation of the center commutes with
 
 ## Main declarations
 
-* `TauCeti.reductiveCommHopfAlgProperty.groupLike_eq_one`: a character trivial on the center is
-  trivial.
+* `TauCeti.reductiveCommHopfAlgProperty.groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal`: a
+  character trivial on the center is trivial.
 * `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_centerDefiningIdeal_injective`:
   a character of `G` is determined by its restriction to the center.
 
@@ -53,7 +54,7 @@ universe u
 
 variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-private theorem groupLike_eq_one_of_isAlgClosed [IsAlgClosed k]
+private theorem groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal_of_isAlgClosed [IsAlgClosed k]
     (hG : reductiveCommHopfAlgProperty k G) {χ : GroupLike k G}
     (hχ : (χ : G) - 1 ∈ CommHopfAlgCat.centerDefiningIdeal G.obj) : χ = 1 := by
   have := hG.smooth
@@ -71,7 +72,8 @@ private theorem groupLike_eq_one_of_isAlgClosed [IsAlgClosed k]
     have := BialgHom.finite_weylGroup π T.surjective
     refine Multiplicative.toAdd.injective
       (SplitTorus.eq_zero_of_forall_pairing_eq_zero fun ψ₀ ↦ ?_)
-    obtain ⟨ψ, hψ, hpair⟩ := BialgHom.exists_forall_comp_eq_and_pairing_eq π T.surjective
+    obtain ⟨ψ, hψ, hpair⟩ := DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq
+      (BialgHom.weylGroup π T.surjective)
       (fun w hw ↦ BialgHom.apply_eq_self_of_mem_weylGroup π T.surjective hw χ hx) ψ₀
     -- The Weyl-invariant cocharacter `ψ` is central, so `χ` is trivial on it.
     have h := (CommHopfAlgCat.mem_centerDefiningIdeal_iff G.obj).mp hχ (.of k _) _
@@ -84,18 +86,20 @@ private theorem groupLike_eq_one_of_isAlgClosed [IsAlgClosed k]
       exact AddMonoidAlgebra.single_left_injective one_ne_zero h
     rw [hpair] at h0
     exact (mul_eq_zero.mp h0).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  refine hT.groupLike_eq_one ?_
+  refine hT.groupLike_eq_one_of_sub_one_mem ?_
   rw [HopfIdeal.mem_kerOfSurjective, map_sub, map_one, sub_eq_zero]
   exact hx.trans (by rw [hx1, MonoidAlgebra.one_def])
 
 /-- **A character of a reductive group that is trivial on the center is trivial**, over a field of
 any characteristic. That the character `χ` is trivial on the scheme-theoretic center is the
 condition that `χ - 1` lies in the ideal defining the center. -/
-theorem groupLike_eq_one (hG : reductiveCommHopfAlgProperty k G) {χ : GroupLike k G}
+theorem groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal
+    (hG : reductiveCommHopfAlgProperty k G) {χ : GroupLike k G}
     (hχ : (χ : G) - 1 ∈ CommHopfAlgCat.centerDefiningIdeal G.obj) : χ = 1 := by
   let K := AlgebraicClosure k
   refine groupLikeBaseChange_injective (R := k) (K := K)
-    ((groupLike_eq_one_of_isAlgClosed (hG.baseChange (K := K)) ?_).trans (map_one _).symm)
+    ((groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal_of_isAlgClosed
+      (hG.baseChange (K := K)) ?_).trans (map_one _).symm)
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]
   convert CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal hχ using 1
   rw [val_groupLikeBaseChange, TensorProduct.tmul_sub, Algebra.TensorProduct.one_def]
@@ -105,10 +109,10 @@ field of any characteristic. -/
 theorem mapGroupLike_mkQuotient_centerDefiningIdeal_injective
     (hG : reductiveCommHopfAlgProperty k G) :
     Function.Injective (CommHopfAlgCat.mkQuotient G.obj
-      (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike := by
-  refine (injective_iff_map_eq_one _).2 fun χ hχ ↦ hG.groupLike_eq_one ?_
-  rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff, map_sub, map_one, sub_eq_zero,
-    ← BialgHom.val_mapGroupLike, hχ, GroupLike.val_one]
+      (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike :=
+  (injective_iff_map_eq_one _).2 fun _ hχ ↦
+    hG.groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal
+      (CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff.mp hχ)
 
 /-- Only the trivial character of a reductive group is trivial on the center, so characters trivial
 on the center have finite order. This is the form of
