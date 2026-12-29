@@ -147,13 +147,10 @@ theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
       (show J.FormDual (L.X (-(-(c + -n)))) from (D.d b c).hom f) v =
         (b + 1).negOnePow • f ((L.d _ _).hom v) := by
     rw [show D.d b c = _ from CochainComplex.shiftFunctor_obj_d' _ _ _ _, Units.smul_def,
-      ModuleCat.hom_zsmul]
-    -- The differential of the restriction is that of `DL`, and integers act on functionals through
-    -- their values, by definition.
-    refine (congrArg ((-n).negOnePow • ·) (J.formDualComplex_d_apply _ _ f v)).trans ?_
-    rw [smul_smul, ← Int.negOnePow_add]
+      ModuleCat.hom_zsmul, LinearMap.smul_apply, _root_.smul_apply, ← Units.smul_def,
+      restriction_d, J.formDualComplex_d_apply, smul_smul, ← Int.negOnePow_add]
     congr 1
-    exact (Int.negOnePow_eq_iff _ _).2 ⟨-b, by ring⟩
+    exact (Int.negOnePow_eq_iff _ _).2 ⟨-b, by rw [embeddingUpIntDownInt_f]; ring⟩
   have hx' : ((K.restriction embeddingUpIntDownInt).d a (a + 1)).hom x = 0 := by
     rw [show -a - 1 = -(a + 1) by ring] at hx
     exact hx -- the differential of the restriction is that of `K`, by definition
@@ -176,8 +173,8 @@ theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
     exact congr((show J.FormDual (L.X (-(-(a - 1 + -n)))) from $hw) v)
   have hy' : y v = (a.negOnePow : ℤ) • (a.negOnePow : ℤ) • y v := by
     simp [smul_smul, ← Units.val_mul]
-  rw [hy', ← hv, smul_add, Int.negOnePow_neg]
-  rfl -- integers act on functionals through their values
+  rw [hy', ← hv, smul_add, Int.negOnePow_neg, _root_.smul_apply, _root_.smul_apply]
+  simp only [Units.smul_def]
 
 /-- A class of pairings is nonsingular if and only if its negative is. -/
 @[simp]
