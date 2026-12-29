@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.AlgebraicTopology.DoldKan.Cosimplicial.Normalized
 public import TauCeti.Topology.Sheaves.Stalks.Specialization
-public import TauCeti.Topology.Spectral.SpecializationChain
+public import TauCeti.Topology.Spectral.SpecializationChain.Basic
 
 /-!
 # Sections of a sheaf on the spaces of specialization chains
@@ -26,6 +26,9 @@ For sheaves of modules, the cochain complex of this cosimplicial module is
 exactly when it is supported on the nondegenerate chains.
 
 ## Main declarations
+
+* `TauCeti.specializationChainSpace.cosimplicialSectionsAugmentation`: the natural monomorphism
+  from global sections in every degree.
 
 * `TauCeti.specializationChainSpace.cosimplicialSections`: the cosimplicial object
   `Γ(sp(X) _⦋n⦌, γₙ⁻¹ F)`, as a functor of the sheaf `F`.
@@ -114,6 +117,48 @@ theorem cosimplicialSections_map_app {F G : (TopCat.of X).Sheaf A} (φ : F ⟶ G
     ((cosimplicialSections A).map φ).app n =
       ((TopCat.Sheaf.pullback A (firstVertex X (op n))).map φ).hom.app (op ⊤) :=
   (rfl)
+
+variable (A) in
+/-- Global sections augment the cosimplicial sections on specialization chains, naturally in the
+sheaf. In each degree the map pulls a section back along the first vertex. -/
+def cosimplicialSectionsAugmentation :
+    (TopCat.Sheaf.forget A (TopCat.of X) ⋙ (evaluation _ A).obj (op ⊤)) ⋙
+      Functor.const SimplexCategory ⟶ cosimplicialSections A where
+  app F :=
+    { app n := ((TopCat.Sheaf.pullbackPushforwardAdjunction A
+        (firstVertex X (op n))).unit.app F).hom.app (op ⊤)
+      naturality m n α := by
+        -- Over the top open the restriction in the specialization formula is the identity.
+        refine (Category.id_comp _).trans (Eq.symm ?_)
+        refine (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app
+          ((specializationChainSpace X).map α.op)
+          (firstVertex_specializes_firstVertex_map α.op) F ⊤).trans ?_
+        exact (congrArg (_ ≫ ·) (((TopCat.Sheaf.pullback A
+          (firstVertex X (op n))).obj F).presheaf.map_id (op ⊤))).trans (Category.comp_id _) }
+  naturality {F G} φ := NatTrans.ext <| funext fun n ↦
+    congr(($((TopCat.Sheaf.pullbackPushforwardAdjunction A
+      (firstVertex X (op n))).unit.naturality φ)).hom.app (op ⊤))
+
+/-- The augmentation in degree `n` is the adjunction unit evaluated on the top open. -/
+@[simp]
+theorem cosimplicialSectionsAugmentation_app_app (F : (TopCat.of X).Sheaf A)
+    (n : SimplexCategory) :
+    ((cosimplicialSectionsAugmentation A).app F).app n =
+      ((TopCat.Sheaf.pullbackPushforwardAdjunction A
+        (firstVertex X (op n))).unit.app F).hom.app (op ⊤) :=
+  (rfl)
+
+/-- Constant chains witness surjectivity of the first vertex, so the augmentation is monic in
+every degree. -/
+instance mono_cosimplicialSectionsAugmentation_app_app (F : (TopCat.of X).Sheaf A)
+    (n : SimplexCategory) : Mono (((cosimplicialSectionsAugmentation A).app F).app n) := by
+  rw [cosimplicialSectionsAugmentation_app_app]
+  have := TopCat.Sheaf.mono_pullbackPushforwardAdjunction_unit_app A (firstVertex X (op n))
+    (fun x ↦ ⟨⟨fun _ ↦ WithTopology.toTopology _ x,
+      mem_specializationChains_iff.mpr fun _ _ _ ↦ specializes_rfl⟩,
+      firstVertex_apply _⟩) F
+  exact (sheafToPresheaf _ A ⋙ (evaluation _ A).obj (op ⊤)).map_mono
+    ((TopCat.Sheaf.pullbackPushforwardAdjunction A (firstVertex X (op n))).unit.app F)
 
 /-- **The simplicial operators on germs.** The germ at a chain `x` of the image of a section `s`
 under a simplicial operator `α` is the specialization to the first vertex of `x` of the germ of `s`

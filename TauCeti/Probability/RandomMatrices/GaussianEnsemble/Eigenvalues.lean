@@ -13,7 +13,6 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalizat
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Eigenvalue laws of the Gaussian orthogonal and unitary ensembles
@@ -138,19 +137,6 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
     funext d
     rw [hermiteBetaPDF_def, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, hβdef, Real.rpow_natCast]
 
-/-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
-beta ensemble on the strictly decreasing chamber, have that law. -/
-private theorem map_orderedEigenvalues_of_eq_map_prod_haarProb {β : ℝ}
-    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))}
-    (hμ : μ = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
-      (haarProb (unitaryGroup (Fin n) 𝕜))).map
-        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) :
-    μ.map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
-  rw [hμ, map_orderedEigenvalues_map_selfAdjointConj_diagonal]
-  exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
-    fun _ hd ↦ hd.antitone
-
 end Gaussian
 
 /-! ### The unitary ensemble -/
@@ -178,8 +164,9 @@ strictly decreasing chamber as its law: its density is
 `Z = TauCeti.Probability.hermiteBetaPartition 2 n`. -/
 theorem map_orderedEigenvalues_gueMeasure (n : ℕ) :
     (gueMeasure n).map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x} :=
-  map_orderedEigenvalues_of_eq_map_prod_haarProb (gueMeasure_eq_map_prod_haarProb n)
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x} := by
+  rw [gueMeasure_eq_map_prod_haarProb,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of the GUE** with the explicit Gaussian Selberg constant
 (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and (2.5.4), rescaled by `√n`). The decreasing
@@ -231,8 +218,9 @@ strictly decreasing chamber as its law: its density is
 `Z = TauCeti.Probability.hermiteBetaPartition 1 n`. -/
 theorem map_orderedEigenvalues_goeMeasure (n : ℕ) :
     (goeMeasure n).map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x} :=
-  map_orderedEigenvalues_of_eq_map_prod_haarProb (goeMeasure_eq_map_prod_haarProb n)
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x} := by
+  rw [goeMeasure_eq_map_prod_haarProb,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of the GOE** with the explicit Gaussian Selberg constant
 (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and (2.5.4), rescaled by `√n`). The decreasing

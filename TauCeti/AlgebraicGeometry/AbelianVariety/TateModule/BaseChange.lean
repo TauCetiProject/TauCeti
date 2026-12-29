@@ -199,7 +199,10 @@ theorem tateModuleBaseChange_bijective (A : AbelianVariety K)
     (hℓ : (ℓ : K) ≠ 0) : Function.Bijective (A.tateModuleBaseChange ℓ σ) := by
   refine ⟨A.tateModuleBaseChange_injective ℓ σ, fun y ↦ ?_⟩
   have hlevel n := A.levelMap_geometricPointsBaseChange_bijective σ hℓ n
-  obtain ⟨x, hx⟩ := (TateModule.mem_range_map_iff _ (fun n ↦ (hlevel n).1) y).2
+  have (n : ℕ) : Finite (TateModule.levelMap (p := ℓ) (A.geometricPointsBaseChange σ) n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 (hlevel n).1]
+    infer_instance
+  obtain ⟨x, hx⟩ := (TateModule.mem_range_map_iff _ y).2
     fun n ↦ (hlevel n).2 (TateModule.proj n y)
   exact ⟨x, by rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, hx]⟩
 

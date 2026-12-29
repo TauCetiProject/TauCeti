@@ -19,9 +19,8 @@ import TauCeti.Topology.Algebra.ProperAction.Basic
 Let a σ-compact Lie group `G` act smoothly and properly on a σ-compact symplectic manifold
 `(M, σ)` by symplectomorphisms, with a coadjoint-equivariant moment map `μ : M → 𝔤*`, both `G` and
 `M` modelled without boundary, and let the coadjoint orbit `O` of a value `c ∈ 𝔤*` be locally
-closed in `𝔤*`. This file proves the part of the theorem of Sjamaar–Lerman (Theorem 2.1) and
-Bates–Lerman (Theorem 15) covered by `TauCeti.IsStratifiedSymplecticSpace`: the singular reduced
-space `X = μ⁻¹(O) / G` is a stratified symplectic space in that weakened sense
+closed in `𝔤*`. This file proves that the singular reduced space `X = μ⁻¹(O) / G` is a stratified
+symplectic space, in the weakened sense of `TauCeti.IsStratifiedSymplecticSpace`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isStratifiedSymplecticSpace_orbitType`), for
 
 * the decomposition by orbit types (`MulAction.orbitRel.Quotient.orbitType`), the conjugacy class
@@ -37,6 +36,14 @@ restricting the smooth functions of `X` to it is a Poisson map. No smooth struct
 of `X` is used. Not proved here is the remaining condition of Sjamaar–Lerman Definition 1.12,
 which `TauCeti.IsStratifiedSymplecticSpace` leaves out: that the links of the cone charts are
 themselves stratified spaces.
+
+For a compact group and the value `0`, Sjamaar and Lerman prove that the pieces are symplectic
+manifolds (Theorem 2.1), that the bracket of two smooth functions is smooth (Proposition 3.1) and
+that the decomposition is a stratification (Theorem 6.11). For a proper action and a locally closed
+coadjoint orbit, Bates and Lerman prove that the reduced space is a locally finite union of
+symplectic manifolds whose inclusions are Poisson maps (Theorem 7), and that a neighborhood of each
+point is isomorphic to a neighborhood of the image of the origin in the reduced space at `0` of the
+symplectic slice (Theorem 15).
 
 **Proof.** `X` is Hausdorff since `G` acts properly on `μ⁻¹(O)`. It is σ-compact, as a
 continuous image of the closed level `μ⁻¹(c)` of the σ-compact manifold `M`, and locally compact,
@@ -65,9 +72,9 @@ restricts to the Poisson bracket of the reduced form. So the image of a connecte
 ## References
 
 * R. Sjamaar and E. Lerman, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
-  (1991), 375–422, Theorem 2.1.
+  (1991), 375–422, Definition 1.12, Theorem 2.1, Proposition 3.1 and Theorem 6.11.
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
-  Math. 181 (1997), 201–229, Theorem 15.
+  Math. 181 (1997), 201–229, Theorem 7 and Theorem 15.
 * J. M. Arms, R. H. Cushman and M. J. Gotay, *A universal reduction procedure for Hamiltonian
   group actions*, in *The geometry of Hamiltonian systems*, MSRI Publ. 22, Springer, 1991, 33–51.
 -/
@@ -97,17 +104,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {c : Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **The singular reduced space is a stratified symplectic space** (a weakened form of
-Sjamaar–Lerman Theorem 2.1 and Bates–Lerman Theorem 15). Let a σ-compact Lie group `G` act
-smoothly and properly on a σ-compact symplectic manifold `(M, σ)` by symplectomorphisms, with an
-equivariant moment map `μ`, and let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`.
-Then the singular reduced space `μ⁻¹(O) / G`, with its decomposition by orbit types, its smooth
-functions, those induced by smooth `G`-invariant functions on `M`, and the Poisson bracket they
-inherit from `σ`, is a stratified symplectic space: it is Hausdorff and paracompact, the
-decomposition is cone-charted, the smooth functions form a Poisson algebra of continuous functions,
-every stratum is a symplectic manifold, and restriction to a stratum is a Poisson map. As in
-`TauCeti.IsStratifiedSymplecticSpace`, the condition that the links of the cone charts are
-stratified spaces is not part of the conclusion. -/
+/-- **The singular reduced space is a stratified symplectic space** (Sjamaar–Lerman, Theorem 2.1,
+Proposition 3.1 and Theorem 6.11; Bates–Lerman, Theorems 7 and 15), in a weakened form of
+Sjamaar–Lerman Definition 1.12. Let a σ-compact Lie group `G` act smoothly and properly on a
+σ-compact symplectic manifold `(M, σ)` by symplectomorphisms, with an equivariant moment map `μ`,
+and let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`. Then the singular reduced space
+`μ⁻¹(O) / G`, with its decomposition by orbit types, its smooth functions, those induced by smooth
+`G`-invariant functions on `M`, and the Poisson bracket they inherit from `σ`, is a stratified
+symplectic space: it is Hausdorff and paracompact, the decomposition is cone-charted, the smooth
+functions form a Poisson algebra of continuous functions, every stratum is a symplectic manifold,
+and restriction to a stratum is a Poisson map. As in `TauCeti.IsStratifiedSymplecticSpace`, the
+condition that the links of the cone charts are stratified spaces is not part of the conclusion. -/
 theorem isStratifiedSymplecticSpace_orbitType (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)

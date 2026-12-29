@@ -463,8 +463,8 @@ theorem isMIntegralCurve_op_mulInvariantExp_smul
       (rightFundamentalVectorField (IB.prod IG) ξ) := by
   have : LieGroup IG 1 G := LieGroup.of_le (I := IG) (G := G) (m := 1) (n := minSmoothness ℝ 3)
     ((by norm_num : (1 : ℕ∞ω) ≤ 3).trans le_minSmoothness)
-  exact TauCeti.isMIntegralCurve_op_mulInvariantExp_smul
-    (fun y => mdifferentiableAt_orbit (n := 1) one_ne_zero y 1) ξ x
+  exact ξ.isMIntegralCurve_op_mulInvariantExp_smul x fun _ ↦
+    mdifferentiableAt_orbit (n := 1) one_ne_zero _ 1
 
 /-- **Initial velocity of a fibrewise exponential curve on a principal bundle.** The tangent map of
 `t ↦ op (exp(t ξ)) • x` sends `⟨0, 1⟩` to `⟨x, rightFundamentalVectorField (IB.prod IG) ξ x⟩`. -/

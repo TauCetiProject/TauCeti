@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
@@ -25,6 +26,13 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
+* `AlgebraicGeometry.Scheme.Opens.isIso_ι_top`: the inclusion of the open subscheme `⊤` is an
+  isomorphism.
+* `TauCeti.AlgebraicGeometry.irreducibleComponentAsOpen`: in a scheme whose irreducible components
+  are open, the open subscheme on a component. These opens cover the scheme, are pairwise disjoint
+  and irreducible (`TauCeti.AlgebraicGeometry.iSup_irreducibleComponentAsOpen_eq_top`,
+  `TauCeti.AlgebraicGeometry.pairwise_disjoint_irreducibleComponentAsOpen` and
+  `TauCeti.AlgebraicGeometry.irreducibleSpace_irreducibleComponentAsOpen`).
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -155,6 +163,8 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
   of an open `U` is everything factors through the open subscheme `U`, and this can be tested
   after composition with a surjective morphism.
+* `TauCeti.AlgebraicGeometry.le_preimage_of_preimage_le_of_comp_eq`: whether an open lies in the
+  preimage of another one can be tested after pulling back along a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 * `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
@@ -735,6 +745,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjectiv
   obtain ⟨z, rfl⟩ := i.surjective y
   exact h.ge (Opens.mem_top z)
 
+/-- If `i` is surjective and `i ≫ b = a`, an open whose preimage under `i` lies in `a ⁻¹ᵁ V` lies in
+`b ⁻¹ᵁ V`. -/
+theorem le_preimage_of_preimage_le_of_comp_eq {T T' : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+    {b : T' ⟶ X} (hb : i ≫ b = a) [Surjective i] {V : X.Opens} {U : T'.Opens}
+    (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) : U ≤ b ⁻¹ᵁ V := by
+  intro x hx
+  obtain ⟨t, rfl⟩ := i.surjective x
+  subst hb
+  exact h hx
+
 /-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
 factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι
@@ -787,6 +807,50 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x
     Subsingleton.elim _ _
   rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
   exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
+
+/-- An irreducible component as an open subscheme of a scheme whose irreducible components are
+open. -/
+def irreducibleComponentAsOpen {Z : Scheme.{u}} (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : Z.Opens :=
+  ⟨c, hOpen c c.property⟩
+
+/-- The underlying set of a component open is the given irreducible component. -/
+@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hOpen c : Set Z) = c :=
+  (rfl)
+
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ irreducibleComponentAsOpen hOpen c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- If the irreducible components of a scheme are open, the component opens cover the scheme. -/
+theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    ⨆ c, irreducibleComponentAsOpen hOpen c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hOpen _).mpr
+      (mem_irreducibleComponentOf x)⟩
+
+/-- If the irreducible components of a scheme are open, distinct component opens are disjoint. -/
+theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hOpen)) := by
+  intro v w hvw
+  apply TopologicalSpace.Opens.coe_disjoint.mp
+  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
+  exact pairwiseDisjoint_irreducibleComponents_of_isOpen hOpen v.property w.property
+    (Subtype.coe_ne_coe.mpr hvw)
+
+/-- If the irreducible components of a scheme are open, the open subscheme on each of them is
+irreducible. -/
+theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) (c : irreducibleComponents Z.carrier) :
+    IrreducibleSpace (irreducibleComponentAsOpen hOpen c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hOpen c).symm ▸ c.property.1)
 
 end
 
@@ -936,6 +1000,10 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
+
+/-- The inclusion of the open subscheme `⊤` is an isomorphism. -/
+instance Scheme.Opens.isIso_ι_top : IsIso (⊤ : X.Opens).ι :=
+  X.topIso.isIso_hom
 
 /-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
 theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :

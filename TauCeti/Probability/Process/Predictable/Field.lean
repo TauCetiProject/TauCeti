@@ -54,6 +54,8 @@ corresponding energy, and a cutoff once it is infinite.
 * `MeasureTheory.Filtration.predictable_prod_eq_generateFrom`: for a σ-finite measure on `E`, the
   products of elementary predictable sets and sets of finite measure generate the σ-algebra of the
   predictable fields.
+* `MeasureTheory.Filtration.ext_predictable_prod`: a measure on this σ-algebra which is finite on
+  these products is determined by its values there.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
   time `T`.
@@ -116,6 +118,26 @@ theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {�
     IsPiSystem (image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :=
   ℱ.isPiSystem_elementarySets.prod
     fun _ hA _ hB _ ↦ ⟨hA.1.inter hB.1, (measure_mono inter_subset_left).trans_lt hA.2⟩
+
+/-- **Uniqueness of measures on the σ-algebra of the predictable fields.** Let `ν` be a σ-finite
+measure on `E`. Two measures on the σ-algebra for which predictable fields are measurable are equal
+if they agree and are finite on the products `R ×ˢ A` of an elementary predictable set `R` and a
+measurable set `A` with `ν A < ∞`. -/
+theorem _root_.MeasureTheory.Filtration.ext_predictable_prod {ι : Type*} [LinearOrder ι]
+    [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated] (ℱ : Filtration ι mΩ) (ν : Measure E)
+    [SigmaFinite ν] {μ₁ μ₂ : @Measure ((ι × Ω) × E) (ℱ.predictable.prod inferInstance)}
+    (hfin : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) ≠ ∞)
+    (h : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) = μ₂ (R ×ˢ A)) :
+    μ₁ = μ₂ := by
+  obtain ⟨C, hC, hCu⟩ := ℱ.isCountablySpanning_elementarySets.prod
+    ν.isCountablySpanning_measurableSet_measure_lt_top
+  refine @Measure.ext_of_generateFrom_of_iUnion _ (ℱ.predictable.prod _) _ _ _ C
+    (ℱ.predictable_prod_eq_generateFrom ν) (ℱ.isPiSystem_image2_prod_elementarySets ν) hCu hC
+    (fun n ↦ ?_) ?_
+  · obtain ⟨R, hR, A, hA, hRA⟩ := hC n
+    exact hRA ▸ hfin R hR A hA.1 hA.2
+  · rintro _ ⟨R, hR, A, hA, rfl⟩
+    exact h R hR A hA.1 hA.2
 
 namespace IsPredictableField
 

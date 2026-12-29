@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.AffineClopenFiltration
 public import TauCeti.GroupTheory.CrossedCocycle.WildCutoff
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -39,11 +40,17 @@ cocycles. If `T` itself is represented by an affine scheme, then so are all the 
 ## Main definitions
 
 * `TauCeti.CommHopfAlgCat.wildFiltration`: the filtration by the finite-wild pieces.
+* `TauCeti.CommHopfAlgCat.finiteWildFiltration`: the case `T = ⊤`, without a choice of coordinate
+  rings: the functor of all crossed cocycles is corepresentable for every group `Γ`.
 
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.mem_iSup_wildFiltration_piece_iff`: a cocycle lies in the union of the
   pieces when it is trivial on some open subgroup of `P` that is normal in `Γ`.
+* `TauCeti.CommHopfAlgCat.iSup_wildFiltration_piece`: if `P` is open and normal in `Γ`, the union of
+  the pieces consists of the locally constant cocycles.
+* `TauCeti.CommHopfAlgCat.finitePresentation_coordinateRing_wildFiltration`: for `T = ⊤`, the piece
+  of `N` is finitely presented if `H` and `Γ ⧸ N` are.
 * `TauCeti.CommHopfAlgCat.ι_mem_range_stratumι_wildFiltration_iff`: for compact `P` that is
   normal in `Γ`, the stratum of `N` is the locus where the wild cutoff is `N`.
 
@@ -186,5 +193,63 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [CompactSpace P] [P.Normal] (N
     have hK : N < K := Subtype.coe_lt_coe.1 (hNc.lt_of_ne' hne)
     exact h (.toDual K) (OrderDual.toDual_lt_toDual.2 hK) le_rfl
   · exact (OrderDual.lt_toDual.1 hM).not_ge (Subtype.coe_le_coe.1 (hMc.trans h.le))
+
+section LocallyConstant
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
+  {ρ : Γ →* Aut H} [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] {P : Subgroup Γ}
+  [P.Normal]
+
+/-- **The union of the finite-wild pieces consists of the locally constant crossed cocycles** in
+`T`, if `P` is open and normal in `Γ`. In particular, the union does not depend on `P`. -/
+theorem iSup_wildFiltration_piece [Algebra.FiniteType k H] {T : Subfunctor (cocycleFunctor ρ)}
+    {A : P.relOpenNormal → CommAlgCat.{u} k} (hP : P ≤ ρ.ker) (hPk : HasUnitProOrder k P)
+    (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))
+    (hPo : IsOpen (P : Set Γ)) :
+    ⨆ N, (wildFiltration T hP hPk e).piece N = T ⊓ locallyConstantCocycles ρ := by
+  ext B c
+  refine (mem_iSup_wildFiltration_piece_iff hP hPk e).trans ?_
+  rw [Subfunctor.min_obj]
+  refine (and_congr_right' ?_).trans (Set.mem_inter_iff _ _ _).symm
+  -- `P ⊓ c.ker` is the wild cutoff of `c` in `P`, since `P` acts trivially. By structure eta, `c`
+  -- is also a cocycle for `(MonoidHom.id _).comp (pointsAction ρ B)`, as `wildCutoff` needs.
+  let c' : CrossedCocycle ((MonoidHom.id _).comp (pointsAction ρ B)) := c
+  have : (P ⊓ c'.ker).Normal := by
+    rw [← inf_eq_left.2 (hP.trans (ker_le_ker_pointsAction ρ B)),
+      ← CrossedCocycle.wildCutoff_eq_inf_ker_inf_ker]
+    infer_instance
+  exact (Subgroup.exists_relOpenNormal_le_iff_isOpen hPo).trans
+    mem_locallyConstantCocycles_iff_isOpen_ker.symm
+
+end LocallyConstant
+
+section Canonical
+
+variable (ρ)
+
+/-- **The filtration of all crossed cocycles by the finite-wild pieces.** This is
+`TauCeti.CommHopfAlgCat.wildFiltration` for `T = ⊤`, with the coordinate rings that are quotients of
+the algebra of all crossed cocycles. -/
+noncomputable abbrev finiteWildFiltration :
+    AffineClopenFiltration (cocycleFunctor ρ) (P.relOpenNormal)ᵒᵈ :=
+  wildFiltration ⊤ hP hPk fun N ↦
+    ((cocycleFunctor ρ).corepresentableBy.ofIso
+      (asIso (⊤ : Subfunctor (cocycleFunctor ρ)).ι).symm).infCocyclesTrivialOn N
+
+variable {ρ}
+
+/-- The pieces of the filtration of all crossed cocycles are finitely presented if `H` and the
+groups `Γ ⧸ N` are. -/
+theorem finitePresentation_coordinateRing_wildFiltration {H : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.FinitePresentation k H] {ρ : Γ →* Aut H} (hP : P ≤ ρ.ker)
+    {A : P.relOpenNormal → CommAlgCat.{u} k}
+    (e : ∀ N : P.relOpenNormal, (⊤ ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))
+    (N : (P.relOpenNormal)ᵒᵈ) [Group.IsFinitelyPresented (Γ ⧸ (N.ofDual : Subgroup Γ))] :
+    Algebra.FinitePresentation k ((wildFiltration ⊤ hP hPk e).coordinateRing N) :=
+  finitePresentation_of_cocyclesTrivialOn_corepresentableBy
+    ((Subgroup.relOpenNormal_le N.ofDual).trans hP)
+    (top_inf_eq (cocyclesTrivialOn ρ _) ▸ e N.ofDual)
+
+end Canonical
 
 end TauCeti.CommHopfAlgCat
