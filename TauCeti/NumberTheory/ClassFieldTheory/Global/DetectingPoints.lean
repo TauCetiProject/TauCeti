@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.G
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.LocalPowers
 import TauCeti.GroupTheory.FiniteAbelian.Generators
 import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Finitely many points detect the characters unramified outside a set of places

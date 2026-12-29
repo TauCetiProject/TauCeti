@@ -36,7 +36,7 @@ subgroup of the filtration. The positive shifts then give the block unitriangula
   and a commutative ring, the two subgroups are the block triangular and unitriangular groups
   for the reverse order of the weights.
 * `TauCeti.commutator_weightShiftSubgroup_le`: the commutator bound.
-* `TauCeti.commutator_weightShiftSubgroup_Ici_zero_le`: the subgroup for `Set.Ici 0` normalizes
+* `IsUpperSet.commutator_weightShiftSubgroup_Ici_zero_le`: the subgroup for `Set.Ici 0` normalizes
   the subgroup for an upper set `S` of nonnegative shifts.
 
 ## References
@@ -77,6 +77,11 @@ additively closed set `S`. -/
 def weightShiftSubgroup (S : Set M) (hS : S + S ⊆ S) :
     Subgroup (GL n R) :=
   (weightShiftSubmonoid w S hS).units
+
+/-- The shift subgroup consists of the units of the shift submonoid. -/
+theorem weightShiftSubgroup_eq_units (w : n → M) (S : Set M) (hS : S + S ⊆ S) :
+    weightShiftSubgroup (R := R) w S hS = (weightShiftSubmonoid w S hS).units :=
+  Subgroup.ext fun _ => Iff.rfl
 
 /-- Membership in `weightShiftSubgroup`. -/
 @[simp]
@@ -124,11 +129,8 @@ theorem weightShiftSubgroup_Ioi_zero_eq_unitriangularSubgroup [AddRightStrictMon
       unitriangularSubgroup (OrderDual.toDual ∘ w) R := by
   apply Subgroup.ext
   intro g
-  rw [mem_weightShiftSubgroup, hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular,
+  rw [mem_weightShiftSubgroup_iff_of_zero_notMem (lt_irrefl 0),
     hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular, mem_unitriangularSubgroup]
-  have hmem {x : GL n R} := mem_unitriangularSubgroup (R := R) (OrderDual.toDual ∘ w) (g := x)
-  exact and_iff_left_of_imp fun hg ↦ hmem.mp
-    ((unitriangularSubgroup (OrderDual.toDual ∘ w) R).inv_mem (hmem.mpr hg))
 
 end BlockGroups
 
@@ -151,7 +153,8 @@ variable [Preorder M] [IsOrderedAddMonoid M]
 
 /-- The subgroup for `Set.Ici 0` normalizes the subgroup for any upper set `S` of nonnegative
 shifts. -/
-theorem commutator_weightShiftSubgroup_Ici_zero_le (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
+theorem _root_.IsUpperSet.commutator_weightShiftSubgroup_Ici_zero_le
+    (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
     ⁅weightShiftSubgroup (R := R) w (Set.Ici 0)
       ((IsUpperSet.Ici 0).add_subset_of_subset_Ici subset_rfl),
       weightShiftSubgroup (R := R) w S (hS.add_subset_of_subset_Ici h0)⁆ ≤

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.SymmetricPower
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
+import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality
 
 /-!
 # Base change of projective bundles
@@ -25,7 +28,10 @@ the isomorphism of graded algebras `g^* (Sym E) ≅ Sym (g^* E)`
 (`TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso`) with the projection
 `Proj_X (g^* Sym E) ⟶ Proj_Y (Sym E)` of the base change of relative `Proj`
 (`GradedQuasicoherentAlgebra.relativeProjPullbackHom`), which is cartesian over `g` by
-`GradedQuasicoherentAlgebra.isPullback_relativeProjPullbackHom`.
+`GradedQuasicoherentAlgebra.isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom`.
+For an invertible sheaf `L` on `Y`, the inverse of the isomorphism `P(L) ≅ Y` commutes with this
+base change (`ProjectiveBundles.projectiveBundle.comp_rankOne_inv`), because the structure
+morphisms do.
 
 The morphism `P(g^* F) ⟶ P(F)` pulls every twisting sheaf `𝒪(m)` of `P(F)` back to the twisting
 sheaf `𝒪(m)` of `P(g^* F)` (`ProjectiveBundles.projectiveBundle.pullbackHomTwistingSheafIso`), and
@@ -45,6 +51,8 @@ affine opens `V ≤ g⁻¹ U` of `X`, where both sides are the section `g^* s / 
   `P(g^* F) ⟶ P(F)` over `g`, characterized by `relativeProjPullbackIso_inv_pullbackHom`.
 * `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.isPullback`: formation of the
   projective bundle commutes with arbitrary base change.
+* `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.comp_rankOne_inv`: the inverse of
+  `P(L) ≅ Y` for an invertible sheaf `L` commutes with base change.
 * `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.pullbackHomTwistingSheafIso g F m`:
   the isomorphism `(P(g^* F) ⟶ P(F))^* 𝒪(m) ≅ 𝒪(m)`.
 * `projectiveBundle.pullbackHom_pullback_universalQuotient`: the base change preserves the
@@ -131,16 +139,10 @@ schemes `g : X ⟶ Y` and a quasi-coherent module `F` on `Y`, the square formed 
 `P(g^* F) ⟶ P(F)`, the structure morphisms and `g` is cartesian. -/
 theorem isPullback :
     IsPullback (projection X ((QuasicoherentSheaf.pullback g).obj F).obj) (pullbackHom g F) g
-      (projection Y F.obj) := by
-  have h := (isPullback_relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g).flip
-  have h₀ : IsPullback (relativeProjPullbackIso g F).hom
-      (projection X ((QuasicoherentSheaf.pullback g).obj F).obj)
-      ((GradedQuasicoherentAlgebra.pullback g).obj
-        ((gradedSymmetricAlgebra Y).obj F)).obj.relativeProjToBase (𝟙 X) :=
-    IsPullback.of_horiz_isIso ⟨by simp⟩
-  have h' := (h₀.paste_horiz h).flip
-  rw [Category.id_comp] at h'
-  exact h'
+      (projection Y F.obj) :=
+  isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom g _
+    (B := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
+    ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F))
 
 /-- The morphism `P(g^* F) ⟶ P(F)` lies over `g : X ⟶ Y`. -/
 @[reassoc (attr := simp)]
@@ -148,6 +150,31 @@ theorem pullbackHom_projection :
     pullbackHom g F ≫ projection Y F.obj =
       projection X ((QuasicoherentSheaf.pullback g).obj F).obj ≫ g :=
   (isPullback g F).w.symm
+
+open InvertibleSheaf (pullbackGradedSymmetricAlgebraToQuasicoherentIso toQuasicoherent) in
+/-- **The inverse of the rank-one comparison commutes with base change.** For an invertible sheaf
+`L` on `Y`, the inverse of the projection `Proj_Y(Sym L) ⟶ Y`, after `g`, is the inverse of the
+projection `Proj_X(Sym (g^* L)) ⟶ X`, followed by the identification with `Proj_X(g^* Sym L)` and by
+the projection `Proj_X(g^* Sym L) ⟶ Proj_Y(Sym L)`. -/
+theorem comp_rankOne_inv (L : InvertibleSheaf Y) :
+    g ≫ (rankOne L).inv =
+      (rankOne ((InvertibleSheaf.pullback g).obj L)).inv ≫
+        CommMon.relativeProjMap (pullbackGradedSymmetricAlgebraToQuasicoherentIso g L).hom.hom
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso
+            (pullbackGradedSymmetricAlgebraToQuasicoherentIso g L).hom.hom U) ≫
+        relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj ((toQuasicoherent Y).obj L)) g := by
+  refine (cancel_mono (rankOne L).hom).mp ?_
+  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, rankOne_hom]
+  -- `projectiveBundle Y L.obj` is `Proj_Y(Sym L)` and `projection Y L.obj` its structure morphism
+  -- only after unfolding `toQuasicoherent`; restate the goal in the relative `Proj` form.
+  change g = _ ≫ _ ≫ _ ≫
+    ((gradedSymmetricAlgebra Y).obj ((toQuasicoherent Y).obj L)).obj.relativeProjToBase
+  rw [relativeProjPullbackHom_relativeProjToBase]
+  -- The source of `relativeProjMap` is the codomain of `(rankOne (g^* L)).inv`, which contains
+  -- `((InvertibleSheaf.pullback g).obj L).obj : X.Modules` where `SheafOfModules X.ringCatSheaf`
+  -- is expected; the two agree only after unfolding `Scheme.Modules`, so `rw` rejects the motive.
+  erw [CommMon.relativeProjMap_relativeProjToBase_assoc]
+  exact (rankOne_inv_projection_assoc _ g).symm
 
 section TwistingSheaf
 

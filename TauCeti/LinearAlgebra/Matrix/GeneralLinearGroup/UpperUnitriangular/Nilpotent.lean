@@ -96,22 +96,28 @@ def superdiagonalSubgroup (r : ℕ) : Subgroup (upperUnitriangularGroup (Fin n) 
       (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))).comap
       (upperUnitriangularGroup (Fin n) R).subtype
 
+/-- The superdiagonal subgroup is the preimage along the inclusion into the general linear group. -/
+theorem superdiagonalSubgroup_eq_comap (r : ℕ) :
+    superdiagonalSubgroup (R := R) r =
+    (weightShiftSubgroup (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ))
+      ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+        (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))).comap
+        (upperUnitriangularGroup (Fin n) R).subtype :=
+  Subgroup.ext fun _ => Iff.rfl
+
 /-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
 theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
     (g : upperUnitriangularGroup (Fin n) R) :
     g ∈ superdiagonalSubgroup (R := R) r ↔
       VanishesBelow r
         (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
-  rw [superdiagonalSubgroup, Subgroup.mem_comap, Subgroup.subtype_apply, mem_weightShiftSubgroup]
-  rw [← vanishesBelow_iff_hasWeightShift, ← vanishesBelow_iff_hasWeightShift]
-  -- for `r = 0` the condition on `g⁻¹` holds in `U_n`, and for `r > 0` it follows from that on `g`
-  refine and_iff_left_of_imp fun hg ↦ ?_
+  rw [superdiagonalSubgroup_eq_comap, Subgroup.mem_comap, Subgroup.subtype_apply]
   obtain rfl | hr := r.eq_zero_or_pos
-  · rw [← Subgroup.coe_inv]
-    exact (vanishesBelow_one_sub_one g⁻¹).mono zero_le_one
-  · exact (hg.hasWeightShift.units_inv_sub_one
-      ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))
-      (Int.natCast_pos.2 hr).not_ge).vanishesBelow
+  · rw [mem_weightShiftSubgroup, ← vanishesBelow_iff_hasWeightShift,
+      ← vanishesBelow_iff_hasWeightShift, ← Subgroup.coe_inv]
+    exact and_iff_left_of_imp fun _ ↦ (vanishesBelow_one_sub_one g⁻¹).mono zero_le_one
+  · rw [mem_weightShiftSubgroup_iff_of_zero_notMem (Int.natCast_pos.2 hr).not_ge,
+      ← vanishesBelow_iff_hasWeightShift]
 
 /-- Membership in `U^r` means that the matrix differs from the identity only on the `r`-th and
 higher superdiagonals. -/

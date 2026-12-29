@@ -132,13 +132,23 @@ theorem HasWeightShift.mul [Fintype n] [NonUnitalNonAssocSemiring R] {X Y : Matr
   exact ⟨_, hX i l (left_ne_zero_of_mul hl), _, hY l j (right_ne_zero_of_mul hl),
     sub_add_sub_cancel _ _ _⟩
 
+/-- Positive powers preserve shifts into an additively closed set, even if it excludes zero. -/
+theorem HasWeightShift.pow_succ [Fintype n] [DecidableEq n] [Semiring R] {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S + S ⊆ S) (k : ℕ) :
+    HasWeightShift w S (X ^ (k + 1)) := by
+  induction k with
+  | zero => simpa only [Nat.zero_add, pow_one] using hX
+  | succ k ih =>
+    rw [_root_.pow_succ X (k + 1)]
+    exact (ih.mul hX).mono hS
+
 /-- Powers preserve the weight shift into a set which contains `0` and is closed under addition. -/
 theorem HasWeightShift.pow [Fintype n] [DecidableEq n] [Semiring R] {X : Matrix n n R}
     (hX : HasWeightShift w S X) (h0 : (0 : M) ∈ S) (hS : S + S ⊆ S) (k : ℕ) :
     HasWeightShift w S (X ^ k) := by
-  induction k with
+  cases k with
   | zero => exact pow_zero X ▸ hasWeightShift_one w h0
-  | succ k ih => exact pow_succ X k ▸ (ih.mul hX).mono hS
+  | succ k => exact hX.pow_succ hS k
 
 /-- If `X` shifts the weight into `S` and `v` is supported on the indices with weight in `T`, then
 `X *ᵥ v` is supported on the indices with weight in `S + T`. -/

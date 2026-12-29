@@ -921,6 +921,19 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
   rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
+/-- The classes of a cocycle in the `Ext` groups of two universes correspond to each other under the
+map induced by the identity functor. -/
+lemma mapExactFunctor_id_cocycleClass [HasExt.{t'} (C ⥤ AddCommGrpCat.{w})]
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
+    Ext.mapExactFunctor.{t, t'} (𝟭 _) (cocycleClass.{t} hU F n y) = cocycleClass.{t'} hU F n y := by
+  have h := map_cocycleClass.{t, t'} hU hU (𝟭 _) (𝟙 F) (α := 𝟙 _) (fun m ↦ 𝟙 _)
+    (by simp) (by simp) y
+  have e : cokernelMap (𝟭 _) (fun m ↦ 𝟙 (functor R m ⋙ AddCommGrpCat.free)) (by simp) n = 𝟙 _ :=
+    (cancel_epi (cokernel.π _)).1 (by simp)
+  rw [e] at h
+  simpa using h
+
 /-- **The connecting map on cocycle classes.** Let `0 → S.X₁ → S.X₂ → S.X₃ → 0` be a short exact
 sequence of coefficients, and let the cocycle `y : coker(∂_n) ⟶ S.X₃` lift to a cochain
 `c : ℤ[functor R n] ⟶ S.X₂`. If `z : coker(∂_{n+1}) ⟶ S.X₁` is the cocycle with `z ≫ S.f` induced
