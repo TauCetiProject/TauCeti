@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StopIndicator
+import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
@@ -34,6 +35,9 @@ processes `1_{τ n > ⊥} A^{τ n}`.
 * `MeasureTheory.Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator`: the Doléans measures of
   `A` and `B` agree on the predictable σ-algebra if and only if those of the processes stopped along
   a localizing sequence do.
+* `MeasureTheory.locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq`: if the
+  Doléans measures of `A` and `B` agree on the predictable σ-algebra and `A` has locally integrable
+  variation, then so does `B`.
 
 ## Provenance
 
@@ -192,3 +196,58 @@ theorem trim_doleansMeasureOfMono_eq_iff_stopIndicator [OrderBot ι] [CompactIcc
     trim_measurableSet_eq _ (hS.inter (hD n)), trim_measurableSet_eq _ (hS.inter (hD n))] at hn
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+open ProbabilityTheory TauCeti
+
+variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+
+/-- Consider two processes with measurable values and nondecreasing right-continuous paths, whose
+Doléans measures agree on the predictable σ-algebra. If one of them has locally integrable
+variation, then so does the other. The processes need not be adapted. -/
+theorem locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
+    [OrderBot ι] [CompactIccSpace ι] [SFinite P] {𝓕 : Filtration ι mΩ}
+    (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
+      = (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod)
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P)
+    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
+    (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
+    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 B P := by
+  obtain ⟨τ, hτ, h_int⟩ := locally_iff_stopIndicator.1 hA_int
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  -- The expected variation of a stopped process `Y` is the total mass of its Doléans measure.
+  have h_mass {X : ι → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hX_mono : ∀ ω, Monotone (X · ω))
+      (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
+      ∫⁻ ω, eVariationOn (stopIndicator (τ n) X · ω) univ ∂P
+        = (P.doleansMeasureOfMono (stopIndicator (τ n) X)).trim 𝓕.predictable_le_prod univ := by
+    -- Only the measurability of the values is needed, so `X` is seen as adapted to `⊤`.
+    have hX_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := fun t ↦ (hX t).stronglyMeasurable
+    have hτ_top : IsStoppingTime (⊤ : Filtration ι mΩ) (τ n) := fun t ↦
+      𝓕.le t _ (hτ.isStoppingTime n t)
+    have hY (t : ι) : Measurable (stopIndicator (τ n) X t) :=
+      (hX_top.stopIndicator hX_rc hτ_top t).measurable
+    have hY_mono (ω : Ω) : Monotone (stopIndicator (τ n) X · ω) := (hX_mono ω).stopIndicator
+    have hY_rc (ω : Ω) : IsRightContinuous (stopIndicator (τ n) X · ω) := (hX_rc ω).stopIndicator
+    rw [trim_measurableSet_eq _ .univ]
+    apply le_antisymm
+    · rw [Measure.doleansMeasureOfMono_apply
+        (measurable_stieltjesMeasureOfMono hY hY_mono hY_rc) .univ]
+      refine lintegral_mono fun ω ↦ ?_
+      rw [eVariationOn.eq_biSup_inter_Icc]
+      refine iSup₂_le fun p hp ↦ ?_
+      rw [((hY_mono ω).monotoneOn univ).eVariationOn_eq hp.1 hp.2.1,
+        ← (hY_mono ω).stieltjesMeasureOfMono_Ioc (hY_rc ω)]
+      exact measure_mono (subset_univ _)
+    · rw [Measure.doleansMeasureOfMono_univ_eq_iSup hY hY_mono hY_rc]
+      refine iSup_le fun t ↦ lintegral_mono fun ω ↦ ?_
+      rw [← ((hY_mono ω).monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _)]
+      exact eVariationOn.mono _ (subset_univ _)
+  have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ hA hA_mono hA_rc hB
+    hB_mono hB_rc).1 h n
+  have h_lt := h_int n
+  rwa [h_mass hA hA_mono hA_rc, h_trim, ← h_mass hB hB_mono hB_rc] at h_lt
+
+end MeasureTheory

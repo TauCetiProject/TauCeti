@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.Variation
+import TauCeti.Topology.Order.WithTop
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 
@@ -49,6 +50,10 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   `ProbabilityTheory.IsStable` (`MeasureTheory.Filtration.isStable_hasFiniteVariation`). For a
   second-countable order topology and pseudometrizable values, so is the class `𝒱`
   (`MeasureTheory.Filtration.isStable_stronglyAdapted_hasFiniteVariation`).
+* *Locally integrable variation.* On an index with a least element, a countably generated `atTop`
+  and the order topology, a process whose variation on each `(-∞, t]` has finite expectation has,
+  along a localizing sequence, a total variation of finite expectation
+  (`TauCeti.locally_lintegral_eVariationOn_lt_top_of_forall_Iic`).
 * *Variation processes.* For the order topology on the index, the variation process of a process
   of finite variation with values in an extended pseudometric space, from any starting time, has
   finite variation (`TauCeti.HasFiniteVariation.variationProcess`). If the index also has a least
@@ -75,7 +80,8 @@ top of Tau Ceti's path-level results on locally bounded variation.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -249,6 +255,31 @@ theorem HasFiniteVariation.stopIndicator [OrderClosedTopology ι] (hX : HasFinit
     (τ : Ω → WithTop ι) : HasFiniteVariation (stopIndicator τ X) where
   isRightContinuous ω := (hX.isRightContinuous ω).stopIndicator
   locallyBoundedVariationOn ω := (hX.locallyBoundedVariationOn ω).stopIndicator
+
+/-- A process whose variation on each initial segment `Iic t` has finite expectation has locally
+integrable variation. The localizing sequence consists of deterministic times. The paths need not be
+right-continuous. -/
+theorem locally_lintegral_eVariationOn_lt_top_of_forall_Iic [OrderTopology ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {𝓕 : Filtration ι mΩ} (hX : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
+    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P := by
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  refine locally_iff_stopIndicator.2 ⟨fun n _ ↦ T n,
+    { isStoppingTime n := by simp [IsStoppingTime]
+      mono := ae_of_all _ fun _ ↦ hT_mono
+      tendsto_top := ae_of_all _ fun _ ↦ hT_top }, fun n ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hT n
+  refine (lintegral_mono fun ω ↦ ?_).trans_lt (hX w)
+  by_cases h : ⊥ < T n
+  · -- The path stopped at `T n` is the path composed with `min w`.
+    have h_eq : (MeasureTheory.stopIndicator (fun _ ↦ T n) X · ω) = (X · ω) ∘ (min w ·) := by
+      ext t
+      rw [stopIndicator_apply, ite_eq_left h, hw t, WithTop.untopA_eq_untop WithTop.coe_ne_top,
+        WithTop.untop_coe, Function.comp_apply]
+    rw [h_eq]
+    exact eVariationOn.comp_le_of_monotoneOn _ _ (fun _ _ _ _ hst ↦ min_le_min_left w hst)
+      fun _ _ ↦ min_le_left _ _
+  · simp [stopIndicator_apply, h, eVariationOn.constant_on]
 
 end Stopping
 

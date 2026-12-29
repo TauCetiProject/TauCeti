@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.Local.Compensator.Basic
 public import TauCeti.Probability.Process.Stieltjes.Stopping
 import TauCeti.Probability.Martingale.Local.Doleans
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -40,9 +39,9 @@ predictable sets
 * `ProbabilityTheory.IsPredictableCompensator.lintegral_lintegral_stieltjesMeasureOfMono_eq` and
   `ProbabilityTheory.IsPredictableCompensator.integral_integral_stieltjesMeasureOfMono_eq`:
   `E[∫ H dA] = E[∫ H dC]` for predictable `H`, nonnegative or integrable.
-* `ProbabilityTheory.isPredictableCompensator_iff_trim_doleansMeasureOfMono_eq` and
-  `ProbabilityTheory.isPredictableCompensator_iff_forall_lintegral_lintegral_eq`: these properties
-  characterize the compensators with nondecreasing paths.
+* `MeasureTheory.StronglyAdapted.isPredictableCompensator_iff_trim_doleansMeasureOfMono_eq` and
+  `MeasureTheory.StronglyAdapted.isPredictableCompensator_iff_forall_lintegral_lintegral_eq`:
+  these properties characterize the compensators with nondecreasing paths.
 
 ## Provenance
 
@@ -74,52 +73,6 @@ open scoped ENNReal
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
   [CompactIccSpace ι] {P : Measure Ω} {𝓕 : Filtration ι mΩ} {A B C : ι → Ω → ℝ}
-
-/-! ### Local integrability of the variation -/
-
-/-- Consider two adapted processes with nondecreasing right-continuous paths whose Doléans measures
-agree on the predictable σ-algebra. If one of them has locally integrable variation, then so does
-the other, along the same localizing sequences. -/
-theorem MeasureTheory.locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
-    [SFinite P]
-    (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
-      = (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod)
-    (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P)
-    (hB : StronglyAdapted 𝓕 B) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
-    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 B P := by
-  obtain ⟨τ, hτ, h_int⟩ := locally_iff_stopIndicator.1 hA_int
-  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-  -- The expected variation of a stopped process `Y` is the total mass of its Doléans measure.
-  have h_mass {X : ι → Ω → ℝ} (hX : StronglyAdapted 𝓕 X) (hX_mono : ∀ ω, Monotone (X · ω))
-      (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
-      ∫⁻ ω, eVariationOn (stopIndicator (τ n) X · ω) univ ∂P
-        = (P.doleansMeasureOfMono (stopIndicator (τ n) X)).trim 𝓕.predictable_le_prod univ := by
-    have hY (t : ι) : Measurable (stopIndicator (τ n) X t) :=
-      ((hX.stopIndicator hX_rc (hτ.isStoppingTime n) t).mono (𝓕.le t)).measurable
-    have hY_mono (ω : Ω) : Monotone (stopIndicator (τ n) X · ω) := (hX_mono ω).stopIndicator
-    have hY_rc (ω : Ω) : IsRightContinuous (stopIndicator (τ n) X · ω) := (hX_rc ω).stopIndicator
-    rw [trim_measurableSet_eq _ .univ]
-    apply le_antisymm
-    · rw [Measure.doleansMeasureOfMono_apply
-        (measurable_stieltjesMeasureOfMono hY hY_mono hY_rc) .univ]
-      refine lintegral_mono fun ω ↦ ?_
-      rw [eVariationOn.eq_biSup_inter_Icc]
-      refine iSup₂_le fun p hp ↦ ?_
-      rw [((hY_mono ω).monotoneOn univ).eVariationOn_eq hp.1 hp.2.1,
-        ← (hY_mono ω).stieltjesMeasureOfMono_Ioc (hY_rc ω)]
-      exact measure_mono (subset_univ _)
-    · rw [Measure.doleansMeasureOfMono_univ_eq_iSup hY hY_mono hY_rc]
-      refine iSup_le fun t ↦ lintegral_mono fun ω ↦ ?_
-      rw [← ((hY_mono ω).monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _)]
-      exact eVariationOn.mono _ (subset_univ _)
-  have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ
-    (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc
-    (fun t ↦ ((hB t).mono (𝓕.le t)).measurable) hB_mono hB_rc).1 h n
-  have h_lt := h_int n
-  rwa [h_mass hA hA_mono hA_rc, h_trim, ← h_mass hB hB_mono hB_rc] at h_lt
 
 namespace ProbabilityTheory
 
@@ -204,17 +157,20 @@ nondecreasing paths has locally integrable variation. -/
 theorem locally_lintegral_eVariationOn_left_lt_top :
     Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P :=
   locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
-    (hC.trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hC_mono).symm hC.stronglyAdapted hC_mono
-    hC.hasFiniteVariation.isRightContinuous hC.locally_lintegral_eVariationOn_lt_top hA hA_mono
-    hA_rc
+    (hC.trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hC_mono).symm
+    (fun t ↦ ((hC.stronglyAdapted t).mono (𝓕.le t)).measurable) hC_mono
+    hC.hasFiniteVariation.isRightContinuous hC.locally_lintegral_eVariationOn_lt_top
+    (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc
 
 end IsPredictableCompensator
 
+end ProbabilityTheory
+
 /-! ### Characterization of the compensator -/
 
-section Characterization
+namespace MeasureTheory.StronglyAdapted
 
-variable (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
+variable [IsFiniteMeasure P] (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
   (hA_rc : ∀ ω, IsRightContinuous (A · ω))
   (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P)
   (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
@@ -232,8 +188,9 @@ theorem isPredictableCompensator_of_trim_doleansMeasureOfMono_eq
     IsPredictableCompensator A C 𝓕 P := by
   have hC_adapted : StronglyAdapted 𝓕 C := hC.stronglyMeasurable_apply
   have hC_fv := hasFiniteVariation_of_monotone hC_mono hC_rc
-  have hC_int := locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq h hA hA_mono
-    hA_rc hA_int hC_adapted hC_mono hC_rc
+  have hC_int := locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq h
+    (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc hA_int
+    (fun t ↦ ((hC_adapted t).mono (𝓕.le t)).measurable) hC_mono hC_rc
   -- `C` is a compensator of itself, hence locally integrable at every time.
   have hCC : IsPredictableCompensator C C 𝓕 P := by
     have h_sub : C - (fun _ ↦ C ⊥) = C := by
@@ -256,7 +213,7 @@ theorem isPredictableCompensator_iff_trim_doleansMeasureOfMono_eq :
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
         = (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod :=
   ⟨fun h ↦ h.trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hC_mono,
-    isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hA_int hC hC_mono
+    hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int hC hC_mono
       hC_rc hC_bot⟩
 
 /-- **Characterization of the compensator as a dual projection.** Let `A` be adapted, with
@@ -270,23 +227,15 @@ theorem isPredictableCompensator_iff_forall_lintegral_lintegral_eq :
           = ∫⁻ ω, ∫⁻ t, H t ω ∂stieltjesMeasureOfMono (C · ω) ∂P := by
   refine ⟨fun h H hH ↦
     h.lintegral_lintegral_stieltjesMeasureOfMono_eq hA hA_mono hA_rc hC_mono hH, fun h ↦ ?_⟩
-  refine isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hA_int hC hC_mono
-    hC_rc hC_bot (@Measure.ext _ 𝓕.predictable _ _ fun S hS ↦ ?_)
-  have hS' := 𝓕.predictable_le_prod S hS
-  -- The mass of a predictable set is the integral of its indicator.
-  have h_mass {X : ι → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hX_mono : ∀ ω, Monotone (X · ω))
-      (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
-      P.doleansMeasureOfMono X S
-        = ∫⁻ ω, ∫⁻ t, S.indicator 1 (t, ω) ∂stieltjesMeasureOfMono (X · ω) ∂P := by
-    rw [← lintegral_indicator_one hS', Measure.lintegral_doleansMeasureOfMono
-      (measurable_stieltjesMeasureOfMono hX hX_mono hX_rc)
-      (measurable_one.indicator hS').aemeasurable]
-  rw [trim_measurableSet_eq _ hS, trim_measurableSet_eq _ hS,
-    h_mass (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc,
-    h_mass (fun t ↦ ((hC.stronglyMeasurable_apply t).mono (𝓕.le t)).measurable) hC_mono hC_rc]
-  exact h (fun t ω ↦ S.indicator 1 (t, ω))
-    ((@measurable_one _ _ _ 𝓕.predictable _).indicator hS)
+  refine hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int hC hC_mono
+    hC_rc hC_bot (@Measure.ext_of_lintegral _ 𝓕.predictable _ _ fun f hf ↦ ?_)
+  have hf' : Measurable f := hf.mono 𝓕.predictable_le_prod le_rfl
+  rw [lintegral_trim _ hf, lintegral_trim _ hf,
+    Measure.lintegral_doleansMeasureOfMono (measurable_stieltjesMeasureOfMono
+      (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc) hf'.aemeasurable,
+    Measure.lintegral_doleansMeasureOfMono (measurable_stieltjesMeasureOfMono
+      (fun t ↦ ((hC.stronglyMeasurable_apply t).mono (𝓕.le t)).measurable) hC_mono hC_rc)
+      hf'.aemeasurable]
+  exact h (Function.curry f) hf
 
-end Characterization
-
-end ProbabilityTheory
+end MeasureTheory.StronglyAdapted
