@@ -475,16 +475,11 @@ theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs :
         by_contra hfr
         refine (hg x (hint hx.2 hgx) hgx).ne' (oV.localIndex_of_frequently_eq oW g ?_)
         simpa [hgx] using hfr
-      have h₁ := eventually_nhdsWithin_iff.1 hiso
-      filter_upwards [mem_nhdsWithin_of_mem_nhds h₁, self_mem_nhdsWithin] with p hp hpg
-      by_contra hpx
-      exact hp hpx hpg.1
+      filter_upwards [mem_nhdsWithin_of_mem_nhds (eventually_nhdsWithin_iff.1 hiso),
+        self_mem_nhdsWithin] with p hp hpg using by_contra fun hpx ↦ hp hpx hpg.1
     exact hK.subset (inter_subset_inter_right _ ball_subset_closedBall)
-  have hfU : f ⁻¹' {0} ∩ U = {q₀} := by
-    ext x
-    refine ⟨fun hx ↦ hf x (ball_subset_closedBall hx.2) hx.1, ?_⟩
-    rintro rfl
-    exact ⟨hf₀, mem_ball_self hs⟩
+  have hfU : f ⁻¹' {0} ∩ U = {q₀} := Set.ext fun x ↦
+    ⟨fun hx ↦ hf x (ball_subset_closedBall hx.2) hx.1, by rintro rfl; exact ⟨hf₀, mem_ball_self hs⟩⟩
   have hffin : (f ⁻¹' {0} ∩ U).Finite := hfU ▸ finite_singleton q₀
   -- The local degree on the ball is the sum of the positive local indices of the zeros of `g`.
   have hsing : hffin.toFinset = {q₀} := by ext x; simp [hfU]
