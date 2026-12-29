@@ -17,8 +17,9 @@ where `E_l ⤳ E_{l + 1}` is an isomorphism over an open `U_l`. Choose indices
 `0 = s 0 ≤ s 1 ≤ ⋯ ≤ s k' = k`. The functor `TauCeti.AlgebraicGeometry.ModificationChain.coarsen`
 forgets the bundles whose index is not one of the `s j`. In general this loses information. Suppose
 that, for `s j ≤ l < l' < s (j + 1)`, the opens `U_l` and `U_{l'}` cover `X`: the modifications
-which are composed take place along disjoint closed subsets. Then the chain can be recovered from
-`E_{s 0} ⤳ ⋯ ⤳ E_{s k'}`, and the functor is an equivalence
+which are composed take place along disjoint closed subsets. Suppose also that the modifications of
+the coarser chain are given over the whole intersection of the `U_l` with `s j ≤ l < s (j + 1)`.
+Then the chain can be recovered from `E_{s 0} ⤳ ⋯ ⤳ E_{s k'}`, and the functor is an equivalence
 (`TauCeti.AlgebraicGeometry.ModificationChain.IsDisjointMerge.isEquivalence_coarsen`).
 
 For the proof, let `s j ≤ l ≤ s (j + 1)`. The bundle `E_l` agrees with `E_{s j}` over the
@@ -401,9 +402,10 @@ private theorem essSurj_coarsen (h : IsDisjointMerge s U V) :
     -- are its bundles with indices `s j`, and its modifications are the composites in `h₄`.
     exact h₄
 
-/-- **A chain of modifications can be recovered from its coarsening.** If the modifications which
-are composed take place along disjoint closed subsets, then forgetting the bundles whose index is
-not one of the `s j` is an equivalence. -/
+/-- **A chain of modifications can be recovered from its coarsening.** Let `V_j` be the intersection
+of the `U_l` with `s j ≤ l < s (j + 1)`, and suppose that any two of these `U_l` cover `X`, so that
+the modifications which are composed take place along disjoint closed subsets. Then forgetting the
+bundles whose index is not one of the `s j` is an equivalence. -/
 theorem isEquivalence_coarsen (h : IsDisjointMerge s U V) :
     (coarsen (n := n) s h.le).IsEquivalence where
   faithful := h.faithful_coarsen

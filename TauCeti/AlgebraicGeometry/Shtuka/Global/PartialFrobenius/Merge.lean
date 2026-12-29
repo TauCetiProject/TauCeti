@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Shtuka.Global.DisjointMerge
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Swap
-import TauCeti.Order.Fin.Basic
 
 /-!
 # Partial Frobenius functors and merging blocks of legs
@@ -151,6 +150,8 @@ theorem composite_hom_comp_map_iterateBundleTwistIso_hom {j₀ j₁ i₀ i₁ : 
     rw [Scheme.Hom.restrictOpenHom_pullbackOpenHom] at hsq
     have hD : restrictOpenHom hi' (D.modification i).hom =
         pullbackOpenHom _ hi' (E.chain.modification i).hom :=
+      -- The modifications of `D` are by definition the pullbacks of those of `E`, as stated by
+      -- `ModificationChain.pullback_obj_modification_hom`.
       Scheme.Hom.restrictOpenHom_pullbackOpenHom _ hi' le_rfl _
     rw [hD]
     exact hsq
@@ -163,39 +164,6 @@ theorem composite_hom_comp_map_iterateBundleTwistIso_hom {j₀ j₁ i₀ i₁ : 
 end Composite
 
 /-! ### Merging the first `r` blocks -/
-
-section Endpoints
-
-variable {r : ℕ} (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
-  (E : GlobalShtuka ha (c 0) n (x 0)) {j₀ j₁ : Fin (m + 2)}
-
-/-! Once `j₀` and `j₁` are replaced by `0` and `Fin.last (m + 1)`, the two lemmas below are the
-quoted ones with the indices `0` and `m + 1` written as the values of `0` and `Fin.last (m + 1)`,
-which is the same by definition. -/
-
-/-- `iterateBundleTwistIso_zero_hom` for indices which are only provably equal to `0` and
-`m + 1`. -/
-private theorem iterateBundleTwistIso_hom_eq_comp_frobeniusIsoOfEq_inv (h₀ : j₀ = 0)
-    (h₁ : j₁ = Fin.last (m + 1)) {j : ℕ} (hj : j + r = m + 1) :
-    (iterateBundleTwistIso h E j j₀ (by simp [h₀, hj]) (by omega) j₀.isLt).hom =
-      (iterateBundleIso h E j j₁ (by simp [h₁, hj]) j₁.isLt).hom ≫
-        (E.frobeniusIsoOfEq h₀ h₁).inv := by
-  subst h₀ h₁
-  rw [frobeniusIsoOfEq_rfl]
-  exact iterateBundleTwistIso_zero_hom h E hj
-
-/-- `iteratePartialFrobenius_obj_frobeniusIso_hom` for indices which are only provably equal to `0`
-and `m + 1`. -/
-private theorem frobeniusIsoOfEq_hom_comp_iterateBundleTwistIso_hom (h₀ : j₀ = 0)
-    (h₁ : j₁ = Fin.last (m + 1)) {i : ℕ} (hi : i = r) (hr : i < m + 2) :
-    (((iteratePartialFrobenius h).obj E).frobeniusIsoOfEq h₀ h₁).hom ≫
-        (iterateBundleTwistIso h E j₁ i (by simp [h₁, hi, add_comm]) j₁.isLt hr).hom =
-      (frobeniusTwist f S ha).map (iterateBundleIso h E j₀ i (by simp [h₀, hi]) hr).hom := by
-  subst h₀ h₁ hi
-  rw [frobeniusIsoOfEq_rfl]
-  exact iteratePartialFrobenius_obj_frobeniusIso_hom h E hr
-
-end Endpoints
 
 section Merge
 
@@ -490,14 +458,12 @@ def repartitionSwapCompIteratePartialFrobenius :
     (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
     (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2) _ _
     (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)) _ _ _ _
-    (by simpa only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply] using
-      Fin.val_succAbove_castSucc_add_two)
-    (by simpa only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply] using
-      Fin.val_succAbove_castSucc_add_two)
+    (by simp) (by simp)
 
 /-- `repartitionSwapCompIteratePartialFrobenius` is `repartitionCompIteratePartialFrobenius` for the
 partition in which the first two blocks form one block. So it is characterized by
-`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`. -/
+`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`. The condition `hss'` on the indices
+holds by `simp`. -/
 theorem repartitionSwapCompIteratePartialFrobenius_eq
     (hs : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
       (legsCompl l.1 l.2) (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))

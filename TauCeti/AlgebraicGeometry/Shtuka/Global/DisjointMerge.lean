@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.DisjointMerge
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Coarsen
+import TauCeti.CategoryTheory.Inserter.Map
 import TauCeti.Data.Fin.Swap
 
 /-!
@@ -59,6 +60,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open ModificationChain (IsDisjointMerge)
+open FiniteLocallyFreeSheaf (FixedRank frobeniusTwist)
 
 noncomputable section
 
@@ -70,69 +72,52 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {ha : Nat.card k = p ^ a} {n : ℕ}
   {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {d : J → Fin m'} {y : J → (S ⟶ Over.mk f)}
 
-section FrobeniusIsoOfEq
-
-variable {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0) (h₁ : i₁ = Fin.last m)
-
-/-- A morphism of chains which commutes with the transported Frobenius isomorphisms is a morphism of
-shtukas. -/
-private theorem exists_hom_hom_hom_eq {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain)
-    (h : (E.frobeniusIsoOfEq h₀ h₁).hom ≫ φ.app i₁ =
-      (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map (φ.app i₀) ≫
-        (F.frobeniusIsoOfEq h₀ h₁).hom) : ∃ ψ : E ⟶ F, ψ.hom.hom = φ := by
-  subst h₀ h₁
-  rw [frobeniusIsoOfEq_rfl, frobeniusIsoOfEq_rfl] at h
-  exact ⟨homMk φ h, homMk_hom_hom φ h⟩
-
-/-- Every isomorphism `(Frob_S × id_X)^* E_{i₀} ≅ E_{i₁}`, for `i₀ = 0` and `i₁ = m`, is the
-transported Frobenius isomorphism of a shtuka. -/
-private theorem exists_mk_frobeniusIsoOfEq_eq (C : ModificationChain n (legsCompl c x))
-    (e : (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).obj (C.bundle i₀).obj ≅
-      (C.bundle i₁).obj) : ∃ e', (mk (ha := ha) C e').frobeniusIsoOfEq h₀ h₁ = e := by
-  subst h₀ h₁
-  exact ⟨e, by rw [frobeniusIsoOfEq_rfl, mk_frobeniusIso]⟩
-
-end FrobeniusIsoOfEq
-
 variable {s : Fin (m' + 1) →o Fin (m + 1)}
 
 /-- **Merging blocks of disjoint legs is an equivalence.** A global shtuka can be recovered from the
 shtuka obtained by merging consecutive blocks of its legs, provided that the modifications which are
-composed take place along disjoint closed subsets. For separated `X` and legs with disjoint graphs,
-this condition is `TauCeti.AlgebraicGeometry.isDisjointMerge_legsCompl`. -/
+composed take place along disjoint closed subsets, and that the new legs do not enlarge the union of
+these subsets. The precise condition is `ModificationChain.IsDisjointMerge`. For separated `X` and
+unchanged legs, it holds if the legs in distinct blocks which are merged have disjoint graphs, see
+`TauCeti.AlgebraicGeometry.isDisjointMerge_legsCompl`. -/
 theorem isEquivalence_coarsen (h : IsDisjointMerge s (legsCompl c x) (legsCompl d y)) :
     (coarsen (ha := ha) (n := n) s h.map_zero h.map_last h.le).IsEquivalence := by
   have := h.isEquivalence_coarsen (n := n)
-  -- By `coarsen_obj_chain`, the chain of a merged shtuka is by definition the coarsened chain, and
-  -- its bundles are those with indices `s j`. The morphisms below are typed at both forms.
-  refine { faithful := ⟨fun {E F φ ψ} hφψ ↦ ?_⟩, full := ⟨fun {E F} θ ↦ ?_⟩,
-           essSurj := ⟨fun F ↦ ?_⟩ }
-  · exact (forget ha c n x).map_injective ((ModificationChain.coarsen s h.le).map_injective
-      ((coarsen_map_hom_hom s h.map_zero h.map_last h.le φ).symm.trans
-        ((congrArg (·.hom.hom) hφψ).trans
-          (coarsen_map_hom_hom s h.map_zero h.map_last h.le ψ))))
-  · obtain ⟨φ, hφ⟩ := (ModificationChain.coarsen s h.le).map_surjective θ.hom.hom
-    have hθ := frobeniusIso_hom_app_last θ
-    rw [coarsen_obj_frobeniusIso, coarsen_obj_frobeniusIso, ← hφ] at hθ
-    obtain ⟨ψ, rfl⟩ := exists_hom_hom_hom_eq h.map_zero h.map_last φ hθ
-    exact ⟨ψ, (forget ha d n y).map_injective
-      ((coarsen_map_hom_hom s h.map_zero h.map_last h.le ψ).trans hφ)⟩
-  · let C := (ModificationChain.coarsen s h.le).objPreimage F.chain
-    let e : (ModificationChain.coarsen s h.le).obj C ≅ F.chain :=
-      (ModificationChain.coarsen s h.le).objObjPreimageIso F.chain
-    let e' (j : Fin (m' + 1)) : (C.bundle (s j)).obj ≅ (F.chain.bundle j).obj :=
-      (ModificationChain.bundleFunctor n _ j ⋙ ObjectProperty.ι _).mapIso e
-    obtain ⟨φ, hφ⟩ := exists_mk_frobeniusIsoOfEq_eq (ha := ha) h.map_zero h.map_last C
-      (((FiniteLocallyFreeSheaf.frobeniusTwist f S ha).mapIso (e' 0) ≪≫ F.frobeniusIso) ≪≫
-        (e' (Fin.last m')).symm)
-    refine ⟨mk C φ, ⟨isoMk e ?_⟩⟩
-    have h₁ : ((mk (ha := ha) C φ).frobeniusIsoOfEq h.map_zero h.map_last).hom ≫
-        (e' (Fin.last m')).hom = (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map (e' 0).hom ≫
-          F.frobeniusIso.hom :=
-      (Iso.eq_comp_inv _).mp (congrArg Iso.hom hφ)
-    rw [coarsen_obj_frobeniusIso]
-    -- By definition, `e' j` is the `j`-th component of `e`.
-    exact h₁
+  -- `b hij` identifies the functors taking a chain to its bundles with indices `i` and `j`. For
+  -- `i₀ = 0` and `i₁ = m` it transports the structure morphism of a shtuka to `frobeniusIsoOfEq`.
+  let b {i j : Fin (m + 1)} (hij : i = j) := eqToIso
+    (congrArg (ModificationChain.bundleFunctor n (legsCompl c x)) hij)
+  have hb {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0) (h₁ : i₁ = Fin.last m) (E : GlobalShtuka ha c n x) :
+      (frobeniusTwist f S ha).map ((b h₀).hom.app E.chain).hom ≫
+        E.obj.hom ≫ ((b h₁).inv.app E.chain).hom = (E.frobeniusIsoOfEq h₀ h₁).hom := by
+    subst h₀ h₁
+    simp [b, frobeniusIso_hom]
+  -- A shtuka is an object of an iso-inserter, so the equivalence on chains lifts. The types below
+  -- match since, by definition, the `j`-th bundle of a coarsened chain has index `s j`.
+  let e := Inserter.IsoInserter.mapEquivalence
+    (ModificationChain.coarsen s h.le).asEquivalence (𝟭 _)
+    (L := ModificationChain.bundleFunctor n (legsCompl c x) 0 ⋙
+      FixedRank.toFiniteLocallyFree _ n ⋙ frobeniusTwist f S ha)
+    (R := ModificationChain.bundleFunctor n (legsCompl c x) (Fin.last m) ⋙
+      FixedRank.toFiniteLocallyFree _ n)
+    (L' := ModificationChain.bundleFunctor n (legsCompl d y) 0 ⋙
+      FixedRank.toFiniteLocallyFree _ n ⋙ frobeniusTwist f S ha)
+    (R' := ModificationChain.bundleFunctor n (legsCompl d y) (Fin.last m') ⋙
+      FixedRank.toFiniteLocallyFree _ n)
+    (Functor.isoWhiskerRight (b h.map_zero).symm
+      (FixedRank.toFiniteLocallyFree _ n ⋙ frobeniusTwist f S ha))
+    (Functor.isoWhiskerRight (b h.map_last).symm (FixedRank.toFiniteLocallyFree _ n))
+  have := e.isEquivalence_functor
+  -- By definition, `e.functor` and `coarsen` have the same underlying functor to chains, see
+  -- `IsoInserter.map_comp_forget` and `lift_comp_forget`. So the components are identities.
+  refine Functor.isEquivalence_of_iso (F := e.functor) (natIsoMk (Iso.refl (forget ha c n x ⋙
+    ModificationChain.coarsen s h.le)) fun E ↦ (congrArg (· ≫ _) ?_).trans
+      (Functor.comp_eq_map_comp_of_eq_id _ _ rfl rfl))
+  rw [coarsen_obj_frobeniusIso, ← hb]
+  -- The functor of `e` is `IsoInserter.map` by definition, and the components of the whiskered
+  -- isomorphisms are those in `hb`.
+  exact (frobeniusIso_hom _).trans (Inserter.IsoInserter.map_obj_obj_hom
+    (ModificationChain.coarsen s h.le) (𝟭 _) _ _ E)
 
 /-- The equivalence given by merging blocks under the condition `IsDisjointMerge`, see
 `isEquivalence_coarsen`. -/
