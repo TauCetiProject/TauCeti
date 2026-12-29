@@ -21,9 +21,10 @@ and `G` is the cyclic subgroup which it generates
 
 Generating `G` is a closed condition on `P`: there is a closed subscheme of `E`, the locus
 `E.generatorLocus I N`, through which a point of a base change of `E` factors exactly when it
-generates the base change of `G` (`EllipticCurveGeom.multiplesDivisor_eq_comap_iff`). Regarded as a
-scheme over `S` it is the **generator scheme** `E.generatorScheme I N`, and it represents the
-generators of `G` on base changes of `E` (`EllipticCurveGeom.generatorPointsEquivOfIsPullback`).
+generates the base change of `G`
+(`EllipticCurveGeom.multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp`). Regarded as a scheme
+over `S` it is the **generator scheme** `E.generatorScheme I N`, and it represents the generators of
+`G` on base changes of `E` (`EllipticCurveGeom.generatorPointsEquivOfIsPullback`).
 For `N ≠ 0` a generator of `G` lies in `G`, so the generator scheme is a closed subscheme of `G`
 (`EllipticCurveGeom.le_generatorLocus`) and is finite over `S`
 (`EllipticCurveGeom.isFinite_generatorScheme_hom`). It need not be flat. No hypothesis is placed on
@@ -40,8 +41,8 @@ For `N ≠ 0` a generator of `G` lies in `G`, so the generator scheme is a close
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_comap_iff`: the universal
-  property of the generator locus.
+* `EllipticCurveGeom.multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp`: the
+  universal property of the generator locus.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFinite_generatorScheme_hom`: for `N ≠ 0` the
   generator scheme is finite over `S`.
 
@@ -67,7 +68,7 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (I : E.carrier.IdealSheafDat
 subscheme of `E` over which the universal point `P` satisfies `[P] + ⋯ + [NP] = V(I)`. If `V(I)` is
 finite locally free over `S`, then a point of a base change of `E` generates the base change of
 `V(I)` exactly when the corresponding morphism to `E` factors through it
-(`EllipticCurveGeom.multiplesDivisor_eq_comap_iff`). -/
+(`EllipticCurveGeom.multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp`). -/
 noncomputable def generatorLocus : E.carrier.IdealSheafData :=
   equalityLocus (E.baseChange E.structureMap).structureMap
     ((E.baseChange E.structureMap).multiplesDivisor E.universalPoint N)
@@ -94,8 +95,8 @@ finite locally free over `S`. For a pullback square of elliptic curves `g : E' �
 `f : S' ⟶ S`, an `S'`-point `P'` of `E'` generates the inverse image of `V(I)`, in the sense that
 `[P'] + ⋯ + [NP']` is this inverse image, exactly when the morphism `S' ⟶ E` given by `P'` factors
 through the generator locus. -/
-theorem multiplesDivisor_eq_comap_iff {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
-    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
+theorem multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp {S' : Scheme.{u}}
+    {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
     (hg : IsPullback g E'.structureMap E.structureMap f) (h0 : E'.zero ≫ g = f ≫ E.zero)
     (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap) :
     E'.multiplesDivisor P' N = I.comap g ↔ E.generatorLocus I N ≤ (P'.left ≫ g).ker := by
@@ -125,7 +126,8 @@ the morphism whose image in `E` is `P ≫ g`
 noncomputable abbrev generatorPointsEquivOfIsPullback :
     {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.multiplesDivisor P N = I.comap g} ≃
       (T ⟶ E.generatorScheme I N) :=
-  closedSubschemePointsEquiv hg h0 (E.generatorLocus I N) (multiplesDivisor_eq_comap_iff hg h0)
+  closedSubschemePointsEquiv hg h0 (E.generatorLocus I N)
+    (multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp hg h0)
 
 end BaseChange
 

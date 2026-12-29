@@ -429,12 +429,18 @@ theorem baseChangeIso_hom_fst : (Q.baseChangeIso hg h₀ hI Q').hom ≫ pullback
 theorem π_baseChangeHom : Q'.π ≫ Q.baseChangeHom hg h₀ hI Q' = g ≫ Q.π := by
   rw [baseChangeHom, π_baseChangeIso_hom_assoc, pullback.lift_fst]
 
+/-- The morphism between the quotients lies over the morphism `f` of base schemes. -/
+@[reassoc (attr := simp)]
+theorem baseChangeHom_structureMap :
+    Q.baseChangeHom hg h₀ hI Q' ≫ Q.structureMap = Q'.structureMap ≫ f := by
+  rw [baseChangeHom, Category.assoc, pullback.condition, baseChangeIso_hom_snd_assoc]
+
 /-- The quotient of the base change is the base change of the quotient, through
 `baseChangeHom`. -/
 theorem isPullback_baseChangeHom :
     IsPullback (Q.baseChangeHom hg h₀ hI Q') Q'.structureMap Q.structureMap f :=
-  .of_iso_pullback ⟨by rw [baseChangeHom, Category.assoc, pullback.condition,
-    baseChangeIso_hom_snd_assoc]⟩ (Q.baseChangeIso hg h₀ hI Q') (by simp) (by simp)
+  .of_iso_pullback ⟨Q.baseChangeHom_structureMap hg h₀ hI Q'⟩ (Q.baseChangeIso hg h₀ hI Q')
+    (by simp) (by simp)
 
 /-- A morphism between the quotients which is compatible with the projections is
 `baseChangeHom`. -/
