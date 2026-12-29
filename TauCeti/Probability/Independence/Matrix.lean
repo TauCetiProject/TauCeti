@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Probability.HasLaw
 import Mathlib.LinearAlgebra.Matrix.RowCol
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Update
 
 /-!
 # Product laws and independence for random matrices
@@ -66,19 +66,8 @@ theorem indepFun_updateRow_zero {Ω m n R : Type*}
     [MeasurableSpace Ω] [MeasurableSpace R] [Zero R] [DecidableEq m]
     {P : Measure Ω} {X : Ω → Matrix m n R}
     (hind : iIndepFun (fun i ω ↦ (X ω).row i) P) (hX : AEMeasurable X P) (k : m) :
-    IndepFun (fun ω ↦ (X ω).updateRow k 0) (fun ω ↦ X ω k) P := by
-  let f (g : {i // i ≠ k} → n → R) : Matrix m n R := fun i ↦ if h : i = k then 0 else g ⟨i, h⟩
-  have hf : Measurable f := by
-    refine measurable_pi_iff.2 fun i ↦ ?_
-    by_cases h : i = k
-    · simpa only [f, h, ↓reduceDIte] using (measurable_const (a := (0 : n → R)))
-    · simpa only [f, h, ↓reduceDIte] using (measurable_pi_apply (⟨i, h⟩ : {i // i ≠ k}))
-  have h := (hind.indepFun_compl_singleton
-    (fun i ↦ (measurable_pi_apply i).comp_aemeasurable hX) k).comp hf measurable_id
-  have hleft (ω : Ω) : f (fun i ↦ X ω i) = (X ω).updateRow k 0 := by
-    ext i j
-    by_cases h : i = k <;> simp [f, h]
-  simpa only [Function.comp_def, Matrix.row_def, hleft, id_eq] using h
+    IndepFun (fun ω ↦ (X ω).updateRow k 0) (fun ω ↦ X ω k) P :=
+  (hind.indepFun_update (fun i ↦ (measurable_pi_apply i).comp_aemeasurable hX) k 0).symm
 
 /-- The rows of a matrix with mutually independent entries are mutually independent
 as random vectors, even for infinite index types. The entry maps only need to be almost

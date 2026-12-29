@@ -340,14 +340,9 @@ private theorem continuous_toCanonicalSpinC :
         (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P ↦
       (⟨p.proj, toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p.snd⟩ :
         TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) := by
-    refine (Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph
-      (Subgroup.centralizer {J₀}) (unitaryFrames F J J₀)).isInducing).continuous_iff.2 ?_
-    refine (continuous_coe_reductionTotalSpaceEquiv (H := Subgroup.centralizer {J₀} ⊓
-        MulAction.stabilizer
-          (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) (e 0))
-      (S := unitaryFrames F J J₀ ∩ sectionFrames F T (e 0))).congr fun p ↦ ?_
-    simp only [Function.comp_def, coe_reductionTotalSpaceHomeomorph,
-      coe_reductionTotalSpaceEquiv_apply]
+    refine (isInducing_reductionLift_toFrame _).continuous_iff.2 ?_
+    refine (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).continuous_toFrame.congr
+      fun p ↦ ?_
     -- Both sides are the frame underlying `p`: `toUnitaryFrame` only forgets the condition
     -- `e₀ ↦ T`, so this equality holds by definition.
     rfl

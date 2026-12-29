@@ -206,7 +206,7 @@ theorem pushout_hom_ext {F : SquareZeroExtension.{max w t'} A B N} {φ ψ : E.pu
     (h : ∀ x, φ.toAlgHom (E.toPushout f x) = ψ.toAlgHom (E.toPushout f x)) : φ = ψ := by
   ext z
   obtain ⟨x, n, rfl⟩ := E.exists_toPushout_add_ι f z
-  simp only [map_add, h, Hom.toAlgHom_ι]
+  simp only [map_add, h, AlgExtensionHom.toAlgHom_ι]
 
 /-- For a map `g : E → F` over `B`, multiplication by `g x` on the kernel `ι N` of `F` is the
 action of `π x`: the compatibility making `(x, n) ↦ g x + ι n` multiplicative. -/

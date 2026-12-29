@@ -57,12 +57,13 @@ of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mi
 * `TauCeti.PDE.firstMixedEigenvalue`: the first mixed eigenvalue `‖S‖⁻¹`.
 * `TauCeti.PDE.firstMixedEigenvalue_pos`, `TauCeti.PDE.firstMixedEigenvalue_le`,
   `TauCeti.PDE.isMixedEigenvalue_firstMixedEigenvalue`: it is positive, at most every mixed
-  eigenvalue, and under the Rellich property a mixed eigenvalue.
+  eigenvalue, and, for a symmetric energy form under the Rellich property, a mixed eigenvalue.
 * `TauCeti.PDE.firstMixedEigenvalue_mul_norm_value_sq_le`,
   `TauCeti.PDE.isGreatest_firstMixedEigenvalue` and
-  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle.
-* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: it is the bottom of the
-  spectrum of the mixed realization.
+  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle, for a
+  symmetric energy form.
+* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: for a symmetric energy form
+  it is the bottom of the spectrum of the mixed realization.
 * `TauCeti.PDE.firstMixedEigenvalue_frontier`: at `Γ = ∂Ω` it is the first Dirichlet eigenvalue.
 * `TauCeti.PDE.isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue`: for `-Δ_Γ`,
   the optimal Poincaré–Friedrichs constant.
@@ -102,7 +103,10 @@ attribute [local instance] W1pVanishingOn.instNormedAddCommGroup
 `H¹_Γ(Ω)`: the reciprocal of the norm of the mixed solution operator. For a symmetric energy form
 it is the optimal constant in `λ₁ ‖u‖²_{L²} ≤ a(u, u)`
 (`TauCeti.PDE.isGreatest_firstMixedEigenvalue`), and on a domain with the Rellich property it is
-the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`). -/
+the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`).
+
+When the energy form is not symmetric, for instance with a drift term, this number is still defined
+but need not be a mixed eigenvalue. -/
 def firstMixedEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (Γ : Set (EuclideanSpace ℝ ι)) (hB : IsCoercive (mixedForm hcoeff Γ 0)) : ℝ :=
@@ -337,9 +341,9 @@ theorem isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The first mixed eigenvalue of `-Δ_Γ` for a boundary part of positive measure.** Let
-`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`,
-meet the frontier of `Ω` in a set of positive surface measure. Then `∫_Ω ∇u · ∇v` is coercive on
-`H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain and `μ` an additive Haar measure,
+and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then
+`∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
 
 * is positive;
 * is the least point of the spectrum of the mixed Laplacian `-Δ_Γ`;
@@ -355,31 +359,31 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain
     (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
-    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
+    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 0),
       0 < firstMixedEigenvalue _ Γ hB ∧
-      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum (firstMixedEigenvalue _ Γ hB) ∧
-      IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
+      IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
           ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖} (√(firstMixedEigenvalue _ Γ hB))⁻¹ ∧
-      (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet ∧
-      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0 =
           -mixedSolutionOperator _ Γ hB ∧
       IsCompactOperator (mixedSolutionOperator _ Γ hB) ∧
       LinearMap.IsSymmetric (mixedSolutionOperator _ Γ hB :
-        Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) →ₗ[ℝ]
-          Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))) := by
+        Lp ℝ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) →ₗ[ℝ]
+          Lp ℝ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))) := by
   -- `Ω` is nonempty, since `Γ` meets its frontier in a set of positive measure.
   have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty := by
     refine ne_empty_iff_nonempty.mp fun h ↦ hΓ ?_
     rw [h, frontier_empty, inter_empty, measure_empty]
-  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ
-  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := 2) hΩ hb
-  have hsymm (u v : W1pVanishingOn volume Omega 2 Γ) :
-      energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-        energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p volume Omega 2) (u : W1p volume Omega 2) :=
+  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
+  have hsymm (u v : W1pVanishingOn mu Omega 2 Γ) :
+      energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (u : W1p mu Omega 2) :=
     energyFormH1_one_zero_zero_comm _ _
   exact ⟨hB, firstMixedEigenvalue_pos _ hB hΓΩ hOmega,
     isLeast_spectrum_mixedOperator_firstMixedEigenvalue _ hB hΓΩ hsymm hK hOmega,

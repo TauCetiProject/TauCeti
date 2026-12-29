@@ -13,7 +13,7 @@ import TauCeti.Algebra.Group.Hom.SplittingTwist
 
 Let `E` be a CM field and `υ` a Hecke character of `E` inverted by complex conjugation, such as a
 splitting character (`TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_conj`). For an
-automorphic character `ν` of the norm-one torus `U(1)` and `k : ℕ`, the *rank-`k` twist* of `ν` is
+automorphic character `ν` of the norm-one torus `U(1)` and `k : ℤ`, the *rank-`k` twist* of `ν` is
 the Hecke character `ν_k = ν(· / conj ·) · υ⁻ᵏ`, written `ofNormOneHom ν * υ⁻¹ ^ k`. By
 `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.isSplittingOfRank_iff`, these are exactly
 the characters splitting of rank `k`.
@@ -21,22 +21,25 @@ the characters splitting of rank `k`.
 Write `υ_1` for the restriction of `υ` to the norm-one ideles, an automorphic character of `U(1)`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicRestriction`), whose base change is
 `υ²` (`TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_normOneAutomorphicRestriction`).
-The rank twists satisfy the identities
+For integers `k` and `l`, the rank twists satisfy the identities
 
 * `(νν′)_{k+l} = ν_k ν′_l`;
 * `(ν⁻¹ υ_1^k)_k = (ν_k)⁻¹`;
 * `(ν υ_1^l)_{k+2l} = ν_k`;
+* for `k + l` even, `ν_k ν′_l` is the inverse of the base change of `μ` exactly when
+  `νν′ = μ⁻¹ υ_1^{(k+l)/2}`.
+
+For natural numbers `n`, `m` and `b`, they satisfy
+
 * `(υ_1^m)_{n+m} = υ^{m−n}`, the case of `n` signs `+1` and `m` signs `−1`;
 * `(ν υ_1^{⌊n/2⌋})_n` is the base change of `ν` for `n` even and the base change times `υ⁻¹` for
   `n` odd;
-* for `k + l` even, `ν_k ν′_l` is the inverse of the base change of `μ` exactly when
-  `νν′ = μ⁻¹ υ_1^{(k+l)/2}`.
 * `(υ_1^b)_b = υ^b`, and for `n` even, the rank-`(b + n)` twist of `ν⁻¹ υ_1^{b + n/2}` is the
   inverse of the base change of `ν` times `υ^b`.
 
 If moreover `υ` is a splitting character and `ν` has weight `e` and a tame part
-(`TauCeti.CMType.HasWeightTamePart`), then `ν⁻¹ υ_1^k` agrees with the weight character of `k - e`
-at the norm-one ideles with trivial finite part
+(`TauCeti.CMType.HasWeightTamePart`), then, for `k : ℕ`, `ν⁻¹ υ_1^k` agrees with the weight
+character of `k - e` at the norm-one ideles with trivial finite part
 (`HasWeightTamePart.coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one`).
 
 The rank-twist identities are instances of the group identities of
@@ -71,11 +74,11 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- Rank twists are multiplicative: `(νν′)_{k+l} = ν_k ν′_l`. -/
-theorem ofNormOneHom_mul_mul_inv_pow_add (υ : HeckeCharacter E)
-    (ν ν' : normOneAutomorphicCharacters E) (k l : ℕ) :
+theorem ofNormOneHom_mul_mul_inv_zpow_add (υ : HeckeCharacter E)
+    (ν ν' : normOneAutomorphicCharacters E) (k l : ℤ) :
     ofNormOneHom (ν * ν') * υ⁻¹ ^ (k + l) =
       (ofNormOneHom ν * υ⁻¹ ^ k) * (ofNormOneHom ν' * υ⁻¹ ^ l) :=
-  MonoidHom.map_mul_mul_inv_pow_add _ υ ν ν' k l
+  MonoidHom.map_mul_mul_inv_zpow_add _ υ ν ν' k l
 
 section Conj
 
@@ -83,19 +86,19 @@ variable {υ : HeckeCharacter E} (hυ : ∀ c, υ (complexConj E • c) = (υ c)
 include hυ
 
 /-- Inverse of a rank twist: `(ν⁻¹ υ_1^k)_k = (ν_k)⁻¹`. -/
-theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_eq_inv
-    (ν : normOneAutomorphicCharacters E) (k : ℕ) :
+theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_zpow_mul_inv_zpow_eq_inv
+    (ν : normOneAutomorphicCharacters E) (k : ℤ) :
     ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ k) * υ⁻¹ ^ k =
       (ofNormOneHom ν * υ⁻¹ ^ k)⁻¹ :=
-  MonoidHom.map_inv_mul_pow_mul_inv_pow_eq_inv _
+  MonoidHom.map_inv_mul_zpow_mul_inv_zpow_eq_inv _
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν k
 
 /-- Shifting the rank by `2 l` against `υ_1^l`: `(ν υ_1^l)_{k+2l} = ν_k`. -/
-theorem ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
-    (ν : normOneAutomorphicCharacters E) (k l : ℕ) :
+theorem ofNormOneHom_mul_normOneAutomorphicRestriction_zpow_mul_inv_zpow_add_two_mul
+    (ν : normOneAutomorphicCharacters E) (k l : ℤ) :
     ofNormOneHom (ν * normOneAutomorphicRestriction υ ^ l) * υ⁻¹ ^ (k + 2 * l) =
       ofNormOneHom ν * υ⁻¹ ^ k :=
-  MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul _
+  MonoidHom.map_mul_zpow_mul_inv_zpow_add_two_mul _
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν k l
 
 /-- The standard character of `n` signs `+1` and `m` signs `−1`:
@@ -131,13 +134,14 @@ theorem inv_ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_i
   MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite _
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν n
 
-/-- **Complementary rank twists.** If `k + l` is even, then `ν_k ν′_l` is the inverse of the base
-change of an automorphic character `μ` of `U(1)` exactly when `ν ν′ = μ⁻¹ υ_1^{(k+l)/2}`. -/
-theorem ofNormOneHom_mul_inv_pow_mul_ofNormOneHom_mul_inv_pow_eq_inv_iff
-    (ν ν' μ : normOneAutomorphicCharacters E) {k l : ℕ} (hkl : Even (k + l)) :
+/-- **Complementary rank twists.** If `k + l` is even, for integers `k` and `l`, then `ν_k ν′_l` is
+the inverse of the base change of an automorphic character `μ` of `U(1)` exactly when
+`ν ν′ = μ⁻¹ υ_1^{(k+l)/2}`. -/
+theorem ofNormOneHom_mul_inv_zpow_mul_ofNormOneHom_mul_inv_zpow_eq_inv_iff
+    (ν ν' μ : normOneAutomorphicCharacters E) {k l : ℤ} (hkl : Even (k + l)) :
     (ofNormOneHom ν * υ⁻¹ ^ k) * (ofNormOneHom ν' * υ⁻¹ ^ l) = (ofNormOneHom μ)⁻¹ ↔
       ν * ν' = μ⁻¹ * normOneAutomorphicRestriction υ ^ ((k + l) / 2) :=
-  MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff _ ofNormOneHom_injective
+  MonoidHom.map_mul_inv_zpow_mul_map_mul_inv_zpow_eq_inv_iff _ ofNormOneHom_injective
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν ν' μ hkl
 
 /-- The rank-`b` twist of `υ_1^b` is `υ^b`: `(υ_1^b)_b = υ^b`. -/
@@ -151,8 +155,10 @@ theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_add_div_two_mul_i
     (ν : normOneAutomorphicCharacters E) {nb n₁ : ℕ} (hn : Even n₁) :
     ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (nb + n₁ / 2)) * υ⁻¹ ^ (nb + n₁) =
       (ofNormOneHom ν)⁻¹ * υ ^ nb := by
-  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁,
-    ofNormOneHom_mul_mul_inv_pow_add,
+  have hadd := ofNormOneHom_mul_mul_inv_zpow_add υ
+    (ν⁻¹ * normOneAutomorphicRestriction υ ^ (n₁ / 2)) (normOneAutomorphicRestriction υ ^ nb) n₁ nb
+  norm_cast at hadd
+  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁, hadd,
     ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv hυ ν hn,
     ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow hυ]
 

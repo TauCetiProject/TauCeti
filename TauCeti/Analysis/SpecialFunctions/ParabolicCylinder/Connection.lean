@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.StandardWronskians
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
 # Connection formulas for the reflected and rotated parabolic cylinder functions
@@ -44,6 +46,8 @@ sign.
   (DLMF 12.2.19).
 * `TauCeti.parabolicCylinderV_eq_add_rotation`:
   `V(a, z) = ∓ i/Γ(½ − a) U(a, z) + √(2/π) e^{∓ i π (a/2 − ¼)} U(−a, ± i z)` (DLMF 12.2.20).
+* `TauCeti.parabolicCylinderV_sq_add_sq`:
+  `V(a, z)² + (U(a, z)/Γ(½ − a))² = (2/π) U(−a, i z) U(−a, −i z)`.
 * `TauCeti.deriv_deriv_parabolicCylinderU_comp_exp_neg_pi_mul_I_div_four`,
   `TauCeti.deriv_deriv_parabolicCylinderU_comp_exp_pi_mul_I_div_four`: `U(i a, e^{−iπ/4} z)` and
   `U(−i a, e^{iπ/4} z)` solve the oscillatory equation `w′′ + (z²/4 − a) w = 0` (DLMF 12.2.3).
@@ -75,14 +79,6 @@ namespace TauCeti
 
 /-! ### Reflection -/
 
--- The two square roots in the Wronskians of `U` with `V` and with its own reflection.
-private theorem parabolicCylinder_sqrt_two_mul_pi :
-    (Real.sqrt (2 * π) : ℂ) = Real.sqrt (2 / π) * π := by
-  rw [← ofReal_mul]
-  congr 1
-  rw [show 2 * π = 2 / π * π ^ 2 by field_simp, Real.sqrt_mul (by positivity),
-    Real.sqrt_sq Real.pi_pos.le]
-
 private theorem parabolicCylinder_sqrt_two_div_pi_ne_zero : (Real.sqrt (2 / π) : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by positivity))
 
@@ -96,7 +92,7 @@ theorem parabolicCylinderU_neg (a z : ℂ) :
   have h₂ := parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub a z
   have h₃ := parabolicCylinderV_mul_deriv_parabolicCylinderU_neg_sub a z
   rw [deriv_comp_neg] at h₂ h₃
-  rw [parabolicCylinder_sqrt_two_mul_pi] at h₂
+  rw [ofReal_sqrt_two_mul_pi] at h₂
   refine mul_left_cancel₀ parabolicCylinder_sqrt_two_div_pi_ne_zero ?_
   -- The determinant identity for `U(a, −z)`, `U(a, z)`, `V(a, z)`.
   linear_combination parabolicCylinderV a z * h₂ - parabolicCylinderU a (-z) * h₁ -
@@ -280,6 +276,32 @@ theorem parabolicCylinderV_eq_add_rotation (a z ε : ℂ) (hε : ε = 1 ∨ ε =
       parabolicCylinderV a z * h₂ + parabolicCylinderU a z * h₃) +
     ε ^ 2 * X * Y * parabolicCylinderV a z * I_sq - X * Y * parabolicCylinderV a z * hε₂ -
     (parabolicCylinderV a z + ε * I * (Gamma (1 / 2 - a))⁻¹ * parabolicCylinderU a z) * hm
+
+/-- **The sum of squares of `U` and `V` as a product of rotated functions**:
+`V(a, z)² + (U(a, z)/Γ(½ − a))² = (2/π) U(−a, i z) U(−a, −i z)`, for all complex `a` and `z`. It is
+the product of the two forms of DLMF 12.2.20. At the poles of `Γ(½ − a)` the term in `U(a, z)` is
+`0`. -/
+theorem parabolicCylinderV_sq_add_sq (a z : ℂ) :
+    parabolicCylinderV a z ^ 2 + (parabolicCylinderU a z / Gamma (1 / 2 - a)) ^ 2 =
+      2 / π * (parabolicCylinderU (-a) (I * z) * parabolicCylinderU (-a) (-(I * z))) := by
+  have h₁ := parabolicCylinderV_eq_add_rotation a z 1 (Or.inl rfl)
+  have h₂ := parabolicCylinderV_eq_add_rotation a z (-1) (Or.inr rfl)
+  have hs : (Real.sqrt (2 / π) : ℂ) * Real.sqrt (2 / π) = 2 / π := by
+    rw [mul_self_ofReal_sqrt (by positivity), ofReal_div, ofReal_ofNat]
+  have hm : exp (-1 * I * π * (a / 2 - 1 / 4)) * exp (- -1 * I * π * (a / 2 - 1 / 4)) = 1 := by
+    rw [← exp_add, ← exp_zero]
+    congr 1
+    ring
+  rw [show (1 : ℂ) * I * z = I * z by ring] at h₁
+  rw [show (-1 : ℂ) * I * z = -(I * z) by ring] at h₂
+  generalize exp (-1 * I * π * (a / 2 - 1 / 4)) = X at *
+  generalize exp (- -1 * I * π * (a / 2 - 1 / 4)) = Y at *
+  -- Multiply the two forms of DLMF 12.2.20, with `U(a, z)` moved to the left.
+  linear_combination (parabolicCylinderV a z - I * (parabolicCylinderU a z / Gamma (1 / 2 - a))) *
+      h₁ + Real.sqrt (2 / π) * X * parabolicCylinderU (-a) (I * z) * h₂ +
+    (parabolicCylinderU a z / Gamma (1 / 2 - a)) ^ 2 * I_sq +
+    X * Y * parabolicCylinderU (-a) (I * z) * parabolicCylinderU (-a) (-(I * z)) * hs +
+    2 / π * parabolicCylinderU (-a) (I * z) * parabolicCylinderU (-a) (-(I * z)) * hm
 
 /-! ### The oscillatory equation -/
 

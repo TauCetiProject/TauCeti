@@ -35,6 +35,11 @@ given as presheaves with a property, such as algebraic spaces.
 
 * `TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ`: for an equivalence relation, the
   kernel pair of the projection is `yoneda.obj R`.
+* `TauCeti.CategoryTheory.quotientSheaf.isKernelPair_of_yonedaπ_comp_eq`: if moreover `U/R` embeds
+  in `yoneda.obj X`, then `R` is the kernel pair of the resulting morphism `U ⟶ X`.
+* `TauCeti.CategoryTheory.quotientSheaf.isPullback_yoneda_map_comp_yonedaπ`: for an equivalence
+  relation, the base change of `yoneda.obj V ⟶ yoneda.obj U ⟶ U/R` along the projection is
+  `V ×_U R ⟶ U`.
 * `TauCeti.CategoryTheory.quotientSheaf.yoneda_hom_ext`: morphisms from `U/R` to a sheaf agree when
   they agree after the projection.
 -/
@@ -215,6 +220,26 @@ theorem quotientSheaf.isKernelPair_yonedaπ (h : IsEquivalenceRelation t s) :
       (Iso.refl _) (e.hom.naturality t) (e.hom.naturality s) (by simp [e]) (by simp [e])
   simpa only [ObjectProperty.ι_map, GrothendieckTopology.yoneda_map_hom,
     ← quotientSheaf.yonedaπ_def] using h'.map (sheafToPresheaf _ _)
+
+/-- Let `(t, s)` be an equivalence relation on `U` and `i : U/R ⟶ yoneda.obj X` a monomorphism, for
+instance an isomorphism. Then `R` is the kernel pair of the morphism `q : U ⟶ X` given by `i`. -/
+theorem quotientSheaf.isKernelPair_of_yonedaπ_comp_eq (h : IsEquivalenceRelation t s) {X : C}
+    {q : U ⟶ X} (i : (quotientSheaf.{0} J s t).obj ⟶ yoneda.obj X) [Mono i]
+    (hq : quotientSheaf.yonedaπ J s t ≫ i = yoneda.map q) : IsKernelPair q t s := by
+  refine .of_map_of_faithful yoneda ?_
+  rw [← hq]
+  exact (quotientSheaf.isKernelPair_yonedaπ h).comp_of_mono
+
+/-- For an equivalence relation `(t, s)` on `U` and a morphism `σ : V ⟶ U`, the base change of
+`yoneda.obj V ⟶ U/R` along the projection `yoneda.obj U ⟶ U/R` is the morphism `(v, r) ↦ s r` on the
+pairs with `σ v = t r`. -/
+theorem quotientSheaf.isPullback_yoneda_map_comp_yonedaπ (h : IsEquivalenceRelation t s) {V : C}
+    (σ : V ⟶ U) [HasPullback σ t] :
+    IsPullback (yoneda.map (pullback.fst σ t)) (yoneda.map (pullback.snd σ t ≫ s))
+      (yoneda.map σ ≫ quotientSheaf.yonedaπ J s t) (quotientSheaf.yonedaπ J s t) := by
+  rw [Functor.map_comp]
+  exact ((IsPullback.of_hasPullback σ t).map yoneda).paste_vert
+    (quotientSheaf.isKernelPair_yonedaπ h)
 
 variable {F : Cᵒᵖ ⥤ Type v} (hF : Presheaf.IsSheaf J F)
 

@@ -32,6 +32,8 @@ instance `Module.Finite R S`.
   preserves `Module.Finite`.
 * `RingHom.finite_toModule_algebraMap`: a finite `R`-algebra `S` is finite for
   `(algebraMap R S).toModule`.
+* `RingHom.finite_toModule_of_surjective`: a surjective ring homomorphism `f : R →+* S` makes `S` a
+  finitely generated `R`-module.
 * `Module.Finite.pi'`: a finite product of finite `R i`-modules is finite over `∀ i, R i`.
 * `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
   `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
@@ -80,6 +82,14 @@ theorem RingHom.finite_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semir
     [Algebra R S] [Module.Finite R S] :
     letI := (algebraMap R S).toModule; Module.Finite R S := by
   rwa [Module.ext' (algebraMap R S).toModule Algebra.toModule fun r s ↦ (Algebra.smul_def r s).symm]
+
+/-- A surjective ring homomorphism `f : R →+* S` makes `S` a finitely generated `R`-module. For
+commutative rings this is Mathlib's `RingHom.Finite.of_surjective`. -/
+theorem RingHom.finite_toModule_of_surjective {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (hf : Function.Surjective f) :
+    letI := f.toModule; Module.Finite R S :=
+  -- `RingHom.toModule` is by definition the scalar pullback of the regular module.
+  Module.Finite.compHom_of_surjective f hf
 
 namespace Submodule.FG
 

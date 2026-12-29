@@ -75,6 +75,17 @@ public section
 open Set Filter MeasureTheory Topology TopologicalSpace
 open scoped Pointwise
 
+/-- Every σ-compact subset of a non-locally compact topological group is meagre. -/
+@[to_additive
+  /-- Every σ-compact subset of a non-locally compact additive topological group is meagre. -/]
+theorem IsSigmaCompact.isMeagre_of_group {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {s : Set G} (hs : IsSigmaCompact s) (hG : ¬ LocallyCompactSpace G) :
+    IsMeagre s := by
+  obtain ⟨K, hK, rfl⟩ := hs
+  refine isMeagre_iUnion fun n ↦ IsNowhereDense.isMeagre ?_
+  rw [isNowhereDense_iff_forall_notMem_nhds]
+  exact fun _ _ h ↦ hG ((hK n).closure.locallyCompactSpace_of_mem_nhds_of_group h)
+
 namespace BaireMeasurableSet
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [BaireSpace G]

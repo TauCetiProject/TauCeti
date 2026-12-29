@@ -164,6 +164,26 @@ theorem macaulayUpper_strictMono {d : ℕ} (hd : 0 < d) : StrictMono (macaulayUp
   strictMono_of_isMacaulayExpansion_map hd fun a =>
     (isMacaulayExpansion_macaulayCoeffs hd a).macaulayUpper_map
 
+/-- A bound of `1` in degree zero, a degree-one bound, and Macaulay growth in positive degrees
+bound every term by the corresponding multichoose. -/
+theorem le_multichoose_of_succ_le_macaulayUpper {n : ℕ} {h : ℕ → ℕ}
+    (hzero : h 0 ≤ 1) (hone : h 1 ≤ n)
+    (hgrowth : ∀ d, 0 < d → h (d + 1) ≤ macaulayUpper d (h d)) :
+    ∀ d, h d ≤ n.multichoose d := by
+  intro d
+  induction d with
+  | zero => simpa using hzero
+  | succ d ih =>
+    by_cases hd : 0 < d
+    · calc
+        h (d + 1) ≤ macaulayUpper d (h d) := hgrowth d hd
+        _ ≤ macaulayUpper d (n.multichoose d) := (macaulayUpper_strictMono hd).monotone ih
+        _ = n.multichoose (d + 1) := by
+          rw [multichoose_eq, macaulayUpper_choose hd, multichoose_eq]
+          congr 1
+          omega
+    · simpa [Nat.eq_zero_of_not_pos hd] using hone
+
 /-- In positive degree the raising operator is strictly increasing. -/
 theorem macaulayRaise_strictMono {d : ℕ} (hd : 0 < d) : StrictMono (macaulayRaise d) :=
   strictMono_of_isMacaulayExpansion_map hd fun a =>

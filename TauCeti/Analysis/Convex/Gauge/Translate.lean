@@ -23,6 +23,8 @@ translation lemmas `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_pr
   `TauCeti.Analysis.LocallyConvex.Bounded`;
 * `TauCeti.gauge_preimage_add_sub_eq_one_iff_mem_frontier`: for a convex neighbourhood of `p` the
   gauge centred at `p` takes the value one exactly on the frontier;
+* `TauCeti.gauge_preimage_add_sub_le_one_iff_mem_closure`: for a convex neighbourhood of `p` the
+  gauge centred at `p` is at most one exactly on the closure;
 * `TauCeti.le_gauge_preimage_add_of_subset_closedBall`: if `s ⊆ closedBall p R`, the gauge
   centred at `p` is at least `‖x - p‖ / R`;
 * `TauCeti.gauge_preimage_add_sub_le_of_closedBall_subset`: conversely, if the closed ball of
@@ -58,6 +60,16 @@ theorem gauge_preimage_add_sub_eq_one_iff_mem_frontier (hs : Convex ℝ s) (hp :
     gauge ((p + ·) ⁻¹' s) (x - p) = 1 ↔ x ∈ frontier s := by
   rw [gauge_eq_one_iff_mem_frontier (hs.translate_preimage_right p)
     (preimage_add_mem_nhds_zero hp), frontier_preimage_add]
+  simp
+
+/-- A point lies in the closure of a convex neighbourhood `s` of `p` exactly when the gauge of `s`
+centred at `p` is at most one there. -/
+theorem gauge_preimage_add_sub_le_one_iff_mem_closure (hs : Convex ℝ s) (hp : s ∈ 𝓝 p) :
+    gauge ((p + ·) ⁻¹' s) (x - p) ≤ 1 ↔ x ∈ closure s := by
+  have h : (p + ·) ⁻¹' closure s = closure ((p + ·) ⁻¹' s) :=
+    (Homeomorph.addLeft p).preimage_closure s
+  rw [gauge_le_one_iff_mem_closure (hs.translate_preimage_right p)
+    (preimage_add_mem_nhds_zero hp), ← h]
   simp
 
 end TopologicalVectorSpace

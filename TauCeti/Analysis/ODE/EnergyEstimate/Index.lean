@@ -18,7 +18,6 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 
 /-!

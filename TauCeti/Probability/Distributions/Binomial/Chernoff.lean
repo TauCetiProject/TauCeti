@@ -42,6 +42,8 @@ bound over many windows of Bernoulli trials.
   with parameter `N p` for a random variable with law `Bin(ℝ, N, p)`;
 * `TauCeti.Probability.binomial_real_ge_le_rpow_mul_exp`,
   `TauCeti.Probability.binomial_real_le_le_rpow_mul_exp`: the upper and lower Chernoff bounds;
+* `TauCeti.Probability.binomial_real_Ici_le_exp_neg`: the upper bound as `e^(-t I_l)`, with the rate
+  `I_l = l - 1 - log l`, where `t l` is an upper estimate of the mean;
 * `TauCeti.Probability.binomial_real_ge_exp_one_mul_le_exp_neg`,
   `TauCeti.Probability.binomial_real_le_half_le_exp_neg`: their two standard specializations;
 * `TauCeti.Probability.binomial_real_Ici_le_half_pow`: the bound `2⁻ᵏ` far in the upper tail.
@@ -117,6 +119,21 @@ theorem binomial_real_le_le_rpow_mul_exp {N : ℕ} {p : unitInterval} {m t : ℝ
     (fun s _ ↦ integrable_map_cast_binomial _) fun s hs ↦ ?_
   refine (mgf_id_map_cast_binomial_le N p s).trans (exp_le_exp.2 ?_)
   exact mul_le_mul_of_nonpos_right hm (by linarith [exp_le_one_iff.2 hs])
+
+/-- **Binomial upper tail in rate form.** If the mean `N p` is at most `t l` with `l ≤ 1`, then
+`P(Bin(N, p) ≥ t) ≤ e^(-t I_l)`, where `I_l = l - 1 - log l`. -/
+theorem binomial_real_Ici_le_exp_neg {N t : ℕ} {p : unitInterval} {l : ℝ} (hl : l ≤ 1)
+    (hm : N * (p : ℝ) ≤ t * l) :
+    (binomial N p).real (Ici t) ≤ exp (-(t * (l - 1 - log l))) := by
+  rcases lt_or_ge l 0 with hl0 | hl0
+  · -- A negative `l` forces `t = 0`, where the bound is `1`.
+    have ht : (t : ℝ) = 0 := by
+      nlinarith [t.cast_nonneg (α := ℝ), mul_nonneg (N.cast_nonneg (α := ℝ)) p.property.1]
+    simp [ht]
+  have hset : Ici t = {j : ℕ | (t : ℝ) ≤ j} := by ext; simp
+  rw [hset]
+  exact (binomial_real_ge_le_rpow_mul_exp hm (mul_le_of_le_one_right t.cast_nonneg hl)).trans
+    (mul_div_rpow_mul_exp_le_exp_neg hl0 t.cast_nonneg)
 
 /-- If `N p ≤ m`, then `P(Bin(N, p) ≥ e m) ≤ e^(-m)`. -/
 theorem binomial_real_ge_exp_one_mul_le_exp_neg {N : ℕ} {p : unitInterval} {m : ℝ}

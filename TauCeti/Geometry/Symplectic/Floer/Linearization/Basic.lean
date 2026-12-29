@@ -210,6 +210,16 @@ theorem floerOperator_congr_data (ω : SymplecticForm V)
     ω.floerOperator J Ks Kt u z = ω.floerOperator J' Ks' Kt' u z := by
   rw [floerOperator_def, floerOperator_def, hJ, hKs, hKt]
 
+/-- The Floer operator at `z` depends on the Floer data only through the value of `J` at `(z, u z)`
+and the germs of `Ks` and `Kt` at the target point `u z`. -/
+theorem floerOperator_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z (u z) = J' z (u z)) (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.floerOperator J Ks Kt u z = ω.floerOperator J' Ks' Kt' u z := by
+  rw [floerOperator_def, floerOperator_def, hJ, ω.hamiltonianVectorField_congr_of_eventuallyEq hKs,
+    ω.hamiltonianVectorField_congr_of_eventuallyEq hKt]
+
 /-- The Floer operator at `z` only depends on the germ of the map at `z`. -/
 theorem floerOperator_congr_of_eventuallyEq (ω : SymplecticForm V)
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
@@ -743,6 +753,20 @@ theorem floerLinearizationCoeff_congr_data (ω : SymplecticForm V)
     {z : ℝ × ℝ} (hJ : J z = J' z) (hKs : Ks z = Ks' z) (hKt : Kt z = Kt' z) :
     ω.floerLinearizationCoeff J Ks Kt u z = ω.floerLinearizationCoeff J' Ks' Kt' u z := by
   rw [floerLinearizationCoeff, floerLinearizationCoeff, hJ, hKs, hKt]
+
+/-- The zeroth-order part of the linearized operator at `z` depends on the Floer data only through
+their germs at the target point `u z`. -/
+theorem floerLinearizationCoeff_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z =ᶠ[𝓝 (u z)] J' z) (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.floerLinearizationCoeff J Ks Kt u z = ω.floerLinearizationCoeff J' Ks' Kt' u z := by
+  have hXs : ω.hamiltonianVectorField (Ks z) =ᶠ[𝓝 (u z)] ω.hamiltonianVectorField (Ks' z) :=
+    hKs.eventuallyEq_nhds.mono fun _ hy ↦ ω.hamiltonianVectorField_congr_of_eventuallyEq hy
+  have hXt : ω.hamiltonianVectorField (Kt z) =ᶠ[𝓝 (u z)] ω.hamiltonianVectorField (Kt' z) :=
+    hKt.eventuallyEq_nhds.mono fun _ hy ↦ ω.hamiltonianVectorField_congr_of_eventuallyEq hy
+  rw [floerLinearizationCoeff, floerLinearizationCoeff, hJ.fderiv_eq, hJ.eq_of_nhds, hXs.fderiv_eq,
+    hXt.fderiv_eq, hXt.eq_of_nhds]
 
 /-- The zeroth-order part of the linearized operator at `z` only depends on the germ of the map at
 `z`. -/

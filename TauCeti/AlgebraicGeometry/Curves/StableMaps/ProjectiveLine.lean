@@ -115,7 +115,7 @@ theorem isStableMap_const_iff_of_iso_projectiveLine (P : PointedPrestableFamily 
   refine ⟨fun h ↦ ?_, (const P σ hσ).isStableMap_of_iso_projectiveLine_of_three_le e he⟩
   -- The base change to an algebraic closure of a residue field has a contracted component of
   -- log-canonical degree `n - 2`.
-  rw [isStableMap_const_iff] at h
+  rw [isStableMap_const_iff, PointedPrestableFamily.isStable_iff] at h
   obtain ⟨m, hm⟩ := Ideal.exists_maximal k
   let : Field (k ⧸ m) := Ideal.Quotient.field m
   let Ω := AlgebraicClosure (k ⧸ m)

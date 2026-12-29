@@ -470,6 +470,26 @@ theorem prod_div_pow_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
   rw [prod_congr rfl fun j _ ↦ div_pow_succ_sub_one_eq hx j, prod_div_distrib, prod_pow_eq_pow_sum,
     sum_range_id, Nat.choose_two_right, qPochhammer_def]
 
+/-- Reversing a shifted finite quotient removes negative powers of the base. In particular,
+this identity does not divide by either parameter. -/
+theorem qPochhammer_div_qPochhammer_mul_inv_pow (a b : K) {q : K} (hq : q ≠ 0) (n : ℕ) :
+    qPochhammer (b * (q ^ n)⁻¹) q n / qPochhammer (a * (q ^ n)⁻¹) q n =
+      ∏ r ∈ range n, (b - q ^ (r + 1)) / (a - q ^ (r + 1)) := by
+  rw [qPochhammer_def, qPochhammer_def, ← prod_div_distrib, ← prod_range_reflect]
+  refine prod_congr rfl fun r hr ↦ ?_
+  have hrn : r + 1 ≤ n := mem_range.mp hr
+  have hp : q ^ n = q ^ (n - 1 - r) * q ^ (r + 1) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [hp]
+  have hfactor (c : K) :
+      1 - c * (q ^ (n - 1 - r) * q ^ (r + 1))⁻¹ * q ^ (n - 1 - r) =
+        (q ^ (r + 1) - c) / q ^ (r + 1) := by
+    field_simp [hq]
+  rw [hfactor, hfactor, div_div_div_cancel_right₀ (pow_ne_zero _ hq)]
+  rw [← neg_sub b (q ^ (r + 1)), ← neg_sub a (q ^ (r + 1)), neg_div_neg_eq]
+
 end Field
 
 /-! ### Integer-indexed q-Pochhammer products

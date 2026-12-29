@@ -365,7 +365,7 @@ private theorem exists_dual_besselLittlewoodPaley (φ : ContDiffBump (0 : V)) (s
       (F := F) (χ := Ψ)
     (fun j ↦ φ.contDiff_enlargedLittlewoodPaley L j)
     (φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley L)
-    (φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le L)
+    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_nonneg_and_norm_iteratedFDeriv_le
     (φ.exists_sum_sq_enlargedLittlewoodPaley_le L) (-s) hq hq_top
   simp only [neg_neg] at hC
   refine ⟨fun j ↦ (hw j).toLp _, C, hC _ fun j ↦ (hw j).coeFn_toLp, fun m hm j ↦ ?_⟩

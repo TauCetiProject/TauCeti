@@ -75,6 +75,18 @@ lemma freeYonedaEquiv_comp {U : C} {M N : SheafOfModules.{v} R}
     freeYonedaEquiv R U N (m ≫ φ) = φ.val.app (op U) (freeYonedaEquiv R U M m) := by
   rfl
 
+/-- The free sheaf of modules on `U` corepresents the functor of sections over `U`. -/
+def freeYonedaCorepresentableBy (U : C) :
+    (evaluation R (op U) ⋙ CategoryTheory.forget _).CorepresentableBy
+      ((freeYonedaFunctor R).obj U) where
+  homEquiv {M} := freeYonedaEquiv R U M
+  homEquiv_comp φ m := freeYonedaEquiv_comp R m φ
+
+@[simp]
+lemma freeYonedaCorepresentableBy_homEquiv (U : C) (M : SheafOfModules.{v} R) :
+    (freeYonedaCorepresentableBy R U).homEquiv (Y := M) = freeYonedaEquiv R U M :=
+  (rfl)
+
 /-- Precomposition with a map of representables corresponds to restriction of sections.
 
 This is a named equation: coefficient-composition simplification selects a different

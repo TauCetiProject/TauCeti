@@ -21,7 +21,8 @@ This file defines the sine integral `Si x = ∫_0^x sin t / t dt` and proves the
 used to truncate Dirichlet-kernel integrals:
 
 * `Si` is odd and continuous, with derivative `sinc`, and tends to `-π / 2` at `-∞`;
-* `|Si x| ≤ Si π` for every real `x`, the first maximum of `Si` being its global maximum;
+* `|Si x| ≤ Si π` for every real `x`, the first maximum of `Si` being its global maximum, and
+  `π / 2 < Si π`;
 * `(cos x - 1) / x ≤ π / 2 - Si x ≤ (1 + cos x) / x` for `x > 0`, so `|π / 2 - Si x| ≤ 2 / x`;
 * `|∫_a^b sin (T v) / v dv| ≤ 2 Si π` for all real `a`, `b` and `T`.
 
@@ -39,7 +40,11 @@ bounded by its value `Si π` at `π`, which gives the global maximum.
 * `Real.sineIntegral`: the sine integral `Si x = ∫_0^x sinc t dt`.
 * `Real.integral_sin_div_eq_sub`: `∫_a^b sin t / t dt = Si b - Si a`.
 * `Real.tendsto_sineIntegral_mul_atTop`: `Si (T * u) → (π / 2) * sign u` as `T → ∞`.
+* `Real.tendsto_integral_sinc_mul_sub`: `∫_{-R}^R sinc (a (x - t)) dt → π / |a|` as `R → ∞`, for
+  `a ≠ 0`.
 * `Real.abs_sineIntegral_le`: `|Si x| ≤ Si π`.
+* `Real.isLeast_isLocalMax_sineIntegral`: the first positive local maximum of `Si` is at `π`.
+* `Real.pi_div_two_lt_sineIntegral_pi`: `π / 2 < Si π`.
 * `Real.abs_sineIntegral_sub_le`: `|Si R - Si x| ≤ 2 / x` for `0 < x ≤ R`.
 * `Real.abs_pi_div_two_sub_sineIntegral_le`: `|π / 2 - Si x| ≤ 2 / x` for `x > 0`.
 * `Real.abs_integral_sin_mul_div_le`: `|∫_a^b sin (T v) / v dv| ≤ 2 Si π`.
@@ -123,6 +128,29 @@ theorem tendsto_sineIntegral_mul_atTop (u : ℝ) :
   · simp
   · rw [sign_of_pos hu, mul_one]
     exact TauCeti.Contour.tendsto_integral_sinc_atTop.comp (tendsto_id.atTop_mul_const hu)
+
+/-- The integrals over `[-R, R]` of a translated and dilated sinc function converge to `π / |a|` as
+`R → ∞`, where `a ≠ 0` is the dilation factor. -/
+theorem tendsto_integral_sinc_mul_sub {a : ℝ} (ha : a ≠ 0) (x : ℝ) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, sinc (a * (x - t))) atTop (𝓝 (π / |a|)) := by
+  have ha₀ : 0 < |a| := abs_pos.2 ha
+  have habs (t : ℝ) : sinc (a * t) = sinc (|a| * t) := by
+    rcases abs_choice a with h | h <;> simp [h]
+  have hint (R : ℝ) : ∫ t in (-R)..R, sinc (a * (x - t)) =
+      |a|⁻¹ * (sineIntegral (|a| * (x + R)) - sineIntegral (|a| * (x - R))) := by
+    simp only [habs]
+    rw [intervalIntegral.integral_comp_sub_left (fun s ↦ sinc (|a| * s)),
+      intervalIntegral.integral_comp_mul_left sinc ha₀.ne', integral_sinc_eq_sub, sub_neg_eq_add,
+      smul_eq_mul]
+  have htop : Tendsto (fun R : ℝ ↦ |a| * (x + R)) atTop atTop :=
+    (tendsto_atTop_add_const_left _ x tendsto_id).const_mul_atTop ha₀
+  have hbot : Tendsto (fun R : ℝ ↦ |a| * (x - R)) atTop atBot :=
+    (tendsto_atBot_add_const_left _ x tendsto_neg_atTop_atBot).const_mul_atBot ha₀
+  have hSi : Tendsto sineIntegral atTop (𝓝 (π / 2)) := TauCeti.Contour.tendsto_integral_sinc_atTop
+  have h := ((hSi.comp htop).sub (tendsto_sineIntegral_atBot.comp hbot)).const_mul (|a|⁻¹)
+  have hval : |a|⁻¹ * (π / 2 - -(π / 2)) = π / |a| := by ring
+  simp only [hint]
+  rwa [hval] at h
 
 /-! ### The comparison functions on `(0, ∞)` -/
 
@@ -255,6 +283,34 @@ theorem sineIntegral_le_sineIntegral_pi (x : ℝ) : sineIntegral x ≤ sineInteg
   have hx₁ : 0 ≤ (cos x + 1) / x := div_nonneg (by linarith [neg_one_le_cos x]) hx₀.le
   simp only [cos_pi, neg_add_cancel, zero_div, add_zero] at h
   linarith
+
+/-- The first maximum of the sine integral exceeds its limit `π / 2` at infinity. -/
+theorem pi_div_two_lt_sineIntegral_pi : π / 2 < sineIntegral π := by
+  have hanti : StrictAntiOn (fun y ↦ sineIntegral y + (cos y + 1) / y) (Icc π (2 * π)) := by
+    refine strictAntiOn_of_hasDerivWithinAt_neg (f' := fun x ↦ -(cos x + 1) / x ^ 2)
+      (convex_Icc _ _)
+      ((continuousOn_sineIntegral_add_div 1).mono fun x hx ↦ pi_pos.trans_le hx.1)
+      (fun x hx ↦ ?_) fun x hx ↦ ?_
+    all_goals rw [interior_Icc] at hx
+    · exact (hasDerivAt_sineIntegral_add_div 1 (pi_pos.trans hx.1).ne').hasDerivWithinAt
+    · have hcos : -1 < cos x := by
+        rw [← cos_pi, ← cos_two_pi_sub x]
+        exact cos_lt_cos_of_nonneg_of_le_pi (by linarith [hx.2]) le_rfl (by linarith [hx.1])
+      exact div_neg_of_neg_of_pos (by linarith) (pow_pos (pi_pos.trans hx.1) 2)
+  have h := hanti (left_mem_Icc.2 (by linarith [pi_pos])) (right_mem_Icc.2 (by linarith [pi_pos]))
+    (by linarith [pi_pos])
+  have h₂ := pi_div_two_sub_sineIntegral_le_one_add_cos_div two_pi_pos
+  simp only [cos_pi, neg_add_cancel, zero_div, add_zero] at h
+  rw [add_comm (1 : ℝ)] at h₂
+  linarith
+
+/-- **The first positive maximum of the sine integral is at `π`** (DLMF §6.16(i)): `π` is the least
+positive real at which `Si` has a local maximum. -/
+theorem isLeast_isLocalMax_sineIntegral : IsLeast {x | 0 < x ∧ IsLocalMax sineIntegral x} π := by
+  refine ⟨⟨pi_pos, .of_forall sineIntegral_le_sineIntegral_pi⟩, fun x ⟨hx, hmax⟩ ↦ ?_⟩
+  by_contra! hxπ
+  have h := hmax.hasDerivAt_eq_zero (hasDerivAt_sineIntegral x)
+  exact (sinc_pos (abs_lt.2 ⟨by linarith, hxπ⟩)).ne' h
 
 /-- **The sine integral is bounded by its first maximum**: `|Si x| ≤ Si π` for every real `x`. -/
 theorem abs_sineIntegral_le (x : ℝ) : |sineIntegral x| ≤ sineIntegral π := by

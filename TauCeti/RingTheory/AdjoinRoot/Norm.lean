@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Basis.Powers
 
 /-!
 # Norms in `R[X]/(X ^ n - a)`
@@ -52,12 +53,9 @@ multiplication by `x` has the `a`-twisted circulant matrix: its entry at `(i, j)
 of `x` at `i - j` (in `Fin n`), multiplied by `a` when `i < j`. -/
 theorem leftMulMatrix_basisXPowSubC_apply (x : AdjoinRoot (X ^ n - C a)) (i j : Fin n) :
     Algebra.leftMulMatrix (basisXPowSubC n a) x i j =
-      (if j ≤ i then 1 else a) * (basisXPowSubC n a).repr x (i - j) := by
-  conv_lhs => rw [← (basisXPowSubC n a).sum_repr x]
-  rw [map_sum]
-  simp only [map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    Algebra.leftMulMatrix_eq_repr_mul, basisXPowSubC_repr_mul_apply, mul_ite, mul_one, mul_zero]
-  split_ifs <;> simp [mul_comm]
+      (if j ≤ i then 1 else a) * (basisXPowSubC n a).repr x (i - j) :=
+  (basisXPowSubC n a).leftMulMatrix_apply_of_pow_eq (a := a) (basisXPowSubC_apply n a)
+    (by rw [AdjoinRoot.algebraMap_eq, AdjoinRoot.root_X_pow_sub_C_pow]) x i j
 
 /-- **The norm in `R[X]/(X ^ n - C a)` modulo `a`.** If `x` has coordinate `c_0` at `1` in the
 basis `1, y, …, y ^ (n - 1)`, then `a` divides `N(x) - c_0 ^ n`: modulo `a` the matrix of
