@@ -202,8 +202,7 @@ namespace ValuationRing
 ring with fraction field `K` and `L / K` an algebraic extension. A local homomorphism `f` from `A`
 to an algebraically closed field `Ω` extends to a valuation subring `V` of `L` with `V ∩ K = A`:
 there is a ring map from the residue field of `V` to `Ω` through which `f` factors. This is the
-extension theorem for places: `V` is a valuation subring dominating `A`, whose residue field is
-algebraic over that of `A` (`Valuation.HasExtension.isAlgebraic_residueField`). -/
+extension theorem for places. -/
 theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDomain A]
     [ValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K] [Field L] [Algebra K L]
     [Algebra.IsAlgebraic K L] [Algebra A L] [IsScalarTower A K L] [Field Ω] [IsAlgClosed Ω]
@@ -211,6 +210,8 @@ theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDo
     ∃ (V : ValuationSubring L) (ψ : ResidueField V →+* Ω),
       (∀ x : K, algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range) ∧
       ∀ a (ha : algebraMap A L a ∈ V), ψ (residue V ⟨algebraMap A L a, ha⟩) = f a := by
+  -- take for `V` a valuation subring dominating `A`; its residue field is algebraic over that of
+  -- `A`, so the map induced by `f` extends to it
   obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L A
   have hmem := hV.isCenteredAt.algebraMap_mem
   have hVK (x : K) : algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range := by
@@ -245,7 +246,9 @@ theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDo
   refine ⟨_, ψ, hVK, fun a ha ↦ ?_⟩
   have hea : algebraMap w.valuationSubring v.valuationSubring (e a) =
       ⟨algebraMap A L a, ha⟩ := Subtype.ext (IsScalarTower.algebraMap_apply A K L a).symm
-  rw [← hea]
-  exact (ψ.commutes (residue _ (e a))).trans (congrArg f (e.symm_apply_apply a))
+  have hψ : ψ (algebraMap _ _ (residue _ (e a))) = f a := by
+    rw [ψ.commutes, RingHom.algebraMap_toAlgebra, ResidueField.lift_residue_apply]
+    simp [f']
+  rwa [ResidueField.algebraMap_residue, hea] at hψ
 
 end ValuationRing

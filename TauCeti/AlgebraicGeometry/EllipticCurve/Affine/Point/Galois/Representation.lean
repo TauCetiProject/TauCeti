@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
 
 /-!
@@ -45,6 +47,11 @@ group on the points over a separable closure, as a discrete module; here `K` is 
   `E[n]` exactly when it fixes every point killed by `n`.
 * `WeierstrassCurve.torsionGaloisRepresentation_eq_one_of_apply_algebraMap`: an automorphism acts
   trivially on `E(K)[n]` if some extension of it to a larger field `L` acts trivially on `E(L)[n]`.
+* `WeierstrassCurve.torsionBaseChange_torsionGaloisAction`: the map `E(K)[N] → E(L)[N]` induced by
+  an embedding `K → L` is equivariant along automorphisms of `L` extending those of `K`.
+* `WeierstrassCurve.forall_specialLinearGroup_of_algHom`: if every matrix of `SL₂(ZMod n)` comes
+  from an automorphism in every basis of `E(L)[n]`, the same holds for `E(K)[n]`, for `K` normal
+  over `F`.
 
 ## References
 
@@ -115,5 +122,58 @@ theorem torsionGaloisRepresentation_eq_one_of_apply_algebraMap {L : Type*} [Fiel
   refine Affine.Point.map_injective (W' := W) i ?_
   rw [Affine.Point.map_map, hi, ← Affine.Point.map_map]
   exact hτ _ (by rw [← map_nsmul, hP, map_zero])
+
+section BaseChange
+
+variable (W : WeierstrassCurve F) {L : Type*} [Field L] [DecidableEq L] [Algebra F L]
+
+/-- **The torsion of the base changes of a curve is mapped equivariantly**: if `τ ∈ Gal(L/F)`
+extends `σ ∈ Gal(K/F)` along an embedding `φ : K → L`, the map `E[N](K) → E[N](L)` induced by `φ`
+carries the action of `σ` to that of `τ`. -/
+theorem torsionBaseChange_torsionGaloisAction (φ : K →ₐ[F] L) {σ : K ≃ₐ[F] K}
+    {τ : L ≃ₐ[F] L} (h : ∀ x, τ (φ x) = φ (σ x)) (N : ℤ)
+    (P : AddSubgroup.torsionBy (W⁄K).toAffine.Point N) :
+    W.torsionBaseChange φ N (Multiplicative.toAdd (W.torsionGaloisAction N σ) P) =
+      Multiplicative.toAdd (W.torsionGaloisAction N τ) (W.torsionBaseChange φ N P) := by
+  have hφ : φ.comp σ.toAlgHom = τ.toAlgHom.comp φ := AlgHom.ext fun x ↦ (h x).symm
+  refine Subtype.ext ?_
+  rw [coe_torsionBaseChange_apply, torsionGaloisAction_apply_coe, torsionGaloisAction_apply_coe,
+    pointGaloisAction_apply, pointGaloisAction_apply, coe_torsionBaseChange_apply,
+    Affine.Point.map_map, Affine.Point.map_map, hφ]
+
+/-- **Special linear mod `n` image over a normal subextension.** Let `φ : K → L` be an embedding of
+extensions of `F` with `K` normal over `F`, and let `n` be invertible in `F`. If in every basis of
+`E(L)[n]` over `ZMod n` every matrix of `SL₂(ZMod n)` is the matrix of some `τ ∈ Gal(L/F)`, then in
+every basis of `E(K)[n]` every such matrix is the matrix of some `σ ∈ Gal(K/F)`. -/
+theorem forall_specialLinearGroup_of_algHom [W.IsElliptic] [Normal F K]
+    (φ : K →ₐ[F] L) (hn : (n : F) ≠ 0)
+    (H : ∀ (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄L).toAffine.Point (n : ℤ)))
+      (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)), ∃ τ : L ≃ₐ[F] L, ∀ P,
+        b.equivFun (W.torsionGaloisRepresentation L n τ P) =
+          (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P))
+    (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ)))
+    (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)) :
+    ∃ σ : K ≃ₐ[F] K, ∀ P, b.equivFun (W.torsionGaloisRepresentation K n σ P) =
+      (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P) := by
+  -- as `E(K)[n]` has a basis of two elements the `n`-torsion is the same over the two fields, and
+  -- `τ` restricts to `K`
+  let : Algebra K L := φ.toRingHom.toAlgebra
+  have : IsScalarTower F K L := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have hnK : ((n : ℤ) : K) ≠ 0 := by
+    rwa [Int.cast_natCast, ← map_natCast (algebraMap F K), _root_.map_ne_zero]
+  let e := LinearEquiv.ofBijective ((W.torsionBaseChange φ n).toZModLinearMap n)
+    (W.torsionBaseChange_bijective_of_natCard φ hnK <| by
+      rw [Nat.card_congr b.equivFun.toEquiv, Nat.card_fun, Nat.card_zmod, Nat.card_fin,
+        Int.natAbs_natCast])
+  obtain ⟨τ, hτ⟩ := H (b.map e) h
+  refine ⟨τ.restrictNormal K, fun P ↦ ?_⟩
+  have he : e (W.torsionGaloisRepresentation K n (τ.restrictNormal K) P) =
+      W.torsionGaloisRepresentation L n τ (e P) := by
+    rw [torsionGaloisRepresentation_apply, torsionGaloisRepresentation_apply]
+    exact W.torsionBaseChange_torsionGaloisAction φ
+      (fun x ↦ (τ.restrictNormal_commutes K x).symm) n P
+  simpa [← he] using hτ (e P)
+
+end BaseChange
 
 end WeierstrassCurve

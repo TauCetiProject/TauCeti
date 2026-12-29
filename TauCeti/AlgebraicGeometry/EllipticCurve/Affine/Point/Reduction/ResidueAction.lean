@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 -- Proof-only: a map acting on residues through ring maps keeps the maximal ideal and the poles.
 import TauCeti.RingTheory.Valuation.ResidueAction
+-- Proof-only: the residue field of a valuation of a separably closed field is separably closed.
+import TauCeti.RingTheory.Henselian.IntegrallyClosed
 -- Proof-only: transport of points along an equality of curves keeps their coordinates.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
@@ -29,6 +34,14 @@ action of the decomposition group of `v` on `W(L)` with the action of the absolu
 that residue field on the reduced curve. A Frobenius element is the case `Ω = k`, `ψ = id` and
 `σ = Fr` (`TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point/Frobenius/Reduction.lean`).
 
+On the `N`-torsion the composite of reduction and `ψ` is the map
+`WeierstrassCurve.torsionSpecialization` from `W[N](L)` to `C[N](Ω)`. For `L` separably closed and
+`N` invertible in the residue field it is an isomorphism (Silverman VII.3.1).
+
+## Main definitions
+
+* `WeierstrassCurve.torsionSpecialization`: reduction at `v` followed by `ψ`, on the `N`-torsion.
+
 ## Main results
 
 * `WeierstrassCurve.Affine.Point.map_mem_nonsingularReduction_of_residue`: an endomorphism acting
@@ -36,6 +49,9 @@ that residue field on the reduced curve. A Frobenius element is the case `Ω = k
 * `WeierstrassCurve.Affine.Point.map_cast_nonsingularReductionHom_map_of_residue` and, at good
   reduction, `WeierstrassCurve.Affine.Point.map_cast_reductionHom_map_of_residue`: reduction
   carries an endomorphism acting on residues through `σ` to `σ` on the points of the reduced curve.
+* `WeierstrassCurve.torsionSpecialization_bijective` and
+  `WeierstrassCurve.torsionSpecialization_torsionGaloisAction`: specialization of torsion is
+  bijective over a separably closed field, and equivariant along compatible automorphisms.
 
 ## References
 
@@ -157,3 +173,96 @@ theorem map_cast_reductionHom_map_of_residue
   exact map_cast_nonsingularReductionHom_map_of_residue v hC hτ ⟨P, by simp⟩
 
 end WeierstrassCurve.Affine.Point
+
+namespace WeierstrassCurve
+
+/-! ### Specialization of torsion -/
+
+section Specialization
+
+variable {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] (W : WeierstrassCurve L)
+  (v : Valuation L Γ₀) [IsIntegral v.valuationSubring W]
+  [(integralModel v.valuationSubring W).IsElliptic]
+  [DecidableEq L] [DecidableEq (ResidueField v.valuationSubring)]
+  {k Ω : Type*} [CommRing k] [Field Ω] [Algebra k (ResidueField v.valuationSubring)]
+  [Algebra k Ω] [DecidableEq Ω] {C : WeierstrassCurve k}
+  (hC : (integralModel v.valuationSubring W).map (residue v.valuationSubring) =
+    C.baseChange (ResidueField v.valuationSubring))
+  (ψ : ResidueField v.valuationSubring →ₐ[k] Ω)
+
+/-- **Specialization of torsion.** Let `W` over `L` have good reduction at a valuation `v`, with
+reduced curve the base change of a curve `C` over a ring `k`, and let `ψ` be a `k`-embedding of the
+residue field of `v` into `Ω`. This is the map `W[N](L) → C[N](Ω)` given by reduction at `v`
+followed by `ψ`. -/
+noncomputable def torsionSpecialization (N : ℤ) :
+    AddSubgroup.torsionBy W.toAffine.Point N →+ AddSubgroup.torsionBy (C⁄Ω).toAffine.Point N :=
+  -- `torsionReduction` is a map of `Submodule.torsionBy ℤ`, of which `AddSubgroup.torsionBy` is by
+  -- definition the underlying additive subgroup
+  (C.torsionBaseChange ψ N).comp <|
+    ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N).toAddMonoidHom.comp <|
+      W.torsionReduction v N
+
+/-- Specialization is reduction on torsion, followed by the identification of the reduced curve with
+the base change of `C` and by the map that `ψ` induces on torsion. -/
+theorem torsionSpecialization_apply (N : ℤ) (P : AddSubgroup.torsionBy W.toAffine.Point N) :
+    W.torsionSpecialization v hC ψ N P =
+      C.torsionBaseChange ψ N ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N
+        (W.torsionReduction v N P)) :=
+  (rfl)
+
+/-- The point underlying the specialization of a torsion point is the image under `ψ` of its
+reduction. -/
+@[simp]
+theorem coe_torsionSpecialization_apply (N : ℤ)
+    (P : AddSubgroup.torsionBy W.toAffine.Point N) :
+    (W.torsionSpecialization v hC ψ N P : (C⁄Ω).toAffine.Point) =
+      Affine.Point.map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC
+        (Affine.Point.reductionHom v (P : W.toAffine.Point))) := by
+  rw [torsionSpecialization_apply, coe_torsionBaseChange_apply, AddEquiv.torsionByCongr_apply_coe]
+  exact congrArg _ (congrArg _ (W.coe_torsionReduction_apply v N P))
+
+/-- **Specialization is bijective on `N`-torsion** over a separably closed field, for `N`
+invertible in the residue field (Silverman VII.3.1). -/
+theorem torsionSpecialization_bijective [IsSepClosed L] {N : ℤ}
+    (hN : (N : ResidueField v.valuationSubring) ≠ 0) :
+    Function.Bijective (W.torsionSpecialization v hC ψ N) := by
+  have : (C.baseChange (ResidueField v.valuationSubring)).IsElliptic := hC ▸ inferInstance
+  exact (C.torsionBaseChange_bijective ψ hN).comp
+    (((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N).bijective.comp <|
+      W.torsionReduction_bijective v hN :)
+
+end Specialization
+
+section Galois
+
+variable {K L Γ₀ : Type*} [Field K] [Field L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ₀]
+  (W : WeierstrassCurve K) (v : Valuation L Γ₀) [IsIntegral v.valuationSubring (W⁄L)]
+  [(integralModel v.valuationSubring (W⁄L)).IsElliptic]
+  [DecidableEq L] [DecidableEq (ResidueField v.valuationSubring)]
+  {k Ω : Type*} [Field k] [Field Ω] [Algebra k (ResidueField v.valuationSubring)]
+  [Algebra k Ω] [DecidableEq Ω] {C : WeierstrassCurve k}
+
+/-- **Specialization is equivariant along compatible automorphisms.** Let `W` be a curve over a
+subfield `K` of `L`. If `g ∈ Gal(L/K)` preserves the valuation ring of `v` and
+`ψ (res (g x)) = σ (ψ (res x))` there, for `σ ∈ Gal(Ω/k)`, then specialization carries the action of
+`g` to that of `σ`. -/
+theorem torsionSpecialization_torsionGaloisAction
+    (hC : (integralModel v.valuationSubring (W⁄L)).map (residue v.valuationSubring) =
+      C.baseChange (ResidueField v.valuationSubring))
+    (ψ : ResidueField v.valuationSubring →ₐ[k] Ω) {g : L ≃ₐ[K] L} {σ : Ω ≃ₐ[k] Ω}
+    (hg : ∀ x (hx : x ∈ v.valuationSubring), ∃ hgx : g x ∈ v.valuationSubring,
+      ψ (residue v.valuationSubring ⟨g x, hgx⟩) = σ (ψ (residue v.valuationSubring ⟨x, hx⟩)))
+    (N : ℤ) (P : AddSubgroup.torsionBy (W⁄L).toAffine.Point N) :
+    (W⁄L).torsionSpecialization v hC ψ N (Multiplicative.toAdd (W.torsionGaloisAction N g) P) =
+      Multiplicative.toAdd (C.torsionGaloisAction N σ)
+        ((W⁄L).torsionSpecialization v hC ψ N P) := by
+  refine Subtype.ext ?_
+  rw [torsionGaloisAction_apply_coe, coe_torsionSpecialization_apply,
+    coe_torsionSpecialization_apply, torsionGaloisAction_apply_coe, pointGaloisAction_apply,
+    pointGaloisAction_apply]
+  exact Affine.Point.map_cast_reductionHom_map_of_residue v hC (σ := σ.toAlgHom)
+    (τ := g.toAlgHom) hg P
+
+end Galois
+
+end WeierstrassCurve

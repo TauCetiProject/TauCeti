@@ -304,14 +304,14 @@ open IsLocalRing in
 /-- **Compatibility on `B` extends to residues of `A`.** Let `A` be centred at `P`, with `B_P` a
 valuation ring, let `ψ₁` and `ψ₂` map the residue field of `A` to a nontrivial ring, and let `τ` be
 a ring endomorphism of `L` that sends `B` into `A` with `ψ₁ (res (τ b)) = ψ₂ (res b)` for `b ∈ B`.
-Then `τ` preserves `A` and satisfies the same identity there: writing `x = b / s` with `s ∉ P`, the
-element `τ s` is a unit of `A`, and `τ x = τ b / τ s`. -/
+Then `τ` preserves `A` and satisfies the same identity there. -/
 theorem exists_residue_eq_of_forall_algebraMap [P.IsPrime]
     [PreValuationRing (Localization.AtPrime P)] (h : A.IsCenteredAt P) {Ω : Type*} [Ring Ω]
     [Nontrivial Ω] {ψ₁ ψ₂ : ResidueField A →+* Ω} {τ : L →+* L}
     (hτ : ∀ b : B, ∃ hb : τ (algebraMap B L b) ∈ A,
       ψ₁ (residue A ⟨_, hb⟩) = ψ₂ (residue A ⟨_, h.algebraMap_mem b⟩)) {x : L} (hx : x ∈ A) :
     ∃ hτx : τ x ∈ A, ψ₁ (residue A ⟨τ x, hτx⟩) = ψ₂ (residue A ⟨x, hx⟩) := by
+  -- write `x = b / s` with `s ∉ P`; then `τ s` is a unit of `A` and `τ x = τ b / τ s`
   obtain ⟨b, s, hs, hxs⟩ := h.exists_eq_mul_inv hx
   have hs0 : algebraMap B L s ≠ 0 := Ideal.algebraMap_ne_zero_of_notMem hs
   replace hxs : x * algebraMap B L s = algebraMap B L b := by rw [hxs, inv_mul_cancel_right₀ hs0]

@@ -100,6 +100,16 @@ theorem ext {α β : SymplecticTorsionEquiv W₁ W₂ N hN} (h : ∀ P, α P = �
 theorem coe_toAddEquiv (α : SymplecticTorsionEquiv W₁ W₂ N hN) : ⇑α.toAddEquiv = α :=
   (rfl)
 
+@[simp]
+theorem coe_mk (e : AddSubgroup.torsionBy (W₁⁄K).toAffine.Point (N : ℤ) ≃+
+      AddSubgroup.torsionBy (W₂⁄K).toAffine.Point (N : ℤ)) (h₁ h₂) :
+    ⇑(⟨e, h₁, h₂⟩ : SymplecticTorsionEquiv W₁ W₂ N hN) = e :=
+  (rfl)
+
+theorem toAddEquiv_injective :
+    Function.Injective (toAddEquiv : SymplecticTorsionEquiv W₁ W₂ N hN → _) :=
+  fun α β h ↦ ext fun P ↦ by rw [← coe_toAddEquiv, h, coe_toAddEquiv]
+
 /-- A symplectic isomorphism commutes with the Galois actions. -/
 @[simp]
 theorem map_torsionGaloisAction (α : SymplecticTorsionEquiv W₁ W₂ N hN) (σ : K ≃ₐ[F] K)
@@ -127,6 +137,10 @@ theorem refl_apply (P : AddSubgroup.torsionBy (W₁⁄K).toAffine.Point (N : ℤ
     refl W₁ N hN P = P :=
   (rfl)
 
+@[simp]
+theorem toAddEquiv_refl : (refl W₁ N hN).toAddEquiv = AddEquiv.refl _ :=
+  (rfl)
+
 /-- The inverse of a symplectic isomorphism. -/
 def symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) : SymplecticTorsionEquiv W₂ W₁ N hN where
   __ := α.toAddEquiv.symm
@@ -147,6 +161,19 @@ theorem symm_apply_apply (α : SymplecticTorsionEquiv W₁ W₂ N hN)
     (P : AddSubgroup.torsionBy (W₁⁄K).toAffine.Point (N : ℤ)) : α.symm (α P) = P :=
   α.toAddEquiv.symm_apply_apply P
 
+@[simp]
+theorem toAddEquiv_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) :
+    α.symm.toAddEquiv = α.toAddEquiv.symm :=
+  (rfl)
+
+@[simp]
+theorem symm_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) : α.symm.symm = α :=
+  toAddEquiv_injective <| by simp
+
+@[simp]
+theorem refl_symm : (refl W₁ N hN).symm = refl W₁ N hN :=
+  toAddEquiv_injective <| by simp
+
 /-- The composite of two symplectic isomorphisms. -/
 def trans (α : SymplecticTorsionEquiv W₁ W₂ N hN) (β : SymplecticTorsionEquiv W₂ W₃ N hN) :
     SymplecticTorsionEquiv W₁ W₃ N hN where
@@ -159,6 +186,30 @@ theorem trans_apply (α : SymplecticTorsionEquiv W₁ W₂ N hN)
     (β : SymplecticTorsionEquiv W₂ W₃ N hN)
     (P : AddSubgroup.torsionBy (W₁⁄K).toAffine.Point (N : ℤ)) : α.trans β P = β (α P) :=
   (rfl)
+
+@[simp]
+theorem toAddEquiv_trans (α : SymplecticTorsionEquiv W₁ W₂ N hN)
+    (β : SymplecticTorsionEquiv W₂ W₃ N hN) :
+    (α.trans β).toAddEquiv = α.toAddEquiv.trans β.toAddEquiv :=
+  (rfl)
+
+@[simp]
+theorem trans_refl (α : SymplecticTorsionEquiv W₁ W₂ N hN) : α.trans (refl W₂ N hN) = α :=
+  ext fun P ↦ by simp
+
+@[simp]
+theorem refl_trans (α : SymplecticTorsionEquiv W₁ W₂ N hN) : (refl W₁ N hN).trans α = α :=
+  ext fun P ↦ by simp
+
+@[simp]
+theorem self_trans_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) :
+    α.trans α.symm = refl W₁ N hN :=
+  ext fun P ↦ by simp
+
+@[simp]
+theorem symm_trans_self (α : SymplecticTorsionEquiv W₁ W₂ N hN) :
+    α.symm.trans α = refl W₂ N hN :=
+  ext fun P ↦ by simp
 
 /-- **Transport of a symplectic isomorphism.** Let `s₁ : W₁[N] ≃ C₁[N]` and `s₂ : W₂[N] ≃ C₂[N]`
 be group isomorphisms with the torsion of curves over another field `k`. If every `σ ∈ Gal(Ω/k)`

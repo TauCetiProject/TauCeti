@@ -174,16 +174,14 @@ Let `L / K` be a normal extension, possibly infinite, `A` a valuation subring of
 `ψ₂` two ring maps from the residue field of `A` to a domain `Ω` that agree on the residues of
 `A ∩ K`. Then some `g ∈ Gal(L/K)` preserves `A` and satisfies `ψ₁ (res (g x)) = ψ₂ (res x)` for
 `x ∈ A`. For instance `ψ₂ = σ ∘ ψ₁` with `σ` an automorphism of `Ω` over the residue field of
-`A ∩ K`.
-
-On the integral closure `B` of `A ∩ K` in `L` this is the conjugacy of ring maps with the same
-restriction to the invariants of `Gal(L/K)`, which are purely inseparable over `K`; and `A` is the
-localization of `B` at its centre. -/
+`A ∩ K`. -/
 theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : Type*} [CommRing Ω]
     [IsDomain Ω] (ψ₁ ψ₂ : ResidueField A →+* Ω)
     (h : ∀ x (hx : algebraMap K L x ∈ A), ψ₁ (residue A ⟨_, hx⟩) = ψ₂ (residue A ⟨_, hx⟩)) :
     ∃ g : Gal(L/K), ∀ x (hx : x ∈ A), ∃ hgx : g x ∈ A,
       ψ₁ (residue A ⟨g x, hgx⟩) = ψ₂ (residue A ⟨x, hx⟩) := by
+  -- On the integral closure `B` of `A ∩ K` in `L` this is the conjugacy of ring maps with the same
+  -- restriction to the invariants of `Gal(L/K)`, which are purely inseparable over `K`.
   set O := A.comap (algebraMap K L)
   let B := integralClosure O L
   have hB (b : B) : (b : L) ∈ A := algebraMap_integralClosure_mem le_rfl b
@@ -193,15 +191,17 @@ theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : T
   have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
   obtain ⟨g, hg⟩ :=
     TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace
-      (FixedPoints.subring B Gal(L/K)) Gal(L/K)
+      (FixedPoints.subalgebra O B Gal(L/K)) Gal(L/K)
       ((ψ₁.comp (residue A)).comp ι) ((ψ₂.comp (residue A)).comp ι) <| by
     obtain ⟨q, hq⟩ := ExpChar.exists K
     -- an invariant `b` has a power `b ^ q ^ n` in `K`
     ext ⟨b, hb⟩
     have := TauCeti.IntermediateField.isPurelyInseparable_fixedField_top K L
+    have hbL : (b : L) ∈ IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)) := by
+      refine (IntermediateField.mem_fixedField_iff _ _).mpr fun σ _ ↦ ?_
+      rw [← AlgEquiv.smul_def, ← integralClosure.coe_smul, FixedPoints.mem_subalgebra.mp hb]
     obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q
-      (⟨b, fun σ ↦ congrArg Subtype.val (hb σ)⟩ :
-        IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
+      (⟨b, hbL⟩ : IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
     have hy' : algebraMap K L y = (b : L) ^ q ^ n := congrArg Subtype.val hy
     have key := h y (hy' ▸ pow_mem (hB b) _)
     simp only [hy', ← SubmonoidClass.mk_pow _ (hB b), map_pow] at key
@@ -219,7 +219,12 @@ theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : T
   -- `A` is the localization of `B` at its centre
   have hc := A.isCenteredAt_centerIdeal fun b : B ↦ (A.valuation_le_one_iff _).mpr (hB b)
   have := hc.isPrime
-  exact ⟨g, fun x hx ↦ hc.exists_residue_eq_of_forall_algebraMap (τ := (g : L →+* L))
-    (fun b ↦ ⟨hB (g • b), congr($hg b)⟩) hx⟩
+  refine ⟨g, fun x hx ↦ hc.exists_residue_eq_of_forall_algebraMap (τ := (g : L →+* L))
+    (fun b ↦ ?_) hx⟩
+  have hgb : ((g • b : B) : L) = (g : L →+* L) (algebraMap B L b) := by
+    rw [integralClosure.coe_smul, AlgEquiv.smul_def]
+    simp
+  have hgA : (⟨_, hgb ▸ hB (g • b)⟩ : A) = ι (g • b) := Subtype.ext hgb.symm
+  exact ⟨hgb ▸ hB (g • b), (congrArg (fun z ↦ ψ₁ (residue A z)) hgA).trans congr($hg b)⟩
 
 end ValuationSubring

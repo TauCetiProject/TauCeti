@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.Topology.Algebra.GroupAction.Inertia
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -184,22 +185,25 @@ variable (A : Type*) {B : Type*} (G : Type*) {K : Type*} [CommRing A] [CommRing 
 /-- **Ring maps with the same restriction to the invariants are conjugate, for a compact group.**
 Let a compact group `G`, for instance a profinite one, act continuously on `B` with the discrete
 topology, with invariants `A`. Two ring maps from `B` to a domain that agree on `A` differ by the
-action of an element of `G`: for each normal subgroup `N` of finite index the elements of `G`
-carrying one map to the other on the invariants of `N` form a nonempty closed set, by the case of
-the finite group `G ⧸ N`, and these sets are directed. Every `b : B` is invariant under some such
-`N`, as its orbit is finite. -/
+action of an element of `G`. -/
 theorem exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace (f₁ f₂ : B →+* K)
     (h : f₁.comp (algebraMap A B) = f₂.comp (algebraMap A B)) :
     ∃ g : G, f₁.comp (MulSemiringAction.toRingHom G B g) = f₂ := by
+  -- For each normal subgroup `N` of finite index the elements of `G` carrying `f₁` to `f₂` on the
+  -- invariants of `N` form a nonempty closed set `X N`, by the case of the finite group `G ⧸ N`,
+  -- and these sets are directed. Every `b : B` is invariant under some such `N`.
   let ι := {N : Subgroup G // N.Normal ∧ N.FiniteIndex}
-  -- the elements of `G` that work on the invariants of `N`
   let X (N : ι) : Set G := {g | ∀ b ∈ FixedPoints.subalgebra A B N.val, f₁ (g • b) = f₂ b}
+  have hanti {N N' : Subgroup G} (hN : N ≤ N') {b : B} (hb : b ∈ FixedPoints.subalgebra A B N') :
+      b ∈ FixedPoints.subalgebra A B N := by
+    rw [FixedPoints.mem_subalgebra] at hb ⊢
+    exact fun n ↦ hb ⟨n, hN n.property⟩
   have : Nonempty ι := ⟨⊤, inferInstance, inferInstance⟩
   have hX : (⋂ N, X N).Nonempty := by
     refine IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed X
       (fun ⟨N, _, _⟩ ⟨N', _, _⟩ ↦ ⟨⟨N ⊓ N', inferInstance, inferInstance⟩,
-        fun g hg b hb ↦ hg b fun n ↦ hb ⟨n, n.property.1⟩,
-        fun g hg b hb ↦ hg b fun n ↦ hb ⟨n, n.property.2⟩⟩) (fun ⟨N, _, _⟩ ↦ ?_)
+        fun g hg b hb ↦ hg b (hanti inf_le_left hb),
+        fun g hg b hb ↦ hg b (hanti inf_le_right hb)⟩) (fun ⟨N, _, _⟩ ↦ ?_)
       (fun N ↦ IsClosed.isCompact ?_) fun N ↦ ?_
     · obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_algebraMap_eq A (G ⧸ N)
         (f₁.comp (algebraMap (FixedPoints.subalgebra A B N) B))
@@ -216,10 +220,9 @@ theorem exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace (f₁ f₂ : B →+
   -- the orbit of `b` is compact and discrete, so its stabilizer has finite index
   have : Finite (MulAction.orbit G b) :=
     (isCompact_range (continuous_id.smul continuous_const)).finite_of_discrete
-  have : (MulAction.stabilizer G b).FiniteIndex :=
-    Subgroup.finiteIndex_iff_finite_quotient.mpr
-      (.of_equiv _ (MulAction.orbitEquivQuotientStabilizer G b))
-  exact Set.mem_iInter.mp hg ⟨(MulAction.stabilizer G b).normalCore, inferInstance, inferInstance⟩ b
-    fun n ↦ Subgroup.normalCore_le _ n.property
+  refine Set.mem_iInter.mp hg ⟨(MulAction.stabilizer G b).normalCore, inferInstance, inferInstance⟩
+    b (hanti (Subgroup.normalCore_le _) ?_)
+  rw [FixedPoints.mem_subalgebra]
+  exact fun n ↦ MulAction.mem_stabilizer_iff.mp n.property
 
 end TauCeti.Algebra.IsInvariant

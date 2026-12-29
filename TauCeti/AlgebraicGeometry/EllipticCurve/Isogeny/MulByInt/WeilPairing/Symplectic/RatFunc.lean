@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Specialization
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Symplectic.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Symplectic.Specialization
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RatFunc
 
@@ -17,8 +18,8 @@ Let `E` be an elliptic curve over a field `K` and `W` an elliptic curve over the
 field `K(T)`, and suppose that `W[N]` is isomorphic to `E[N]` over `K(T)`, by an isomorphism that
 commutes with the Galois action and preserves the Weil pairing, for `N` invertible in `K`. This
 file shows that the same holds, over `K`, for `E` and the specialization `W_t` of `W` at every
-`t ∈ K` where `W` has good reduction, in particular at all but finitely many `t`: the constant
-curve `E` over `K(T)` specializes to `E` at every `t`.
+`t ∈ K` where the given equation of `W` is regular with elliptic value `W_t`, in particular at all
+but finitely many `t`: the constant curve `E` over `K(T)` specializes to `E` at every `t`.
 
 Over a Hilbertian field this can be combined with the specialization of Galois images
 (`WeierstrassCurve.exists_hilbertSet_diff_subset_forall_specialLinearGroup`). If moreover the mod
@@ -34,7 +35,8 @@ curve of level `5` attached to `E[5]`.
 * `WeierstrassCurve.SymplecticTorsionEquiv.nonempty_integralModel_map_regularEval` and
   `WeierstrassCurve.SymplecticTorsionEquiv.eventually_nonempty_integralModel_map_regularEval`: a
   symplectic isomorphism `E[N] ≃ W[N]` over `K(T)` gives one `E[N] ≃ W_t[N]` over `K` at every `t`
-  of good reduction, and so at all but finitely many `t`.
+  where the equation of `W` is regular with elliptic value `W_t`, and so at all but finitely many
+  `t`.
 * `TauCeti.IsHilbertian.infinite_setOf_j_symplecticTorsionEquiv`: infinitely many j-invariants of
   curves with prescribed symplectic `N`-torsion and special linear mod `n` image.
 
@@ -88,41 +90,6 @@ theorem SymplecticTorsionEquiv.eventually_nonempty_integralModel_map_regularEval
   W.eventually_isElliptic_integralModel_map_regularEval.mono fun t ⟨hI, hE⟩ ↦
     ⟨hI, hE, α.nonempty_integralModel_map_regularEval hΩ t⟩
 
-/-- **Special linear mod `n` image over a separably closed field.** Let `Ω` be a separably closed
-normal extension of `K`. If in every basis of `C[n]` over an algebraic closure `Ω'` of `Ω` every
-matrix of `SL₂(ZMod n)` is the matrix of some `τ ∈ Gal(Ω'/K)`, the same holds over `Ω`: the
-`n`-torsion is the same over the two fields, and `τ` restricts to `Ω`. -/
-private theorem forall_specialLinearGroup_of_algebraicClosure [Normal K Ω] {C : WeierstrassCurve K}
-    [C.IsElliptic] {n : ℕ} (hn : (n : K) ≠ 0) [DecidableEq (AlgebraicClosure Ω)]
-    (H : ∀ (b : Module.Basis (Fin 2) (ZMod n)
-        (AddSubgroup.torsionBy (C⁄(AlgebraicClosure Ω)).toAffine.Point (n : ℤ)))
-      (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)),
-      ∃ τ : AlgebraicClosure Ω ≃ₐ[K] AlgebraicClosure Ω, ∀ P,
-        b.equivFun (C.torsionGaloisRepresentation (AlgebraicClosure Ω) n τ P) =
-          (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P))
-    (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (C⁄Ω).toAffine.Point (n : ℤ)))
-    (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)) :
-    ∃ σ : Ω ≃ₐ[K] Ω, ∀ P, b.equivFun (C.torsionGaloisRepresentation Ω n σ P) =
-      (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P) := by
-  let φ := IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)
-  have hnΩ : ((n : ℤ) : Ω) ≠ 0 := by
-    rwa [Int.cast_natCast, ← map_natCast (algebraMap K Ω), _root_.map_ne_zero]
-  let e := LinearEquiv.ofBijective ((C.torsionBaseChange φ n).toZModLinearMap n)
-    (C.torsionBaseChange_bijective φ hnΩ)
-  have hcoe (P) : (e P : (C⁄(AlgebraicClosure Ω)).toAffine.Point) = Affine.Point.map φ P :=
-    C.coe_torsionBaseChange_apply φ n P
-  obtain ⟨τ, hτ⟩ := H (b.map e) h
-  refine ⟨τ.restrictNormal Ω, fun P ↦ ?_⟩
-  have he : e (C.torsionGaloisRepresentation Ω n (τ.restrictNormal Ω) P) =
-      C.torsionGaloisRepresentation (AlgebraicClosure Ω) n τ (e P) := by
-    refine Subtype.ext ?_
-    rw [hcoe, coe_torsionGaloisRepresentation_apply, coe_torsionGaloisRepresentation_apply, hcoe,
-      Affine.Point.map_map, Affine.Point.map_map]
-    have hτφ : φ.comp (τ.restrictNormal Ω).toAlgHom = τ.toAlgHom.comp φ :=
-      AlgHom.ext (τ.restrictNormal_commutes Ω)
-    rw [hτφ]
-  simpa [← he] using hτ (e P)
-
 end WeierstrassCurve
 
 namespace TauCeti.IsHilbertian
@@ -169,6 +136,7 @@ theorem infinite_setOf_j_symplecticTorsionEquiv (hK : IsHilbertian K)
   obtain ⟨_, hE, hSL'⟩ := hsub ht
   exact ⟨_, hE, W.j_integralModel_map_regularEval,
     α.nonempty_integralModel_map_regularEval hΩ t,
-    forall_specialLinearGroup_of_algebraicClosure hn hSL'⟩
+    WeierstrassCurve.forall_specialLinearGroup_of_algHom _
+      (IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)) hn hSL'⟩
 
 end TauCeti.IsHilbertian
