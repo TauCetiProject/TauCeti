@@ -186,17 +186,11 @@ theorem conjTranspose_mulVec_finiteSplitting_ι_add_k {D : IsotropicSplitting V.
       D.finiteSplitting.k * c)
     (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
     Bᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = u⁻¹ • w := by
-  have h := D.conjTranspose_mulVec_finFrameVector 1 1 0 w b
-  rw [D.finFrameVector_one_one_zero, adelicFramesAt_one_one,
-    adelicFrames_snd_eq_fromCols_finiteSplitting] at h
-  have hι : D.finiteSplitting.ιᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = w := by
-    funext i
-    simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inr, Sum.elim_inr] using
-      congrFun h (Sum.inr i)
-  have hk : D.finiteSplitting.kᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = 0 := by
-    funext i
-    simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
-      Sum.elim_inl, Sum.elim_inr] using congrFun h (Sum.inl (Sum.inr i))
+  have hιF := D.conjTranspose_finiteSplitting_ι_mulVec_finFrameVector 0 w b
+  have hkF := D.conjTranspose_finiteSplitting_k_mulVec_finFrameVector 0 w b
+  rw [D.finFrameVector_one_one_zero] at hιF hkF
+  have hι : D.finiteSplitting.ιᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = w := hιF
+  have hk : D.finiteSplitting.kᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = 0 := hkF
   have hu : ((u : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E])ᴴ =
       ((u⁻¹ : finiteAdelicUnitaryGroup E n₀) : GL n₀ 𝔸ᶠ[E]) := by
     rw [Subgroup.coe_inv, coe_inv_eq_star_of_mem_unitarySubgroup u.property, star_eq_conjTranspose]
@@ -298,16 +292,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
 
-/-- Applying `kᴴ` to a finite frame vector at `(1, 1)` recovers its `l`-coordinate `a`. -/
-private theorem finiteSplitting_k_conjTranspose_mulVec_finFrameVector
-    (a : p → 𝔸ᶠ[E]) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
-    D.finiteSplitting.kᴴ *ᵥ D.finFrameVector 1 1 a w b = a := by
-  have h := D.conjTranspose_mulVec_finFrameVector 1 1 a w b
-  rw [adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting] at h
-  funext i
-  simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
-    Sum.elim_inl, Sum.elim_inr] using congrFun h (Sum.inl (Sum.inr i))
-
 /-- A character of `𝔸_f^p` agreeing with `y ↦ ψ₀(y* (ι w))⁻¹` along `kᴴ : Ô^n → 𝔸_f^p` is
 continuous in each coordinate and hence of the form `v ↦ ψ₀(v* b)`. -/
 private theorem exists_eq_selfDualAddChar_star_dotProduct {w : n₀ → 𝔸ᶠ[E]}
@@ -337,7 +321,7 @@ private theorem exists_eq_selfDualAddChar_star_dotProduct {w : n₀ → 𝔸ᶠ[
       rintro _ ⟨u, hu, rfl⟩
       set v : p → 𝔸ᶠ[E] := Pi.single i (star ((hunit.unit : 𝔸ᶠ[E]) * u))
       have hv_eq : D.finiteSplitting.l *ᵥ v = D.finFrameVector 1 1 v 0 0 := by
-        simp [finFrameVector_def, adelicFramesAt_one_one, fromCols_mulVec]
+        rw [D.finFrameVector_one_one, mulVec_zero, mulVec_zero, add_zero, add_zero]
       have hlv (j : n) : (D.finiteSplitting.l *ᵥ v) j =
           ((N₁ : 𝔸ᶠ[E]) * D.finiteSplitting.l j i) * ((N₂ : 𝔸ᶠ[E]) * star u) := by
         simp only [v, mulVec, dotProduct, Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
@@ -355,7 +339,7 @@ private theorem exists_eq_selfDualAddChar_star_dotProduct {w : n₀ → 𝔸ᶠ[
         exact hterm ▸ mul_mem (mul_mem
           (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (hNl (j, i))) hu) (hNw j)
       change ψ (.ofAdd v) = 1
-      rw [← D.finiteSplitting_k_conjTranspose_mulVec_finFrameVector v 0 0, ← hv_eq, hψ _ hy_mem,
+      rw [← D.conjTranspose_finiteSplitting_k_mulVec_finFrameVector v 0 0, ← hv_eq, hψ _ hy_mem,
         W.selfDualAddChar_eq_one_of_mem hdot_mem, inv_one]
     obtain ⟨a, ha⟩ := TauCeti.GlobalNumberFields.exists_eq_finiteAdeleAddChar_mulShift hcont
     refine ⟨(↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) * a, fun z ↦ ?_⟩
@@ -392,7 +376,7 @@ theorem mem_zeroTermLattice_iff_selfDualAddChar {w : n₀ → 𝔸ᶠ[E]} :
     obtain ⟨a, x, b', hy_eq⟩ := D.exists_eq_finFrameVector 1 1 (y.toAdd : n → 𝔸ᶠ[E])
     have ha : a = 0 := by
       have h0 : D.finiteSplitting.kᴴ *ᵥ (y.toAdd : n → 𝔸ᶠ[E]) = 0 := hy
-      rwa [hy_eq, D.finiteSplitting_k_conjTranspose_mulVec_finFrameVector] at h0
+      rwa [hy_eq, D.conjTranspose_finiteSplitting_k_mulVec_finFrameVector] at h0
     subst ha
     have hx : x ∈ D.zeroTermLattice :=
       ⟨b', by rw [← D.finFrameVector_one_one_zero, ← hy_eq]; exact y.toAdd.property⟩

@@ -22,12 +22,17 @@ the frames of `D` seen from `g` and scaled by `t`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.finFrameVector_one_one`: at `g = 1` and `t = 1`, the finite frame
+  vector is `l a + k b + ι w`.
 * `TauCeti.IsotropicSplitting.finFrameVector_one_one_zero`: at `g = 1`, `t = 1` and `a = 0`, the
   finite frame vector is `ι w + k b`.
 * `TauCeti.IsotropicSplitting.projectPlaces_finFrameVector`: projecting a finite frame vector to a
   set of places projects its three parts.
 * `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finFrameVector`: the adjoint `Fᴴ` recovers the
   three parts, with those along `l` and `k` exchanged.
+* `TauCeti.IsotropicSplitting.conjTranspose_finiteSplitting_k_mulVec_finFrameVector` and
+  `TauCeti.IsotropicSplitting.conjTranspose_finiteSplitting_ι_mulVec_finFrameVector`: at `g = 1`,
+  `t = 1`, the adjoints `kᴴ` and `ιᴴ` recover the `l`- and `ι`-coordinates `a` and `w`.
 * `TauCeti.IsotropicSplitting.star_finFrameVector_dotProduct`: the hermitian product in the frame,
   `a* b' + b* a' + w* w'`.
 * `TauCeti.IsotropicSplitting.exists_eq_finFrameVector`: every finite adelic vector is a finite
@@ -47,7 +52,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Space.Splitting.IsAdapted.finFrameVector_mem_integralBox`. Here surjectivity comes from the
 square left inverse `diag((0 1; 1 0), 1) Fᴴ` rather than from the Orzech property.
 
-`finFrameVector_one_one_zero` is adapted from `New.Seesaw.finFrameVector_zero` in
+`finFrameVector_one_one`, `finFrameVector_one_one_zero`,
+`conjTranspose_finiteSplitting_k_mulVec_finFrameVector` and
+`conjTranspose_finiteSplitting_ι_mulVec_finFrameVector` are adapted from
+`New.Seesaw.finFrameVector_zero` and the frame-coordinate computations in
 `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of the same repository at the same commit.
 -/
 
@@ -82,13 +90,20 @@ theorem finFrameVector_add (a' : p → 𝔸ᶠ[E]) (w' : n₀ → 𝔸ᶠ[E]) (b
       D.finFrameVector g t a w b + D.finFrameVector g t a' w' b' := by
   simp only [finFrameVector_def, ← mulVec_add, Sum.elim_add_add]
 
+omit g t in
+/-- At `g = 1` and `t = 1`, the finite frame vector is `l a + k b + ι w`. -/
+theorem finFrameVector_one_one :
+    D.finFrameVector 1 1 a w b =
+      D.finiteSplitting.l *ᵥ a + D.finiteSplitting.k *ᵥ b + D.finiteSplitting.ι *ᵥ w := by
+  rw [finFrameVector_def, adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting,
+    fromCols_mulVec, fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_comp_inl,
+    Sum.elim_comp_inr]
+
 omit g t a in
 /-- At `g = 1`, `t = 1` and `a = 0`, the finite frame vector is `ι w + k b`. -/
 theorem finFrameVector_one_one_zero :
     D.finFrameVector 1 1 0 w b = D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b := by
-  rw [finFrameVector_def, adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting,
-    fromCols_mulVec, fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_comp_inl,
-    Sum.elim_comp_inr, mulVec_zero, zero_add, add_comm]
+  rw [finFrameVector_one_one, mulVec_zero, zero_add, add_comm]
 
 /-- Projecting a finite frame vector to a set of places projects its three parts. -/
 @[simp]
@@ -106,6 +121,26 @@ theorem conjTranspose_mulVec_finFrameVector :
   -- A consequence of the Gram identity of the frames.
   rw [finFrameVector_def, mulVec_mulVec, conjTranspose_mul_adelicFramesAt_snd]
   ext ((i | i) | i) <;> simp [JD, fromBlocks_mulVec]
+
+omit g t in
+/-- Applying `kᴴ` to a finite frame vector at `(1, 1)` recovers its `l`-coordinate `a`. -/
+theorem conjTranspose_finiteSplitting_k_mulVec_finFrameVector :
+    D.finiteSplitting.kᴴ *ᵥ D.finFrameVector 1 1 a w b = a := by
+  have h := D.conjTranspose_mulVec_finFrameVector 1 1 a w b
+  rw [adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting] at h
+  funext i
+  simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
+    Sum.elim_inl, Sum.elim_inr] using congrFun h (Sum.inl (Sum.inr i))
+
+omit g t in
+/-- Applying `ιᴴ` to a finite frame vector at `(1, 1)` recovers its `ι`-coordinate `w`. -/
+theorem conjTranspose_finiteSplitting_ι_mulVec_finFrameVector :
+    D.finiteSplitting.ιᴴ *ᵥ D.finFrameVector 1 1 a w b = w := by
+  have h := D.conjTranspose_mulVec_finFrameVector 1 1 a w b
+  rw [adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting] at h
+  funext i
+  simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inr, Sum.elim_inr] using
+    congrFun h (Sum.inr i)
 
 /-- The hermitian product of two finite frame vectors: the parts along `l` and `k` pair with each
 other, `a* b' + b* a' + w* w'`. -/
