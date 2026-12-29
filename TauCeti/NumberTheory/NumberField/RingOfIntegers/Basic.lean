@@ -111,22 +111,14 @@ theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberFie
   have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
     rw [hN]
     infer_instance
-  have : Finite ι := Module.Finite.finite_basis b
-  let e₀ := (b.map (LinearEquiv.ofInjective f hfinj)).sumQuot
-    (finBasis ℤ (𝓞 L ⧸ LinearMap.range f))
   have hq : finrank ℤ (𝓞 L ⧸ LinearMap.range f) = finrank ℚ L - finrank ℚ F := by
-    have := finrank_eq_nat_card_basis e₀
-    rw [rank, Nat.card_sum, Nat.card_fin, ← finrank_eq_nat_card_basis b, rank] at this
-    omega
-  refine ⟨e₀.reindex (Equiv.sumCongr (Equiv.refl _) (finCongr hq)), fun i ↦ ?_,
-    fun y hy j ↦ ?_⟩
-  · simp only [e₀, Basis.reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
-      Equiv.refl_symm, Sum.map_inl, Equiv.refl_apply, Basis.sumQuot_inl, Basis.map_apply,
-      LinearEquiv.ofInjective_apply, hf]
+    rw [Submodule.finrank_quotient, LinearMap.finrank_range_of_inj hfinj, rank, rank]
+  refine ⟨(b.map (LinearEquiv.ofInjective f hfinj)).sumQuot (finBasisOfFinrankEq ℤ _ hq),
+    fun i ↦ ?_, fun y hy j ↦ ?_⟩
+  · rw [Basis.sumQuot_inl, Basis.map_apply, LinearEquiv.ofInjective_apply, hf]
   · have hy' : y ∈ LinearMap.range f := by
       obtain ⟨a, rfl⟩ := hy
       exact ⟨a, hf a⟩
-    rw [Basis.repr_reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply, Sum.map_inr]
     exact Basis.sumQuot_repr_inr_of_mem _ _ y hy' _
 
 open IsDedekindDomain in
