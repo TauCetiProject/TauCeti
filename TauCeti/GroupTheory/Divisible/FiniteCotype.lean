@@ -12,9 +12,11 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Module.Torsion.Powers
+import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.GroupTheory.Divisible.Classification
 import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.GroupTheory.PGroup.TorsionBy
 import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PruferQuotient
@@ -31,6 +33,8 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
   subgroup of `A`.
 * `IsAddPGroup.finite_quotient_maxDivisible`: the quotient of `A` by its maximal divisible
   subgroup is finite.
+* `IsAddPGroup.finite_torsionBy_of_surjective`: a quotient of an abelian `p`-group with finite
+  `p`-torsion has finite `p`-torsion.
 * `IsAddPGroup.nonempty_addEquiv_pi_padicQuotient`: a divisible `p`-group with finite
   `p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`.
 * `IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient`: `A` is isomorphic to
@@ -47,7 +51,7 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
 
 public section
 
-open scoped AddSubgroup
+open scoped AddSubgroup Pointwise
 
 namespace TauCeti
 
@@ -125,6 +129,25 @@ theorem _root_.IsAddPGroup.finite_quotient_maxDivisible [NeZero p] (hA : IsAddPG
     rw [AddSubgroup.torsionBy.nsmul_iff, ← map_nsmul, hpair, map_zero]
   exact Finite.of_injective (fun q ↦ (⟨_, hmem q⟩ : A[(p ^ M : ℕ)]))
     fun q q' h ↦ (Prod.ext_iff.mp (e.symm.injective (congrArg Subtype.val h))).2
+
+/-- **Finite cotype passes to quotients.** If `A` is an abelian `p`-group with finite `p`-torsion
+and `f : A → B` is surjective, then `B` has finite `p`-torsion. -/
+theorem _root_.IsAddPGroup.finite_torsionBy_of_surjective [NeZero p] (hA : IsAddPGroup p A)
+    [Finite A[p]] {B : Type*} [AddCommGroup B] (f : A →+ B) (hf : Function.Surjective f) :
+    Finite B[p] := by
+  have hK := hA.to_addSubgroup f.ker
+  have : Finite f.ker[p] := f.ker.subtype.finite_torsionBy_of_injective f.ker.subtype_injective
+  -- `K / pK` is a quotient of the finite group `K / Div(K)`, for `K = ker f`.
+  have := hK.finite_quotient_maxDivisible
+  have : Finite (QuotSMulTop (p : ℤ) f.ker) := by
+    refine Finite.of_surjective (QuotientAddGroup.lift (maxDivisible f.ker)
+      (Submodule.mkQ (((p : ℤ) • ⊤ : Submodule ℤ f.ker))).toAddMonoidHom fun x hx ↦ ?_)
+      (QuotientAddGroup.lift_surjective_of_surjective _ _ (Submodule.mkQ_surjective _) _)
+    obtain ⟨y, rfl⟩ := maxDivisible_le_range_nsmul (NeZero.ne p) hx
+    exact (Submodule.Quotient.mk_eq_zero _).2 ⟨y, trivial, by simp⟩
+  have hex : Function.Exact f.ker.subtype.toIntLinearMap f.toIntLinearMap := fun x ↦ by
+    simp [AddMonoidHom.mem_ker]
+  exact (exact_torsionByMap_torsionByδ (r := (p : ℤ)) hex f.ker.subtype_injective hf).finite
 
 /-- **Divisible groups of finite cotype.** A divisible `p`-primary abelian group `A` with finite
 `p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`. The

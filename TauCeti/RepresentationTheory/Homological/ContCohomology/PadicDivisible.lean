@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicalShortExact
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
 
@@ -39,6 +39,9 @@ subgroup `D` with `D ⊆ p D` is zero.
 * `TauCeti.ContCohomology.H2_addSubgroup_eq_bot_of_le_map_nsmul`: a subgroup `D` of `H²(G, M)` with
   `D ≤ p D` is zero.
 * `TauCeti.ContCohomology.maxDivisible_H2_eq_bot`: the group `H²(G, M)` is reduced.
+* `TauCeti.ContCohomology.TopologicalShortExact.range_explicitCoeff1_proj_eq_maxDivisible`: for an
+  exact sequence `0 → A → B → C → 0` with `A` a compact `ℤ_p`-module and `H¹(G, B)` divisible, the
+  image of `H¹(G, B)` is the maximal divisible subgroup of `H¹(G, C)`.
 
 ## References
 
@@ -97,5 +100,33 @@ theorem maxDivisible_H2_eq_bot : AddCommGroup.maxDivisible (H2 G M) = ⊥ :=
     fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul p
 
 end TauCeti.ContCohomology
+
+namespace TauCeti.ContCohomology.TopologicalShortExact
+
+variable (p : ℕ) [Fact p.Prime] {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G]
+  {A : Type*} [AddCommGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A] [CompactSpace A]
+  [T2Space A] [Module ℤ_[p] A] [ContinuousSMul ℤ_[p] A] [DistribMulAction G A]
+  [ContinuousSMul G A]
+  {B : Type*} [AddCommGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B]
+  [DistribMulAction G B] [ContinuousSMul G B]
+  {C : Type*} [AddCommGroup C] [TopologicalSpace C] [IsTopologicalAddGroup C]
+  [DistribMulAction G C] [ContinuousSMul G C]
+
+include p in
+/-- **The image of divisible cohomology.** Let `0 → A → B → C → 0` be an exact sequence of
+topological `G`-modules with `A` a compact Hausdorff `ℤ_p`-module, such that `H¹(G, B)` is
+divisible. Then the image of `H¹(G, B) → H¹(G, C)` is the maximal divisible subgroup of
+`H¹(G, C)`. -/
+theorem range_explicitCoeff1_proj_eq_maxDivisible
+    (S : TopologicalShortExact G A B C) [IsDivisibleBy (H1 G B) ℕ] :
+    (explicitCoeff1 G B S.proj S.continuous_proj).range = AddCommGroup.maxDivisible (H1 G C) := by
+  have hdiv : S.explicitDelta1.ker.IsDivisible := by
+    rw [← S.range_explicitCoeff1_proj, AddMonoidHom.range_eq_map]
+    refine AddSubgroup.IsDivisible.map ?_ _
+    exact AddCommGroup.maxDivisible_eq_top (A := H1 G B) ▸ AddCommGroup.isDivisible_maxDivisible _
+  rw [S.range_explicitCoeff1_proj,
+    S.explicitDelta1.maxDivisible_eq_ker (maxDivisible_H2_eq_bot p) hdiv]
+
+end TauCeti.ContCohomology.TopologicalShortExact
 
 end
