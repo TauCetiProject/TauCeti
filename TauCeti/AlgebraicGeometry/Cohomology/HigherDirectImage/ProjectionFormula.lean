@@ -47,6 +47,11 @@ free. Then
 * `AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom_of_isQuasicoherent`: if `R^q f_* G = 0`
   for all `q ≥ 1`, then the projection morphism `N ⊗ f_* G ⟶ f_* (f^*N ⊗ G)` is an isomorphism.
 
+For a free module `N` of any rank, neither the exactness of `N ↦ f^*N ⊗ G` nor the vanishing in
+other degrees is needed
+(`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_pullback_free_tensor`,
+`AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom_free`).
+
 Both statements are local on `Y`. Over an affine open `V` there is a presentation
 `0 ⟶ K ⟶ 𝒪^(I) ⟶ N ⟶ 0`. The case of `𝒪^(I)` follows from that of finite free modules, since higher
 direct images commute with filtered colimits. The general case follows by descending induction on
@@ -134,9 +139,6 @@ private def higherDirectImagePullbackTensorRestrictIso (V : Y.Opens) (q : ℕ) :
 
 /-! ### Free coefficients -/
 
-/-- The free module `𝒪_Y^(I)`, as an object of `Y.Modules`. -/
-private abbrev freeModule (Y : Scheme.{u}) (I : Type u) : Y.Modules := SheafOfModules.free I
-
 section
 
 variable [QuasiCompact f] [QuasiSeparated f] [G.IsQuasicoherent]
@@ -153,11 +155,14 @@ private theorem nonempty_isColimit_higherDirectImage_pullback_tensor {J : Type u
       exact inferInstanceAs ((Modules.pullback f).obj (K.obj j) ⊗ G).IsQuasicoherent)
     (isColimitOfPreserves (Modules.pullback f ⋙ tensorRight G) hc) q⟩
 
-private theorem isZero_higherDirectImage_pullback_freeModule_tensor (I : Type u) {q : ℕ}
+/-- If `R^q f_* G = 0` for one degree `q`, then `R^q f_* (f^* 𝒪_Y^(I) ⊗ G) = 0` for every type `I`.
+Here `f` is quasi-compact and quasi-separated and `G` is quasi-coherent. -/
+theorem isZero_higherDirectImage_pullback_free_tensor (I : Type u) {q : ℕ}
     (hq : IsZero ((f.higherDirectImage q).obj G)) :
     IsZero ((f.higherDirectImage q).obj
-      ((Modules.pullback f).obj (freeModule Y I) ⊗ G)) := by
-  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ : (Modules.isFiniteLocallyFree Y).ind.{u} (freeModule Y I) :=
+      ((Modules.pullback f).obj (SheafOfModules.free I) ⊗ G)) := by
+  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ :
+      (Modules.isFiniteLocallyFree Y).ind.{u} (SheafOfModules.free I) :=
     TauCeti.SheafOfModules.ind_isFiniteLocallyFree_free (R := Y.ringCatSheaf) I
   obtain ⟨hc'⟩ := nonempty_isColimit_higherDirectImage_pullback_tensor f G hc hK q
   rw [IsZero.iff_id_eq_zero]
@@ -166,9 +171,14 @@ private theorem isZero_higherDirectImage_pullback_freeModule_tensor (I : Type u)
     ((FiniteLocallyFreeSheaf.higherDirectImageTensorLeftIso f ⟨K.obj j, hK j⟩ q).app G).symm
   rwa [Functor.comp_obj, FiniteLocallyFreeSheaf.pullback_obj_obj] at h
 
-private theorem isIso_tensorPushforwardHom_freeModule (I : Type u) :
-    IsIso (f.tensorPushforwardHom (freeModule Y I) G) := by
-  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ : (Modules.isFiniteLocallyFree Y).ind.{u} (freeModule Y I) :=
+/-- **The projection formula for free modules.** Let `f` be quasi-compact and quasi-separated and
+`G` quasi-coherent. For every type `I` the projection morphism
+`𝒪_Y^(I) ⊗ f_* G ⟶ f_* (f^* 𝒪_Y^(I) ⊗ G)`
+is an isomorphism. -/
+theorem isIso_tensorPushforwardHom_free (I : Type u) :
+    IsIso (f.tensorPushforwardHom (SheafOfModules.free I) G) := by
+  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ :
+      (Modules.isFiniteLocallyFree Y).ind.{u} (SheafOfModules.free I) :=
     TauCeti.SheafOfModules.ind_isFiniteLocallyFree_free (R := Y.ringCatSheaf) I
   obtain ⟨hc'⟩ := nonempty_isColimit_higherDirectImage_pullback_tensor f G hc hK 0
   have : PreservesColimit K ((Modules.pullback f ⋙ tensorRight G) ⋙ Modules.pushforward f) :=
@@ -220,7 +230,7 @@ private theorem isZero_restrict_higherDirectImage_pullback_tensor {n : ℕ}
         (Modules.restrictFunctor V.ι)
     refine hex.isZero_X₂ (IsZero.eq_of_src ?_ _ _) (IsZero.eq_of_tgt ?_ _ _)
     · exact (Modules.restrictFunctor V.ι).map_isZero
-        (isZero_higherDirectImage_pullback_freeModule_tensor f G I (hG q hq))
+        (isZero_higherDirectImage_pullback_free_tensor f G I (hG q hq))
     · exact ih _ hK (by omega) (by omega)
 
 /-- **Vanishing of higher direct images with quasi-coherent coefficients.** Let `f : X ⟶ Y` be
@@ -309,9 +319,9 @@ private theorem exists_shortExact_isIso_tensorPushforwardHom {V : Y.Opens} (hV :
           P ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom S.X₃ G)) := by
   obtain ⟨I, N', N'', a, b, p, ha, hb, hp, hK⟩ :=
     Modules.exists_epi_free_of_isQuasicoherent_restrict hV N hN
-  have := isIso_tensorPushforwardHom_freeModule f G I
+  have := isIso_tensorPushforwardHom_free f G I
   exact ⟨.kernelSequence p, TauCeti.kernelSequence_shortExact p, hK,
-    Functor.map_isIso _ (f.tensorPushforwardHom (freeModule Y I) G), fun P _ ↦
+    Functor.map_isIso _ (f.tensorPushforwardHom (SheafOfModules.free I) G), fun P _ ↦
       (prop_restrict_tensorPushforwardHom_iff f G P a).trans
         (prop_restrict_tensorPushforwardHom_iff f G P b).symm⟩
 

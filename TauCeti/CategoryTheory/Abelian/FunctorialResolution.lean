@@ -28,8 +28,9 @@ cokernel, it is a functor `C ⥤ CochainComplex C ℕ` on the nose.
 
 ## Main definitions
 
-* `CategoryTheory.NatTrans.kernelFunctor α`: the functor `X ↦ ker (α_X)` for a natural transformation
-  `α` between any two functors, with its inclusion `CategoryTheory.NatTrans.kernelFunctorι α`.
+* `CategoryTheory.NatTrans.kernelFunctor α`: the functor `X ↦ ker (α_X)` for a natural
+  transformation `α` between any two functors, with its inclusion
+  `CategoryTheory.NatTrans.kernelFunctorι α`.
 * `CategoryTheory.NatTrans.cokernelFunctor ι`: the functor `X ↦ coker (ι_X)`.
 * `CategoryTheory.NatTrans.cosyzygyFunctor ι n`: its `n`-th iterate `X ↦ Zⁿ X`, the cosyzygies.
 * `CategoryTheory.NatTrans.resolution ι`: the complex `G X ⟶ G (Z¹ X) ⟶ G (Z² X) ⟶ ⋯`.

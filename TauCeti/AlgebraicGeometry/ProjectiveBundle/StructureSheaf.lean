@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Pushforward
@@ -83,12 +84,13 @@ theorem epi_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S) :
   let _ : Algebra Γ(S, U) Γ(projectiveBundle S E.obj, projection S E.obj ⁻¹ᵁ U) :=
     ((projection S E.obj).app U).hom.toAlgebra
   let φ : Γ(S, U) →ₗ[Γ(S, U)] Γ(projectiveBundle S E.obj, projection S E.obj ⁻¹ᵁ U) :=
-    { toFun := ψ.app U
-      map_add' := (ψ.app U).hom.map_add
-      map_smul' := ψ.app_smul }
+    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U).toLinearMap ∘ₗ
+      ψ.appₗ U
+  have hφ : Function.Surjective φ :=
+    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U).surjective.comp
+      (ψ.appₗ_surjective_of_epi_of_isAffineOpen U hU)
   intro y
-  obtain ⟨a, ha⟩ :=
-    surjective_algebraMap_of_linearMap φ (ψ.app_surjective_of_epi_of_isAffineOpen U hU) y
+  obtain ⟨a, ha⟩ := surjective_algebraMap_of_linearMap φ hφ y
   exact ⟨a, (_root_.SheafOfModules.unitToPushforwardObjUnit_val_app_apply
     (projection S E.obj).toRingCatSheafHom a).trans ha⟩
 

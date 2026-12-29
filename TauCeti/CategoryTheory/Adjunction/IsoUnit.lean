@@ -9,12 +9,17 @@ public import Mathlib.CategoryTheory.Adjunction.Basic
 import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
-# Adjunctions whose unit is an isomorphism at some objects
+# Adjunctions whose unit is an isomorphism or an epimorphism at some objects
 
 Let `L ⊣ R` be an adjunction. If the unit is an isomorphism at every object, then `L` is fully
 faithful and its essential image consists of the objects at which the counit is an isomorphism; this
 is in Mathlib. Here the unit is only assumed to be an isomorphism at some objects, such as the
 vector bundles among all sheaves of modules when `L` is a pullback functor.
+
+For two results the unit only has to be an epimorphism at one object. By the triangle identities it
+becomes a split monomorphism after applying `L`, and it is one at `R X`. So if it is an epimorphism
+at `A`, the counit is an isomorphism at `L A`, and if it is an epimorphism at `R X`, then `R` maps
+the counit at `X` to an isomorphism.
 
 If moreover the right adjoint reflects isomorphisms and the unit is an isomorphism at `R X`, then
 the counit is an isomorphism at `X`, and `R` is surjective on morphisms out of `X`. The hypothesis

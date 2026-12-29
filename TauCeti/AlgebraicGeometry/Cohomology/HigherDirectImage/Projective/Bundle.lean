@@ -43,10 +43,10 @@ For a vector bundle `E` and the twisting sheaves `𝒪(n)`, this file proves tha
 for `q > 0`, unless `E` has rank `q + 1` at some point and `n ≤ -(q + 1)`. It also proves that
 `π_* 𝒪(n) = 0` for `n < 0` if `E` has rank one nowhere.
 
-The vanishing of `R^q π_* 𝒪` for `q > 0` and the projection formula give, for a quasi-coherent module
-`N` on `S`, that the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank of `E` is
-nowhere zero. The same holds for the evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` after applying
-`π_*(- ⊗ 𝒪(n))`, for every quasi-coherent `F` on `P(E)`.
+The vanishing of `R^q π_* 𝒪` for `q > 0` and the projection formula give, for a quasi-coherent
+module `N` on `S`, that the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank
+of `E` is nowhere zero. For every quasi-coherent `F` on `P(E)`, whatever the rank of `E`, the functor
+`π_*(- ⊗ 𝒪(n))` maps the evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` to an isomorphism.
 
 The statements are local on `S`. Over an affine open `U`, the isomorphism `projectionChartIso`
 identifies the preimage of `U` in `P(E)` with `Proj (Sym Γ(E, U))`, which is covered by as many

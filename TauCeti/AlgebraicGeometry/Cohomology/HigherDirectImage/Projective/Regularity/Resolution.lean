@@ -279,8 +279,25 @@ instance additive_quillenSyzygy (n : ℕ) : (quillenSyzygy E n).Additive := by
   induction n with
   | zero => exact inferInstanceAs (𝟭 _).Additive
   | succ n ih =>
-    exact ⟨fun {X Y f g} ↦ (cancel_mono ((quillenSyzygyToTerm E n).app Y)).1 (by
-      simp [(quillenTerm E n).map_add])⟩
+    have := (Scheme.Modules.pushforward (projection S E)).additive_of_preserves_binary_products
+    rw [quillenSyzygy_succ]
+    infer_instance
+
+/-! ### Vanishing -/
+
+variable {F} in
+private theorem isZero_quillenCoefficient_of_quillenSyzygy {n : ℕ}
+    (h : IsZero ((quillenSyzygy E n).obj F)) : IsZero ((quillenCoefficient E n).obj F) := by
+  rw [quillenCoefficient_def, Functor.comp_obj]
+  exact (tensorRight (twistingSheaf S E n).obj ⋙
+    Scheme.Modules.pushforward (projection S E)).map_isZero h
+
+variable {F} in
+private theorem isZero_quillenTerm_of_quillenCoefficient {n : ℕ}
+    (h : IsZero ((quillenCoefficient E n).obj F)) : IsZero ((quillenTerm E n).obj F) := by
+  rw [quillenTerm_def, Functor.comp_obj]
+  exact (Scheme.Modules.pullback (projection S E) ⋙
+    tensorRight (twistingSheaf S E (-n)).obj).map_isZero h
 
 /-! ### Quasi-coherence -/
 
@@ -320,35 +337,32 @@ section Regular
 variable {E : FiniteLocallyFreeSheaf S} {F : (projectiveBundle S E.obj).Modules}
   [F.IsQuasicoherent]
 
-/-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is an epimorphism for `F` quasi-coherent and
-`n`-regular. -/
-theorem epi_pullbackTwistAdjunction_counit_app {n : ℤ} (hF : isMumfordRegular E.obj n F) :
-    Epi ((pullbackTwistAdjunction S E.obj n).counit.app F) := by
-  have := epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular hF le_rfl
-  rw [pullbackTwistAdjunction_counit_app]
-  exact epi_comp' ((tensorRight (twistingSheaf S E.obj (-n)).obj).map_epi _) inferInstance
-
-/-- A quasi-coherent `m`-regular module `F` with `π_*(F ⊗ 𝒪(m)) = 0` is zero. -/
-theorem isZero_of_isMumfordRegular_of_isZero_pushforward {m : ℤ} (hF : isMumfordRegular E.obj m F)
-    (h : IsZero ((Scheme.Modules.pushforward (projection S E.obj)).obj
-      (F ⊗ (twistingSheaf S E.obj m).obj))) : IsZero F :=
-  have := epi_pullbackTwistAdjunction_counit_app hF
-  IsZero.of_epi ((pullbackTwistAdjunction S E.obj m).counit.app F)
-    ((Scheme.Modules.pullback (projection S E.obj) ⋙
-      tensorRight (twistingSheaf S E.obj (-m)).obj).map_isZero h)
-
 /-- For `F` quasi-coherent, regular or not, the `n`-th term `π^*(Tₙ F) ⊗ 𝒪(-n)` is `m`-regular for
 `n ≤ m`. -/
 theorem isMumfordRegular_quillenTerm (n : ℕ) {m : ℤ} (hm : n ≤ m) :
-    isMumfordRegular E.obj m ((quillenTerm E.obj n).obj F) :=
-  isMumfordRegular_pullback_tensor_twistingSheaf E ((quillenCoefficient E.obj n).obj F) (by omega)
+    isMumfordRegular E.obj m ((quillenTerm E.obj n).obj F) := by
+  rw [quillenTerm_def]
+  exact isMumfordRegular_pullback_tensor_twistingSheaf E ((quillenCoefficient E.obj n).obj F)
+    (by omega)
+
+/-- The functor `π_*(- ⊗ 𝒪(n))` maps the evaluation `π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F` to an
+isomorphism. -/
+private theorem isIso_map_quillenTermToSyzygy_app (n : ℕ) :
+    IsIso ((tensorRight (twistingSheaf S E.obj n).obj ⋙
+      Scheme.Modules.pushforward (projection S E.obj)).map
+        ((quillenTermToSyzygy E.obj n).app F)) := by
+  rw [quillenTermToSyzygy_app]
+  exact isIso_map_pullbackTwistAdjunction_counit_app E n ((quillenSyzygy E.obj n).obj F)
 
 private theorem shortExact_quillenShortComplex_of_isMumfordRegular (n : ℕ)
     (h : isMumfordRegular E.obj n ((quillenSyzygy E.obj n).obj F)) :
     (quillenShortComplex E.obj F n).ShortExact where
   exact := exact_quillenShortComplex E.obj F n
   mono_f := mono_quillenSyzygyToTerm_app E.obj F n
-  epi_g := epi_pullbackTwistAdjunction_counit_app h
+  epi_g := by
+    dsimp only [quillenShortComplex]
+    rw [quillenTermToSyzygy_app]
+    exact epi_pullbackTwistAdjunction_counit_app_of_isMumfordRegular h
 
 /-- The case `m - 1 = n` of `isMumfordRegular_X₁_of_shortExact`. -/
 private theorem isMumfordRegular_add_one_X₁_of_shortExact
@@ -370,7 +384,7 @@ theorem isMumfordRegular_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) (n : �
     exact isMumfordRegular_add_one_X₁_of_shortExact (T := quillenShortComplex E.obj F n)
       (shortExact_quillenShortComplex_of_isMumfordRegular n ih)
       (isMumfordRegular_quillenTerm n (by omega)) ih
-      (isIso_map_pullbackTwistAdjunction_counit_app E n ((quillenSyzygy E.obj n).obj F)).epi_of_iso
+      (isIso_map_quillenTermToSyzygy_app n).epi_of_iso
 
 /-- **The short exact sequences of Quillen's resolution.** If `F` is quasi-coherent and `0`-regular,
 then `0 ⟶ Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F ⟶ 0` is exact. -/
@@ -405,7 +419,7 @@ theorem isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf
     -- `π_*(- ⊗ 𝒪(n))` is left exact and maps the evaluation on `Zₙ₋₁ F` to an isomorphism.
     let R := tensorRight (twistingSheaf S E.obj n).obj ⋙ P
     have : IsIso (R.map ((quillenTermToSyzygy E.obj n).app F)) :=
-      isIso_map_pullbackTwistAdjunction_counit_app E n ((quillenSyzygy E.obj n).obj F)
+      isIso_map_quillenTermToSyzygy_app n
     exact IsZero.of_mono_eq_zero (R.map ((quillenSyzygyToTerm E.obj n).app F))
       ((cancel_mono (R.map ((quillenTermToSyzygy E.obj n).app F))).1 (by
         rw [← R.map_comp, quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, R.map_zero,
@@ -443,15 +457,13 @@ theorem isZero_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) {n : ℕ}
 /-- If `F` is quasi-coherent and `0`-regular and `E` has rank at most `n`, then `Tₙ F = 0`. -/
 theorem isZero_quillenCoefficient (hF : isMumfordRegular E.obj 0 F) {n : ℕ}
     (hn : ∀ x, E.rank x ≤ n) : IsZero ((quillenCoefficient E.obj n).obj F) :=
-  (tensorRight (twistingSheaf S E.obj n).obj ⋙
-    Scheme.Modules.pushforward (projection S E.obj)).map_isZero (isZero_quillenSyzygy hF hn)
+  isZero_quillenCoefficient_of_quillenSyzygy E.obj (isZero_quillenSyzygy hF hn)
 
 /-- If `F` is quasi-coherent and `0`-regular and `E` has rank at most `n`, then the `n`-th term
 `π^*(Tₙ F) ⊗ 𝒪(-n)` of Quillen's resolution is zero. -/
 theorem isZero_quillenTerm (hF : isMumfordRegular E.obj 0 F) {n : ℕ} (hn : ∀ x, E.rank x ≤ n) :
     IsZero ((quillenTerm E.obj n).obj F) :=
-  (Scheme.Modules.pullback (projection S E.obj) ⋙
-    tensorRight (twistingSheaf S E.obj (-n)).obj).map_isZero (isZero_quillenCoefficient hF hn)
+  isZero_quillenTerm_of_quillenCoefficient E.obj (isZero_quillenCoefficient hF hn)
 
 end Regular
 
@@ -536,18 +548,14 @@ theorem isZero_quillenSyzygy_pullback {n : ℕ} (hn : n ≠ 0) :
         rw [quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, zero_comp]))
   | succ n ih =>
     exact IsZero.of_mono ((quillenSyzygyToTerm E.obj (n + 1)).app _)
-      (((tensorRight (twistingSheaf S E.obj (n + 1 : ℕ)).obj ⋙
-        Scheme.Modules.pushforward (projection S E.obj)) ⋙
-          Scheme.Modules.pullback (projection S E.obj) ⋙
-            tensorRight (twistingSheaf S E.obj (-(n + 1 : ℕ))).obj).map_isZero (ih (by simp)))
+      (isZero_quillenTerm_of_quillenCoefficient E.obj
+        (isZero_quillenCoefficient_of_quillenSyzygy E.obj (ih (by simp))))
 
 /-- For a quasi-coherent module `N` on `S`, the coefficients `Tₙ(π^* N)` vanish for `n ≠ 0`. -/
 theorem isZero_quillenCoefficient_pullback {n : ℕ} (hn : n ≠ 0) :
     IsZero ((quillenCoefficient E.obj n).obj
       ((Scheme.Modules.pullback (projection S E.obj)).obj N)) :=
-  (tensorRight (twistingSheaf S E.obj n).obj ⋙
-    Scheme.Modules.pushforward (projection S E.obj)).map_isZero
-      (isZero_quillenSyzygy_pullback E N hn)
+  isZero_quillenCoefficient_of_quillenSyzygy E.obj (isZero_quillenSyzygy_pullback E N hn)
 
 /-- If the rank of `E` is nowhere zero, then `T₀(π^* N) ≅ N` for a quasi-coherent module `N` on `S`:
 the isomorphism `T₀ ≅ π_*` followed by the inverse of the unit `N ⟶ π_* π^* N`. -/
