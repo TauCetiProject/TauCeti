@@ -504,9 +504,9 @@ theorem mem_range_mapDomain_coordinateMap_iff
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
     g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R n C).hom).range ↔
       GeneralLinear.pointsMulEquiv n g ∈ pointsSubgroup (C.map (algebraMap R A)) := by
-  rw [coordinateMap_def, ← SetLike.mem_coe, MonoidHom.coe_range,
-    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe, mem_pointsSubgroup_iff]
-  exact mem_definingPointsSubgroup_iff R n C g
+  rw [coordinateMap_def]
+  exact (Set.ext_iff.mp (CommHopfAlgCat.range_mapDomain_mkQuotient _ _) g).trans
+    ((mem_definingPointsSubgroup_iff R n C g).trans (mem_pointsSubgroup_iff _).symm)
 
 variable (A) in
 /-- **The matrix points of the constant-form group scheme**: the subgroup of `GLₙ(A)` cut out by

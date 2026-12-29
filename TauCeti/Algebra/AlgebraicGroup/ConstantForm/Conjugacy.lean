@@ -9,8 +9,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import TauCeti.Algebra.AlgebraicGroup.Orthogonal.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
@@ -34,13 +36,15 @@ groups, in matrix form.
 
 ## Main results
 
-* `TauCeti.ConstantForm.matrixLinearEquiv_mem_isometryGroup_iff`: the matrices preserving `C` are the
-  isometries of the form with matrix `C⁻¹`.
+* `TauCeti.ConstantForm.matrixLinearEquiv_mem_isometryGroup_iff`: the matrices preserving `C` are
+  the isometries of the form with matrix `C⁻¹`.
 * `TauCeti.ConstantForm.postcomp_subtype_pointsSubgroup_injective`: the inclusion in the general
   linear group is injective on conjugacy classes of homomorphisms.
 * `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
   `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt`: the image of this
   map.
+* `TauCeti.ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff`: the same for the special
+  orthogonal group.
 -/
 
 public section
@@ -136,6 +140,27 @@ theorem mem_range_postcomp_subtype_pointsSubgroup_iff (h2 : (2 : K) ≠ 0)
     exists_nondegenerate_mem_isometryGroup_iff (P := fun B ↦ ∀ x y, B y x = ε * B x y)]
   refine exists_congr fun D ↦ and_congr_right fun hD ↦ ?_
   rw [forall_toBilin'_apply_eq_mul_iff, transpose_inv_eq_smul_iff hD]
+
+/-- **Homomorphisms preserving a symmetric form, with determinant one.** A homomorphism to the
+general linear group is conjugate to one with values in the special orthogonal group if and only if
+it preserves some invertible symmetric matrix `D` and has determinant one. This holds over every
+field of characteristic different from two in which every element is a square. -/
+theorem mem_range_postcomp_subtype_GLSpecialOrthogonal_iff (h2 : (2 : K) ≠ 0)
+    (hsq : ∀ a : K, IsSquare a) {φ : L →* GL ι K} :
+    φ.conjugacyClass ∈ Set.range (ConjugacyClass.postcomp (GLSpecialOrthogonal ι K).subtype) ↔
+      (∃ D : Matrix ι ι K, IsUnit D ∧ D.IsSymm ∧ ∀ g, φ g ∈ pointsSubgroup D) ∧
+        ∀ g, (φ g).det = 1 := by
+  have h : φ.conjugacyClass ∈ Set.range (ConjugacyClass.postcomp (GLOrthogonal ι K).subtype) ↔
+      ∃ D : Matrix ι ι K, IsUnit D ∧ D.IsSymm ∧ ∀ g, φ g ∈ pointsSubgroup D := by
+    rw [← pointsSubgroup_one]
+    simpa only [Matrix.IsSymm, one_smul] using
+      mem_range_postcomp_subtype_pointsSubgroup_iff (ε := 1) (φ := φ) h2 hsq isUnit_one (by simp)
+  rw [← h, ConjugacyClass.mem_range_postcomp_subtype_iff,
+    ConjugacyClass.mem_range_postcomp_subtype_iff, ← exists_and_right]
+  refine exists_congr fun g ↦ ?_
+  have hdet (x : L) : (g * φ x * g⁻¹).det = (φ x).det := by simp
+  simp only [GLSpecialOrthogonal.mem_iff, ← Matrix.GeneralLinearGroup.val_det_apply,
+    Units.val_eq_one, hdet, forall_and]
 
 /-- **Homomorphisms preserving an alternating form.** Let `C` be invertible and alternating. A
 homomorphism to the general linear group is conjugate to one with values in the group of matrices

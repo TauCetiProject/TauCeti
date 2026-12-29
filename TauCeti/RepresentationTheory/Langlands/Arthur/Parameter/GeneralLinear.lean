@@ -94,6 +94,15 @@ variable {H : _root_.CommHopfAlgCat.{u} k} [PerfectField k] {σ : W →* Aut H} 
   {S : Subgroup (GL (Fin n) k)}
   (hS : ∀ g, g ∈ (BialgHom.mapDomain (A := k) φ.hom).range ↔ GeneralLinear.pointsMulEquiv n g ∈ S)
 
+omit [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup τ k)] in
+include hS in
+/-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`. The composite
+of an Arthur parameter of `G` with the inclusion in `GLₙ` has values in `S`. -/
+theorem ArthurParameter.toGeneralLinear_map_mem (ψ : ArthurParameter σ I)
+    (x : (W × SL(2, k)) × SL(2, k)) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈ S := by
+  rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
+  exact (hS _).mp ⟨_, rfl⟩
+
 include hφ hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`. Two Arthur
 parameters of `G` are conjugate if and only if their composites with the inclusion in `GLₙ` are
@@ -117,7 +126,7 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
       (ArthurParameter.ext fun y ↦ LGroup.ext_toGeneralLinear hτ ?_ (by simp))⟩
     -- The conjugating element `g₀` of `G(k)` has the matrix `g`.
     have hg' : LGroup.toGeneralLinear hτ (LGroup.map φ (.id W) h k (inl g₀)) = g := by
-      rw [LGroup.map_inl, hg₀, LGroup.toGeneralLinear_inl_symm]
+      rw [LGroup.map_inl, hg₀, LGroup.toGeneralLinear_inl, MulEquiv.apply_symm_apply]
     simpa [-LGroup.map_inl, hg'] using (DFunLike.congr_fun hg y).symm
 
 namespace ArthurParameterClass
@@ -132,11 +141,9 @@ theorem map_injective_of_postcomp_subtype_injective
     Function.Injective (map (I := I) h) := by
   refine Quotient.ind₂ fun ψ ψ' hψ ↦ ?_
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hψ
-  have hmem (ψ : ArthurParameter σ I) (x) :
-      (LGroup.toGeneralLinear hτ).comp (ψ.map h).toMonoidHom x ∈ S := by
-    simpa [LGroup.toGeneralLinear_apply] using (hS _).mp ⟨(ψ x).left, rfl⟩
   exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hφ hS).mpr <|
-    MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _ (hmem ψ) (hmem ψ') hψ
+    MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
+      (ψ.toGeneralLinear_map_mem hτ h hS) (ψ'.toGeneralLinear_map_mem hτ h hS) hψ
 
 include hφ hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`, for an
@@ -154,8 +161,7 @@ theorem mk_mem_range_map_iff [Infinite k] {ψ : ArthurParameter τ I} :
       rw [map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hc
       rw [← MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, ← hc,
         MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff]
-      exact ⟨1, fun x ↦ by
-        simpa [LGroup.toGeneralLinear_apply] using (hS _).mp ⟨(ψ₀ x).left, rfl⟩⟩
+      exact ⟨1, fun x ↦ by simpa using ψ₀.toGeneralLinear_map_mem hτ h hS x⟩
   · rintro ⟨g, hg⟩
     -- The conjugate of `ψ` by `g` has values in `S`, so it comes from `G`.
     let x : (rightHom : LGroup τ k →* W).ker :=

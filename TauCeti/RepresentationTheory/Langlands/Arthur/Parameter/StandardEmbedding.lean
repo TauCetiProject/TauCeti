@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
@@ -28,10 +29,11 @@ file describes the resulting map on conjugacy classes.
 * Its image consists of the classes whose `GL_N`-coordinate preserves a nondegenerate alternating
   form, or preserves a nondegenerate symmetric form and has determinant one.
 
-The field `k` is algebraically closed of characteristic different from two, except that self-duality
-holds over every perfect field and the image for the symplectic group is described over every
-infinite perfect field, and `W` is any topological group. In the main example `k = ℂ` and
-`W` is the Weil group of a local field `F`. If `F` is nonarchimedean, then the classes are those of
+The field `k` is algebraically closed of characteristic different from two in the statements about
+injectivity. Self-duality holds over every perfect field. The image is described over every infinite
+perfect field for the symplectic group, and over every perfect field of characteristic different
+from two in which every element is a square for the special orthogonal groups. The group `W` is any
+topological group. In the main example `k = ℂ` and `W` is the Weil group of a local field `F`. If `F` is nonarchimedean, then the classes are those of
 the set usually called `Ψ⁺`. Every quasi-split odd special orthogonal or symplectic group over `F`
 is split, so this covers all of them. For a quasi-split even special orthogonal group that is not
 split, `W` acts on the dual group through the orthogonal group, and the standard embedding is not
@@ -88,16 +90,6 @@ variable {m : ℕ} {σ : W →* Aut (Symplectic.coordinateHopfAlgebra k m)} [Fin
   (h : ∀ w, (τ w).asIso.hom ≫ Symplectic.coordinateMap k m =
     Symplectic.coordinateMap k m ≫ (σ w).asIso.hom)
 
-omit [IsAlgClosed k] [SeparatelyContinuousMul (LGroup σ k)]
-  [SeparatelyContinuousMul (LGroup τ k)] in
-/-- The composite of an Arthur parameter with values in `Sp₂ₘ(k)` with the standard embedding has
-symplectic values. -/
-theorem ArthurParameter.toGeneralLinear_map_mem_GLSymplecticFin [PerfectField k]
-    (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
-    LGroup.toGeneralLinear hτ (ψ.map h x) ∈ GLSymplecticFin m k := by
-  rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
-  exact (Symplectic.mem_range_mapDomain_coordinateMap_iff k m _).mp ⟨_, rfl⟩
-
 namespace ArthurParameterClass
 
 include hτ in
@@ -135,7 +127,7 @@ theorem isSelfDual_map_symplectic [PerfectField k] (c : ArthurParameterClass σ 
     rw [map_mk]
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ (isUnit_JFin m k) fun x ↦ ?_
     rw [ConstantForm.pointsSubgroup_JFin]
-    exact ψ.toGeneralLinear_map_mem_GLSymplecticFin hτ h x
+    exact ψ.toGeneralLinear_map_mem hτ h (Symplectic.mem_range_mapDomain_coordinateMap_iff k m) x
 
 end ArthurParameterClass
 
@@ -160,16 +152,6 @@ variable {n : ℕ} {σ : W →* Aut (SpecialOrthogonal.coordinateHopfAlgebra k n
   (h : ∀ w, (τ w).asIso.hom ≫ SpecialOrthogonal.coordinateMap k n =
     SpecialOrthogonal.coordinateMap k n ≫ (σ w).asIso.hom)
 
-omit [IsAlgClosed k] [SeparatelyContinuousMul (LGroup σ k)]
-  [SeparatelyContinuousMul (LGroup τ k)] in
-/-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding has
-special orthogonal values. -/
-theorem ArthurParameter.toGeneralLinear_map_mem_GLSpecialOrthogonal [PerfectField k]
-    (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
-    LGroup.toGeneralLinear hτ (ψ.map h x) ∈ GLSpecialOrthogonal (Fin n) k := by
-  rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
-  exact (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n _).mp ⟨_, rfl⟩
-
 namespace ArthurParameterClass
 
 /-- **The standard embedding of a special orthogonal group on classes of Arthur parameters.** Let
@@ -187,11 +169,11 @@ theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParame
       (L := (W × SL(2, k)) × SL(2, k)) (ε := 1) h2 (isUnit_one (M := Matrix (Fin n) (Fin n) k))
       (by simp)
     rw [ConstantForm.pointsSubgroup_one] at hinj
+    have hmem (ψ : ArthurParameter σ I) (x) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈
+        GLOrthogonal (Fin n) k := GLSpecialOrthogonal.le_GLOrthogonal <|
+      ψ.toGeneralLinear_map_mem hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
     obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
-      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal
-        (ψ.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x))
-      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal
-        (ψ'.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x)) hψ
+      (hmem ψ) (hmem ψ') hψ
     exact ⟨g, hgO, DFunLike.congr_fun hg⟩
   · rintro ⟨g, -, hg⟩
     exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext hg⟩
@@ -218,29 +200,26 @@ theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n)
     · simp [Matrix.det_neg, hdet, hn.neg_one_pow]
     · simp
 
+omit [IsAlgClosed k] in
 /-- **The image of the standard embedding of a special orthogonal group.** The class of an Arthur
 parameter of `GLₙ` comes from `SOₙ` if and only if its `GLₙ(k)`-coordinate preserves a nondegenerate
-symmetric bilinear form and has determinant one. -/
-theorem mk_mem_range_map_specialOrthogonal_iff (h2 : (2 : k) ≠ 0) {ψ : ArthurParameter τ I} :
+symmetric bilinear form and has determinant one. This holds over every perfect field of
+characteristic different from two in which every element is a square. -/
+theorem mk_mem_range_map_specialOrthogonal_iff [PerfectField k] (h2 : (2 : k) ≠ 0)
+    (hsq : ∀ a : k, IsSquare a) {ψ : ArthurParameter τ I} :
     (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
       (∃ D : Matrix (Fin n) (Fin n) k, IsUnit D ∧ D.IsSymm ∧
         ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D) ∧
       ∀ x, (LGroup.toGeneralLinear hτ (ψ x)).det = 1 := by
-  have hform := ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff (ε := 1) h2
-    (fun a ↦ IsAlgClosed.isSquare a) isUnit_one (by simp)
-    (φ := (LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)
-  simp only [one_smul, MonoidHom.comp_apply, ArthurParameter.coe_toMonoidHom] at hform
-  -- Conjugation does not change the determinant.
-  have hdet (g : GL (Fin n) k) (x) : (g * LGroup.toGeneralLinear hτ (ψ x) * g⁻¹).det =
-      (LGroup.toGeneralLinear hτ (ψ x)).det := by simp
-  simp only [Matrix.IsSymm]
+  -- A finite field of odd characteristic has an element that is not a square.
+  have : Infinite k := not_finite_iff_infinite.mp fun _ ↦ by
+    obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := k) fun hc ↦
+      h2 (by exact_mod_cast hc ▸ ringChar.Nat.cast_ringChar (R := k))
+    exact ha (hsq a)
   rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.coordinateMap_surjective k n)
-    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n), ← hform,
-    ConstantForm.pointsSubgroup_one]
-  simp only [MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, MonoidHom.comp_apply,
-    ArthurParameter.coe_toMonoidHom, GLSpecialOrthogonal.mem_iff,
-    ← Matrix.GeneralLinearGroup.val_det_apply, Units.val_eq_one, hdet, forall_and,
-    exists_and_right]
+      (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n),
+    ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff h2 hsq]
+  simp [-ConstantForm.mem_pointsSubgroup_iff]
 
 omit [IsAlgClosed k] in
 /-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding is
@@ -252,7 +231,8 @@ theorem isSelfDual_map_specialOrthogonal [PerfectField k] (c : ArthurParameterCl
     rw [map_mk]
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ isUnit_one fun x ↦ ?_
     rw [ConstantForm.pointsSubgroup_one]
-    exact GLSpecialOrthogonal.le_GLOrthogonal (ψ.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x)
+    exact GLSpecialOrthogonal.le_GLOrthogonal <| ψ.toGeneralLinear_map_mem hτ h
+      (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
 
 end ArthurParameterClass
 

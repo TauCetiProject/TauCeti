@@ -280,10 +280,10 @@ theorem mem_range_mapDomain_coordinateMap_iff
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
     g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R n).hom).range ↔
       GeneralLinear.pointsMulEquiv n g ∈ GLSpecialOrthogonal (Fin n) A := by
-  rw [coordinateMap_def, ← SetLike.mem_coe, MonoidHom.coe_range,
-    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe,
-    GLSpecialOrthogonal.mem_iff_mem_specialOrthogonalGroup]
-  exact mem_definingPointsSubgroup_iff R n g
+  rw [coordinateMap_def]
+  exact (Set.ext_iff.mp (CommHopfAlgCat.range_mapDomain_mkQuotient _ _) g).trans
+    ((mem_definingPointsSubgroup_iff R n g).trans
+      GLSpecialOrthogonal.mem_iff_mem_specialOrthogonalGroup.symm)
 
 /-- Read a cut-out ambient point as a special orthogonal matrix. -/
 private noncomputable def pointsSubgroupToSpecialOrthogonalGroup
