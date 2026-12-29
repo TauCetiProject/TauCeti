@@ -63,6 +63,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   block upper unitriangular subgroup.
 * `TauCeti.leviSubgroup_comp_of_injective`, `TauCeti.leviSubgroup_toDual`: the Levi subgroup only
   depends on which indices have the same label, and not on the order of the labels.
+* `TauCeti.map_mem_leviSubgroup`: a ring homomorphism maps block-diagonal matrices to block-diagonal
+  matrices.
 * `TauCeti.comap_generalLinearGroupMap_leviSubgroup`: along an injective ring homomorphism, a matrix
   is block diagonal exactly when its image is.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
@@ -376,6 +378,12 @@ theorem comap_generalLinearGroupMap_leviSubgroup {S : Type*} [CommRing S] {f : R
     (leviSubgroup τ S).comap (GeneralLinearGroup.map f) = leviSubgroup τ R := by
   ext g
   simp [map_eq_zero_iff f hf]
+
+variable {τ} in
+/-- A ring homomorphism maps block diagonal matrices to block diagonal matrices. -/
+theorem map_mem_leviSubgroup {S : Type*} [CommRing S] (f : R →+* S) {g : GL n R}
+    (hg : g ∈ leviSubgroup τ R) : GeneralLinearGroup.map f g ∈ leviSubgroup τ S :=
+  (mem_leviSubgroup τ).2 fun i j hij ↦ by simp [(mem_leviSubgroup τ).1 hg i j hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]
