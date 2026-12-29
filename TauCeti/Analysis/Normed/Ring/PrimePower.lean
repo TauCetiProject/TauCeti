@@ -80,17 +80,9 @@ theorem norm_sum_pow_prime_of_forall_le {ι : Type*} (hp : p.Prime) (hc1 : c < 1
       (le_max_right c 0)
   obtain ⟨i, hi, hmax⟩ := s.exists_max_image (‖x ·‖) hs
   have hcong := norm_sum_pow_prime_sub_sum_pow_le hp hc hpc s (norm_nonneg (x i)) hmax
-  have hsum : ‖∑ i ∈ s, x i‖ ≤ ‖x i‖ :=
-    norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) hmax
-  refine (norm_pow_le' _ hp.pos).antisymm ((pow_le_pow_left₀ (norm_nonneg _) hsum p).trans ?_)
-  have h : ‖x i‖ ^ p ≤ max ‖(∑ i ∈ s, x i) ^ p‖ (c * ‖x i‖ ^ p) := by
-    calc ‖x i‖ ^ p ≤ ‖(∑ i ∈ s, x i) ^ p - ((∑ i ∈ s, x i) ^ p - ∑ i ∈ s, x i ^ p)‖ := by
-          rw [sub_sub_cancel]
-          exact hx i hi
-      _ ≤ _ := (norm_sub_le_max _ _).trans (max_le_max le_rfl hcong)
-  rcases le_max_iff.mp h with h | h
-  · exact h
-  · have h0 : ‖x i‖ ^ p ≤ 0 := by nlinarith [pow_nonneg (norm_nonneg (x i)) p]
-    exact h0.trans (norm_nonneg _)
+  have hsum : ‖(∑ i ∈ s, x i) ^ p‖ = ‖∑ i ∈ s, x i ^ p‖ :=
+    norm_eq_of_norm_sub_le_mul hc1 (hcong.trans (mul_le_mul_of_nonneg_left (hx i hi) hc))
+  refine (norm_pow_le' _ hp.pos).antisymm ?_
+  grw [norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) hmax, hx i hi, hsum]
 
 end IsUltrametricDist

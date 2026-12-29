@@ -102,7 +102,7 @@ theorem exists_continuous_addMonoidHom_completionLocMap_mul (hf : ContinuousAt f
   let _ := P'.locUniformSpace T' (f s) S' hden'
   have _ := P'.isUniformAddGroup_locUniformSpace T' (f s) S' hden'
   have _ := P'.isTopologicalRing_locUniformSpace T' (f s) S' hden'
-  obtain ⟨G, hG, hGf⟩ := IsLocalization.Away.exists_addMonoidHom_map_mul f s S S' σ hσ
+  obtain ⟨G, hG, hGf⟩ := f.exists_addMonoidHom_awayMap_mul s S S' σ hσ
   have hGc : Continuous G := by
     rw [P.locUniformSpace_toTopologicalSpace T s S hden,
       P'.locUniformSpace_toTopologicalSpace T' (f s) S' hden']
@@ -121,8 +121,8 @@ theorem exists_continuous_addMonoidHom_completionLocMap_mul (hf : ContinuousAt f
 
 include hσ in
 /-- **Retractions extend to completed rational localizations**: if `σ` is a continuous
-retraction of `f`, linear over `A`, then the base change `A⟨T/s⟩ → B⟨T'/f(s)⟩` of `f` has a
-continuous retraction which is linear over `A⟨T/s⟩`. -/
+retraction of `f`, linear over `A`, then `σ` extends to a continuous retraction of the base change
+`A⟨T/s⟩ → B⟨T'/f(s)⟩` of `f` which is linear over `A⟨T/s⟩`. -/
 theorem exists_continuous_leftInverse_completionLocMap (hf : ContinuousAt f 0)
     (hT : ∀ t ∈ T, f t ∈ T') (hT' : ∀ t ∈ T', ∃ a ∈ T, f a = t) (hσc : Continuous σ)
     (hσf : Function.LeftInverse σ f) :
@@ -133,6 +133,7 @@ theorem exists_continuous_leftInverse_completionLocMap (hf : ContinuousAt f 0)
     letI := P'.isUniformAddGroup_locUniformSpace T' s' S' hden'
     letI := P'.isTopologicalRing_locUniformSpace T' s' S' hden'
     ∃ τ : Completion S' →+ Completion S, Continuous τ ∧
+      (∀ b, τ (P'.toCompletionLoc T' s' S' hden' b) = P.toCompletionLoc T s S hden (σ b)) ∧
       (∀ x y, τ (P.completionLocMap T s S hden P' f hf T' s' S' hden' hs hT x * y) = x * τ y) ∧
       Function.LeftInverse τ (P.completionLocMap T s S hden P' f hf T' s' S' hden' hs hT) := by
   let _ := P.locUniformSpace T s S hden
@@ -148,6 +149,6 @@ theorem exists_continuous_leftInverse_completionLocMap (hf : ContinuousAt f 0)
     have h := hτσ 1
     rwa [hσ1, (P.toCompletionLoc T s S hden).map_one, (P'.toCompletionLoc T' s' S' hden').map_one]
       at h
-  exact ⟨τ, hτ, hτm, fun x ↦ by simpa [h1] using hτm x 1⟩
+  exact ⟨τ, hτ, hτσ, hτm, fun x ↦ by simpa [h1] using hτm x 1⟩
 
 end TauCeti.Huber.PairOfDefinition

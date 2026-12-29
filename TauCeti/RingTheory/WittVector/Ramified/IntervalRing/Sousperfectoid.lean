@@ -246,10 +246,8 @@ instance isTateRing_perfectoidIntervalRing : IsTateRing D :=
   .of_isUnit_norm_lt_one
     ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.map
       (algebraMap B D)) (by
-      rw [RationalPowersCompletion.norm_algebraMap, ← mul_one (algebraMap O B π),
-        norm_algebraMap_self_mul_intervalRing]
-      exact (mul_le_of_le_one_right hc.1.le
-        (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one).trans_lt hc.2)
+      rw [RationalPowersCompletion.norm_algebraMap, Completion.algebraMap_def, Completion.norm_coe]
+      exact IntervalLocalization.norm_algebraMap_self_lt_one hpow hπ hc hr hs)
 
 /-- Every element of the unit ball is a `p`-th power up to an element of norm at most `c`. -/
 private theorem exists_norm_sub_pow_le (hA : Function.Surjective fun a : A ↦ a ^ q) {x : D}
@@ -282,11 +280,13 @@ private theorem exists_norm_sub_pow_le (hA : Function.Surjective fun a : A ↦ a
   rwa [norm_sub_rev]
 
 variable (p) in
+omit [Fact p.Prime] in
 /-- **The extension of `B_[r,s]` by all rational powers of `π` is perfectoid**, if every element
 of `A` is a `q`-th power, for instance if `A` is perfect. The pseudouniformizer is `π ^ (1 / p)`. -/
 theorem isPerfectoidTateRing_perfectoidIntervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsPerfectoidTateRing p D := by
-  have hp : p.Prime := Fact.out
+  have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
+  have : Fact p.Prime := ⟨hp⟩
   have hpm := isPowMul_norm_perfectoidIntervalRing hpow hπ hc hr hs hA
   have hϖ1 := norm_power_lt_one hpow hπ hc hr hs hpm.map_one_le_one
     (j := 1 / p) (by simpa using hp.pos)
@@ -319,6 +319,7 @@ theorem isPerfectoidTateRing_perfectoidIntervalRing (hA : Function.Surjective fu
       hdvd _ (by simpa only [AddSubgroupClass.coe_sub, Subring.coe_pow] using hxy)⟩
 
 variable (p) in
+omit [Fact p.Prime] in
 /-- **`B_[r,s]` is sousperfectoid**, if every element of `A` is a `q`-th power, for instance if `A`
 is perfect: the coefficient of `π ^ 0` is a retraction of the perfectoid extension. -/
 theorem isSousperfectoid_intervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
@@ -329,8 +330,8 @@ theorem isSousperfectoid_intervalRing (hA : Function.Surjective fun a : A ↦ a 
       ι := algebraMap B D
       continuous_ι := (AddMonoidHomClass.isometry_of_norm (algebraMap B D)
         (RationalPowersCompletion.norm_algebraMap _ _)).continuous
-      σ := RationalPowersCompletion.coeff _ _ 0
-      continuous_σ := RationalPowersCompletion.continuous_coeff _ _ 0
+      σ := (RationalPowersCompletion.coeff _ _ 0 : D →L[B] B)
+      continuous_σ := (RationalPowersCompletion.coeff _ _ 0).continuous
       σ_mul := RationalPowersCompletion.coeff_algebraMap_mul _ _ 0
       σ_ι := RationalPowersCompletion.coeff_zero_algebraMap _ _ }
 

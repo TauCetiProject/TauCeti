@@ -12,6 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.Algebra.UniformRing
 
@@ -55,8 +57,9 @@ for `L`. For instance `L` is sousperfectoid if `L⟨u ^ ℚ⟩` is perfectoid.
   `L`-linear retraction of `L → L⟨u ^ ℚ⟩`.
 * `TauCeti.RationalPowersCompletion.lift`, `TauCeti.RationalPowersCompletion.ringHom_ext`: the
   universal property. Continuous ring homomorphisms from `L⟨u ^ ℚ⟩` to a complete Hausdorff
-  ultrametric ring are determined by the images of `L` and of the `u ^ j`, and a ring homomorphism
-  on `L` extends when the image of `u` has a bounded system of rational powers.
+  ultrametric ring are determined by the images of `L` and of the `u ^ j`. A ring homomorphism `φ`
+  on `L` and a multiplicative system `w(j)` of rational powers of `φ(u)` extend to `L⟨u ^ ℚ⟩` if
+  they satisfy a joint bound `‖φ(a) w(j)‖ ≤ C c ^ j ‖a‖`, for all `a ∈ L` and `j ∈ ℚ`.
 
 ## References
 
@@ -74,7 +77,7 @@ namespace RationalPowers
 
 section Component
 
-variable {L : Type*} [CommRing L] (u : Lˣ)
+variable {L : Type*} [CommSemiring L] (u : Lˣ)
 
 /-- The coefficient of `T ^ t` after substituting `T = u`: it is `u ^ t` if `t` is an integer,
 and `0` otherwise. -/
@@ -93,8 +96,8 @@ private theorem intPow_sub_fract (i t : ℚ) :
 
 /-- The coefficient of `T ^ j` in a polynomial with rational exponents modulo `T = u`: the
 coefficient in `∑ aᵢ Tⁱ` is `∑_{n ∈ ℤ} a_{j + n} uⁿ`. -/
-noncomputable def component (j : ℚ) : L[ℚ] →+ L :=
-  liftNC (.id L) fun i ↦ intPow u (i.toAdd - j)
+noncomputable def component (j : ℚ) : L[ℚ] →ₗ[L] L :=
+  Finsupp.linearCombination L (fun i ↦ intPow u (i - j)) ∘ₗ (coeffLinearEquiv L).toLinearMap
 
 private theorem component_single_eq (j i : ℚ) (a : L) :
     component u j (single i a) = a * intPow u (i - j) := by
@@ -108,8 +111,7 @@ theorem component_single (j i : ℚ) (a : L) : component u j (single i a) =
 
 private theorem component_eq_sum (j : ℚ) (x : L[ℚ]) :
     component u j x = ∑ i ∈ x.coeff.support, x.coeff i * intPow u (i - j) := by
-  conv_lhs => rw [← sum_coeff_single x, Finsupp.sum, map_sum]
-  simp [component_single_eq]
+  simp [component, Finsupp.linearCombination_apply, Finsupp.sum]
 
 /-- The coefficients modulo `T = u` of the product with a monomial `a T ^ i`. -/
 theorem component_single_mul (j i : ℚ) (a : L) (y : L[ℚ]) :
@@ -162,10 +164,12 @@ contribute. -/
 theorem component_mul (j : ℚ) (x y : L[ℚ]) :
     component u j (x * y) =
       ∑ k ∈ x.coeff.support.image Int.fract, component u k x * component u (j - k) y := by
-  have h := map_eq_sum_component u ((component u j).comp (.mulRight y)) (fun i n a ↦ by
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.mulRight_apply, component_single_mul]
+  have h := map_eq_sum_component u ((component u j : L[ℚ] →+ L).comp (.mulRight y)) (fun i n a ↦ by
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.mulRight_apply, AddMonoidHom.coe_ofClass,
+      component_single_mul]
     rw [← sub_sub, component_sub_intCast, mul_assoc]) x
-  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.mulRight_apply, component_single_mul] using h
+  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.mulRight_apply, AddMonoidHom.coe_ofClass,
+    component_single_mul] using h
 
 end Component
 
@@ -293,6 +297,14 @@ end Seminorm
 
 end RationalPowers
 
+/-- If `w(j)`, for `j ∈ ℚ`, is a multiplicative system of powers of `w(1) = φ(u)`, then
+`w(n) = φ(u ^ n)` for all integers `n`. -/
+private theorem map_zpow_eq {L E : Type*} [Semiring L] [Semiring E] {u : Lˣ} (φ : L →+* E)
+    (w : Multiplicative ℚ →* E) (hw : w (.ofAdd 1) = φ u) (n : ℤ) :
+    φ ((u ^ n : Lˣ) : L) = w (.ofAdd (n : ℚ)) := by
+  simpa [← ofAdd_zsmul] using
+    Units.map_val_zpow_eq_map_val_zpow (v := toUnits (Multiplicative.ofAdd (1 : ℚ))) hw.symm n
+
 section Ring
 
 variable {L : Type*} [SeminormedCommRing L] [IsUltrametricDist L] {u : Lˣ} {c : ℝ} (hc : 0 < c)
@@ -334,8 +346,7 @@ instance : IsUltrametricDist R :=
 /-- The structure map of `L` preserves the norm. -/
 @[simp]
 theorem norm_algebraMap (a : L) : ‖algebraMap L R a‖ = ‖a‖ := by
-  rw [norm_def, AlgEquiv.commutes, coe_algebraMap, Function.comp_apply,
-    Algebra.algebraMap_self_apply, seminorm_single_zero]
+  simpa [norm_def] using seminorm_single_zero hc hu a
 
 instance : UniformContinuousConstSMul L R :=
   ⟨fun x ↦ by
@@ -357,29 +368,47 @@ local notation "R" => RationalPowers hc hu
 
 local notation "D" => RationalPowersCompletion hc hu
 
+/-- The homomorphism `j ↦ u ^ j` from `ℚ` to the multiplicative monoid of `L⟨u ^ ℚ⟩`. -/
+private noncomputable def powerHom : Multiplicative ℚ →* D :=
+  (Completion.coeRingHom.comp ((equiv hc hu).symm : L[ℚ] →+* R) : L[ℚ] →* D).comp (of L ℚ)
+
 /-- The power `u ^ j` for `j ∈ ℚ`. -/
-noncomputable def power (j : ℚ) : D := ((equiv hc hu).symm (single j 1) : R)
+noncomputable def power (j : ℚ) : D := powerHom hc hu (.ofAdd j)
+
+private theorem powerHom_ofAdd (j : ℚ) : powerHom hc hu (.ofAdd j) = power hc hu j :=
+  (rfl)
+
+private theorem coe_equiv_symm_single_one (j : ℚ) :
+    (((equiv hc hu).symm (single j 1) : R) : D) = power hc hu j := by
+  simp [power, powerHom]
+
+/-- The monomial `a T ^ j` becomes `a u ^ j` in the completion. -/
+@[simp]
+theorem coe_equiv_symm_single (j : ℚ) (a : L) :
+    (((equiv hc hu).symm (single j a) : R) : D) = algebraMap L D a * power hc hu j := by
+  have h : (single j a : L[ℚ]) = a • single j 1 := by simp
+  rw [h, map_smul, Completion.coe_smul, coe_equiv_symm_single_one, Algebra.smul_def]
 
 @[simp]
 theorem power_zero : power hc hu 0 = 1 := by
-  rw [power, ← one_def, map_one, Completion.coe_one]
+  simp [power]
 
 /-- Powers with rational exponents add: `u ^ (i + j) = u ^ i * u ^ j`. -/
 theorem power_add (i j : ℚ) : power hc hu (i + j) = power hc hu i * power hc hu j := by
-  rw [power, power, power, ← Completion.coe_mul, ← map_mul, single_mul_single, one_mul]
+  simp [power, ofAdd_add]
 
 /-- `u ^ (n j)` is the `n`-th power of `u ^ j`. In particular `u ^ (1 / n)` is an `n`-th root of
 `u`. -/
 theorem power_natCast_mul (n : ℕ) (j : ℚ) : power hc hu (n * j) = power hc hu j ^ n := by
-  simp_rw [power, ← Completion.coe_coeRingHom]
-  rw [← map_pow, ← map_pow, single_pow, one_pow, nsmul_eq_mul]
+  simp [power, ← map_pow, ← ofAdd_nsmul]
 
 /-- The first power of `u` is `u`. -/
 @[simp]
 theorem power_one : power hc hu 1 = algebraMap L D u := by
-  rw [← sub_eq_zero, ← norm_eq_zero, power, Completion.algebraMap_def, ← Completion.coe_sub,
-    Completion.norm_coe, norm_def, map_sub, AlgEquiv.apply_symm_apply, AlgEquiv.commutes,
-    coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply, seminorm_single_one_sub]
+  have h : ‖(equiv hc hu).symm (single 1 1 - single 0 (u : L))‖ = 0 := by
+    rw [norm_equiv_symm, seminorm_single_one_sub]
+  rw [← Completion.norm_coe, norm_eq_zero, map_sub, Completion.coe_sub, sub_eq_zero] at h
+  simpa using h
 
 /-- The rational powers of `u` are units. -/
 theorem isUnit_power (j : ℚ) : IsUnit (power hc hu j) :=
@@ -388,13 +417,8 @@ theorem isUnit_power (j : ℚ) : IsUnit (power hc hu j) :=
 /-- The integral powers of `u` are those of `L`. -/
 @[simp]
 theorem power_intCast (n : ℤ) : power hc hu n = algebraMap L D ((u ^ n : Lˣ) : L) := by
-  have hnat (m : ℕ) : power hc hu m = algebraMap L D ((u ^ m : Lˣ) : L) := by
-    simpa using power_natCast_mul hc hu m 1
-  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-  · simpa using hnat m
-  · refine (isUnit_power hc hu m).mul_left_cancel ?_
-    rw [← power_add, hnat, ← map_mul, ← Units.val_mul]
-    simp
+  rw [← powerHom_ofAdd]
+  exact (map_zpow_eq _ (powerHom hc hu) (by rw [powerHom_ofAdd, power_one]) n).symm
 
 /-- Multiplication by `u ^ j` multiplies the norm by `c ^ j`. -/
 @[simp]
@@ -402,8 +426,8 @@ theorem norm_power_mul (j : ℚ) (x : D) : ‖power hc hu j * x‖ = c ^ (j : �
   induction x using Completion.induction_on with
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | ih x =>
-    rw [power, ← Completion.coe_mul, Completion.norm_coe, Completion.norm_coe, norm_def, norm_def,
-      map_mul, AlgEquiv.apply_symm_apply, seminorm_single_one_mul]
+    rw [← coe_equiv_symm_single_one, ← Completion.coe_mul, Completion.norm_coe, Completion.norm_coe]
+    simpa [norm_def] using seminorm_single_one_mul hc hu j (equiv hc hu x)
 
 /-- The structure map `L → L⟨u ^ ℚ⟩` preserves the norm. In particular it is injective if `L` is
 Hausdorff. -/
@@ -422,15 +446,10 @@ theorem exists_norm_sub_sum_lt (x : D) {ε : ℝ} (hε : 0 < ε) :
     exact Int.fract_fract i
   have h : ‖(y : D) - ∑ k ∈ z.coeff.support.image Int.fract,
       algebraMap L D (component u k z) * power hc hu k‖ = 0 := by
-    have h' (k : ℚ) (a : L) : algebraMap L D a * power hc hu k =
-        ((equiv hc hu).symm (single k a) : R) := by
-      rw [power, Completion.algebraMap_def, ← Completion.coe_mul,
-        ← AlgEquiv.commutes (equiv hc hu).symm, ← map_mul, coe_algebraMap, Function.comp_apply,
-        Algebra.algebraMap_self_apply, single_mul_single, zero_add, mul_one]
-    simp_rw [h', ← Completion.coe_coeRingHom]
-    rw [← map_sum, ← map_sub, Completion.coe_coeRingHom, Completion.norm_coe, norm_def, map_sub,
-      map_sum]
-    simpa using seminorm_sub_sum hc hu z
+    have h' := seminorm_sub_sum hc hu z
+    rw [← norm_equiv_symm, ← Completion.norm_coe, map_sub, map_sum, Completion.coe_sub,
+      ← Completion.coe_coeRingHom, map_sum] at h'
+    simpa [z] using h'
   calc _ = ‖(x - y) + (y - ∑ k ∈ z.coeff.support.image Int.fract,
           algebraMap L D (component u k z) * power hc hu k)‖ := by rw [sub_add_sub_cancel]
     _ < ε := by grw [norm_add_le, h, add_zero, ← dist_eq_norm]; exact hy
@@ -448,25 +467,14 @@ theorem ringHom_ext {E : Type*} [Semiring E] [TopologicalSpace E] [T2Space E]
         ((equiv hc hu).symm : L[ℚ] →+* R) =
       (ψ'.comp (Completion.coeRingHom : R →+* D)).comp ((equiv hc hu).symm : L[ℚ] →+* R) := by
     refine AddMonoidAlgebra.ringHom_ext (fun a ↦ ?_) fun j ↦ ?_
-    · have ha : (equiv hc hu).symm (single 0 a : L[ℚ]) = algebraMap L R a := by
-        rw [← AlgEquiv.commutes (equiv hc hu).symm, coe_algebraMap, Function.comp_apply,
-          Algebra.algebraMap_self_apply]
-      simpa [ha, Completion.algebraMap_def] using h a
-    · simpa [power] using hpower j
+    · simpa using h a
+    · simpa using hpower j
   refine RingHom.ext fun x ↦ ?_
   simpa using RingHom.congr_fun hcomp (equiv hc hu x)
 
 variable {E : Type*} [NormedCommRing E] [IsUltrametricDist E] (φ : L →+* E)
   (w : Multiplicative ℚ →* E) (hw : w (.ofAdd 1) = φ u) {C : ℝ}
   (hC : ∀ (a : L) (j : ℚ), ‖φ a * w (.ofAdd j)‖ ≤ C * (c ^ (j : ℝ) * ‖a‖))
-
-omit [IsUltrametricDist L] [IsUltrametricDist E] in
-include hw in
-private theorem map_zpow_eq (n : ℤ) : φ ((u ^ n : Lˣ) : L) = w (.ofAdd (n : ℚ)) := by
-  have h : (φ : L →* E).comp ((Units.coeHom L).comp (zpowersHom Lˣ u)) =
-      w.comp (AddMonoidHom.toMultiplicative (Int.castAddHom ℚ)) :=
-    MonoidHom.ext_mint (by simpa using hw.symm)
-  simpa using DFunLike.congr_fun h (.ofAdd n)
 
 include hw hC in
 /-- The substitution `∑ aᵢ Tⁱ ↦ ∑ φ(aᵢ) w(i)` is bounded for the seminorm of `L[ℚ]`. It factors
@@ -512,63 +520,53 @@ theorem lift_algebraMap (a : L) : lift hc hu φ w hw hC (algebraMap L D a) = φ 
 /-- The homomorphism `TauCeti.RationalPowersCompletion.lift` sends `u ^ j` to `w(j)`. -/
 @[simp]
 theorem lift_power (j : ℚ) : lift hc hu φ w hw hC (power hc hu j) = w (.ofAdd j) := by
-  rw [lift, power, Completion.extensionHom_coe]
+  rw [lift, ← coe_equiv_symm_single_one, Completion.extensionHom_coe]
   simp
 
 end Lift
 
 section Coeff
 
+private theorem norm_component_le (j : ℚ) (x : R) :
+    ‖(component u j ∘ₗ (equiv hc hu).toLinearMap) x‖ ≤ (c ^ (j : ℝ))⁻¹ * ‖x‖ := by
+  rw [← div_eq_inv_mul, le_div_iff₀' (by positivity)]
+  simpa [norm_def] using rpow_mul_norm_component_le_seminorm hc hu j (equiv hc hu x)
+
 variable [CompleteSpace L] [T0Space L]
 
-/-- The coefficient of `u ^ j`: the continuous additive map which sends `∑ aᵢ u ^ i` to
+/-- The coefficient of `u ^ j`: the continuous `L`-linear map which sends `∑ aᵢ u ^ i` to
 `∑_{n ∈ ℤ} a_{j + n} uⁿ`. -/
-noncomputable def coeff (j : ℚ) : D →+ L :=
-  ((component u j).comp (equiv hc hu : R →+ L[ℚ])).extension <|
-    (AddMonoidHomClass.continuous_of_bound _ (c ^ (j : ℝ))⁻¹ fun x ↦ by
-      rw [← div_eq_inv_mul, le_div_iff₀' (by positivity), norm_def]
-      exact rpow_mul_norm_component_le_seminorm hc hu j _)
-
-/-- The coefficient maps are continuous. -/
-@[fun_prop]
-theorem continuous_coeff (j : ℚ) : Continuous (coeff hc hu j) :=
-  AddMonoidHom.continuous_extension _ _
+noncomputable def coeff (j : ℚ) : D →L[L] L :=
+  ((component u j ∘ₗ (equiv hc hu).toLinearMap).mkContinuous (c ^ (j : ℝ))⁻¹
+    (norm_component_le hc hu j)).fromCompletion
 
 /-- On a polynomial with rational exponents, the coefficient of `u ^ j` is the coefficient of
 `T ^ j` modulo `T = u`. -/
 @[simp]
-theorem coeff_coe (j : ℚ) (x : R) : coeff hc hu j x = component u j (equiv hc hu x) :=
-  AddMonoidHom.extension_coe _ _ x
+theorem coeff_coe (j : ℚ) (x : R) : coeff hc hu j x = component u j (equiv hc hu x) := by
+  simp [coeff]
 
 /-- The coefficient of `u ^ j` is bounded by `c ^ (-j)` times the norm. -/
 theorem rpow_mul_norm_coeff_le (j : ℚ) (x : D) : c ^ (j : ℝ) * ‖coeff hc hu j x‖ ≤ ‖x‖ := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    rw [coeff_coe, Completion.norm_coe, norm_def]
-    exact rpow_mul_norm_component_le_seminorm hc hu j _
+  rw [← le_div_iff₀' (by positivity), div_eq_inv_mul, coeff]
+  exact ContinuousLinearMap.norm_fromCompletion_apply_le _ (norm_component_le hc hu j) x
 
-/-- The coefficient maps are `L`-linear. -/
+/-- The coefficient maps are `L`-linear, where `L` acts through the structure map. -/
 @[simp]
 theorem coeff_algebraMap_mul (j : ℚ) (a : L) (x : D) :
     coeff hc hu j (algebraMap L D a * x) = a * coeff hc hu j x := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    rw [Completion.algebraMap_def, ← Completion.coe_mul, coeff_coe, coeff_coe, map_mul,
-      AlgEquiv.commutes]
-    simpa using component_single_mul u j 0 a (equiv hc hu x)
+  rw [← Algebra.smul_def, map_smul, smul_eq_mul]
 
 /-- The coefficient of an integral power of `u`. -/
 theorem coeff_power_add_intCast (j : ℚ) (n : ℤ) :
     coeff hc hu j (power hc hu (j + n)) = ((u ^ n : Lˣ) : L) := by
-  rw [power, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
+  rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
   simp [intPow]
 
 /-- The coefficient of `u ^ j` in `u ^ i` vanishes unless `i - j` is an integer. -/
 theorem coeff_power_of_fract_ne_zero {i j : ℚ} (h : Int.fract (i - j) ≠ 0) :
     coeff hc hu j (power hc hu i) = 0 := by
-  rw [power, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
+  rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
   simp [intPow, h]
 
 /-- **The coefficient of `u ^ 0` is a retraction of the structure map of `L`.** -/

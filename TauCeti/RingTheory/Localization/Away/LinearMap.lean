@@ -42,7 +42,7 @@ injective. Both are checked in `TauCeti.Examples.RingTheory.Localization.Away.Li
 
 ## Main results
 
-* `IsLocalization.Away.exists_addMonoidHom_map_mul`: an additive map `B → A` which is `A`-linear
+* `RingHom.exists_addMonoidHom_awayMap_mul`: an additive map `B → A` which is `A`-linear
   through `f : A → B` extends to an `A[1/s]`-linear map `B[1/f(s)] → A[1/s]`.
 * `LinearMap.bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away`: if `π` is regular
   on `M` and `N`, `f.lTensor (R ⧸ (π))` is injective and `f.lTensor A` is bijective, then `f` is
@@ -59,25 +59,26 @@ injective. Both are checked in `TauCeti.Examples.RingTheory.Localization.Away.Li
 
 public section
 
-namespace IsLocalization.Away
+namespace RingHom
 
 /-- **Linear maps extend to localizations away from an element.** Let `f : A → B` be a homomorphism
 of commutative semirings and `σ : B → A` an additive map with `σ (f a * b) = a * σ b`. Then `σ`
 extends to an additive map `B[1/f(s)] → A[1/s]` which is `A[1/s]`-linear through the localization
 `A[1/s] → B[1/f(s)]` of `f`. -/
-theorem exists_addMonoidHom_map_mul {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
-    (s : A) (S S' : Type*) [CommSemiring S] [CommSemiring S'] [Algebra A S] [Algebra B S']
+theorem exists_addMonoidHom_awayMap_mul {A B : Type*} [CommSemiring A] [CommSemiring B]
+    (f : A →+* B) (s : A) (S S' : Type*) [CommSemiring S] [CommSemiring S']
+    [Algebra A S] [Algebra B S']
     [IsLocalization.Away s S] [IsLocalization.Away (f s) S'] (σ : B →+ A)
     (hσ : ∀ a b, σ (f a * b) = a * σ b) :
     ∃ G : S' →+ S, (∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) ∧
-      ∀ x y, G (map S S' f s x * y) = x * G y := by
+      ∀ x y, G (IsLocalization.Away.map S S' f s x * y) = x * G y := by
   let _ : Algebra A B := f.toAlgebra
   let _ : Algebra A S' := ((algebraMap B S').comp f).toAlgebra
-  let _ : Algebra S S' := (map S S' f s).toAlgebra
+  let _ : Algebra S S' := (IsLocalization.Away.map S S' f s).toAlgebra
   have : IsScalarTower A B S' := .of_algebraMap_eq fun a ↦ by
     simp [RingHom.algebraMap_toAlgebra]
   have : IsScalarTower A S S' := .of_algebraMap_eq fun a ↦ by
-    simp [RingHom.algebraMap_toAlgebra, map]
+    simp [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map]
   have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
     rwa [Algebra.algebraMapSubmonoid_powers, RingHom.algebraMap_toAlgebra]
   let g : B →ₗ[A] A :=
@@ -89,7 +90,7 @@ theorem exists_addMonoidHom_map_mul {A B : Type*} [CommSemiring A] [CommSemiring
       (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) g b
   · simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using G.map_smul x y
 
-end IsLocalization.Away
+end RingHom
 
 open Function TensorProduct
 

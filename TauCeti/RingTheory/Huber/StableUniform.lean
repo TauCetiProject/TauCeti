@@ -170,7 +170,7 @@ theorem IsStablyUniform.of_leftInverse {B : Type*} [CommRing B] [TopologicalSpac
     have _ := P'.isTopologicalRing_locUniformSpace _ (f s) (Localization.Away (f s)) hden'
     have _ : IsUniform (UniformSpace.Completion (Localization.Away (f s))) :=
       IsStablyUniform.isUniform_rationalLocalization P' _ (f s) hT'
-    obtain ⟨τ, hτ, -, hτf⟩ := P.exists_continuous_leftInverse_completionLocMap T s
+    obtain ⟨τ, hτ, -, -, hτf⟩ := P.exists_continuous_leftInverse_completionLocMap T s
       (Localization.Away s) P' f (T.image f) (f s) (Localization.Away (f s)) rfl σ hmul hden hden'
       hf.continuousAt (fun _ ↦ Finset.mem_image_of_mem f) (fun _ ↦ Finset.mem_image.mp) hσ hσf
     obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer
