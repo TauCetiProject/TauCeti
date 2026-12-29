@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.LinearizedFlow
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OrbitFrame
 
@@ -245,7 +246,7 @@ theorem IsSymplectic.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_inde
       (fun e _ hζ v ↦ perturbationPullback_movingEndChart hKH hKH' e hζ v) hJe hJₑ hJ hK hfl
       (elim_mem_periodicSolutions (x := x) (xout := xout))
       (fun | none => hus' | some i => hus i) hχs hχJ hΘe hχe
-      (fun | none => hHe ▸ periodic_positiveEndHamiltonian hHout | some i => hH i)
+      (periodic_elim_neg_comp_neg hH hHout)
       (fun
         | none => hΘo.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff_of_positiveEnd hXo hXo'
             hHout hxout
