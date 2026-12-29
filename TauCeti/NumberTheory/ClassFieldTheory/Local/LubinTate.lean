@@ -29,7 +29,8 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
   and hence so is `u`. The two groups are equal because both have index `[K_{π,m} : K]`.
 * **The Lubin–Tate character.** The character `χ_π` of `Gal(AlgebraicClosure K/K)` factors through
   `G_K^ab`, as `lubinTateCharacter hπ`. By the norm groups, `χ_π(Art(x))` is congruent to `1` modulo
-  `𝔪 ^ m` exactly when `x ∈ U(K,m) · π ^ ℤ`. In particular `χ_π(Art(π)) = 1`.
+  `𝔪 ^ m` exactly when `x ∈ U(K,m) · π ^ ℤ`. Equivalently, `Art(x)` fixes the roots of the `m`-th
+  iterate of `f` exactly for these `x`. In particular `χ_π(Art(π)) = 1`.
 * **Injectivity of the Artin map.** If `Art(x) = 1` then `x` is a unit, and it lies in every
   `U(K,m)`, so `x = 1` (`injective_artinMap`). This does not use local existence.
 
@@ -44,6 +45,8 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
   out by the Lubin–Tate extension `K_π`.
 * `TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_mem_unitFiltration_iff`: the character of an
   Artin symbol modulo `𝔪 ^ m`.
+* `TauCeti.ClassFieldTheory.artinMap_fixes_lubinTate_roots_iff`: the Artin symbol of `x` fixes the
+  roots of the `m`-th iterate of `f` exactly when `x ∈ π ^ ℤ · U(K,m)`.
 * `TauCeti.ClassFieldTheory.injective_artinMap` and
   `TauCeti.ClassFieldTheory.injective_geometricArtinMap`: the absolute local Artin map and its
   geometric normalization are injective.
@@ -51,7 +54,7 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
 ## References
 
 * J. Lubin and J. Tate, *Formal complex multiplication in local fields*, Ann. of Math. 81
-  (1965), 380–387, §3.
+  (1965), 380–387, §§2–3.
 * J.-P. Serre, *Local class field theory*, in J. W. S. Cassels and A. Fröhlich (eds.),
   *Algebraic Number Theory*, Chapter VI, §3.
 -/
@@ -181,6 +184,29 @@ theorem lubinTateCharacter_artinMap_mem_unitFiltration_iff {x : Kˣ} {m : ℕ} :
   -- As in `lubinTateCharacter_mk_eq_one_iff`, `rw` cannot use these lemmas.
   exact Subgroup.mem_comap.symm.trans
     (SetLike.ext_iff.mp (hf.comap_character_unitFiltration K hπ _ m) σ)
+
+include hπ in
+/-- **The Artin symbols fixing the Lubin–Tate torsion points of level `m`** (LT65, §2, corollary of
+Theorem 3). Every lift of the Artin symbol of `x` fixes all roots of the `m`-th iterate of `f` if
+and only if `x ∈ π ^ ℤ · U(K,m)`. -/
+theorem artinMap_fixes_lubinTate_roots_iff (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
+    (m : ℕ) (x : Kˣ) :
+    (∀ σ : Field.absoluteGaloisGroup K,
+        (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x →
+        ∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
+          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
+      x ∈ Subgroup.zpowers ϖ ⊔ unitFiltration K m := by
+  have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
+  have key (σ : Field.absoluteGaloisGroup K)
+      (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x) :
+      (∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
+          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
+        x ∈ Subgroup.zpowers ϖ ⊔ unitFiltration K m := by
+    rw [sup_comm, ← lubinTateCharacter_artinMap_mem_unitFiltration_iff hπ hϖ, ← hσ,
+      lubinTateCharacter_mk hπ hf]
+    exact (hf.character_mem_unitFiltration_iff hπ _).symm
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K x)
+  exact ⟨fun h ↦ (key σ hσ).mp (h σ hσ), fun h σ hσ ↦ (key σ hσ).mpr h⟩
 
 /-- **The Artin symbol of `π` has trivial Lubin–Tate character**: `χ_π(Art(π)) = 1`. -/
 theorem lubinTateCharacter_artinMap_uniformizer : lubinTateCharacter hπ (artinMap K ϖ) = 1 := by

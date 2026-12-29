@@ -39,8 +39,6 @@ on which `χ_ϖ` is trivial, and `χ_π(Art(π)) = 1`; so `χ_π(Art(v)) = v⁻�
 * `TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_unitsProdHom`: `χ_π(Art(π ^ n u)) = u⁻¹`.
 * `TauCeti.ClassFieldTheory.artinMap_apply_lubinTate_root`: the Artin symbol of `π ^ n u` sends a
   torsion point `t` to `[u⁻¹]_f(t)`, stated with a polynomial congruent to `[u⁻¹]_f`.
-* `TauCeti.ClassFieldTheory.artinMap_fixes_lubinTate_roots_iff`: the Artin symbol of `x` fixes the
-  roots of the `m`-th iterate of `f` exactly when `x ∈ π ^ ℤ · U(K,m)`.
 
 ## References
 
@@ -149,18 +147,14 @@ theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
     lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) = p.2⁻¹ := by
   simp [lubinTateCharacter_artinMap_uniformizer hπ (Units.val_mk0 _)]
 
-section Roots
-
-variable (hπ : Irreducible π) (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) (x : Kˣ)
-  (hx : (x : K) = π)
-include hπ hf hx
-
 /-- **The explicit Lubin–Tate reciprocity law on torsion points** (LT65, §2, Theorem 3). Let `φ` be
 the series `[u⁻¹]_f`, that is, the series with zero constant term, linear coefficient `u⁻¹` and
 `f ∘ φ = φ ∘ f`, and let `P` be a polynomial congruent to `φ` modulo the `m`-th iterate of `f`. Then
 every lift `σ` of the Artin symbol of `π ^ r u` sends each root `t` of the `m`-th iterate of `f` to
 `P(t)`, the value of `[u⁻¹]_f` at `t`. -/
-theorem artinMap_apply_lubinTate_root (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSeries 𝒪[K]}
+theorem artinMap_apply_lubinTate_root (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) (x : Kˣ) (hx : (x : K) = π)
+    (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSeries 𝒪[K]}
     (hφ₀ : PowerSeries.constantCoeff φ = 0)
     (hφ₁ : PowerSeries.coeff 1 φ = ((u⁻¹ : 𝒪[K]ˣ) : 𝒪[K]))
     (hφ : PowerSeries.subst φ (f : PowerSeries 𝒪[K]) = PowerSeries.subst (f : PowerSeries 𝒪[K]) φ)
@@ -183,28 +177,5 @@ theorem artinMap_apply_lubinTate_root (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSerie
   rw [hc, (hf.isLubinTateSeries.formalModule_act_eq_iff hπ _ φ).mpr ⟨hφ₀, hφ₁, hφ⟩,
     ← H.aevalRoot_coe ht, eq_comm, ← sub_eq_zero, ← map_sub]
   exact H.aevalRoot_eq_zero_of_mem ht hP
-
-/-- **The Artin symbols fixing the Lubin–Tate torsion points of level `m`** (LT65, §2, corollary of
-Theorem 3). Every lift of the Artin symbol of `y` fixes all roots of the `m`-th iterate of `f` if
-and only if `y ∈ π ^ ℤ · U(K,m)`. -/
-theorem artinMap_fixes_lubinTate_roots_iff (m : ℕ) (y : Kˣ) :
-    (∀ σ : Field.absoluteGaloisGroup K,
-        (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K y →
-        ∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
-          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
-      y ∈ Subgroup.zpowers x ⊔ unitFiltration K m := by
-  have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
-  have key (σ : Field.absoluteGaloisGroup K)
-      (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K y) :
-      (∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
-          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
-        y ∈ Subgroup.zpowers x ⊔ unitFiltration K m := by
-    rw [sup_comm, ← lubinTateCharacter_artinMap_mem_unitFiltration_iff hπ hx, ← hσ,
-      lubinTateCharacter_mk hπ hf]
-    exact (hf.character_mem_unitFiltration_iff hπ _).symm
-  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K y)
-  exact ⟨fun h ↦ (key σ hσ).mp (h σ hσ), fun h σ hσ ↦ (key σ hσ).mpr h⟩
-
-end Roots
 
 end TauCeti.ClassFieldTheory
