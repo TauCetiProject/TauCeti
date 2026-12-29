@@ -114,9 +114,9 @@ theorem two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul {A σ : ℝ → ℝ}
   have hs : s ∈ Icc s (s + K) := ⟨le_rfl, by linarith⟩
   have hsK : s + K ∈ Icc s (s + K) := ⟨by linarith, le_rfl⟩
   -- Integrate the lower bounds `A s - a₀ ≤ |A r - a₀|` and `-(A (s + K) - a₀) ≤ |A r - a₀|`.
-  have h₁ := (le_setIntegral_Icc_add_of_le_mul hK hint fun r hr ↦
+  have h₁ := (le_setIntegral_Icc_add_of_le_mul hK.le hint fun r hr ↦
     (sub_le_sub_right (hmono hs hr hr.1) _).trans ((le_abs_self _).trans (hσ r hr))).trans_eq heq
-  have h₂ := (le_setIntegral_Icc_add_of_le_mul hK hint (m := -(A (s + K) - a₀)) fun r hr ↦
+  have h₂ := (le_setIntegral_Icc_add_of_le_mul hK.le hint (m := -(A (s + K) - a₀)) fun r hr ↦
     (neg_le_neg (sub_le_sub_right (hmono hr hsK hr.2) _)).trans
       ((neg_le_abs _).trans (hσ r hr))).trans_eq heq
   constructor <;> linarith

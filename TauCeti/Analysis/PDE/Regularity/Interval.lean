@@ -242,7 +242,7 @@ theorem abs_add_setIntegral_inv_mul_div_le (hx : x₀ < x₁) {lam M : ℝ} (hla
   have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 hI0
   have hM : 0 < M := hlam.trans_le (le_of_eventually_le_and_le haM)
   have hD0 := setIntegral_inv_pos hI0 measure_Ioo_lt_top.ne hlam ha (haM.mono fun _ ht => ht.1)
-  have hD := div_le_setIntegral_inv measure_Ioo_lt_top.ne hlam ha haM
+  have hD := div_le_setIntegral_inv hlam ha haM
   rw [Real.volume_real_Ioo_of_le hx.le] at hD
   have hN := abs_setIntegral_inv_mul_le hlam (haM.mono fun _ ht => ht.1) hG
   rw [abs_div, abs_of_pos hD0, div_le_iff₀ hD0]
@@ -721,7 +721,7 @@ theorem exists_abs_intervalRepresentativeL_sub_mem_Icc (hx : x₀ < x₁) {lam M
     rw [← W1p.setIntegral_Ioo_gradient_eq_intervalRepresentativeL_sub hx u hyz,
       ← integral_const_mul]
     exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hs hg)
-  have hlo := div_le_setIntegral_inv measure_Ioo_lt_top.ne hlam ha' haM'
+  have hlo := div_le_setIntegral_inv hlam ha' haM'
   have hhi := setIntegral_inv_le_div measure_Ioo_lt_top.ne hlam (haM'.mono fun _ ht => ht.1)
   have hnn : 0 ≤ ∫ t in Ioo (y : ℝ) z, (a t)⁻¹ :=
     integral_nonneg_of_ae (haM'.mono fun t ht => (inv_pos.2 (hlam.trans_le ht.1)).le)

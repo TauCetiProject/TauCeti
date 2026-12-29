@@ -266,7 +266,8 @@ theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalS
     [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
     (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
     (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
-  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hint : 0 < ∫ z in s, g z ∂μ :=
+    (hg.continuousWithinAt hy).setIntegral_pos_of_mem_closure_interior hi hnn hy' hpos
   have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
     (measure_mono interior_subset)
   rw [setAverage_eq, smul_eq_mul]

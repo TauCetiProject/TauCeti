@@ -313,9 +313,9 @@ theorem periodCharacter_torusClassHom_neg
   have hcl : z₀ ∈ closure (interior (Icc ((0 : ℝ), (0 : ℝ)) (T, 1))) := by
     simpa only [Icc_prod_eq, interior_prod_eq, interior_Icc, closure_prod_eq, closure_Ioo hT.ne,
       closure_Ioo zero_ne_one] using hz₀
-  have h := hc.setIntegral_pos_of_mem_closure_interior (μ := volume)
+  have h := (hc.continuousWithinAt hz₀).setIntegral_pos_of_mem_closure_interior (μ := volume)
     (hc.integrableOn_compact isCompact_Icc)
-    (ae_restrict_of_forall_mem measurableSet_Icc hnn) hz₀ hcl (hpos z₀ hz₀ _ hu₀)
+    (ae_restrict_of_forall_mem measurableSet_Icc hnn) hcl (hpos z₀ hz₀ _ hu₀)
   linarith
 
 /-- **A periodic seamed Floer cylinder of nonnegative period character has `∂_s u = 0`.** Under the

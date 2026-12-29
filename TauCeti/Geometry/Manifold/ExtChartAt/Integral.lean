@@ -388,7 +388,7 @@ theorem setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target
     (hcont : ContinuousOn g (extChartAt I α).target) {y₀ : E}
     (hy₀ : y₀ ∈ (extChartAt I α).target) (hg₀ : 0 < g y₀) :
     0 < ∫ y in (extChartAt I α).target, g y ∂μ :=
-  hcont.setIntegral_pos_of_mem_closure_interior hint (Filter.Eventually.of_forall hnn) hy₀
-    (extChartAt_target_subset_closure_interior hy₀) hg₀
+  (hcont.continuousWithinAt hy₀).setIntegral_pos_of_mem_closure_interior hint
+    (Filter.Eventually.of_forall hnn) (extChartAt_target_subset_closure_interior hy₀) hg₀
 
 end TauCeti

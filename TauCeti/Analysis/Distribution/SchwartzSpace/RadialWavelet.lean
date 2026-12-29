@@ -207,9 +207,9 @@ private theorem calderonConst_pos : 0 < calderonConst := by
     rw [calderonProfile,
       Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ -1 + 4 * 1 ^ 2),
       Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ 4 + (-1) * 1 ^ 2), mul_one]
-  exact hcont.setIntegral_pos_of_mem_closure_interior integrableOn_calderonProfile_sq_div hnn
-    (mem_Ioi.mpr zero_lt_one) (subset_closure (by rw [isOpen_Ioi.interior_eq]; exact zero_lt_one))
-    (by simp [h1])
+  exact (hcont.continuousWithinAt (mem_Ioi.mpr zero_lt_one)).setIntegral_pos_of_mem_closure_interior
+    integrableOn_calderonProfile_sq_div hnn
+    (subset_closure (by rw [isOpen_Ioi.interior_eq]; exact zero_lt_one)) (by simp [h1])
 
 /-- The normalized radial frequency cutoff supported in `{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`. -/
 private noncomputable def calderonWaveletFreq (V : Type*) [NormedAddCommGroup V]

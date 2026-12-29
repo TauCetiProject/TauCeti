@@ -199,15 +199,15 @@ theorem sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {z : ℝ × ℝ} 
     nlinarith [hsq (ξ₁ z) (ξ₂ z), sq_nonneg ‖fderiv ℝ ξ₁ z stdComplexLineReal‖,
       sq_nonneg ‖fderiv ℝ ξ₁ z stdComplexLineImag‖]
 
-/-- The `W^{1,2}` energy of a sum over a measurable set `s` is at most twice the sum of the
+/-- The `W^{1,2}` energy of a sum over a set `s` is at most twice the sum of the
 energies: `sobolevDensity_add_le`, integrated. Only `ξ₁` needs to be differentiable on `s`. -/
 theorem setIntegral_sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) (h₁ : ∀ z ∈ s, DifferentiableAt ℝ ξ₁ z)
+    (h₁ : ∀ z ∈ s, DifferentiableAt ℝ ξ₁ z)
     (hi₁ : IntegrableOn (sobolevDensity ξ₁) s)
     (hi₂ : IntegrableOn (sobolevDensity ξ₂) s) :
     ∫ z in s, sobolevDensity (ξ₁ + ξ₂) z ≤
       2 * (∫ z in s, sobolevDensity ξ₁ z) + 2 * ∫ z in s, sobolevDensity ξ₂ z :=
-  setIntegral_le_mul_add_mul_of_le hs (fun _ _ ↦ sobolevDensity_nonneg _ _) hi₁ hi₂ fun z hz ↦
+  setIntegral_le_mul_add_mul_of_le (fun _ _ ↦ sobolevDensity_nonneg _ _) hi₁ hi₂ fun z hz ↦
     sobolevDensity_add_le (h₁ z hz)
 
 /-- If a `C¹` map `g` agrees with `η` on a compact set `s`, the `L²` norm of `η` on `s` is at most

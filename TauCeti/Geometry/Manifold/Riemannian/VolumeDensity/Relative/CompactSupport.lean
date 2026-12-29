@@ -230,7 +230,8 @@ theorem IsSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume
   have hm := (WithMetric.measurableEmbedding_ofWithMetric g₀).measurable
   have hK₀ := (WithMetric.isCompact_preimage_ofWithMetric g₀).2 hK
   apply (continuousOn_setIntegral_of_isCompact_of_subset
-    (μ := riemannianVolume I (WithMetric g₀)) hK₀ (hKm.preimage hm) (preimage_mono hSK) hf).congr
+    (μ := riemannianVolume I (WithMetric g₀)) hK₀ (hKm.preimage hm) (preimage_mono hSK)
+    ((measure_mono (preimage_mono hSK)).trans_lt hK₀.measure_lt_top).ne hf).congr
   intro t _
   have hSₜ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric (g t)).measurable
   dsimp only

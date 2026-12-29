@@ -159,7 +159,6 @@ private theorem setIntegral_norm_sq_smul_fst_le {P : (ℝ × ℝ → E) → ℝ 
   have hβd (s : ℝ) : HasDerivAt β (deriv β s) s := (hβc.differentiable two_ne_zero s).hasDerivAt
   have hPξ := hPc hξ
   have hξc := hξ.continuous
-  have hrect : MeasurableSet (Icc a b ×ˢ Icc (0 : ℝ) 1) := measurableSet_Icc.prod measurableSet_Icc
   -- Pointwise, `‖β P ξ + β' σ ξ‖ ≤ ‖P ξ‖ + M ‖σ‖ ‖ξ‖`.
   have hpt (z : ℝ × ℝ) : ‖P (fun w ↦ β w.1 • ξ w) z‖ ^ 2 ≤
       2 * ‖P ξ z‖ ^ 2 + 2 * (M * ‖σ‖) ^ 2 * ‖ξ z‖ ^ 2 := by
@@ -168,7 +167,7 @@ private theorem setIntegral_norm_sq_smul_fst_le {P : (ℝ × ℝ → E) → ℝ 
         (add_le_add_left (mul_le_of_le_one_left (norm_nonneg _) (hβ₁ z.1)) _)
     nlinarith [norm_nonneg (P (fun w ↦ β w.1 • ξ w) z),
       sq_nonneg (‖P ξ z‖ - M * ‖σ‖ * ‖ξ z‖)]
-  exact setIntegral_le_mul_add_mul_of_le hrect (fun z _ ↦ by positivity)
+  exact setIntegral_le_mul_add_mul_of_le (fun z _ ↦ by positivity)
     (Continuous.integrableOn_Icc_prod_Icc (by fun_prop))
     (Continuous.integrableOn_Icc_prod_Icc (by fun_prop)) fun z _ ↦ hpt z
 
@@ -262,8 +261,7 @@ private theorem setIntegral_sobolev_le_add_of_cutoff {ξ : ℝ × ℝ → E} (h�
   have hsum : ξ = (fun w ↦ β w.1 • ξ w) + fun w ↦ (1 - β w.1) • ξ w :=
     funext fun w ↦ by simp [← add_smul]
   simp only [← sobolevDensity_apply]
-  refine setIntegral_le_mul_add_mul_of_le (measurableSet_Icc.prod measurableSet_Icc)
-    (fun z _ ↦ sobolevDensity_nonneg _ _)
+  refine setIntegral_le_mul_add_mul_of_le (fun z _ ↦ sobolevDensity_nonneg _ _)
     (continuous_sobolevDensity (hξ₁.of_le one_le_two)).integrableOn_Icc_prod_Icc
     (continuous_sobolevDensity (hξ₂.of_le one_le_two)).integrableOn_Icc_prod_Icc fun z _ ↦ ?_
   have h := sobolevDensity_add_le (ξ₂ := fun w ↦ (1 - β w.1) • ξ w)
