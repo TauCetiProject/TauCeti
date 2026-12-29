@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 /-!
 # Linear maps rotating the planes of a basis
 
-Let `b` be a basis of a real vector space `V` indexed by `Fin n × Fin 2`, so that `V` is the sum of
+Let `b` be a basis of a real vector space `V` indexed by `ι × Fin 2`, so that `V` is the sum of
 the planes `span(b (k, 0), b (k, 1))`. A linear map `f` rotates the plane of index `k` by a complex
 number `zₖ` if it maps `b (k, 0)` to `Re zₖ • b (k, 0) + Im zₖ • b (k, 1)` and `b (k, 1)` to
 `-Im zₖ • b (k, 0) + Re zₖ • b (k, 1)`. This is the form of a representation of a compact
@@ -28,11 +28,11 @@ public section
 
 namespace Module.Basis
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] {n : ℕ} (b : Basis (Fin n × Fin 2) ℝ V)
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {ι : Type*} (b : Basis (ι × Fin 2) ℝ V)
 
 /-- **A linear map is determined by its rotation numbers.** Two linear maps which rotate every
 plane `span(b (k, 0), b (k, 1))` of a basis `b` by the same complex number `z k` are equal. -/
-theorem ext_of_rotation {f f' : V →ₗ[ℝ] V} (z : Fin n → ℂ)
+theorem ext_of_rotation {f f' : V →ₗ[ℝ] V} (z : ι → ℂ)
     (hf : ∀ k, f (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧
       f (b (k, 1)) = -(z k).im • b (k, 0) + (z k).re • b (k, 1))
     (hf' : ∀ k, f' (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧

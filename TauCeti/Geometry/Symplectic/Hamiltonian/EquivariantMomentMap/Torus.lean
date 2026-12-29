@@ -224,7 +224,8 @@ theorem eval₂_fundamentalVectorField_fundamentalVectorField
     (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
     SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
       (fundamentalVectorField I' η z) = 0 :=
-  h.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq h.apply_smul_eq ξ η z
+  h.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
+    (fun g ↦ h.apply_smul_eq g z) ξ η
 
 /-- **Uniqueness of torus moment maps.** On a preconnected manifold, the moment maps of a
 Hamiltonian torus action are exactly the shifts `x ↦ μ x + ν` of any one of them `μ` by constants

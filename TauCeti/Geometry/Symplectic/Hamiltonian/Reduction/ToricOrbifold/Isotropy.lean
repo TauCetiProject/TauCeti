@@ -121,7 +121,7 @@ theorem bilinFormAt_eq_zero_of_mem_orbitTangent (h : σ.IsToricOrbifoldPresentat
   rw [SmoothForm.bilinFormAt_apply, InfinitesimalAction.fundamental_apply,
     InfinitesimalAction.fundamental_apply]
   exact h.isEquivariantMomentMap.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
-    (fun g y ↦ by rw [h.apply_smul_eq]) ξ η x
+    (fun g ↦ by rw [h.apply_smul_eq]) ξ η
 
 omit [FiniteDimensional ℝ ET] in
 /-- The elements of `G_x` fix the orbit directions of `G` modulo the null directions of the form,

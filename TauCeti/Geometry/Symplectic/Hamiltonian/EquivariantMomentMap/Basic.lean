@@ -99,7 +99,7 @@ is conserved along the integral curves of a Hamiltonian vector field of an invar
 nondegenerate form every component of the moment map Poisson-commutes with the invariant function
 (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant`). This is
 **Noether's theorem** for Hamiltonian systems. Applied to the components of an invariant moment map
-itself, it shows that the orbits are isotropic
+itself, it shows that every orbit on which the moment map is constant is isotropic
 (`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq`).
 
 ## Main definitions
@@ -127,8 +127,8 @@ itself, it shows that the orbits are isotropic
 * `TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant`: **Noether's
   theorem**, Poisson form: for a nondegenerate form, every component of a moment map
   Poisson-commutes with an invariant function.
-* `TauCeti.SmoothTwoForm.IsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq`: the
-  orbits of an action with an invariant moment map are isotropic.
+* `TauCeti.SmoothTwoForm.IsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq`: an
+  orbit on which the moment map is constant is isotropic.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentDefect_one`: the derivative of the defect at
   the identity is the moment cocycle.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq_zero_of_eventually_apply_smul`: a moment map
@@ -298,19 +298,19 @@ theorem IsMomentMap.poissonBracket_eq_zero_of_smul_invariant [FiniteDimensional 
   · -- Where `f` is not differentiable its derivative is zero by convention.
     simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf]
 
-/-- **The orbits of an invariant moment map are isotropic**: if `μ (g • x) = μ x` for all `g` and
-`x`, then `σ(ξ_M, η_M) = dμ_ξ(η_M) = 0`, since `μ_ξ` is constant along the orbits. Neither
-commutativity of `G` nor nondegeneracy of `σ` is needed. -/
+/-- **An orbit on which the moment map is constant is isotropic**: if `μ (g • z) = μ z` for all
+`g`, then `σ(ξ_M, η_M) = dμ_ξ(η_M) = 0` at `z`, since `μ_ξ` is constant along the orbit of `z`.
+Neither commutativity of `G` nor nondegeneracy of `σ` is needed. -/
 theorem IsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (hμ : ∀ (g : G) x, μ (g • x) = μ x) (ξ η : GroupLieAlgebra I G) (z : M) :
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {z : M}
+    (hμ : ∀ g : G, μ (g • z) = μ z) (ξ η : GroupLieAlgebra I G) :
     SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
       (fundamentalVectorField I' η z) = 0 := by
   rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ,
     h.eval₂_apply]
   exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant (h.mdifferentiableAt ξ z)
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := ∞) z).mdifferentiableAt (by simp))
-    (fun g ↦ by rw [hμ]) η
+    (fun g ↦ by rw [hμ g]) η
 
 variable (σ) in
 /-- `μ : M → 𝔤*` is a **group-level moment map** of the smooth action of `G` on `(M, σ)` when it
