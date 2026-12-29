@@ -67,7 +67,7 @@ theorem homOf_mem_quasiIso_iff
   rw [← HomologicalComplex.mem_quasiIso_iff,
     ← _root_.HomotopyCategory.quotient_map_mem_quasiIso_iff]
   exact W.arrow_mk_iso_iff (Arrow.isoMk
-    (DGFunctor.evaluationObjIso R (op X) M) (DGFunctor.evaluationObjIso R (op X) N)
-    (DGFunctor.evaluationObjIso_hom_naturality_homOf R (op X) f hf).symm)
+    (DGFunctor.homotopyEvaluationObjIso R (op X) M) (DGFunctor.homotopyEvaluationObjIso R (op X) N)
+    (DGFunctor.homotopyEvaluationObjIso_hom_naturality_homOf R (op X) f hf).symm)
 
 end TauCeti.DGModule

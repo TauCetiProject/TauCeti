@@ -63,7 +63,7 @@ def evaluationObjIso (X : C)
     (evaluation R X).obj ((Q R C).obj (DGHomotopyCategory.of R M)) ≅
       _root_.DerivedCategory.Q.obj (M.toEnrichedFunctor.obj (op X)) :=
   (eqToIso (Q_comp_evaluation R X)).app _ ≪≫
-    _root_.DerivedCategory.Qh.mapIso (DGFunctor.evaluationObjIso R (op X) M) ≪≫
+    _root_.DerivedCategory.Qh.mapIso (DGFunctor.homotopyEvaluationObjIso R (op X) M) ≪≫
     (_root_.DerivedCategory.quotientCompQhIso _).app _
 
 /-- The derived evaluation comparison is induced by the homotopy evaluation comparison. -/
@@ -71,7 +71,7 @@ theorem evaluationObjIso_hom (X : C)
     (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :
     (evaluationObjIso R X M).hom =
       (eqToIso (Q_comp_evaluation R X)).hom.app (DGHomotopyCategory.of R M) ≫
-        _root_.DerivedCategory.Qh.map (DGFunctor.evaluationObjIso R (op X) M).hom ≫
+        _root_.DerivedCategory.Qh.map (DGFunctor.homotopyEvaluationObjIso R (op X) M).hom ≫
           (_root_.DerivedCategory.quotientCompQhIso _).hom.app
             (M.toEnrichedFunctor.obj (op X)) := by
   simp only [evaluationObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
@@ -92,7 +92,7 @@ theorem evaluationObjIso_hom_naturality_Q_map_homOf (X : C)
   simp only [evaluationObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc,
     reassoc_of% h]
   rw [← _root_.DerivedCategory.Qh.map_comp_assoc,
-    DGFunctor.evaluationObjIso_hom_naturality_homOf, Functor.map_comp, Category.assoc]
+    DGFunctor.homotopyEvaluationObjIso_hom_naturality_homOf, Functor.map_comp, Category.assoc]
   rw [_root_.DerivedCategory.quotientCompQhIso_hom_naturality]
 
 /-- Homology of derived evaluation on a localized module is homology of its value. -/
@@ -134,7 +134,7 @@ end Evaluation
 
 /-- Localization inverts exactly the pointwise quasi-isomorphisms of right DG modules. -/
 @[simp]
-theorem isIso_Q_map_iff {M N : HomotopyCategory R C} (f : M ⟶ N) :
+theorem isIso_Q_map_iff_mem_quasiIso {M N : HomotopyCategory R C} (f : M ⟶ N) :
     IsIso ((Q R C).map f) ↔ quasiIso R C f := by
   refine ⟨fun hf ↦ (mem_quasiIso_iff R f).2 fun X ↦ ?_, Localization.inverts _ _ f⟩
   let := HasDerivedCategory.standard (ModuleCat.{v} R)

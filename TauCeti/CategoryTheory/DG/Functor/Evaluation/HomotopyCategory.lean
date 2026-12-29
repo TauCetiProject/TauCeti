@@ -129,7 +129,7 @@ theorem evaluationChainMap_smul (X : C) {M N : DGFunctor R C (CochainComplex A �
 
 /-- On a DG functor viewed in the homotopy category, evaluation is its value at the chosen object
 viewed as a cochain complex up to homotopy. -/
-def evaluationObjIso (X : C)
+def homotopyEvaluationObjIso (X : C)
     (M : DGFunctor R C (CochainComplex A ℤ)) :
     (homotopyEvaluation R X).obj (DGHomotopyCategory.of R M) ≅
       (_root_.HomotopyCategory.quotient _ _).obj (M.toEnrichedFunctor.obj X) :=
@@ -139,12 +139,12 @@ def evaluationObjIso (X : C)
 
 /-- Evaluating the class of a closed morphism gives the homotopy class of its component. -/
 @[reassoc (attr := simp)]
-theorem evaluationObjIso_hom_naturality_homOf (X : C)
+theorem homotopyEvaluationObjIso_hom_naturality_homOf (X : C)
     {M N : DGFunctor R C (CochainComplex A ℤ)}
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
     (homotopyEvaluation R X).map (DGHomotopyCategory.homOf R f hf) ≫
-        (evaluationObjIso R X N).hom =
-      (evaluationObjIso R X M).hom ≫
+        (homotopyEvaluationObjIso R X N).hom =
+      (homotopyEvaluationObjIso R X M).hom ≫
         (_root_.HomotopyCategory.quotient _ _).map (evaluationChainMap R X f hf) := by
   let E := (homotopyCategoryToDGHomotopyCategory R A).asEquivalence
   let q := _root_.HomotopyCategory.quotient A (.up ℤ)
@@ -158,10 +158,9 @@ theorem evaluationObjIso_hom_naturality_homOf (X : C)
     exact (DGFunctor.evaluation_dgMap R X f).trans
       ((ofHom_evaluationChainMap R X f hf).symm.trans
         (cochainHomLinearEquivDGCycles_apply_coe R _).symm)
-  calc
-    _ = E.inverse.map (E.functor.map (q.map (evaluationChainMap R X f hf))) ≫
-        E.unitIso.inv.app (q.obj (N.toEnrichedFunctor.obj X)) :=
-      congrArg (fun k ↦ E.inverse.map k ≫ (evaluationObjIso R X N).hom) hEq
-    _ = _ := E.unitIso.inv.naturality (q.map (evaluationChainMap R X f hf))
+  simp only [homotopyEvaluation, Functor.comp_map, homotopyEvaluationObjIso, Iso.symm_hom,
+    Iso.app_inv]
+  rw [hEq]
+  exact E.unitIso.inv.naturality (q.map (evaluationChainMap R X f hf))
 
 end TauCeti.DGFunctor

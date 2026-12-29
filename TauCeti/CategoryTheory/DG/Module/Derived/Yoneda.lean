@@ -81,7 +81,9 @@ theorem yoneda_map_homOf {X Y : C} (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X 
     (dgYoneda_dgMap R f ▸ (dgYoneda R).dgMap_mem_dgCycles hf))) ?_ ?_
   · simp only [yoneda, Functor.comp_map, EnrichedFunctor.mapDGHomotopyCategory_map_homOf]
     exact congrArg ((Q R C).map) (DGHomotopyCategory.homOf_congr R _ _ (dgYoneda_dgMap R f))
-  · exact (Category.id_comp _).symm.trans (congrArg (𝟙 _ ≫ ·) (Category.comp_id _).symm)
+  · -- Both transports are identities since derived Yoneda sends each object to its
+    -- localized representable by definition.
+    exact (Category.id_comp _).symm.trans (congrArg (𝟙 _ ≫ ·) (Category.comp_id _).symm)
 
 /-- Maps from a representable module in the derived category are computed in the homotopy
 category of modules. -/
@@ -156,20 +158,36 @@ section Homology
 
 variable [HasDerivedCategory.{w} (ModuleCat.{v} R)]
 
+private def representableHomologyIsoOnQApp (X : C) (M : HomotopyCategory R C) :
+    ((yoneda R).obj (DGHomotopyCategory.of R X) ⟶ (Q R C).obj M) ≅
+      ULift.{v + 1} (ToType ((_root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0).obj
+        ((evaluation R X).obj ((Q R C).obj M)))) :=
+  ((representableHomologyEquivOnModule R X M.obj).trans Equiv.ulift.symm).toIso ≪≫
+    (forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v}).mapIso
+      (evaluationHomologyObjIso R X 0 M.obj).symm
+
+private theorem representableHomologyIsoOnQApp_hom_apply (X : C)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))
+    (g : (yoneda R).obj (DGHomotopyCategory.of R X) ⟶
+      (Q R C).obj (DGHomotopyCategory.of R M)) :
+    (representableHomologyIsoOnQApp R X (DGHomotopyCategory.of R M)).hom g =
+      ULift.up ((evaluationHomologyObjIso R X 0 M).inv.hom
+        (representableHomologyEquivOnModule R X M g)) :=
+  rfl
+
 /-- The natural comparison after restricting both functors to the homotopy category. -/
 private def representableHomologyIsoOnQ (X : C) :
     Q R C ⋙ coyoneda.obj (op ((yoneda R).obj (DGHomotopyCategory.of R X))) ≅
       Q R C ⋙ (evaluation R X ⋙ _root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0 ⋙
         forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v}) := by
-  refine NatIso.ofComponents (fun ⟨M⟩ ↦
-    ((representableHomologyEquivOnModule R X M).trans Equiv.ulift.symm).toIso ≪≫
-      (forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v}).mapIso
-        (evaluationHomologyObjIso R X 0 M).symm) ?_
+  refine NatIso.ofComponents (representableHomologyIsoOnQApp R X) ?_
   intro M N f
   obtain ⟨M, rfl⟩ := DGHomotopyCategory.of_surjective R M
   obtain ⟨N, rfl⟩ := DGHomotopyCategory.of_surjective R N
   obtain ⟨f, hf, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R f
-  ext g
+  refine ConcreteCategory.hom_ext _ _ fun g ↦ ?_
+  simp only [types_comp_apply]
+  rw [representableHomologyIsoOnQApp_hom_apply, representableHomologyIsoOnQApp_hom_apply]
   apply ULift.ext
   have h := (CommSq.vert_inv
     ⟨evaluationHomologyObjIso_hom_naturality_Q_map_homOf R X 0 f hf⟩).w
@@ -235,12 +253,9 @@ theorem representableHomologyEquiv_eqToHom_comp_Q_map (X : C)
   simp only [representableHomologyIso, Localization.liftNatIso_hom, Localization.liftNatTrans_app,
     Localization.Lifting.compLeft_iso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
     Category.id_comp, Category.comp_id]
-  -- The component of the restricted isomorphism is the concrete Yoneda comparison.
-  unfold representableHomologyIsoOnQ
-  change (evaluationHomologyObjIso R X 0 M).hom.hom
-      ((evaluationHomologyObjIso R X 0 M).inv.hom (representableHomologyEquivOnModule R X M
-        (eqToHom (yoneda_obj_of R X) ≫ (Q R C).map g))) = _
-  rw [ModuleCat.hom_inv_apply, representableHomologyEquivOnModule_eqToHom_comp_Q_map]
+  dsimp only [representableHomologyIsoOnQ, NatIso.ofComponents_hom_app]
+  rw [representableHomologyIsoOnQApp_hom_apply, ULift.down_up, ModuleCat.hom_inv_apply,
+    representableHomologyEquivOnModule_eqToHom_comp_Q_map]
 
 /-- On a localized closed map, postcomposition under the comparison is the degree-zero
 homology map of the evaluated cochain map. -/
