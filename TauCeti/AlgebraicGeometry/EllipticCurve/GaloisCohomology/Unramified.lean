@@ -51,6 +51,7 @@ noncomputable section
 namespace WeierstrassCurve
 
 open TauCeti TauCeti.ContCohomology ValuativeRel
+open IsLocalRing (natCast_ne_zero_of_residueField_natCast_ne_zero)
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (W : WeierstrassCurve K) (m : ℕ)

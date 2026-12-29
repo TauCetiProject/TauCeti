@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 On a double intersection, contraction by the difference of two local lifts corrects the
 Lie derivative in the Čech–de Rham action. For this signed action see Katz–Oda (1968),
-§3, Theorem 2 and Katz (1972), (3.4.1.5), as cited in §3.3 of the Gauss–Manin roadmap.
+§3, Theorem 2 and Katz (1972), (3.4.1.5).
 Here a double contraction gives the first-edge homotopy comparing the commutator of
 two corrected actions with the action of the bracket.
 -/

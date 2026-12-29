@@ -62,6 +62,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   exchanges the Mellin integrals over `(0, 1]` and `(1, ∞)`, with their absolute convergence.
 * `TauCeti.integrableOn_Ioc_cpow_smul_cpow_smul`, `TauCeti.integral_Ioc_cpow_smul_cpow_smul`: for
   `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w c dt = c / (z + w)`, with absolute convergence.
+* `TauCeti.integrableOn_Ioi_cpow_smul_cpow_smul`, `TauCeti.integral_Ioi_cpow_smul_cpow_smul`: for
+  `Re (z + w) < 0`, `∫₁^∞ t^{z-1} t^w c dt = -c / (z + w)`, with absolute convergence.
 * `MeasureTheory.IntegrableOn.pow_smul_Ioc`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on
   `(0, 1]`, `t ^ m f(t)` is integrable for `f` integrable on `(0, 1]`, and so is
   `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
@@ -331,6 +333,33 @@ theorem integral_Ioc_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
   rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self] at h
   simp_rw [← smul_assoc]
   rw [integral_smul_const, h, one_div]
+
+/-- On `(1, ∞)`, the product `t^{z-1} t^w c` is `t^{z-1+w} c`. -/
+private theorem eqOn_Ioi_cpow_smul_cpow_smul (z w : ℂ) (c : E) :
+    EqOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c))
+      (fun t : ℝ ↦ (t : ℂ) ^ (z - 1 + w) • c) (Ioi 1) := fun t (ht : 1 < t) ↦ by
+  simp only [smul_smul, cpow_add _ _ (ofReal_ne_zero.mpr (zero_lt_one.trans ht).ne')]
+
+/-- For `Re (z + w) < 0`, the function `t ↦ t^{z-1} t^w c` is integrable on `(1, ∞)`. -/
+theorem integrableOn_Ioi_cpow_smul_cpow_smul {z w : ℂ} (hzw : (z + w).re < 0) (c : E) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c)) (Ioi 1) := by
+  have hre : (z - 1 + w).re < -1 := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  exact IntegrableOn.congr_fun ((integrableOn_Ioi_cpow_of_lt hre one_pos).smul_const c)
+    (eqOn_Ioi_cpow_smul_cpow_smul z w c).symm measurableSet_Ioi
+
+/-- For `Re (z + w) < 0`, `∫₁^∞ t^{z-1} t^w c dt = -c / (z + w)`. -/
+theorem integral_Ioi_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
+    (hzw : (z + w).re < 0) (c : E) :
+    ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c) = -((z + w)⁻¹ • c) := by
+  have hre : (z - 1 + w).re < -1 := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  rw [setIntegral_congr_fun measurableSet_Ioi (eqOn_Ioi_cpow_smul_cpow_smul z w c),
+    integral_smul_const, integral_Ioi_cpow_of_lt hre one_pos, ← neg_smul]
+  congr 1
+  simp [show z - 1 + w + 1 = z + w by ring, neg_div]
 
 /-- If `f` is integrable on `(0, 1]`, then so is `t ^ m f(t)`. -/
 theorem _root_.MeasureTheory.IntegrableOn.pow_smul_Ioc {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 1))
