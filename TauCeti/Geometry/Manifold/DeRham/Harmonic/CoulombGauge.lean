@@ -36,6 +36,8 @@ integral homology classes `c₁, …, c_b` dual to the integral basis of `H¹_dR
 
 * `TauCeti.harmonicPeriods`: the periods of the harmonic part of a one-form on the integral
   homology classes.
+* `TauCeti.harmonicPeriodsEquiv`: the harmonic periods as linear coordinates on the harmonic
+  one-forms.
 
 ## Main results
 
@@ -155,6 +157,48 @@ theorem harmonicPeriods_eq_zero_iff {θ : SmoothForm 𝓘(ℝ, CoordinateSpace n
   rw [harmonicPeriods_eq_equivFun, LinearEquiv.map_eq_zero_iff,
     map_eq_zero_iff _ (harmonicForms.toDeRhamCohomology_injective o hkl')]
 
+/-- The harmonic periods of a one-form are those of its harmonic part. -/
+@[simp]
+theorem harmonicPeriods_harmonicProjection (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) :
+    harmonicPeriods o hkl hkl'
+        (harmonicProjection o hkl hkl' θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) =
+      harmonicPeriods o hkl hkl' θ := by
+  simp only [harmonicPeriods, LinearMap.comp_apply, harmonicProjection_coe]
+
+/-- **The harmonic periods are linear coordinates on the harmonic one-forms**: every vector of
+`ℝᵇ` is the vector of harmonic periods of exactly one harmonic one-form. -/
+def harmonicPeriodsEquiv : harmonicForms o hkl' ≃ₗ[ℝ]
+    (Fin (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1)) → ℝ) :=
+  haveI : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
+  harmonicFormsEquivDeRhamCohomology o hkl' ≪≫ₗ
+    (integralBasis 𝓘(ℝ, CoordinateSpace n) M).equivFun
+
+/-- The coordinates of a harmonic one-form are its harmonic periods. -/
+theorem harmonicPeriodsEquiv_apply (α : harmonicForms o hkl') :
+    harmonicPeriodsEquiv o hkl' α =
+      harmonicPeriods o hkl hkl' (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) := by
+  simp only [harmonicPeriodsEquiv, harmonicPeriods, LinearEquiv.trans_apply,
+    harmonicFormsEquivDeRhamCohomology_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    harmonicProjection_coe]
+
+/-- The harmonic one-form with coordinates `v` has harmonic periods `v`. -/
+@[simp]
+theorem harmonicPeriods_harmonicPeriodsEquiv_symm
+    (v : Fin (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1)) → ℝ) :
+    harmonicPeriods o hkl hkl'
+      ((harmonicPeriodsEquiv o hkl').symm v : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) = v := by
+  rw [← harmonicPeriodsEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The harmonic one-form with the harmonic periods of `θ` is the harmonic part of `θ`. -/
+@[simp]
+theorem harmonicPeriodsEquiv_symm_harmonicPeriods
+    (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) :
+    (harmonicPeriodsEquiv o hkl').symm (harmonicPeriods o hkl hkl' θ) =
+      harmonicProjection o hkl hkl' θ := by
+  rw [LinearEquiv.symm_apply_eq, harmonicPeriodsEquiv_apply o hkl hkl',
+    harmonicPeriods_harmonicProjection]
+
 /-! ### The normalized Coulomb gauge -/
 
 /-- **The global Coulomb gauge with harmonic part in the fundamental parallelotope.** On a closed
@@ -256,22 +300,17 @@ theorem exists_norm_toL2Form_harmonicProjection_le :
     ∃ C, ∀ θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1,
       ‖⟦(harmonicProjection o hkl hkl' θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1)⟧₂‖ ≤
         C * ‖harmonicPeriods o hkl hkl' θ‖ := by
-  have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
-    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
   -- The harmonic form with given periods, as a linear map from `ℝᵇ` to `L²`.
   let S : (Fin (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1)) → ℝ) →ₗ[ℝ]
       L2Form 𝓘(ℝ, CoordinateSpace n) M (0 + 1) :=
     toL2Form 𝓘(ℝ, CoordinateSpace n) M (0 + 1) ∘ₗ
       (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (0 + 1)).toLinearMap ∘ₗ
-        (harmonicForms o hkl').subtype ∘ₗ
-          (harmonicFormsEquivDeRhamCohomology o hkl').symm.toLinearMap ∘ₗ
-            (integralBasis 𝓘(ℝ, CoordinateSpace n) M).equivFun.symm.toLinearMap
+        (harmonicForms o hkl').subtype ∘ₗ (harmonicPeriodsEquiv o hkl').symm.toLinearMap
   refine ⟨‖S.toContinuousLinearMap‖, fun θ ↦ ?_⟩
   have hS : S (harmonicPeriods o hkl hkl' θ) = ⟦(harmonicProjection o hkl hkl' θ :
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (0 + 1))⟧₂ := by
-    simp only [S, harmonicPeriods_eq_equivFun, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, ← harmonicFormsEquivDeRhamCohomology_apply,
-      Submodule.subtype_apply]
+    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      harmonicPeriodsEquiv_symm_harmonicPeriods, Submodule.subtype_apply]
   rw [← hS]
   exact S.toContinuousLinearMap.le_opNorm _
 
