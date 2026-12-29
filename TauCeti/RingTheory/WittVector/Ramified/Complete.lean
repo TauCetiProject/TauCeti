@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 /-!
@@ -39,6 +40,8 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
   complete. This needs no condition on the `q`-power map of `A`.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
+* `TauCeti.RamifiedWittVector.isAdicComplete_verschiebungIdeal`: `W_O(A)` is complete for the
+  Verschiebung ideal.
 
 ## References
 
@@ -228,5 +231,20 @@ theorem adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff (hπ : al
     refine (pow_dvd_pow ϖ (Nat.mul_le_mul_left N (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
       (mem_span_singleton.1 <| (forall_coeff_sub_mem_iff y x _ N).2
         (fun j hj ↦ hy j (Finset.mem_range.2 hj)) i hi)
+
+/-- If `π = 0` in `A`, then `W_O(A)` is complete for the Verschiebung ideal, the kernel of the
+zeroth coordinate. The square of this ideal lies in `(π)`, so its adic topology is the `π`-adic
+one. -/
+theorem isAdicComplete_verschiebungIdeal (hπ : algebraMap O A π = 0) :
+    IsAdicComplete (verschiebungIdeal π A) (W A) := by
+  have := isAdicComplete_span_algebraMap_self (O := O) hπ
+  refine .of_pow_le_of_pow_le (I := span {algebraMap O (W A) π}) (k := 2) (l := 1) ?_ ?_
+  · refine (pow_two (verschiebungIdeal π A)).trans_le (mul_le.2 fun x hx y hy ↦ ?_)
+    obtain ⟨x, rfl⟩ := mem_verschiebungIdeal_iff_exists_verschiebung.1 hx
+    obtain ⟨y, rfl⟩ := mem_verschiebungIdeal_iff_exists_verschiebung.1 hy
+    rw [verschiebung_mul_verschiebung]
+    exact mul_mem_right _ _ (mem_span_singleton_self _)
+  · rw [pow_one, span_singleton_le_iff_mem, mem_verschiebungIdeal_iff, ← ghostComponent_zero,
+      AlgHom.commutes, hπ]
 
 end TauCeti.RamifiedWittVector
