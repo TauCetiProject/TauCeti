@@ -10,7 +10,6 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 public import TauCeti.InformationTheory.Hellinger.Integral
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.Kernel.Composition.WithDensity
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.InformationTheory.Hellinger.DataProcessing
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -42,11 +41,12 @@ Cantor space `ℕ → Bool`, which is countably generated, such that the images 
 these images are the composition-products with the images of `κ` and `η` under `r`.
 
 Two joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` differ in the input measure and in the kernel. For σ-finite `P`
-and `Q` such that `α < 1` or `P ≪ Q`, and such that `H_α(P, Q) ≠ ∞`, the effect of the input
-measures is carried by one measure, the geometric mean `ρ = Q.withDensity ((dP/dQ)^α)` of `P` and
-`Q`, whose mass is `H_α(P, Q)`: the joint laws `ρ ⊗ₘ κ` and `ρ ⊗ₘ η`, with the same input measure,
-have the Hellinger integral of `P ⊗ₘ κ` and `Q ⊗ₘ η`. No hypothesis is made on the measurable
-spaces. This is the chain rule for the Rényi divergence before taking logarithms.
+and `Q` such that `α < 1` or `P ≪ Q`, and such that `(dP/dQ)^α` is finite `Q`-almost everywhere, the
+effect of the input measures is carried by one measure, the geometric mean
+`ρ = Q.withDensity ((dP/dQ)^α)` of `P` and `Q`, whose mass is `H_α(P, Q)`: the joint laws `ρ ⊗ₘ κ`
+and `ρ ⊗ₘ η`, with the same input measure, have the Hellinger integral of `P ⊗ₘ κ` and `Q ⊗ₘ η`. The
+finiteness holds if `α ≥ 0` or `H_α(P, Q) ≠ ∞`. No hypothesis is made on the measurable spaces. This
+is the chain rule for the Rényi divergence before taking logarithms.
 
 ## Main statements
 
@@ -63,8 +63,8 @@ spaces. This is the chain rule for the Rényi divergence before taking logarithm
   `H_α(μ ⊗ₘ κ, ν ⊗ₘ η)` is finite if `H_α(μ, ν)` is.
 * `TauCeti.hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd`:
   `H_α((c • ρ) ⊗ₘ κ, (c • ρ) ⊗ₘ η) = c H_α(P ⊗ₘ κ, Q ⊗ₘ η)` for `c ≠ ∞`, if `α < 1` or `P ≪ Q`, and
-  if `H_α(P, Q) ≠ ∞`. If moreover `H_α(P, Q) ≠ 0`, then `c = (H_α(P, Q))⁻¹` makes `c • ρ` a
-  probability measure.
+  if `(dP/dQ)^α` is finite `Q`-almost everywhere. If `H_α(P, Q)` is neither `0` nor `∞`, then
+  `c = (H_α(P, Q))⁻¹` makes `c • ρ` a probability measure.
 * `TauCeti.hellingerIntegral_compProd_eq_lintegral`:
   `H_α(P ⊗ₘ κ, Q ⊗ₘ η) = ∫⁻ x, (dP/dQ)(x)^α H_α(κ x, η x) dQ` if `α < 1` or `P ≪ Q`, and if `X` is
   countable or `Y` is countably generated.
@@ -299,19 +299,18 @@ private lemma hellingerIntegral_withDensity_rnDeriv_compProd (h : α < 1 ∨ P �
   · rw [Measure.withDensity_rnDeriv_eq _ _ hPQ]
 
 /-- **Change of the input measures.** For σ-finite measures `P`, `Q` and finite kernels `κ`, `η`, if
-`α < 1` or `P ≪ Q`, and if the Hellinger integral of `P` and `Q` is finite, then replacing `P` and
-`Q` in the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)`
-multiplies the Hellinger integral of order `α` by `c`. For `c = 1` this measure is the geometric
-mean of `P` and `Q` with weights `α` and `1 - α`, and for `c⁻¹ = H_α(P, Q)` it is the normalized
-geometric mean. No hypothesis is made on the measurable spaces. -/
+`α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is finite `Q`-almost everywhere, then replacing `P` and `Q`
+in the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)`
+multiplies the Hellinger integral of order `α` by `c`. The finiteness holds for every `α ≥ 0`, and
+for every `α` if the Hellinger integral of `P` and `Q` is finite. For `c = 1` this measure is the
+geometric mean of `P` and `Q` with weights `α` and `1 - α`, and for `c⁻¹ = H_α(P, Q)` it is the
+normalized geometric mean. No hypothesis is made on the measurable spaces. -/
 theorem hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd (h : α < 1 ∨ P ≪ Q)
-    (hH : hellingerIntegral α P Q ≠ ∞) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    (hne : ∀ᵐ x ∂Q, P.rnDeriv Q x ^ α ≠ ∞) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     hellingerIntegral α ((c • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ κ)
         ((c • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ η) =
       c * hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) := by
   have hr : Measurable fun x ↦ P.rnDeriv Q x ^ α := by fun_prop
-  rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow h] at hH
-  have hne : ∀ᵐ x ∂Q, P.rnDeriv Q x ^ α ≠ ∞ := (ae_lt_top hr hH).mono fun _ h ↦ h.ne
   have hcr : ∀ᵐ x ∂Q, (c • fun x ↦ P.rnDeriv Q x ^ α) x ≠ ∞ :=
     hne.mono fun x hx ↦ ENNReal.mul_ne_top hc hx
   have hPQ := hellingerIntegral_withDensity_compProd (κ := κ) (η := η) Q (P.measurable_rnDeriv Q)

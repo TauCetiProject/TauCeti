@@ -33,7 +33,9 @@ when the divergence is `∞`.
 ## Main statements
 
 * `TauCeti.condRenyiDiv_const`: for constant kernels it is the Rényi divergence of their values.
-* `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ`.
+* `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ` for a
+  probability measure and Markov kernels. `TauCeti.renyiDiv_comp_le_condRenyiDiv_of_nonneg` is the
+  same bound for a finite measure, finite kernels and `α ≥ 0`.
 
 The remaining statements assume that `X` is countable or `Y` is countably generated.
 
@@ -104,8 +106,17 @@ theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [SigmaFinite P] [SigmaFi
   refine renyiDiv_eq_of_hellingerIntegral_eq ?_
   rw [hellingerIntegral_prod, hellingerIntegral_self, measure_univ, one_mul]
 
+/-- For `α ≥ 0`, the Rényi divergence of the output measures of two finite kernels with the same
+finite input measure is at most their conditional Rényi divergence. -/
+theorem renyiDiv_comp_le_condRenyiDiv_of_nonneg (hα : 0 ≤ α) (κ η : Kernel X Y) [IsFiniteKernel κ]
+    [IsFiniteKernel η] (μ : Measure X) [IsFiniteMeasure μ] :
+    renyiDiv α (κ ∘ₘ μ) (η ∘ₘ μ) ≤ condRenyiDiv α κ η μ := by
+  rw [condRenyiDiv_def, ← Measure.snd_compProd, ← Measure.snd_compProd]
+  exact renyiDiv_map_le_of_nonneg hα _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
+
 /-- The Rényi divergence of the output laws of two Markov kernels with the same input law is at most
-their conditional Rényi divergence. -/
+their conditional Rényi divergence, for every order. For finite kernels and `α ≥ 0`, see
+`renyiDiv_comp_le_condRenyiDiv_of_nonneg`. -/
 theorem renyiDiv_comp_le_condRenyiDiv (α : ℝ) (κ η : Kernel X Y) [IsMarkovKernel κ]
     [IsMarkovKernel η] (μ : Measure X) [IsProbabilityMeasure μ] :
     renyiDiv α (κ ∘ₘ μ) (η ∘ₘ μ) ≤ condRenyiDiv α κ η μ := by

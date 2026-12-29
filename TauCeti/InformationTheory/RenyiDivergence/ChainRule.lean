@@ -74,10 +74,13 @@ theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα : α ≠ 1) (P Q : Measure X)
     exact renyiDiv_map_le α _ _ measurable_fst.aemeasurable measurable_fst.aemeasurable
   have := isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity hα hD
   obtain ⟨h0, htop⟩ := renyiDiv_ne_top_iff.mp hD
+  have h := lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα htop
+  have hne : ∀ᵐ x ∂Q, P.rnDeriv Q x ^ α ≠ ∞ :=
+    (ae_lt_top (by fun_prop) (hellingerIntegral_eq_lintegral_rnDeriv_rpow h ▸ htop)).mono
+      fun _ hx ↦ hx.ne
   rw [condRenyiDiv_def]
   refine renyiDiv_eq_add_of_hellingerIntegral_eq_mul ?_
-  rw [hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd
-    (lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα htop) htop
+  rw [hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd h hne
     (ENNReal.inv_ne_top.mpr h0), ← mul_assoc, ENNReal.mul_inv_cancel h0 htop, one_mul]
 
 /-- **Chain rule** for the Rényi divergence of order `α ≠ 1`, with the second variable first: the

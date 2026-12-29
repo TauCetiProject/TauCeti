@@ -323,16 +323,11 @@ as a real function. -/
 theorem integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q]
     {α : ℝ} (hH : hellingerIntegral α P Q ≠ ∞) :
     Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q := by
-  rcases lt_trichotomy α 1 with hα | rfl | hα
-  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)] at hH
-    simpa only [ENNReal.toReal_rpow] using
-      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+  rcases eq_or_ne α 1 with rfl | hα
   · have : IsFiniteMeasure P := ⟨(hellingerIntegral_one P Q ▸ hH).lt_top⟩
     simpa only [Real.rpow_one] using Measure.integrable_toReal_rnDeriv
-  · have hPQ : P ≪ Q := by
-      by_contra hPQ
-      exact hH (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ)
-    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)] at hH
+  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow
+      (lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα hH)] at hH
     simpa only [ENNReal.toReal_rpow] using
       integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
 
@@ -343,10 +338,8 @@ theorem hellingerIntegral_eq_zero_iff_of_one_le {P Q : Measure X} [SigmaFinite P
   · rw [hellingerIntegral_one, Measure.measure_univ_eq_zero]
   have hα0 : 0 < α := zero_lt_one.trans hα
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hPQ : P ≪ Q := by
-      by_contra hPQ
-      rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ] at h
-      exact ENNReal.top_ne_zero h
+  · have hPQ : P ≪ Q := (lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα.ne'
+      (by simp [h])).resolve_left hα.not_gt
     rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ),
       lintegral_eq_zero_iff ((P.measurable_rnDeriv Q).pow_const α)] at h
     refine Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hPQ
