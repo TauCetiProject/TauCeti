@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.ODE.Sturm.Regular
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Data.Int.Interval
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Contour.Argument.Deriv
 import TauCeti.Analysis.Contour.Argument.Lift
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 
 /-!
 # Prüfer angles and the zeros of Sturm–Liouville solutions
@@ -77,24 +77,13 @@ theorem isPruferAngle_iff :
       u x = √(u x ^ 2 + w x ^ 2) * Real.sin (θ x) ∧
         w x = √(u x ^ 2 + w x ^ 2) * Real.cos (θ x) := Iff.rfl
 
-/-- The polar form of `w + i u` in real coordinates. -/
-private theorem eq_norm_mul_exp_iff {u w θ : ℝ} :
-    (w + u * Complex.I : ℂ) = ‖(w + u * Complex.I : ℂ)‖ * Complex.exp (Complex.I * θ) ↔
-      u = √(u ^ 2 + w ^ 2) * Real.sin θ ∧ w = √(u ^ 2 + w ^ 2) * Real.cos θ := by
-  rw [Complex.norm_add_mul_I, mul_comm Complex.I, add_comm (w ^ 2), Complex.ext_iff, and_comm]
-  simp [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
-
-private theorem add_mul_I_ne_zero {u w : ℝ} (h : 0 < u ^ 2 + w ^ 2) :
-    (w + u * Complex.I : ℂ) ≠ 0 := by
-  rw [← norm_pos_iff, Complex.norm_add_mul_I, add_comm]
-  exact Real.sqrt_pos.2 h
-
 /-- A Prüfer angle of `(u, w)` is a continuous argument of the plane curve `w + i u`. -/
 theorem isPruferAngle_iff_eq_norm_mul_exp :
     IsPruferAngle a b u w θ ↔ ContinuousOn θ (Icc a b) ∧ ∀ x ∈ Icc a b,
       (w x + u x * Complex.I : ℂ) =
         ‖(w x + u x * Complex.I : ℂ)‖ * Complex.exp (Complex.I * θ x) := by
-  simp only [isPruferAngle_iff, eq_norm_mul_exp_iff]
+  simp only [isPruferAngle_iff, Complex.ofReal_add_ofReal_mul_I_eq_norm_mul_exp_iff,
+    add_comm (w _ ^ 2), and_comm]
 
 /-! ### Existence and uniqueness -/
 
@@ -103,7 +92,7 @@ theorem exists_isPruferAngle (hu : ContinuousOn u (Icc a b)) (hw : ContinuousOn 
     (hpos : ∀ x ∈ Icc a b, 0 < u x ^ 2 + w x ^ 2) : ∃ θ, IsPruferAngle a b u w θ := by
   obtain ⟨θ, hθ, h⟩ := Contour.exists_continuousOn_eq_norm_mul_exp
     (c := fun x ↦ (w x + u x * Complex.I : ℂ)) (by fun_prop)
-    fun x hx ↦ add_mul_I_ne_zero (hpos x hx)
+    fun x hx ↦ Complex.ofReal_add_ofReal_mul_I_ne_zero_iff.2 (by linarith [hpos x hx])
   exact ⟨θ, isPruferAngle_iff_eq_norm_mul_exp.2 ⟨hθ, h⟩⟩
 
 namespace IsPruferAngle
@@ -129,8 +118,9 @@ theorem eqOn {θ' : ℝ → ℝ} (h : IsPruferAngle a b u w θ) (h' : IsPruferAn
     (hpos : ∀ x ∈ Icc a b, 0 < u x ^ 2 + w x ^ 2) {c : ℝ} (hc : c ∈ Icc a b) (hcc : θ c = θ' c) :
     EqOn θ θ' (Icc a b) := fun x hx ↦ by
   have := Contour.sub_eq_sub_of_eq_norm_mul_exp (f := fun x ↦ (w x + u x * Complex.I : ℂ))
-    isPreconnected_Icc hc hx (fun y hy ↦ add_mul_I_ne_zero (hpos y hy)) h.continuousOn
-    h'.continuousOn (isPruferAngle_iff_eq_norm_mul_exp.1 h).2
+    isPreconnected_Icc hc hx
+    (fun y hy ↦ Complex.ofReal_add_ofReal_mul_I_ne_zero_iff.2 (by linarith [hpos y hy]))
+    h.continuousOn h'.continuousOn (isPruferAngle_iff_eq_norm_mul_exp.1 h).2
     (isPruferAngle_iff_eq_norm_mul_exp.1 h').2
   linarith
 
@@ -149,7 +139,8 @@ theorem hasDerivWithinAt (h : IsPruferAngle a b u w θ) {x u' w' : ℝ} (hx : x 
     HasDerivWithinAt θ ((u' * w x - u x * w') / (u x ^ 2 + w x ^ 2)) (Icc a b) x := by
   have hz : HasDerivWithinAt (fun y ↦ (w y + u y * Complex.I : ℂ)) (w' + u' * Complex.I)
       (Icc a b) x := hw.ofReal_comp.add (hu.ofReal_comp.mul_const _)
-  convert hz.of_eq_norm_mul_exp hx (add_mul_I_ne_zero hpos) (h.continuousOn x hx)
+  convert hz.of_eq_norm_mul_exp hx
+    (Complex.ofReal_add_ofReal_mul_I_ne_zero_iff.2 (by linarith)) (h.continuousOn x hx)
     (eventually_mem_nhdsWithin.mono (isPruferAngle_iff_eq_norm_mul_exp.1 h).2) using 1
   rw [Complex.div_im, Complex.normSq_add_mul_I]
   simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
@@ -188,7 +179,7 @@ theorem exists_isPruferAngle_eq (h : C.IsSolution lam 0 u w)
     (huc : u c = √(u c ^ 2 + w c ^ 2) * Real.sin θc)
     (hwc : w c = √(u c ^ 2 + w c ^ 2) * Real.cos θc) :
     ∃ θ, IsPruferAngle a b u w θ ∧ θ c = θc :=
-  TauCeti.exists_isPruferAngle_eq h.continuousOn_left h.continuousOn_right
+  TauCeti.exists_isPruferAngle_eq h.continuousOn_u h.continuousOn_w
     (fun _ ↦ h.sq_add_sq_pos hne) hc huc hwc
 
 /-- **The Prüfer equation.** Every Prüfer angle of a nontrivial solution of the homogeneous
@@ -199,7 +190,7 @@ theorem hasDerivWithinAt_pruferAngle (h : C.IsSolution lam 0 u w)
     HasDerivWithinAt θ
       (Real.cos (θ x) ^ 2 / C.p x + (lam * C.r x - C.q x) * Real.sin (θ x) ^ 2) (Icc a b) x := by
   have hpos := h.sq_add_sq_pos hne hx
-  convert hθ.hasDerivWithinAt hx hpos (h.hasDerivWithinAt_left hx) (h.hasDerivWithinAt_right hx)
+  convert hθ.hasDerivWithinAt hx hpos (h.hasDerivWithinAt_u hx) (h.hasDerivWithinAt_w hx)
     using 1
   have hs : √(u x ^ 2 + w x ^ 2) ^ 2 = u x ^ 2 + w x ^ 2 := Real.sq_sqrt hpos.le
   have hsin : u x ^ 2 = (u x ^ 2 + w x ^ 2) * Real.sin (θ x) ^ 2 := by
@@ -260,7 +251,7 @@ theorem bijOn_floor_pruferAngle (h : C.IsSolution lam 0 u w)
 /-- A nontrivial solution of the homogeneous equation has finitely many zeros in `[a, b]`. -/
 theorem finite_setOf_eq_zero (h : C.IsSolution lam 0 u w)
     (hne : ∃ x ∈ Icc a b, u x ≠ 0 ∨ w x ≠ 0) : {x | x ∈ Icc a b ∧ u x = 0}.Finite := by
-  obtain ⟨θ, hθ⟩ := exists_isPruferAngle h.continuousOn_left h.continuousOn_right
+  obtain ⟨θ, hθ⟩ := exists_isPruferAngle h.continuousOn_u h.continuousOn_w
     fun _ ↦ h.sq_add_sq_pos hne
   have hfin := (h.bijOn_floor_pruferAngle hne hθ).finite_iff_finite.2 (finite_Ioo _ _)
   -- The closed interval adds only the two endpoints.

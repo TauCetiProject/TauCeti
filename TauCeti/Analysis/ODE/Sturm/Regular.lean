@@ -88,18 +88,18 @@ theorem isSolution_iff :
 namespace IsSolution
 
 /-- The first equation of the system: `u' = w / p`. -/
-theorem hasDerivWithinAt_left (h : C.IsSolution lam g u w) {x : ℝ} (hx : x ∈ Icc a b) :
+theorem hasDerivWithinAt_u (h : C.IsSolution lam g u w) {x : ℝ} (hx : x ∈ Icc a b) :
     HasDerivWithinAt u (w x / C.p x) (Icc a b) x := (h x hx).1
 
 /-- The second equation of the system: `w' = (q - lam r) u - r g`. -/
-theorem hasDerivWithinAt_right (h : C.IsSolution lam g u w) {x : ℝ} (hx : x ∈ Icc a b) :
+theorem hasDerivWithinAt_w (h : C.IsSolution lam g u w) {x : ℝ} (hx : x ∈ Icc a b) :
     HasDerivWithinAt w ((C.q x - lam * C.r x) * u x - C.r x * g x) (Icc a b) x := (h x hx).2
 
-theorem continuousOn_left (h : C.IsSolution lam g u w) : ContinuousOn u (Icc a b) :=
-  fun _ hx ↦ (h.hasDerivWithinAt_left hx).continuousWithinAt
+theorem continuousOn_u (h : C.IsSolution lam g u w) : ContinuousOn u (Icc a b) :=
+  fun _ hx ↦ (h.hasDerivWithinAt_u hx).continuousWithinAt
 
-theorem continuousOn_right (h : C.IsSolution lam g u w) : ContinuousOn w (Icc a b) :=
-  fun _ hx ↦ (h.hasDerivWithinAt_right hx).continuousWithinAt
+theorem continuousOn_w (h : C.IsSolution lam g u w) : ContinuousOn w (Icc a b) :=
+  fun _ hx ↦ (h.hasDerivWithinAt_w hx).continuousWithinAt
 
 /-- **Uniqueness for the homogeneous equation.** A solution of the homogeneous equation with
 `u(c) = w(c) = 0` at one point `c ∈ [a, b]` vanishes on `[a, b]`, and so does its
@@ -113,7 +113,7 @@ theorem eq_zero_of_eq_zero (h : C.IsSolution lam 0 u w) {c : ℝ} (hc : c ∈ Ic
     (C.continuousOn_q.sub (C.continuousOn_r.const_mul lam))
   have hzero := eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc (K := max K₁ K₂)
     (f := fun y ↦ (u y, w y))
-    (fun y hy ↦ (h.hasDerivWithinAt_left hy).prodMk (h.hasDerivWithinAt_right hy))
+    (fun y hy ↦ (h.hasDerivWithinAt_u hy).prodMk (h.hasDerivWithinAt_w hy))
     (fun y hy ↦ ?_) hc (by simp [huc, hwc]) x hx
   · simpa using hzero
   · have h0 : 0 ≤ K₁ := (norm_nonneg _).trans (hK₁ y hy)
