@@ -212,8 +212,8 @@ variable {B : Type a} [CommRing B] [IsReduced B] [Algebra k B] [Small.{a} k] [Al
 
 variable (k q) in
 /-- Let `k` be a commutative `ℚ`-algebra and `B` a reduced commutative `k`-algebra. Each
-`d`-dimensional pseudocharacter on `B[Γ]` is the trace function of an excursion character with values
-in `B`. -/
+`d`-dimensional pseudocharacter on `B[Γ]` is the trace function of an excursion character with
+values in `B`. -/
 theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter T d) :
     ∃ χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B,

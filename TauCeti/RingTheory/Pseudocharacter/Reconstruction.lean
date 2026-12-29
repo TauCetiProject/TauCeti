@@ -132,7 +132,8 @@ theorem isSemisimpleRing_quotient_traceRadical (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) : IsSemisimpleRing (R ⧸ T.traceRadical hT.map_mul_comm) :=
   have := hT.isAlgebraic_quotient_traceRadical hd
   Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot k
-    (hT.jacobson_quotient_traceRadical_eq_bot hd) fun _ _ he he0 ↦ hT.card_le_of_orthogonalIdempotents hd he he0
+    (hT.jacobson_quotient_traceRadical_eq_bot hd)
+    fun _ _ he he0 ↦ hT.card_le_of_orthogonalIdempotents hd he he0
 
 /-- The quotient by the radical of the trace pairing of a `d`-dimensional pseudocharacter with
 values in an algebraically closed field is finite-dimensional, if `d!` is not zero. -/
