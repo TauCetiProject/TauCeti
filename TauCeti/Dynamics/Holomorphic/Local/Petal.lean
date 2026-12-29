@@ -34,6 +34,8 @@ from them in that generality.
 ## Main results
 
 * `TauCeti.IsAttractingPetal.isFixedPt`: the base point of a petal is a fixed point.
+* `TauCeti.IsAttractingPetal.mapsTo`: a petal that does not contain its base point is mapped into
+  itself.
 * `TauCeti.IsAttractingPetal.tendstoUniformlyOn_iterate`: the iterates of `g` converge uniformly
   to `x` on the closure of an attracting petal, if `g` is continuous there.
 * `Set.LeftInvOn.isRepellingPetal_iff`: whether `P` is a repelling petal can be tested on any
@@ -108,6 +110,15 @@ theorem isFixedPt (hP : IsAttractingPetal g x N P) : IsFixedPt g x := by
     simp only [iterate_succ', image_comp]
     exact mem_image_of_mem g (mem_iInter.1 hx k)
   rwa [hP.iInter_image_iterate] at hgx
+
+/-- A petal that does not contain its base point is mapped into itself, if `g` is injective
+on `N`. -/
+theorem mapsTo (hP : IsAttractingPetal g x N P) (hx : x ∉ P) (hg : InjOn g N) : MapsTo g P P := by
+  intro z hz
+  refine (hP.mapsTo_closure (subset_closure hz)).resolve_left fun hgz => hx ?_
+  have hzx : z = x := hg (hP.closure_subset (subset_closure hz)).1
+    (hP.closure_subset hP.mem_closure).1 (hgz.trans hP.isFixedPt.symm)
+  exact hzx ▸ hz
 
 /-- A map that agrees with `g` on `N` has the same attracting petals relative to `N`. -/
 theorem congr (hP : IsAttractingPetal g x N P) (hgh : EqOn g h N) : IsAttractingPetal h x N P := by
@@ -234,7 +245,8 @@ theorem IsLeauFatouFlower.eq_of_isPeriodicPt {n : ℕ} {P P' : ZMod n → Set X}
 
 end Topology
 
-/-- On the closure of an attracting petal the iterates converge uniformly to the base point. -/
+/-- If `g` is continuous on the closure of an attracting petal, then its iterates converge uniformly
+to the base point there. -/
 theorem IsAttractingPetal.tendstoUniformlyOn_iterate {X : Type*} [UniformSpace X] [T2Space X]
     {g : X → X} {x : X} {N P : Set X} (hP : IsAttractingPetal g x N P)
     (hg : ContinuousOn g (closure P)) :

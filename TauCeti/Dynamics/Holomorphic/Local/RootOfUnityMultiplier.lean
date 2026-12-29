@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
 
 /-!
 # Germs whose multiplier is a root of unity
@@ -26,14 +27,15 @@ identity, it has an expansion `g^[q] z = z + a z ^ (n + 1) + ⋯` with `a ≠ 0`
 Leau–Fatou flower theorem `TauCeti.exists_isLeauFatouFlower` applies. This file proves that the
 number `n` of its attracting petals is a multiple of `q`, and that multiplication by `λ`, the action
 of `g` on directions at `0`, permutes the `n` attracting directions of `g^[q]` in cycles of
-length `q`, and likewise the repelling ones.
+length `q`, and likewise the repelling ones. The statements about expansions of germs hold over
+every nontrivially normed field.
 
 ## Main results
 
-* `AnalyticAt.exists_isLittleO_sub_add_mul_pow`: a holomorphic germ tangent to the identity, but
+* `AnalyticAt.exists_isLittleO_sub_add_mul_pow`: an analytic germ tangent to the identity, but
   different from it, is `z + a z ^ (n + 1) + ⋯` with `n ≥ 1` and `a ≠ 0`.
-* `TauCeti.pow_eq_one_of_eventually_comp_eq`: the multiplier `λ` of a germ that commutes with
-  `z + a z ^ (n + 1) + ⋯`, `a ≠ 0`, satisfies `λ ^ n = 1`.
+* `TauCeti.pow_eq_one_of_eventually_comp_eq`: the nonzero multiplier `λ` of a germ fixing
+  `0` that commutes with `z + a z ^ (n + 1) + ⋯`, `a ≠ 0`, satisfies `λ ^ n = 1`.
 * `AnalyticAt.exists_dvd_isLittleO_iterate_sub`: the expansion of `g^[q]`, in which `q` divides `n`.
 * `TauCeti.exists_perm_mul_eq_of_isPrimitiveRoot`: the permutation of the attracting, or of the
   repelling, directions.
@@ -48,13 +50,15 @@ public section
 
 open Asymptotics Filter Function Topology
 
-/-- A holomorphic germ `g` with `g 0 = 0` and `g'(0) = 1`, other than the identity, has the form
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- An analytic germ `g` with `g 0 = 0` and `g'(0) = 1`, other than the identity, has the form
 `g z = z + a z ^ (n + 1) + ⋯` with `n ≥ 1` and `a ≠ 0`. -/
-theorem AnalyticAt.exists_isLittleO_sub_add_mul_pow {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0)
+theorem AnalyticAt.exists_isLittleO_sub_add_mul_pow {g : 𝕜 → 𝕜} (hg : AnalyticAt 𝕜 g 0)
     (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1) (hne : ¬ g =ᶠ[𝓝 0] id) :
-    ∃ (n : ℕ) (a : ℂ), n ≠ 0 ∧ a ≠ 0 ∧
+    ∃ (n : ℕ) (a : 𝕜), n ≠ 0 ∧ a ≠ 0 ∧
       (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1) := by
-  have hF : AnalyticAt ℂ (fun z => g z - z) 0 := hg.sub analyticAt_id
+  have hF : AnalyticAt 𝕜 (fun z => g z - z) 0 := hg.sub analyticAt_id
   have htop : analyticOrderAt (fun z => g z - z) 0 ≠ ⊤ := fun h => hne <| by
     filter_upwards [analyticOrderAt_eq_top.1 h] with z hz using sub_eq_zero.1 hz
   obtain ⟨u, hu, hu0, hFu⟩ := hF.analyticOrderAt_ne_top.1 htop
@@ -62,50 +66,27 @@ theorem AnalyticAt.exists_isLittleO_sub_add_mul_pow {g : ℂ → ℂ} (hg : Anal
   obtain ⟨m, hm⟩ : ∃ m, m = analyticOrderNatAt (fun z => g z - z) 0 := ⟨_, rfl⟩
   rw [← hm] at hFu
   have hd : HasDerivAt (fun z => g z - z) 0 0 := by
-    simpa [hg1] using hg.differentiableAt.hasDerivAt.fun_sub (hasDerivAt_id' (0 : ℂ))
+    simpa [hg1] using hg.differentiableAt.hasDerivAt.fun_sub (hasDerivAt_id' (0 : 𝕜))
   -- The order `m` of `g z - z` is at least `2`, since this function and its derivative vanish.
   obtain ⟨n, hn, rfl⟩ : ∃ n, n ≠ 0 ∧ m = n + 1 := by
     rcases m with _ | _ | n
     · exact absurd (by simpa [hg0] using hFu.self_of_nhds.symm) hu0
-    · have h := ((hasDerivAt_id' (0 : ℂ)).fun_mul
+    · have h := ((hasDerivAt_id' (0 : 𝕜)).fun_mul
         hu.differentiableAt.hasDerivAt).congr_of_eventuallyEq
           (f₁ := fun z => g z - z) (by simpa using hFu)
       exact absurd (by simpa using h.unique hd) hu0
     · exact ⟨n + 1, n.succ_ne_zero, rfl⟩
   refine ⟨n, u 0, hn, hu0, ?_⟩
-  have hsmall : (fun z => u z - u 0) =o[𝓝 0] fun _ => (1 : ℂ) :=
-    (isLittleO_one_iff ℂ).2 (tendsto_sub_nhds_zero_iff.2 hu.continuousAt)
-  refine ((isBigO_refl (fun z : ℂ => z ^ (n + 1)) (𝓝 0)).mul_isLittleO hsmall).congr' ?_
+  have hsmall : (fun z => u z - u 0) =o[𝓝 0] fun _ => (1 : 𝕜) :=
+    (isLittleO_one_iff 𝕜).2 (tendsto_sub_nhds_zero_iff.2 hu.continuousAt)
+  refine ((isBigO_refl (fun z : 𝕜 => z ^ (n + 1)) (𝓝 0)).mul_isLittleO hsmall).congr' ?_
     (by simp)
   filter_upwards [hFu] with z hz
   linear_combination -hz
 
 namespace TauCeti
 
-variable {n q : ℕ} {a l : ℂ} {g G : ℂ → ℂ}
-
-private lemma tendsto_sub_div_pow
-    (hG : (fun z => G z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
-    Tendsto (fun z => (G z - z) / z ^ (n + 1)) (𝓝[≠] 0) (𝓝 a) := by
-  have h := (hG.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).add_const a (x := 𝓝[≠] 0)
-  rw [zero_add] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
-  field_simp
-  ring
-
-private lemma tendsto_zero_of_isLittleO
-    (hG : (fun z => G z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
-    Tendsto G (𝓝[≠] 0) (𝓝 0) := by
-  have hpow : Tendsto (fun z : ℂ => z ^ (n + 1)) (𝓝[≠] 0) (𝓝 0) :=
-    ((continuous_pow (n + 1)).tendsto' 0 0 (zero_pow n.succ_ne_zero)).mono_left nhdsWithin_le_nhds
-  have h := ((tendsto_sub_div_pow hG).mul hpow).add (tendsto_id.mono_left nhdsWithin_le_nhds)
-  rw [mul_zero, add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
-  simp only [id]
-  field_simp
-  ring
+variable {n : ℕ} {a l : 𝕜} {g G : 𝕜 → 𝕜}
 
 /-- If a germ `g` with `g 0 = 0` and multiplier `l ≠ 0` commutes with a germ
 `G z = z + a z ^ (n + 1) + ⋯`, where `a ≠ 0`, then `l ^ n = 1`. -/
@@ -113,12 +94,17 @@ theorem pow_eq_one_of_eventually_comp_eq (hg : HasStrictDerivAt g l 0) (hg0 : g 
     (hl : l ≠ 0) (ha : a ≠ 0)
     (hG : (fun z => G z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1))
     (hcomm : ∀ᶠ z in 𝓝 0, G (g z) = g (G z)) : l ^ n = 1 := by
-  have hle : 𝓝[≠] (0 : ℂ) ≤ 𝓝 0 := nhdsWithin_le_nhds
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact pow_zero l
+  have hle : 𝓝[≠] (0 : 𝕜) ≤ 𝓝 0 := nhdsWithin_le_nhds
+  have hG0 : Tendsto G (𝓝[≠] 0) (𝓝 0) := by
+    simpa [map_zero_of_isLittleO_sub_add_mul_pow hG] using
+      (hasDerivAt_one_of_isLittleO_sub_add_mul_pow hn hG).continuousAt.tendsto.mono_left hle
   have hquot : Tendsto (fun z => g z / z) (𝓝[≠] 0) (𝓝 l) := by
     have h := hg.hasDerivAt.tendsto_slope
     refine h.congr fun z => ?_
     rw [slope_def_field, hg0, sub_zero, sub_zero]
-  have hGquot := tendsto_sub_div_pow hG
+  have hGquot := tendsto_sub_div_pow_of_isLittleO_sub_add_mul_pow hG
   have hg_ne : Tendsto g (𝓝[≠] 0) (𝓝[≠] 0) := by
     simpa [hg0] using hg.hasDerivAt.tendsto_nhdsNE hl
   -- Compare the coefficients of `z ^ (n + 1)` in `G (g z) - g z` and `g (G z) - g z`.
@@ -130,11 +116,11 @@ theorem pow_eq_one_of_eventually_comp_eq (hg : HasStrictDerivAt g l 0) (hg0 : g 
     rw [div_pow]
     field_simp
   have h2 : Tendsto (fun z => (g (G z) - g z) / z ^ (n + 1)) (𝓝[≠] 0) (𝓝 (l * a)) := by
-    have hpair : Tendsto (fun z => (G z, z)) (𝓝[≠] 0) (𝓝 ((0 : ℂ), (0 : ℂ))) := by
+    have hpair : Tendsto (fun z => (G z, z)) (𝓝[≠] 0) (𝓝 ((0 : 𝕜), (0 : 𝕜))) := by
       rw [nhds_prod_eq]
-      exact (tendsto_zero_of_isLittleO hG).prodMk hle
+      exact hG0.prodMk hle
     have hO : (fun z => G z - z) =O[𝓝[≠] 0] fun z => z ^ (n + 1) := by
-      refine ((hGquot.isBigO_one ℂ).mul (isBigO_refl (fun z : ℂ => z ^ (n + 1)) _)).congr' ?_
+      refine ((hGquot.isBigO_one 𝕜).mul (isBigO_refl (fun z : 𝕜 => z ^ (n + 1)) _)).congr' ?_
         (by simp)
       filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
       exact div_mul_cancel₀ _ (pow_ne_zero _ hz)
@@ -152,15 +138,15 @@ theorem pow_eq_one_of_eventually_comp_eq (hg : HasStrictDerivAt g l 0) (hg0 : g 
 
 end TauCeti
 
-/-- Let `g` be a holomorphic germ with `g 0 = 0` whose multiplier is a primitive `q`-th root of
+/-- Let `g` be an analytic germ with `g 0 = 0` whose multiplier is a primitive `q`-th root of
 unity. If `g^[q]` is not the identity near `0`, then `g^[q] z = z + a z ^ (n + 1) + ⋯` with `a ≠ 0`
 and with `n ≥ 1` a multiple of `q`. -/
-theorem AnalyticAt.exists_dvd_isLittleO_iterate_sub {g : ℂ → ℂ} {q : ℕ} (hg : AnalyticAt ℂ g 0)
+theorem AnalyticAt.exists_dvd_isLittleO_iterate_sub {g : 𝕜 → 𝕜} {q : ℕ} (hg : AnalyticAt 𝕜 g 0)
     (hg0 : g 0 = 0) (hq : IsPrimitiveRoot (deriv g 0) q) (hne : ¬ g^[q] =ᶠ[𝓝 0] id) :
-    ∃ (n : ℕ) (a : ℂ), n ≠ 0 ∧ a ≠ 0 ∧ q ∣ n ∧
+    ∃ (n : ℕ) (a : 𝕜), n ≠ 0 ∧ a ≠ 0 ∧ q ∣ n ∧
       (fun z => g^[q] z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1) := by
   have hq0 : q ≠ 0 := by rintro rfl; exact hne .rfl
-  have hiter (k : ℕ) : AnalyticAt ℂ g^[k] 0 := by
+  have hiter (k : ℕ) : AnalyticAt 𝕜 g^[k] 0 := by
     induction k with
     | zero => exact analyticAt_id
     | succ k ih =>
@@ -181,7 +167,7 @@ namespace TauCeti
 these are its attracting vectors for `b = -1` and its repelling vectors for `b = 1`; so if it is the
 `q`-th iterate of a germ `g` with multiplier `l`, then `g` permutes its attracting directions, and
 its repelling directions, in cycles of length `q`. -/
-theorem exists_perm_mul_eq_of_isPrimitiveRoot [NeZero n] {b : ℂ} (hb : b ≠ 0)
+theorem exists_perm_mul_eq_of_isPrimitiveRoot {n q : ℕ} [NeZero n] {a b l : ℂ} (hb : b ≠ 0)
     (hl : IsPrimitiveRoot l q) (hqn : q ∣ n) {v : ZMod n → ℂ} (hv : Injective v)
     (hvb : ∀ j, n * a * v j ^ n = b) :
     ∃ σ : Equiv.Perm (ZMod n), (∀ j, l * v j = v (σ j)) ∧ ∀ j, minimalPeriod σ j = q := by

@@ -14,7 +14,11 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
 
 /-!
 # The Leau–Fatou flower
@@ -46,10 +50,10 @@ has both.
   repelling vector.
 * `TauCeti.exists_eventually_iterate_mem_flowerPetal`: orbits converging to `0` enter the petals.
 
-That the flower contains no periodic orbit other than `{0}`, and that the iterates converge
-uniformly to `0` on the closure of each attracting petal, hold for all flowers and petals:
-`TauCeti.IsLeauFatouFlower.eq_of_isPeriodicPt` and
-`TauCeti.IsAttractingPetal.tendstoUniformlyOn_iterate`.
+No flower contains a periodic orbit other than `{0}`
+(`TauCeti.IsLeauFatouFlower.eq_of_isPeriodicPt`), and if `g` is continuous on the closure of an
+attracting petal, then its iterates converge uniformly to `0` there
+(`TauCeti.IsAttractingPetal.tendstoUniformlyOn_iterate`).
 
 ## Proof
 
@@ -258,8 +262,11 @@ private lemma exists_mem_flowerPetal_of_pow_eq (hn : n ≠ 0) {z t : ℂ} (hz : 
   rw [div_pow, cpow_nat_inv_pow t hn, hz, mul_div_cancel_right₀ _ ht0]
 
 /-- Petals around two different vectors with the same `n`-th power are disjoint. -/
-theorem disjoint_flowerPetal (hn : n ≠ 0) (hc : c ≠ 0) (hcd : c ^ n = d ^ n) (hne : c ≠ d)
-    (R R' : ℝ) : Disjoint (flowerPetal n c R) (flowerPetal n d R') := by
+theorem disjoint_flowerPetal (hn : n ≠ 0) (hcd : c ^ n = d ^ n) (hne : c ≠ d) (R R' : ℝ) :
+    Disjoint (flowerPetal n c R) (flowerPetal n d R') := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact hne (pow_eq_zero_iff hn |>.1 (hcd.symm.trans (zero_pow hn))).symm
   rw [Set.disjoint_left]
   rintro _ ⟨t, ht, rfl⟩ ⟨s, -, hst⟩
   have hts : s = t := by
@@ -270,13 +277,13 @@ theorem disjoint_flowerPetal (hn : n ≠ 0) (hc : c ≠ 0) (hcd : c ^ n = d ^ n)
   subst hts
   exact hne (mul_right_cancel₀ (by simp [cpow_eq_zero_iff, ht0]) hst).symm
 
-private lemma neg_cpow_of_im_pos {t : ℂ} (ht : 0 < t.im) (r : ℂ) :
-    (-t) ^ r = t ^ r * exp (-(π * I * r)) := by
-  have ht0 : t ≠ 0 := by rintro rfl; simp at ht
-  rw [cpow_def_of_ne_zero (neg_ne_zero.2 ht0), cpow_def_of_ne_zero ht0, ← exp_add, Complex.log,
-    Complex.log, norm_neg, arg_neg_eq_arg_sub_pi_of_im_pos ht]
-  push_cast
+private lemma neg_cpow_inv_of_im_pos {t : ℂ} (ht : 0 < t.im) :
+    (-t) ^ (n⁻¹ : ℂ) = t ^ (n⁻¹ : ℂ) * exp (-(π * I * (n⁻¹ : ℂ))) := by
+  rw [neg_cpow_of_arg_pos (arg_pos_iff.2 (.inl ht)), mul_comm]
   ring_nf
+
+private lemma mul_exp_pow (hn : n ≠ 0) (c : ℂ) : (c * exp (π * I / n)) ^ n = -c ^ n := by
+  simpa [mul_pow] using congrArg (c ^ n * ·) (exp_pi_mul_I_mul_div_pow 1 hn)
 
 /-- Two petals around vectors with opposite `n`-th powers meet if and only if their directions
 form the angle `π / n`. -/
@@ -300,14 +307,14 @@ theorem flowerPetal_inter_nonempty_iff (hn : n ≠ 0) (hc : c ≠ 0) (hcd : d ^ 
     rcases him.lt_or_gt with him | him
     · right
       have hroot : (-t) ^ (n⁻¹ : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, ht0]
-      have h := neg_cpow_of_im_pos (t := -t) (by simpa using him) (n⁻¹ : ℂ)
+      have h := neg_cpow_inv_of_im_pos (n := n) (t := -t) (by simpa using him)
       rw [neg_neg] at h
       simp only [h] at hst
       refine mul_right_cancel₀ hroot ?_
       linear_combination (-exp (π * I / n)) * hst - c * (-t) ^ (n⁻¹ : ℂ) * hexp
     · left
       have hroot : t ^ (n⁻¹ : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, ht0]
-      simp only [neg_cpow_of_im_pos him] at hst
+      simp only [neg_cpow_inv_of_im_pos him] at hst
       refine mul_right_cancel₀ hroot ?_
       linear_combination (exp (π * I / n)) * hst - d * t ^ (n⁻¹ : ℂ) * hexp
   · -- For `t` on the positive imaginary axis both `t` and `-t` are in the model region.
@@ -325,10 +332,10 @@ theorem flowerPetal_inter_nonempty_iff (hn : n ≠ 0) (hc : c ≠ 0) (hcd : d ^ 
       simpa [hre] using hmem
     rintro (h | h)
     · refine ⟨_, ⟨t, hmem, rfl⟩, -t, hmem', ?_⟩
-      simp only [neg_cpow_of_im_pos him0, h]
+      simp only [neg_cpow_inv_of_im_pos him0, h]
       linear_combination (c * t ^ (n⁻¹ : ℂ)) * hexp
     · refine ⟨_, ⟨-t, hmem', rfl⟩, t, hmem, ?_⟩
-      simp only [neg_cpow_of_im_pos him0, h]
+      simp only [neg_cpow_inv_of_im_pos him0, h]
       linear_combination (-(d * t ^ (n⁻¹ : ℂ))) * hexp
 
 /-- The petals around the vectors `d` with `d ^ n = c ^ n` or `d ^ n = -c ^ n` cover a punctured
@@ -349,9 +356,7 @@ theorem exists_mem_flowerPetal_or (hn : n ≠ 0) (hc : c ≠ 0) {z : ℂ} (hz : 
   · rw [abs_of_nonneg h] at hle
     exact .inl (exists_mem_flowerPetal_of_pow_eq hn hzt (htR.trans_le hle))
   · rw [abs_of_nonpos h] at hle
-    have hcn : (c * exp (π * I / n)) ^ n = -c ^ n := by
-      rw [mul_pow, ← exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_pi_mul_I]
-      ring
+    have hcn := mul_exp_pow hn c
     obtain ⟨d, hd, hzd⟩ := exists_mem_flowerPetal_of_pow_eq (z := z) (R := R)
       (c := c * exp (π * I / n)) (t := -t) hn (by rw [hcn, hzt]; ring)
       (by simpa using htR.trans_le hle)
@@ -401,16 +406,10 @@ section Germ
 
 variable {g h : ℂ → ℂ} {a : ℂ} {N : Set ℂ}
 
-private lemma map_zero_of_isLittleO
-    (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) : g 0 = 0 := by
-  simpa using (hga.bound one_pos).self_of_nhds
-
 private lemma tendsto_div_sub_one_div_pow
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
     Tendsto (fun z => (g z / z - 1) / z ^ n) (𝓝[≠] 0) (𝓝 a) := by
-  have h := (hga.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).add_const a (x := 𝓝[≠] 0)
-  rw [zero_add] at h
-  refine h.congr' ?_
+  refine (tendsto_sub_div_pow_of_isLittleO_sub_add_mul_pow hga).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
   field_simp
   ring
@@ -418,14 +417,8 @@ private lemma tendsto_div_sub_one_div_pow
 private lemma tendsto_div_self (hn : n ≠ 0)
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
     Tendsto (fun z => g z / z) (𝓝[≠] 0) (𝓝 1) := by
-  have hpow : Tendsto (fun z : ℂ => z ^ n) (𝓝[≠] 0) (𝓝 0) :=
-    ((continuous_pow n).tendsto' 0 0 (zero_pow hn)).mono_left nhdsWithin_le_nhds
-  have h := ((tendsto_div_sub_one_div_pow hga).mul hpow).const_add 1
-  rw [mul_zero, add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
-  field_simp
-  ring
+  refine (hasDerivAt_one_of_isLittleO_sub_add_mul_pow hn hga).tendsto_slope.congr fun z => ?_
+  rw [slope_def_field, map_zero_of_isLittleO_sub_add_mul_pow hga, sub_zero, sub_zero]
 
 /-- In the coordinate `w = -1 / (n a z ^ n)` the germ is asymptotic to the translation by `1`. -/
 private lemma tendsto_inv_sub_inv (hn : n ≠ 0) (ha : a ≠ 0)
@@ -500,7 +493,7 @@ private lemma eventually_mem_closedPetal_add_half (hn : n ≠ 0)
   filter_upwards [h] with z hz c hc R hR
   rintro ⟨t, ht, rfl⟩
   rcases eq_or_ne t 0 with rfl | ht0
-  · simp only [petalMap_zero hn, map_zero_of_isLittleO hga]
+  · simp only [petalMap_zero hn, map_zero_of_isLittleO_sub_add_mul_pow hga]
     exact ⟨0, by simp, petalMap_zero hn c⟩
   simp only [mem_ofPred_eq] at ht
   have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
@@ -532,7 +525,7 @@ theorem eventually_isAttractingPetal_flowerPetal (hn : n ≠ 0) (hc : n * a * c 
     (hN : N ∈ 𝓝 0) (hgN : g '' N ∈ 𝓝 0) :
     ∀ᶠ R in atTop, IsAttractingPetal g 0 N (flowerPetal n c R) := by
   have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
-  have hg0 := map_zero_of_isLittleO hga
+  have hg0 := map_zero_of_isLittleO_sub_add_mul_pow hga
   filter_upwards [eventually_closedPetal_subset hn c
     (inter_mem (eventually_mem_closedPetal_add_half hn hga) (inter_mem hN hgN)),
     eventually_gt_atTop 0] with R hRU hR
@@ -613,30 +606,14 @@ theorem exists_eventually_iterate_mem_flowerPetal (hn : n ≠ 0) (hc : n * a * c
   exact flowerPetal_anti n d (le_max_left R 1)
     ((closedPetal_subset_insert hn d (by linarith) (hstay j)).resolve_left (hz0 _))
 
-private lemma hasDerivAt_one_of_isLittleO (hn : n ≠ 0)
-    (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
-    HasDerivAt g 1 0 := by
-  have hpow : (fun z : ℂ => z ^ (n + 1)) =o[𝓝 0] fun z => z := by
-    simpa using isLittleO_pow_pow (𝕜 := ℂ) (show 1 < n + 1 by lia)
-  rw [hasDerivAt_iff_isLittleO_nhds_zero]
-  refine ((hga.trans hpow).add (hpow.const_mul_left a)).congr_left fun z => ?_
-  simp [map_zero_of_isLittleO hga]
-  ring
-
-private lemma map_nhds_zero_of_isLittleO (hn : n ≠ 0) (hg : HasStrictDerivAt g (deriv g 0) 0)
-    (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
-    map g (𝓝 0) = 𝓝 0 := by
-  have h := hg.map_nhds_eq (by simp [(hasDerivAt_one_of_isLittleO hn hga).deriv])
-  rwa [map_zero_of_isLittleO hga] at h
-
 /-- An inverse of a germ `z + a z ^ (n + 1) + ⋯` is a germ `z - a z ^ (n + 1) + ⋯`. -/
 private lemma isLittleO_of_leftInvOn (hn : n ≠ 0) (hg : HasStrictDerivAt g (deriv g 0) 0)
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1))
     (hN : N ∈ 𝓝 0) (hh : LeftInvOn h g N) :
     (fun z => h z - (z + -a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1) := by
-  have hd := hasDerivAt_one_of_isLittleO hn hga
-  have hg0 := map_zero_of_isLittleO hga
-  rw [← map_nhds_zero_of_isLittleO hn hg hga, isLittleO_map]
+  have hd := hasDerivAt_one_of_isLittleO_sub_add_mul_pow hn hga
+  have hg0 := map_zero_of_isLittleO_sub_add_mul_pow hga
+  rw [← map_nhds_zero_of_isLittleO_sub_add_mul_pow hn hg hga, isLittleO_map]
   have hequiv : g ~[𝓝 0] fun z => z := by
     refine hd.isLittleO.congr (fun z => ?_) fun z => sub_zero z
     simp [hg0]
@@ -659,38 +636,29 @@ theorem eventually_isRepellingPetal_flowerPetal (hn : n ≠ 0) (hc : n * a * c ^
   simp only [hh.isRepellingPetal_iff]
   refine eventually_isAttractingPetal_flowerPetal hn (by linear_combination -hc)
     (isLittleO_of_leftInvOn hn hg hga hN hh) ?_ (by rwa [hh.image_image])
-  exact map_nhds_zero_of_isLittleO hn hg hga ▸ image_mem_map hN
+  exact map_nhds_zero_of_isLittleO_sub_add_mul_pow hn hg hga ▸ image_mem_map hN
 
 /-! ### The flower -/
 
 variable [NeZero n]
 
 private lemma mul_stdAddChar_pow (c : ℂ) (j : ZMod n) : (c * ZMod.stdAddChar j) ^ n = c ^ n := by
-  rw [mul_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
-    AddChar.map_zero_eq_one, mul_one]
-
-private lemma stdAddChar_one_eq : ZMod.stdAddChar (1 : ZMod n) = exp (2 * π * I / n) := by
-  simpa using ZMod.stdAddChar_coe (N := n) 1
+  rw [mul_pow, ZMod.stdAddChar_pow_eq_one, mul_one]
 
 /-- The vectors with the same `n`-th power as `c ≠ 0` are the rotations of `c` by the `n`-th roots
 of unity. -/
 private lemma exists_eq_mul_stdAddChar (hc : c ≠ 0) (hd : d ^ n = c ^ n) :
     ∃ j : ZMod n, d = c * ZMod.stdAddChar j := by
-  obtain ⟨i, -, hi⟩ := (ZMod.isPrimitiveRoot_stdAddChar_one n).eq_pow_of_pow_eq_one
-    (ξ := d / c) (by rw [div_pow, hd, div_self (pow_ne_zero n hc)])
-  refine ⟨i, ?_⟩
-  rw [← mul_one (i : ZMod n), ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, hi, mul_div_cancel₀ d hc]
-
-private lemma mul_exp_pow (c : ℂ) : (c * exp (π * I / n)) ^ n = -c ^ n := by
-  rw [mul_pow, ← exp_natCast_mul, mul_div_cancel₀ _ (NeZero.ne (n : ℂ)), exp_pi_mul_I]
-  ring
+  obtain ⟨j, hj⟩ := ZMod.exists_stdAddChar_eq_of_pow_eq_one (z := d / c)
+    (by rw [div_pow, hd, div_self (pow_ne_zero n hc)])
+  exact ⟨j, by rw [hj, mul_div_cancel₀ d hc]⟩
 
 private lemma mul_stdAddChar_ne_zero (hc : c ≠ 0) (j : ZMod n) : c * ZMod.stdAddChar j ≠ 0 :=
   mul_ne_zero hc (ZMod.stdAddChar.val_isUnit j).ne_zero
 
 private lemma pairwise_disjoint_flowerPetal (hc : c ≠ 0) (R : ℝ) :
     Pairwise (Disjoint on fun j : ZMod n => flowerPetal n (c * ZMod.stdAddChar j) R) :=
-  fun _ _ hij => disjoint_flowerPetal (NeZero.ne n) (mul_stdAddChar_ne_zero hc _)
+  fun _ _ hij => disjoint_flowerPetal (NeZero.ne n)
     (by simp only [mul_stdAddChar_pow])
     (fun h => hij (ZMod.injective_stdAddChar (mul_left_cancel₀ hc h))) R R
 
@@ -700,10 +668,10 @@ private lemma inter_nonempty_iff_of_ne_zero (hc : c ≠ 0) (hR : 0 < R) (i j : Z
       flowerPetal n (c * exp (π * I / n) * ZMod.stdAddChar j) R).Nonempty ↔
       j = i ∨ j = i - 1 := by
   have hee : exp (π * I / n) * exp (π * I / n) = ZMod.stdAddChar (1 : ZMod n) := by
-    rw [stdAddChar_one_eq, ← exp_add]
+    rw [ZMod.stdAddChar_one_eq_exp, ← exp_add]
     ring_nf
   rw [flowerPetal_inter_nonempty_iff (NeZero.ne n) (mul_stdAddChar_ne_zero hc i)
-    (by simp only [mul_stdAddChar_pow, mul_exp_pow]) hR]
+    (by simp only [mul_stdAddChar_pow, mul_exp_pow (NeZero.ne n)]) hR]
   refine or_congr ?_ ?_
   · rw [mul_right_comm c, mul_left_inj' (exp_ne_zero _), mul_right_inj' hc,
       ZMod.injective_stdAddChar.eq_iff]
@@ -726,7 +694,7 @@ private lemma insert_iUnion_flowerPetal_mem_nhds (hc : c ≠ 0) (R : ℝ) :
   · obtain ⟨j, rfl⟩ := exists_eq_mul_stdAddChar hc hd
     exact .inl (mem_iUnion.2 ⟨j, hzd⟩)
   · obtain ⟨j, rfl⟩ := exists_eq_mul_stdAddChar (mul_ne_zero hc (exp_ne_zero (π * I / n)))
-      (hd.trans (mul_exp_pow c).symm)
+      (hd.trans (mul_exp_pow (NeZero.ne n) c).symm)
     exact .inr (mem_iUnion.2 ⟨j, hzd⟩)
 
 /-- **The Leau–Fatou flower, with explicit petals.** Let `g z = z + a z ^ (n + 1) + ⋯` be injective
@@ -743,13 +711,13 @@ theorem eventually_isLeauFatouFlower_flowerPetal (hc : n * a * c ^ n = -1)
       (fun j : ZMod n => flowerPetal n (c * exp (π * I / n) * ZMod.stdAddChar j) R) := by
   have hn : n ≠ 0 := NeZero.ne n
   have hc0 : c ≠ 0 := by rintro rfl; simp [hn] at hc
-  have hgN : g '' N ∈ 𝓝 0 := map_nhds_zero_of_isLittleO hn hg hga ▸ image_mem_map hN
+  have hgN : g '' N ∈ 𝓝 0 := map_nhds_zero_of_isLittleO_sub_add_mul_pow hn hg hga ▸ image_mem_map hN
   filter_upwards [eventually_all.2 fun j : ZMod n =>
       eventually_isAttractingPetal_flowerPetal (c := c * ZMod.stdAddChar j) hn
         (by rw [mul_stdAddChar_pow, hc]) hga hN hgN,
     eventually_all.2 fun j : ZMod n =>
       eventually_isRepellingPetal_flowerPetal (c := c * exp (π * I / n) * ZMod.stdAddChar j) hn
-        (by rw [mul_stdAddChar_pow, mul_exp_pow]; linear_combination -hc) hg hga hN hinj,
+        (by rw [mul_stdAddChar_pow, mul_exp_pow hn]; linear_combination -hc) hg hga hN hinj,
     eventually_gt_atTop 0] with R hatt hrep hR
   exact
     { isAttractingPetal := hatt
@@ -762,16 +730,18 @@ theorem eventually_isLeauFatouFlower_flowerPetal (hc : n * a * c ^ n = -1)
 
 /-- **The Leau–Fatou flower theorem.** Let `g z = z + a z ^ (n + 1) + ⋯` with `n ≥ 1` and `a ≠ 0`,
 for instance a holomorphic germ, be injective on a neighbourhood `N` of `0`. Then `g` has a flower
-of `n` attracting petals `P j` and `n` repelling petals `P' j` in `N`. The petal `P j` contains near
-`0` a sector around an attracting vector `v j`, one with `n * a * v j ^ n < 0`, and `P' j` a sector
-around a repelling vector `v' j`, one with `n * a * v' j ^ n > 0`; the vectors are normalized so
-that these numbers are `-1` and `1`, and as `v` and `v'` are injective every attracting and every
-repelling direction occurs once. Every orbit that converges to `0` without reaching it eventually
-stays in one of the attracting petals. -/
+of `n` attracting petals `P j` and `n` repelling petals `P' j` in `N`. None of the petals contains
+`0`, so `g` maps each `P j` into itself (`TauCeti.IsAttractingPetal.mapsTo`). The petal `P j`
+contains near `0` a sector around an attracting vector `v j`, one with `n * a * v j ^ n < 0`, and
+`P' j` a sector around a repelling vector `v' j`, one with `n * a * v' j ^ n > 0`; the vectors are
+normalized so that these numbers are `-1` and `1`, and as `v` and `v'` are injective every
+attracting and every repelling direction occurs once. Every orbit that converges to `0` without
+reaching it eventually stays in one of the attracting petals. -/
 theorem exists_isLeauFatouFlower (ha : a ≠ 0) (hg : HasStrictDerivAt g (deriv g 0) 0)
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1))
     (hN : N ∈ 𝓝 0) (hinj : InjOn g N) :
     ∃ (v v' : ZMod n → ℂ) (P P' : ZMod n → Set ℂ), IsLeauFatouFlower g 0 N P P' ∧
+      (∀ j, 0 ∉ P j) ∧ (∀ j, 0 ∉ P' j) ∧
       Injective v ∧ (∀ j, n * a * v j ^ n = -1) ∧
       Injective v' ∧ (∀ j, n * a * v' j ^ n = 1) ∧
       (∀ᶠ z in 𝓝[≠] 0, ∀ j, |arg (z / v j)| < π / (2 * n) → z ∈ P j) ∧
@@ -794,9 +764,11 @@ theorem exists_isLeauFatouFlower (ha : a ≠ 0) (hg : HasStrictDerivAt g (deriv 
     filter_upwards [self_mem_nhdsWithin, (eventually_mul_div_pow_lt_one hn
       (b * ZMod.stdAddChar j) R).filter_mono nhdsWithin_le_nhds] with z hz hzR
     exact mem_flowerPetal_of_abs_arg_lt hn (mul_stdAddChar_ne_zero hb j) hz hzR
-  refine ⟨_, _, _, _, hR, hinj hc0, fun j => by simp only [mul_stdAddChar_pow, hc], hinj hce0,
-    fun j => ?_, hsector hc0, hsector hce0, fun z hz hz0 => ?_⟩
-  · simp only [mul_stdAddChar_pow, mul_exp_pow]
+  refine ⟨_, _, _, _, hR, fun j => zero_notMem_flowerPetal hn (mul_stdAddChar_ne_zero hc0 j) R,
+    fun j => zero_notMem_flowerPetal hn (mul_stdAddChar_ne_zero hce0 j) R, hinj hc0,
+    fun j => by simp only [mul_stdAddChar_pow, hc], hinj hce0, fun j => ?_,
+    hsector hc0, hsector hce0, fun z hz hz0 => ?_⟩
+  · simp only [mul_stdAddChar_pow, mul_exp_pow hn]
     linear_combination -hc
   · obtain ⟨d, hd, hzd⟩ := exists_eventually_iterate_mem_flowerPetal hn hc hga R hz hz0
     obtain ⟨j, rfl⟩ := exists_eq_mul_stdAddChar hc0 hd
