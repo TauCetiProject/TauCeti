@@ -9,12 +9,10 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
-import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Graded comodule algebras
@@ -40,7 +38,7 @@ a preimage. The statements on homogeneous cores and on `φ` require `H` to be fl
 * `TauCeti.ComoduleAlgebra.isHomogeneous_coinvariants`: homogeneous components of invariants are
   invariant.
 * `TauCeti.ComoduleAlgebra.quotient_coact_mem_decomposeTensor`: the coaction of a quotient
-  preserves the images of the pieces.
+  preserves the image of a piece that the coaction preserves.
 * `Ideal.coact_mem_map_includeLeft_homogeneousCore`: the homogeneous core of a stable ideal is
   stable.
 * `AlgHom.mem_coinvariants_of_map_mem_coinvariants`: an equivariant map that is injective on a piece
@@ -76,21 +74,22 @@ section Quotient
 variable {ι R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A] {𝒜 : ι → Submodule R A}
 
-/-- **Quotients of graded comodule algebras.** If the coaction of `A` preserves the family `𝒜`, the
-coaction of the quotient of `A` by a stable ideal preserves the images of the `𝒜 i`. If the ideal is
-homogeneous, these images grade the quotient (`HomogeneousIdeal.quotientGrading`). -/
-theorem quotient_coact_mem_decomposeTensor
-    (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
+/-- **Quotients of graded comodule algebras.** If the coaction of `A` preserves the piece
+`𝒜 i`, the coaction of the quotient of `A` by a stable ideal preserves the image of `𝒜 i`. If `𝒜` is
+a grading and the ideal is homogeneous, these images grade the quotient
+(`HomogeneousIdeal.quotientGrading`). -/
+theorem quotient_coact_mem_decomposeTensor {i : ι}
+    (h𝒜 : ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
     (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
-    {i : ι} {x : A ⧸ I} (hx : x ∈ GradedAlgebra.quotientPiece 𝒜 I i) :
+    {x : A ⧸ I} (hx : x ∈ GradedAlgebra.quotientPiece 𝒜 I i) :
     letI := quotient I hI
     Comodule.coact (R := R) (C := H) x ∈
       decomposeTensor (GradedAlgebra.quotientPiece 𝒜 I) H i := by
   let := quotient I hI
   simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜 ⊢
-  let N : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
+  let N : Subcomodule R H A := .ofSubmodule (𝒜 i) h𝒜
   let q := (Ideal.Quotient.mkₐ R I).toComoduleHom (quotient_coact_mk I hI)
   have hN : (N.map q).toSubmodule = GradedAlgebra.quotientPiece 𝒜 I i := by
     rw [Subcomodule.map_toSubmodule, Subcomodule.toSubmodule_carrier,
@@ -148,8 +147,8 @@ end Map
 
 section HomogeneousCore
 
-variable {ι R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
-  [Semiring A] [Algebra R A] [Comodule R H A] [DecidableEq ι] [AddMonoid ι]
+variable {ι R H A : Type*} [CommRing R] [Semiring H] [Algebra R H] [Coalgebra R H]
+  [Module.Flat R H] [Semiring A] [Algebra R A] [Comodule R H A] [DecidableEq ι] [AddMonoid ι]
   {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
 
 /-- **The homogeneous core of a stable ideal is stable.** If the coaction of `A` preserves the
@@ -166,10 +165,7 @@ theorem _root_.Ideal.coact_mem_map_includeLeft_homogeneousCore (I : Ideal A)
         (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
   simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
   -- The core is the sum of the subcomodules `𝒜 i ∩ I`.
-  let J : Subcomodule R H A := .ofSubmodule (I.restrictScalars R) fun x hx ↦ by
-    rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
-    simpa only [Algebra.TensorProduct.toRingHom_includeLeft, Submodule.restrictScalars_mem] using
-      hI x hx
+  let J := I.toSubcomodule hI
   let N (i : ι) : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
   let K (i : ι) := (J.comap (N i).subtype).map (N i).subtype
   have hK {i : ι} {x : A} : x ∈ K i ↔ x ∈ 𝒜 i ∧ x ∈ I := by

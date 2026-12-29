@@ -52,7 +52,7 @@ noncomputable def quotient (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
     ComoduleAlgebra R H (A ⧸ I) := by
-  let N : Subcomodule R H A := idealSubcomodule I hI
+  let N : Subcomodule R H A := I.toSubcomodule hI
   letI : Comodule R H (A ⧸ I) := Subcomodule.instComoduleQuotient N
   have hcoact (a : A) :
       Comodule.coact (R := R) (C := H) (Ideal.Quotient.mk I a) =
@@ -109,11 +109,11 @@ theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
         (Comodule.coact (R := R) (C := H) x) := by
   let := quotient I hI
   -- By definition, `A ⧸ I` with the coaction of `quotient I hI` is the comodule quotient of `A` by
-  -- `idealSubcomodule I hI`, so the lift to that quotient is a comodule morphism out of `A ⧸ I`.
+  -- `I.toSubcomodule hI`, so the lift to that quotient is a comodule morphism out of `A ⧸ I`.
   let g : Comodule.Hom R H (A ⧸ I) B :=
-    (idealSubcomodule I hI).liftQ (f.toComoduleHom hf) fun a ha ↦ by
+    (I.toSubcomodule hI).liftQ (f.toComoduleHom hf) fun a ha ↦ by
       rw [LinearMap.mem_ker, AlgHom.toComoduleHom_toLinearMap, AlgHom.toLinearMap_apply]
-      exact h a (mem_idealSubcomodule.1 (Subcomodule.mem_toSubmodule.1 ha))
+      exact h a (Ideal.mem_toSubcomodule.1 (Subcomodule.mem_toSubmodule.1 ha))
   refine AlgHom.coact_apply_of_toLinearMap_eq _ (f := g) (LinearMap.ext fun y ↦ ?_) x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
   exact (Subcomodule.liftQ_apply _ _ _ a).trans <| (f.toComoduleHom_apply hf a).trans
@@ -121,24 +121,10 @@ theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
 
 end Quotient
 
-section Kernel
+section LeftAnnihilator
 
 variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
-
-/-- **The kernel of an equivariant algebra map is a stable ideal**, for a flat bialgebra `H` over a
-commutative ring. The coactions need not be multiplicative. -/
-theorem _root_.AlgHom.coact_mem_map_includeLeft_ker [Semiring A] [Algebra R A] [Comodule R H A]
-    {B : Type*} [Semiring B] [Algebra R B] [Comodule R H B] (f : A →ₐ[R] B)
-    (hf : ∀ a : A, Comodule.coact (R := R) (C := H) (f a) =
-      Algebra.TensorProduct.map f (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
-    Comodule.coact (R := R) (C := H) a ∈
-      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  refine (f.toComoduleHom hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
-  ext b
-  simp
-
-variable [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A)
+  [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A)
 include hf
 
 /-- **The left annihilator of an invariant element is a stable left ideal**, for a flat bialgebra
@@ -182,7 +168,7 @@ theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [
     AlgHom.toLinearMap_apply, Comodule.Hom.coe_toLinearMap, m, mulRightHom_apply,
     mem_coinvariants] using key
 
-end Kernel
+end LeftAnnihilator
 
 section Annihilator
 

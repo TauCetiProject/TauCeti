@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -26,8 +28,11 @@ comodule-algebra coaction too (`Comodule.isRightComoduleAlgebra_regular`).
 
 For algebras with coactions that need not respect the algebra structures, an algebra map that
 intertwines the coactions is a morphism of comodules (`AlgHom.toComoduleHom`), and conversely
-(`AlgHom.coact_apply_of_toLinearMap_eq`). An ideal that is a subcomodule is stable under the
-coaction (`Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq`).
+(`AlgHom.coact_apply_of_toLinearMap_eq`). A left ideal that is stable under the coaction is a
+subcomodule (`Ideal.toSubcomodule`), and conversely an ideal that is a subcomodule is stable
+(`TauCeti.Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq`). If the coalgebra is flat, the
+kernel of an algebra map that intertwines the coactions is such an ideal
+(`AlgHom.coact_mem_map_includeLeft_ker`).
 -/
 
 public section
@@ -122,6 +127,33 @@ theorem _root_.AlgHom.coact_apply_of_toLinearMap_eq (φ : A →ₐ[R] B) {f : Co
   simpa [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def] using
     f.coact_apply_of_toLinearMap_eq hf a
 
+end ComoduleHom
+
+section Ideal
+
+variable [Algebra R C] [Coalgebra R C] [Comodule R C A]
+
+/-- A coaction-stable left ideal as a subcomodule: an ideal `I` whose image under the coaction lies
+in the ideal it generates in `A ⊗[R] C`. The coaction need not be multiplicative. If `A` is a
+commutative comodule algebra, the closed subscheme that `I` cuts out is stable under the action. The
+body is exposed because the quotient by this subcomodule is the ideal quotient `A ⧸ I` by
+definition, which `TauCeti.ComoduleAlgebra.quotient` uses. -/
+@[expose] noncomputable def _root_.Ideal.toSubcomodule (I : Ideal A)
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := C) a ∈
+      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C)) :
+    Subcomodule R C A where
+  carrier := I.restrictScalars R
+  coact_mem' a ha := by
+    rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
+    simpa only [Algebra.TensorProduct.toRingHom_includeLeft, Submodule.restrictScalars_mem] using
+      hI a ha
+
+/-- Membership in the subcomodule of a coaction-stable ideal is membership in the ideal. -/
+@[simp]
+theorem _root_.Ideal.mem_toSubcomodule {I : Ideal A} {hI} {a : A} :
+    a ∈ I.toSubcomodule (R := R) (C := C) hI ↔ a ∈ I :=
+  Iff.rfl
+
 /-- An ideal whose underlying submodule is a subcomodule is stable under the coaction. The coaction
 need not be multiplicative. -/
 theorem Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq
@@ -134,7 +166,21 @@ theorem Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq
   rwa [← Subcomodule.toSubmodule_carrier, h, ← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq,
     Submodule.restrictScalars_mem] at ha'
 
-end ComoduleHom
+end Ideal
+
+/-- **The kernel of an equivariant algebra map is a stable ideal**, if `C` is flat over the
+commutative ring `R`. The coactions need not be multiplicative. -/
+theorem _root_.AlgHom.coact_mem_map_includeLeft_ker {R C A B : Type*} [CommRing R] [Semiring C]
+    [Algebra R C] [Coalgebra R C] [Module.Flat R C] [Semiring A] [Algebra R A] [Comodule R C A]
+    [Semiring B] [Algebra R B] [Comodule R C B] (f : A →ₐ[R] B)
+    (hf : ∀ a : A, Comodule.coact (R := R) (C := C) (f a) =
+      Algebra.TensorProduct.map f (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a))
+    {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
+    Comodule.coact (R := R) (C := C) a ∈
+      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
+  refine (f.toComoduleHom hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  ext b
+  simp
 
 /-- On an `R`-algebra, the trivial right coaction of an `R`-bialgebra is the underlying
 linear map of the left tensor-product inclusion. -/

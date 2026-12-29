@@ -155,12 +155,12 @@ theorem comap_sup_le_radical {I I' : Ideal A}
   -- to an invariant `g` that is a polynomial without constant term in elements of `I'`.
   let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
   let := quotient I hI
-  let V := idealSubcomodule I' hI'
+  let V := I'.toSubcomodule hI'
   have hq : Ideal.Quotient.mkₐ k I (x : A) = Ideal.Quotient.mkₐ k I z := by
     rw [Subalgebra.algebraMap_apply] at hyz
     rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← hyz, add_sub_cancel_right]
   obtain ⟨d, hd, F, hFd, hF, hFz⟩ := hH.exists_map_lift_eq_pow V.subtype (Ideal.Quotient.mkₐ k I)
-    (quotient_coact_mk I hI) (m := ⟨z, mem_idealSubcomodule.2 hz⟩) (by
+    (quotient_coact_mk I hI) (m := ⟨z, Ideal.mem_toSubcomodule.2 hz⟩) (by
       rw [Subcomodule.subtype_apply, ← hq]
       exact map_mem_coinvariants _ (quotient_coact_mk I hI) x.property)
   rw [Subcomodule.subtype_apply, ← hq, ← map_pow, Ideal.Quotient.mkₐ_eq_mk,
@@ -170,7 +170,8 @@ theorem comap_sup_le_radical {I I' : Ideal A}
     have h := AlgHom.apply_eq_pow_mul_of_forall_ι_eq
       ((Ideal.Quotient.mkₐ k I').comp (SymmetricAlgebra.lift V.subtype.toLinearMap))
       ((Ideal.Quotient.mkₐ k I').comp (SymmetricAlgebra.lift V.subtype.toLinearMap)) 0
-      (fun v ↦ by simpa using Ideal.Quotient.eq_zero_iff_mem.2 (mem_idealSubcomodule.1 v.property))
+      (fun v ↦ by
+        simpa using Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_toSubcomodule.1 v.property))
       hFd
     rw [zero_pow hd.ne', zero_mul, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at h

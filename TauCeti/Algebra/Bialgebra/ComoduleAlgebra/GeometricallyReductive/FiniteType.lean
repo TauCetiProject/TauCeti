@@ -199,7 +199,7 @@ private theorem finiteType_coinvariants_of_gradedAlgebra [Algebra.FiniteType k A
   let := quotient J hJ
   let := GradedAlgebra.gradedAlgebraQuotientPiece ℬ J hJh
   refine ih _ ?_ (B ⧸ J) (GradedAlgebra.quotientPiece ℬ J) (fun x hx ↦ ?_)
-    (fun i x ↦ quotient_coact_mem_decomposeTensor hℬ J hJ)
+    (fun i x ↦ quotient_coact_mem_decomposeTensor (hℬ i) J hJ)
     ((Ideal.Quotient.mk J).comp π) (Ideal.Quotient.mk_surjective.comp hπ) rfl
   · rw [← RingHom.comap_ker, Ideal.mk_ker, ← hker, RingHom.ker_eq_comap_bot]
     exact (Ideal.orderEmbeddingOfSurjective π hπ).strictMono (bot_lt_iff_ne_bot.2 hJ0)
@@ -238,7 +238,7 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
       (fun _ ↦ φ.coact_mem_map_includeLeft_ker hφ) h𝒮 hx
   let := quotient J hJ
   let := GradedAlgebra.gradedAlgebraQuotientPiece 𝒮 J (HomogeneousIdeal.isHomogeneous _)
-  have h𝒬 (i : ℕ) (x) := quotient_coact_mem_decomposeTensor h𝒮 J hJ (i := i) (x := x)
+  have h𝒬 (i : ℕ) (x) := quotient_coact_mem_decomposeTensor (h𝒮 i) J hJ (x := x)
   have : Algebra.FiniteType k (coinvariants k H (SymmetricAlgebra k V ⧸ J)) := by
     refine hH.finiteType_coinvariants_of_gradedAlgebra (GradedAlgebra.quotientPiece 𝒮 J)
       (fun x hx ↦ ?_) h𝒬
