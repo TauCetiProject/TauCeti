@@ -80,12 +80,8 @@ def quadraticBalancedCategory :
   exact
     { twist := quadraticTwist σ
       twist_tensor := fun X Y ↦ by
-        apply ObjectProperty.hom_ext
-        apply CategoryTheory.GradedObject.hom_ext
-        intro n
-        apply ModuleCat.hom_ext
-        apply linearMap_ext_tmul
-        intro i j hij x y
+        apply tensor_hom_ext
+        intro i j n hij x y
         simp only [Functor.id_obj, ObjectProperty.FullSubcategory.comp_hom,
           TwistedGradedObject.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
         rw [tensorHom_hom_tmul]
@@ -116,11 +112,9 @@ lemma quadraticForm_mul_c_neg (g : Additive G) :
 
 variable {σ}
 
-/-- The braiding of `VecTwisted R G σ.toTwistingCocycle` determined by the abelian cocycle `σ`,
-made available to the statements of this section. -/
-local instance braidedCategoryOfAbelianCocycle :
-    BraidedCategory (VecTwisted R G σ.toTwistingCocycle) :=
-  braidedCategory σ
+-- The braiding determined by the abelian cocycle `σ`, made available to the statements of this
+-- section. This is the existing `braidedCategory`, not a second declaration.
+attribute [local instance] braidedCategory
 
 /-- Pairing the Drinfeld comparison with a homogeneous element of the right dual contributes
 exactly the braiding scalar `σ.c i j`. -/
@@ -292,23 +286,7 @@ private theorem braiding_delta_comp_braiding_delta_at_mul (g h : G) :
     (delta (c := σ.toTwistingCocycle) g).obj
     (delta (c := σ.toTwistingCocycle) h).obj
     (.ofMul g) (.ofMul h) (.ofMul g + .ofMul h) rfl
-  let e : (delta (c := σ.toTwistingCocycle) g ⊗ delta h).obj
-        (.ofMul g + .ofMul h) ≅
-      (delta (c := σ.toTwistingCocycle) (g * h)).obj (.ofMul g + .ofMul h) :=
-    { hom := (deltaTensorIso (c := σ.toTwistingCocycle) g h).hom.hom _
-      inv := (deltaTensorIso (c := σ.toTwistingCocycle) g h).inv.hom _
-      hom_inv_id := congrArg (fun f ↦ f.hom (.ofMul g + .ofMul h))
-        (deltaTensorIso (c := σ.toTwistingCocycle) g h).hom_inv_id
-      inv_hom_id := congrArg (fun f ↦ f.hom (.ofMul g + .ofMul h))
-        (deltaTensorIso (c := σ.toTwistingCocycle) g h).inv_hom_id }
-  let _ : IsIso e.hom := e.isIso_hom
-  let _ : IsIso (ι ≫ e.hom) := by
-    rw [show ι ≫ e.hom =
-      ((deltaObjIso g _ rfl).hom ⊗ₘ (deltaObjIso h _ rfl).hom) ≫
-        (λ_ (ModuleCat.of R R)).hom ≫ (deltaObjIso (g * h) _ rfl).inv from
-      ι_deltaTensorIso_hom_hom (c := σ.toTwistingCocycle) g h]
-    infer_instance
-  let _ : IsIso ι := IsIso.of_isIso_comp_right ι e.hom
+  let _ : IsIso ι := isIso_ιTensorObj_delta (c := σ.toTwistingCocycle) g h
   apply (cancel_epi ι).mp
   change ι ≫ (((β_ (delta (c := σ.toTwistingCocycle) g)
       (delta (c := σ.toTwistingCocycle) h)).hom ≫
@@ -341,12 +319,9 @@ theorem braiding_delta_comp_braiding_delta (g h : G) :
   · have hn' : n ≠ .ofMul (g * h) := by simpa only [ofMul_mul] using hn
     let e : (delta (c := σ.toTwistingCocycle) g ⊗ delta h).obj n ≅
         (delta (c := σ.toTwistingCocycle) (g * h)).obj n :=
-      { hom := (deltaTensorIso (c := σ.toTwistingCocycle) g h).hom.hom n
-        inv := (deltaTensorIso (c := σ.toTwistingCocycle) g h).inv.hom n
-        hom_inv_id := congrArg (fun f ↦ f.hom n)
-          (deltaTensorIso (c := σ.toTwistingCocycle) g h).hom_inv_id
-        inv_hom_id := congrArg (fun f ↦ f.hom n)
-          (deltaTensorIso (c := σ.toTwistingCocycle) g h).inv_hom_id }
+      (CategoryTheory.GradedObject.eval n).mapIso
+        ((objects R G σ.toTwistingCocycle).ι.mapIso
+          (deltaTensorIso (c := σ.toTwistingCocycle) g h))
     have hz := (isZero_delta_obj_of_ne (c := σ.toTwistingCocycle) (g * h) hn').of_iso e
     exact hz.eq_of_src _ _
 
@@ -648,9 +623,7 @@ variable {k : Type u} [Field k]
 transported from the free carrier using the fact that finite projective vector spaces are free. -/
 theorem isSplitSimpleFamily_delta :
     IsSplitSimpleFamily k (delta (c := c) : G → VecTwisted k G c) := by
-  let _ : (free c).ι.EssSurj := ⟨fun X ↦ by
-    have hX : free c X := by rw [free_eq_top]; trivial
-    exact ⟨⟨X, hX⟩, ⟨Iso.refl X⟩⟩⟩
+  let _ : (free c).ι.IsEquivalence := ObjectProperty.isEquivalence_ι (free_eq_top (R := k) (c := c))
   exact (isSplitSimpleFamily_freeDelta (R := k) (c := c)).map (free c).ι
 
 /-- The abelian structure on the pointed carrier, obtained from its split simple family. -/

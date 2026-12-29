@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData.Basic
-public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Bicharacter algebra for pointed modular data
@@ -32,13 +31,10 @@ section Basic
 variable {k H : Type u} [CommRing k] [CommGroup H] [DecidableEq H]
   (τ : GradedObject.AbelianCocycle (Additive H) k)
 
-/-- The double-braiding bicharacter, with its unit values read in the coefficient ring. -/
-def scalarBicharacter (a : Additive H) : AddChar (Additive H) k where
-  toFun b := (τ.bicharacter a b : k)
-  map_zero_eq_one' := congrArg Units.val (AddChar.map_zero_eq_one (τ.bicharacter a))
-  map_add_eq_mul' b d := by
-    simpa only [Units.val_mul] using congrArg Units.val
-      (AddChar.map_add_eq_mul (τ.bicharacter a) b d)
+/-- The double-braiding bicharacter, with its unit values read in the coefficient ring: the
+postcomposition of `τ.bicharacter a` with the units coercion. -/
+def scalarBicharacter (a : Additive H) : AddChar (Additive H) k :=
+  (Units.coeHom k).compAddChar (τ.bicharacter a)
 
 omit [DecidableEq H] in
 @[simp]
@@ -74,16 +70,13 @@ theorem scalarBicharacter_eq_one_iff (hτ : BicharacterNondegenerate τ)
     (a : Additive H) : scalarBicharacter τ a = 1 ↔ a = 0 := by
   constructor
   · intro h
-    apply hτ
-    apply AddChar.ext
-    intro b
-    apply Units.ext
-    have hb := congrFun (congrArg DFunLike.coe h) b
-    simpa using hb
+    refine hτ (MonoidHom.compAddChar_injective_right (Units.coeHom k)
+      Units.coeHom_injective ?_)
+    rw [AddChar.map_zero_eq_one]
+    exact h
   · rintro rfl
-    apply AddChar.ext
-    intro b
-    simp
+    rw [scalarBicharacter, AddChar.map_zero_eq_one]
+    rfl
 
 /-- The bicharacter matrix indexed by the grading group. -/
 @[expose] def bicharacterMatrix : Matrix H H k := fun g h ↦
@@ -98,27 +91,13 @@ theorem nondegenerate_of_isUnit_bicharacterMatrix [Nontrivial k] [Fintype H]
     (hB : IsUnit (bicharacterMatrix τ)) :
     BicharacterNondegenerate τ := by
   intro a b hab
-  by_contra hab'
-  let g : H := Multiplicative.ofAdd a
-  let h : H := Multiplicative.ofAdd b
-  have hgh : g ≠ h := by
-    intro e
-    exact hab' (Additive.toMul.injective e)
-  obtain ⟨C, hBC⟩ := isUnit_iff_exists_inv.mp hB
-  have hrow (x : H) : bicharacterMatrix τ g x = bicharacterMatrix τ h x := by
-    change scalarBicharacter τ a (.ofMul x) = scalarBicharacter τ b (.ofMul x)
-    simp only [scalarBicharacter_apply]
+  have hrow : (bicharacterMatrix τ).row (Multiplicative.ofAdd a : H) =
+      (bicharacterMatrix τ).row (Multiplicative.ofAdd b : H) := by
+    funext x
+    simp only [Matrix.row_def]
     exact congrArg Units.val <| congrFun (congrArg DFunLike.coe hab) (.ofMul x)
-  have hprod (j : H) :
-      (bicharacterMatrix τ * C) g j = (bicharacterMatrix τ * C) h j := by
-    simp only [Matrix.mul_apply]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [hrow x]
-  have hone := hprod g
-  rw [hBC] at hone
-  simp [Matrix.one_apply] at hone
-  exact hgh hone.symm
+  exact Additive.toMul.injective
+    ((Matrix.linearIndependent_rows_of_isUnit hB).injective hrow)
 
 /-- The grading-group form of charge conjugation. -/
 @[expose] def gradingDualMatrix : Matrix H H k := fun g h ↦ if g = h⁻¹ then 1 else 0
@@ -138,21 +117,15 @@ theorem sum_scalarBicharacter (hτ : BicharacterNondegenerate τ) (a : Additive 
     ∑ g : H, scalarBicharacter τ a (.ofMul g) =
       if a = 0 then (Fintype.card H : k) else 0 := by
   classical
-  by_cases ha : a = 0
-  · subst a
-    simp only [↓reduceIte]
-    calc
-      _ = ∑ g : Additive H, scalarBicharacter τ 0 g :=
-        Fintype.sum_equiv Additive.ofMul _ _ fun _ ↦ rfl
-      _ = (Fintype.card (Additive H) : k) := AddChar.sum_eq_card_of_eq_one
-        ((scalarBicharacter_eq_one_iff τ hτ 0).2 rfl)
-      _ = _ := by rw [Fintype.card_congr Additive.ofMul.symm]
-  · simp only [ha, ↓reduceIte]
-    calc
-      _ = ∑ g : Additive H, scalarBicharacter τ a g :=
-        Fintype.sum_equiv Additive.ofMul _ _ fun _ ↦ rfl
-      _ = 0 := AddChar.sum_eq_zero_of_ne_one
-        (fun h ↦ ha ((scalarBicharacter_eq_one_iff τ hτ a).1 h))
+  calc
+    _ = ∑ b : Additive H, scalarBicharacter τ a b :=
+      Fintype.sum_equiv Additive.ofMul _ _ fun _ ↦ rfl
+    _ = if scalarBicharacter τ a = 0 then (Fintype.card (Additive H) : k) else 0 :=
+      AddChar.sum_eq_ite _
+    _ = _ := by
+      have hcard : (Fintype.card (Additive H) : k) = (Fintype.card H : k) :=
+        congrArg Nat.cast (Fintype.card_congr Additive.ofMul.symm)
+      simp only [hcard, ← AddChar.one_eq_zero, scalarBicharacter_eq_one_iff τ hτ]
 
 /-- Orthogonality also gives `B² = |H| E`, where `E` sends a degree to its inverse. -/
 theorem bicharacterMatrix_sq (hτ : BicharacterNondegenerate τ) :

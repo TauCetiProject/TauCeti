@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData.Nondegenerate
+public import TauCeti.Algebra.Group.AddChar.Equiv
+public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 
 /-!
 # Concrete consumers of pointed modular data
@@ -67,52 +69,33 @@ theorem ordinary_pUnit_modularData :
   · rw [pointedDualMatrix_apply]
     simp
 
-/-- Removing the two multiplicative/additive type synonyms recovers the original additive
-group. -/
-def doubleAdditiveToAdd (A : Type*) [AddGroup A] :
-    Additive (Multiplicative A) →+ A where
-  toFun a := a.toMul.toAdd
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-/-- The sign character of `ZMod 2`, valued in nonzero field scalars. -/
-def zmodTwoSign (k : Type u) [CommRing k] : AddChar (ZMod 2) kˣ :=
-  AddChar.zmodChar 2 (ζ := (-1 : kˣ)) (by norm_num)
-
-/-- Every value of the sign character has square one. -/
-theorem zmodTwoSign_mul_self (k : Type u) [CommRing k] (a : ZMod 2) :
-    zmodTwoSign k a * zmodTwoSign k a = 1 := by
-  have hlt := ZMod.val_lt a
-  have ha : a.val = 0 ∨ a.val = 1 := by omega
-  rcases ha with ha | ha <;>
-    simp [zmodTwoSign, AddChar.zmodChar_apply, ha]
-
-/-- The symmetric sign bicharacter on `ZMod 2`. -/
-def zmodTwoSignBicharacter (k : Type u) [CommRing k] :
-    AddChar (ZMod 2) (AddChar (ZMod 2) kˣ) where
-  toFun a := ((zmodTwoSign k).mulShift a)
-  map_zero_eq_one' := (zmodTwoSign k).mulShift_zero
-  map_add_eq_mul' a b := ((zmodTwoSign k).mulShift_mul a b).symm
-
-/-- The sign bicharacter transported to the grading convention `Additive (Multiplicative
-(ZMod 2))`. -/
+/-- The sign bicharacter on `C₂`, transported to the grading convention
+`Additive (Multiplicative (ZMod 2))`.  It is the existing cyclic-two sign character and its
+powers, `TauCeti.cyclicTwoSignPowHom`, read as an additive character on both arguments. -/
 def sVecBicharacter (k : Type u) [CommRing k] :
     AddChar (Additive (Multiplicative (ZMod 2)))
-      (AddChar (Additive (Multiplicative (ZMod 2))) kˣ) where
-  toFun a := (zmodTwoSignBicharacter k (doubleAdditiveToAdd (ZMod 2) a)).compAddMonoidHom
-    (doubleAdditiveToAdd (ZMod 2))
-  map_zero_eq_one' := by
-    apply AddChar.ext
-    intro b
-    simp [zmodTwoSignBicharacter, doubleAdditiveToAdd]
-  map_add_eq_mul' a b := by
-    apply AddChar.ext
-    intro x
-    change (zmodTwoSign k)
-        ((a.toMul.toAdd + b.toMul.toAdd) * x.toMul.toAdd) =
-      (zmodTwoSign k) (a.toMul.toAdd * x.toMul.toAdd) *
-        (zmodTwoSign k) (b.toMul.toAdd * x.toMul.toAdd)
-    rw [add_mul, (zmodTwoSign k).map_add_eq_mul]
+      (AddChar (Additive (Multiplicative (ZMod 2))) kˣ) :=
+  AddChar.congrLeft (AddEquiv.additiveMultiplicative (ZMod 2))
+    (((AddChar.congrLeft (M := kˣ)
+          (AddEquiv.additiveMultiplicative (ZMod 2))).toMonoidHom.comp
+        (AddChar.toMonoidHomMulEquiv (A := ZMod 2) (M := kˣ)).symm.toMonoidHom).compAddChar
+      (AddChar.toMonoidHomEquiv.symm (cyclicTwoSignPowHom kˣ)))
+
+@[simp]
+theorem sVecBicharacter_apply (k : Type u) [CommRing k]
+    (a b : Additive (Multiplicative (ZMod 2))) :
+    sVecBicharacter k a b = cyclicTwoSign kˣ b.toMul ^ (a.toMul.toAdd).val := by
+  simp only [sVecBicharacter, AddChar.congrLeft_apply, MonoidHom.coe_compAddChar,
+    Function.comp_apply, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
+    AddChar.toMonoidHomEquiv_symm_apply, cyclicTwoSignPowHom_apply]
+  rfl
+
+/-- The sign bicharacter is symmetric: both sides are `(-1)` to the product of the two values. -/
+theorem sVecBicharacter_comm (k : Type u) [CommRing k]
+    (a b : Additive (Multiplicative (ZMod 2))) :
+    sVecBicharacter k a b = sVecBicharacter k b a := by
+  simp only [sVecBicharacter_apply, cyclicTwoSign_apply, ← pow_mul]
+  rw [Nat.mul_comm]
 
 /-- The actual `sVec` abelian cocycle: trivial associator and sign braiding on `C₂`. -/
 def sVecAbelianCocycle (k : Type u) [CommRing k] :
@@ -124,42 +107,35 @@ theorem sVec_quadraticForm_nontrivial {K : Type u} [CommRing K] :
     (sVecAbelianCocycle K).quadraticForm
       (.ofMul (.ofAdd (1 : ZMod 2))) = (-1 : Kˣ) := by
   apply Units.ext
-  norm_num [sVecAbelianCocycle, sVecBicharacter, zmodTwoSignBicharacter,
-    zmodTwoSign, doubleAdditiveToAdd, AddChar.zmodChar_apply, ZMod.val_one]
+  norm_num [sVecAbelianCocycle, cyclicTwoSign_apply, ZMod.val_one]
 
 /-- The actual `sVec` S-matrix is all ones: its sign braiding squares to the trivial double
 braiding. -/
 theorem sVec_pointedSMatrix_apply {K : Type} [Field K] [IsAlgClosed K]
     (g h : Multiplicative (ZMod 2)) :
     pointedSMatrix (sVecAbelianCocycle K) g h = 1 := by
+  have hsq : ∀ y : Multiplicative (ZMod 2), (cyclicTwoSign Kˣ y) ^ 2 = 1 := fun y ↦ by
+    simpa using congrFun (congrArg DFunLike.coe (cyclicTwoSign_sq Kˣ)) y
   rw [pointedSMatrix_apply]
   rw [GradedObject.AbelianCocycle.bicharacter_apply_apply]
   simp only [sVecAbelianCocycle, GradedObject.AbelianCocycle.ofBicharacter_c]
-  change (((zmodTwoSign K) (g.toAdd * h.toAdd) : Kˣ) : K) *
-      (((zmodTwoSign K) (h.toAdd * g.toAdd) : Kˣ) : K) = 1
-  rw [mul_comm h.toAdd g.toAdd]
-  exact congrArg Units.val (zmodTwoSign_mul_self K (g.toAdd * h.toAdd))
+  rw [sVecBicharacter_comm K (.ofMul h) (.ofMul g)]
+  simp only [sVecBicharacter_apply]
+  rw [← sq, ← pow_mul, mul_comm _ 2, pow_mul, hsq, one_pow, Units.val_one]
 
-/-- In characteristic zero, the all-ones `sVec` S-matrix is singular. -/
-theorem sVec_pointedSMatrix_not_isUnit {K : Type} [Field K] [IsAlgClosed K] [CharZero K] :
+/-- The all-ones `sVec` S-matrix is singular: its two rows coincide.  Reading the singularity off
+the rows needs no characteristic assumption. -/
+theorem sVec_pointedSMatrix_not_isUnit {K : Type} [Field K] [IsAlgClosed K] :
     ¬ IsUnit (pointedSMatrix (sVecAbelianCocycle K)) := by
-  rw [isUnit_pointedSMatrix_iff]
-  intro hinj
-  let x : Multiplicative (ZMod 2) := .ofAdd 1
-  have hrow : (sVecAbelianCocycle K).bicharacter (.ofMul x) =
-      (sVecAbelianCocycle K).bicharacter 0 := by
-    apply AddChar.ext
-    intro y
-    apply Units.ext
-    have hx := (pointedSMatrix_apply (sVecAbelianCocycle K) x y).symm.trans
-      (sVec_pointedSMatrix_apply x y)
-    have h0 := (pointedSMatrix_apply (sVecAbelianCocycle K) 1 y).symm.trans
-      (sVec_pointedSMatrix_apply 1 y)
-    exact hx.trans h0.symm
-  have hx0 := hinj hrow
-  have : (1 : ZMod 2) = 0 := congrArg (fun a : Additive (Multiplicative (ZMod 2)) ↦
-    a.toMul.toAdd) hx0
-  norm_num at this
+  intro hB
+  have hrow : (pointedSMatrix (sVecAbelianCocycle K)).row (Multiplicative.ofAdd 1) =
+      (pointedSMatrix (sVecAbelianCocycle K)).row 1 := by
+    funext y
+    simp only [Matrix.row_def, sVec_pointedSMatrix_apply]
+  have hx0 : (Multiplicative.ofAdd (1 : ZMod 2)) = (1 : Multiplicative (ZMod 2)) :=
+    (Matrix.linearIndependent_rows_of_isUnit hB).injective hrow
+  have h1 : (1 : ZMod 2) = 0 := congrArg Multiplicative.toAdd hx0
+  norm_num at h1
 
 /-- Conditional semion check. If an existing abelian cocycle on `C₂` has odd quadratic value
 `i` with `i² = -1`, then its actual categorical matrices have the expected entries. This does
