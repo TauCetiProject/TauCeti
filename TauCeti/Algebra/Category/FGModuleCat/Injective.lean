@@ -79,6 +79,7 @@ theorem isEssentialMono_hom_iff {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) :
 
 /-- A finitely generated module is injective among all modules exactly when it is an
 injective object of `FGModuleCat R`. -/
+@[simp]
 theorem injective_obj_iff (X : FGModuleCat.{v} R) : Injective X.obj ↔ Injective X := by
   let F := (ModuleCat.isFG.{v} R).ι
   refine ⟨F.injective_of_map_injective, fun hX ↦

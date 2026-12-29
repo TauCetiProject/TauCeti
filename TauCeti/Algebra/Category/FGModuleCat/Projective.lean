@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Shrink
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Refinements
-import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Projective objects and projective dimension of finitely generated modules
@@ -95,20 +94,9 @@ theorem projective_of_free (X : FGModuleCat.{v} R) [Module.Free R X] :
   exact FGModuleCat.projective_of_moduleProjective R X
 
 variable {R} in
-/-- An epimorphism onto a finitely generated module remains epic after precomposition
-with a suitable map from a finitely generated module. -/
-theorem exists_epi_comp (X : FGModuleCat.{v} R) {Y : ModuleCat.{v} R}
-    (f : Y ⟶ X.obj) [Epi f] : ∃ (P : FGModuleCat.{v} R) (i : P.obj ⟶ Y), Epi (i ≫ f) := by
-  have : Module.Finite R X.obj := X.property
-  have htop := (ModuleCat.epi_iff_range_eq_top f).mp inferInstance
-  obtain ⟨N, hN, hmap⟩ := Module.Finite.fg_top.exists_fg_map_eq_of_le_range htop.ge
-  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
-  exact ⟨of R N, ModuleCat.ofHom N.subtype, (ModuleCat.epi_iff_range_eq_top _).mpr
-    ((LinearMap.range_domRestrict N f.hom).trans hmap)⟩
-
-variable {R} in
 /-- A finitely generated module is projective among all modules exactly when it is a projective
 object of `FGModuleCat R`. -/
+@[simp]
 theorem projective_obj_iff (X : FGModuleCat.{v} R) :
     Projective X.obj ↔ Projective X := by
   let F := (ModuleCat.isFG.{v} R).ι
