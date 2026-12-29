@@ -22,7 +22,7 @@ Here `𝔸` is `AdeleRing ℤ ℚ`, as in `TauCeti.AdelicGL2`, while the dual-au
 over `AdeleRing (𝓞 ℚ) ℚ`; the two are compared along `NumberField.adeleExtension`.
 
 This file compares the height with the imaginary part on the upper half-plane. Write
-`x = γ g u` with `γ ∈ GL₂(ℚ)`, `g ∈ GL₂⁺(ℝ)` and `u ∈ GL₂(Ô)`. Then `Im (g • i) ≤ H(x)²`, whatever
+`x = γ g u` with `γ ∈ GL₂(ℚ)`, `g ∈ GL₂(ℝ)` and `u ∈ GL₂(Ô)`. Then `Im (g • i) ≤ H(x)²`, whatever
 the decomposition. In the other direction the height of the section `z ↦ toSL2R z` satisfies
 `H² = O(Im z)` on vertical strips.
 
@@ -260,7 +260,7 @@ private theorem one_le_sq_add_sq_mul_sq {e a b m n E P : ℝ} (he : e = a * m + 
 
 /-- If the squared lengths of the lower row of `g` and of the left column of `g⁻¹` are at least
 `1/B`, then `Im (g • i) ≤ B`: the product of the two lengths is `1 / Im (g • i)`. -/
-private theorem im_smul_I_le {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) {B : ℝ} (hB : 0 ≤ B)
+private theorem im_smul_I_le {g : GL (Fin 2) ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hrow : 1 ≤ (g 1 0 ^ 2 + g 1 1 ^ 2) * B)
     (hcol : 1 ≤ ((g⁻¹ : GL (Fin 2) ℝ) 0 0 ^ 2 + (g⁻¹ : GL (Fin 2) ℝ) 1 0 ^ 2) * B) :
     (g • UpperHalfPlane.I).im ≤ B := by
@@ -278,8 +278,8 @@ private theorem im_smul_I_le {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) {B : ℝ}
   have hq : D * q = -g 1 0 := by rw [hdet]; linear_combination -g 1 0 * h0 + g 0 0 * h1
   have hS : g 1 0 ^ 2 + g 1 1 ^ 2 = D ^ 2 * (p ^ 2 + q ^ 2) := by
     linear_combination -(D * p + g 1 1) * hp - (D * q - g 1 0) * hq
-  have him : (g • UpperHalfPlane.I).im = D / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
-    rw [UpperHalfPlane.im_smul_eq_div_normSq, ← hD, abs_of_pos hg, UpperHalfPlane.I_im, mul_one]
+  have him : (g • UpperHalfPlane.I).im = |D| / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
+    rw [UpperHalfPlane.im_smul_eq_div_normSq, ← hD, UpperHalfPlane.I_im, mul_one]
     congr 1
     simp only [UpperHalfPlane.denom, UpperHalfPlane.coe_I, Complex.normSq_apply, Complex.add_re,
       Complex.add_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, Complex.I_re, Complex.I_im,
@@ -290,17 +290,18 @@ private theorem im_smul_I_le {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) {B : ℝ}
     rw [← h, zero_mul] at hrow
     exact absurd hrow (by norm_num)
   rw [him, div_le_iff₀ hSpos]
-  refine (sq_le_sq₀ hg.le (by positivity)).1 ?_
+  refine (sq_le_sq₀ (abs_nonneg D) (by positivity)).1 ?_
+  rw [sq_abs]
   calc D ^ 2 ≤ D ^ 2 * ((g 1 0 ^ 2 + g 1 1 ^ 2) * B * ((p ^ 2 + q ^ 2) * B)) :=
         le_mul_of_one_le_right (sq_nonneg D) (one_le_mul_of_one_le_of_one_le hrow hcol)
     _ = B ^ 2 * (g 1 0 ^ 2 + g 1 1 ^ 2) * (D ^ 2 * (p ^ 2 + q ^ 2)) := by ring
     _ = (B * (g 1 0 ^ 2 + g 1 1 ^ 2)) ^ 2 := by rw [← hS]; ring
 
-/-- **The imaginary part is bounded by the height**: for `γ ∈ GL₂(ℚ)`, `g ∈ GL₂⁺(ℝ)` and
+/-- **The imaginary part is bounded by the height**: for `γ ∈ GL₂(ℚ)`, `g ∈ GL₂(ℝ)` and
 `u ∈ GL₂(Ô)`, `Im (g • i) ≤ H(γ g u)²`. The bound does not depend on the decomposition: by the
 product formula, a nonzero entry of `γ` or of `γ⁻¹` is not small if the finite part of the height is
 bounded. -/
-theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
+theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     (g • UpperHalfPlane.I).im ≤ height (ofRat γ * ofReal g * ofFinite u) ^ 2 := by
   rw [height_mul_ofFinite _ hu]
@@ -317,7 +318,7 @@ theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 
     have h := congrArg (fun A : Matrix (Fin 2) (Fin 2) ℚ ↦ A i i) (Units.inv_mul γ)
     simpa only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq] using h
   rw [hH]
-  refine im_smul_I_le hg (sq_nonneg _) ?_ ?_
+  refine im_smul_I_le (sq_nonneg _) ?_ ?_
   · -- The lower row of `γ⁻¹ = g M⁻¹` has a nonzero entry.
     obtain ⟨j, hj⟩ : ∃ j, (γ⁻¹ : GL (Fin 2) ℚ) 1 j ≠ 0 := by
       by_contra! h

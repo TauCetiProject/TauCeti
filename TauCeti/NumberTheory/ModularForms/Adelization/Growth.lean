@@ -119,9 +119,6 @@ private theorem exists_bound_mul_ofFinite
   obtain ⟨q, hq, j, hj, rfl⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet u
   set F := unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) q⁻¹) f with hF
   have hq' : 0 < (q⁻¹).det.val := (mem_glpos _).mp (inv_mem hq)
-  have hQdet : 0 < (GeneralLinearGroup.map (algebraMap ℚ ℝ) q⁻¹).det.val := by
-    rw [GeneralLinearGroup.val_det_map, eq_ratCast]
-    exact_mod_cast hq'
   -- `φ(g u) = η(j) (F |ᵤ g)(i)`.
   have hu : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) q⁻¹ *
       (GeneralLinearGroup.map (algebraMap ℚ _) q * j) = j := by
@@ -141,11 +138,11 @@ private theorem exists_bound_mul_ofFinite
     exact (h1.mul hFb.norm_left).congr_right fun τ ↦ mul_one _
   have hcont : Continuous fun τ : ℍ ↦ τ.im ^ ((k : ℝ) / 2) * ‖F τ‖ :=
     (continuous_im.rpow_const fun τ ↦ .inl τ.im_ne_zero).mul
-      (continuous_unitarySlash k hQdet hf).norm
+      (continuous_unitarySlash k _ hf).norm
   obtain ⟨C, hC⟩ := ModularGroup.exists_bound_fundamental_domain_of_isBigO hcont hO
   refine ⟨‖(η ⟨_, hu.symm ▸ hj⟩ : ℂ)‖ * C, fun g hg hgD ↦ ?_⟩
   rw [h.apply_ofReal_mul_ofFinite hq' hg (hu.symm ▸ hj), norm_mul,
-    norm_unitarySlash_apply_I k hg, mul_assoc]
+    norm_unitarySlash_apply_I, mul_assoc]
   exact mul_le_mul_of_nonneg_left ((Real.le_norm_self _).trans (hC _ hgD)) (norm_nonneg _)
 
 /-- The bound of `exists_bound_mul_ofFinite`, uniformly in `u ∈ GL₂(Ô)`. -/
@@ -212,7 +209,8 @@ theorem IsAdelicLift.hasModerateGrowth
   have hgD : (mapGL ℝ δ * g) • UpperHalfPlane.I ∈ ModularGroup.fd := by
     rw [mul_smul, mapGL_smul]
     exact hδ
-  have hle := im_smul_I_le_height_sq (γ * (mapGL ℚ δ)⁻¹) hg' (mul_mem hδK u.property)
+  have hle := im_smul_I_le_height_sq (γ * (mapGL ℚ δ)⁻¹) (mapGL ℝ δ * g)
+    (mul_mem hδK u.property)
   rw [hx]
   calc ‖φ (ofRat (γ * (mapGL ℚ δ)⁻¹) * ofReal (mapGL ℝ δ * g) * ofFinite (δf * u))‖
       = ‖φ (ofReal (mapGL ℝ δ * g) * ofFinite (δf * u))‖ := by rw [mul_assoc, h.ofRat_mul]
@@ -332,15 +330,6 @@ section Level
 
 variable {N : ℕ} [NeZero N]
 
-/-- The kernel of the level character of `K₀(N)` is open: it contains `K₁(N)`. -/
-theorem isOpen_ker_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) :
-    IsOpen ((levelCharacter N χ).ker : Set (level0 ℚ (Ideal.span {(N : ℤ)}))) := by
-  have hle : (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) ≤
-      (levelCharacter N χ).ker := fun u hu ↦
-    MonoidHom.mem_ker.2 (levelCharacter_eq_one_of_mem_level1 N χ (Subgroup.mem_subgroupOf.1 hu))
-  exact Subgroup.isOpen_mono hle (Subgroup.subgroupOf_isOpen _ _
-    (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))))
-
 /-- **Level `K₀(N)` with nebentypus `χ`**: an adelic lift of a holomorphic function `f` has moderate
 growth exactly when `f` is bounded at every cusp of `Γ₀(N)`. -/
 theorem IsAdelicLift.hasModerateGrowth_level0_iff {χ : (ZMod N)ˣ →* ℂˣ} (hf : MDiff f)
@@ -350,7 +339,7 @@ theorem IsAdelicLift.hasModerateGrowth_level0_iff {χ : (ZMod N)ˣ →* ℂˣ} (
   rw [h.hasModerateGrowth_iff
     (isOpen_level0 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
     (map_det_level0 ℚ _).ge
-    (isOpen_ker_levelCharacter χ) hf, AdelicExamples.GL2.componentGroupReal_level0]
+    (isOpen_ker_levelCharacter N χ) hf, AdelicExamples.GL2.componentGroupReal_level0]
 
 /-- **Level `K₁(N)`**: an adelic lift of a holomorphic function `f`, for the trivial character, has
 moderate growth exactly when `f` is bounded at every cusp of `Γ₁(N)`. -/
