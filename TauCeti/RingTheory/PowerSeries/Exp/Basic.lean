@@ -45,7 +45,6 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 * `PowerSeries.isUnit_rescale_exp_add_rescale_neg_exp`: `e^{aX} + e^{-aX}` is a unit.
 * `PowerSeries.exp_sub_one_eq_X_mul_expSubOneDivX`, `PowerSeries.isUnit_expSubOneDivX`:
   `e^X - 1 = X · ((e^X - 1) / X)`, and the second factor is a unit.
-* `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`: `exp X - 1` is `X` times a unit.
 * `AddMonoidAlgebra.expAlgHom_single`: `e^m ↦ e^{φ(m) X}`.
 * `AddMonoidAlgebra.constantCoeff_expAlgHom`: the constant coefficient of the exponential
   specialization is the sum of the coefficients.
@@ -91,10 +90,6 @@ theorem exp_sub_one_eq_X_mul_expSubOneDivX : exp R - 1 = X * expSubOneDivX R := 
 /-- The series `(e^X - 1) / X` is a unit, since its constant coefficient is `1`. -/
 theorem isUnit_expSubOneDivX : IsUnit (expSubOneDivX R) := by
   simp [isUnit_iff_constantCoeff]
-
-/-- `exp X - 1` is `X` times a unit, namely `PowerSeries.expSubOneDivX`. -/
-theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : R⟦X⟧, IsUnit U ∧ exp R - 1 = X * U :=
-  ⟨expSubOneDivX R, isUnit_expSubOneDivX, exp_sub_one_eq_X_mul_expSubOneDivX⟩
 
 end ExpSubOneDivX
 
