@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.Group.MixedDifference
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
-import Mathlib.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -164,7 +164,6 @@ theorem coe_eulerIntersectionNumber_eq_coeff {a : ι → LineBundleClass X} {p :
   rw [← Finset.prod_subset s.subset_univ fun i _ hi ↦ by simp [hi]]
   exact Finset.prod_congr rfl fun i hi ↦ by simp [hi]
 
-open fwdDiff in
 /-- **The self-intersection number of one class is `|ι|!` times a leading coefficient.** If a
 polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, M ⊗ aⁿ)` for all `n ∈ ℕ`, then
 `(a^{|ι|} · M)` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. For `X` proper and `M` coherent
@@ -178,14 +177,8 @@ theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundle
   classical
   -- The mixed difference of the constant family is the `|ι|`-th forward difference of `q` at `0`,
   -- which is `|ι|! q_{|ι|}`.
-  have hΔ : Δ_[1]^[Fintype.card ι] q.eval 0 =
-      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) := by
-    rcases hq.lt_or_eq with hlt | heq
-    · rw [Polynomial.fwdDiff_iter_eq_zero_of_degree_lt hlt,
-        Polynomial.coeff_eq_zero_of_natDegree_lt hlt, Pi.zero_apply, mul_zero]
-    · rw [← heq, Polynomial.fwdDiff_iter_degree_eq_factorial]
-      rw [Pi.smul_apply, Pi.natCast_apply, smul_eq_mul, Polynomial.coeff_natDegree, mul_comm]
-  rw [← hΔ, fwdDiff_iter_eq_sum_shift, eulerIntersectionNumber_eq_sum, ← Finset.powerset_univ]
+  rw [← Polynomial.fwdDiff_iter_eval_of_natDegree_le hq 0, fwdDiff_iter_eq_sum_shift,
+    eulerIntersectionNumber_eq_sum, ← Finset.powerset_univ]
   push_cast
   simp only [Finset.prod_const, ← hqa]
   rw [Finset.sum_powerset_apply_card fun j ↦ (-1 : ℚ) ^ (Fintype.card ι - j) * q.eval (j : ℚ),
