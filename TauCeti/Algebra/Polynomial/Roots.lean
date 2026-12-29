@@ -625,6 +625,7 @@ theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
   roots_multiset_prod_X_sub_C _
 
 /-- The factor `rootsFactor P p` is a product of linear factors, so it splits. -/
+@[simp, aesop safe apply]
 theorem splits_rootsFactor : (rootsFactor P p).Splits :=
   Splits.multisetProd fun f hf ↦ by
     obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hf

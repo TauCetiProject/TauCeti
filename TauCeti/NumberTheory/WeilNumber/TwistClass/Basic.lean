@@ -120,7 +120,7 @@ theorem exists_isIotaPure_of_mem_weilUnits (ι : K →+* ℂ) {u : Kˣ} (hu : u 
   rcases lt_or_ge 1 |q| with hq | hq
   · obtain ⟨n, hn⟩ := (mem_weilUnits_iff_of_one_lt_abs hq).1 hu
     -- The logarithm in the definition of the `ι`-weight does not see the sign of `q`.
-    exact ⟨n, by simpa [isIotaPure_iff, iotaWeight_def, Real.logb] using hn.isIotaPure ι⟩
+    exact ⟨n, by simpa [isIotaPure_iff, iotaWeight_def, Real.logb_abs_base] using hn.isIotaPure ι⟩
   · obtain ⟨k, hk, h⟩ :=
       isOfFinOrder_iff_pow_eq_one.1 ((mem_weilUnits_iff_of_abs_le_one hq).1 hu)
     exact ⟨0, by

@@ -213,6 +213,7 @@ noncomputable def twistComponent : Subrepresentation ρ :=
   Subrepresentation.core ρ
     (⨅ x, twistPart (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) (ρ (Φ x)))
 
+@[simp]
 theorem mem_twistComponent {v : V} :
     v ∈ ρ.twistComponent Φ d c ↔ ∀ g x,
       ρ g v ∈ twistPart (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) (ρ (Φ x)) := by
@@ -245,6 +246,7 @@ theorem isMixed_charTwist_inv_twistComponent (hq : 1 < q) {χ : G →* Kˣ}
   simpa using hχ.ofLinearCharacter_inv.charTwist (hasTwistClass_twistComponent (ρ := ρ) (c := c))
 
 /-- The component of class `c` is everything exactly when `ρ` has twist class `c`. -/
+@[simp]
 theorem twistComponent_eq_top_iff :
     ρ.twistComponent Φ d c = ⊤ ↔ ρ.HasTwistClass Φ d c := by
   rw [twistComponent, Subrepresentation.core_eq_top_iff, iInf_eq_top,
