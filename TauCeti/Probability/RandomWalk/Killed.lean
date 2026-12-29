@@ -121,7 +121,7 @@ theorem position_succ' (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
   simp [position_eq_add_sum, Finset.sum_range_succ', add_assoc, add_comm (w 0)]
 
 /-- Changing the start translates the walk. -/
-theorem position_eq_add_position_zero (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
+theorem position_eq_add_position_zero_left (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
     position x n w = x + position 0 n w := by
   simp [position_eq_add_sum]
 

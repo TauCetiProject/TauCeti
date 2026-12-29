@@ -149,7 +149,7 @@ private theorem recordMeasure_setOf_sub_mem_allowed (strict : Bool) (x : ℝ) :
   refine tsum_congr fun n ↦ congrArg _ (Set.ext fun w ↦ and_congr_right fun hw ↦ ?_)
   rw [mem_ofPred_eq, mem_ofPred_eq, Real.coe_toNNReal _
     (neg_nonneg.2 (position_nonpos_of_mem_record hw)), sub_neg_eq_add, mem_preimage,
-    position_eq_add_position_zero x]
+    position_eq_add_position_zero_left x]
 
 /-- On the allowed half-line, the renewal function at `x` is the sum over `n` of the probabilities
 that `n` is a descending record time and that the walk started at `x` is in the allowed half-line at
@@ -159,8 +159,9 @@ theorem ladderRenewalMass_eq_tsum [IsProbabilityMeasure μ] (hx : x ∈ allowed 
       ∑' n, infinitePi (fun _ : ℕ ↦ μ) (record strict n ∩ position x n ⁻¹' allowed strict) := by
   rcases (mem_Ici.1 (allowed_subset_Ici strict hx)).eq_or_lt with rfl | hpos
   · rw [ladderRenewalMass_zero, tsum_eq_single 0 fun n hn ↦ by
-      rw [record_inter_position_zero_eq_empty (Nat.pos_of_ne_zero hn), measure_empty],
-      record_zero_inter_position_eq_univ hx, measure_univ]
+      rw [record_inter_preimage_position_zero_left_allowed_eq_empty (Nat.pos_of_ne_zero hn),
+        measure_empty],
+      record_zero_inter_preimage_position_allowed_eq_univ hx, measure_univ]
   · rw [ladderRenewalMass_of_pos hpos, recordMeasure_setOf_sub_mem_allowed]
 
 private theorem monotone_recordMeasure_setOf_sub_mem_allowed (strict : Bool) :
@@ -180,7 +181,7 @@ theorem one_le_ladderRenewalMass [IsProbabilityMeasure μ] (hx : 0 ≤ x) :
   have hxB : x ∈ allowed strict := Ioi_subset_allowed strict hpos
   rw [ladderRenewalMass_eq_tsum hxB]
   refine le_trans ?_ (le_tsum _ 0)
-  rw [record_zero_inter_position_eq_univ hxB, measure_univ]
+  rw [record_zero_inter_preimage_position_allowed_eq_univ hxB, measure_univ]
 
 theorem monotone_ladderRenewalMass [IsProbabilityMeasure μ] (strict : Bool) :
     Monotone (μ.ladderRenewalMass strict) := by
@@ -281,7 +282,7 @@ private theorem lintegral_ladderRenewalMass_killedStep_eq_tsum [IsProbabilityMea
     -- The remaining steps do not go up, so the first step ends in the allowed half-line.
     have h1 := position_nonpos_of_mem_record h.1
     have h2 := h.2
-    rw [← position_succ', position_eq_add_position_zero] at h2
+    rw [← position_succ', position_eq_add_position_zero_left] at h2
     exact isUpperSet_allowed strict (by linarith) h2
   calc ∫⁻ y, μ.ladderRenewalMass strict y ∂μ.killedStep strict x
       = ∫⁻ z, (allowed strict).indicator (μ.ladderRenewalMass strict) (x + z) ∂μ := by
@@ -316,7 +317,7 @@ theorem lintegral_ladderRenewalMass_killedStep [IsProbabilityMeasure μ]
     · ext w
       simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, and_assoc]
       refine and_congr_right fun _ ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨?_, h⟩⟩
-      rw [position_eq_add_position_zero]
+      rw [position_eq_add_position_zero_left]
       exact isUpperSet_allowed strict (by linarith) h
     · ext w
       simp only [mem_sdiff, mem_ofPred_eq, mem_preimage, mem_inter_iff, mem_record]
@@ -334,12 +335,12 @@ theorem lintegral_ladderRenewalMass_killedStep [IsProbabilityMeasure μ]
   rw [tsum_add, tsum_measure_firstEntrance hent]
   by_cases hxB : x ∈ allowed strict
   · have h0 : a 0 = 1 := by
-      simp only [a, record_zero_inter_position_eq_univ hxB, measure_univ]
+      simp only [a, record_zero_inter_preimage_position_allowed_eq_univ hxB, measure_univ]
     rw [ladderRenewalMass_eq_tsum hxB, ← h0]
     exact (tsum_eq_zero_add' (f := a) CompleteLattice.summable).symm
   · -- The strict test at `x = 0`.
     obtain rfl : x = 0 := le_antisymm (not_lt.1 fun h ↦ hxB (Ioi_subset_allowed strict h)) hx
-    simp [a, record_inter_position_zero_eq_empty]
+    simp [a, record_inter_preimage_position_zero_left_allowed_eq_empty]
 
 /-- **Harmonicity of the renewal function**, in `ℝ≥0∞`: if the walk almost surely enters the allowed
 half-line at a positive time, the integral of the renewal function against the killed endpoint
@@ -372,6 +373,16 @@ theorem ladderRenewal_of_neg (hx : x < 0) : μ.ladderRenewal strict x = 0 := by
 
 @[simp]
 theorem ladderRenewal_zero : μ.ladderRenewal strict 0 = 1 := by simp [ladderRenewal_def]
+
+/-- For the closed test, the real renewal function at `x > 0` is the record mass of `[0, x]`. -/
+theorem ladderRenewal_false_of_pos (hx : 0 < x) :
+    μ.ladderRenewal false x = (μ.recordMeasure false).real (Iic x.toNNReal) := by
+  rw [ladderRenewal_def, ladderRenewalMass_false_of_pos hx, measureReal_def]
+
+/-- For the strict test, the real renewal function at `x > 0` is the record mass of `[0, x)`. -/
+theorem ladderRenewal_true_of_pos (hx : 0 < x) :
+    μ.ladderRenewal true x = (μ.recordMeasure true).real (Iio x.toNNReal) := by
+  rw [ladderRenewal_def, ladderRenewalMass_true_of_pos hx, measureReal_def]
 
 theorem ladderRenewal_nonneg (strict : Bool) (x : ℝ) : 0 ≤ μ.ladderRenewal strict x :=
   ENNReal.toReal_nonneg

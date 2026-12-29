@@ -50,8 +50,9 @@ it has no separate definition.
 * `TauCeti.Probability.RandomWalk.mem_record_iff_exists_ladderTime_eq`: the record times are the
   finite ladder epochs.
 * `TauCeti.Probability.RandomWalk.position_nonpos_of_mem_record`,
-  `TauCeti.Probability.RandomWalk.record_inter_position_zero_eq_empty`: at a record time the walk
-  is at or below zero, and at a positive record time it is outside the allowed half-line.
+  `TauCeti.Probability.RandomWalk.record_inter_preimage_position_zero_left_allowed_eq_empty`: at a
+  record time the walk is at or below zero, and at a positive record time it is outside the
+  allowed half-line.
 * `MeasureTheory.Measure.map_restrict_record_eq_killedWalk`: the depth at a record time has the
   law of the reflected killed walk.
 * `MeasureTheory.Measure.recordMeasure`: the record measure, and
@@ -103,13 +104,13 @@ theorem record_zero (weak : Bool) : record weak 0 = univ := by
   simp
 
 /-- Time zero is a record, at which the walk is at its start. -/
-theorem record_zero_inter_position_eq_univ (hx : x ∈ allowed weak) :
+theorem record_zero_inter_preimage_position_allowed_eq_univ (hx : x ∈ allowed weak) :
     record weak 0 ∩ position x 0 ⁻¹' allowed weak = univ := by
   ext w
   simp [hx]
 
 /-- At a positive record time the walk started at zero is outside the allowed half-line. -/
-theorem record_inter_position_zero_eq_empty (hn : 0 < n) :
+theorem record_inter_preimage_position_zero_left_allowed_eq_empty (hn : 0 < n) :
     record weak n ∩ position 0 n ⁻¹' allowed weak = ∅ := by
   ext w
   simp only [mem_inter_iff, mem_preimage, mem_empty_iff_false, iff_false, not_and]
@@ -144,7 +145,7 @@ original walk to time `n + 1` from the times `1, …, n` are not allowed. -/
 theorem shift_mem_record_iff : (fun i ↦ w (i + 1)) ∈ record weak n ↔
     ∀ j ∈ Icc 1 n, position 0 (n + 1) w - position 0 j w ∉ allowed weak := by
   have hpos (j : ℕ) : position 0 (j + 1) w = w 0 + position 0 j (fun i ↦ w (i + 1)) := by
-    rw [← position_succ', zero_add, position_eq_add_position_zero]
+    rw [← position_succ', zero_add, position_eq_add_position_zero_left]
   rw [mem_record]
   refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
   · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by have := hj.1; omega⟩
