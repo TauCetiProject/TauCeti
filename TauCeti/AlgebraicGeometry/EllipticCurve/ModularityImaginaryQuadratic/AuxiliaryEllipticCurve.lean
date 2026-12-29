@@ -74,10 +74,11 @@ private theorem exists_auxiliaryEllipticCurve :
       e.hom ≫ A.projModelOver =
           (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F) ∧
         coverReflectionQuotientOrigin hgen hy hS hR hnegR ≫ e.hom = A.projModelZero := by
-  obtain ⟨A, hA, e, he⟩ := RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one _
-    (NeZero.ne 2) (NeZero.ne 3)
-    (genus_coverReflectionQuotient_eq_one hgen hy hS hR hnegR rfl (NeZero.ne 2) (by simpa))
-    _ (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR)
+  obtain ⟨A, hA, e, he⟩ :=
+    RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one_of_two_ne_zero_of_three_ne_zero _
+      (NeZero.ne 2) (NeZero.ne 3)
+      (genus_coverReflectionQuotient_eq_one hgen hy hS hR hnegR rfl (NeZero.ne 2) (by simpa))
+      _ (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR)
   exact ⟨A, hA, A.exists_pointed_iso_projModel_of_iso _ _
     (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR) e he.comp_over⟩
 

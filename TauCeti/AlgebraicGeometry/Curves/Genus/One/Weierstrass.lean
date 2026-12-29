@@ -25,8 +25,9 @@ A smooth proper geometrically connected curve of genus one over a field, with a 
 an elliptic curve: it is isomorphic to the projective model of an elliptic Weierstrass equation
 (`exists_iso_projModel_of_genus_eq_one`), by an isomorphism that sends the point to the origin
 (`nonempty_pointedWeierstrassAtlas_of_genus_eq_one`). If `2` and `3` are invertible in the field, a
-regular proper curve of genus one with a rational point has such a model too
-(`RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one`), without assuming that it is smooth.
+regular proper curve of genus one with a rational point has such a model too, without assuming that
+it is smooth
+(`RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one_of_two_ne_zero_of_three_ne_zero`).
 
 The rational point provides a place of degree one of the function field. Riemann–Roch supplies
 generators with poles of orders two and three there, and they satisfy a Weierstrass equation. The
@@ -95,8 +96,8 @@ private theorem exists_iso_projModel_of_forall_isElliptic {k : Type u} [Field k]
 /-- **A regular proper curve of genus one with a rational point is an elliptic curve**, if `2` and
 `3` are invertible in the base field: it is isomorphic to the projective model of an elliptic
 Weierstrass curve. The base field need not be perfect. -/
-theorem RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one {k : Type u} [Field k]
-    (X : RegularProperCurveCat k) (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0)
+theorem RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one_of_two_ne_zero_of_three_ne_zero
+    {k : Type u} [Field k] (X : RegularProperCurveCat k) (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0)
     (hg : X.toScheme.genus k = 1) (s : Spec (.of k) ⟶ X.toScheme)
     (hs : s ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _) :
     ∃ (W : WeierstrassCurve k) (_ : W.IsElliptic) (e : X.toScheme ≅ W.projModel),
