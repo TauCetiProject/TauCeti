@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.GradeTwoOrbit
 
@@ -23,10 +23,11 @@ and the centralizer `C_G(h)` of `h` (`TauCeti.centralizerHopfIdeal`). The first 
 second (`IsSl2Triple.centralizerHopfIdeal_le_leviDefiningHopfIdeal_cocharacter`).
 
 This file identifies them up to components: when `G` is connected, `G(0)` is the identity
-component `C_G(h)°` (`IsSl2Triple.leviDefiningHopfIdeal_cocharacter_eq_identityComponent`), as an
-equality of closed subgroup schemes. Both groups are geometrically connected with Lie algebra
-`𝔤(0)`, and in characteristic zero a geometrically connected closed subgroup is determined by its
-Lie algebra (`TauCeti.HopfIdeal.eq_of_lieSubalgebra_eq_of_geometricallyConnected`).
+component `C_G(h)°`, as an equality of closed subgroup schemes
+(`IsSl2Triple.leviDefiningHopfIdeal_cocharacter_eq_identityComponent_centralizerHopfIdeal`). Since
+`h` is the unit tangent differential of `λ`, this is the case `l = λ` of the same statement for an
+arbitrary cocharacter `l`
+(`BialgHom.leviDefiningHopfIdeal_eq_identityComponent_centralizerHopfIdeal`).
 
 Over an algebraically closed field, any two `sl₂` triples `(h, e, f)` and `(h, e', f')` sharing
 their neutral element are conjugate under a rational point of `G(0)`, without any connectedness
@@ -61,20 +62,13 @@ connected affine group `G` of finite type over a field of characteristic zero an
 `(h, e, f)` in `Lie(G)`, the dynamic Levi subgroup `G(0) = Z_G(λ)` of the cocharacter `λ` of the
 triple is the identity component `C_G(h)°` of the centralizer of `h`, as closed subgroup schemes
 of `G`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_identityComponent
+theorem leviDefiningHopfIdeal_cocharacter_eq_identityComponent_centralizerHopfIdeal
     [ConnectedSpace (PrimeSpectrum H)] (t : IsSl2Triple h e f) :
     leviDefiningHopfIdeal t.cocharacter =
       (centralizerHopfIdeal (FiniteTypeCommHopfAlgCat.of k H)
         ((Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm h)).identityComponent := by
-  -- By Cartier's theorem `G` is smooth, so the dynamic Levi of `λ` is geometrically connected.
-  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_of_charZero k (_root_.CommHopfAlgCat.of k H))
-  refine HopfIdeal.eq_of_lieSubalgebra_eq_of_geometricallyConnected
-    (K := _root_.CommHopfAlgCat.of k H)
-    (BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _)
-    (HopfIdeal.geometricallyConnected_identityComponent _) ?_
-  rw [HopfIdeal.lieSubalgebra_identityComponent]
-  exact t.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal
+  simpa only [t.derivationComp_cocharacter_unit] using
+    t.cocharacter.leviDefiningHopfIdeal_eq_identityComponent_centralizerHopfIdeal
 
 attribute [local instance] Derivation.adjointComodule
 
