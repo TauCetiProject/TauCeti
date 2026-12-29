@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.HatExtension.Mihlin
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Isotropic
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic.DyadicBlock
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
 # Periodic Mihlin multiplier estimates
@@ -66,13 +68,15 @@ theorem periodicMultiplierNorm_le_of_inwardDifference {d : ℕ} [NeZero d] (hp :
     simpa only [one_mul, hpoint] using interp_toLp_mul one_ne_zero a k
   have hr := periodicMultiplierNorm_le_fourierMultiplierNorm (m := interp 1 a)
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top
-    (fun k x ↦ ((continuous_interp 1 a).clm_apply continuous_const).continuousAt)
+    (fun k x ↦ ContinuousAt.tendsto_setAverage_ball_norm_sub
+      ((continuous_interp 1 a).clm_apply continuous_const).continuousAt volume)
   simp only [he] at hr
   simpa only [Fintype.card_fin] using hr.trans (hm.fourierMultiplierNorm_le hp hX hY)
 
 /-- **Circle Mihlin theorem.** The two Rademacher tests use all values and the
-first differences towards zero, weighted by the absolute frequency. The constant
-coefficient is unconstrained by the difference test and included in the value test. -/
+first differences towards zero, weighted by the absolute frequency. The weighted
+difference vanishes at zero, while the differences at `±1` compare `a (±1)` with
+`a 0`. The value test bounds `a 0` directly. -/
 theorem periodicMultiplierNorm_le_of_bwdDiff (hp : 1 < p)
     (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞)
     {a : ℤ → X →L[ℂ] Y} {A B : ℝ≥0} (ha : RadBound p (range a) A)
@@ -85,13 +89,10 @@ theorem periodicMultiplierNorm_le_of_bwdDiff (hp : 1 < p)
           (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) *
         UMD.beta ℂ X (.ofReal p) * UMD.beta ℂ Y (.ofReal p) := by
   let C (s : Finset (Fin 1)) := if s = ∅ then A else B
-  have hu : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
-  have hsum : ∑ s, C s = A + B := by simp [hu, C]
+  have hsum : ∑ s, C s = A + B := by simpa [C] using Fin.sum_univ_finset_one C
   refine (periodicMultiplierNorm_le_of_inwardDifference (C := C) hp hX hY ?_).trans_eq ?_
   · intro s
-    have hs := Finset.mem_univ s
-    rw [hu, Finset.mem_insert, Finset.mem_singleton] at hs
-    rcases hs with rfl | rfl
+    obtain rfl | rfl : s = ∅ ∨ s = {0} := by decide +revert
     · simp only [Finset.card_empty, pow_zero, one_smul, inwardDifference_empty]
       exact ha.mono (fun _ ⟨k, hk⟩ ↦ ⟨k 0, hk⟩) (by simp [C])
     · refine hb.mono ?_ (by simp [C])

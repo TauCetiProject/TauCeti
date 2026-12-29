@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
 import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
-import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
 # The periodic multiplier norm
@@ -20,9 +19,10 @@ polynomials, including constants. It is the infimum of the finite admissible bou
 as in `TauCeti.fourierMultiplierNorm`. Every finite upper bound is admissible,
 by the same infimum argument as in `TauCeti.fourierMultiplierBound_iff_norm_le`.
 
-Restriction at lattice points of strong continuity does not increase the norm. In one
-dimension a finite bound gives a unique multiplier on Bochner `Lᵖ` of any circle of
-positive period, with Haar probability measure, for `1 ≤ p < ∞`.
+Restriction does not increase the norm when every lattice point is a Lebesgue point
+of each orbit of the symbol. In one dimension a finite bound gives a unique multiplier
+on Bochner `Lᵖ` of any circle of positive period, with Haar probability measure, for
+`1 ≤ p < ∞`.
 
 ## References
 
@@ -32,9 +32,9 @@ positive period, with Haar probability measure, for `1 ≤ p < ∞`.
 
 public noncomputable section
 
-open MeasureTheory AddCircle
+open MeasureTheory AddCircle Filter Metric
 open _root_.UnitAddTorus
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -56,6 +56,15 @@ theorem periodicMultiplierNorm_def :
         eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) p volume ≤
           C * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume}, (C.val : ℝ≥0∞) :=
   (rfl)
+
+/-- A lower bound on the periodic multiplier norm can be checked on all finite
+constants that bound every trigonometric polynomial test. -/
+theorem le_periodicMultiplierNorm_iff {b : ℝ≥0∞} :
+    b ≤ periodicMultiplierNorm p a ↔ ∀ C : ℝ≥0,
+      (∀ (s : Finset (d → ℤ)) (c : (d → ℤ) → X),
+        eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) p volume ≤
+          C * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume) → b ≤ C := by
+  simp only [periodicMultiplierNorm_def, le_iInf_iff, Subtype.forall]
 
 /-- A finite constant bounds the periodic multiplier norm exactly when it bounds
 every polynomial test, with no restriction on the constant coefficient. -/
@@ -85,14 +94,15 @@ theorem periodicMultiplierNorm_zero :
 variable [CompleteSpace X] [CompleteSpace Y]
 
 /-- Restricting a Euclidean symbol to the integer lattice does not increase the
-multiplier norm if each orbit is continuous at the lattice points. -/
+multiplier norm if every lattice point is a Lebesgue point of each orbit `ξ ↦ m ξ x`. -/
 theorem periodicMultiplierNorm_le_fourierMultiplierNorm
     (hp : 1 ≤ p) (htop : p ≠ ∞) {m : EuclideanSpace ℝ d → X →L[ℂ] Y}
-    (hm : ∀ k x, ContinuousAt (fun ξ ↦ m ξ x) (latticePoint k)) :
+    (hm : ∀ k x, Tendsto (fun r ↦ ⨍ ξ in ball (latticePoint k) r,
+      ‖m ξ x - m (latticePoint k) x‖) (𝓝[>] 0) (𝓝 0)) :
     periodicMultiplierNorm p (fun k ↦ m (latticePoint k)) ≤ fourierMultiplierNorm p m := by
   refine le_fourierMultiplierNorm_iff.mpr fun C hC ↦ periodicMultiplierNorm_le_iff.mpr fun s c ↦ ?_
   exact hC.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le hp htop s c
-    fun k _ ↦ (hm k (c k)).tendsto_setAverage_ball_norm_sub volume
+    fun k _ ↦ hm k (c k)
 
 /-- A bound for the one-dimensional torus norm gives a unique multiplier on every
 circle with Haar probability measure. Its symbol acts on every Fourier coefficient. -/
