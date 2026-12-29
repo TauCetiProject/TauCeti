@@ -150,6 +150,12 @@ theorem coe_pointSetHomeomorphOfIsEquivalence (f : X ⟶ Y)
     ⇑(pointSetHomeomorphOfIsEquivalence f) = pointSetMap f :=
   (rfl)
 
+@[simp]
+theorem coe_pointSetHomeomorphOfIsEquivalence_symm (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] :
+    ⇑(pointSetHomeomorphOfIsEquivalence f).symm = pointSetMap f.equivalenceOfIsEquivalence.inv :=
+  (rfl)
+
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
 
 /-! ### Algebraic spaces and schemes -/
