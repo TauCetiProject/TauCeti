@@ -360,17 +360,19 @@ instance splitMonoCategory : SplitMonoCategory C :=
 
 end IsFiniteSemisimpleCategory
 
-/-- A functor into a finite semisimple category is essentially surjective if every simple object
-is in its essential image and that image is closed under finite products. The empty product
-provides the zero object. -/
+/-- A functor into a category whose objects are semisimple is essentially surjective if every
+simple object is in its essential image and that image is closed under finite products. The empty
+product provides the zero object. -/
 theorem _root_.CategoryTheory.Functor.essSurj_of_simple_mem_essImage
-    {C D : Type*} [Category* C] [Category* D] [Abelian D] [IsFiniteSemisimpleCategory D]
+    {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms D]
     (F : C ⥤ D) [F.essImage.IsClosedUnderFiniteProducts]
+    (hD : ∀ Y : D, IsSemisimpleObject Y)
     (h : ∀ Y : D, Simple Y → F.essImage Y) : F.EssSurj := by
-  refine ⟨fun Y ↦ F.essImage.prop_of_iso
-    (IsFiniteSemisimpleCategory.chosenSimpleIso Y).symm ?_⟩
-  let S := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
-  exact F.essImage.prop_of_isLimit_fan (biproduct.isLimit S) fun i ↦ h (S i) inferInstance
+  refine ⟨fun Y ↦ ?_⟩
+  obtain ⟨ι, _, S, hS, _, ⟨e⟩⟩ :=
+    IsSemisimpleObject.iff_exists_biproduct_simples.mp (hD Y)
+  refine F.essImage.prop_of_iso e.symm ?_
+  exact F.essImage.prop_of_isLimit_fan (biproduct.isLimit S) fun i ↦ h (S i) (hS i)
 
 /-- The images under a functor preserving finite coproducts of the morphisms from simple objects
 into a semisimple object `X` are jointly epimorphic: two morphisms out of `F.obj X` agreeing after

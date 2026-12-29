@@ -81,7 +81,7 @@ theorem essSurj_of_frobeniusPerronGlobalDim_eq
   have := hasBinaryBiproducts_of_finite_biproducts C
   have := hasBinaryBiproducts_of_finite_biproducts D
   have := preservesBinaryBiproducts_of_preservesBiproducts F
-  apply F.essSurj_of_simple_mem_essImage
+  apply F.essSurj_of_simple_mem_essImage IsFiniteSemisimpleCategory.isSemisimpleObject
   intro Y hY
   have hmem : SimpleClasses.classOf Y ∈ Set.range F.simpleClassesEmbedding := by
     by_contra hn

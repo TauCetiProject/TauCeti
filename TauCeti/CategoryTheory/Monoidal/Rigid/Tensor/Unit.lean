@@ -16,7 +16,6 @@ import TauCeti.CategoryTheory.Monoidal.Epi
 import TauCeti.CategoryTheory.Monoidal.Mono
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Simple.Endomorphism
-import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
 # Subobjects of the tensor unit of a rigid abelian category

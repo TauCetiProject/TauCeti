@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.Schur
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # A converse to Schur's lemma when subobjects split
@@ -87,28 +87,22 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
 simple objects to simple objects if every monomorphism in the target splits. -/
 theorem Functor.simple_obj_of_splitMonoCategory [IsIdempotentComplete C] [SplitMonoCategory D]
     (F : C ⥤ D) [F.Full] [F.Faithful] (X : C) [Simple X] : Simple (F.obj X) := by
-  refine TauCeti.simple_of_idempotent_eq_zero_or_id
-    (fun h ↦ Simple.not_isZero X (IsZero.of_full_of_faithful_of_isZero F X h)) ?_ ?_
-  · intro p hp
-    have hp' : F.preimage p ≫ F.preimage p = F.preimage p := by
-      rw [← F.preimage_comp, hp]
-    obtain ⟨Y, i, e, hi, he⟩ := IsIdempotentComplete.idempotents_split X (F.preimage p) hp'
-    have : IsSplitMono i := IsSplitMono.mk' ⟨e, hi⟩
-    by_cases hz : i = 0
-    · left
-      have hp0 : F.preimage p = 0 := by rw [← he, hz, comp_zero]
-      simpa using congrArg (fun f : X ⟶ X ↦ F.map f) hp0
-    · right
-      have : IsIso i := (Simple.mono_isIso_iff_nonzero i).2 hz
-      have h : e ≫ i = 𝟙 X := by
-        apply (cancel_epi i).1
-        rw [← Category.assoc, hi, Category.id_comp, Category.comp_id]
-      have hp1 : F.preimage p = 𝟙 X := he.symm.trans h
-      simpa using congrArg (fun f : X ⟶ X ↦ F.map f) hp1
-  · intro Y f hf
-    let := hf
-    let := isSplitMono_of_mono f
-    exact ⟨retraction f, by simp⟩
+  let _ := F.essImage.isClosedUnderSubobjects_of_isStableUnderRetracts
+  refine ⟨fun {Y} f _ ↦ ?_⟩
+  obtain ⟨Z, ⟨e⟩⟩ := F.essImage.prop_of_mono f (F.obj_mem_essImage X)
+  obtain ⟨g, hg⟩ := F.map_surjective (e.hom ≫ f)
+  have _ : Mono g := F.mono_of_mono_map (by rw [hg]; infer_instance)
+  rw [← isIso_comp_left_iff e.hom f, ← hg, isIso_iff_of_reflects_iso g F,
+    Simple.mono_isIso_iff_nonzero]
+  constructor
+  · intro hne hzero
+    apply hne
+    apply F.map_eq_zero_iff.mp
+    rw [hg, hzero, comp_zero]
+  · intro hne hzero
+    apply hne
+    apply (cancel_epi e.hom).1
+    rw [← hg, hzero, F.map_zero, comp_zero]
 
 end ZeroMorphisms
 

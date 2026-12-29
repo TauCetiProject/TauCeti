@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
-public import Mathlib.CategoryTheory.Preadditive.Schur
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Simple.Endomorphism
 
