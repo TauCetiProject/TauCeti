@@ -67,6 +67,8 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 * `TauCeti.galoisSymbol_one`: in degree one the Galois symbol is the Kummer map.
 * `TauCeti.nsmul_galoisSymbol_eq_zero`, `TauCeti.galoisSymbolMod_mk`: the factorization through
   `K_hᴹ(K)/n`.
+* `TauCeti.galoisSymbolMod_injective_iff`, `TauCeti.galoisSymbolMod_surjective_iff`: injectivity and
+  surjectivity on `K_hᴹ(K)/n`, read on `K_hᴹ(K)`.
 * `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol`,
   `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11`: on the Matsumoto presentation
   of `K₂(K)`, `h_K {a, b} = (a) ⌣ (b)`, in canonical and in explicit continuous cohomology.
@@ -301,6 +303,23 @@ noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
 theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
     galoisSymbolMod hn hh (Submodule.Quotient.mk x) = galoisSymbol hn h x :=
   (rfl)
+
+/-- The Galois symbol on `K_hᴹ(K)/n` is injective exactly when every class of `K_hᴹ(K)` with
+vanishing Galois symbol is divisible by `n`. -/
+theorem galoisSymbolMod_injective_iff {h : ℕ} (hh : h ≠ 0) :
+    Function.Injective (galoisSymbolMod hn hh) ↔
+      ∀ x, galoisSymbol hn h x = 0 → ∃ y : MilnorK.degree K h, n • y = x := by
+  have hmk (x : MilnorK.degree K h) :
+      (Submodule.Quotient.mk x : QuotSMulTop (n : ℤ) (MilnorK.degree K h)) = 0 ↔
+        ∃ y, n • y = x := by
+    simp [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_pointwise_iff_exists]
+  rw [injective_iff_map_eq_zero, (Submodule.Quotient.mk_surjective _).forall]
+  simp only [galoisSymbolMod_mk, hmk]
+
+/-- The Galois symbol on `K_hᴹ(K)/n` is surjective exactly when the one on `K_hᴹ(K)` is. -/
+theorem galoisSymbolMod_surjective_iff {h : ℕ} (hh : h ≠ 0) :
+    Function.Surjective (galoisSymbolMod hn hh) ↔ Function.Surjective (galoisSymbol hn h) := by
+  simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).exists, galoisSymbolMod_mk]
 
 /-! ### The Galois symbol on `K₂` -/
 

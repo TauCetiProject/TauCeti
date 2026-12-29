@@ -72,6 +72,8 @@ action on every `ℤ/n(j)` is then trivial.
   `IsPrimitiveRoot.tateTwistTrivialization_pow_symm_apply`: the root-change formulas.
 * `TauCeti.tensorPowerToTateTwist_bijective`: `μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1` and `n`
   invertible in `K`.
+* `TauCeti.nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff`: `μₙ^{⊗h}` is cyclic of order
+  `n` for `h ≥ 1`.
 
 ## References
 
@@ -447,6 +449,13 @@ theorem tensorPowerTateTwistEquiv_apply (hh : h ≠ 0)
     (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) :
     tensorPowerTateTwistEquiv K n hh t = tensorPowerToTateTwist K n h t := by
   simp [tensorPowerTateTwistEquiv, tensorPowerToTateTwist]
+
+/-- **`μₙ^{⊗h}` is cyclic of order `n`** for `h ≥ 1` and `n` invertible in `K`. The isomorphism with
+`ℤ/n` is noncanonical, and not equivariant in general. -/
+theorem nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (hh : h ≠ 0) :
+    Nonempty (ZMod n ≃+ DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) := by
+  obtain ⟨e⟩ := nonempty_zmodLinearEquiv_kummerCoeff (K := K) (n := n)
+  exact ⟨(trivialization e h).toAddEquiv.trans (tensorPowerTateTwistEquiv K n hh).symm⟩
 
 @[simp]
 theorem tensorPowerTateTwistEquiv_symm_tensorPowerToTateTwist (hh : h ≠ 0)

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorSquare
 
@@ -336,6 +337,12 @@ protected theorem map_smul (φ : H → G) (f : M →+ N) (hf : ∀ (y : H) (x : 
     (y : H) (t : DiagonalTensorPower G M h) :
     map G H h f (φ y • t) = y • map G H h f t :=
   map_smul_of_equivariant (ψ := id) hf y t
+
+/-- The tensor power of a surjective map is surjective. -/
+protected theorem map_surjective {f : M →+ N} (hf : Function.Surjective f) :
+    Function.Surjective (map G H h f) :=
+  (equiv H N h).surjective.comp <| (TauCeti.PiTensorProduct.map_surjective
+    (f := fun _ : Fin h ↦ f.toIntLinearMap) fun _ ↦ hf).comp (equiv G M h).symm.surjective
 
 /-- The identification `M ≃ M^{⊗1}` is natural in `M`. -/
 theorem map_oneEquiv (f : M →+ N) (x : M) :

@@ -172,6 +172,21 @@ theorem kummerTensorPow_def (h q : ℕ) :
         (kummerCoeffPow_id_smul hmn) h q :=
   (rfl)
 
+/-- The change of level is the map induced by the morphism of discrete `G_K`-modules
+`μₙ^{⊗h} → μₘ^{⊗h}`. -/
+theorem kummerTensorPow_eq_continuousCohomologyFunctor_map (h q : ℕ) :
+    kummerTensorPow K hmn h q = (continuousCohomologyFunctor.{0, u, u} _ _ q).map
+      (ofDiscreteModuleMap (DiagonalTensorPower.map (AbsoluteGaloisGroup K)
+        (AbsoluteGaloisGroup K) h
+        (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)).toIntLinearMap
+        (DiagonalTensorPower.map_smul id _ (kummerCoeffPow_id_smul hmn))) := by
+  rw [kummerTensorPow_def, resMap_def, continuousCohomologyFunctor_map]
+  refine ContinuousCohomology.map_congr_of_hom_apply rfl _ _
+    (fun t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ↦ ?_) q
+  exact (mapPair_hom_apply _ _ _ h t).trans (ofDiscreteModuleMap_hom_apply
+    (DiagonalTensorPower.map (AbsoluteGaloisGroup K) (AbsoluteGaloisGroup K) h
+      (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)).toIntLinearMap _ t).symm
+
 variable (n) in
 /-- For `n ≠ 0` the change of level from `n` to `n` is the identity. -/
 @[simp]

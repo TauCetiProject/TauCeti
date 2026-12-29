@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
-public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.AllDegrees
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
+import TauCeti.Algebra.Group.Exponent
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.ProjectionFormula
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # Corestriction of the Galois symbol
@@ -38,8 +40,8 @@ Corestriction with coefficients `μₙ^{⊗h}` (`TauCeti.kummerTensorCor`) is th
 (`TauCeti.kummerTensorCoeffMapSymm`), followed by corestriction from the open subgroup
 `Gal(Kˢ/σ(L))` of `G_K`. The proof has three steps.
 
-* Restriction to `Gal(Kˢ/σ(L))` is compatible with cup products, and on Kummer classes it is the
-  Kummer class of the image in `L`, so the transported symbol `h_L{a₁, …, a_h}` is the
+* The change of field from `K` to `L`, transported to `Gal(Kˢ/σ(L))`, is restriction
+  (`TauCeti.resMap_kummerTensorBaseChange`), so the transported symbol `h_L{a₁, …, a_h}` is the
   restriction of `h_K{a₁, …, a_h}` (`TauCeti.resMap_kummerCupProduct_eq_res`).
 * The projection formula `cor (res x ⌣ y) = x ⌣ cor y`
   (`TauCeti.ContinuousCohomology.corestriction_cup_res`) moves `h_K{a₁, …, a_h}` out of the
@@ -67,6 +69,12 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
 
 ## Main results
 
+* `TauCeti.resMap_kummerTensorBaseChange`: the change of field `TauCeti.kummerTensorBaseChange`,
+  transported to `Gal(Kˢ/σ(L))`, is restriction.
+* `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
+  multiplication by `[L : K]`.
+* `TauCeti.kummerTensorBaseChange_injective`: change of field is injective when `[L : K]` is prime
+  to `n`.
 * `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
@@ -241,61 +249,51 @@ theorem resMap_kummerMapCanonical (hn : IsUnit (n : K)) (a : Kˣ) :
   rw [explicitMap1_id (G := σ.fieldRange.fixingSubgroup) (M := KummerCoeff K n)]
   rfl
 
-/-- The degree-zero case of `TauCeti.resMap_kummerCupProduct_eq_res`: both sides are the class of
-the empty tensor. -/
-private theorem resMap_kummerCupProduct_eq_res_zero (hn : IsUnit (n : K)) (a : Fin 0 → Kˣ) :
-    _root_.ContinuousCohomology.resMap ψ (pairT 0) 0
-        (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
-          fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
-      ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ 0
-        (kummerCupProduct K n hn a) := by
-  rw [kummerCupProduct_zero, kummerCupProduct_zero, ContinuousCohomology.res_def]
-  have := ContinuousCohomology.map_degreeZeroClass ψ (pairT 0)
-    (DiagonalTensorPower.tprod Fin.elim0) fun g ↦ by
-      rw [ofDiscreteModule_ρ_apply_apply, DiagonalTensorPower.smul_tprod_elim0]
-  have h2 := ContinuousCohomology.map_degreeZeroClass
-    (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup)
-    (𝟙 (TopRep.res σ.fieldRange.fixingSubgroup.subtype (μ⊗ K 0)))
-    (DiagonalTensorPower.tprod Fin.elim0) fun g ↦ by
-      rw [ofDiscreteModule_ρ_apply_apply, DiagonalTensorPower.smul_tprod_elim0]
-  -- both sides are the class of the empty tensor
-  rw [this, h2]
-  refine (ContinuousCohomology.degreeZeroClass_inj _ _).2 ?_
-  refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans ?_
-  exact (kummerTensorCoeffMapSymm_tprod K n L σ _).trans
-    (congrArg DiagonalTensorPower.tprod (Subsingleton.elim _ _))
+/-- **Change of field is restriction**: for a class `x ∈ H^q(G_K, μₙ^{⊗h})`, its image in
+`H^q(G_L, μₙ^{⊗h})`, transported to the subgroup `Gal(Kˢ/σ(L))` of `G_K`, is the restriction
+of `x` to that subgroup. -/
+theorem resMap_kummerTensorBaseChange (h q : ℕ)
+    (x : continuousCohomology.{0, u, u} q (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))) :
+    _root_.ContinuousCohomology.resMap ψ (pairT h) q (kummerTensorBaseChange K L n h q x) =
+      ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ q x := by
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
+  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_def,
+    ContinuousCohomology.res_def]
+  -- the composite of the two compatible pairs is the inclusion of the subgroup, with the identity
+  -- of the coefficients
+  have hcomp := _root_.ContinuousCohomology.resMap_comp (absoluteGaloisGroupMap τ) ψ
+    (mapPair (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
+      (kummerCoeffBaseChange_smul n τ) h) (pairT h) q
+  refine ConcreteCategory.congr_hom (hcomp.symm.trans <|
+    ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun k ↦ ?_) _ _
+      (fun t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ↦ ?_) q) x
+  · simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv]
+  · have hcoeff : (kummerCoeffMapSymm K n L σ).comp (kummerCoeffBaseChange n τ) = .id _ :=
+      AddMonoidHom.ext fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]
+    -- a composite of morphisms of topological representations evaluates as the composite of the
+    -- underlying maps; `TopRep.comp_apply` does not match through `TopRep.res`
+    change (pairT h).hom ((mapPair _ _ _ h).hom t) = t
+    rw [mapPair_hom_apply]
+    refine (ofDiscreteModulePair_hom_apply (R := ℤ) _
+      (kummerTensorCoeffMapSymm K n L σ h).toIntLinearMap _ _).trans ?_
+    refine (DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := AbsoluteGaloisGroup K)
+      (H := AbsoluteGaloisGroup L) (J := AbsoluteGaloisGroup K)
+      (kummerCoeffMapSymm K n L σ) (kummerCoeffBaseChange n τ)) t).symm.trans ?_
+    rw [hcoeff, DiagonalTensorPower.map_id, AddMonoidHom.id_apply]
 
 /-- **Transport of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`, the cup
 product `(a₁) ⌣ ⋯ ⌣ (a_h)` over `L` of the images in `L`, transported to `Gal(Kˢ/σ(L))`, is the
 restriction of `(a₁) ⌣ ⋯ ⌣ (a_h)` over `K`. -/
-theorem resMap_kummerCupProduct_eq_res (hn : IsUnit (n : K)) : ∀ {h : ℕ} (a : Fin h → Kˣ),
+theorem resMap_kummerCupProduct_eq_res (hn : IsUnit (n : K)) {h : ℕ} (a : Fin h → Kˣ) :
     _root_.ContinuousCohomology.resMap ψ (pairT h) h
         (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
           fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ h
-        (kummerCupProduct K n hn a)
-  | 0, a => resMap_kummerCupProduct_eq_res_zero K n L σ hn a
-  | h + 1, a => by
-    rw [kummerCupProduct_succ, kummerCupProduct_succ]
-    -- the transport is compatible with the cup products along `snocPairing` over `L` and `K`
-    refine (resMap_cup_snocTopPairing K n L σ _ _).trans ?_
-    have IH := resMap_kummerCupProduct_eq_res hn (Fin.init a)
-    have H1 := resMap_kummerMapCanonical K n L σ hn (a (Fin.last h))
-    -- `Fin.init` of the images in `L` is the image of `Fin.init a` by definition
-    rw [show (Fin.init fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
-      fun i ↦ Units.map (algebraMap K L).toMonoidHom (Fin.init a i) from rfl, IH, H1]
-    -- restriction is compatible with the cup product along `snocPairing`
-    have hres := (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h).cup_res
-      σ.fieldRange.fixingSubgroup (pairQ h)
-      (LinearMap.ext fun t ↦ LinearMap.ext fun y ↦
-        (ofDiscreteModulePairing_bil_apply (G := σ.fieldRange.fixingSubgroup)
-          (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-          (fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y)
-          (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-          (y : KummerCoeff K n)).trans (snocTopPairing_bil t y).symm)
-      h 1 (kummerCupProduct K n hn (Fin.init a))
-      (kummerMapCanonical K n hn (a (Fin.last h))).toAdd
-    exact hres.symm
+        (kummerCupProduct K n hn a) := by
+  rw [← resMap_kummerTensorBaseChange, kummerTensorBaseChange_kummerCupProduct hn L a]
+  -- the images of the `aᵢ` in `L` are written as a composite on one side only
+  rfl
 
 /-! ### Corestriction -/
 
@@ -364,6 +362,39 @@ theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a
   refine hproj.trans ?_
   rw [corestriction_resMap_kummerMapCanonical K n L σ hnL b, snocTopPairing_def]
 
+/-- **Change of field followed by corestriction is multiplication by the degree**:
+`cor_{L/K} (res x) = [L : K] x` for `x ∈ Hʰ(G_K, μₙ^{⊗h})`. -/
+@[simp]
+theorem kummerTensorCor_kummerTensorBaseChange {h : ℕ}
+    (x : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))) :
+    kummerTensorCor K n L σ h (kummerTensorBaseChange K L n h h x) = Module.finrank K L • x := by
+  rw [kummerTensorCor_def, ConcreteCategory.comp_apply, resMap_kummerTensorBaseChange,
+    ← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup]
+  exact ContinuousCohomology.corestriction_res (G := AbsoluteGaloisGroup K)
+    σ.fieldRange.fixingSubgroup
+    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
+    (isOpen_fixingSubgroup_fieldRange K L σ) h x
+
+omit [FiniteDimensional K L] in
+/-- **Change of field is injective in degree prime to `n`**: if `[L : K]` is prime to `n`, then
+`Hʰ(G_K, μₙ^{⊗h}) → Hʰ(G_L, μₙ^{⊗h})` is injective for `h ≥ 1`. -/
+theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh : h ≠ 0)
+    (hL : n.Coprime (Module.finrank K L)) :
+    Function.Injective (kummerTensorBaseChange K L n h h) := by
+  -- `[L : K]` acts bijectively on a group killed by `n`, and it factors through the change of field
+  have hd := (nsmul_right_bijective_of_coprime
+    (TauCeti.ContinuousCohomology.nsmul_continuousCohomology_eq_zero
+      (X := ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))
+      (nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) hh) h) hL.symm).injective
+  -- an extension of infinite degree is only allowed for `n = 1`, where the source vanishes
+  obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
+  · exact fun x y _ ↦ hd (by simp only [h0, zero_smul])
+  have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h0)
+  refine Function.Injective.of_comp (f := kummerTensorCor K n L IsSepClosed.lift h) ?_
+  simpa only [Function.comp_def, kummerTensorCor_kummerTensorBaseChange] using hd
+
 /-- **Corestriction of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`,
 `cor_{L/K} ((a₁) ⌣ ⋯ ⌣ (a_h)) = [L : K] ((a₁) ⌣ ⋯ ⌣ (a_h))`, the cup product on the left being over
 `L` of the images of the `aᵢ` in `L`. -/
@@ -372,13 +403,10 @@ theorem kummerTensorCor_kummerCupProduct_algebraMap (hn : IsUnit (n : K)) {h : �
     kummerTensorCor K n L σ h (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
         fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
       Module.finrank K L • kummerCupProduct K n hn a := by
-  -- the transported cup product is a restriction, and `cor ∘ res = [L : K]`
-  rw [kummerTensorCor_def, ConcreteCategory.comp_apply, resMap_kummerCupProduct_eq_res K n L σ hn a,
-    ← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup]
-  exact ContinuousCohomology.corestriction_res (G := AbsoluteGaloisGroup K)
-    σ.fieldRange.fixingSubgroup
-    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-    (isOpen_fixingSubgroup_fieldRange K L σ) h (kummerCupProduct K n hn a)
+  rw [← kummerTensorCor_kummerTensorBaseChange K n L σ,
+    kummerTensorBaseChange_kummerCupProduct hn L a]
+  -- the images of the `aᵢ` in `L` are written as a composite on one side only
+  rfl
 
 /-- **Corestriction of the Galois symbol of a class from the base**: for `x ∈ K_hᴹ(K)` with image
 `res x` in `K_hᴹ(L)`, `cor_{L/K} h_L(res x) = [L : K] h_K(x)`. -/
@@ -387,20 +415,7 @@ theorem kummerTensorCor_galoisSymbol_degreeMap_algebraMap (hn : IsUnit (n : K)) 
     (x : MilnorK.degree K h) :
     kummerTensorCor K n L σ h (galoisSymbol (by simpa using hn.map (algebraMap K L)) h
         (MilnorK.degreeMap (algebraMap K L) h x)) = Module.finrank K L • galoisSymbol hn h x := by
-  have hnL : IsUnit (n : L) := by simpa using hn.map (algebraMap K L)
-  have H : (kummerTensorCor K n L σ h).hom.toLinearMap.toAddMonoidHom.comp
-        ((galoisSymbol hnL h).comp (MilnorK.degreeMap (algebraMap K L) h).toAddMonoidHom) =
-      Module.finrank K L • galoisSymbol hn h :=
-    AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
-      have hs : MilnorK.degreeMap (algebraMap K L) h
-          ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
-          ⟨MilnorK.symbol (List.ofFn fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)),
-            MilnorK.symbol_ofFn_mem_degree _⟩ :=
-        Subtype.ext (by simp [List.map_ofFn, Function.comp_def])
-      simpa only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
-        smul_apply, LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe, hs,
-        galoisSymbol_symbol] using kummerTensorCor_kummerCupProduct_algebraMap K n L σ hn a
-  exact DFunLike.congr_fun H x
+  rw [← kummerTensorBaseChange_galoisSymbol hn L x, kummerTensorCor_kummerTensorBaseChange]
 
 /-- **Corestriction of the Galois symbol** on symbols whose first entries come from the base:
 for `a₁, …, a_h ∈ Kˣ` and `b ∈ Lˣ`,
