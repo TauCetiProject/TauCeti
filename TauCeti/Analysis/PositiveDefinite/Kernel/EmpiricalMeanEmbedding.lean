@@ -12,7 +12,9 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.McDiarmid.HilbertSpace
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.StrongLaw
@@ -67,25 +69,23 @@ variable {X : Type*} [MeasurableSpace X] {k : X → X → ℝ}
 
 section Sample
 
-variable {ι : Type*} [Fintype ι] {P : Measure X} [IsProbabilityMeasure P]
+variable {ι : Type*} [Fintype ι] {P : Measure X}
 
 /-- Almost every independent sample from `P` has the mean embedding `n⁻¹ ∑ᵢ Φ xᵢ`, if the feature
-map `Φ` is almost everywhere strongly measurable for `P`. Points at which the feature map is not
-almost everywhere strongly measurable for the Dirac measure are avoided, so that no assumption on
-singletons is needed. -/
+map `Φ` is almost everywhere strongly measurable for `P`. Here `P` is any measure, and "almost
+every" refers to the product measure. Points at which the feature map is not almost everywhere
+strongly measurable for the Dirac measure are avoided, so that no assumption on singletons is
+needed. -/
 theorem ae_kernelMeanEmbedding_empiricalFiniteMeasure_eq_finiteMean
     (hk : Matrix.PosSemidef k) (hΦ : AEStronglyMeasurable hk.kolmogorovFeature P) :
     ∀ᵐ x : ι → X ∂Measure.pi fun _ ↦ P,
       hk.kernelMeanEmbedding (empiricalFiniteMeasure x : Measure X) =
         finiteMean ℝ fun i ↦ hk.kolmogorovFeature (x i) := by
-  have h (i : ι) : ∀ᵐ x : ι → X ∂Measure.pi fun _ ↦ P,
-      AEStronglyMeasurable hk.kolmogorovFeature (Measure.dirac (x i)) :=
-    (measurePreserving_eval (fun _ : ι ↦ P) i).quasiMeasurePreserving.ae hΦ.ae_dirac
-  filter_upwards [ae_all_iff.2 h] with x hx
+  filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : ι ↦ P) fun _ ↦ hΦ.ae_dirac] with x hx
   rw [kernelMeanEmbedding_def, integral_empiricalFiniteMeasure_of_aestronglyMeasurable hx,
     finiteMean_eq_inv_smul_sum]
 
-variable [Nonempty ι]
+variable [IsProbabilityMeasure P] [Nonempty ι]
 
 /-- **The mean square error of an empirical mean embedding.** For an independent sample from the
 probability measure `P`, indexed by a nonempty finite type with `n` elements, and a square
@@ -182,9 +182,7 @@ theorem ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure (hk : Matrix.PosSe
       (empiricalFiniteMeasure fun i : Fin n ↦ x i ω : Measure X)) atTop
         (𝓝 (hk.kernelMeanEmbedding P)) := by
   have hd (i : ℕ) : ∀ᵐ ω ∂μ, AEStronglyMeasurable hk.kolmogorovFeature (Measure.dirac (x i ω)) :=
-    ae_of_ae_map (hlaw i).aemeasurable (by
-      rw [(hlaw i).map_eq]
-      exact hΦ.aestronglyMeasurable.ae_dirac)
+    (hlaw i).ae hΦ.aestronglyMeasurable.ae_dirac
   filter_upwards [ae_tendsto_sampleMean_of_hasLaw hlaw hind hΦ, ae_all_iff.2 hd] with ω hω hdω
   have h (n : ℕ) : hk.kernelMeanEmbedding (empiricalFiniteMeasure fun i : Fin n ↦ x i ω :
       Measure X) = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, hk.kolmogorovFeature (x i ω) := by

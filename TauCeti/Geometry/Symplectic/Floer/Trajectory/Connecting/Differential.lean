@@ -38,8 +38,9 @@ bound.
   modulo two of points of the moduli space `TauCeti.SymplecticForm.ConnectingModuliSpace` of
   trajectories from `x` to `y` if the degree of `y` is that of `x` plus one, and zero otherwise.
   For smooth regular data there are finitely many such trajectories modulo translation
-  (`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`), so
-  the entry is a true count.
+  (`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`,
+  and `TauCeti.SymplecticForm.finite_connectingModuliSpace_of_floerDegree_eq_add_one` in terms of
+  the degree), so the entry is a true count.
 * **Degree and action.** A nonzero entry raises the degree by one
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
@@ -216,6 +217,23 @@ theorem floerDegree_add_one_le
     (hreg _ _ _ hu hns)
   rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y)] at h
   exact_mod_cast h
+
+/-- **Finiteness of the trajectories of index one, in terms of the degree.** For smooth regular
+data, if the degree of `y` is that of `x` plus one, the moduli space of connecting trajectories in
+`K` from `x` to `y` modulo translation is finite. This is
+`TauCeti.SymplecticForm.finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq`, with the
+Conley–Zehnder indices of the nondegenerate orbits `x` and `y` replaced by their degrees. -/
+theorem finite_connectingModuliSpace_of_floerDegree_eq_add_one
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (h : floerDegree hH₂ y = floerDegree hH₂ x + 1) :
+    Finite (ω.ConnectingModuliSpace H J K x y) := by
+  have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
+    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
+  refine finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
+    hnd hreg (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) ?_
+  have h' : (floerDegree hH₂ y : ℝ) = floerDegree hH₂ x + 1 := mod_cast h
+  rwa [intCast_floerDegree hH₂ hL x (hndw x), intCast_floerDegree hH₂ hL y (hndw y)] at h'
 
 /-- For regular data, the intermediate orbit of a once-broken trajectory from `x` to `z`, for `z` of
 degree two more than `x`, has the intermediate degree. -/

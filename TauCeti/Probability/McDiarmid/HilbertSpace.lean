@@ -16,8 +16,8 @@ import TauCeti.Probability.Moments.Sample.Mean
 # Sums of independent bounded vectors in a Hilbert space
 
 Let `Y i` be finitely many independent random vectors in a real Hilbert space with `‖Y i‖ ≤ R i`.
-The norm of the sum of the `Y i - E (Y i)` exceeds `√(∑ i, R i ^ 2) + t` with probability at most
-`exp (-t ^ 2 / (2 * ∑ i, R i ^ 2))`, whatever the dimension of the space
+For `t ≥ 0`, the norm of the sum of the `Y i - E (Y i)` is at least `√(∑ i, R i ^ 2) + t` with
+probability at most `exp (-t ^ 2 / (2 * ∑ i, R i ^ 2))`, whatever the dimension of the space
 (`TauCeti.Probability.measureReal_sqrt_sum_sq_add_le_norm_sum_sub_integral_le`). Here `Y i` is a
 function of the `i`-th coordinate of a product of probability spaces.
 

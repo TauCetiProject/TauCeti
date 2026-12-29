@@ -77,10 +77,18 @@ section ThreeAtoms
 /-- The point `a` of the line `ℝ¹`. -/
 noncomputable def linePoint (a : ℝ) : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 a
 
+/-- The defining formula of `linePoint`. -/
+theorem linePoint_def (a : ℝ) : linePoint a = EuclideanSpace.single 0 a := (rfl)
+
 /-- The law on the points `0, 1, 3` with the weights `1/2, 3/10, 1/5`. -/
 noncomputable def threeAtoms : Measure (EuclideanSpace ℝ (Fin 1)) :=
   (1 / 2 : ℝ≥0) • Measure.dirac (linePoint 0) + (3 / 10 : ℝ≥0) • Measure.dirac (linePoint 1) +
     (1 / 5 : ℝ≥0) • Measure.dirac (linePoint 3)
+
+/-- The defining formula of `threeAtoms`. -/
+theorem threeAtoms_def : threeAtoms =
+    (1 / 2 : ℝ≥0) • Measure.dirac (linePoint 0) + (3 / 10 : ℝ≥0) • Measure.dirac (linePoint 1) +
+      (1 / 5 : ℝ≥0) • Measure.dirac (linePoint 3) := (rfl)
 
 instance : IsProbabilityMeasure threeAtoms where
   measure_univ := by

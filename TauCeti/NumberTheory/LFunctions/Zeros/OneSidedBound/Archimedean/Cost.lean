@@ -64,23 +64,22 @@ theorem liftRowCost_def (c : ℝ) (j : ℕ) :
 
 /-- At logarithmic scale `log(M/Ω)` from the auxiliary primes and host jet scale, the sum
 of the lift row costs is bounded by the reference cost of the long rows and direction rows,
-plus half the error unit `f * a * (log b)^3`. -/
+plus half the error unit `D.errorUnit`. -/
 theorem sum_liftRowCost_le :
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
     let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e)))
     let a := x * D.b
-    let f := Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ
     ∑ j ∈ range m, D.liftRowCost c j ≤
       m * (D.aPlaces.card * jetSize c a + k * ∑ τ, jetSize c (D.cutoffWeight τ)) +
-        (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 := by
-  intro m k c a f
+        D.errorUnit / 2 := by
+  intro m k c a
   obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
   have hxb := hx₁.trans h₁b
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hrow (j : ℕ) (hj : j < m) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) (i : ℕ) :=
     D.rowLen_liftDiagram_le_row_budget τ hj.le i
-  simp only [liftRowCost_def, jetSize_def]
+  simp only [liftRowCost_def, jetSize_def, errorUnit_def, errorScale_def, ← Nat.cast_mul x]
   refine Finset.sum_row_size_sum_le D.aPlaces D.cutoffWeight _ _ D.chainLength_le_cutoff hx₁ hxb
     ((by norm_num : (13 : ℝ) ≤ 64).trans D.sixty_four_le_log_b)
     ((by positivity : 0 ≤ 20 * log (D.b : ℝ)).trans hc.1) hc.2
@@ -164,7 +163,7 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     (∑ j ∈ range m, D.liftRowCost c j) - D.aPlaces.card * (a : ℝ) * log (D.N : ℝ) ≤
       main - m * P.totalRemainder s D.bPlaces a a x D.x₁ +
         2 * (∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
-          gain p * log p) + (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 +
+          gain p * log p) + D.errorUnit / 2 +
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =

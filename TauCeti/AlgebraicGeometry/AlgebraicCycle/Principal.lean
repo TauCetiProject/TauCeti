@@ -119,6 +119,12 @@ lemma div_pow (r : W.functionFieldˣ) (n : ℕ) : div (r ^ n) = n • div r := b
   | zero => simp
   | succ n ih => rw [pow_succ, div_mul, ih, succ_nsmul]
 
+/-- `div(rⁿ) = n div r`, for an integer `n`. -/
+@[simp]
+lemma div_zpow (r : W.functionFieldˣ) (n : ℤ) : div (r ^ n) = n • div r := by
+  ext x
+  simp [Scheme.ord_zpow]
+
 open CategoryTheory in
 /-- The pushforward of the principal cycle of `r` along an isomorphism `f : W ⟶ X` of locally
 Noetherian integral schemes is the principal cycle of the transported rational function
