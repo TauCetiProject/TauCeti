@@ -270,7 +270,8 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_l
     (hAv .zero) (hμv .zero) (hAv .one) (hμv .one) (hAv .inf) (hμv .inf)
   obtain ⟨C₂, -, hC₂⟩ :=
     hσ.isNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
-      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH fun q ↦ (hHs q).of_le (by simp)
+      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+      isCompact_univ
   refine ⟨C₁ + C₂, fun T₁ J Jq hJ hJt hJe x κ u hu ↦ ?_⟩
   rw [hu.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hσ.isNondegenerate ha hK
     (T₀ := max T₀ T₁)
@@ -278,7 +279,7 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_l
     (fun q s t x hs ↦ hJe q s t x ((le_max_right _ _).trans hs)) κ, sub_right_comm,
     show ∀ m₁ m₂ m₀ d : ℤ, d + m₁ + m₂ - m₀ = m₁ + m₂ - m₀ + d from fun _ _ _ _ ↦ by ring]
   exact (abs_sub _ _).trans (add_le_add (hC₁ (x .zero) (x .one) (x .inf) (κ .zero) (κ .one)
-    (κ .inf) (hu.productClass κ)) (hC₂ u))
+    (κ .inf) (hu.productClass κ)) (hC₂ u (mapsTo_univ _ _)))
 
 /-- **The energy ceiling of a positively monotone manifold.** In the setting of
 `exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le`, let `τ ≥ 0`. For every

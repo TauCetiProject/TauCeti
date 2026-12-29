@@ -182,14 +182,8 @@ theorem mvPolynomialHom_injective {rs : List R} (h : IsWeaklyRegular R rs) {I : 
   obtain ⟨F, rfl⟩ := MvPolynomial.map_surjective _ Ideal.Quotient.mk_surjective P
   -- Reading off degree `ν`, the `ν`-th homogeneous component of `F` has value in `Iᵛ⁺¹`.
   have hcomp (ν : ℕ) :
-      (homogeneousComponent ν F).eval (fun i : Fin rs.length ↦ rs[i]) ∈ I ^ (ν + 1) := by
-    have hν := AssociatedGraded.mvPolynomialHom_homogeneousComponent ha ν
-      (F.map (Ideal.Quotient.mk I))
-    rw [← map_homogeneousComponent,
-      AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous ha
-        (homogeneousComponent_isHomogeneous _ _), hP, DirectSum.zero_apply, map_zero,
-      AssociatedGraded.mk_eq_zero_iff] at hν
-    exact hν
+      (homogeneousComponent ν F).eval (fun i : Fin rs.length ↦ rs[i]) ∈ I ^ (ν + 1) :=
+    AssociatedGraded.eval_homogeneousComponent_mem_pow_succ ha hP ν
   have hle : ofList rs ≤ I := span_le.mpr fun r hr ↦ by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hr
     exact ha ⟨i, hi⟩
