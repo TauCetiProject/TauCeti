@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.CategoryTheory.Simple.Classes
-public import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Completeness
+import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -22,14 +23,9 @@ add up to the order of `G`.
 
 The condition on the order is stated as `NeZero (Nat.card G : k)`, which implies that `G` is finite.
 
-The isomorphism classes of simple representations also form the type `TauCeti.SimpleFDRepClasses`,
-the skeleton of the full subcategory of simple objects, where `TauCeti.SimpleClasses` is a subtype
-of the skeleton of the whole category. The two types are identified here.
-
-## Main definitions
-
-* `TauCeti.SimpleFDRepClasses.equivSimpleClasses`: the bijection between `SimpleFDRepClasses k G`
-  and `SimpleClasses (FDRep k G)` that maps the class of a simple object to its class.
+The bijection between `TauCeti.SimpleClasses (FDRep k G)` and the other type of classes of simple
+representations, `TauCeti.SimpleFDRepClasses k G`, is in
+`TauCeti.RepresentationTheory.Simple.Classes`.
 
 ## Main results
 
@@ -50,34 +46,6 @@ open CategoryTheory
 namespace TauCeti
 
 universe u v
-
-namespace SimpleFDRepClasses
-
-variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
-
-/-- The two types of isomorphism classes of simple representations are the same: the class of a
-simple object in the skeleton of the simple objects corresponds to its class in the skeleton of all
-objects. -/
-noncomputable def equivSimpleClasses : SimpleFDRepClasses k G ≃ SimpleClasses (FDRep k G) where
-  toFun := lift (fun X _ ↦ SimpleClasses.classOf X) fun X Y _ _ h ↦
-    (SimpleClasses.classOf_eq_iff_nonempty_iso X Y).2 h
-  invFun S := mk S.repr
-  left_inv c := by
-    induction c using ind with
-    | h X _ => rw [lift_mk, mk_eq_mk_iff]; exact ⟨SimpleClasses.classOfReprIso X⟩
-  right_inv S := by rw [lift_mk, SimpleClasses.classOf_repr]
-
-@[simp]
-theorem equivSimpleClasses_mk (X : FDRep k G) [Simple X] :
-    equivSimpleClasses (mk X) = SimpleClasses.classOf X := by
-  simp [equivSimpleClasses]
-
-@[simp]
-theorem equivSimpleClasses_symm_classOf (X : FDRep k G) [Simple X] :
-    equivSimpleClasses.symm (SimpleClasses.classOf X) = mk X := by
-  rw [Equiv.symm_apply_eq, equivSimpleClasses_mk]
-
-end SimpleFDRepClasses
 
 namespace FDRep
 
