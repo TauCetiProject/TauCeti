@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Real.GoldenRatio
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.SpecialFunctions.Pow.GoldenRatio
 
@@ -29,11 +31,20 @@ distinct starting points of `I_ε`, the iterates stay in `I_ε`, satisfy
 `|x_{n+1} - α| ≤ M |x_n - α| |x_{n-1} - α|` and converge to `α` with (R-)order at least the
 golden ratio `φ`: `M |x_n - α| ≤ E ^ (φ ^ n)` for some `E < 1`.
 
+The secant method is the quasi-Newton method `x_{n+2} = x_{n+1} - B_n⁻¹ f (x_{n+1})` whose `B_n`
+is the slope of `f` between `x_n` and `x_{n+1}` (`TauCeti.secantSeq_add_two_eq_sub_div_slope`).
+When the iterates are eventually distinct and converge to a point where `f` is strictly
+differentiable, these slopes converge to the derivative, so the method satisfies the
+Dennis–Moré condition (`TauCeti.secantSeq_dennisMore`).
+
 The error of one step (`TauCeti.abs_secantStep_snd_sub_le`) comes from the error formula of
 linear interpolation, `TauCeti.exists_sub_linear_interpolation_eq`.
 
 ## Main results
 
+* `TauCeti.secantSeq_add_two_eq_sub_div_slope`: the secant recursion as a quasi-Newton step whose
+  matrix is the slope of `f` between the last two iterates.
+* `TauCeti.secantSeq_dennisMore`: the secant method satisfies the Dennis–Moré condition.
 * `TauCeti.abs_secantStep_snd_sub_le`: the error of one secant step.
 * `TauCeti.secant_eq_of_mem_of_eq_zero`: `α` is the only zero of `f` in `I_ε`.
 * `TauCeti.secantSeq_mem_and_tendsto`: the iterates stay in `I_ε`, stop moving exactly when they
@@ -109,6 +120,40 @@ theorem secantSeq_add_two (f : ℝ → ℝ) (x₀ x₁ : ℝ) (n : ℕ) :
   have h := congrArg Prod.snd (secantStep_iterate f x₀ x₁ (n + 1))
   rw [Function.iterate_succ_apply', secantStep_iterate, secantStep_snd] at h
   exact h.symm
+
+/-- **The secant method as a quasi-Newton method.** Each secant step is the step
+`x_{n+2} = x_{n+1} - B_n⁻¹ f (x_{n+1})` with `B_n` the slope of `f` between the last two
+iterates. This holds for all iterates, with Lean's junk values: where `x_n = x_{n+1}` or
+`f (x_n) = f (x_{n+1})`, both sides are `x_{n+1}`. -/
+theorem secantSeq_add_two_eq_sub_div_slope (f : ℝ → ℝ) (x₀ x₁ : ℝ) (n : ℕ) :
+    secantSeq f x₀ x₁ (n + 2) = secantSeq f x₀ x₁ (n + 1) -
+      f (secantSeq f x₀ x₁ (n + 1)) /
+        slope f (secantSeq f x₀ x₁ n) (secantSeq f x₀ x₁ (n + 1)) := by
+  rw [secantSeq_add_two, slope_def_field, div_div_eq_mul_div]
+
+/-- **The secant method satisfies the Dennis–Moré condition.** Let `f` have strict derivative
+`f'` at `x⋆` (for instance, a derivative near `x⋆` that is continuous at `x⋆`), and let the
+secant iterates `x_k` converge to `x⋆` with `x_k ≠ x_{k+1}` for all large `k`. By
+`TauCeti.secantSeq_add_two_eq_sub_div_slope` the secant method is the quasi-Newton method
+`x_{k+2} = x_{k+1} - B_k⁻¹ f (x_{k+1})` whose `B_k` is the slope of `f` between `x_k` and
+`x_{k+1}`; these slopes converge to `f'`, and hence the Dennis–Moré quotient
+`|(B_k - f') s_{k+1}| / |s_{k+1}|` tends to `0`. -/
+theorem secantSeq_dennisMore {f : ℝ → ℝ} {f' xStar x₀ x₁ : ℝ} (hf : HasStrictDerivAt f f' xStar)
+    (hx : Tendsto (secantSeq f x₀ x₁) atTop (𝓝 xStar))
+    (hne : ∀ᶠ k in atTop, secantSeq f x₀ x₁ k ≠ secantSeq f x₀ x₁ (k + 1)) :
+    Tendsto (fun k ↦ slope f (secantSeq f x₀ x₁ k) (secantSeq f x₀ x₁ (k + 1))) atTop (𝓝 f') ∧
+    Tendsto (fun k ↦ |(slope f (secantSeq f x₀ x₁ k) (secantSeq f x₀ x₁ (k + 1)) - f') *
+        (secantSeq f x₀ x₁ (k + 2) - secantSeq f x₀ x₁ (k + 1))| /
+      |secantSeq f x₀ x₁ (k + 2) - secantSeq f x₀ x₁ (k + 1)|) atTop (𝓝 0) := by
+  set x := secantSeq f x₀ x₁
+  have hslope : Tendsto (fun k ↦ slope f (x k) (x (k + 1))) atTop (𝓝 f') :=
+    hf.tendsto_slope.comp <| tendsto_inf.2
+      ⟨hx.prodMk_nhds (hx.comp (tendsto_add_atTop_nat 1)), tendsto_principal.2 hne⟩
+  have hB : Tendsto (fun k ↦ |slope f (x k) (x (k + 1)) - f'|) atTop (𝓝 0) := by
+    simpa using (hslope.sub_const f').abs
+  refine ⟨hslope, squeeze_zero (fun _ ↦ by positivity) (fun k ↦ ?_) hB⟩
+  rw [abs_mul, mul_div_assoc]
+  exact mul_le_of_le_one_right (abs_nonneg _) (div_self_le_one _)
 
 /-- **Uniqueness of a simple zero under a curvature bound.** Let `f` be twice continuously
 differentiable on `I_ε = [α - ε, α + ε]` with `f (α) = 0` and `f' (α) ≠ 0`, the derivatives taken

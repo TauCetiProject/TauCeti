@@ -8,6 +8,9 @@ module
 public import Mathlib.GroupTheory.CoprodI
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.DoubleCoset
+public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
+public import Mathlib.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Submonoid.Torsion
 import TauCeti.GroupTheory.GraphOfGroups.BassSerre.FreeProduct
 import TauCeti.GroupTheory.GTree.QuotientGraphOfGroups
 import TauCeti.GroupTheory.GTree.Restrict
@@ -27,9 +30,19 @@ with nontrivial stabilizer in `G` is a translate `g • t i` of the vertex `t i`
 stabilizer `g Gᵢ g⁻¹`, and two such translates `g • t i` and `g' • t i'` lie in one `U`-orbit
 exactly when `i = i'` and `g'` lies in the double coset `U g Gᵢ`.
 
+When `U` meets every conjugate of every factor trivially, all vertex stabilizers of the restricted
+action are trivial, and `U` is free (`Subgroup.isFreeGroup_of_forall_disjoint_conj`). This is the
+case for a torsion-free subgroup of a free product of torsion groups
+(`Subgroup.isFreeGroup_of_isMulTorsionFree_of_isMulTorsion`), such as a torsion-free subgroup of
+`PSL(2, ℤ) ≅ ℤ/2 ∗ ℤ/3`.
+
 ## Main results
 
 * `Subgroup.exists_bijective_coprod_lift_subgroupOf_conj`: the Kurosh subgroup theorem.
+* `Subgroup.isFreeGroup_of_forall_disjoint_conj`: a subgroup meeting every conjugate of every
+  factor trivially is free.
+* `Subgroup.isFreeGroup_of_isMulTorsionFree_of_isMulTorsion`: a torsion-free subgroup of a free
+  product of torsion groups is free.
 
 ## References
 
@@ -111,5 +124,30 @@ theorem exists_bijective_coprod_lift_subgroupOf_conj (U : Subgroup (CoprodI M)) 
       hinj (i j) i' (g'⁻¹ * (u * g j)) (by rw [mul_smul, huj', inv_smul_smul])
     refine ⟨j, rfl, DoubleCoset.mem_doubleCoset.2 ⟨u, hu, (u * g j)⁻¹ * g', ?_, by group⟩⟩
     rw [← ht, SetLike.mem_coe, mem_stabilizer_iff, mul_smul, ← huj', inv_smul_smul]
+
+/-- A subgroup `U` of a free product `∗ᵢ Mᵢ` that meets every conjugate `g Mᵢ g⁻¹` of every factor
+trivially is a free group. -/
+theorem isFreeGroup_of_forall_disjoint_conj (U : Subgroup (CoprodI M))
+    (hU : ∀ (i : ι) (g : CoprodI M),
+      Disjoint U ((CoprodI.of (M := M) (i := i)).range.map (MulAut.conj g).toMonoidHom)) :
+    IsFreeGroup U := by
+  -- Restricted to `U`, the action on the Bass–Serre tree of the free product has trivial vertex
+  -- stabilizers: every nontrivial vertex stabilizer of the free product is a conjugate of a factor.
+  obtain ⟨T, t, -, ht, hV, -⟩ := GraphOfGroups.exists_gTree_coprodI M
+  refine (T.comap U.subtype).isFreeGroup_of_stabilizer_eq_bot fun y => ?_
+  rw [GTree.stabilizer_comap_vertex]
+  rcases hV y with h | ⟨i, g, hg⟩
+  · rw [h, MonoidHom.comap_bot, U.ker_subtype]
+  · rw [← hg, stabilizer_smul_eq_stabilizer_map_conj, ht, comap_subtype, subgroupOf_eq_bot]
+    exact (hU i g).symm
+
+/-- **A torsion-free subgroup of a free product of torsion groups is free.** -/
+theorem isFreeGroup_of_isMulTorsionFree_of_isMulTorsion (U : Subgroup (CoprodI M))
+    [IsMulTorsionFree U] (hM : ∀ i, IsMulTorsion (M i)) : IsFreeGroup U := by
+  -- A conjugate of a factor consists of elements of finite order, so it meets `U` trivially.
+  refine U.isFreeGroup_of_forall_disjoint_conj fun i g => disjoint_def.mpr fun {x} hxU hx => ?_
+  obtain ⟨_, ⟨m, rfl⟩, rfl⟩ := mem_map.mp hx
+  exact U.toSubmonoid.eq_one_of_isOfFinOrder_mem hxU
+    (((MulAut.conj g).toMonoidHom.comp CoprodI.of).isOfFinOrder (hM i m))
 
 end Subgroup

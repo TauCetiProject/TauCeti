@@ -34,6 +34,11 @@ This file defines cubical modules, their morphisms and their (unnormalized) boun
 with differential `∂ = ∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ^∞)` (coordinates numbered from `0`). Its
 normalization is in `TauCeti.AlgebraicTopology.CubicalModule.Normalized`.
 
+The sign of `∂` is a choice. Burgos Gil and Feliu number the coordinates from `1` and use the
+differential `δ = ∑ᵢ ∑_{j = 0, 1} (-1) ^ (i + j) δᵢʲ` (§1.6), where on cycle groups `δᵢ⁰` and `δᵢ¹`
+restrict to the faces `xᵢ = 0` and `xᵢ = ∞` (§2.1). This is `-∂`. Multiplication by `(-1) ^ n` in
+degree `n` is an isomorphism between the two complexes.
+
 ## Main definitions
 
 * `TauCeti.CubicalModule`: a cubical object in `R`-modules.
@@ -134,13 +139,20 @@ theorem faceDiff_comp_faceDiff {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
     A.face_face i j true true]
   abel
 
-/-- The **cubical boundary** `∂ = ∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ^∞) : X (n + 1) → X n`. -/
+/-- The **cubical boundary** `∂ = ∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ^∞) : X (n + 1) → X n`. The coordinates are
+numbered from `0`, so the face `x₀ = 0` has sign `+1`. The differential of Burgos Gil and Feliu is
+`-∂`. -/
 def boundary (n : ℕ) : A.X (n + 1) →ₗ[R] A.X n :=
   ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • A.faceDiff i
 
 theorem boundary_apply (n : ℕ) (x : A.X (n + 1)) :
     A.boundary n x = ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • A.faceDiff i x := by
   simp [boundary, LinearMap.sum_apply]
+
+/-- The boundary of a `1`-cube is the difference of its two faces. -/
+theorem boundary_zero : A.boundary 0 = A.faceDiff 0 := by
+  ext x
+  simp [boundary_apply]
 
 /-- The cubical boundary squares to zero. -/
 theorem boundary_comp_boundary (n : ℕ) : A.boundary n ∘ₗ A.boundary (n + 1) = 0 := by

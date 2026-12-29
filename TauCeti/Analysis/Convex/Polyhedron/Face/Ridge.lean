@@ -42,7 +42,7 @@ theorem exists_facet_containing_of_notMem [FiniteDimensional ℝ (vectorSpan ℝ
       finrank ℝ (vectorSpan ℝ G) + 1 = finrank ℝ (vectorSpan ℝ P) ∧ F ⊆ G ∧ y ∉ G := by
   obtain ⟨ι, _, g, hpres, hfacets⟩ := hP.exists_irredundant_presentation
   obtain ⟨x, hx, hzero⟩ := (hF.convex hP.convex).exists_mem_zero_iff_forall hne
-    (fun j => (g j).toAffineMap) (fun j z hz => (hpres ▸ hF.subset hz).2 j)
+    (fun j => (g j).toAffineMap)
   obtain ⟨j, hjx, hjy⟩ := hF.exists_active_ne_zero_of_notMem g hpres hx hy hyF
   obtain ⟨hG, _, hspan, hnonzero⟩ := hfacets j
   refine ⟨_, hG, ?_, fun z hz => ⟨hF.subset hz, (hzero j).mp hjx z hz⟩, fun hz => hjy hz.2⟩

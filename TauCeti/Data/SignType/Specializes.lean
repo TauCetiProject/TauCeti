@@ -33,6 +33,8 @@ an arrangement, and, read upwards, the order of the critical points of the Eucli
 * `TauCeti.SignSpecializes.eq_piecewise`: a specialization of `σ` is the restriction of `σ` to
   its support, and `TauCeti.signSpecializes_iff_signSupport_subset`: two specializations of `σ`
   are comparable exactly as their supports are.
+* `TauCeti.exists_forall_signSpecializes_of_isChain`: a chain of sign vectors has an upper bound
+  supported on the union of the supports of its members.
 * `TauCeti.card_le_card_of_isChain_of_signSupport_subset`: a chain of nonzero sign vectors
   supported in `T` has at most `#T` elements.
 
@@ -184,6 +186,29 @@ end Support
 /-! ### Finite chains of sign vectors -/
 
 section Chain
+
+/-- **A chain of sign vectors has an upper bound** for specialization whose support is the union of
+the supports of the members of the chain. -/
+theorem exists_forall_signSpecializes_of_isChain {s : Set (ι → SignType)}
+    (hs : IsChain SignSpecializes s) :
+    ∃ σ : ι → SignType, (∀ r ∈ s, SignSpecializes r σ) ∧ ∀ i, σ i ≠ 0 ↔ ∃ r ∈ s, r i ≠ 0 := by
+  classical
+  let σ : ι → SignType := fun i ↦ if h : ∃ r ∈ s, r i ≠ 0 then h.choose i else 0
+  have hσ {r : ι → SignType} (hr : r ∈ s) {i : ι} (hi : r i ≠ 0) : σ i = r i := by
+    have h : ∃ r ∈ s, r i ≠ 0 := ⟨r, hr, hi⟩
+    have hi' : σ i = h.choose i := dite_eq_left h
+    rw [hi']
+    rcases eq_or_ne h.choose r with heq | hne
+    · rw [heq]
+    rcases hs h.choose_spec.1 hr hne with h' | h'
+    · exact (h'.apply_eq h.choose_spec.2).symm
+    · exact h'.apply_eq hi
+  refine ⟨σ, fun r hr ↦ signSpecializes_iff.2 fun i ↦ ?_, fun i ↦ ⟨fun hi ↦ ?_, ?_⟩⟩
+  · exact or_iff_not_imp_left.2 fun hi ↦ (hσ hr hi).symm
+  · by_contra h
+    exact hi (dite_eq_right h)
+  · rintro ⟨r, hr, hi⟩
+    rwa [hσ hr hi]
 
 variable [Fintype ι]
 

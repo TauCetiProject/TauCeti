@@ -29,8 +29,12 @@ image under `U(1, q)` of a geodesic line `s ↦ tanh (s / √2) • v` through t
 * `Matrix.GeneralLinearGroup.ballDist_ballMap`: for `g ∈ U(1, q)`,
   `ballDist (g · w) (g · w') = ballDist w w'` wherever both denominators do not vanish, in
   particular on the closed unit ball.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballDist_smul_smul`: `PU(1, q)` preserves the
+  distance on the open ball.
 * `TauCeti.exists_ballMap_eq_and_ballDist_eq`: two points of the open ball are the images of `0` and
   a point `x` under some `g ∈ U(1, q)`, and their distance is `√2 * artanh ‖x‖`.
+* `TauCeti.ballDist_eq_of_eq_smul_sumElim_one`: the distance in terms of the form of signature
+  `(1, q)` on the lines spanned by `(1, w)` and `(1, w')`.
 * `TauCeti.ballDist_triangle`: the triangle inequality.
 * `TauCeti.ballDist_eq_zero_iff`: the distance of distinct points of the open ball is not `0`.
 * `TauCeti.exists_ballMap_eq_tanh_smul`: any two points of the open ball lie on a geodesic line.
@@ -43,7 +47,7 @@ image under `U(1, q)` of a geodesic line `s ↦ tanh (s / √2) • v` through t
 
 public section
 
-open TauCeti.Matrix
+open LieAlgebra.Orthogonal Matrix TauCeti.Matrix
 
 namespace Matrix.GeneralLinearGroup
 
@@ -76,11 +80,58 @@ theorem ballDist_ballMap (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
 
 end Matrix.GeneralLinearGroup
 
+namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
+
+open Matrix.GeneralLinearGroup Metric
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
+
+/-- **`PU(1, q)` preserves the distance on the open unit ball.** -/
+@[simp]
+theorem ballDist_smul_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (w w' : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    ballDist (γ • w : ball (0 : EuclideanSpace 𝕜 q) 1).val (γ • w').val =
+      ballDist w.val w'.val := by
+  induction γ using QuotientGroup.induction_on with
+  | H g =>
+  rw [coe_mk_smul_ball, coe_mk_smul_ball]
+  exact ballDist_ballMap g.property
+    (ballMapDenom_ne_zero g.property (mem_ball_zero_iff.1 w.property).le)
+    (ballMapDenom_ne_zero g.property (mem_ball_zero_iff.1 w'.property).le)
+
+end TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
+
 namespace TauCeti
 
 open Matrix.GeneralLinearGroup Metric Real
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] {x y z w w' : EuclideanSpace 𝕜 q}
+
+/-- **The distance on the ball in terms of the form of signature `(1, q)`**: if the vectors `x` and
+`y` span the lines of `(1, w)` and `(1, w')`, then
+`ballDist w w' = √2 * arcosh (‖⟨x, y⟩‖ / √(⟨x, x⟩ ⟨y, y⟩))` for the form
+`⟨x, y⟩ = star x ⬝ᵥ J *ᵥ y` with `J = diag(1, -1, …, -1)`. -/
+theorem ballDist_eq_of_eq_smul_sumElim_one [DecidableEq q] {x y : Fin 1 ⊕ q → 𝕜} {c c' : 𝕜}
+    (hc : c ≠ 0) (hc' : c' ≠ 0) (hx : x = c • (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜))
+    (hy : y = c' • (Sum.elim 1 w'.ofLp : Fin 1 ⊕ q → 𝕜)) :
+    ballDist w w' = √2 * arcosh (‖star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ y‖ /
+      √(RCLike.re (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x) *
+        RCLike.re (star y ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ y))) := by
+  have hform (a a' : 𝕜) (u v : EuclideanSpace 𝕜 q) :
+      star (a • (Sum.elim 1 u.ofLp : Fin 1 ⊕ q → 𝕜)) ⬝ᵥ
+          indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ (a' • (Sum.elim 1 v.ofLp : Fin 1 ⊕ q → 𝕜)) =
+        star a * a' * (1 - inner 𝕜 u v) := by
+    rw [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,
+      star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, smul_eq_mul, smul_eq_mul,
+      mul_assoc]
+  have hself (a : 𝕜) (u : EuclideanSpace 𝕜 q) :
+      RCLike.re (star a * a * (1 - inner 𝕜 u u)) = ‖a‖ ^ 2 * (1 - ‖u‖ ^ 2) := by
+    rw [RCLike.star_def, RCLike.conj_mul, inner_self_eq_norm_sq_to_K]
+    norm_cast
+  rw [hx, hy, hform, hform, hform, hself, hself, norm_mul, norm_mul, norm_star, ballDist_def]
+  have hs : ‖c‖ ^ 2 * (1 - ‖w‖ ^ 2) * (‖c'‖ ^ 2 * (1 - ‖w'‖ ^ 2)) =
+      (‖c‖ * ‖c'‖) ^ 2 * ((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)) := by ring
+  rw [hs, sqrt_mul (sq_nonneg _), sqrt_sq (by positivity), mul_div_mul_left _ _ (by positivity)]
 
 /-- **The triangle inequality** for the distance on the open unit ball. The first point may lie on
 the unit sphere and the third point need not lie in the ball: then their distance is the junk

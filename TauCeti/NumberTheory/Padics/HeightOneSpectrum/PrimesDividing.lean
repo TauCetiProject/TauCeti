@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
-import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.DedekindDomain.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
 # Prime divisors of a natural number
@@ -16,7 +17,11 @@ products over the nonzero prime ideals dividing `(p)`, such as products of local
 In a Dedekind domain, `PrimesDividingNat.equivLiesOver` lets us reindex these products by
 the nonzero primes above `p` when `p` is prime. If this prime is nonzero in `R`,
 `card_primesDividingNat` counts all the primes above it, including when the map from `ℤ`
-to `R` has a kernel.
+to `R` has a kernel. For a rational prime `p` and any ring of integers `R` of `ℚ`,
+`PrimesDividingNat.ratPrimePlace R p` is the unique prime divisor of `(p)` in `R`.
+
+The rational prime construction adapts the Tau Ceti contributors' work in
+[Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).
 -/
 
 public noncomputable section
@@ -45,9 +50,11 @@ theorem PrimesDividingNat.liesOver (w : PrimesDividingNat R p) :
 
 variable [IsDedekindDomain R]
 
+-- Products over these primes are reindexed along this equivalence, and their factors match only
+-- when the underlying prime is unchanged by definition.
 variable (R p) in
 /-- For prime `p`, the prime divisors of `(p)` are the nonzero primes lying over `(p)` in `ℤ`. -/
-def PrimesDividingNat.equivLiesOver :
+@[expose] def PrimesDividingNat.equivLiesOver :
     PrimesDividingNat R p ≃ {w : HeightOneSpectrum R // w.asIdeal.LiesOver
       ((Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm (⟨p, Fact.out⟩ : Nat.Primes)).asIdeal} :=
   Equiv.subtypeEquivRight fun w ↦ ⟨fun h ↦ PrimesDividingNat.liesOver ⟨w, h⟩, fun h ↦ by
@@ -59,6 +66,12 @@ def PrimesDividingNat.equivLiesOver :
 @[simp] theorem PrimesDividingNat.val_equivLiesOver (w : PrimesDividingNat R p) :
     (PrimesDividingNat.equivLiesOver R p w).val = w.val := by
   simp [PrimesDividingNat.equivLiesOver]
+
+/-- Reindexing a prime divisor pairs its underlying prime with the proof that it lies over
+the rational prime. -/
+theorem PrimesDividingNat.equivLiesOver_apply (w : PrimesDividingNat R p) :
+    PrimesDividingNat.equivLiesOver R p w = ⟨w.val, w.liesOver⟩ :=
+  Subtype.ext (PrimesDividingNat.val_equivLiesOver w)
 
 /-- The inverse equivalence preserves the underlying prime. -/
 @[simp] theorem PrimesDividingNat.val_equivLiesOver_symm (w : {w : HeightOneSpectrum R //
@@ -110,3 +123,35 @@ instance instFinitePrimesDividingNat [NeZero (p : R)] : Finite (PrimesDividingNa
   (Ideal.finite_factors (Ideal.span_singleton_eq_bot.not.mpr (NeZero.ne (p : R)))).to_subtype
 
 end TauCeti
+
+namespace TauCeti.PrimesDividingNat
+
+variable (R : Type*) [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
+  (p : ℕ) [Fact p.Prime]
+
+/-- Every integral closure of `ℤ` in `ℚ` is a Dedekind domain. -/
+local instance : IsDedekindDomain R :=
+  IsDedekindDomain.of_ringEquiv (Rat.IsIntegralClosure.intEquiv R).symm
+
+-- The local scalar map and PadicInt.adicCompletionIntegersEquiv need the same
+-- completion type, so the underlying prime must reduce to primesEquiv.symm.
+/-- The prime divisor of `(p)` in a ring of integers of `ℚ`. -/
+abbrev ratPrimePlace : PrimesDividingNat R p :=
+  ⟨(Rat.HeightOneSpectrum.primesEquiv (R := R)).symm (⟨p, Fact.out⟩ : Nat.Primes),
+    (Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := R) ⟨p, Fact.out⟩).dvd⟩
+
+/-- The underlying prime is the one corresponding to `p` under `primesEquiv`. -/
+@[simp] theorem val_ratPrimePlace :
+    (ratPrimePlace R p).val = (Rat.HeightOneSpectrum.primesEquiv (R := R)).symm
+      (⟨p, Fact.out⟩ : Nat.Primes) := (rfl)
+
+/-- In a ring of integers of `ℚ`, a rational prime has just one prime divisor. -/
+instance instUniquePrimesDividingNat : Unique (PrimesDividingNat R p) where
+  default := ratPrimePlace R p
+  uniq v := by
+    apply Subtype.ext
+    apply HeightOneSpectrum.asIdeal_dvd_asIdeal_iff.mp
+    rw [val_ratPrimePlace, Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := R) ⟨p, Fact.out⟩]
+    exact v.property
+
+end TauCeti.PrimesDividingNat

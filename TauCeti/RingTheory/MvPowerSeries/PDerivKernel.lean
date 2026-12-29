@@ -23,7 +23,7 @@ is, exactly when `f` is a polynomial of degree less than `k` in `Xᵢ` whose coe
 not involving `Xᵢ`. The kernel of `∂ᵢᵏ` is thus the image of a projection, and, over a ring,
 `∂ᵢᵏ` is injective on the kernel of that projection, consisting of the series supported on
 monomials of degree at least `k` in `Xᵢ`. The restricted-series counterparts are in
-`TauCeti.RingTheory.MvPowerSeries.TateAlgebra.PDerivKernel`.
+`TauCeti.RingTheory.MvPowerSeries.TateAlgebra.PDeriv.Kernel`.
 
 ## Main results
 

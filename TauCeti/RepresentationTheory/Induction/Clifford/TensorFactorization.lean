@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Obstruction.Basic
 public import TauCeti.RepresentationTheory.Intertwining
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
+public import TauCeti.RepresentationTheory.Isotypic
+import TauCeti.RepresentationTheory.Isotypic.Decomposition
 
 /-!
 # Representations of the inertia group as twisted tensor products
@@ -16,8 +17,9 @@ import TauCeti.RepresentationTheory.Irreducible
 Let `N` be a normal subgroup of `G`, let `A` be a finite-dimensional representation of `N`, and
 let `ρ` be a projective extension of `A` to its inertia group `T = inertia A`, compatible with `N`,
 whose factor set is inflated from a factor set `β` on the inertia quotient `T/N`
-(`TauCeti.IsProjectiveInertiaExtension`). This file shows how an irreducible representation `σ` of
-`T` on a space `W` lying over `A` is assembled from `A` and a projective representation of `T/N`.
+(`TauCeti.IsProjectiveInertiaExtension`). This file shows how a representation `σ` of `T` on a space
+`W` whose restriction to `N` is isotypic of type `A` is assembled from `A` and a projective
+representation of `T/N`. An irreducible `σ` lying over `A` is the main example.
 
 The multiplicity space is `Hom_N(A, W)`, the `N`-intertwiners from `A` to the restriction of `σ`.
 The inertia group acts on it by conjugation, `t • φ = σ t ∘ φ ∘ (ρ t)⁻¹`. This is not a linear
@@ -30,15 +32,21 @@ Tensoring `ρ` with any projective representation `U` of `T/N` with factor set `
 factor sets: `t ↦ ρ t ⊗ U t` is a linear representation
 `TauCeti.IsProjectiveInertiaExtension.tensorRep` of `T` on `A ⊗ X`. For `U` the action on
 `Hom_N(A, W)` this is a representation on `A ⊗ Hom_N(A, W)`, and evaluation `x ⊗ φ ↦ φ x`
-intertwines it with `σ` (`TauCeti.IsProjectiveInertiaExtension.evalTensor`). Over an
-algebraically closed field and for an irreducible `A`, evaluation is injective by Burnside's
-density theorem; if moreover `σ` is irreducible and lies over `A`, that is, admits a nonzero
-`N`-intertwiner from `A`, its image is a nonzero subrepresentation and hence everything. Thus every
-irreducible representation of the inertia group lying over `A` is `A ⊗ U` for a projective
-representation `U` of `T/N` whose factor set is `β⁻¹`
-(`TauCeti.IsProjectiveInertiaExtension.tensorRepEquiv`); in this setting the class of `β` is the
-Clifford obstruction `TauCeti.cliffordObstruction A hScalar`, where Schur's lemma supplies
-`hScalar`.
+intertwines it with `σ` (`TauCeti.IsProjectiveInertiaExtension.evalTensor`). Its image is the
+`A`-isotypic component of the restriction of `σ` to `N`. If `A` is absolutely irreducible,
+evaluation is injective. The field is arbitrary here: absolute irreducibility says that `A` is
+simple with only scalar equivariant endomorphisms (`FDRep.isAbsolutelyIrreducible_iff`), and over an
+algebraically closed field every simple `A` qualifies
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`). Thus every representation of the inertia
+group whose restriction to `N` is isotypic of type `A`, of any dimension, is `A ⊗ U` for a
+projective representation `U` of `T/N` whose factor set is `β⁻¹`
+(`TauCeti.IsProjectiveInertiaExtension.tensorRepEquiv`). This covers every irreducible `σ` lying
+over `A`, that is, admitting a nonzero `N`-intertwiner from `A`: the image of evaluation is then a
+nonzero subrepresentation and hence everything. In this setting the class of `β` is the Clifford
+obstruction `TauCeti.cliffordObstruction A hScalar`.
+
+For a simple `A` with other endomorphisms, `FDRep.cliffordBalancedEvaluationEquiv` tensors over the
+endomorphism algebra of `A` instead of `k`.
 
 The converse, that `A ⊗ U` is irreducible exactly when `U` is and that `U` is recovered from
 `A ⊗ U`, is in `TauCeti/RepresentationTheory/Induction/Clifford/ProjectiveCorrespondence.lean`.
@@ -59,12 +67,17 @@ The converse, that `A ⊗ U` is irreducible exactly when `U` is and that `U` is 
 
 * `TauCeti.IsProjectiveInertiaExtension.isProjectiveRep_homAction`: `Hom_N(A, W)` is a projective
   representation of the inertia quotient with factor set `β⁻¹`.
+* `TauCeti.IsProjectiveInertiaExtension.range_evalTensor`: the image of evaluation is the
+  `A`-isotypic component of the restriction of `σ` to `N`.
 * `TauCeti.IsProjectiveInertiaExtension.evalTensor_injective`: evaluation is injective when `A`
-  is irreducible over an algebraically closed field.
-* `TauCeti.IsProjectiveInertiaExtension.evalTensor_surjective`: evaluation is surjective when `σ`
-  is irreducible and lies over `A`.
-* `TauCeti.IsProjectiveInertiaExtension.tensorRepEquiv`: together, an irreducible `σ` lying over an
-  irreducible `A` is equivalent to `A ⊗ Hom_N(A, W)`.
+  is absolutely irreducible.
+* `TauCeti.IsProjectiveInertiaExtension.evalTensor_surjective_iff`: evaluation is surjective
+  exactly when the restriction of `σ` to `N` is isotypic of type `A`;
+  `TauCeti.IsProjectiveInertiaExtension.evalTensor_surjective` and
+  `TauCeti.IsProjectiveInertiaExtension.isotypicComponent_eq_top_of_ne_zero` say that this holds
+  when `σ` is irreducible and lies over `A`.
+* `TauCeti.IsProjectiveInertiaExtension.tensorRepEquiv`: together, a `σ` whose restriction to `N`
+  is isotypic of type an absolutely irreducible `A` is equivalent to `A ⊗ Hom_N(A, W)`.
 
 ## References
 
@@ -243,7 +256,7 @@ theorem homAction_mk_apply (t : inertia A)
   rw [homAction, QuotientGroup.mk, Quotient.liftOn'_mk'', homActionAux_apply]
 
 /-- **`Hom_N(A, W)` is a projective representation of the inertia quotient whose factor set is the
-inverse of `β`.** Over an algebraically closed field and for an irreducible `A`, the class of `β`
+inverse of `β`.** When `A` is nonzero with only scalar endomorphisms, the class of `β`
 is the Clifford obstruction of `A`
 (`TauCeti.IsProjectiveInertiaExtension.cohomologyClass_factorSet_eq_cliffordObstruction`). -/
 theorem isProjectiveRep_homAction :
@@ -275,6 +288,28 @@ theorem evalTensor_tmul (x : A)
     h.evalTensor σ (x ⊗ₜ φ) = φ x := by
   rw [evalTensor, LinearMap.toIntertwiningMap, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
 
+/-- As a linear map, evaluation is `Representation.evalTensor` for the restriction of `σ` to `N`,
+up to the order of the tensor factors. -/
+private theorem toLinearMap_evalTensor :
+    (h.evalTensor σ).toLinearMap =
+      (Representation.evalTensor (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ).toLinearMap ∘ₗ
+        (TensorProduct.comm k A _).toLinearMap :=
+  TensorProduct.ext' fun x φ ↦ by simp
+
+/-- **The image of evaluation is the `A`-isotypic component** of the restriction of `σ` to `N`. -/
+theorem range_evalTensor :
+    LinearMap.range (h.evalTensor σ).toLinearMap =
+      Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ := by
+  rw [h.toLinearMap_evalTensor, LinearEquiv.range_comp, Representation.range_evalTensor]
+
+/-- Evaluation is surjective exactly when the restriction of `σ` to `N` is its own `A`-isotypic
+component. For an irreducible `A` over a field this says that the restriction is semisimple and
+isotypic of type `A` (`Representation.isotypicComponent_eq_top_iff`). -/
+theorem evalTensor_surjective_iff :
+    Function.Surjective (h.evalTensor σ) ↔
+      Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ = ⊤ := by
+  rw [← h.range_evalTensor, LinearMap.range_eq_top, IntertwiningMap.coe_toLinearMap]
+
 end Action
 
 section Field
@@ -297,48 +332,45 @@ theorem evalTensor_surjective [σ.IsIrreducible]
   refine IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)
   simpa using congr($h0 (x ⊗ₜ φ))
 
-variable [IsAlgClosed k] [Simple A]
-
-/-- **Evaluation `A ⊗ Hom_N(A, W) → W` is injective** for an irreducible `A` over an algebraically
-closed field. -/
-theorem evalTensor_injective : Function.Injective (h.evalTensor σ) := by
-  -- Evaluation intertwines the action of `k[N]` on the left tensor factor with that on `W`.
-  have hev (r : MonoidAlgebra k N)
-      (z : A ⊗[k] Representation.IntertwiningMap A.ρ (σ.comp (Subgroup.inclusion (le_inertia A)))) :
-      h.evalTensor σ ((Representation.asAlgebraHom A.ρ r).rTensor _ z) =
-        Representation.asAlgebraHom (σ.comp (Subgroup.inclusion (le_inertia A))) r
-          (h.evalTensor σ z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul x φ =>
-      rw [LinearMap.rTensor_tmul, evalTensor_tmul, evalTensor_tmul, φ.apply_asAlgebraHom]
-    | add z z' hz hz' => simp only [map_add, hz, hz']
-  refine (injective_iff_map_eq_zero (h.evalTensor σ)).2 fun z hz ↦ by_contra fun hz0 ↦ ?_
-  -- By density, `k[N]` moves `z` to `v ⊗ φ` for every `v`, with one fixed `φ ≠ 0`; evaluating,
-  -- `φ v = 0` for every `v`.
-  obtain ⟨φ, hφ, hr⟩ := Representation.exists_ne_zero_forall_exists_rTensor_asAlgebraHom_eq_tmul
-    A.ρ (FDRep.isIrreducible_of_simple A) hz0
-  refine hφ (IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_))
-  obtain ⟨r, hr⟩ := hr v
-  have := hev r z
-  rwa [hr, hz, map_zero, evalTensor_tmul] at this
-
-/-- **An irreducible representation of the inertia group lying over `A` is `A ⊗ Hom_N(A, W)`.**
-Here `A` is irreducible over an algebraically closed field, `σ` is irreducible and admits a nonzero
-`N`-intertwiner from `A`, and the inertia group acts on `A ⊗ Hom_N(A, W)` by `ρ ⊗ homAction`,
-where `homAction` is a projective representation of the inertia quotient whose factor set is
-inverse to that of `ρ`. -/
-noncomputable def tensorRepEquiv [σ.IsIrreducible]
+/-- **The restriction to `N` of an irreducible representation lying over `A` is isotypic of type
+`A`**: if `σ` is irreducible and some `N`-intertwiner `A → W` is nonzero, the restriction of `σ` to
+`N` is its own `A`-isotypic component. -/
+theorem isotypicComponent_eq_top_of_ne_zero [σ.IsIrreducible]
     {φ : Representation.IntertwiningMap A.ρ (σ.comp (Subgroup.inclusion (le_inertia A)))}
-    (hφ : φ ≠ 0) : (h.tensorRep (h.isProjectiveRep_homAction σ)).Equiv σ :=
-  (h.evalTensor σ).ofBijective ⟨h.evalTensor_injective σ, h.evalTensor_surjective σ hφ⟩
+    (hφ : φ ≠ 0) :
+    Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ = ⊤ :=
+  (h.evalTensor_surjective_iff σ).1 (h.evalTensor_surjective σ hφ)
+
+variable (hA : Representation.IsAbsolutelyIrreducible A.ρ)
+
+include hA
+
+/-- **Evaluation `A ⊗ Hom_N(A, W) → W` is injective** for an absolutely irreducible `A`, that is,
+a simple `A` whose equivariant endomorphisms are scalars (`FDRep.isAbsolutelyIrreducible_iff`). -/
+theorem evalTensor_injective : Function.Injective (h.evalTensor σ) := by
+  have hcomp := (Representation.evalTensor_injective
+    (ρ := σ.comp (Subgroup.inclusion (le_inertia A))) hA).comp (TensorProduct.comm k A _).injective
+  rw [← IntertwiningMap.coe_toLinearMap, h.toLinearMap_evalTensor σ]
+  exact hcomp
+
+/-- **A representation of the inertia group whose restriction to `N` is isotypic of type `A` is
+`A ⊗ Hom_N(A, W)`.** Here `A` is absolutely irreducible over an arbitrary field and the restriction
+of `σ` to `N` is its own `A`-isotypic component, as it is for an irreducible `σ` lying over `A`
+(`TauCeti.IsProjectiveInertiaExtension.isotypicComponent_eq_top_of_ne_zero`). The inertia group acts
+on `A ⊗ Hom_N(A, W)` by `ρ ⊗ homAction`, where `homAction` is a projective representation of the
+inertia quotient whose factor set is inverse to that of `ρ`. -/
+noncomputable def tensorRepEquiv
+    (hσ : Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ = ⊤) :
+    (h.tensorRep (h.isProjectiveRep_homAction σ)).Equiv σ :=
+  (h.evalTensor σ).ofBijective
+    ⟨h.evalTensor_injective σ hA, (h.evalTensor_surjective_iff σ).2 hσ⟩
 
 /-- The equivalence `A ⊗ Hom_N(A, W) ≃ W` is evaluation. -/
 @[simp]
-theorem tensorRepEquiv_tmul [σ.IsIrreducible]
-    {φ : Representation.IntertwiningMap A.ρ (σ.comp (Subgroup.inclusion (le_inertia A)))}
-    (hφ : φ ≠ 0) (x : A)
-    (ψ : Representation.IntertwiningMap A.ρ (σ.comp (Subgroup.inclusion (le_inertia A)))) :
-    h.tensorRepEquiv σ hφ (x ⊗ₜ ψ) = ψ x :=
+theorem tensorRepEquiv_tmul
+    (hσ : Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ = ⊤)
+    (x : A) (ψ : Representation.IntertwiningMap A.ρ (σ.comp (Subgroup.inclusion (le_inertia A)))) :
+    h.tensorRepEquiv σ hA hσ (x ⊗ₜ ψ) = ψ x :=
   (congrFun (IntertwiningMap.coe_ofBijective _ _ (h.evalTensor σ) _) _).trans
     (h.evalTensor_tmul σ x ψ)
 

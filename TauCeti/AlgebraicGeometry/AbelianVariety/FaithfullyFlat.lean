@@ -18,7 +18,9 @@ flat, with no hypothesis on the dimensions of `A` and `B`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.flat_of_surjective`). This is the case of group
 schemes of finite type with geometrically reduced target,
 `TauCeti.GroupScheme.flat_of_surjective`: the homomorphism is proper, hence of finite type,
-and the target is smooth, hence geometrically reduced.
+and the target is smooth, hence geometrically reduced. Conversely, a flat homomorphism of abelian
+varieties is open and closed, hence surjective
+(`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_of_flat`).
 
 In particular an isogeny of abelian varieties, defined as a finite surjective homomorphism, is
 flat (`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.flat`). So over a field the definition
@@ -33,6 +35,7 @@ In the namespace `TauCeti.AlgebraicGeometry.AbelianVariety`:
 
 * `flat_of_surjective`: a surjective homomorphism of abelian varieties is flat, hence
   faithfully flat.
+* `surjective_of_flat`: a flat homomorphism of abelian varieties is surjective.
 * `IsIsogeny.flat`: an isogeny of abelian varieties is flat.
 * `isIsogeny_iff_groupScheme_isIsogeny`: a homomorphism of abelian varieties is an isogeny
   exactly when the underlying homomorphism of group schemes over `Spec K` is a group-scheme
@@ -59,6 +62,14 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K}
 theorem flat_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] :
     Flat (Hom.toSchemeHom f) := by
   exact GroupScheme.flat_of_surjective (Hom.toOverHom f)
+
+/-- **Flat homomorphisms of abelian varieties are surjective**: the image is open, closed and
+nonempty, and the target is connected. -/
+theorem surjective_of_flat (f : A ⟶ B) [Flat (Hom.toSchemeHom f)] :
+    Surjective (Hom.toSchemeHom f) := by
+  exact ⟨Set.range_eq_univ.1 <| IsClopen.eq_univ
+    ⟨(Hom.toSchemeHom f).isClosedMap.isClosed_range, (Hom.toSchemeHom f).isOpenMap.isOpen_range⟩
+    (Set.range_nonempty _)⟩
 
 /-- An isogeny of abelian varieties is flat: it is a surjective homomorphism. -/
 theorem IsIsogeny.flat {f : A ⟶ B} (hf : IsIsogeny f) : Flat (Hom.toSchemeHom f) :=

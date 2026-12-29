@@ -16,10 +16,14 @@ coherence axiom not proved in
 `TauCeti.CategoryTheory.Monoidal.FSymbols.Tensor` is the pentagon.  On basis vectors, its short
 path is a sum over one fusion channel of products of two inverse F-matrix entries.
 The long path is a sum over t, a, b and c of products of three inverse F-matrix entries.
-Their equality is exactly `TauCeti.FSymbols.pentagon_inv`.
+Their equality is the pentagon for the inverse F-matrices, which at fixed outer indices is
+equivalent to the pentagon for the F-matrices (`TauCeti.PreFSymbols.pentagonAt_iff_inv`).
 
-## Main result
+## Main results
 
+* `TauCeti.FSymbols.Model.pentagon_iff`: for pre-F-symbols, the pentagon at four objects of the
+  model is equivalent to the pentagon equations of the F-matrices at the grades in which the four
+  objects have basis vectors.
 * `TauCeti.FSymbols.Model.instMonoidalCategory`: the model of an F-symbol system is monoidal.
 
 ## References
@@ -588,12 +592,22 @@ private theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
     pentagon_short_apply_of_grade_ne W X Y Z A B C D A' B' C' D' E p q r s
       w x y z w' x' y' z' i₁ i₂ i₃ k m n h]
 
-variable {P : FSymbols R N}
-
-/-- The pentagon in the model category, obtained entrywise from the inverse F-symbol pentagon. -/
-private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
+/-- The pentagon for the associator of the model of pre-F-symbols, at four objects, holds exactly
+when the F-matrices satisfy the pentagon equation at all outer indices `A, B, C, D` in whose grades
+the four objects have basis vectors, and all totals `E`. The model is not assumed to be monoidal. -/
+theorem pentagon_iff (W X Y Z : Model P) :
     ((α_ W X Y).hom ▷ Z) ≫ (α_ W (X ⊗ Y) Z).hom ≫ (W ◁ (α_ X Y Z).hom) =
-      (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom := by
+        (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom ↔
+      ∀ A B C D, Nonempty (W.basis A) → Nonempty (X.basis B) → Nonempty (Y.basis C) →
+        Nonempty (Z.basis D) → ∀ E, P.PentagonAt A B C D E := by
+  constructor
+  · rintro h A B C D ⟨w⟩ ⟨x⟩ ⟨y⟩ ⟨z⟩ E
+    refine (P.pentagonAt_iff_inv A B C D E).mpr fun p q r s i₁ i₂ i₃ k m n ↦ ?_
+    have he := congr_apply h E ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
+      ⟨A, s, w, ⟨B, r, x, ⟨C, D, y, z, k⟩, m⟩, n⟩
+    rw [pentagon_long_apply, pentagon_short_apply] at he
+    simpa only [and_self, ite_true] using he.symm
+  intro h
   ext E
     ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
     ⟨A', s, w', ⟨B', r, x', ⟨C', D', y', z', k⟩, m⟩, n⟩
@@ -606,8 +620,9 @@ private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
         by_cases hD : D = D'
         · subst D'
           rw [pentagon_long_apply, pentagon_short_apply]
-          split_ifs with h
-          · exact (P.pentagon_inv A B C D E p q r s i₁ i₂ i₃ k m n).symm
+          split_ifs with hb
+          · exact ((P.pentagonAt_iff_inv A B C D E).mp (h A B C D ⟨w⟩ ⟨x⟩ ⟨y⟩ ⟨z⟩ E)
+              p q r s i₁ i₂ i₃ k m n).symm
           · rfl
         · exact pentagon_apply_of_grade_ne W X Y Z A B C D A B C D' E p q r s
             w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inr (Or.inr (Or.inr hD)))
@@ -617,6 +632,8 @@ private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
         w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inr (Or.inl hB))
   · exact pentagon_apply_of_grade_ne W X Y Z A B C D A' B' C' D' E p q r s
       w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inl hA)
+
+variable {P : FSymbols R N}
 
 /-- The model category of an F-symbol system is monoidal.  Its pentagon is the inverse
 F-symbol pentagon because the model associator uses transposed inverse F-matrices. -/
@@ -638,7 +655,8 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (Model P.toPreFSy
       TauCeti.FSymbols.Model.rightUnitor_naturality (P := P.toPreFSymbols) f)
     (pentagon := by
       intro W X Y Z
-      exact pentagon (P := P) W X Y Z)
+      exact (pentagon_iff (P := P.toPreFSymbols) W X Y Z).mpr
+        fun A B C D _ _ _ _ E ↦ P.pentagon A B C D E)
     (triangle := fun X Y ↦
       TauCeti.FSymbols.Model.triangle (P := P.toPreFSymbols) X Y)
 

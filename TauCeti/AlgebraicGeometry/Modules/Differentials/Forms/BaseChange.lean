@@ -23,9 +23,9 @@ the exterior-power version of the base-change compatibility of the cotangent map
 global sections, base change of a global form commutes with pullback of forms.
 
 For automorphisms this gives the base-change invariance of the kernel of the action on global
-forms. Suppose that `R → S` is faithfully flat, for instance a field extension, that `X` is
-quasi-compact and quasi-separated, and that `Ωᵖ_{X/R}` is quasi-coherent. Base change of global
-`p`-forms is then injective, and its image spans the global `p`-forms on `X'` over `S`
+forms. Suppose that `R → S` is faithfully flat, for instance a field extension, and that `X` is
+quasi-compact and quasi-separated. Then base change of global `p`-forms is injective, and its image
+spans the global `p`-forms on `X'` over `S`, because `Ωᵖ_{X/R}` is quasi-coherent
 (`AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_of_isPullback`). So an
 automorphism `a'` of `X'` over `Spec S` lying over an automorphism `a` of `X` fixes every global
 `p`-form exactly when `a` does. For `p = 2` on a surface this is the invariance of symplecticity
@@ -235,13 +235,12 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {X X' : Scheme.{
 
 /-- **Automorphisms acting trivially on global forms, under faithfully flat base change.** Let
 `X'` be the base change of a quasi-compact quasi-separated scheme `X` over `Spec R` along a
-faithfully flat ring map `R → S`, for instance a field extension, with projection `g : X' ⟶ X`,
-and suppose that `Ωᵖ_{X/R}` is quasi-coherent. If an automorphism `a'` of `X'` over `Spec S`
-lies over an automorphism `a` of `X` over `Spec R`, then the pullback along `a'` fixes every
-global `p`-form on `X'` exactly when the pullback along `a` fixes every global `p`-form on `X`. -/
+faithfully flat ring map `R → S`, for instance a field extension, with projection `g : X' ⟶ X`. If
+an automorphism `a'` of `X'` over `Spec S` lies over an automorphism `a` of `X` over `Spec R`, then
+the pullback along `a'` fixes every global `p`-form on `X'` exactly when the pullback along `a`
+fixes every global `p`-form on `X`. -/
 theorem mem_ker_differentialFormsRepresentation_iff_of_isPullback [Module.FaithfullyFlat R S]
     [CompactSpace X] [QuasiSeparatedSpace X] {p : ℕ}
-    [(differentialForms R (X ↘ Spec (.of R)) p).IsQuasicoherent]
     (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
     {a : Aut (Over.mk (X ↘ Spec (.of R)))} {a' : Aut (Over.mk (X' ↘ Spec (.of S)))}

@@ -66,6 +66,7 @@ Fields and Codes*, 2nd ed., Definition 1.4.4 through Definition 1.4.10.
   `TauCeti.Divisor.dim_le_degree_posPart_add_one`: `L(D)` is finite-dimensional, with
   `ℓ(D) ≤ deg D⁺ + [algebraicClosure k F : k]` and hence `ℓ(D) ≤ deg D⁺ + 1` over an exact
   constant field (Proposition 1.4.9).
+* `TauCeti.natCard_riemannRochSpace`: `#L(D) = q ^ ℓ(D)`.
 * `TauCeti.mem_algebraicClosure_of_mul_mem_riemannRochSpace`: a section `x` of `L(B)` with
   `z * x ∈ L(D)`, for `z` of the exact order `-D.coeff P` on the support of `B`, is algebraic
   over the constants.
@@ -524,6 +525,13 @@ theorem finiteDimensional_riemannRochSpace (hF : IsFunctionField k F) (D : Divis
     (posPart_nonneg D) le_rfl
     (finiteDimensional_riemannRochSpace_zero hF)).1
   exact Submodule.finiteDimensional_of_le (riemannRochSpace_mono (le_posPart D))
+
+/-- **A Riemann–Roch space has `q ^ ℓ(D)` elements**, where `q` is the number of elements of the
+constant field `k`. -/
+theorem natCard_riemannRochSpace (hF : IsFunctionField k F) (D : Divisor k F) :
+    Nat.card (riemannRochSpace D) = Nat.card k ^ Divisor.dim D :=
+  have := finiteDimensional_riemannRochSpace hF D
+  Divisor.dim_def D ▸ Module.natCard_eq_pow_finrank
 
 /-- The Riemann–Roch dimension is zero exactly when the Riemann–Roch space is zero. -/
 theorem Divisor.dim_eq_zero_iff_riemannRochSpace_eq_bot (hF : IsFunctionField k F)

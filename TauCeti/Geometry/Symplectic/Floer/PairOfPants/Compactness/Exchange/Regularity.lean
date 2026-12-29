@@ -193,7 +193,7 @@ theorem
   -- the domain point of `S` and the target point, so its Hamiltonian vector field is `C²` in
   -- every chart.
   have hX (w : ℂ) (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs w α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePuncturedSphereReal
       hH hHs hB hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
@@ -322,7 +322,7 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
   set S := thricePuncturedSphereReal
   have hS : IsOpen S := isOpen_thricePuncturedSphereReal
   have hX (w : ℂ) (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs w α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_exchange_thricePuncturedSphereReal
       hω hH hHs hB hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj

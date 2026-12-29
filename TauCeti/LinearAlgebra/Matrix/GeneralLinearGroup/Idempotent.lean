@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
+import TauCeti.Algebra.Ring.Idempotent.Basic
 
 -- Non-public: `linear_combination` is used only in the proof of `det_cut`.
 import Mathlib.Tactic.LinearCombination
@@ -29,8 +30,9 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 * `IsIdempotentElem.val_cutGL`: characterizing formula for the underlying matrix of `he.cutGL g`.
 * `IsIdempotentElem.det_cut`, `IsIdempotentElem.val_det_cutGL`: the determinant of the cut of a
   matrix `M` along `e` is `e * det M + (1 - e)`, in particular for `he.cutGL g`.
-* `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`: the
-  cut of `g` acts as `g` on the vectors `e • v` and as the identity on the vectors `(1 - e) • v`.
+* `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`,
+  `IsIdempotentElem.val_cutGL_mul_smul`, `IsIdempotentElem.val_cutGL_mul_one_sub_smul`: the cut of
+  `g` acts as `g` on `e`-scaled vectors and matrices and as the identity on `(1 - e)`-scaled ones.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
   constants are.
 * `IsIdempotentElem.val_mul_cutGL_inv_mul`: patching `c` and `d` along `e` gives
@@ -54,12 +56,17 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   is `e • a + (1 - e) • b`, with inverse `e • a⁻¹ + (1 - e) • b⁻¹`.
 * `Matrix.GeneralLinearGroup.map_radicalHom`: entrywise ring homomorphisms preserve the
   unipotent radical attached to an idempotent matrix.
+* `Matrix.GeneralLinearGroup.exists_val_eq_mul_add_smul_one_sub_mul`: if `S X = 1`, the matrix that
+  is `1` on the image of `X` and a unit `u` on the kernel of `S` is invertible.
 
 ## References
 
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
-  `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.cutGL`),
-  <https://github.com/lsernau/grh-lean> (Apache 2.0).
+  `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.cutGL`;
+  `Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean`,
+  `New.Exchange.AgreesOnClosure.closurePart_self`,
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207`),
+  <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -116,6 +123,20 @@ theorem val_cutGL_mulVec_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → 
 theorem val_cutGL_mulVec_one_sub_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ ((1 - e) • v) = (1 - e) • v := by
   simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.one_sub_mul_self, he.one_sub.eq]
+
+/-- On matrices of the form `e • K` the cut of `g` along `e` acts as `g`. -/
+@[simp↓]
+theorem val_cutGL_mul_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
+    (K : Matrix n p A) :
+    (he.cutGL g).val * (e • K) = g.val * (e • K) :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_smul g (K.col j)
+
+/-- On matrices of the form `(1 - e) • K` the cut of `g` along `e` acts as the identity. -/
+@[simp↓]
+theorem val_cutGL_mul_one_sub_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
+    (K : Matrix n p A) :
+    (he.cutGL g).val * ((1 - e) • K) = (1 - e) • K :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_one_sub_smul g (K.col j)
 
 /-- If addition and multiplication by constants are continuous on `A`, then cutting along an
 idempotent is continuous. -/
@@ -215,6 +236,23 @@ theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A)
 end IsIdempotentElem
 
 namespace Matrix.GeneralLinearGroup
+
+/-- **Dilation along the kernel of a retraction.** If `S X = 1`, then for every unit `u` the matrix
+`X S + u (1 - X S)`, which is `1` on the image of `X` and `u` on the kernel of `S`, is invertible.
+It fixes `X` under left multiplication and `S` under right multiplication. -/
+theorem exists_val_eq_mul_add_smul_one_sub_mul {n m A : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] [CommRing A] {X : Matrix n m A} {S : Matrix m n A}
+    (hSX : S * X = 1) (u : Aˣ) :
+    ∃ d : GL n A, d.val = X * S + (u : A) • (1 - X * S) ∧ d.val * X = X ∧ S * d.val = S := by
+  have hXS : IsIdempotentElem (X * S) := by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc S, hSX, Matrix.one_mul]
+  have h_mul (a b : A) (hab : a * b = 1) :
+      (X * S + a • (1 - X * S)) * (X * S + b • (1 - X * S)) = 1 := by
+    simpa [hab] using hXS.smul_add_smul_one_sub_mul_smul_add_smul_one_sub 1 a 1 b
+  refine ⟨⟨_, X * S + (↑u⁻¹ : A) • (1 - X * S), h_mul _ _ u.mul_inv, h_mul _ _ u.inv_mul⟩,
+    rfl, ?_, ?_⟩
+  · simp [Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hSX]
+  · simp [Matrix.mul_add, Matrix.mul_sub, ← Matrix.mul_assoc, hSX]
 
 /-- **Cutting commutes with ring homomorphisms.** Applying a ring homomorphism `f` entrywise to
 the cut of `g` along an idempotent `e` gives the cut of the image of `g` along the idempotent

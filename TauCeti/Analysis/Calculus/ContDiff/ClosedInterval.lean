@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import TauCeti.Topology.Order.ExtendIoo
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -184,23 +184,22 @@ theorem contDiffOn_Icc_iff_exists_continuous_jet {n : ℕ} :
   · rintro ⟨J, hzero, hc, hd⟩
     exact contDiffOn_Icc_of_continuous_jet hzero hc hd
 
-/-- **`C¹` extension by integration.** For `g` continuous on `[a, b]`, the function
-`t ↦ c + ∫ s in a..t, g (projIcc a b s)` is `C¹` on `ℝ`, with derivative the constant extension
-`g ∘ projIcc a b` of `g`. -/
+/-- **`C¹` extension by integration.** For `a ≤ b` and Banach-valued `g` continuous on `[a, b]`,
+the function `t ↦ c + ∫ s in a..t, g (projIcc a b s)` is `C¹` on `ℝ`. Its derivative is the
+constant extension `g ∘ projIcc a b` of `g`. -/
 theorem _root_.ContinuousOn.contDiff_and_deriv_const_add_integral_comp_projIcc [CompleteSpace F]
     (hg : ContinuousOn g (Icc a b)) (hab : a ≤ b) (c : F) :
     ContDiff ℝ 1 (fun t => c + ∫ s in a..t, g (projIcc a b hab s)) ∧
       deriv (fun t => c + ∫ s in a..t, g (projIcc a b hab s)) =
         fun t => g (projIcc a b hab t) := by
   have hgₑ := hg.comp_projIcc hab
-  exact ⟨contDiff_const.add (by
-    simpa using intervalIntegral.contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hgₑ) a),
+  exact ⟨contDiff_const.add (hgₑ.contDiff_one_primitive a),
     funext fun t => ((hgₑ.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv⟩
 
-/-- **`C²` extension from a closed interval.** Let `v : ℝ → F` be `C¹`, and let `h` be continuous
-on `[a, b]` with `h t` the derivative of `v'` at every `t ∈ (a, b)`. Then there is a `C²` function
-`w` on `ℝ` with `w = v` and `w' = v'` on `[a, b]`, whose second derivative is
-`w'' t = h (projIcc a b t)` everywhere. -/
+/-- **`C²` extension from a closed interval.** Let `a ≤ b` and let `F` be a real Banach space.
+Suppose `v : ℝ → F` is `C¹` and `h` is continuous on `[a, b]` with `h t` the derivative of `v'`
+at every `t ∈ (a, b)`. Then there is a `C²` function `w` on `ℝ` with `w = v` and `w' = v'` on
+`[a, b]`, whose second derivative is `w'' t = h (projIcc a b t)` everywhere. -/
 theorem exists_contDiff_two_eqOn_and_deriv_deriv_eq [CompleteSpace F] (hab : a ≤ b) {v h : ℝ → F}
     (hv : ContDiff ℝ 1 v) (hd : ∀ t ∈ Ioo a b, HasDerivAt (deriv v) (h t) t)
     (hh : ContinuousOn h (Icc a b)) :
@@ -223,8 +222,7 @@ theorem exists_contDiff_two_eqOn_and_deriv_deriv_eq [CompleteSpace F] (hab : a �
   -- `w = v a + ∫ w₂` is `C²`, and is `v` on `[a, b]`.
   set w : ℝ → F := fun t => v a + ∫ s in a..t, w₂ s with hw_def
   have hw : ContDiff ℝ 2 w := contDiff_const.add (by
-    simpa [one_add_one_eq_two] using
-      intervalIntegral.contDiff_primitive_of_contDiff (n := 1) hw₂ a)
+    simpa [one_add_one_eq_two] using hw₂.contDiff_add_one_integral (k := 1) a)
   have hdw : deriv w = w₂ := funext fun t =>
     ((hw₂.continuous.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv
   refine ⟨w, hw, fun t ht => ?_, fun t ht => by rw [hdw, hw₂v t ht], by rw [hdw, hdw₂]⟩

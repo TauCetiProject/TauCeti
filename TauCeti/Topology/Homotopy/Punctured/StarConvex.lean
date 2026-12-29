@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Homotopy.Equiv
 
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Complex.Circle.Rotation
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.JordanCurve.Basic
@@ -291,27 +292,22 @@ theorem _root_.Complex.coe_directionFrom_apply (p : ℂ) (V : Set ℂ) (z : ↥(
     (p.directionFrom V z : ℂ) = ((z : ℂ) - p) / ‖(z : ℂ) - p‖ := by
   simp [Complex.directionFrom, NormedSpace.normalize, div_eq_inv_mul]
 
-/-- Rotating a point of a punctured ball about its centre stays in the punctured ball. -/
-private theorem add_mul_exp_mem_ball_diff_singleton {z : ℂ} (hz : z ∈ ball p R \ {p})
-    (θ : ℝ) : p + (z - p) * Complex.exp (θ * Complex.I) ∈ ball p R \ {p} := by
-  have hzp : z - p ≠ 0 := sub_ne_zero.2 hz.2
-  refine ⟨?_, ?_⟩
-  · simpa [mem_ball, dist_eq_norm, Complex.norm_exp_ofReal_mul_I] using hz.1
-  · simp [hzp, Complex.exp_ne_zero]
-
 /-- The loop `t ↦ p + (z - p) e^{2πit}` based at `z`, going once counterclockwise around `p` along
-the circle through `z`, in the punctured ball `ball p R \ {p}`. -/
+the circle through `z`, in the punctured ball `ball p R \ {p}`: the rotation loop
+`TauCeti.ballRotationLoop` with winding number one, which avoids the centre. -/
 def _root_.Complex.loopAround (p : ℂ) (z : ↥(ball p R \ {p})) : Path z z where
-  toFun t := ⟨p + (z - p) * Complex.exp (↑(2 * Real.pi * t) * Complex.I),
-    add_mul_exp_mem_ball_diff_singleton z.property _⟩
-  continuous_toFun := Continuous.subtype_mk (by fun_prop) _
+  toFun t := ⟨ballRotationLoop ⟨z, z.property.1⟩ 1 t,
+    (ballRotationLoop ⟨z, z.property.1⟩ 1 t).property,
+    ballRotationLoop_ne_center (z := ⟨z, z.property.1⟩) z.property.2 1 t⟩
+  continuous_toFun := Continuous.subtype_mk
+    (continuous_subtypeVal.comp (ballRotationLoop _ 1).continuous) _
   source' := by ext; simp
   target' := by ext; simp
 
 @[simp]
 theorem _root_.Complex.coe_loopAround_apply (p : ℂ) (z : ↥(ball p R \ {p})) (t : unitInterval) :
-    (p.loopAround z t : ℂ) = p + (z - p) * Complex.exp (↑(2 * Real.pi * t) * Complex.I) :=
-  (rfl)
+    (p.loopAround z t : ℂ) = p + (z - p) * Complex.exp (↑(2 * Real.pi * t) * Complex.I) := by
+  simp [Complex.loopAround]
 
 end Complex
 

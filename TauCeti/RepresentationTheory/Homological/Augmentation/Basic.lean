@@ -41,6 +41,8 @@ Nothing here mentions cohomology: the cohomological consequences live in
 
 * `Rep.augmentationSES_shortExact`, `Rep.augmentationSES_res_shortExact`: the augmentation
   sequence is short exact, also after restriction along a monoid homomorphism.
+* `Rep.projective_augmentationSES_X₂`: its middle term is projective when `k[G]` is, for
+  example when `G` is a group.
 * `Representation.augmentationToTrivial`, `Representation.ker_augmentationToTrivial`: the
   augmentation `k[G] → k` as a surjection of `k[G]`-modules onto the trivial module, with kernel
   the augmentation ideal.
@@ -165,6 +167,14 @@ theorem augmentationSES_X₂ : (augmentationSES k G).X₂ = leftRegular k G := (
 @[simp]
 theorem augmentationSES_X₃ : (augmentationSES k G).X₃ = trivial k G k := (rfl)
 
+/-- The first map of the augmentation sequence is the inclusion of the augmentation ideal. -/
+@[simp]
+theorem augmentationSES_f : (augmentationSES k G).f = augmentationι k G := (rfl)
+
+/-- The second map of the augmentation sequence is the augmentation. -/
+@[simp]
+theorem augmentationSES_g : (augmentationSES k G).g = augmentation k G := (rfl)
+
 /-- The augmentation sequence is short exact. -/
 theorem augmentationSES_shortExact : (augmentationSES k G).ShortExact where
   exact := ShortComplex.kernelSequence_exact (augmentation k G)
@@ -256,6 +266,12 @@ theorem augmentationι_augmentationKerIso_hom_apply
 end CommRing
 
 end Monoid
+
+/-- The middle term of the augmentation sequence is projective if the left regular representation
+is projective, for example for a group. -/
+instance projective_augmentationSES_X₂ (k G : Type u) [Ring k] [Monoid G]
+    [Projective (leftRegular k G)] : Projective (augmentationSES k G).X₂ :=
+  inferInstanceAs (Projective (leftRegular k G))
 
 end Rep
 

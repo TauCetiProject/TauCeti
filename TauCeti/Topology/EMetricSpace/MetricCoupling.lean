@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 import TauCeti.Data.ENNReal.Operations
+import TauCeti.Topology.EMetricSpace.Continuity
 
 /-!
 # Metric couplings of two extended pseudometric spaces
@@ -71,6 +72,8 @@ coupling or identically `∞`.
   `TauCeti.isMetricCoupling_top` and `TauCeti.isMetricCoupling_edist_add_edist`: the basic
   constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
+* `TauCeti.IsMetricCoupling.exists_forall_apply_eq_mul`: multiplying the cross distances by the
+  factor by which two maps multiply the distances of the two spaces.
 * `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
   `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
   the two inclusion isometries and compactness for the glued pseudometric.
@@ -79,6 +82,9 @@ coupling or identically `∞`.
 * `TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr` and
   `TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`: the Hausdorff edistance between the two
   carriers, and its subadditivity under composition.
+* `TauCeti.IsMetricCoupling.iInf_right_le_hausdorffEDist` and
+  `TauCeti.IsMetricCoupling.iInf_left_le_hausdorffEDist`: it bounds the cross distance from each
+  point to the other space.
 
 ## References
 
@@ -323,18 +329,8 @@ theorem ne_top_iff (hf : IsMetricCoupling f) {x₀ x : X} {y₀ y : Y} (hx : edi
 /-- The cross distances of a metric coupling are jointly continuous: by
 `TauCeti.IsMetricCoupling.le_edist_add_add_edist` they are `2`-Lipschitz for the product distance,
 which is the maximum of the two distances. -/
-theorem continuous (hf : IsMetricCoupling f) : Continuous fun z : X × Y ↦ f z.1 z.2 := by
-  refine continuous_of_le_add_edist 2 ENNReal.ofNat_ne_top fun z z' ↦ ?_
-  have h₁ : edist z.1 z'.1 ≤ edist z z' := by
-    rw [Prod.edist_eq]
-    exact le_max_left _ _
-  have h₂ : edist z'.2 z.2 ≤ edist z z' := by
-    rw [edist_comm, Prod.edist_eq]
-    exact le_max_right _ _
-  calc f z.1 z.2 ≤ edist z.1 z'.1 + f z'.1 z'.2 + edist z'.2 z.2 :=
-        hf.le_edist_add_add_edist _ _ _ _
-    _ ≤ edist z z' + f z'.1 z'.2 + edist z z' := by gcongr
-    _ = f z'.1 z'.2 + 2 * edist z z' := by ring
+theorem continuous (hf : IsMetricCoupling f) : Continuous fun z : X × Y ↦ f z.1 z.2 :=
+  continuous_of_le_edist_add_add_edist hf.le_edist_add_add_edist
 
 /-- The points of `Y` at cross distance less than `a` from some point of a set `A ⊆ X` form an
 open set: it is the trace on `Y` of the open `a`-thickening of `A` in the glued space. -/
@@ -381,6 +377,37 @@ theorem comp (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
       _ ≤ g y z + ((f x y + f x y') + g y' z') := by gcongr; exact hf.edist_right_le x y y'
       _ = f x y + g y z + (f x y' + g y' z') := by ring
 
+/-- **Scaling a metric coupling.** Let `g : X → X'` and `h : Y → Y'` multiply all distances by `a`.
+A metric coupling `f` of `X` and `Y` gives a metric coupling of `X'` and `Y'` whose cross distances
+between the points `g x` and `h y` are `a * f x y`. The maps need not be onto: the other points of
+`X'` and `Y'` are joined through the images of `g` and `h`. The factor `a = 0`, which puts all the
+points of each image at distance `0`, is allowed. -/
+theorem exists_forall_apply_eq_mul {X' Y' : Type*} [PseudoEMetricSpace X'] [PseudoEMetricSpace Y']
+    (hf : IsMetricCoupling f) {a : ℝ≥0∞} {g : X → X'} {h : Y → Y'}
+    (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
+    (hha : ∀ y y', edist (h y) (h y') = a * edist y y') :
+    ∃ f' : X' → Y' → ℝ≥0∞, IsMetricCoupling f' ∧ ∀ x y, f' (g x) (h y) = a * f x y := by
+  -- For the distances induced by `g` and `h`, the function `a * f` is a metric coupling.
+  have haf : @IsMetricCoupling X Y (.induced g ‹_›) (.induced h ‹_›) fun x y ↦ a * f x y := by
+    refine @IsMetricCoupling.mk X Y (.induced g ‹_›) (.induced h ‹_›) _ (fun x x' y ↦ ?_)
+      (fun x y y' ↦ ?_) (fun x x' y ↦ ?_) fun x y y' ↦ ?_
+    · exact (mul_le_mul_right (hf.le_edist_add_left x x' y) a).trans_eq
+        (by rw [mul_add, ← hga]; rfl)
+    · exact (mul_le_mul_right (hf.le_add_edist_right x y y') a).trans_eq
+        (by rw [mul_add, ← hha]; rfl)
+    · exact (hga x x').trans_le
+        ((mul_le_mul_right (hf.edist_left_le x x' y) a).trans_eq (mul_add ..))
+    · exact (hha y y').trans_le
+        ((mul_le_mul_right (hf.edist_right_le x y y') a).trans_eq (mul_add ..))
+  let _ : PseudoEMetricSpace X := .induced g ‹_›
+  let _ : PseudoEMetricSpace Y := .induced h ‹_›
+  refine ⟨_, ((IsMetricCoupling.of_isometry isometry_id (S := g) fun _ _ ↦ rfl).comp haf).comp
+    (.of_isometry (T := h) (fun _ _ ↦ rfl) isometry_id), fun x y ↦ le_antisymm ?_ ?_⟩
+  · exact iInf_le_of_le y ((add_le_add_left (iInf_le _ x) _).trans_eq (by simp))
+  · refine le_iInf fun y' ↦ ?_
+    rw [ENNReal.iInf_add]
+    exact le_iInf fun x' ↦ haf.le_edist_add_add_edist x x' y y'
+
 open Metric Set in
 /-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance
 between the two carriers is `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`. -/
@@ -391,6 +418,24 @@ theorem hausdorffEDist_range_inl_inr (hf : IsMetricCoupling f) :
   let := hf.pseudoEMetricSpace
   rw [hausdorffEDist_range_eq_max]
   simp only [hf.pseudoEMetricSpace_edist_inl_inr]
+
+open Metric Set in
+/-- The cross distance from a point of `X` to `Y` is at most the Hausdorff edistance between the two
+carriers. -/
+theorem iInf_right_le_hausdorffEDist (hf : IsMetricCoupling f) (x : X) :
+    letI := hf.pseudoEMetricSpace
+    ⨅ y, f x y ≤ hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) := by
+  rw [hf.hausdorffEDist_range_inl_inr]
+  exact le_max_of_le_left (le_iSup (fun x ↦ ⨅ y, f x y) x)
+
+open Metric Set in
+/-- The cross distance from a point of `Y` to `X` is at most the Hausdorff edistance between the two
+carriers. -/
+theorem iInf_left_le_hausdorffEDist (hf : IsMetricCoupling f) (y : Y) :
+    letI := hf.pseudoEMetricSpace
+    ⨅ x, f x y ≤ hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) := by
+  rw [hf.hausdorffEDist_range_inl_inr]
+  exact le_max_of_le_right (le_iSup (fun y ↦ ⨅ x, f x y) y)
 
 open Metric Set in
 /-- The Hausdorff edistance between the carriers for a composite coupling is at most the sum of

@@ -14,7 +14,10 @@ public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.GroupTheory.Divisible.Prime
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -41,18 +44,29 @@ subfield `K` do not change the restriction to `K`.
 
 Membership in the subring of an additive valuation is equivalent to nonnegativity.
 
+The units of the value group are divisible as soon as, for every prime `ℓ`, every value is the
+`ℓ`-th power of a value.
+
 ## Main results
 
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
+* `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
+  restricts to that of `v`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.one_sub_mem_nonunits_iff`: if `x (1 - x)` is a nonunit, exactly one of `x` and
+  `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
-* `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
-  a nonzero element.
+* `ValuationSubring.isIntegral_iff_forall_comap_eq`: the integral closure of `O` in `L` is the
+  intersection of the extensions of `O` to `L`.
+* `ValuationSubring.exists_mk0_valuation_eq` and `ValuationSubring.unitsMap_valuation_surjective`:
+  every unit of the value group is the valuation of a nonzero element.
+* `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
+  is an `n`-th power once every value is an `ℓ`-th power of a value for every prime `ℓ ∣ n`.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -126,6 +140,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   a proper subring.
 * `Valuation.residue_eq_residue_iff_sub_lt_one`: two elements of the valuation subring of `v` have
   the same reduction exactly when their difference has valuation `< 1`.
+* `Valuation.exists_residue_eq_of_forall_exists_map_sub_lt`: if a zero-preserving map `f` to the
+  field approximates every element of valuation `1` with an error of valuation `< 1`, then every
+  residue is the residue of some `f a`.
 * `Valuation.mem_valuationSubring_of_add_mul_mem`: for a ring endomorphism `τ` preserving the
   valuation subring `O` and `y ∈ O` with `y − τ y` a unit of `O`, if `a + τ a`, `b + τ b` and
   `a + y b` lie in `O`, then so does `b`.
@@ -137,6 +154,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
+  index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
+  `{z | v z ≤ v y}`.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -202,6 +222,15 @@ theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n 
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
 
+/-- If `x (1 - x)` is a nonunit of a valuation subring, exactly one of `x` and `1 - x` is a
+nonunit. -/
+theorem one_sub_mem_nonunits_iff (A : ValuationSubring K) {x : K}
+    (h : x * (1 - x) ∈ A.nonunits) : 1 - x ∈ A.nonunits ↔ x ∉ A.nonunits := by
+  rw [mem_nonunits_iff, map_mul] at h
+  rw [mem_nonunits_iff, mem_nonunits_iff]
+  exact ⟨fun h1 h2 ↦ (A.valuation.map_one_sub_of_lt h2).not_lt h1,
+    fun h2 ↦ (le_mul_of_one_le_left zero_le (not_lt.1 h2)).trans_lt h⟩
+
 /-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
 subring. -/
 theorem valuation_eq_one_iff_mem_and_inv_mem (A : ValuationSubring K) {x : K} (hx : x ≠ 0) :
@@ -214,6 +243,13 @@ theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
     ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
   obtain ⟨x, hx⟩ := R.valuation_surjective γ
   exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
+
+/-- The valuation `Kˣ → Γ` onto the value group of a valuation subring is surjective. -/
+theorem unitsMap_valuation_surjective (R : ValuationSubring K) :
+    Function.Surjective (Units.map (R.valuation : K →* R.ValueGroup)) := by
+  intro γ
+  obtain ⟨x, hx, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 x hx, Units.ext rfl⟩
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
@@ -602,6 +638,32 @@ theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x
     simp only [IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
       Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
+/-- **The integral closure is the intersection of the extensions.** An element of an extension `L`
+of `K`, algebraic or not, is integral over a valuation subring `O` of `K` exactly when it lies in
+every valuation subring of `L` restricting to `O`. -/
+theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x : L} :
+    IsIntegral O x ↔ ∀ W : ValuationSubring L, W.comap (algebraMap K L) = O → x ∈ W := by
+  refine ⟨fun hx W hW ↦ (isIntegral_iff_forall_comap_le O).1 hx W hW.ge, fun h ↦ ?_⟩
+  by_contra hx
+  -- The integral closure `R` has a maximal ideal `M` containing the denominators of `x`, and `M`
+  -- contains the maximal ideal of `O`.
+  let R := (integralClosure O L).toSubring
+  let : Algebra O R := inferInstanceAs (Algebra O (integralClosure O L))
+  have : Algebra.IsIntegral O R := inferInstanceAs (Algebra.IsIntegral O (integralClosure O L))
+  have hden : Algebra.denIdeal L x ≠ (⊤ : Ideal R) := fun h1 ↦ hx <| by
+    obtain ⟨y, hy⟩ := (Algebra.mem_denIdeal_iff L).1 ((Ideal.eq_top_iff_one _).1 h1)
+    rw [map_one, one_mul] at hy
+    exact hy ▸ y.property
+  obtain ⟨M, hM, hdM⟩ := Ideal.exists_le_maximal _ hden
+  -- A valuation subring `W ⊇ R` with `x ∉ W` whose nonunits contain the maximal ideal of `O`
+  -- restricts to `O`.
+  obtain ⟨W, hRW, hxW, hW⟩ := Subring.exists_le_valuationSubring_notMem_valuation_lt_one R
+    (ne_top_of_le_ne_top hM.ne_top (sup_le hdM
+      (TauCeti.IsLocalRing.map_maximalIdeal_le_of_isMaximal (R := O) hM)))
+  exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O R) R.subtype le_rfl
+    (fun b ↦ hRW b.property) (fun b hb ↦ W.mem_nonunits_iff.2 (hW b hb)) (algebraMap K L)
+    fun _ ↦ rfl
+
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
 theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
@@ -654,6 +716,13 @@ theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuat
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
 
+/-- The valuation subring of an extension `w` of `v` restricts to that of `v`. -/
+theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
+  rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
+
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
     [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
@@ -667,6 +736,24 @@ theorem residue_eq_residue_iff_sub_lt_one (v : Valuation K Γ₀) {x y : v.valua
     IsLocalRing.residue _ x = IsLocalRing.residue _ y ↔ v ((x : K) - y) < 1 := by
   rw [← sub_eq_zero, ← _root_.map_sub, IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_iff,
     AddSubgroupClass.coe_sub]
+
+/-- **Approximation gives every residue.** Let `f : E → K` preserve zero, and suppose that every
+`y : K` with `v y = 1` has some `a : E` with `v (f a - y) < 1`. Then every element of the residue
+field of `v` is the residue of some `f a` in the valuation subring. -/
+theorem exists_residue_eq_of_forall_exists_map_sub_lt (v : Valuation K Γ₀) {E F : Type*} [Zero E]
+    [FunLike F E K] [ZeroHomClass F E K] (f : F)
+    (hf : ∀ y : K, v y = 1 → ∃ a : E, v (f a - y) < 1)
+    (r : IsLocalRing.ResidueField v.valuationSubring) :
+    ∃ (a : E) (ha : f a ∈ v.valuationSubring), IsLocalRing.residue _ ⟨f a, ha⟩ = r := by
+  obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective r
+  have hz : v (z : K) ≤ 1 := (v.mem_valuationSubring_iff _).1 z.property
+  obtain ⟨a, ha⟩ : ∃ a : E, v (f a - z) < 1 := by
+    rcases hz.lt_or_eq with h | h
+    · exact ⟨0, by simpa using h⟩
+    · exact hf z h
+  have hfa : f a ∈ v.valuationSubring := by
+    simpa using add_mem ((v.mem_valuationSubring_iff _).2 ha.le) z.property
+  exact ⟨a, hfa, v.residue_eq_residue_iff_sub_lt_one.2 ha⟩
 
 /-- **Integrality from a twisted sum.** Let `τ` be a ring endomorphism of `K` mapping the
 valuation subring `O` of `v` into itself, and `y ∈ O` with `v (y − τ y) = 1`. If `a + τ a`,
@@ -829,6 +916,40 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
 
+/-- For `x`, `y` in `A` with `y ≠ 0`, the index of `{z | v z ≤ v (x y)}` in `A` is the product of
+the indices of `{z | v z ≤ v x}` and of `{z | v z ≤ v y}`: multiplication by `y` carries the first
+inclusion `{v z ≤ v x} ⊆ A` onto `{v z ≤ v (x y)} ⊆ {v z ≤ v y}`. -/
+theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K) {x y : K}
+    (hx : A.valuation x ≤ 1) (hy : A.valuation y ≤ 1) (hy₀ : y ≠ 0) :
+    (A.valuation.leAddSubgroup (A.valuation (x * y))).relIndex A.toSubring.toAddSubgroup =
+      (A.valuation.leAddSubgroup (A.valuation x)).relIndex A.toSubring.toAddSubgroup *
+        (A.valuation.leAddSubgroup (A.valuation y)).relIndex A.toSubring.toAddSubgroup := by
+  have hv₀ : A.valuation y ≠ 0 := by simpa using hy₀
+  -- Multiplication by `y`, as an injective additive map.
+  have hf : Function.Injective (AddMonoidHom.mulLeft y) := mul_right_injective₀ hy₀
+  have hmap (γ) : (A.valuation.leAddSubgroup γ).map (AddMonoidHom.mulLeft y) =
+      A.valuation.leAddSubgroup (γ * A.valuation y) := by
+    ext z
+    simp only [AddSubgroup.mem_map, Valuation.mem_leAddSubgroup_iff, AddMonoidHom.coe_mulLeft]
+    refine ⟨?_, fun hz ↦ ⟨z / y, ?_, mul_div_cancel₀ z hy₀⟩⟩
+    · rintro ⟨w, hw, rfl⟩
+      rw [map_mul, mul_comm]
+      gcongr
+    · rwa [map_div₀, div_le_iff₀ (pos_iff_ne_zero.2 hv₀)]
+  have hO : A.toSubring.toAddSubgroup = A.valuation.leAddSubgroup 1 := by
+    ext z
+    exact (A.valuation_le_one_iff z).symm
+  have hle : A.valuation.leAddSubgroup (A.valuation (x * y)) ≤
+      A.valuation.leAddSubgroup (A.valuation y) := fun z hz ↦ by
+    rw [Valuation.mem_leAddSubgroup_iff, map_mul] at hz
+    exact hz.trans (mul_le_of_le_one_left' hx)
+  have hle' : A.valuation.leAddSubgroup (A.valuation y) ≤ A.valuation.leAddSubgroup 1 :=
+    fun z hz ↦ (Valuation.mem_leAddSubgroup_iff.1 hz).trans hy
+  rw [hO, ← AddSubgroup.relIndex_mul_relIndex _ _ _ hle hle', map_mul]
+  congr 1
+  rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
+    (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
+
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
     residue A x ^ q = residue A x ↔ A.valuation ((x : K) ^ q - x) < 1 := by
@@ -843,6 +964,19 @@ theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : Valuation
   rw [residue_surjective.forall]
   simp only [residue_pow_eq_self_iff]
   exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
+
+/-- **Divisibility of the value group from prime exponents.** Let `n ≠ 0`. If, for every prime
+`ℓ ∣ n`, every value of `A` is the `ℓ`-th power of a value, then every unit of the value group of
+`A` is an `n`-th power. -/
+theorem surjective_pow_valueGroup_of_forall_prime_dvd {K : Type*} [Field K]
+    (A : ValuationSubring K) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ n → ∀ y : K, ∃ c : K, A.valuation c ^ ℓ = A.valuation y) :
+    Function.Surjective fun γ : A.ValueGroupˣ ↦ γ ^ n := by
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun ℓ hℓ hℓn γ ↦ ?_
+  obtain ⟨y, hy⟩ := A.valuation_surjective γ
+  obtain ⟨c, hc⟩ := h ℓ hℓ hℓn y
+  obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
+  exact ⟨u, hu.symm⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/

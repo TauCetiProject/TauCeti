@@ -8,7 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.NoetherianSpace.ConnectedComponents
 
@@ -20,6 +23,28 @@ rational points has finitely many connected components. Its identity component i
 variety, and the inclusion into the original variety is a closed immersion. Applied to the
 subgroup of prime-power torsion points, this supplies the abelian subvariety used in the
 dimension comparison in Milne, *Abelian Varieties* (2022), §12, in the lemma on torsion density.
+Applied to the points orthogonal to an abelian subvariety, it supplies the complement in Poincaré's
+reducibility theorem.
+
+If moreover every point of the subgroup `H` is an `n`-th power of a point of `H` for every
+`n > 0` (`H.IsRootable`), then every point of `H` factors through the identity component, since a
+divisible group has no proper subgroup of finite index. Hence the Zariski closure of `H` is
+connected: it is the image of the identity component, and `H` is dense exactly when the identity
+component has the dimension of the original variety. The first two facts specialise the
+corresponding results for group schemes locally of finite type in
+`TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent`.
+
+## Main results
+
+* `exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow`:
+  for an arbitrary subgroup `H`, the `n`-th powers of the points of `H` factor through the
+  identity component of its closure, for some `n > 0`.
+* `AbelianVariety.exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι`: for rootable `H`,
+  every point of `H` factors through the identity component of its closure.
+* `AbelianVariety.range_pointSubgroupClosureIdentityComponentι_of_isRootable`: for
+  rootable `H`, the closure of `H` is the image of the identity component.
+* `AbelianVariety.dense_iff_dim_pointSubgroupClosureIdentityComponent_eq`: for rootable `H`, `H`
+  is dense exactly when the identity component has the dimension of the original variety.
 -/
 
 public section
@@ -94,6 +119,11 @@ theorem toSchemeHom_pointSubgroupClosureIdentityComponentι :
   (congrArg Over.Hom.left (toOverHom_pointSubgroupClosureIdentityComponentι A H)).trans
     (by simp only [Over.comp_left])
 
+/-- The underlying morphism over `Spec K` of the comparison isomorphism is an isomorphism. -/
+private instance isIso_pointSubgroupClosureIdentityComponentIso_hom :
+    IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
+  inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
+
 /-- The underlying scheme morphism of the comparison isomorphism is an isomorphism. -/
 private instance isIso_pointSubgroupClosureIdentityComponentIso_hom_left :
     IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom.left :=
@@ -131,5 +161,65 @@ instance finite_connectedComponents_pointSubgroupClosure :
       (G := Grp.mk A.toOver) H).val : Grp (Over (Spec (.of K)))).X.left) := by
   have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (closureGroup A H).X.hom
   infer_instance
+
+/-- There is `n > 0` such that the `n`-th power of every point of `H` factors through the identity
+component of the closure of `H`. -/
+theorem exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow :
+    ∃ n : ℕ, 0 < n ∧ ∀ x ∈ H,
+      ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver,
+        q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) = x ^ n := by
+  obtain ⟨n, hn, h⟩ :=
+    ClosedSubgroupScheme.exists_pos_forall_exists_comp_identityComponentι_ofPointSubgroup_eq_pow
+      (G := Grp.mk A.toOver) H
+  refine ⟨n, hn, fun x hx ↦ ?_⟩
+  obtain ⟨q, hq⟩ := h x hx
+  refine ⟨q ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc]
+  exact hq
+
+variable {A H}
+
+/-- If `H` contains every rational point of its closure, then every rational point of the identity
+component of the closure lies in `H`. -/
+theorem comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem
+    (hH : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver,
+      Over.pointValue x ∈ closure (Over.pointValue '' (H : Set (𝟙_ _ ⟶ A.toOver))) → x ∈ H)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver) :
+    q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) ∈ H := by
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, ← Category.assoc]
+  exact ClosedSubgroupScheme.comp_identityComponentι_ofPointSubgroup_mem (G := Grp.mk A.toOver) hH _
+
+/-- Let `H` be a rootable subgroup of rational points of `A`. Then every point of `H` factors
+through the identity component of the closure of `H`. -/
+theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
+    (hH : H.IsRootable)
+    {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} (hx : x ∈ H) :
+    ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver,
+      q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) = x := by
+  obtain ⟨q, rfl⟩ :=
+    ClosedSubgroupScheme.exists_comp_identityComponentι_ofPointSubgroup_of_isRootable
+      (G := Grp.mk A.toOver) hH hx
+  refine ⟨q ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc]
+
+/-- Let `H` be a rootable subgroup of rational points of `A`. Then the Zariski closure of `H` is
+connected: it is the image of the abelian subvariety `A.pointSubgroupClosureIdentityComponent H`. -/
+theorem range_pointSubgroupClosureIdentityComponentι_of_isRootable
+    (hH : H.IsRootable) :
+    Set.range (Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι H)) =
+      closure (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver))) := by
+  rw [range_pointSubgroupClosureIdentityComponentι]
+  exact ClosedSubgroupScheme.image_range_identityComponentι_ofPointSubgroup_of_isRootable
+    (G := Grp.mk A.toOver) hH
+
+/-- Let `H` be a rootable subgroup of rational points of `A`. Then `H` is Zariski dense in `A`
+exactly when the identity component of its closure has the dimension of `A`. -/
+theorem dense_iff_dim_pointSubgroupClosureIdentityComponent_eq
+    (hH : H.IsRootable) :
+    Dense (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver))) ↔
+      (A.pointSubgroupClosureIdentityComponent H).dim = A.dim := by
+  rw [← surjective_iff_dim_eq_of_isFinite (A.pointSubgroupClosureIdentityComponentι H),
+    surjective_iff, ← Set.range_eq_univ (f := ⇑(Hom.toSchemeHom _)),
+    range_pointSubgroupClosureIdentityComponentι_of_isRootable hH, dense_iff_closure_eq]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

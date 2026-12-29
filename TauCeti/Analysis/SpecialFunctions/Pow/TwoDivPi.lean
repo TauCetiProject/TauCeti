@@ -20,8 +20,12 @@ DLMF 10.39.2. The factor `(π/(2z))^{1/2}` of the spherical Bessel functions (DL
 absorbs a half-odd power of `z/2` on the slit plane:
 `(π/(2z))^{1/2} (z/2)^{μ + 1/2} = (√π/2) (z/2)^μ`.
 
+It also relates the constants `√(2π)` and `√(2/π)`.
+
 ## Main results
 
+* `Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi`: `√(2/π) √(2π) = 2`;
+* `Complex.ofReal_sqrt_two_mul_pi`: `√(2π) = √(2/π) π`;
 * `Complex.two_div_pi_mul_cpow_one_half`: `(2/(πz))^{1/2} = 1 / (√π (z/2)^{1/2})` for
   `arg z ≠ π`;
 * `Complex.two_div_pi_mul_ofReal_cpow_one_half`: `(2/(πx))^{1/2} = √(2/(πx))` for real `x ≥ 0`;
@@ -35,7 +39,19 @@ public section
 
 open scoped Real
 
+/-- The normalizing constants `√(2/π)` and `√(2π)` have product `2`. -/
+theorem Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi : √(2 / π) * √(2 * π) = 2 := by
+  rw [← Real.sqrt_mul (by positivity), show 2 / π * (2 * π) = 2 ^ 2 by field_simp,
+    Real.sqrt_sq zero_le_two]
+
 namespace Complex
+
+/-- The normalizing constants `√(2π)` and `√(2/π)` differ by the factor `π`, as complex numbers. -/
+theorem ofReal_sqrt_two_mul_pi : (√(2 * π) : ℂ) = √(2 / π) * π := by
+  rw [← ofReal_mul]
+  congr 1
+  rw [show 2 * π = 2 / π * π ^ 2 by field_simp, Real.sqrt_mul (by positivity),
+    Real.sqrt_sq Real.pi_pos.le]
 
 /-- Off the negative real axis, `(2/(πz))^{1/2} = 1 / (√π (z / 2)^{1/2})`, with principal powers;
 at `z = 0` both sides are `0`. -/

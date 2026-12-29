@@ -11,7 +11,9 @@ public import TauCeti.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.PartitionOfUnity.Approximation
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
+import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integrals of compactly supported functions: cutoffs and finite-rank approximation
@@ -58,6 +60,8 @@ soon as its integrals against all compactly supported continuous functions vanis
 * `TauCeti.isFiniteMeasureOnCompacts_of_lintegral_lt_top`: a measure against which every
   nonnegative compactly supported continuous function has finite lower integral is finite on
   compact sets.
+* `TauCeti.integrable_of_forall_lintegral_lt_top`: against such a measure, every continuous function
+  of compact support is integrable.
 * `IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
   if the functions supported in it have integral zero.
 * `Continuous.exists_compactlySupported_integral_mul_ne_zero`: a continuous scalar function that is
@@ -67,6 +71,9 @@ soon as its integrals against all compactly supported continuous functions vanis
 * `MeasureTheory.Measure.ext_of_integral_eq_on_compactlySupported_of_isOpen`: measures carried by
   an open set and finite on its compact subsets are determined by the integrals of the compactly
   supported continuous functions supported in it.
+* `TauCeti.exists_seq_compactlySupported_forall_integral_eq_imp_eq`: on a locally compact, second
+  countable Hausdorff space, a single sequence of compactly supported continuous functions
+  determines the measures that are finite on compact sets.
 * `TauCeti.integrable_smul_of_eqOn_compact`: `p • a` is integrable when `a` is continuous and
   vanishes off a compact set `K` on which `p` agrees with a continuous function; `p` itself need
   not be measurable.
@@ -265,6 +272,48 @@ theorem isFiniteMeasureOnCompacts_of_lintegral_lt_top {X : Type*} [TopologicalSp
   obtain ⟨g, -, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral isOpen_univ
     (Set.subset_univ K)
   exact (hg μ).trans_lt (h g)
+
+/-- **Countably many test functions determine a measure finite on compact sets.** On a locally
+compact, second countable Hausdorff space there is a sequence of compactly supported continuous
+functions such that two measures finite on compact sets are equal as soon as they give these
+functions the same integrals. -/
+theorem exists_seq_compactlySupported_forall_integral_eq_imp_eq (X : Type*) [TopologicalSpace X]
+    [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+    [BorelSpace X] : ∃ g : ℕ → C_c(X, ℝ), ∀ ⦃μ ν : Measure X⦄ [IsFiniteMeasureOnCompacts μ]
+      [IsFiniteMeasureOnCompacts ν], (∀ n, ∫ y, g n y ∂μ = ∫ y, g n y ∂ν) → μ = ν := by
+  -- Multiply a dense sequence of `C(X, ℝ)` by cut-offs equal to one on a compact exhaustion.
+  let K : CompactExhaustion X := default
+  choose χ hχ₁ hχc _ _ using fun m ↦ exists_continuousMap_one_of_isCompact_subset_isOpen
+    (K.isCompact m) isOpen_univ (subset_univ _)
+  let g (m j : ℕ) : C_c(X, ℝ) :=
+    ⟨χ m * TopologicalSpace.denseSeq C(X, ℝ) j, HasCompactSupport.mul_right (hχc m)⟩
+  refine ⟨fun n ↦ g n.unpair.1 n.unpair.2, fun μ ν _ _ hg ↦
+    Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_⟩
+  obtain ⟨m, hm⟩ := K.exists_superset_of_isCompact f.hasCompactSupport.isCompact
+  have hcont (ρ : Measure X) [IsFiniteMeasureOnCompacts ρ] :
+      Continuous fun h : C(X, ℝ) ↦ ∫ y, χ m y * h y ∂ρ :=
+    continuous_integral_of_compact_support ρ (hχc m)
+      (((χ m).continuous.comp continuous_snd).mul continuous_eval)
+      fun _ _ hy ↦ subset_tsupport _ (left_ne_zero_of_mul hy)
+  have hχf (y : X) : χ m y * f y = f y := by
+    by_cases hy : y ∈ tsupport f
+    · simp [hχ₁ m (hm hy)]
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  have heq := congrFun ((TopologicalSpace.denseRange_denseSeq C(X, ℝ)).equalizer (hcont μ) (hcont ν)
+    (funext fun j ↦ by simpa [g] using hg (Nat.pair m j))) f.toContinuousMap
+  simpa [hχf] using heq
+
+/-- If every nonnegative compactly supported continuous function has finite lower integral against
+`μ`, then every continuous function of compact support is integrable against `μ`. -/
+theorem integrable_of_forall_lintegral_lt_top {X E : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X}
+    (h : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂μ < ∞) {f : X → E} (hf : Continuous f)
+    (hs : HasCompactSupport f) : Integrable f μ := by
+  let g : C_c(X, ℝ≥0) := ⟨⟨fun x ↦ ‖f x‖₊, by fun_prop⟩, hs.comp_left nnNorm_zero⟩
+  have hg (x : X) : (g x : ℝ≥0∞) = ‖f x‖ₑ := by
+    simp only [g, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, eNorm_eq_nnNorm]
+  refine ⟨(hf.stronglyMeasurable_of_hasCompactSupport hs).aestronglyMeasurable, ?_⟩
+  simpa only [HasFiniteIntegral, hg] using h g
 
 /-- **Integrability against a function that is continuous on the support.** If `a` is continuous
 and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then

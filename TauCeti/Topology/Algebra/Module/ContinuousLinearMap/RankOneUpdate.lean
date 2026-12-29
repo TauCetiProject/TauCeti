@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
-# Invertibility of a rank-one update of a continuous linear map
+# Rank-one updates of continuous linear maps
 
 For a continuous linear functional `φ` on `E` and a vector `u` of `F`, the map
 `φ.smulRight u : x ↦ φ x • u` has rank at most one. Adding it to an invertible continuous linear
@@ -16,8 +16,13 @@ map `B : E →L[𝕜] F` gives an invertible map exactly when the scalar `1 + φ
 This is the invertibility criterion in the Sherman–Morrison formula. For an endomorphism `B` of a
 finite-dimensional vector space over a field, the scalar is `det (B + φ.smulRight u) / det B`.
 
+A transverse dilation scales by `c` modulo the line through `u`. The same calculation after
+conjugation gives the exact correction along the inverse image of `u`.
+
 ## Main results
 
+* `ContinuousLinearMap.dilation_apply_sub_smul` and
+  `ContinuousLinearMap.IsInvertible.inverse_dilation_apply_sub_smul` compute these corrections.
 * `ContinuousLinearMap.isInvertible_id_add_smulRight_iff`: `id + φ.smulRight w` is invertible if
   and only if `1 + φ w ≠ 0`.
 * `ContinuousLinearMap.IsInvertible.add_smulRight_iff`: for an invertible `B`, the update
@@ -32,6 +37,31 @@ finite-dimensional vector space over a field, the scalar is `det (B + φ.smulRig
 public section
 
 namespace ContinuousLinearMap
+
+section Dilation
+
+variable {R E X : Type*} [CommRing R] [TopologicalSpace R]
+  [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul R E]
+
+/-- The transverse dilation differs from multiplication by `c` by a multiple of `u`.
+When `ℓ u = 1` it fixes `u`, but the formula holds without this normalization. -/
+theorem dilation_apply_sub_smul (ℓ : E →L[R] R) (u : E) (c : R) (z : E) :
+    (1 + (c - 1) • (1 - ℓ.smulRight u) : E →L[R] E) z - c • z = ((1 - c) * ℓ z) • u := by
+  simp only [add_apply, smul_apply, sub_apply, smulRight_apply, one_apply_eq_self]
+  module
+
+/-- Conjugating a transverse dilation by `A` transports its correction term to the line
+through `A.inverse u`. -/
+theorem IsInvertible.inverse_dilation_apply_sub_smul [AddCommGroup X] [Module R X]
+    [TopologicalSpace X] {A : X →L[R] E} (hA : A.IsInvertible)
+    (ℓ : E →L[R] R) (u : E) (c : R) (z : X) :
+    A.inverse ((1 + (c - 1) • (1 - ℓ.smulRight u)) (A z)) - c • z =
+      ((1 - c) * ℓ (A z)) • A.inverse u := by
+  simpa only [map_sub, map_smul, hA.inverse_apply_self] using
+    congrArg A.inverse (ℓ.dilation_apply_sub_smul u c (A z))
+
+end Dilation
 
 variable {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]

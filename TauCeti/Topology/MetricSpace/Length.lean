@@ -313,6 +313,12 @@ theorem IsGeodesicSegment.dist_apply_target (h : IsGeodesicSegment γ x y) {t : 
   have := h.dist_eq t ht 1 (right_mem_Icc.2 zero_le_one)
   rwa [h.target, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 ht.2)] at this
 
+/-- The points of a geodesic segment from `x` to `y` lie between `x` and `y`. -/
+theorem IsGeodesicSegment.dist_add_dist_eq (h : IsGeodesicSegment γ x y) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : dist x (γ t) + dist (γ t) y = dist x y := by
+  rw [h.dist_source_apply ht, h.dist_apply_target ht]
+  ring
+
 open Filter Topology in
 /-- A geodesic segment between two points at positive distance leaves its source immediately: as
 `t → 0⁺`, its point at time `t` tends to `x` without being `x`. -/

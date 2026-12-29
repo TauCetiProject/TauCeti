@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
-import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
 /-!
 # Raw Weil–Deligne parameters of a local field
@@ -58,7 +57,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 /-- **Every raw parameter of a local field has finite inertia image.** -/
 theorem finite_image_ker :
     (D.r '' ((ClassFieldTheory.weilDegree K).ker : Set (ClassFieldTheory.WeilGroup K))).Finite :=
-  D.finite_image_ker_of_isCompact (ClassFieldTheory.isCompact_ker_weilDegree K)
+  ClassFieldTheory.finite_image_ker_weilDegree D.r D.isOpen_ker
 
 end LocalWeilDeligneParameter
 

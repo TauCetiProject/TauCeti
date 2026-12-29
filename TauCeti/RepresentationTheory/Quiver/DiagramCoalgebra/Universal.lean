@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberCoact
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Equivalence
 public import TauCeti.RepresentationTheory.Quiver.DiagramCoalgebra.Basic
 
 /-!
-# The functor of the universal property of Nori's diagram category
+# The universal property of Nori's diagram category
 
 Let `T : D ⥤q ModuleCat K` be a representation of a quiver in finite-dimensional vector spaces
 over a field `K`, and let `FGComoduleCat K A(D,T)` be Nori's diagram category, the finite right
@@ -28,8 +29,14 @@ edges (`TauCeti.diagramUniversalFunctor_map_diagramLift_map_comp`) and compatibl
 former (`TauCeti.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`).
 
 This is the existence half of the universal property of the diagram category
-(Huber–Müller-Stach, Theorem 7.1.13). The uniqueness half, that such a marked exact faithful `L`
-is unique up to a unique isomorphism compatible with the markings, is not proved here.
+(Huber–Müller-Stach, Theorem 7.1.13). The uniqueness half is
+`TauCeti.isoDiagramUniversalFunctor`: any functor `L' : FGComoduleCat K A(D,T) ⥤ B` with a fibre
+marking `L' ⋙ U ≅ forget` and diagram markings `L' (T.diagramLift v) ≅ S v` compatible with each
+other and with `e` is isomorphic to `L`, by an isomorphism compatible with both markings
+(`TauCeti.isoWhiskerRight_isoDiagramUniversalFunctor_trans`,
+`TauCeti.isoDiagramUniversalFunctor_hom_app_diagramLift_obj_comp`), and this is the only
+isomorphism compatible with the fibre markings (`TauCeti.eq_isoDiagramUniversalFunctor`). No
+exactness or faithfulness of `L'` is needed.
 
 The construction goes through the reconstruction of `B`. By
 `CategoryTheory.Functor.reconstructionEquivalence`, `B` is equivalent to the finite comodules over
@@ -48,6 +55,17 @@ along this map followed by the inverse of the reconstruction equivalence
 corestriction is computed on underlying vector spaces, and faithful because `L ⋙ U` is the
 forgetful functor.
 
+For uniqueness, both `L'` and `L` followed by `U.toReconstructionComodule` are functors into
+finite comodules over `B_U` whose underlying vector spaces are identified with those of their
+arguments. On a lifted vertex the two identifications differ by `U` of a morphism of `B`, so the
+two coactions agree there; by
+`TauCeti.FGComoduleCat.fiberCoactEq_iff_exists` and the closure of
+`TauCeti.FGComoduleCat.fiberCoactEq` under finite sums and subquotients, they agree on every
+comodule, since every comodule lies in the hull of a finite sum of lifted vertices
+(`Prefunctor.exists_subquotientHull_diagramLift`). The comparison
+`TauCeti.FGComoduleCat.isoOfFiberCoactEq` then lifts along the fully faithful
+`U.toReconstructionComodule`.
+
 ## Main definitions
 
 * `TauCeti.hullAlgebraToCompatibleEnd`: the algebra map `U.hullAlgebra X → End(T|s)`.
@@ -55,6 +73,7 @@ forgetful functor.
 * `TauCeti.diagramUniversalFunctor`: the functor `L : FGComoduleCat K A(D,T) ⥤ B`.
 * `TauCeti.diagramUniversalFunctorCompIso`: the marking `L ⋙ U ≅ forget`.
 * `TauCeti.diagramUniversalFunctorObjIso`: the marking `L (T.diagramLift v) ≅ S v`.
+* `TauCeti.isoDiagramUniversalFunctor`: the isomorphism from another marked functor `L'` to `L`.
 
 ## Main results
 
@@ -68,6 +87,10 @@ forgetful functor.
 * `TauCeti.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`: compatibility of
   the two markings.
 * `L` preserves finite limits and finite colimits, and is faithful.
+* `TauCeti.isoWhiskerRight_isoDiagramUniversalFunctor_trans` and
+  `TauCeti.isoDiagramUniversalFunctor_hom_app_diagramLift_obj_comp`: `isoDiagramUniversalFunctor`
+  is compatible with both markings; `TauCeti.eq_isoDiagramUniversalFunctor`: it is the only
+  isomorphism compatible with the fibre markings.
 
 ## References
 
@@ -502,5 +525,178 @@ instance : PreservesFiniteColimits (diagramUniversalFunctor e he) := by
   infer_instance
 
 end Functor
+
+/-! ### Uniqueness of the functor out of the diagram category -/
+
+section Uniqueness
+
+variable [EssentiallySmall.{u} B] [PreservesFiniteLimits U] [U.PreservesEpimorphisms]
+  [∀ X, Module.Finite K (U.obj X)] [∀ v, Module.Finite K (T.obj v)]
+  [CategoryTheory.Linear K B] [U.Linear K] [U.Faithful]
+  {L' : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra ⥤ B}
+  (α : L' ⋙ U ≅ forget₂ (FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (ModuleCat.{u} K))
+  (β : ∀ v, L'.obj (T.diagramLift.obj v) ≅ S.obj v)
+  (hαβ : ∀ (v : D) (y : U.obj (L'.obj (T.diagramLift.obj v))),
+    (α.hom.app (T.diagramLift.obj v)).hom y = (e v).hom.hom ((U.map (β v).hom).hom y))
+
+/-- The fibre marking of `L'`, read on the comodules over the coalgebra of `U` attached to the
+values of `L'`. -/
+private noncomputable def reconstructionFiberIso :
+    (L' ⋙ U.toReconstructionComodule) ⋙
+        forget₂ (FGComoduleCat.{u, u, u} K U.ReconstructionCoalgebra) (ModuleCat.{u} K) ≅
+      forget₂ (FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (ModuleCat.{u} K) :=
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft L' U.toReconstructionComoduleCompForget₂Iso ≪≫
+    α
+
+omit [CategoryTheory.Linear K B] [U.Linear K] [U.Faithful] in
+private theorem reconstructionFiberIso_hom_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (y : U.obj (L'.obj M)) :
+    ((reconstructionFiberIso α).hom.app M).hom y = (α.hom.app M).hom y := by
+  simp only [reconstructionFiberIso, Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Category.id_comp, ModuleCat.hom_comp]
+  exact congrArg (α.hom.app M).hom (U.toReconstructionComoduleCompForget₂Iso_hom_app_hom_apply _ y)
+
+omit [CategoryTheory.Linear K B] [U.Linear K] [U.Faithful] in
+private theorem reconstructionFiberIso_inv_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (m : M) :
+    ((reconstructionFiberIso α).inv.app M).hom m = (α.inv.app M).hom m := by
+  simp only [reconstructionFiberIso, Iso.trans_inv, NatTrans.comp_app, Functor.associator_inv_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Category.comp_id, ModuleCat.hom_comp]
+  exact U.toReconstructionComoduleCompForget₂Iso_inv_app_hom_apply _ _
+
+include he hαβ in
+/-- The transported coactions of `L'` and of `diagramUniversalFunctor` agree on every comodule:
+they agree on the lifted vertices, because there the two fibre markings differ by `U` of the
+isomorphism `β v ≪≫ (diagramUniversalFunctorObjIso e he v).symm`, and every comodule lies in the
+subquotient hull of a finite sum of lifted vertices. -/
+private theorem fiberCoactEq_reconstructionFiberIso
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) :
+    FGComoduleCat.fiberCoactEq (reconstructionFiberIso α)
+      (reconstructionFiberIso (diagramUniversalFunctorCompIso e he)) M := by
+  have hv (v : D) : FGComoduleCat.fiberCoactEq (reconstructionFiberIso α)
+      (reconstructionFiberIso (diagramUniversalFunctorCompIso e he)) (T.diagramLift.obj v) := by
+    refine (FGComoduleCat.fiberCoactEq_iff_exists _ _ _).2
+      ⟨U.toReconstructionComodule.map ((β v).hom ≫ (diagramUniversalFunctorObjIso e he v).inv),
+        ?_⟩
+    ext y
+    -- Both markings are `e v` after `U` of the diagram markings.
+    have hy (y : U.obj (L'.obj (T.diagramLift.obj v))) :
+        (U.map (diagramUniversalFunctorObjIso e he v).hom).hom
+        ((U.map ((β v).hom ≫ (diagramUniversalFunctorObjIso e he v).inv)).hom y) =
+          (U.map (β v).hom).hom y := by
+      rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← U.map_comp, Category.assoc,
+        Iso.inv_hom_id, Category.comp_id]
+    -- The carriers of `U (L' X)` and of the comodule attached to it agree only up to unfolding,
+    -- which leaves the goal ill-typed for `rw` and `simp`; the steps are chained by `Eq.trans`.
+    exact ((reconstructionFiberIso_hom_app_hom_apply _ _ _).trans
+      (diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply e he v _)).trans
+      (((congrArg (e v).hom.hom (hy y)).trans (hαβ v y).symm).trans
+        (reconstructionFiberIso_hom_app_hom_apply α _ y).symm)
+  obtain ⟨s, hs⟩ := T.exists_subquotientHull_diagramLift M
+  exact subquotientHull_le _ (FGComoduleCat.fiberCoactEq_biproduct _ _
+    (fun v : s ↦ T.diagramLift.obj v) fun v ↦ hv v) M hs
+
+include he hαβ
+
+/-- **Uniqueness in the universal property of Nori's diagram category.** Let `L'` be a functor from
+the finite comodules over `A(D,T)` to `B` with a fibre marking `α : L' ⋙ U ≅ forget` and diagram
+markings `β v : L' (T.diagramLift v) ≅ S v` that are compatible with `α` and `e`. Then `L'` is
+isomorphic to `diagramUniversalFunctor e he`, by an isomorphism compatible with both markings
+(`TauCeti.isoWhiskerRight_isoDiagramUniversalFunctor_trans` and
+`TauCeti.isoDiagramUniversalFunctor_hom_app_diagramLift_obj_comp`), and it is the only isomorphism
+compatible with the fibre markings (`TauCeti.eq_isoDiagramUniversalFunctor`). No exactness or
+faithfulness of `L'` is assumed.
+
+Its component at `M` is the morphism `L' M ⟶ diagramUniversalFunctor e he M` whose image under `U`
+is the fibre marking of `L'` followed by the inverse of the fibre marking of
+`diagramUniversalFunctor e he`. -/
+noncomputable def isoDiagramUniversalFunctor : L' ≅ diagramUniversalFunctor e he :=
+  Functor.fullyFaithfulCancelRight U.toReconstructionComodule
+    (FGComoduleCat.isoOfFiberCoactEq _ _ (fiberCoactEq_reconstructionFiberIso e he α β hαβ))
+
+/-- On the fibres, the component of `isoDiagramUniversalFunctor` at `M` is the fibre marking of
+`L'` followed by the inverse of the fibre marking of `diagramUniversalFunctor e he`. -/
+@[simp]
+theorem map_isoDiagramUniversalFunctor_hom_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (y : U.obj (L'.obj M)) :
+    (U.map ((isoDiagramUniversalFunctor e he α β hαβ).hom.app M)).hom y =
+      ((diagramUniversalFunctorCompIso e he).inv.app M).hom ((α.hom.app M).hom y) := by
+  refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
+  simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
+  -- The carriers of `U (L' M)` and of the comodule attached to it agree only up to unfolding: the
+  -- goal is ill-typed for `rw` and `simp` at reducible transparency, and consecutive steps live in
+  -- different (definitionally equal) types, so the three steps are chained by `Eq.trans`.
+  exact (FGComoduleCat.isoOfFiberCoactEq_hom_app_apply (reconstructionFiberIso α)
+    (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
+    (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
+    ((reconstructionFiberIso_inv_app_hom_apply (diagramUniversalFunctorCompIso e he) M
+      (((reconstructionFiberIso α).hom.app M).hom y)).trans
+      (congrArg ((diagramUniversalFunctorCompIso e he).inv.app M).hom
+        (reconstructionFiberIso_hom_app_hom_apply α M y)))
+
+/-- On the fibres, the inverse component of `isoDiagramUniversalFunctor` at `M` is the fibre
+marking of `diagramUniversalFunctor e he` followed by the inverse of the fibre marking of `L'`. -/
+@[simp]
+theorem map_isoDiagramUniversalFunctor_inv_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra)
+    (y : U.obj ((diagramUniversalFunctor e he).obj M)) :
+    (U.map ((isoDiagramUniversalFunctor e he α β hαβ).inv.app M)).hom y =
+      (α.inv.app M).hom (((diagramUniversalFunctorCompIso e he).hom.app M).hom y) := by
+  refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
+  simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_inv_app,
+    Functor.map_preimage]
+  -- As in `map_isoDiagramUniversalFunctor_hom_app_hom_apply`, the steps are chained by `Eq.trans`.
+  exact (FGComoduleCat.isoOfFiberCoactEq_inv_app_apply (reconstructionFiberIso α)
+    (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
+    (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
+    ((reconstructionFiberIso_inv_app_hom_apply α M
+      (((reconstructionFiberIso (diagramUniversalFunctorCompIso e he)).hom.app M).hom y)).trans
+      (congrArg (α.inv.app M).hom
+        (reconstructionFiberIso_hom_app_hom_apply (diagramUniversalFunctorCompIso e he) M y)))
+
+/-- **Compatibility with the fibre markings.** `U` of `isoDiagramUniversalFunctor`, followed by the
+fibre marking of `diagramUniversalFunctor e he`, is the fibre marking `α` of `L'`. -/
+theorem isoWhiskerRight_isoDiagramUniversalFunctor_trans :
+    Functor.isoWhiskerRight (isoDiagramUniversalFunctor e he α β hαβ) U ≪≫
+      diagramUniversalFunctorCompIso e he = α := by
+  ext M y
+  exact (congrArg ((diagramUniversalFunctorCompIso e he).hom.app M).hom
+    (map_isoDiagramUniversalFunctor_hom_app_hom_apply e he α β hαβ M y)).trans
+    (ModuleCat.hom_inv_apply ((diagramUniversalFunctorCompIso e he).app M) _)
+
+/-- **Compatibility with the diagram markings.** On the lift of a vertex `v`,
+`isoDiagramUniversalFunctor` followed by the diagram marking of `diagramUniversalFunctor e he` is
+the diagram marking `β v` of `L'`. -/
+@[reassoc (attr := simp)]
+theorem isoDiagramUniversalFunctor_hom_app_diagramLift_obj_comp (v : D) :
+    (isoDiagramUniversalFunctor e he α β hαβ).hom.app (T.diagramLift.obj v) ≫
+      (diagramUniversalFunctorObjIso e he v).hom = (β v).hom := by
+  -- Apply `U` and then `e v`: both sides become the fibre marking `α`.
+  refine U.map_injective (ModuleCat.hom_ext (LinearMap.ext fun y ↦
+    (e v).toLinearEquiv.injective ?_))
+  have h := congr($(NatTrans.congr_app (congrArg Iso.hom
+    (isoWhiskerRight_isoDiagramUniversalFunctor_trans e he α β hαβ)) (T.diagramLift.obj v)).hom y)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+    diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply, hαβ] at h
+  simp only [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, Iso.toLinearEquiv_apply]
+  exact h
+
+/-- **Uniqueness of the comparison.** An isomorphism `L' ≅ diagramUniversalFunctor e he` compatible
+with the fibre markings is `isoDiagramUniversalFunctor`, since `U` is faithful. -/
+theorem eq_isoDiagramUniversalFunctor {θ : L' ≅ diagramUniversalFunctor e he}
+    (hθ : Functor.isoWhiskerRight θ U ≪≫ diagramUniversalFunctorCompIso e he = α) :
+    θ = isoDiagramUniversalFunctor e he α β hαβ := by
+  ext M
+  refine U.map_injective ((cancel_mono ((diagramUniversalFunctorCompIso e he).hom.app M)).1 ?_)
+  have h₁ := NatTrans.congr_app (congrArg Iso.hom hθ) M
+  have h₂ := NatTrans.congr_app (congrArg Iso.hom
+    (isoWhiskerRight_isoDiagramUniversalFunctor_trans e he α β hαβ)) M
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app] at h₁ h₂
+  rw [h₁, h₂]
+
+end Uniqueness
 
 end TauCeti

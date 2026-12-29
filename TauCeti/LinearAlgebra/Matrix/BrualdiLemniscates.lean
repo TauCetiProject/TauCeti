@@ -23,6 +23,9 @@ The *Brualdi set* `A.brualdiSet` is the union, over the circuits `c` of `A`, of 
 regions `{z | ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.supportFinset, r i}`, where
 `r i = ∑ k ∈ Finset.univ.erase i, ‖A i k‖` is the deleted row sum of row `i`.
 
+For distinct indices `i` and `j`, the circuit `i → j → i` exists exactly when both `A i j` and
+`A j i` are nonzero. Its lemniscate region is Brauer's oval of Cassini for that pair.
+
 ## Main definitions
 
 * `Matrix.IsWeaklyIrreducible`: every index lies on a circuit of the directed graph of `A`.
@@ -36,11 +39,14 @@ regions `{z | ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.support
   irreducible square matrix over a normed field lies in its Brualdi set.
 * `Matrix.brualdiSet_subset_brauerSet`: for every square matrix `A`, the Brualdi set lies in the
   union of Brauer's ovals of Cassini `A.brauerSet`.
+* `Matrix.mem_brualdiSet_of_mul_le_mul`: the oval of a two-vertex circuit lies in the Brualdi set.
+* `Matrix.brualdiSet_eq_brauerSet_of_off_diag_ne_zero`: if every off-diagonal entry of `A` is
+  nonzero, the Brualdi set equals the union of Brauer's ovals.
 
 ## References
 
 * R. S. Varga, *Geršgorin-type eigenvalue inclusion theorems and their sharpness*,
-  Electron. Trans. Numer. Anal. 12 (2001), 113–133, Theorem C, (2.7), and Theorem 1, (3.1).
+  Electron. Trans. Numer. Anal. 12 (2001), 113–133, Theorem C (2.7), Theorem 1 (3.1) and (3.8).
 * R. A. Brualdi, *Matrices, eigenvalues, and directed graphs*, Linear Multilinear Algebra 11
   (1982), 143–165.
 -/
@@ -106,6 +112,26 @@ theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brau
     (fun _ _ ↦ norm_nonneg _)
     (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_supportFinset_iff.mp hi).symm, hle⟩
+
+/-- If `i ≠ j` and both `A i j` and `A j i` are nonzero, every point of the corresponding
+oval of Cassini belongs to the Brualdi set of `A`. -/
+theorem mem_brualdiSet_of_mul_le_mul (A : Matrix n n K) {i j : n} (hij : i ≠ j)
+    (hij₀ : A i j ≠ 0) (hji₀ : A j i ≠ 0) {z : K}
+    (hz : ‖z - A i i‖ * ‖z - A j j‖ ≤
+      (∑ k ∈ univ.erase i, ‖A i k‖) * ∑ k ∈ univ.erase j, ‖A j k‖) :
+    z ∈ A.brualdiSet := by
+  refine mem_brualdiSet.mpr ⟨swap i j, Perm.isCycle_swap hij, ?_, ?_⟩
+  · simp [Perm.supportFinset_swap hij, hij₀, hji₀]
+  · simpa only [Perm.supportFinset_swap hij, prod_pair hij] using hz
+
+/-- If every off-diagonal entry of `A` is nonzero, its Brualdi set equals the union of
+Brauer's ovals of Cassini. This extends Varga (2001), (3.8), to all finite matrix sizes. -/
+theorem brualdiSet_eq_brauerSet_of_off_diag_ne_zero (A : Matrix n n K)
+    (hA : ∀ i j, i ≠ j → A i j ≠ 0) : A.brualdiSet = A.brauerSet := by
+  refine Set.Subset.antisymm A.brualdiSet_subset_brauerSet ?_
+  intro z hz
+  obtain ⟨i, j, hij, h⟩ := mem_brauerSet.mp hz
+  exact A.mem_brualdiSet_of_mul_le_mul hij (hA i j hij) (hA j i hij.symm) h
 
 /-- If a nonzero nonnegative weight vector `v : n → ℝ` satisfies the weighted Geršgorin row
 inequality `‖z - A i i‖ * v i ≤ ∑ k ∈ univ.erase i, ‖A i k‖ * v k` at every row `i` of a weakly

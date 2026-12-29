@@ -11,7 +11,7 @@ public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Basic.Complex.Basic
 import TauCeti.Algebra.MvPolynomial.Conjugation
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Complexification of real multivariate polynomials

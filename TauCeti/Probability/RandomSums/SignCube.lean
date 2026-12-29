@@ -13,7 +13,7 @@ import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.Normed.Module.GaussianSum.Complex
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.RandomSums.CoefficientLaw
-import TauCeti.Probability.RandomSums.Norm.Map
+import TauCeti.Probability.RandomSums.Norm.Universe
 
 /-!
 # Circular random sums on sign cubes
@@ -207,16 +207,12 @@ theorem forall_mul_lawNorm_gaussianReal_le_lawNorm_properComplexGaussianScalar_i
   constructor
   · intro h
     have hγ := Measure.isStandardGaussianLaw_properComplexGaussianScalar
-    -- Test on the coordinate-sign families, lifted to the universe of the statement. The real
-    -- module structure of the lift is the restriction of its complex one up to defeq.
+    -- Test on the coordinate-sign families in the base universe.
     have hc (n : ℕ) : (c : ℝ≥0∞) * (gaussianReal 0 1).lawNorm p
         (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) ≤ properComplexGaussianScalar.lawNorm p
-        (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) := by
-      rw [← LinearIsometry.lawNorm_comp
-          (LinearIsometryEquiv.ulift.{_, _, u} ℝ ((Fin n → ℤˣ) → ℂ)).symm.toLinearIsometry,
-        ← LinearIsometry.lawNorm_comp
-          (LinearIsometryEquiv.ulift.{_, _, u} ℂ ((Fin n → ℤˣ) → ℂ)).symm.toLinearIsometry]
-      exact h _ n _
+        (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) :=
+      (gaussianReal 0 1).lawNorm_rel_of_forall properComplexGaussianScalar
+        (R := fun a b ↦ (c : ℝ≥0∞) * a ≤ b) h _
     have key := mul_lintegral_enorm_le_integral_abs_re_of_forall_mul_lawNorm_le hp hp'
       (hγ.memLp_id hp') hγ.symmetricLaw hc
     -- The first absolute moments of the two scalar laws.

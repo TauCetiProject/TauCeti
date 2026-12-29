@@ -618,6 +618,15 @@ noncomputable def chartCorepresentableBy (x : Fin k → M) :
   -- `(chartFunctor R x).toFunctor.map f` acts on underlying points as `map f.hom`
   homEquiv_comp f g := Subtype.ext <| by exact chartHomEquiv_comp x f.hom g.hom
 
+/-- The corepresenting equivalence sends a map to the chart point that `chartHomEquiv` attaches to
+it. -/
+-- Use this lemma as a named rewrite: `Subfunctor.toFunctor_obj` rewrites the dependent
+-- type of `homEquiv` during simplification, so the left-hand side fails simpNF.
+theorem chartCorepresentableBy_homEquiv_apply (x : Fin k → M) {A : CommAlgCat.{max u v} R}
+    (g : CommAlgCat.of R (ChartAlgebra R x) ⟶ A) :
+    ((chartCorepresentableBy x).homEquiv g).val = (chartHomEquiv R x A g.hom).val :=
+  (rfl)
+
 end ChartAlgebra
 
 end Module.Grassmannian

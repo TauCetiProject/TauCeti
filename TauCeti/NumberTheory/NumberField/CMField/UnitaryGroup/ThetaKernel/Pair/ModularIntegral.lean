@@ -82,13 +82,8 @@ theorem exists_continuousLinearMap_thetaIntegral_modDatum
       ∀ v g, (W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral ν (W.modDatum h𝔪 Ψ v) g = L g v := by
   obtain ⟨L, hL⟩ :=
     (W.pairThetaKernel a b h₄ h₇ hθ).exists_continuousLinearMap_thetaIntegral ν hT
-  -- The datum is `v` inserted into a fixed datum `f₀`, which is continuous and linear in `v`.
-  let f₀ := W.schrodingerOp (pairSigns s' s) h𝔪.indicatorOne_support_mul_star_eq_zero
-    (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ)
-    (W.dataVacuum _)
-  refine ⟨fun g ↦ L g ∘L (W.realIntegrated _).flip f₀, fun v g ↦ ?_⟩
-  rw [hL, modDatum_def]
-  simp [f₀]
+  obtain ⟨D, hD⟩ := W.exists_continuousLinearMap_modDatum (ε := pairSigns s' s) h𝔪 Ψ
+  exact ⟨fun g ↦ L g ∘L D, fun v g ↦ by rw [hL, ContinuousLinearMap.comp_apply, hD]⟩
 
 /-- **Integrals of kernels modulo `𝔪` are linear in the polynomial.** Under the hypotheses of
 `TauCeti.WeilData.hasRapidDecay_modKernel`, for a finite measure `ν` on `G(s)` and a point `h`, the
@@ -107,7 +102,7 @@ theorem exists_linearMap_eq_integral_modKernel
   have h_int (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
       Integrable (fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) ν := by
     obtain ⟨C, hC⟩ :=
-      (hasRapidDecay_iff S).1 (W.hasRapidDecay_modKernel h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ P h) 0
+      S.hasRapidDecay_iff.1 (W.hasRapidDecay_modKernel h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ P h) 0
     exact .of_bound (by fun_prop : Continuous _).aestronglyMeasurable C
       (.of_forall fun g ↦ by simpa using hC g)
   exact ⟨{ toFun P := ∫ g, W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) ∂ν

@@ -22,6 +22,7 @@ This file defines `WeierstrassCurve.nodePolynomial` over a commutative ring and 
 * for a model singular at the origin, it is `c₄` times the tangent quadratic `T² + a₁ T - a₂`,
   and at a singular point `(x₀, y₀)` it is `c₄` times `T² + a₁ T - (3 x₀ + a₂)`;
 * it commutes with base change;
+* if it does not split after a ring homomorphism, then the image of `c₄` is nonzero;
 * a change of variables `(u, r, s, t)` acts by the substitution `T ↦ u T + s` and the
   scalar `u⁻⁶`, preserving splitting over a field;
 * after mapping to a field where `c₄` remains nonzero, splitting is equivalent to the
@@ -128,6 +129,14 @@ lemma nodePolynomial_map_eq_quadratic {B : Type*} [Ring B] (φ : A →+* B) (W :
   simp only [nodePolynomial, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul,
     Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X]
   rw [map_neg, sub_eq_add_neg]
+
+/-- If the node polynomial does not split after applying `φ`, then `c₄` does not vanish there:
+otherwise the image would be a constant. -/
+theorem map_c₄_ne_zero_of_not_splits {B : Type*} [Ring B] (φ : A →+* B) (W : WeierstrassCurve A)
+    (hn : ¬ (W.nodePolynomial.map φ).Splits) : φ W.c₄ ≠ 0 := fun h ↦ hn <| by
+  rw [nodePolynomial_map_eq_quadratic, map_mul, h]
+  simp only [map_zero, mul_zero, zero_mul, zero_add]
+  exact Polynomial.Splits.C _
 
 /-- The image of `discrim_nodePolynomial` under a ring homomorphism, in the shape produced by the
 quadratic criteria applied to `nodePolynomial_map_eq_quadratic`. -/

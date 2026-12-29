@@ -130,6 +130,14 @@ theorem seqTelescope_apply (a : ℕ → R) (x : ℕ → M) (k : ℕ) :
 theorem seqTelescope_eq_one_sub (a : ℕ → R) : seqTelescope M a = 1 - weightedShift M a :=
   (rfl)
 
+/-- The telescope map only depends on the action of the scalars: over an `R`-algebra `S` acting on
+`M`, the telescope map of the images of the `aₖ` in `S` is the telescope map of `a`. -/
+theorem coe_seqTelescope_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] (a : ℕ → R) :
+    ⇑(seqTelescope M fun k ↦ algebraMap R S (a k)) = seqTelescope M a := by
+  ext x k
+  simp
+
 /-- The telescope map of a sequence of scalars commutes with a linear map applied termwise. -/
 theorem compLeft_comp_seqTelescope (a : ℕ → R) (g : M →ₗ[R] N) :
     g.compLeft ℕ ∘ₗ seqTelescope M a = seqTelescope N a ∘ₗ g.compLeft ℕ := by

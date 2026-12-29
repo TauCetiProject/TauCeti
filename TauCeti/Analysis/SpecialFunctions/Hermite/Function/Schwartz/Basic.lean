@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import Mathlib.RingTheory.Polynomial.Hermite.Gaussian
+import TauCeti.Analysis.Distribution.TemperateGrowth
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 public import TauCeti.RingTheory.Polynomial.Hermite.Real
 
@@ -92,26 +93,9 @@ private theorem hasTemperateGrowth_hermiteFactor (n : ℕ) :
       (fun x : ℝ => aeval (x * Real.sqrt 2) (hermite n) /
         Real.sqrt ((n.factorial : ℝ) * Real.sqrt Real.pi)) := by
   let p : ℝ[X] := hermiteℝ n
-  have hp : Function.HasTemperateGrowth (fun x : ℝ => p.eval x) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq =>
-        -- `HasTemperateGrowth` does not eta-expand pointwise operations, so compare the functions.
-        convert hp.add hq using 1
-        ext x
-        simp only [Pi.add_apply, eval_add]
-    | monomial k c =>
-        have hmonomial :
-            Function.HasTemperateGrowth ((fun _ : ℝ => c) * (fun x : ℝ => x) ^ k) :=
-          (Function.HasTemperateGrowth.const c).mul
-            (Function.HasTemperateGrowth.id'.pow k)
-        convert hmonomial using 1
-        ext x
-        simp only [Pi.mul_apply, Pi.pow_apply, eval_monomial]
-  have hcomp : Function.HasTemperateGrowth (fun x : ℝ => p.eval (x * Real.sqrt 2)) := by
-    have haff : Function.HasTemperateGrowth (fun x : ℝ => x * Real.sqrt 2) :=
-      Function.HasTemperateGrowth.id'.mul
-        (Function.HasTemperateGrowth.const (Real.sqrt 2))
-    simpa only [Function.comp_def] using hp.comp haff
+  have haff : Function.HasTemperateGrowth (fun x : ℝ => x * Real.sqrt 2) := by fun_prop
+  have hcomp : Function.HasTemperateGrowth (fun x : ℝ => p.eval (x * Real.sqrt 2)) :=
+    haff.polynomial_eval p
   have heval (x : ℝ) :
       p.eval (x * Real.sqrt 2) = aeval (x * Real.sqrt 2) (hermite n) := by
     dsimp only [p]

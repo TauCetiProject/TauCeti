@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Dynamics.Flow.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
@@ -18,6 +21,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Translation
 The generator is the velocity at zero of an orbit. Differentiating the flow law shows
 that orbits are integral curves of the generator. Its tangent section has one fewer
 derivative than the joint flow, and a differentiable semiconjugacy transports generators.
+For a function `a` and a map `f`, the map `y ↦ ϕ^(a y) (f y)` has differential
+`v ↦ Dϕ^(a y) (df v) + da(v) X` (`Flow.mfderiv_apply_comp`).
 
 See J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 9.
 -/
@@ -165,6 +170,41 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
 
+/-- **The chain rule for a flow at a variable time.** For a function `a : N → ℝ` and a map
+`f : N → M`, differentiable at `y`, and a flow `ϕ` jointly differentiable at `(a y, f y)`, the map
+`y ↦ ϕ^(a y) (f y)` has differential `v ↦ Dϕ^(a y) (df v) + da(v) X` at `y`, with the generator `X`
+of `ϕ` taken at `ϕ^(a y) (f y)`. -/
+theorem mfderiv_apply_comp_apply {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M} {y : N}
+    (hϕ : MDifferentiableAt (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (a y, f y))
+    (ha : MDifferentiableAt J 𝓘(ℝ) a y) (hf : MDifferentiableAt J I f y) (v : TangentSpace J y) :
+    mfderiv J I (fun y ↦ ϕ (a y) (f y)) y v =
+      mfderiv I I (ϕ (a y)) (f y) (mfderiv J I f y v) +
+        mvfderiv J a y v • ϕ.generator I (ϕ (a y) (f y)) := by
+  have h := mfderiv_comp_apply (I' := 𝓘(ℝ).prod I) y hϕ (ha.prodMk hf) v
+  have hs := TauCeti.Manifold.mfderiv_apply_eq_smul_curveVelocity (I := I)
+    (γ := fun t : ℝ ↦ ϕ t (f y)) (t := a y) (mvfderiv J a y v)
+  rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hs
+  rw [mfderiv_prod_eq_add_apply hϕ, mfderiv_prodMk ha hf, add_comm] at h
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hs]
+  -- It remains to evaluate the components of `(da).prod (df)` at `v`. The rewrite with
+  -- `ContinuousLinearMap.prod_apply` fails: the values lie in the tangent space of `ℝ × M`, which
+  -- is the product of the tangent spaces only after unfolding `TangentSpace`.
+  exact h
+
+/-- **The chain rule for a flow at a variable time**, as an identity of continuous linear maps: the
+differential of `y ↦ ϕ^(a y) (f y)` is `Dϕ^(a y) ∘ df + da ⊗ X`, with the generator `X` of `ϕ` taken
+at `ϕ^(a y) (f y)`. -/
+theorem mfderiv_apply_comp {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M} {y : N}
+    (hϕ : MDifferentiableAt (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (a y, f y))
+    (ha : MDifferentiableAt J 𝓘(ℝ) a y) (hf : MDifferentiableAt J I f y) :
+    mfderiv J I (fun y ↦ ϕ (a y) (f y)) y =
+      (mfderiv I I (ϕ (a y)) (f y)).comp (mfderiv J I f y) +
+        (mvfderiv J a y).smulRight (ϕ.generator I (ϕ (a y) (f y))) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [mfderiv_apply_comp_apply hϕ ha hf, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.smulRight_apply]
+
 /-- A differentiable map intertwining time maps sends the first generator to the second. -/
 theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M → N} {x : M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun))
@@ -182,8 +222,7 @@ theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M
 theorem mfderiv_time_generator {ϕ : Flow ℝ M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (t : ℝ) (x : M) :
     mfderiv I I (ϕ t) x (ϕ.generator I x) = ϕ.generator I (ϕ t x) :=
-  mfderiv_generator_of_semiconj hϕ
-    ((hϕ.comp (mdifferentiable_const.prodMk mdifferentiable_id)) x)
+  mfderiv_generator_of_semiconj hϕ (mdifferentiable_toFun hϕ t x)
     (fun s y ↦ by rw [← ϕ.map_add, ← ϕ.map_add, add_comm t s])
 
 /-- Every iterate of a time map of a differentiable flow preserves the generator. -/

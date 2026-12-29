@@ -48,6 +48,8 @@ restrict to open subsets and are compared along homeomorphisms.
   preserves and reflects vanishing of local homology.
 * `TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`: vanishing of local homology
   along compact sets above a degree passes along open embeddings.
+* `TauCeti.localHomology_hom_ext_of_isOpen`: morphisms out of the local homology at a point agree
+  when they agree on an open neighbourhood of the point.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map whose composite with
   an open embedding is an open embedding, and which separates the image of a point from the
   other points, induces an isomorphism of local homology at that point.
@@ -167,6 +169,19 @@ theorem isIso_localHomologyMap_singleton_of_isOpenEmbedding [T1Space N] (hj : Is
   subst hab
   exact isIso_localHomologyMap R j hj (by rw [← image_singleton, hj.injective.preimage_image])
     isClosed_singleton (singleton_subset_iff.2 (mem_range_self a)) k
+
+/-- **Morphisms out of local homology at a point are determined near the point.** By excision, two
+morphisms out of `Hₖ(N, N ∖ {z})` agree once they agree after the map induced by the inclusion of
+an open neighbourhood `U` of `z`. -/
+theorem localHomology_hom_ext_of_isOpen [T1Space N] {U : Set N} (hU : IsOpen U) {z : N}
+    (hz : z ∈ U) {k : ℕ} {B : A} {f g : localHomology R ({z} : Set N) k ⟶ B}
+    (h : ∀ hι : ContinuousMap.subtypeVal U ⁻¹' {z} ⊆ {⟨z, hz⟩},
+      localHomologyMap R (ContinuousMap.subtypeVal U) hι k ≫ f =
+        localHomologyMap R (ContinuousMap.subtypeVal U) hι k ≫ g) : f = g := by
+  have hι : ContinuousMap.subtypeVal U ⁻¹' {z} ⊆ {⟨z, hz⟩} := fun _ hw ↦ Subtype.ext hw
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding R (ContinuousMap.subtypeVal U)
+    hU.isOpenEmbedding_subtypeVal (a := (⟨z, hz⟩ : U)) (b := z) rfl hι k
+  exact (cancel_epi _).1 (h hι)
 
 /-- An open embedding `j : M → N` into a `T₁` space identifies the local homology of `M` at `x`
 with the local homology of `N` at `j x`. -/

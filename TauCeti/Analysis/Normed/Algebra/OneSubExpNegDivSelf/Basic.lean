@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Data.Nat.Choose.Cast
 
 /-!
 # The quotient `(1 - exp (-a)) / a`
@@ -22,10 +23,13 @@ map.
 ## Main results
 
 * `oneSubExpNegDivSelf`: the series `∑ n, (n + 1)!⁻¹ • (-a)ⁿ`.
-* `summable_oneSubExpNegDivSelf`: the series is summable in a complete normed algebra.
+* `summable_norm_oneSubExpNegDivSelf`, `summable_oneSubExpNegDivSelf`: the series is absolutely
+  summable, hence summable in a complete normed algebra.
 * `commute_oneSubExpNegDivSelf`: the series commutes with its argument.
 * `mul_oneSubExpNegDivSelf`: multiplying the series by `a` gives `1 - exp (-a)`.
 * `oneSubExpNegDivSelf_mul`: the corresponding right-multiplication identity.
+* `exp_mul_oneSubExpNegDivSelf`: the reflection formula `exp a * φ a = φ (-a)` for
+  `φ a = (1 - exp (-a)) / a`, which does not need `a` to be invertible.
 * `map_oneSubExpNegDivSelf`: continuous ring homomorphisms preserve the series.
 * `norm_oneSubExpNegDivSelf_sub_one_le`: over `ℝ` or `ℂ`, the series differs from `1` by at most
   `exp ‖a‖ - 1`.
@@ -79,9 +83,10 @@ section Normed
 variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
   [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A]
 
-/-- The series defining `oneSubExpNegDivSelf` is summable in a complete normed algebra. -/
-theorem summable_oneSubExpNegDivSelf (a : A) :
-    Summable fun n : ℕ ↦ ((n + 1).factorial⁻¹ : 𝕂) • (-a) ^ n := by
+omit [CompleteSpace A] in
+/-- The series defining `oneSubExpNegDivSelf` is absolutely summable. -/
+theorem summable_norm_oneSubExpNegDivSelf (a : A) :
+    Summable fun n : ℕ ↦ ‖((n + 1).factorial⁻¹ : 𝕂) • (-a) ^ n‖ := by
   -- Each term is `(n + 1)⁻¹` times an exponential-series term, and `‖(n + 1)⁻¹‖ < 1` eventually.
   have h : ∀ᶠ n : ℕ in Filter.atTop, ‖((n + 1 : ℕ) : 𝕂)⁻¹‖ < 1 := by
     refine Filter.Tendsto.eventually_lt_const zero_lt_one ?_
@@ -89,8 +94,13 @@ theorem summable_oneSubExpNegDivSelf (a : A) :
       (Filter.tendsto_add_atTop_nat 1)).norm
   refine .of_norm_bounded_eventually (norm_expSeries_summable' (𝕂 := 𝕂) (-a)) ?_
   filter_upwards [Nat.cofinite_eq_atTop ▸ h] with n hn
-  rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_smul, norm_smul]
+  rw [norm_norm, Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_smul, norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) hn.le
+
+/-- The series defining `oneSubExpNegDivSelf` is summable in a complete normed algebra. -/
+theorem summable_oneSubExpNegDivSelf (a : A) :
+    Summable fun n : ℕ ↦ ((n + 1).factorial⁻¹ : 𝕂) • (-a) ^ n :=
+  (summable_norm_oneSubExpNegDivSelf a).of_norm
 
 /-- Multiplying the filled-in quotient on the left by its argument recovers its numerator. -/
 @[simp]
@@ -107,6 +117,22 @@ theorem mul_oneSubExpNegDivSelf (a : A) :
 theorem oneSubExpNegDivSelf_mul (a : A) :
     oneSubExpNegDivSelf 𝕂 a * a = 1 - exp (-a) := by
   rw [← (commute_oneSubExpNegDivSelf a).eq, mul_oneSubExpNegDivSelf]
+
+/-- **Reflection formula.** For `φ a = (1 - exp (-a)) / a`, with the singularity at `a = 0` removed,
+`exp a * φ a = φ (-a)`. -/
+theorem exp_mul_oneSubExpNegDivSelf (a : A) :
+    exp a * oneSubExpNegDivSelf 𝕂 a = oneSubExpNegDivSelf 𝕂 (-a) := by
+  -- Expand both sides as series in `a`; the Cauchy product has the coefficients of
+  -- `Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow`.
+  rw [← (exp_series_hasSum_exp' (𝕂 := 𝕂) a).tsum_eq, oneSubExpNegDivSelf_eq_tsum,
+    oneSubExpNegDivSelf_eq_tsum, neg_neg, tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
+      (norm_expSeries_summable' (𝕂 := 𝕂) a) (summable_norm_oneSubExpNegDivSelf a)]
+  refine tsum_congr fun n ↦ ?_
+  rw [← Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow,
+    Finset.sum_smul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hneg : (-a) ^ p.2 = (-1 : 𝕂) ^ p.2 • a ^ p.2 := by rw [← smul_pow, neg_one_smul]
+  rw [hneg, smul_smul, smul_mul_smul_comm, ← pow_add, Finset.mem_antidiagonal.1 hp]
 
 /-- At an invertible argument, the filled-in quotient is left division by that argument. -/
 theorem oneSubExpNegDivSelf_eq_invOf_mul (a : A) [Invertible a] :

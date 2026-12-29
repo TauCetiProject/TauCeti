@@ -18,8 +18,9 @@ including laws without finite moments.
 
 The endpoint estimates give square-root bounds at sequence exponent two: for type with
 unit-ball coefficients at every random moment, and for cotype with sign-symmetric unit
-coefficients at every random moment at least one. Conversely, matched type and cotype
-constants control weighted suprema of the second-moment constants. The moment cost
+coefficients at every random moment at least one. The latter coefficients have finite
+fixed-length cotype constants at every positive sequence exponent. Conversely, matched type
+and cotype constants control weighted suprema of the second-moment constants. The moment cost
 is any admissible `TauCeti.MomentBound` for type and any positive admissible
 `TauCeti.MomentBound` for cotype, so the estimates retain the multiplier supplied by
 the coefficient law. These are the necessary length estimates in the
@@ -118,17 +119,29 @@ end TypeUnit
 section CotypeUnit
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {s : ℝ≥0∞} {n : ℕ}
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p s : ℝ≥0∞} {n : ℕ}
+
+/-- Sign-symmetric unit coefficients have fixed-length cotype constant at most the
+length to the reciprocal sequence exponent, at every random moment at least one. -/
+theorem cotypeAt_le_card_rpow [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s)
+    (hp : p ≠ 0) : cotypeAt E ν p s n ≤ (n : ℝ≥0∞) ^ (1 / p.toReal) := by
+  have h := (cotypeAt_le_card_rpow_mul (E := E) (ν := ν) (s := s)
+    (n := n) hp le_top).trans
+      (mul_le_mul' le_rfl (cotypeAt_top_le_one_of_ae_norm_eq_one hν hs))
+  simpa only [ENNReal.toReal_top, div_zero, sub_zero, mul_one] using h
 
 /-- Sign-symmetric unit coefficients have fixed-length cotype-two constant at most the
 square root of the length, at every random moment at least one. -/
 theorem cotypeAt_two_le_sqrt [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) :
     cotypeAt E ν 2 s n ≤ (n : ℝ≥0∞) ^ (1 / 2 : ℝ) := by
-  have h := (cotypeAt_le_card_rpow_mul (E := E) (ν := ν) (s := s)
-    (p := 2) (q := ∞) (n := n) two_ne_zero le_top).trans
-      (mul_le_mul' le_rfl (cotypeAt_top_le_one_of_ae_norm_eq_one hν hs))
-  norm_num at h ⊢
-  exact h
+  simpa only [ENNReal.toReal_ofNat] using cotypeAt_le_card_rpow hν hs two_ne_zero
+
+/-- Sign-symmetric unit coefficients have finite fixed-length cotype constants at every
+positive sequence exponent and every random moment at least one. -/
+theorem cotypeAt_ne_top [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) (hp : p ≠ 0) :
+    cotypeAt E ν p s n ≠ ∞ := by
+  exact ne_top_of_le_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by finiteness))
+    (cotypeAt_le_card_rpow hν hs hp)
 
 end CotypeUnit
 
@@ -144,8 +157,7 @@ theorem iSup_card_rpow_mul_typeAt_two_le (hp : p ≠ 0) (hp2 : p ≤ 2)
     (hK : MomentBound ν E 2 p K) :
     (⨆ n : ℕ+, (n : ℝ≥0∞) ^ (1 / 2 - 1 / p.toReal) * typeAt E ν 2 2 n) ≤
       K * tau E ν p p := by
-  refine (iSup_le fun n ↦ ?_).trans (tau_le_mul_of_lawNorm_le fun n x ↦ by
-    simpa only [lawNorm_def] using momentBound_iff.mp hK n x)
+  refine (iSup_le fun n ↦ ?_).trans (tau_le_mul_of_momentBound hK)
   refine le_trans ?_ (typeAt_le_tau n)
   simpa only [ENNReal.toReal_ofNat] using card_rpow_mul_typeAt_le (s := 2) (n := n) hp hp2
 
@@ -155,8 +167,7 @@ theorem iSup_card_rpow_mul_cotypeAt_two_le (hq : 2 ≤ q) (hK₀ : K ≠ 0)
     (hK : MomentBound ν E q 2 K) :
     (⨆ n : ℕ+, (n : ℝ≥0∞) ^ (1 / q.toReal - 1 / 2) * cotypeAt E ν 2 2 n) ≤
       K * cot E ν q q := by
-  refine (iSup_le fun n ↦ ?_).trans (cot_le_mul_of_lawNorm_le (by exact_mod_cast hK₀)
-    ENNReal.coe_ne_top fun n x ↦ by simpa only [lawNorm_def] using momentBound_iff.mp hK n x)
+  refine (iSup_le fun n ↦ ?_).trans (cot_le_mul_of_momentBound hK₀ hK)
   refine le_trans ?_ (cotypeAt_le_cot n)
   simpa only [ENNReal.toReal_ofNat] using card_rpow_mul_cotypeAt_le (s := 2) (n := n) two_ne_zero hq
 

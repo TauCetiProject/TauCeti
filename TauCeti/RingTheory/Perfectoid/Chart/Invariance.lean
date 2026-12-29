@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.AdicCompletion.Perfection
@@ -37,6 +38,8 @@ for every `s ∈ S` whenever `δ ∣ σ z - z`. Consequently, any `τ : A →+* 
 * `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq_of_commute`,
   `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq`: an endomorphism of `A` fixing `Λ` and `θ(z)`
   fixes `θ(s)` for every `s ∈ S`.
+* `TauCeti.Perfectoid.Chart.associated_E_smul`: `E` is a unit multiple of `g(E)` for every element
+  `g` of a monoid acting on `A` by ring endomorphisms.
 
 ## Provenance
 
@@ -44,6 +47,10 @@ Adapted from `New.Lift.Chart.dvd_smul_sub_of_fixesLambda` and
 `New.Lift.Chart.smul_theta_of_fixesThetaZ` in `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary ring endomorphisms.
+`associated_E_smul` is adapted from `New.Lift.Chart.associated_smul_E` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized to any monoid acting on `A`.
 
 ## References
 
@@ -122,11 +129,15 @@ theorem map_fontaineTheta_eq (τ : A →+* A)
     (hconst : ∀ x : frobeniusFixedSubring (PreTilt A p) p f, PreTilt.map p τ x = x)
     (hz : τ (fontaineTheta A p c.z) = fontaineTheta A p c.z)
     {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
-    τ (fontaineTheta A p s) = fontaineTheta A p s := by
-  refine c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
-    (WittVector.theta_natural τ) (fun a ↦ ?_) hz hs
-  have hcomp : (PreTilt.map p τ).comp (frobeniusFixedSubring (PreTilt A p) p f).subtype =
-      (frobeniusFixedSubring (PreTilt A p) p f).subtype := RingHom.ext hconst
-  rw [← RingHom.comp_apply, ← WittVector.map_comp, hcomp]
+    τ (fontaineTheta A p s) = fontaineTheta A p s :=
+  c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
+    (WittVector.theta_natural τ) (WittVector.map_map_subtype_eq _ _ hconst) hz hs
+
+/-- **`E` is a unit multiple of `g(E)`**, for every element `g` of a monoid acting on `A` by ring
+endomorphisms: `g(E)` is again a distinguished element of the kernel of Fontaine's map. -/
+theorem associated_E_smul {G : Type*} [Monoid G] [MulSemiringAction G A] (g : G) :
+    Associated c.E (g • c.E) :=
+  c.associated_E_of_isDistinguished (by simp)
+    (WittVector.smul_def g c.E ▸ c.isDistinguished_E.map _)
 
 end TauCeti.Perfectoid.Chart
