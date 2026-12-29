@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # Villani's twisted norm for hypocoercive operators
@@ -133,7 +134,7 @@ private theorem apply_generator (i : ι) (h : E) :
 private theorem apply_generator_of_commute {C : Module.End ℝ E} (hC : ∀ j, Commute (A' j) C)
     (h : E) :
     C ((∑ j, A' j * A j + B) h) = ∑ j, A' j (C (A j h)) + B (C h) + ⁅C, B⁆ h := by
-  have hC' (j : ι) (x : E) : C (A' j x) = A' j (C x) := (LinearMap.congr_fun (hC j) x).symm
+  have hC' (j : ι) (x : E) : C (A' j x) = A' j (C x) := ((hC j).apply_apply x).symm
   simp [Ring.lie_def, LinearMap.sum_apply, hC', add_assoc]
 
 /-- The expansion of `((h, L h))` for `L = ∑ⱼ Aⱼ* Aⱼ + B`, with `Cᵢ = [Aᵢ, B]`: the weights `a`, `b`
@@ -150,10 +151,10 @@ theorem twistedForm_generator_eq (hadj : ∀ i x y, ⟪A i x, y⟫ = ⟪x, A' i 
         2 * ∑ p : ι × ι, ⟪A p.1 (A p.2 h), ⁅A p.1, B⁆ (A p.2 h)⟫ +
         ∑ i, ⟪⁅A i, B⁆ h, ∑ j, ⁅A i, A' j⁆ (A j h)⟫ + ∑ i, ⟪A i h, ⁅⁅A i, B⁆, B⁆ h⟫) +
       c * (∑ p : ι × ι, ‖⁅A p.1, B⁆ (A p.2 h)‖ ^ 2 + ∑ i, ⟪⁅A i, B⁆ h, ⁅⁅A i, B⁆, B⁆ h⟫) := by
-  have hB (x : E) : ⟪x, B x⟫ = 0 := by linarith [hanti x x, real_inner_comm x (B x)]
-  have hAA' (i j : ι) (x : E) : A j (A i x) = A i (A j x) := LinearMap.congr_fun (hAA j i) x
+  have hB (x : E) : ⟪x, B x⟫ = 0 := inner_self_apply_eq_zero_of_skew hanti x
+  have hAA' (i j : ι) (x : E) : A j (A i x) = A i (A j x) := (hAA j i).apply_apply x
   have hAC' (i j : ι) (x : E) : A j (⁅A i, B⁆ x) = ⁅A i, B⁆ (A j x) :=
-    LinearMap.congr_fun (hAC j i) x
+    (hAC j i).apply_apply x
   have e₀ : ⟪h, (∑ j, A' j * A j + B) h⟫ = ∑ i, ‖A i h‖ ^ 2 := by
     simp [LinearMap.sum_apply, inner_add_right, inner_sum, ← hadj, hB]
   have e₁ (i : ι) : ⟪A i h, A i ((∑ j, A' j * A j + B) h)⟫ = ∑ j, ‖A i (A j h)‖ ^ 2 +
