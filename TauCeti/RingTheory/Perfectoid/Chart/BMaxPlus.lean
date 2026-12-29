@@ -584,7 +584,8 @@ theorem eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul (y : BMaxPlus
   filter_upwards [(c.adicBasis hϖ).eventually_sub_sum_extendedCoord_mem c.isSMulRegular_bMaxPlus
     (fun i a ↦ (c.extendedCoord_algebraMap hpE hϖ i a).trans (c.algebraMap_S_eq _).symm)
     (fun i _ hw ↦ c.extendedCoord_mapsTo hpE hϖ i hw) (c.exists_algebraMap_eq_natCast_pow_smul hpE)
-    (c.exists_natCast_pow_smul_eq_add y m)] with F ⟨v, hv, hF⟩
+    (c.exists_natCast_pow_smul_eq_add y m)] with F hF
+  obtain ⟨v, hv, hF⟩ := hF
   obtain ⟨w, hw⟩ := mem_aMaxRange.mp hv
   refine ⟨w, ?_⟩
   rw [sub_sum_algebraMap_mul_eq, hw, ← c.natCast_pow_smul_eq]
