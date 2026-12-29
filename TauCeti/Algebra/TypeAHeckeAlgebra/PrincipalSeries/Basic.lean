@@ -78,7 +78,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 algebra `A` of operators, where the tensor product is over the Laurent ring, which acts on
 `R_ξ = R` by evaluation at `ξ`. -/
 def PrincipalSeries (t : R) (ξ : Fin n → Rˣ) : Type _ :=
-  CharacterExtension (B := demazureLusztigSubalgebra t n)
+  InducedCharacterModule (B := demazureLusztigSubalgebra t n)
     (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ)
 
 namespace PrincipalSeries
@@ -86,27 +86,27 @@ namespace PrincipalSeries
 variable (t : R) (ξ : Fin n → Rˣ)
 
 noncomputable instance : AddCommGroup (PrincipalSeries t ξ) :=
-  inferInstanceAs (AddCommGroup (CharacterExtension (B := demazureLusztigSubalgebra t n)
+  inferInstanceAs (AddCommGroup (InducedCharacterModule (B := demazureLusztigSubalgebra t n)
     (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ)))
 
 noncomputable instance : Module (demazureLusztigSubalgebra t n) (PrincipalSeries t ξ) :=
   inferInstanceAs (Module (demazureLusztigSubalgebra t n)
-    (CharacterExtension (B := demazureLusztigSubalgebra t n)
+    (InducedCharacterModule (B := demazureLusztigSubalgebra t n)
       (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ)))
 
 noncomputable instance : Module R (PrincipalSeries t ξ) :=
-  inferInstanceAs (Module R (CharacterExtension (B := demazureLusztigSubalgebra t n)
+  inferInstanceAs (Module R (InducedCharacterModule (B := demazureLusztigSubalgebra t n)
     (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ)))
 
 instance : IsScalarTower R (demazureLusztigSubalgebra t n) (PrincipalSeries t ξ) :=
   inferInstanceAs (IsScalarTower R (demazureLusztigSubalgebra t n)
-    (CharacterExtension (B := demazureLusztigSubalgebra t n)
+    (InducedCharacterModule (B := demazureLusztigSubalgebra t n)
       (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ)))
 
 /-- The principal series is by definition the extension of scalars of the character `ξ` from the
 Laurent ring to the algebra of operators. -/
-noncomputable def characterExtensionEquiv :
-    CharacterExtension (B := demazureLusztigSubalgebra t n)
+noncomputable def inducedCharacterModuleEquiv :
+    InducedCharacterModule (B := demazureLusztigSubalgebra t n)
       (LaurentRing.toDemazureLusztigSubalgebra t n) (aeval ξ) ≃ₗ[demazureLusztigSubalgebra t n]
         PrincipalSeries t ξ :=
   .refl _ _
@@ -114,11 +114,11 @@ noncomputable def characterExtensionEquiv :
 /-- The generator `1 ⊗ 1` of the principal series: a vector on which a Laurent polynomial acts by
 its value at `ξ`. -/
 noncomputable def gen : PrincipalSeries t ξ :=
-  CharacterExtension.gen (B := demazureLusztigSubalgebra t n) _ _
+  InducedCharacterModule.gen (B := demazureLusztigSubalgebra t n) _ _
 
 @[simp]
-theorem characterExtensionEquiv_gen :
-    characterExtensionEquiv t ξ (CharacterExtension.gen _ _) = gen t ξ :=
+theorem inducedCharacterModuleEquiv_gen :
+    inducedCharacterModuleEquiv t ξ (InducedCharacterModule.gen _ _) = gen t ξ :=
   (rfl)
 
 end PrincipalSeries
@@ -133,12 +133,12 @@ variable (t : R) (ξ : Fin n → Rˣ)
 @[simp]
 theorem laurentRing_toDemazureLusztigSubalgebra_smul_gen (p : LaurentRing R (Fin n)) :
     LaurentRing.toDemazureLusztigSubalgebra t n p • gen t ξ = aeval ξ p • gen t ξ :=
-  CharacterExtension.map_smul_gen (B := demazureLusztigSubalgebra t n) _ _ p
+  InducedCharacterModule.map_smul_gen (B := demazureLusztigSubalgebra t n) _ _ p
 
 /-- The generator generates the principal series. -/
 theorem exists_smul_gen_eq (x : PrincipalSeries t ξ) :
     ∃ a : demazureLusztigSubalgebra t n, a • gen t ξ = x :=
-  CharacterExtension.exists_smul_gen_eq (B := demazureLusztigSubalgebra t n) _ _ x
+  InducedCharacterModule.exists_smul_gen_eq (B := demazureLusztigSubalgebra t n) _ _ x
 
 variable {t ξ} {M : Type*} [AddCommGroup M] [Module (demazureLusztigSubalgebra t n) M]
 
@@ -146,7 +146,7 @@ variable {t ξ} {M : Type*} [AddCommGroup M] [Module (demazureLusztigSubalgebra 
 @[ext]
 theorem hom_ext {f g : PrincipalSeries t ξ →ₗ[demazureLusztigSubalgebra t n] M}
     (h : f (gen t ξ) = g (gen t ξ)) : f = g :=
-  CharacterExtension.hom_ext (B := demazureLusztigSubalgebra t n) h
+  InducedCharacterModule.hom_ext (B := demazureLusztigSubalgebra t n) h
 
 variable [Module R M] [IsScalarTower R (demazureLusztigSubalgebra t n) M]
 
@@ -155,14 +155,14 @@ acts by `ξ_i` is the image of the generator under a map out of the principal se
 noncomputable def lift (v : M)
     (hv : ∀ i, LaurentRing.toDemazureLusztigSubalgebra t n (LaurentRing.X i) • v = (ξ i : R) • v) :
     PrincipalSeries t ξ →ₗ[demazureLusztigSubalgebra t n] M :=
-  CharacterExtension.lift (B := demazureLusztigSubalgebra t n) v
+  InducedCharacterModule.lift (B := demazureLusztigSubalgebra t n) v
     (algHom_smul_eq_aeval_smul (B := demazureLusztigSubalgebra t n) _ hv)
 
 @[simp]
 theorem lift_gen (v : M)
     (hv : ∀ i, LaurentRing.toDemazureLusztigSubalgebra t n (LaurentRing.X i) • v = (ξ i : R) • v) :
     lift v hv (gen t ξ) = v :=
-  CharacterExtension.lift_gen (B := demazureLusztigSubalgebra t n) v _
+  InducedCharacterModule.lift_gen (B := demazureLusztigSubalgebra t n) v _
 
 end Universal
 
@@ -173,7 +173,7 @@ variable (q : Rˣ) (ξ : Fin n → Rˣ)
 /-- **The basis of the principal series** at `t = q²`: the vectors `T_w · v`, for `v` the generator
 and `w` a permutation. -/
 noncomputable def basis : Module.Basis (Equiv.Perm (Fin n)) R (PrincipalSeries ((q : R) ^ 2) ξ) :=
-  CharacterExtension.basis (B := demazureLusztigSubalgebra ((q : R) ^ 2) n) (aeval ξ)
+  InducedCharacterModule.basis (B := demazureLusztigSubalgebra ((q : R) ^ 2) n) (aeval ξ)
     (bernsteinBasis q n)
 
 /-- The coordinates of `a · v`, for `v` the generator, are the values at `ξ` of the Bernstein
@@ -182,18 +182,18 @@ coefficients of `a`. -/
 theorem basis_repr_smul_gen (a : demazureLusztigSubalgebra ((q : R) ^ 2) n)
     (w : Equiv.Perm (Fin n)) :
     (basis q ξ).repr (a • gen ((q : R) ^ 2) ξ) w = aeval ξ ((bernsteinEquiv q n).symm a w) := by
-  refine (CharacterExtension.basis_repr_smul_gen (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
-    (aeval ξ) (bernsteinBasis q n) a w).trans ?_
+  refine (InducedCharacterModule.basis_repr_smul_gen
+    (B := demazureLusztigSubalgebra ((q : R) ^ 2) n) (aeval ξ) (bernsteinBasis q n) a w).trans ?_
   rw [bernsteinBasis_repr_of, MulOpposite.unop_op]
 
 @[simp]
 theorem basis_apply (w : Equiv.Perm (Fin n)) :
     basis q ξ w =
       toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w) • gen ((q : R) ^ 2) ξ := by
-  refine (CharacterExtension.basis_apply (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
+  refine (InducedCharacterModule.basis_apply (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
     (aeval ξ) (bernsteinBasis q n) w).trans ?_
   rw [bernsteinBasis_apply, AddEquiv.symm_apply_apply]
-  -- The generator is by definition that of the character extension.
+  -- The generator is by definition that of the induced module.
   rfl
 
 instance : Module.Free R (PrincipalSeries ((q : R) ^ 2) ξ) := .of_basis (basis q ξ)

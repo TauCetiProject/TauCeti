@@ -130,7 +130,8 @@ private theorem exists_mem_orbitEval_eq_single {t : K} {ξ : Fin n → Kˣ}
       (hv : orbitEval ξ f v ≠ 0) : ∃ g ∈ J, orbitEval ξ g = Pi.single v 1 := by
     obtain ⟨e, he⟩ := orbitEval_surjective hξ (Pi.single v (orbitEval ξ f v)⁻¹)
     refine ⟨LaurentRing.toDemazureLusztigSubalgebra t n e • f, J.smul_mem _ hf, ?_⟩
-    rw [toDemazureLusztigSubalgebra_smul, map_mul, he, ← Pi.single_mul_left, inv_mul_cancel₀ hv]
+    rw [LaurentRing.toDemazureLusztigSubalgebra_smul, map_mul, he, ← Pi.single_mul_left,
+      inv_mul_cancel₀ hv]
   obtain ⟨v, hv⟩ := Function.ne_iff.mp hf0
   rw [← mul_inv_cancel_left v w]
   refine (permCoxeterSystem n).simple_induction_right
@@ -197,21 +198,22 @@ private theorem isSimpleModule_and_exists_smul_eq (hξ : Function.Injective ξ)
   have hw (w : Equiv.Perm (Fin n)) (p : LaurentRing K (Fin n)) :
       LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • e w - aeval (ξ ∘ w) p • e w ∈
         orbitKer ((q : K) ^ 2) hξ := by
-    rw [mem_orbitKer, toDemazureLusztigSubalgebra_smul, map_sub, map_mul, map_smul, he]
+    rw [mem_orbitKer, LaurentRing.toDemazureLusztigSubalgebra_smul, map_sub, map_mul, map_smul, he]
     funext v
     obtain rfl | hv := eq_or_ne v w
     · simp [orbitEval_apply]
     · simp [hv]
   -- Both statements are proved for the module induced from the character, which the series is.
-  let i := characterExtensionEquiv ((q : K) ^ 2) ξ
-  have : FiniteDimensional K (CharacterExtension (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
+  let i := inducedCharacterModuleEquiv ((q : K) ^ 2) ξ
+  have : FiniteDimensional K (InducedCharacterModule
+      (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
       (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n) (aeval ξ)) :=
     Module.Finite.equiv (i.restrictScalars K).symm
   have hdim := (i.restrictScalars K).finrank_eq.trans (finrank_quotient_orbitKer hξ).symm
-  have := CharacterExtension.isSimpleModule_of_isCoatom (isCoatom_orbitKer hξ ht) hdim (hne 1)
+  have := InducedCharacterModule.isSimpleModule_of_isCoatom (isCoatom_orbitKer hξ ht) hdim (hne 1)
     (hw 1)
   refine ⟨IsSimpleModule.congr i.symm, fun w ↦ ?_⟩
-  obtain ⟨x, hx0, hx⟩ := CharacterExtension.exists_smul_eq_of_isCoatom (isCoatom_orbitKer hξ ht)
+  obtain ⟨x, hx0, hx⟩ := InducedCharacterModule.exists_smul_eq_of_isCoatom (isCoatom_orbitKer hξ ht)
     hdim (hne 1) (hw 1) (hne w) (hw w)
   exact ⟨i x, i.map_ne_zero_iff.mpr hx0, fun p ↦ by
     rw [← map_smul, hx, ← algebraMap_smul (demazureLusztigSubalgebra ((q : K) ^ 2) n), map_smul,

@@ -41,6 +41,8 @@ these multiples are independent over the Laurent ring acting on the right.
 
 ## Main results
 
+* `TauCeti.TypeAHeckeAlgebra.T_mul_mem_lengthSpan`: left multiplication by a generator `T_i` sends
+  `lengthSpan q n k` to `lengthSpan q n (k + 1)`.
 * `TauCeti.TypeAHeckeAlgebra.laurentRing_toDemazureLusztigSubalgebra_mul_Tw_sub_mem_lengthSpan`:
   the triangular rule for moving Laurent polynomials past `T_w`.
 * `TauCeti.TypeAHeckeAlgebra.bernsteinEquiv_symm_mul`: the Bernstein coefficients are linear for
@@ -113,8 +115,10 @@ theorem lengthSpan_le {k : ℕ} {N : Submodule R (demazureLusztigSubalgebra ((q 
 theorem lengthSpan_mono : Monotone (lengthSpan q n) := fun _ _ h ↦
   lengthSpan_le.mpr fun _ p hv ↦ Tw_mul_mem_lengthSpan (hv.trans_le h) p
 
-/-- Multiplying by a generator on the left raises the length by at most one. -/
-private theorem T_mul_mem_lengthSpan {k : ℕ} (i : Fin (n - 1))
+/-- Multiplying by a generator on the left raises the length by at most one: it sends the
+combinations of the `T_v p` with `v` of length less than `k` to those with `v` of length less than
+`k + 1`. -/
+theorem T_mul_mem_lengthSpan {k : ℕ} (i : Fin (n - 1))
     {x : demazureLusztigSubalgebra ((q : R) ^ 2) n} (hx : x ∈ lengthSpan q n k) :
     toDemazureLusztigSubalgebra q n (T q i) * x ∈ lengthSpan q n (k + 1) := by
   induction hx using Submodule.span_induction with

@@ -248,4 +248,12 @@ theorem coe_toDemazureLusztigSubalgebra (a : TypeAHeckeAlgebra R q n) :
       laurentRepresentation R q n a :=
   (rfl)
 
+/-- In the polynomial representation, an element of the finite Hecke algebra acts through the
+Laurent representation. -/
+@[simp]
+theorem toDemazureLusztigSubalgebra_smul (a : TypeAHeckeAlgebra R q n)
+    (f : LaurentRing R (Fin n)) :
+    toDemazureLusztigSubalgebra q n a • f = laurentRepresentation R q n a f := by
+  rw [Subalgebra.smul_def, coe_toDemazureLusztigSubalgebra, Module.End.smul_def]
+
 end TauCeti.TypeAHeckeAlgebra

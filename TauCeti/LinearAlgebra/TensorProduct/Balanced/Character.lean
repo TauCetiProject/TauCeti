@@ -26,21 +26,23 @@ induced module over `R`: this is the basis theorem for balanced tensor products,
 ## Main definitions
 
 * `TauCeti.moduleOfCharacter χ`: the one-dimensional module `R_χ`.
-* `TauCeti.CharacterExtension φ χ`: the induced module `B ⊗_L R_χ`.
-* `TauCeti.CharacterExtension.gen φ χ`: its generator.
-* `TauCeti.CharacterExtension.lift`: the universal property for `B`-linear maps out of it.
-* `TauCeti.CharacterExtension.basis`: the basis coming from a basis of `B` as a right `L`-module.
+* `TauCeti.InducedCharacterModule φ χ`: the induced module `B ⊗_L R_χ`.
+* `TauCeti.InducedCharacterModule.gen φ χ`: its generator.
+* `TauCeti.InducedCharacterModule.lift`: the universal property for `B`-linear maps out of it.
+* `TauCeti.InducedCharacterModule.basis`: the basis coming from a basis of `B` as a right
+  `L`-module.
 
 ## Main results
 
-* `TauCeti.CharacterExtension.basis_repr_smul_gen`: the coordinates of `a · v` are the values of `χ`
-  at the right coordinates of `a`.
-* `TauCeti.CharacterExtension.lift_bijective_of_finrank_eq`: over a field, a simple module of the
-  same finite dimension with a nonzero vector on which `L` acts through `χ` is isomorphic to the
-  induced module.
-* `TauCeti.CharacterExtension.isSimpleModule_of_isCoatom`,
-  `TauCeti.CharacterExtension.exists_smul_eq_of_isCoatom`: the resulting criterion for simplicity,
-  and the characters occurring in the induced module, when the simple module is a quotient `M ⧸ N`.
+* `TauCeti.InducedCharacterModule.basis_repr_smul_gen`: the coordinates of `a · v` are the values
+  of `χ` at the right coordinates of `a`.
+* `TauCeti.InducedCharacterModule.lift_bijective_of_finrank_eq`: over a field, a simple module of
+  the same finite dimension with a nonzero vector on which `L` acts through `χ` is isomorphic to
+  the induced module.
+* `TauCeti.InducedCharacterModule.isSimpleModule_of_isCoatom`,
+  `TauCeti.InducedCharacterModule.exists_smul_eq_of_isCoatom`: the resulting criterion for
+  simplicity, and the characters occurring in the induced module, when the simple module is a
+  quotient `M ⧸ N`.
 -/
 
 public section
@@ -64,40 +66,40 @@ theorem moduleOfCharacter_smul (χ : L →ₐ[R] R) (p : L) (r : R) :
 
 /-- The extension of scalars `B ⊗_L R_χ` along `φ : L →ₐ[R] B` of the one-dimensional module of a
 character `χ` of `L`. -/
-def CharacterExtension (φ : L →ₐ[R] B) (χ : L →ₐ[R] R) : Type _ :=
+def InducedCharacterModule (φ : L →ₐ[R] B) (χ : L →ₐ[R] R) : Type _ :=
   @BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)
 
-namespace CharacterExtension
+namespace InducedCharacterModule
 
 variable (φ : L →ₐ[R] B) (χ : L →ₐ[R] R)
 
-instance instAddCommGroup : AddCommGroup (CharacterExtension φ χ) :=
+instance instAddCommGroup : AddCommGroup (InducedCharacterModule φ χ) :=
   inferInstanceAs (AddCommGroup
     (@BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)))
 
-instance instModule : Module B (CharacterExtension φ χ) :=
+instance instModule : Module B (InducedCharacterModule φ χ) :=
   inferInstanceAs (Module B (@BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)))
 
-instance instModuleBase : Module R (CharacterExtension φ χ) :=
+instance instModuleBase : Module R (InducedCharacterModule φ χ) :=
   Module.compHom _ (algebraMap R B)
 
 variable {φ χ} in
 /-- The ground ring acts on the induced module through `B`. -/
-theorem smul_def (r : R) (x : CharacterExtension φ χ) : r • x = algebraMap R B r • x :=
+theorem smul_def (r : R) (x : InducedCharacterModule φ χ) : r • x = algebraMap R B r • x :=
   (rfl)
 
-instance instIsScalarTower : IsScalarTower R B (CharacterExtension φ χ) where
+instance instIsScalarTower : IsScalarTower R B (InducedCharacterModule φ χ) where
   smul_assoc r b x := by rw [Algebra.smul_def, mul_smul, smul_def]
 
 /-- The generator `1 ⊗ 1` of the module induced from a character. -/
-def gen : CharacterExtension φ χ :=
+def gen : InducedCharacterModule φ χ :=
   letI := moduleOfCharacter χ
   BalancedExtension.tmul (φ : L →+* B) 1 (1 : R)
 
 /-- The induced module is by definition an extension of scalars. -/
 def balancedExtensionEquiv :
     letI := moduleOfCharacter χ
-    BalancedExtension (φ : L →+* B) R ≃ₗ[B] CharacterExtension φ χ :=
+    BalancedExtension (φ : L →+* B) R ≃ₗ[B] InducedCharacterModule φ χ :=
   letI := moduleOfCharacter χ
   .refl _ _
 
@@ -137,7 +139,7 @@ theorem map_smul_gen (p : L) : φ p • gen φ χ = χ p • gen φ χ := by
   rw [map_smul_gen_eq_tmul, smul_gen_eq_tmul]
 
 /-- The generator generates the induced module. -/
-theorem exists_smul_gen_eq (x : CharacterExtension φ χ) : ∃ b : B, b • gen φ χ = x := by
+theorem exists_smul_gen_eq (x : InducedCharacterModule φ χ) : ∃ b : B, b • gen φ χ = x := by
   let _ := moduleOfCharacter χ
   obtain ⟨x, rfl⟩ := (balancedExtensionEquiv φ χ).surjective x
   induction x using BalancedExtension.induction_on with
@@ -157,7 +159,7 @@ variable {M : Type*} [AddCommGroup M] [Module B M]
 
 /-- Two `B`-linear maps out of the induced module agree as soon as they agree on the generator. -/
 @[ext]
-theorem hom_ext {f g : CharacterExtension φ χ →ₗ[B] M} (h : f (gen φ χ) = g (gen φ χ)) :
+theorem hom_ext {f g : InducedCharacterModule φ χ →ₗ[B] M} (h : f (gen φ χ) = g (gen φ χ)) :
     f = g := by
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨b, rfl⟩ := exists_smul_gen_eq φ χ x
@@ -167,7 +169,7 @@ variable [Module R M] [IsScalarTower R B M]
 
 /-- **The universal property of the module induced from a character.** A vector `v` on which every
 `φ p` acts by `χ p` is the image of the generator under a `B`-linear map. -/
-def lift (v : M) (hv : ∀ p, φ p • v = χ p • v) : CharacterExtension φ χ →ₗ[B] M :=
+def lift (v : M) (hv : ∀ p, φ p • v = χ p • v) : InducedCharacterModule φ χ →ₗ[B] M :=
   letI := moduleOfCharacter χ
   (BalancedExtension.lift (f := (φ : L →+* B)) (P := R)
     { toFun := fun r ↦ r • v
@@ -195,7 +197,7 @@ open MulOpposite
 variable {κ : Type*} (χ) (b : Module.Basis κ Lᵐᵒᵖ (BalancedExtension.Scalars (φ : L →+* B)))
 
 /-- The coordinates on the induced module, as an additive map. -/
-private noncomputable def coordEquiv : CharacterExtension φ χ ≃+ (κ →₀ R) :=
+private noncomputable def coordEquiv : InducedCharacterModule φ χ ≃+ (κ →₀ R) :=
   letI := moduleOfCharacter χ
   (balancedExtensionEquiv φ χ).symm.toAddEquiv.trans
     (b.balancedTensorProductEquiv (k := ℤ) (N := R)).toAddEquiv
@@ -219,7 +221,7 @@ private theorem coordEquiv_smul_gen (a : B) (k : κ) :
   rw [h, coordEquiv_balancedExtensionEquiv, BalancedExtension.tmul_def,
     Module.Basis.balancedTensorProductEquiv_tmul_apply, moduleOfCharacter_smul, mul_one]
 
-private theorem coordEquiv_smul (r : R) (x : CharacterExtension φ χ) :
+private theorem coordEquiv_smul (r : R) (x : InducedCharacterModule φ χ) :
     coordEquiv χ b (r • x) = r • coordEquiv χ b x := by
   obtain ⟨a, rfl⟩ := exists_smul_gen_eq φ χ x
   ext k
@@ -227,13 +229,12 @@ private theorem coordEquiv_smul (r : R) (x : CharacterExtension φ χ) :
       op (algebraMap R L r) • BalancedExtension.Scalars.of (φ : L →+* B) a := by
     rw [BalancedExtension.Scalars.op_smul_of, AlgHom.coe_toRingHom, φ.commutes,
       ← Algebra.commutes, ← Algebra.smul_def]
-  rw [← smul_assoc, coordEquiv_smul_gen, h, map_smul, smul_apply, smul_apply,
-    coordEquiv_smul_gen, smul_eq_mul, smul_eq_mul, unop_mul, unop_op, map_mul, χ.commutes,
-    Algebra.algebraMap_self, RingHom.id_apply, mul_comm]
+  rw [← smul_assoc, coordEquiv_smul_gen, h, map_smul]
+  simp [coordEquiv_smul_gen, mul_comm]
 
 /-- If `b` is a basis of `B` as a right `L`-module, then the vectors `b_k · v` are a basis of the
 induced module, for `v` the generator. -/
-noncomputable def basis : Module.Basis κ R (CharacterExtension φ χ) :=
+noncomputable def basis : Module.Basis κ R (InducedCharacterModule φ χ) :=
   .ofRepr { coordEquiv χ b with map_smul' := coordEquiv_smul χ b }
 
 /-- The coordinates of `a · v`, for `v` the generator, are the values of the character at the
@@ -261,14 +262,14 @@ section Field
 
 variable {K L B M : Type*} [Field K] [Ring L] [Algebra K L] [Ring B] [Algebra K B]
   [AddCommGroup M] [Module K M] [Module B M] [IsScalarTower K B M]
-  {φ : L →ₐ[K] B} {χ : L →ₐ[K] K} [FiniteDimensional K (CharacterExtension φ χ)]
+  {φ : L →ₐ[K] B} {χ : L →ₐ[K] K} [FiniteDimensional K (InducedCharacterModule φ χ)]
 
 /-- If `M` is a simple module of the same finite dimension as the module induced from `χ`, and `v`
 is a nonzero vector of `M` on which `L` acts through `χ`, then the map from the induced module to
 `M` given by `v` is bijective. -/
 theorem lift_bijective_of_finrank_eq [IsSimpleModule B M]
-    (hdim : Module.finrank K (CharacterExtension φ χ) = Module.finrank K M) {v : M} (hv0 : v ≠ 0)
-    (hv : ∀ p, φ p • v = χ p • v) : Function.Bijective (lift v hv) := by
+    (hdim : Module.finrank K (InducedCharacterModule φ χ) = Module.finrank K M) {v : M}
+    (hv0 : v ≠ 0) (hv : ∀ p, φ p • v = χ p • v) : Function.Bijective (lift v hv) := by
   have hsurj : Function.Surjective (lift v hv) :=
     LinearMap.surjective_of_ne_zero fun h ↦ hv0 <| by rw [← lift_gen v hv, h, LinearMap.zero_apply]
   have : FiniteDimensional K M := Module.Finite.of_surjective ((lift v hv).restrictScalars K) hsurj
@@ -286,9 +287,9 @@ module induced from `χ`, and let `v ∉ N` be a vector on which `L` acts throug
 the induced module is isomorphic to `M ⧸ N`, by the map sending the generator to the class
 of `v`. -/
 noncomputable def equivQuotientOfIsCoatom (hN : IsCoatom N)
-    (hdim : Module.finrank K (CharacterExtension φ χ) =
+    (hdim : Module.finrank K (InducedCharacterModule φ χ) =
       Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
-    (hv : ∀ p, φ p • v - χ p • v ∈ N) : CharacterExtension φ χ ≃ₗ[B] M ⧸ N :=
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) : InducedCharacterModule φ χ ≃ₗ[B] M ⧸ N :=
   have : IsSimpleModule B (M ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
   .ofBijective _ (lift_bijective_of_finrank_eq
     (hdim.trans (Submodule.Quotient.restrictScalarsEquiv K N).finrank_eq)
@@ -296,7 +297,7 @@ noncomputable def equivQuotientOfIsCoatom (hN : IsCoatom N)
 
 @[simp]
 theorem equivQuotientOfIsCoatom_gen (hN : IsCoatom N)
-    (hdim : Module.finrank K (CharacterExtension φ χ) =
+    (hdim : Module.finrank K (InducedCharacterModule φ χ) =
       Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
     (hv : ∀ p, φ p • v - χ p • v ∈ N) :
     equivQuotientOfIsCoatom hN hdim hv0 hv (gen φ χ) = N.mkQ v :=
@@ -305,9 +306,9 @@ theorem equivQuotientOfIsCoatom_gen (hN : IsCoatom N)
 /-- The module induced from `χ` is simple if `L` acts through `χ` on some nonzero vector of a simple
 quotient `M ⧸ N` of the same finite dimension. -/
 theorem isSimpleModule_of_isCoatom (hN : IsCoatom N)
-    (hdim : Module.finrank K (CharacterExtension φ χ) =
+    (hdim : Module.finrank K (InducedCharacterModule φ χ) =
       Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
-    (hv : ∀ p, φ p • v - χ p • v ∈ N) : IsSimpleModule B (CharacterExtension φ χ) :=
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) : IsSimpleModule B (InducedCharacterModule φ χ) :=
   have : IsSimpleModule B (M ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
   IsSimpleModule.congr (equivQuotientOfIsCoatom hN hdim hv0 hv)
 
@@ -315,11 +316,11 @@ theorem isSimpleModule_of_isCoatom (hN : IsCoatom N)
 dimension as the module induced from `χ`, then every character `χ'` through which `L` acts on a
 nonzero vector of `M ⧸ N` also occurs in the induced module. -/
 theorem exists_smul_eq_of_isCoatom (hN : IsCoatom N)
-    (hdim : Module.finrank K (CharacterExtension φ χ) =
+    (hdim : Module.finrank K (InducedCharacterModule φ χ) =
       Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
     (hv : ∀ p, φ p • v - χ p • v ∈ N) {χ' : L →ₐ[K] K} {u : M} (hu0 : u ∉ N)
     (hu : ∀ p, φ p • u - χ' p • u ∈ N) :
-    ∃ x : CharacterExtension φ χ, x ≠ 0 ∧ ∀ p, φ p • x = χ' p • x := by
+    ∃ x : InducedCharacterModule φ χ, x ≠ 0 ∧ ∀ p, φ p • x = χ' p • x := by
   let e := equivQuotientOfIsCoatom hN hdim hv0 hv
   refine ⟨e.symm (N.mkQ u), ?_, fun p ↦ ?_⟩
   · simpa using hu0
@@ -327,6 +328,6 @@ theorem exists_smul_eq_of_isCoatom (hN : IsCoatom N)
 
 end Field
 
-end CharacterExtension
+end InducedCharacterModule
 
 end TauCeti
