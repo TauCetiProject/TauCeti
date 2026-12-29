@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Order.Filter.IsBounded
 
 import Mathlib.Analysis.Convex.Segment
@@ -26,6 +27,10 @@ A function convex on an upper set and eventually bounded above at `+∞` (for in
 finite limit there) is nonincreasing there: beyond an increase between two points it would lie
 above a line of positive slope.
 
+A quasiconvex function, for instance a convex one, is monotone towards each end of its domain: if
+some value `f a` is smallest among the values to the left of `a`, then `f` is nonincreasing there,
+and otherwise `f` is nondecreasing on the whole domain.
+
 A concave function that is bounded below on a set unbounded above is nondecreasing there: such a
 set, being convex, is an upper set, and the negated function is convex there and eventually bounded
 above, so this is the previous statement applied to `-f`. In particular a nonnegative function
@@ -39,6 +44,9 @@ decreases in `t > 0`.
 
 ## Main results
 
+* `QuasiconvexOn.monotoneOn_or_exists_antitoneOn_inter_Iic`,
+  `QuasiconvexOn.antitoneOn_or_exists_monotoneOn_inter_Ici`: a quasiconvex function on `s` is
+  monotone towards the lower end, and towards the upper end, of `s`.
 * `ConvexOn.monotoneOn_max_const`: if `Φ` is convex on `s` and `c ∈ s` with `Φ c ≤ d`, then
   `x ↦ max (Φ x) d` is nondecreasing on `s ∩ Ici c`.
 * `ConvexOn.antitoneOn_of_isBoundedUnder`: a function convex on an upper set and eventually bounded
@@ -56,6 +64,39 @@ decreases in `t > 0`.
 public section
 
 open Filter Set
+
+namespace QuasiconvexOn
+
+variable {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [LinearOrder β]
+  {s : Set 𝕜} {f : 𝕜 → β}
+
+/-- A quasiconvex function on `s` is monotone towards the lower end of `s`: it is nondecreasing on
+`s`, or nonincreasing on the part of `s` to the left of some point. -/
+theorem monotoneOn_or_exists_antitoneOn_inter_Iic (hf : QuasiconvexOn 𝕜 s f) :
+    MonotoneOn f s ∨ ∃ a ∈ s, AntitoneOn f (s ∩ Iic a) := by
+  by_cases! h : ∃ a ∈ s, ∀ x ∈ s, x ≤ a → f a ≤ f x
+  · obtain ⟨a, ha, h⟩ := h
+    exact .inr ⟨a, ha, fun x hx y hy hxy ↦ ((hf (f x)).segment_subset ⟨hx.1, le_rfl⟩
+      ⟨ha, h x hx.1 hx.2⟩ (Icc_subset_segment ⟨hxy, hy.2⟩)).2⟩
+  · refine .inl fun x hx y hy hxy ↦ le_of_not_gt fun hlt ↦ ?_
+    obtain ⟨z, hz, hzx, hfz⟩ := h x hx
+    exact ((hf (max (f z) (f y))).segment_subset ⟨hz, le_max_left _ _⟩ ⟨hy, le_max_right _ _⟩
+      (Icc_subset_segment ⟨hzx, hxy⟩)).2.not_gt (max_lt hfz hlt)
+
+/-- A quasiconvex function on `s` is monotone towards the upper end of `s`: it is nonincreasing on
+`s`, or nondecreasing on the part of `s` to the right of some point. -/
+theorem antitoneOn_or_exists_monotoneOn_inter_Ici (hf : QuasiconvexOn 𝕜 s f) :
+    AntitoneOn f s ∨ ∃ a ∈ s, MonotoneOn f (s ∩ Ici a) := by
+  by_cases! h : ∃ a ∈ s, ∀ x ∈ s, a ≤ x → f a ≤ f x
+  · obtain ⟨a, ha, h⟩ := h
+    exact .inr ⟨a, ha, fun x hx y hy hxy ↦ ((hf (f y)).segment_subset ⟨ha, h y hy.1 hy.2⟩
+      ⟨hy.1, le_rfl⟩ (Icc_subset_segment ⟨hx.2, hxy⟩)).2⟩
+  · refine .inl fun x hx y hy hxy ↦ le_of_not_gt fun hlt ↦ ?_
+    obtain ⟨z, hz, hyz, hfz⟩ := h y hy
+    exact ((hf (max (f x) (f z))).segment_subset ⟨hx, le_max_left _ _⟩ ⟨hz, le_max_right _ _⟩
+      (Icc_subset_segment ⟨hxy, hyz⟩)).2.not_gt (max_lt hlt hfz)
+
+end QuasiconvexOn
 
 namespace ConvexOn
 

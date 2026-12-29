@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.InformationTheory.FDivergence.DivFunction.Basic
 import TauCeti.InformationTheory.FDivergence.DivFunction.RealFun
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Jensen's inequality for divergence functions
@@ -65,7 +66,6 @@ theorem map_lintegral_le [IsProbabilityMeasure μ] {g : X → ℝ≥0∞} (hg : 
   refine iSup₂_le fun q hq ↦ ?_
   set l : X → ℝ := fun x ↦ f.realFun q + f.rightDeriv q * ((g x).toReal - q)
   have h_sub : Integrable (fun x ↦ (g x).toReal - (q : ℝ)) μ := hg_int'.sub (integrable_const _)
-  have hl : Integrable l μ := (integrable_const _).add (h_sub.const_mul _)
   have hl_eq : f.realFun q + f.rightDeriv q * (∫ x, (g x).toReal ∂μ - q) = ∫ x, l x ∂μ := by
     simp only [l]
     rw [integral_add (integrable_const _) (h_sub.const_mul _),
@@ -74,9 +74,7 @@ theorem map_lintegral_le [IsProbabilityMeasure μ] {g : X → ℝ≥0∞} (hg : 
   calc ENNReal.ofReal (f.realFun q + f.rightDeriv q * (∫ x, (g x).toReal ∂μ - q))
       ≤ ∫⁻ x, ENNReal.ofReal (l x) ∂μ := by
         rw [hl_eq]
-        refine ENNReal.ofReal_le_of_le_toReal ?_
-        rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hl]
-        exact sub_le_self _ ENNReal.toReal_nonneg
+        exact TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
     _ ≤ ∫⁻ x, f (g x) ∂μ := by
         refine lintegral_mono_ae ?_
         filter_upwards [hg_top] with x hx

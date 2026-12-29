@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Convex.Segment.ENNReal
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Divergence functions
@@ -36,6 +38,8 @@ on `(2, ∞]`. It is what makes a divergence function determined by its values o
   antitone on `[0, 1]` and monotone on `[1, ∞]`.
 * `TauCeti.DivFunction.ordConnected_setOf_ne_top`, `TauCeti.DivFunction.xmin_lt_one`,
   `TauCeti.DivFunction.one_lt_xmax`: the effective domain is an interval, with `1` in its interior.
+* `TauCeti.DivFunction.mem_Ioo_xmin_xmax_iff`: a point of `(0, ∞)` is in the interior of the
+  effective domain if and only if the function is finite there.
 * `TauCeti.DivFunction.le_of_forall_ne_zero_ne_top`,
   `TauCeti.DivFunction.eq_of_forall_ne_zero_ne_top`: inequalities and equalities on `(0, ∞)` extend
   to `[0, ∞]`.
@@ -169,10 +173,8 @@ theorem apply_eq_top_of_lt_xmin (hx : x < f.xmin) : f x = ∞ :=
 theorem apply_eq_top_of_xmax_lt (hx : f.xmax < x) : f x = ∞ :=
   not_not.1 fun h ↦ hx.not_ge (le_sSup h)
 
-theorem ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ := by
-  obtain ⟨a, ha, hax⟩ := sInf_lt_iff.1 hx.1
-  obtain ⟨b, hb, hxb⟩ := lt_sSup_iff.1 hx.2
-  exact f.ordConnected_setOf_ne_top.out ha hb ⟨hax.le, hxb.le⟩
+theorem ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ :=
+  f.ordConnected_setOf_ne_top.Ioo_sInf_sSup_subset hx
 
 /-- A divergence function is infinite at the lower end of its effective domain, unless it is `0`. -/
 theorem apply_xmin_eq_top (h : f.xmin ≠ 0) : f f.xmin = ∞ := by
@@ -187,6 +189,30 @@ theorem apply_xmax_eq_top (h : f.xmax ≠ ∞) : f f.xmax = ∞ := by
     (fun _ hx ↦ apply_eq_top_of_xmax_lt (mem_Ioi.1 hx)) ?_
   rw [closure_Ioi' ⟨∞, h.lt_top⟩]
   exact self_mem_Ici
+
+/-- A point of `(0, ∞)` is in the interior of the effective domain if and only if the divergence
+function is finite there. -/
+theorem mem_Ioo_xmin_xmax_iff (hx0 : x ≠ 0) (hx : x ≠ ∞) :
+    x ∈ Ioo f.xmin f.xmax ↔ f x ≠ ∞ := by
+  refine ⟨ne_top_of_mem_Ioo, fun h ↦ ⟨(sInf_le h).lt_of_ne ?_, (le_sSup h).lt_of_ne ?_⟩⟩
+  · rintro rfl
+    exact h (apply_xmin_eq_top hx0)
+  · rintro rfl
+    exact h (apply_xmax_eq_top hx)
+
+/-- The lower end of the effective domain is `0` if and only if the divergence function is finite
+on `(0, 1)`. -/
+theorem xmin_eq_zero_iff : f.xmin = 0 ↔ ∀ x ∈ Ioo 0 1, f x ≠ ∞ := by
+  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨h ▸ hx.1, hx.2.trans f.one_lt_xmax⟩, fun h ↦ ?_⟩
+  by_contra h0
+  exact h _ ⟨pos_iff_ne_zero.2 h0, f.xmin_lt_one⟩ (apply_xmin_eq_top h0)
+
+/-- The upper end of the effective domain is `∞` if and only if the divergence function is finite
+on `(1, ∞)`. -/
+theorem xmax_eq_top_iff : f.xmax = ∞ ↔ ∀ x ∈ Ioo 1 ∞, f x ≠ ∞ := by
+  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨f.xmin_lt_one.trans hx.1, h ▸ hx.2⟩, fun h ↦ ?_⟩
+  by_contra h0
+  exact h _ ⟨f.one_lt_xmax, lt_top_iff_ne_top.2 h0⟩ (apply_xmax_eq_top h0)
 
 end EffectiveDomain
 
@@ -217,6 +243,12 @@ instance : IsSMulApply ℕ DivFunction where
 noncomputable instance : AddCommMonoid DivFunction := fast_instance% FunLike.addCommMonoid
 
 noncomputable instance : Module ℝ≥0 DivFunction := fast_instance% FunLike.module
+
+@[simp]
+theorem xmin_zero : (0 : DivFunction).xmin = 0 := xmin_eq_zero_iff.2 (by simp)
+
+@[simp]
+theorem xmax_zero : (0 : DivFunction).xmax = ∞ := xmax_eq_top_iff.2 (by simp)
 
 variable (f g : DivFunction)
 
@@ -267,7 +299,7 @@ variable {f g : DivFunction}
 theorem le_of_forall_ne_zero_ne_top (h : ∀ x, x ≠ 0 → x ≠ ∞ → f x ≤ g x) (x : ℝ≥0∞) :
     f x ≤ g x :=
   le_on_closure (s := Ioo 0 ∞) (fun y hy ↦ h y hy.1.ne' hy.2.ne) f.continuous.continuousOn
-    g.continuous.continuousOn (by simp [closure_Ioo ENNReal.zero_ne_top])
+    g.continuous.continuousOn (ENNReal.dense_Ioo_zero_top x)
 
 /-- Two divergence functions which agree on `(0, ∞)` are equal. -/
 theorem eq_of_forall_ne_zero_ne_top (h : ∀ x, x ≠ 0 → x ≠ ∞ → f x = g x) : f = g :=

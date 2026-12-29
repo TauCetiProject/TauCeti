@@ -75,7 +75,7 @@ theorem klExampleFun_eq_zero_iff {x : ℝ≥0∞} : klExampleFun x = 0 ↔ x = 1
   refine DivFunction.eq_zero_iff (a := 0) (b := 2) one_pos one_lt_two ?_
   refine (strictConvexOn_klFun.subset (Ioo_subset_Ico_self.trans Ico_subset_Ici_self)
     (convex_Ioo 0 2)).congr fun x hx ↦ ?_
-  exact (DivFunction.realFun_ofReal (fun x hx ↦ klFun_nonneg hx.le) hx.1).symm
+  exact (DivFunction.realFun_ofReal hx.1 (klFun_nonneg hx.1.le)).symm
 
 /-- Without the correction `1 - x`, the function `x * log x` is negative on `(0, 1)`, and its
 divergence function vanishes there. It is not the Kullback–Leibler function. -/
@@ -95,7 +95,8 @@ of the density. -/
 example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] :
     ∫⁻ x, klExampleFun (μ.rnDeriv ν x) ∂ν ≠ ∞ ↔
       Integrable (fun x ↦ klFun (μ.rnDeriv ν x).toReal) ν :=
-  DivFunction.lintegral_ofReal_ne_top_iff_integrable (fun _ hx ↦ klFun_nonneg hx.le)
+  DivFunction.lintegral_ofReal_ne_top_iff_integrable
+    (ae_of_all _ fun _ ↦ klFun_nonneg ENNReal.toReal_nonneg)
     (μ.measurable_rnDeriv ν).aemeasurable (μ.rnDeriv_ne_top ν)
     (ae_of_all _ fun _ _ ↦ continuous_klFun.continuousWithinAt)
 
@@ -105,13 +106,17 @@ example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] [Si
     (hνμ : ν ≪ μ) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ioi 0) φ) (h1 : φ 1 = 0)
     (h0 : ∀ x, 0 < x → 0 ≤ φ x) :
     ∫⁻ x, DivFunction.ofReal φ hφ h1 (μ.rnDeriv ν x) ∂ν ≠ ∞ ↔
-      Integrable (fun x ↦ φ (μ.rnDeriv ν x).toReal) ν :=
-  DivFunction.lintegral_ofReal_ne_top_iff_integrable h0 (μ.measurable_rnDeriv ν).aemeasurable
-    (μ.rnDeriv_ne_top ν) ((Measure.rnDeriv_pos' hνμ).mono fun _ hx h ↦ absurd h hx.ne')
+      Integrable (fun x ↦ φ (μ.rnDeriv ν x).toReal) ν := by
+  have hpos := Measure.rnDeriv_pos' hνμ
+  refine DivFunction.lintegral_ofReal_ne_top_iff_integrable ?_
+    (μ.measurable_rnDeriv ν).aemeasurable (μ.rnDeriv_ne_top ν)
+    (hpos.mono fun _ hx h ↦ absurd h hx.ne')
+  filter_upwards [hpos, μ.rnDeriv_ne_top ν] with x hx hx'
+    using h0 _ (ENNReal.toReal_pos hx.ne' hx')
 
 /-! ### The condition at the zeros of the density -/
 
-theorem convexOn_sq_sub_one_div : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ (x - 1) ^ 2 / x := by
+theorem convexOn_sub_one_sq_div : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ (x - 1) ^ 2 / x := by
   refine (((convexOn_zpow (-1)).add (convexOn_id (convex_Ioi 0))).add_const (-2)).congr
     fun x (hx : 0 < x) ↦ ?_
   simp only [Pi.add_apply, id, zpow_neg_one]
@@ -122,7 +127,7 @@ theorem convexOn_sq_sub_one_div : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ (x - 1) ^
 integral of its divergence function along the density is `∞`, but the real function is `0` along the
 density, hence integrable. -/
 example {X : Type*} [MeasurableSpace X] (ν : Measure X) [IsProbabilityMeasure ν] :
-    ∫⁻ x, DivFunction.ofReal _ convexOn_sq_sub_one_div (by simp)
+    ∫⁻ x, DivFunction.ofReal _ convexOn_sub_one_sq_div (by simp)
         ((0 : Measure X).rnDeriv ν x) ∂ν = ∞ ∧
       Integrable (fun x ↦ (((0 : Measure X).rnDeriv ν x).toReal - 1) ^ 2 /
         ((0 : Measure X).rnDeriv ν x).toReal) ν := by

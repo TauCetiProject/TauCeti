@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Limits of `ℝ≥0∞`-valued functions
@@ -66,6 +67,11 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+* `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
+  `(0, ∞)` if `φ` is.
+* `ENNReal.dense_Ioo_zero_top`: `(0, ∞)` is dense in `[0, ∞]`.
+* `ENNReal.le_of_forall_rat_mem_Ioo`: a bound for a continuous function at the rational points of
+  an open interval holds on the closed interval.
 
 ## References
 
@@ -440,5 +446,35 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   refine ⟨Real.toNNReal M, fun z ↦ ?_⟩
   rw [← ENNReal.ofReal_toReal (hfin z), ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
+
+/-- If `φ : ℝ → ℝ` is continuous on `(0, ∞)`, then so is its positive part, as a function on
+`ℝ≥0∞`. -/
+theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Set.Ioi 0)) :
+    ContinuousOn (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) (Set.Ioo 0 ∞) :=
+  ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
+    (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
+    fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
+
+/-- The positive finite points are dense in `ℝ≥0∞`. -/
+theorem _root_.ENNReal.dense_Ioo_zero_top : Dense (Set.Ioo (0 : ℝ≥0∞) ∞) := by
+  simp [dense_iff_closure_eq, closure_Ioo ENNReal.zero_ne_top]
+
+/-- A bound for a continuous function at the rational points of an open interval of `ℝ≥0∞` is a
+bound on the closed interval. -/
+theorem _root_.ENNReal.le_of_forall_rat_mem_Ioo {α : Type*} [TopologicalSpace α] [Preorder α]
+    [ClosedIicTopology α] {f : ℝ≥0∞ → α} {a b x : ℝ≥0∞} {c : α}
+    (hf : ContinuousOn f (Set.Icc a b)) (hab : a < b) (hx : x ∈ Set.Icc a b)
+    (h : ∀ q : ℚ, ENNReal.ofReal q ∈ Set.Ioo a b → f (ENNReal.ofReal q) ≤ c) : f x ≤ c := by
+  set s : Set ℝ≥0∞ := {y | y ∈ Set.Ioo a b ∧ ∃ q : ℚ, ENNReal.ofReal q = y}
+  have hs : Set.Ioo a b ⊆ closure s := fun y hy ↦ mem_closure_iff.2 fun U hU hyU ↦ by
+    obtain ⟨l, u, hlu, hsub⟩ := (hU.inter isOpen_Ioo).exists_Ioo_subset ⟨y, hyU, hy⟩
+    obtain ⟨q, -, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlu
+    exact ⟨_, (hsub hq).1, (hsub hq).2, q, rfl⟩
+  have hxs : x ∈ closure s := closure_minimal hs isClosed_closure (closure_Ioo hab.ne ▸ hx)
+  have hsub : s ⊆ Set.Icc a b := fun _ hy ↦ Set.Ioo_subset_Icc_self hy.1
+  refine closure_minimal ?_ isClosed_Iic (((hf x hx).mono hsub).mem_closure_image hxs)
+  rintro _ ⟨_, ⟨hq, q, rfl⟩, rfl⟩
+  exact h q hq
 
 end TauCeti

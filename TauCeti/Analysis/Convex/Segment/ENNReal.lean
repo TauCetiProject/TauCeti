@@ -33,12 +33,8 @@ namespace ENNReal
 theorem segment_eq_Icc {x y : ℝ≥0∞} (hxy : x ≤ y) (hy : y ≠ ∞) : segment ℝ≥0 x y = Icc x y := by
   lift y to ℝ≥0 using hy
   lift x to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top hxy
-  rw [← image_coe_Icc, ← NNReal.segment_eq_Icc (mod_cast hxy)]
-  ext z
-  constructor
-  · rintro ⟨a, b, ha, hb, hab, rfl⟩
-    exact ⟨_, ⟨a, b, ha, hb, hab, rfl⟩, by simp [smul_def]⟩
-  · rintro ⟨_, ⟨a, b, ha, hb, hab, rfl⟩, rfl⟩
-    exact ⟨a, b, ha, hb, hab, by simp [smul_def]⟩
+  rw [← image_coe_Icc, ← NNReal.segment_eq_Icc (mod_cast hxy), segment_eq_image₂,
+    segment_eq_image₂, image_image]
+  simp only [coe_add, coe_smul]
 
 end ENNReal

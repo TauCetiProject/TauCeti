@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.InformationTheory.FDivergence.DivFunction.Basic
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The real function of a divergence function, and its supporting lines
@@ -16,9 +18,10 @@ import TauCeti.Analysis.Convex.Deriv
 To a divergence function `f : [0, ∞] → [0, ∞]` one associates the real function
 `f.realFun x = (f (ENNReal.ofReal x)).toReal`. It is convex and continuous on the interior
 `{x | ENNReal.ofReal x ∈ Ioo f.xmin f.xmax}` of the effective domain of `f`, so that it has a right
-derivative `f.rightDeriv` there. The divergence function lies above its supporting lines, and it is
-the supremum of its supporting lines at rational points. This countable supremum is what
-gives Jensen's inequality, for integrals and for conditional expectations.
+derivative `f.rightDeriv` there. On `[0, ∞)`, the divergence function lies above its supporting
+lines at the points of that interior, and it is the supremum of its supporting lines at the rational
+ones. This countable supremum is what gives Jensen's inequality, for integrals and for conditional
+expectations.
 
 ## Main definitions
 
@@ -29,10 +32,12 @@ gives Jensen's inequality, for integrals and for conditional expectations.
 
 * `TauCeti.DivFunction.convexOn_realFun`, `TauCeti.DivFunction.continuousOn_realFun`: the real
   function is convex and continuous on the interior of the effective domain.
-* `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_sub_le`: a divergence function lies above
-  its supporting lines.
-* `TauCeti.DivFunction.apply_eq_iSup_rat`: a divergence function is the supremum of its supporting
-  lines at rational points.
+* `TauCeti.DivFunction.rightDeriv_add`, `TauCeti.DivFunction.rightDeriv_smul`: linearity of the
+  right derivative.
+* `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_sub_le`: at finite arguments, a divergence
+  function lies above its supporting lines at the points of the interior of the effective domain.
+* `TauCeti.DivFunction.apply_eq_iSup_rat`: at finite arguments, a divergence function is the
+  supremum of its supporting lines at the rational points of the interior of the effective domain.
 * `TauCeti.DivFunction.exists_mul_le_apply_add`: a divergence function which does not vanish at `∞`
   grows at least linearly.
 * `TauCeti.DivFunction.eq_zero_iff`: if the real function is strictly convex near `1`, then `1` is
@@ -71,6 +76,11 @@ theorem rightDeriv_def (x : ℝ) : f.rightDeriv x = derivWithin f.realFun (Ioi x
 @[simp]
 theorem realFun_one : f.realFun 1 = 0 := by simp [realFun_def]
 
+@[simp]
+theorem realFun_zero : (0 : DivFunction).realFun = 0 := by
+  ext x
+  simp [realFun_def]
+
 theorem realFun_nonneg (x : ℝ) : 0 ≤ f.realFun x := ENNReal.toReal_nonneg
 
 theorem realFun_toReal {x : ℝ≥0∞} (hx : x ≠ ∞) : f.realFun x.toReal = (f x).toReal := by
@@ -101,14 +111,23 @@ theorem convexOn_realFun_setOf_ne_top :
         ≤ ENNReal.ofReal a * f (ENNReal.ofReal x) + ENNReal.ofReal b * f (ENNReal.ofReal y) := by
     rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul ha,
       ENNReal.ofReal_mul hb]
-    exact f.convexOn.2 (mem_univ _) (mem_univ _) (zero_le (a := a.toNNReal))
-      (zero_le (a := b.toNNReal)) (by rw [← Real.toNNReal_add ha hb, hab, Real.toNNReal_one])
+    simpa only [ENNReal.smul_def, smul_eq_mul, ENNReal.ofNNReal_toNNReal] using
+      f.convexOn.2 (mem_univ (ENNReal.ofReal x)) (mem_univ (ENNReal.ofReal y))
+        (zero_le (a := a.toNNReal)) (zero_le (a := b.toNNReal))
+        (by rw [← Real.toNNReal_add ha hb, hab, Real.toNNReal_one])
   refine ⟨fun x ⟨hx, hfx⟩ y ⟨hy, hfy⟩ a b ha hb hab ↦ ⟨by simp only [smul_eq_mul]; positivity,
     ne_top_of_le_ne_top (by finiteness) (key hx hy ha hb hab)⟩,
     fun x ⟨hx, hfx⟩ y ⟨hy, hfy⟩ a b ha hb hab ↦ ?_⟩
   have h := ENNReal.toReal_mono (by finiteness) (key hx hy ha hb hab)
   rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb] at h
+
+variable {f} in
+/-- The real function of a divergence function which is finite on `(0, ∞)` is convex on `(0, ∞)`. -/
+theorem convexOn_realFun_Ioi (hf : ∀ x, x ≠ 0 → x ≠ ∞ → f x ≠ ∞) :
+    ConvexOn ℝ (Ioi 0) f.realFun :=
+  f.convexOn_realFun_setOf_ne_top.subset (fun x (hx : 0 < x) ↦
+    ⟨hx.le, hf _ (ENNReal.ofReal_pos.2 hx).ne' ENNReal.ofReal_ne_top⟩) (convex_Ioi 0)
 
 /-- The interior of the effective domain, as a set of real numbers, is open. -/
 theorem isOpen_ofReal_preimage_Ioo : IsOpen (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) :=
@@ -149,20 +168,43 @@ theorem hasDerivWithinAt_rightDeriv {x : ℝ} (hx : ENNReal.ofReal x ∈ Ioo f.x
   f.convexOn_realFun_setOf_ne_top.hasDerivWithinAt_rightDeriv_of_mem_interior
     (f.ofReal_preimage_Ioo_subset_interior hx)
 
+@[simp]
+theorem rightDeriv_zero : (0 : DivFunction).rightDeriv = 0 := by
+  ext x
+  simp [rightDeriv_def]
+
+/-- The right derivative is additive in the interior of the two effective domains. -/
+theorem rightDeriv_add {g : DivFunction} {x : ℝ} (hf : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
+    (hg : ENNReal.ofReal x ∈ Ioo g.xmin g.xmax) :
+    (f + g).rightDeriv x = f.rightDeriv x + g.rightDeriv x := by
+  have h : (f + g).realFun =ᶠ[𝓝 x] f.realFun + g.realFun := by
+    filter_upwards [f.isOpen_ofReal_preimage_Ioo.mem_nhds hf,
+      g.isOpen_ofReal_preimage_Ioo.mem_nhds hg] with y hfy hgy
+      using realFun_add (ne_top_of_mem_Ioo hfy) (ne_top_of_mem_Ioo hgy)
+  rw [rightDeriv_def, h.derivWithin_eq_of_nhds]
+  exact ((hasDerivWithinAt_rightDeriv hf).add (hasDerivWithinAt_rightDeriv hg)).derivWithin
+    (uniqueDiffWithinAt_Ioi x)
+
+@[simp]
+theorem rightDeriv_smul (c : ℝ≥0) (x : ℝ) : (c • f).rightDeriv x = c * f.rightDeriv x := by
+  simp only [rightDeriv_def, funext (f.realFun_smul c), derivWithin_const_mul_field]
+
 variable (f) in
 /-- The right derivative is monotone in the interior of the effective domain. -/
 theorem monotoneOn_rightDeriv :
     MonotoneOn f.rightDeriv (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) :=
   f.convexOn_realFun_setOf_ne_top.monotoneOn_rightDeriv.mono f.ofReal_preimage_Ioo_subset_interior
 
-/-- The real function of a divergence function lies above its supporting lines. -/
+/-- The real function of a divergence function lies above its supporting lines, at the nonnegative
+points where the divergence function is finite. -/
 theorem realFun_add_rightDeriv_mul_sub_le {x y : ℝ} (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
     (hy : 0 ≤ y) (hfy : f (ENNReal.ofReal y) ≠ ∞) :
     f.realFun x + f.rightDeriv x * (y - x) ≤ f.realFun y :=
   f.convexOn_realFun_setOf_ne_top.add_rightDeriv_mul_sub_le
     (f.ofReal_preimage_Ioo_subset_interior hx) ⟨hy, hfy⟩
 
-/-- A divergence function lies above its supporting lines, also where it is infinite. -/
+/-- At finite arguments, a divergence function lies above its supporting lines, also where its value
+is infinite. -/
 theorem ofReal_realFun_add_rightDeriv_mul_sub_le {x : ℝ}
     (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax) {y : ℝ≥0∞} (hy : y ≠ ∞) :
     ENNReal.ofReal (f.realFun x + f.rightDeriv x * (y.toReal - x)) ≤ f y := by
@@ -180,39 +222,29 @@ private theorem realFun_le_rightDeriv_mul {x : ℝ} (hx : ENNReal.ofReal x ∈ I
   rw [f.realFun_one] at h
   linarith
 
-/-- The right derivative is nonpositive to the left of `1`. -/
+/-- The right derivative is nonpositive at the points of the interior of the effective domain to the
+left of `1`. -/
 theorem rightDeriv_nonpos {x : ℝ} (hx : f.xmin < ENNReal.ofReal x) (hx1 : x < 1) :
     f.rightDeriv x ≤ 0 := by
   have hx' : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax :=
     ⟨hx, (ENNReal.ofReal_lt_one.2 hx1).trans f.one_lt_xmax⟩
   nlinarith [realFun_le_rightDeriv_mul hx', f.realFun_nonneg x]
 
-/-- The right derivative is nonnegative on `[1, ∞)`. -/
+/-- The right derivative is nonnegative at `1` and at the points of the interior of the effective
+domain to the right of `1`. -/
 theorem rightDeriv_nonneg {x : ℝ} (hx1 : 1 ≤ x) (hx : ENNReal.ofReal x < f.xmax) :
     0 ≤ f.rightDeriv x := by
-  -- the right derivative at `1` is the limit of nonnegative slopes
+  -- the real function has its minimum at `1`
   have h1 : 0 ≤ f.rightDeriv 1 := by
     have h := hasDerivWithinAt_rightDeriv (f := f) (x := 1) (by simpa using f.one_mem_Ioo)
-    refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 h) ?_
-    filter_upwards [self_mem_nhdsWithin] with y (hy : 1 < y)
-    rw [slope_def_field, realFun_one, sub_zero]
-    exact div_nonneg (f.realFun_nonneg y) (sub_pos.2 hy).le
+    have hm : IsMinOn f.realFun (Ici 1) 1 := fun y _ ↦ by simpa using f.realFun_nonneg y
+    exact hm.isLocalMinOn.hasDerivWithinAt_Ici_nonneg (hasDerivWithinAt_Ioi_iff_Ici.1 h)
   exact h1.trans (f.monotoneOn_rightDeriv (by simpa using f.one_mem_Ioo)
     ⟨f.xmin_lt_one.trans_le (ENNReal.one_le_ofReal.2 hx1), hx⟩ hx1)
 
-/-- A bound for `f` at the rational points of an open interval on which `f` is finite is a bound at
-the end points. -/
-private theorem apply_le_of_forall_rat {a b x S : ℝ≥0∞} (hab : a < b) (hx : x ∈ Icc a b)
-    (h : ∀ q : ℚ, ENNReal.ofReal q ∈ Ioo a b → f (ENNReal.ofReal q) ≤ S) : f x ≤ S := by
-  by_contra! hS
-  have hU : IsOpen {y | S < f y} := isOpen_Ioi.preimage f.continuous
-  rw [← closure_Ioo hab.ne] at hx
-  obtain ⟨l, u, hlu, hsub⟩ :=
-    (hU.inter isOpen_Ioo).exists_Ioo_subset (mem_closure_iff.1 hx _ hU hS)
-  obtain ⟨q, -, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlu
-  exact (h q (hsub hq).2).not_gt (hsub hq).1
-
-/-- **A divergence function is the supremum of its supporting lines at rational points.** -/
+/-- **At finite arguments, a divergence function is the supremum of its supporting lines at rational
+points** of the interior of its effective domain. This can fail at `∞`, where the right side is read
+with `∞.toReal = 0`. -/
 theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
     f y = ⨆ (q : ℚ) (_ : ENNReal.ofReal q ∈ Ioo f.xmin f.xmax),
       ENNReal.ofReal (f.realFun q + f.rightDeriv q * (y.toReal - q)) := by
@@ -232,7 +264,8 @@ theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
       · exact ⟨y, h, le_rfl, hy1, le_rfl⟩
       · exact ⟨f.xmin, le_rfl, h.le, f.xmin_lt_one,
           (apply_xmin_eq_top (ne_bot_of_gt h)).symm ▸ le_top⟩
-    refine hfz.trans (apply_le_of_forall_rat hz1 (left_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
+    refine hfz.trans (ENNReal.le_of_forall_rat_mem_Ioo f.continuous.continuousOn hz1
+      (left_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
     have hq' : f.xmin < ENNReal.ofReal q := hz.trans_lt hq.1
     refine key q ⟨hq', hq.2.trans f.one_lt_xmax⟩ (mul_nonneg_of_nonpos_of_nonpos
       (rightDeriv_nonpos hq' (ENNReal.ofReal_lt_one.1 hq.2)) (sub_nonpos.2 ?_))
@@ -244,7 +277,8 @@ theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
       · exact ⟨y, h, le_rfl, hy1, le_rfl⟩
       · exact ⟨f.xmax, le_rfl, h.le, f.one_lt_xmax,
           (apply_xmax_eq_top h.ne_top).symm ▸ le_top⟩
-    refine hfz.trans (apply_le_of_forall_rat hz1 (right_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
+    refine hfz.trans (ENNReal.le_of_forall_rat_mem_Ioo f.continuous.continuousOn hz1
+      (right_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
     have hq' : ENNReal.ofReal q < f.xmax := hq.2.trans_le hz
     refine key q ⟨f.xmin_lt_one.trans hq.1, hq'⟩ (mul_nonneg
       (rightDeriv_nonneg (ENNReal.one_lt_ofReal.1 hq.1).le hq') (sub_nonneg.2 ?_))
@@ -274,6 +308,7 @@ theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
     (hpos.trans_le (realFun_le_rightDeriv_mul hx')) (sub_pos.2 hx1).le
   refine ⟨(f.rightDeriv x).toNNReal, (f.rightDeriv x * x).toNNReal,
     (Real.toNNReal_pos.2 hc).ne', fun y ↦ ?_⟩
+  simp only [ENNReal.ofNNReal_toNNReal]
   -- by continuity it suffices to treat finite `y`
   refine le_on_closure (s := Iio ∞) (f := fun y ↦ ENNReal.ofReal (f.rightDeriv x) * y)
     (g := fun y ↦ f y + ENNReal.ofReal (f.rightDeriv x * x)) (fun y hy ↦ ?_)
