@@ -13,11 +13,9 @@ import TauCeti.RingTheory.PowerSeries.Order
 /-!
 # Taylor order of integral formal logarithms
 
-For a coefficient map with bounded image in a normed commutative ring,
-`PowerSeries.isUnit_evalAt_map_of_isUnit` sends formal units to units at points of norm
-less than one in a complete normed algebra with bounded scalar action. For a formal group
-law over a commutative ring and a complete target ring, this gives a unit value for the
-invariant differential (`FormalGroup.isUnit_evalAt_invariantDifferential`).
+For a formal group law over a commutative ring, a bounded coefficient map into a complete
+normed commutative ring gives a unit value for the invariant differential on the open unit
+ball (`FormalGroup.isUnit_evalAt_invariantDifferential`).
 
 If the target is also a nontrivial rational algebra, `FormalGroup.order_taylor_log_eq_one_iff`
 characterizes vanishing of `PowerSeries.evalAt` of the logarithm by order one of its
@@ -34,25 +32,6 @@ open unit ball.
 -/
 
 public section
-
-namespace PowerSeries
-
-/-- If a coefficient map has bounded image, a formal unit evaluates to a unit at every
-point of norm less than one in a complete normed algebra with bounded scalar action. -/
-theorem isUnit_evalAt_map_of_isUnit {S R A : Type*} [Semiring S] [NormedCommRing R]
-    [NormedRing A] [Algebra R A] [IsBoundedSMul R A] [CompleteSpace A]
-    {f : S →+* R} (hf : BddAbove (Set.range fun x ↦ ‖f x‖)) {g : PowerSeries S}
-    (hg : IsUnit g) {a : A} (ha : ‖a‖ < 1) : IsUnit ((map f g).evalAt a) := by
-  have disc (u : PowerSeries S) : map f u ∈ OnOpenDisc.subring R 1 := by
-    apply OnOpenDisc.mem_subring.mpr
-    apply onOpenDisc_of_bddAbove_norm_coeff
-    simpa only [Function.comp_def, coeff_map] using
-      hf.range_comp_right (fun n ↦ coeff n u)
-  simpa only [OnOpenDisc.evalAtHom_apply, RingHom.codRestrict_apply] using
-    (hg.map ((map f).codRestrict (OnOpenDisc.subring R 1) disc)).map
-      (OnOpenDisc.evalAtHom R ha)
-
-end PowerSeries
 
 namespace FormalGroup
 
