@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.GroupTheory.Torsion
+import Mathlib.Tactic.Ring
 
 /-!
 # Elements coprime to an ideal whose quotient has a torsion unit group
@@ -15,7 +16,8 @@ Let `C` be an ideal of a commutative ring `R` such that every unit of `R ⧸ C` 
 for instance because `R ⧸ C` is finite. An element `x` with `(x) + C = R` is a unit modulo `C`,
 so it has finite order there: some positive power of `x` is congruent to `1` modulo `C`. Conversely,
 an element with a positive power congruent to `1` modulo `C` is coprime to `C`; this direction holds
-for a left ideal of any ring, with no hypothesis on the quotient.
+for a left ideal of any ring, with no hypothesis on the quotient. Relatedly, an element coprime to
+some member of an ideal cancels modulo that ideal.
 
 Consequently coprimality to `C` descends along any ring homomorphism `f : S →+* R`: if `f x` is
 coprime to `C`, then `x` is coprime to the contraction `C.comap f`, since the inverse of `x` modulo
@@ -28,6 +30,7 @@ maximal order is already coprime to `𝔣` in `O`.
 
 * `Ideal.Quotient.isUnit_mk_iff`: the class of `x` is a unit modulo `C` exactly when
   `(x) + C = R`; no finiteness is needed here.
+* `Ideal.mem_of_mul_mem_of_isCoprime`: an element coprime to a member of `J` cancels modulo `J`.
 * `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`: the class of `x` is a unit modulo `C` exactly
   when `x` lies in no prime ideal containing `C`.
 * `Ideal.sup_eq_top_of_pow_sub_one_mem`: an element with a positive power congruent to `1` modulo
@@ -55,6 +58,16 @@ theorem Quotient.isUnit_mk_iff {x : R} : IsUnit (Quotient.mk C x) ↔ span {x} �
   · rintro ⟨a, b, hb, hab⟩
     refine IsUnit.of_mul_eq_one_right (Quotient.mk C a) ?_
     simpa [Quotient.eq_zero_iff_mem.mpr hb] using congrArg (Quotient.mk C) hab
+
+/-- **An element coprime to a member of `J` cancels modulo `J`.** If `a` is coprime to some
+`c ∈ J`, then `a z ∈ J` forces `z ∈ J`: writing `p a + q c = 1`, `z = p (a z) + q c z`. -/
+theorem mem_of_mul_mem_of_isCoprime {T : Type*} [CommSemiring T] {J : Ideal T} {a c z : T}
+    (hac : IsCoprime a c) (hc : c ∈ J) (h : a * z ∈ J) : z ∈ J := by
+  obtain ⟨p, q, hpq⟩ := hac
+  have hz : z = p * (a * z) + q * c * z := calc
+    z = (p * a + q * c) * z := by rw [hpq, one_mul]
+    _ = _ := by ring
+  exact hz ▸ add_mem (mul_mem_left _ _ h) (mul_mem_right _ _ (mul_mem_left _ _ hc))
 
 /-- The class of `x` is a unit of `R ⧸ C` exactly when `x` lies in no prime ideal containing `C`.
 -/

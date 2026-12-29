@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.FiniteQuotient
-import TauCeti.RingTheory.Ideal.Quotient.UnitModulo
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
@@ -55,20 +55,28 @@ the cusps of `Γ₀(N)`.
 ## Main results
 
 * `TauCeti.GL2K0.span_singleton_mul_cuspModulus`: `𝔡 𝔤_𝔡 = 𝔡² + 𝔫` for principal `𝔡 ⊇ 𝔫`.
+* `TauCeti.GL2K0.cuspModulus_top`, `TauCeti.GL2K0.cuspModulus_self`: `𝔤_A = 𝔤_𝔫 = A`.
+* `TauCeti.GL2K0.finite_cuspResidueClass`: the residue classes are finite when `A ⧸ 𝔫` is.
 * `TauCeti.GL2K0.cuspLabel_eq_cuspLabel_iff`: equality of labels is the criterion of
   `TauCeti.GL2K0.exists_smul_eq_iff`, with the unit taken in `H`.
 * `TauCeti.GL2K0.exists_cuspLabel_eq`: every pair `(𝔡, ū)` is a label.
+* `TauCeti.GL2K0.cuspEquiv_mk`, `TauCeti.GL2K0.cuspEquiv_symm_cuspLabel` and their `SL` versions:
+  the cusp `[a : b]` corresponds to the label of `(a, b)`.
+* `TauCeti.GL2K0.finite_orbitRel_quotient_map`,
+  `TauCeti.GL2K0.finite_orbitRel_quotient_map_comap_toGL`: there are finitely many cusps when
+  `A ⧸ 𝔫` is finite.
 * `TauCeti.GL2K0.card_orbitRel_quotient_map`,
   `TauCeti.GL2K0.card_orbitRel_quotient_map_comap_toGL`: the two cusp counts.
 * `TauCeti.GL2K0.card_orbitRel_quotient_map_of_isMaximal`,
   `TauCeti.GL2K0.card_orbitRel_quotient_map_comap_toGL_of_isMaximal`: for a maximal ideal `𝔭`
-  both groups have exactly two cusps, `∞` and `0`.
+  the orbit spaces of both groups on `ℙ¹(K)` have exactly two elements.
 
 ## References
 
 * J. Cremona, *Hyperbolic tessellations, modular symbols, and elliptic curves over complex
-  quadratic fields*, Compositio Math. 51 (1984), §2.1, Lemma 2.1.5.
-* F. Diamond and J. Shurman, *A First Course in Modular Forms*, GTM 228, §3.8.
+  quadratic fields*, Compositio Math. 51 (1984), §2.1, Lemma 2.1.5, in the rational case.
+* F. Diamond and J. Shurman, *A First Course in Modular Forms*, GTM 228, §3.8, for the classical
+  `Γ₀(N)` over `ℤ`.
 -/
 
 public section
@@ -92,6 +100,16 @@ def cuspModulus (𝔡 : Ideal A) : Ideal A :=
 theorem cuspModulus_def (𝔡 : Ideal A) : cuspModulus 𝔫 𝔡 = 𝔡 ⊔ 𝔫.colon (𝔡 : Set A) := by
   rw [cuspModulus]
 
+/-- The cusp modulus of the unit ideal is the unit ideal. -/
+@[simp]
+theorem cuspModulus_top : cuspModulus 𝔫 ⊤ = ⊤ := by
+  rw [cuspModulus, top_sup_eq]
+
+/-- The cusp modulus of the level itself is the unit ideal, since `(𝔫 : 𝔫) = A`. -/
+@[simp]
+theorem cuspModulus_self : cuspModulus 𝔫 𝔫 = ⊤ := by
+  rw [cuspModulus, Submodule.colon_eq_top_iff_le.mpr le_rfl, sup_top_eq]
+
 /-- **`𝔡 𝔤_𝔡 = 𝔡² + 𝔫`** for a principal ideal `𝔡 = (δ)` containing `𝔫`: indeed `𝔡 (𝔫 : 𝔡) = 𝔫`,
 since every element of `𝔫` is `δ c` with `c 𝔡 ⊆ 𝔫`. -/
 theorem span_singleton_mul_cuspModulus {δ : A} (h : 𝔫 ≤ span {δ}) :
@@ -107,16 +125,11 @@ theorem mul_mem_sq_sup_iff {δ x : A} :
     mem_span_singleton_sup]
   constructor
   · rintro ⟨r, n, hn, hrn⟩
-    refine ⟨r, x - r * δ, Submodule.mem_colon.mpr fun y hy ↦ ?_, by ring⟩
-    obtain ⟨d, rfl⟩ := mem_span_singleton'.mp hy
-    have : (x - r * δ) • (d * δ) = d * n := by
-      rw [smul_eq_mul]
-      linear_combination (-d) * hrn
-    rw [this]
-    exact mul_mem_left _ _ hn
+    refine ⟨r, x - r * δ, mem_colon_span_singleton.mpr ?_, by ring⟩
+    convert hn using 1
+    linear_combination -hrn
   · rintro ⟨a, m, hm, rfl⟩
-    refine ⟨a, δ * m, ?_, by ring⟩
-    simpa [smul_eq_mul, mul_comm] using Submodule.mem_colon.mp hm δ (mem_span_singleton_self δ)
+    exact ⟨a, δ * m, by simpa [mul_comm] using mem_colon_span_singleton.mp hm, by ring⟩
 
 /-- **The residue classes of the cusps with denominator ideal `𝔡`**: the units modulo the cusp
 modulus `𝔤_𝔡`, up to the image of a subgroup `H` of `Aˣ`. For `K₀(𝔫)` the subgroup is all of
@@ -127,7 +140,7 @@ abbrev CuspResidueClass (H : Subgroup Aˣ) (𝔡 : Ideal A) : Type _ :=
 /-- Two residues of the same denominator ideal define the same class exactly when their
 representatives agree up to an element of `H`. The ideals are only propositionally equal, so the
 classes are compared as `HEq`. -/
-theorem heq_coe_cuspResidueClass_iff (H : Subgroup Aˣ) {𝔡 𝔡' : Ideal A} (h : 𝔡 = 𝔡')
+private theorem heq_coe_cuspResidueClass_iff (H : Subgroup Aˣ) {𝔡 𝔡' : Ideal A} (h : 𝔡 = 𝔡')
     {x : (A ⧸ cuspModulus 𝔫 𝔡)ˣ} {y : (A ⧸ cuspModulus 𝔫 𝔡')ˣ} {a b : A}
     (ha : (x : A ⧸ cuspModulus 𝔫 𝔡) = Ideal.Quotient.mk _ a)
     (hb : (y : A ⧸ cuspModulus 𝔫 𝔡') = Ideal.Quotient.mk _ b) :
@@ -139,11 +152,12 @@ theorem heq_coe_cuspResidueClass_iff (H : Subgroup Aˣ) {𝔡 𝔡' : Ideal A} (
   rw [eq_inv_mul_iff_mul_eq, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem]
   simp [Units.ext_iff, ha, hb]
 
-/-- Over a finite quotient `A ⧸ 𝔫`, every class group `CuspResidueClass 𝔫 H 𝔡` is finite. -/
-private theorem finite_cuspResidueClass [Finite (A ⧸ 𝔫)] (H : Subgroup Aˣ)
-    (𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}) : Finite (CuspResidueClass 𝔫 H 𝔡) :=
+/-- Over a finite quotient `A ⧸ 𝔫`, every class group `CuspResidueClass 𝔫 H 𝔡` is finite: the
+cusp modulus contains `𝔫`, since `𝔫 ≤ (𝔫 : 𝔡)`. -/
+theorem finite_cuspResidueClass [Finite (A ⧸ 𝔫)] (H : Subgroup Aˣ) (𝔡 : Ideal A) :
+    Finite (CuspResidueClass 𝔫 H 𝔡) :=
   have : Finite (A ⧸ cuspModulus 𝔫 𝔡) := Finite.of_surjective _
-    (Ideal.Quotient.factor_surjective (𝔡.property.trans le_sup_left))
+    (Ideal.Quotient.factor_surjective (le_colon.trans le_sup_right))
   inferInstance
 
 /-- Counting the labels with denominator ideal in a finite set of divisors. -/
@@ -152,7 +166,7 @@ private theorem card_sigma_cuspResidueClass [Finite (A ⧸ 𝔫)] (H : Subgroup 
       ∑ᶠ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, Nat.card (CuspResidueClass 𝔫 H 𝔡) := by
   have := finite_le_of_finite_quotient 𝔫
   have := Fintype.ofFinite {𝔡 : Ideal A // 𝔫 ≤ 𝔡}
-  have := finite_cuspResidueClass 𝔫 H
+  have (𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}) := finite_cuspResidueClass 𝔫 H 𝔡
   rw [Nat.card_sigma, finsum_eq_sum_of_fintype]
 
 /-- At a maximal ideal `𝔭` there are two cusp labels, `(𝔭, 1)` and `(A, 1)`: both cusp moduli are
@@ -161,21 +175,16 @@ private theorem card_sigma_cuspResidueClass_of_isMaximal (𝔭 : Ideal A) [h𝔭
     (H : Subgroup Aˣ) : Nat.card (Σ 𝔡 : {𝔡 : Ideal A // 𝔭 ≤ 𝔡}, CuspResidueClass 𝔭 H 𝔡) = 2 := by
   have htop (𝔡 : {𝔡 : Ideal A // 𝔭 ≤ 𝔡}) : cuspModulus 𝔭 𝔡 = ⊤ := by
     obtain h | h := eq_or_ne (𝔡 : Ideal A) ⊤
-    · rw [cuspModulus, h, top_sup_eq]
-    · rw [cuspModulus, ← h𝔭.eq_of_le h 𝔡.property, Submodule.colon_eq_top_iff_le.mpr le_rfl,
-        sup_top_eq]
+    · rw [h, cuspModulus_top]
+    · rw [← h𝔭.eq_of_le h 𝔡.property, cuspModulus_self]
   have (𝔡 : {𝔡 : Ideal A // 𝔭 ≤ 𝔡}) : Unique (CuspResidueClass 𝔭 H 𝔡) :=
     have : Subsingleton (A ⧸ cuspModulus 𝔭 𝔡) :=
       Ideal.Quotient.subsingleton_iff.mpr (htop 𝔡)
     have : Subsingleton (CuspResidueClass 𝔭 H 𝔡) := QuotientGroup.mk_surjective.subsingleton
     uniqueOfSubsingleton 1
   rw [Nat.card_congr (Equiv.sigmaUnique _ _), ← Set.coe_ofPred, Nat.card_coe_set_eq]
-  have hset : {𝔡 : Ideal A | 𝔭 ≤ 𝔡} = {𝔭, ⊤} := Set.ext fun 𝔡 ↦ by
-    refine ⟨fun h ↦ ?_, ?_⟩
-    · obtain h' | h' := eq_or_ne 𝔡 ⊤
-      exacts [Or.inr h', Or.inl (h𝔭.eq_of_le h' h).symm]
-    · rintro (h | h) <;> simp_all
-  rw [hset, Set.ncard_pair h𝔭.ne_top]
+  have hset : {𝔡 : Ideal A | 𝔭 ≤ 𝔡} = {⊤, 𝔭} := h𝔭.out.Ici_eq
+  rw [hset, Set.ncard_pair h𝔭.ne_top.symm]
 
 end CommRing
 
@@ -190,21 +199,15 @@ private theorem generator_mul_mem_sq_sup_iff (D : Ideal A) {x : A} :
   have := mul_mem_sq_sup_iff 𝔫 (δ := generator D) (x := x)
   rwa [Ideal.span_singleton_generator] at this
 
-/-- The second coordinate `b` of a vector is a multiple of the chosen generator `δ` of its
-denominator ideal `(b) + 𝔫`. -/
-private theorem exists_mul_generator_eq (v : Fin 2 → A) :
-    ∃ β, β * generator (span {v 1} ⊔ 𝔫) = v 1 :=
-  mem_span_singleton'.mp (by
-    rw [Ideal.span_singleton_generator]
-    exact mem_sup_left (mem_span_singleton_self _))
-
 /-- The cofactor `b / δ` of the second coordinate `b` of `v` by the generator `δ` of `(b) + 𝔫`. -/
 private noncomputable def cofactor (v : Fin 2 → A) : A :=
-  (exists_mul_generator_eq 𝔫 v).choose
+  ((mem_iff_eq_smul_generator (span {v 1} ⊔ 𝔫)).mp
+    (mem_sup_left (mem_span_singleton_self (v 1)))).choose
 
 private theorem cofactor_mul_generator (v : Fin 2 → A) :
     cofactor 𝔫 v * generator (span {v 1} ⊔ 𝔫) = v 1 :=
-  (exists_mul_generator_eq 𝔫 v).choose_spec
+  ((mem_iff_eq_smul_generator (span {v 1} ⊔ 𝔫)).mp
+    (mem_sup_left (mem_span_singleton_self (v 1)))).choose_spec.symm
 
 /-- For a coprime pair `(a, b)` with `b = β δ`, the product `a β` is a unit modulo `𝔤_𝔡`: `a` is a
 unit modulo `δ`, and `δ ∈ (β δ) + 𝔫` makes `β` a unit modulo `(𝔫 : 𝔡)`. -/
@@ -218,13 +221,14 @@ private theorem isUnit_mk_mul_cofactor {v : Fin 2 → A} (hv : IsCoprime (v 0) (
   rw [map_mul]
   refine IsUnit.mul ?_ ?_
   · obtain ⟨x, y, hxy⟩ := hv
-    refine Ideal.Quotient.isUnit_mk_of_one_sub_mul_mem (y := x) ?_
-    have : 1 - v 0 * x = y * cofactor 𝔫 v * δ := by rw [mul_assoc, hβ]; linear_combination -hxy
-    rw [this, cuspModulus]
-    exact mem_sup_left (mul_mem_left _ _ hδ)
+    refine Quotient.isUnit_mk_iff.mpr ((eq_top_iff_one _).mpr
+      (mem_span_singleton_sup.mpr ⟨x, y * v 1, ?_, hxy⟩))
+    rw [cuspModulus]
+    exact mem_sup_left (mul_mem_left _ _ (mem_sup_left (mem_span_singleton_self _)))
   · obtain ⟨r, n, hn, hrn⟩ := mem_span_singleton_sup.mp hδ
-    refine Ideal.Quotient.isUnit_mk_of_one_sub_mul_mem (y := r) (mem_sup_right ?_)
-    rw [← hD, Ideal.colon_span, Submodule.mem_colon_singleton, smul_eq_mul]
+    refine Quotient.isUnit_mk_iff.mpr ((eq_top_iff_one _).mpr
+      (mem_span_singleton_sup.mpr ⟨r, 1 - cofactor 𝔫 v * r, mem_sup_right ?_, by ring⟩))
+    rw [← hD, mem_colon_span_singleton]
     have : (1 - cofactor 𝔫 v * r) * δ = n := by rw [← hβ] at hrn; linear_combination -hrn
     rw [this]
     exact hn
@@ -358,48 +362,60 @@ private theorem exists_rep (P : ℙ K (Fin 2 → K)) :
       mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero = P :=
   exists_isCoprime_mk_algebraMap_comp_eq A P
 
+/-- The label of the coprime representative chosen for a point of `ℙ¹(K)`. -/
+private noncomputable def repLabel (H : Subgroup Aˣ) (P : ℙ K (Fin 2 → K)) :
+    Σ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, CuspResidueClass 𝔫 H 𝔡 :=
+  cuspLabel 𝔫 H (exists_rep (A := A) P).choose (exists_rep P).choose_spec.choose
+
+section repLabel
+
+variable {𝔫} (Γ : Subgroup (GL (Fin 2) K)) {H : Subgroup Aˣ}
+  (hΓ : ∀ (v w : Fin 2 → A) (hv : IsCoprime (v 0) (v 1)) (hw : IsCoprime (w 0) (w 1)),
+    orbitRel Γ (ℙ K (Fin 2 → K)) (mk K (algebraMap A K ∘ w) hw.algebraMap_comp_ne_zero)
+        (mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero) ↔
+      cuspLabel 𝔫 H v hv = cuspLabel 𝔫 H w hw)
+include hΓ
+
+/-- If equality of labels decides when two points are in one orbit of `Γ`, then the labels of the
+chosen representatives of two points agree exactly when the points are in one orbit. -/
+private theorem repLabel_eq_repLabel_iff (P Q : ℙ K (Fin 2 → K)) :
+    repLabel 𝔫 H P = repLabel 𝔫 H Q ↔ orbitRel Γ _ P Q := by
+  obtain ⟨hP, hP'⟩ := (exists_rep (A := A) P).choose_spec
+  obtain ⟨hQ, hQ'⟩ := (exists_rep (A := A) Q).choose_spec
+  unfold repLabel
+  rw [← hΓ _ _ hP hQ, hP', hQ']
+  exact ⟨(orbitRel Γ _).symm, (orbitRel Γ _).symm⟩
+
+/-- The chosen representative of the point `[a : b]` has the same label as `(a, b)`. -/
+private theorem repLabel_mk {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
+    repLabel 𝔫 H (mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero) = cuspLabel 𝔫 H v hv := by
+  obtain ⟨hP, hP'⟩ := (exists_rep (A := A) (mk K (algebraMap A K ∘ v)
+    hv.algebraMap_comp_ne_zero)).choose_spec
+  unfold repLabel
+  rw [← hΓ _ _ hP hv, hP']
+
 /-- A parametrisation of the orbits of a subgroup `Γ ≤ GL₂(K)` on `ℙ¹(K)` by cusp labels, given
-that equality of labels decides when two points are in one orbit. -/
-private noncomputable def equivOfOrbitRelIff (Γ : Subgroup (GL (Fin 2) K))
-    (H : Subgroup Aˣ)
-    (hΓ : ∀ (v w : Fin 2 → A) (hv : IsCoprime (v 0) (v 1)) (hw : IsCoprime (w 0) (w 1)),
-      orbitRel Γ (ℙ K (Fin 2 → K)) (mk K (algebraMap A K ∘ w) hw.algebraMap_comp_ne_zero)
-          (mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero) ↔
-        cuspLabel 𝔫 H v hv = cuspLabel 𝔫 H w hw) :
+that equality of labels decides when two points are in one orbit: the label of a chosen
+representative. -/
+private noncomputable def equivOfOrbitRelIff :
     orbitRel.Quotient Γ (ℙ K (Fin 2 → K)) ≃ Σ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, CuspResidueClass 𝔫 H 𝔡 :=
-  Equiv.ofBijective
-    (Quotient.lift
-      (fun P ↦ cuspLabel 𝔫 H (exists_rep (A := A) P).choose (exists_rep P).choose_spec.choose)
-      fun P Q hPQ ↦ by
-        obtain ⟨hP, hP'⟩ := (exists_rep (A := A) P).choose_spec
-        obtain ⟨hQ, hQ'⟩ := (exists_rep (A := A) Q).choose_spec
-        refine (hΓ _ _ hP hQ).mp ?_
-        rw [hP', hQ']
-        exact (orbitRel Γ _).symm hPQ)
-    ⟨fun P Q ↦ Quotient.inductionOn₂ P Q fun P Q h ↦ by
-      obtain ⟨hP, hP'⟩ := (exists_rep (A := A) P).choose_spec
-      obtain ⟨hQ, hQ'⟩ := (exists_rep (A := A) Q).choose_spec
-      have := (hΓ _ _ hP hQ).mpr h
-      rw [hP', hQ'] at this
-      exact Quotient.sound ((orbitRel Γ _).symm this),
+  Equiv.ofBijective (Quotient.lift (repLabel 𝔫 H) fun P Q ↦ (repLabel_eq_repLabel_iff Γ hΓ P Q).2)
+    ⟨fun P Q ↦ Quotient.inductionOn₂ P Q fun P Q h ↦ Quotient.sound
+      ((repLabel_eq_repLabel_iff Γ hΓ P Q).1 (by simpa only [Quotient.lift_mk] using h)),
     fun l ↦ by
       have := IsDomain.of_faithfulSMul A K
       obtain ⟨v, hv, rfl⟩ := exists_cuspLabel_eq 𝔫 H l
-      refine ⟨⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧, ?_⟩
-      obtain ⟨hP, hP'⟩ := (exists_rep (A := A) (mk K (algebraMap A K ∘ v)
-        hv.algebraMap_comp_ne_zero)).choose_spec
-      refine (hΓ _ _ hP hv).mp ?_
-      rw [hP']⟩
+      exact ⟨⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧,
+        (Quotient.lift_mk _ _ _).trans (repLabel_mk Γ hΓ hv)⟩⟩
 
-private theorem equivOfOrbitRelIff_mk (Γ : Subgroup (GL (Fin 2) K))
-    (H : Subgroup Aˣ) (hΓ)
-    {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
-    equivOfOrbitRelIff 𝔫 Γ H hΓ ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ =
+private theorem equivOfOrbitRelIff_mk {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
+    equivOfOrbitRelIff Γ hΓ ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ =
       cuspLabel 𝔫 H v hv := by
-  obtain ⟨hP, hP'⟩ := (exists_rep (A := A) (mk K (algebraMap A K ∘ v)
-    hv.algebraMap_comp_ne_zero)).choose_spec
-  refine (hΓ _ _ hP hv).mp ?_
-  rw [hP']
+  -- Unfolding the definition, `simp` evaluates `Equiv.ofBijective` and `Quotient.lift` on `⟦_⟧`.
+  simp only [equivOfOrbitRelIff]
+  exact repLabel_mk Γ hΓ hv
+
+end repLabel
 
 variable (K) in
 /-- **The cusps of `K₀(𝔫)`** over a principal ideal domain `A` with fraction field `K`: the orbits
@@ -411,7 +427,7 @@ noncomputable def cuspEquiv :
         (ℙ K (Fin 2 → K)) ≃
       Σ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, CuspResidueClass 𝔫 ⊤ 𝔡 :=
   haveI := IsDomain.of_faithfulSMul A K
-  equivOfOrbitRelIff 𝔫 _ ⊤ fun _ _ hv hw ↦ by
+  equivOfOrbitRelIff (H := ⊤) _ fun _ _ hv hw ↦ by
     rw [orbitRel_map_mk_iff hv hw, cuspLabel_eq_cuspLabel_iff]
     simp
 
@@ -420,6 +436,13 @@ noncomputable def cuspEquiv :
 theorem cuspEquiv_mk {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
     cuspEquiv 𝔫 K ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ = cuspLabel 𝔫 ⊤ v hv :=
   equivOfOrbitRelIff_mk ..
+
+/-- The label of the coprime pair `(a, b)` corresponds to the cusp `[a : b]` of `K₀(𝔫)`. -/
+@[simp]
+theorem cuspEquiv_symm_cuspLabel {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
+    (cuspEquiv 𝔫 K).symm (cuspLabel 𝔫 ⊤ v hv) =
+      ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ :=
+  (Equiv.symm_apply_eq _).mpr (cuspEquiv_mk 𝔫 hv).symm
 
 variable (K) in
 /-- **The cusps of `K₀(𝔫) ∩ SL₂(A)`** over a principal ideal domain `A` with fraction field `K`:
@@ -433,7 +456,7 @@ noncomputable def cuspEquivSL :
         (ℙ K (Fin 2 → K)) ≃
       Σ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, CuspResidueClass 𝔫 (powMonoidHom 2 : Aˣ →* Aˣ).range 𝔡 :=
   haveI := IsDomain.of_faithfulSMul A K
-  equivOfOrbitRelIff 𝔫 _ _ fun _ _ hv hw ↦ by
+  equivOfOrbitRelIff (H := (powMonoidHom 2 : Aˣ →* Aˣ).range) _ fun _ _ hv hw ↦ by
     rw [orbitRel_map_comap_toGL_mk_iff hv hw, cuspLabel_eq_cuspLabel_iff]
     simp
 
@@ -444,6 +467,34 @@ theorem cuspEquivSL_mk {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
     cuspEquivSL 𝔫 K ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ =
       cuspLabel 𝔫 (powMonoidHom 2 : Aˣ →* Aˣ).range v hv :=
   equivOfOrbitRelIff_mk ..
+
+/-- The label of the coprime pair `(a, b)` corresponds to the cusp `[a : b]` of
+`K₀(𝔫) ∩ SL₂(A)`. -/
+@[simp]
+theorem cuspEquivSL_symm_cuspLabel {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
+    (cuspEquivSL 𝔫 K).symm (cuspLabel 𝔫 (powMonoidHom 2 : Aˣ →* Aˣ).range v hv) =
+      ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ :=
+  (Equiv.symm_apply_eq _).mpr (cuspEquivSL_mk 𝔫 hv).symm
+
+variable (K) in
+/-- Over a finite quotient `A ⧸ 𝔫`, `K₀(𝔫)` has finitely many cusps. -/
+theorem finite_orbitRel_quotient_map [Finite (A ⧸ 𝔫)] :
+    Finite (orbitRel.Quotient ((GL2K0 𝔫).map (Matrix.GeneralLinearGroup.map (algebraMap A K)))
+      (ℙ K (Fin 2 → K))) :=
+  have := finite_le_of_finite_quotient 𝔫
+  have (𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}) := finite_cuspResidueClass 𝔫 ⊤ 𝔡
+  Finite.of_equiv _ (cuspEquiv 𝔫 K).symm
+
+variable (K) in
+/-- Over a finite quotient `A ⧸ 𝔫`, `K₀(𝔫) ∩ SL₂(A)` has finitely many cusps. -/
+theorem finite_orbitRel_quotient_map_comap_toGL [Finite (A ⧸ 𝔫)] :
+    Finite (orbitRel.Quotient (((GL2K0 𝔫).comap Matrix.SpecialLinearGroup.toGL).map
+        ((Matrix.GeneralLinearGroup.map (algebraMap A K)).comp Matrix.SpecialLinearGroup.toGL))
+        (ℙ K (Fin 2 → K))) :=
+  have := finite_le_of_finite_quotient 𝔫
+  have (𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}) :=
+    finite_cuspResidueClass 𝔫 (powMonoidHom 2 : Aˣ →* Aˣ).range 𝔡
+  Finite.of_equiv _ (cuspEquivSL 𝔫 K).symm
 
 variable (K) in
 /-- **The number of cusps of `K₀(𝔫)`** over a principal ideal domain with finite quotient `A ⧸ 𝔫`:
@@ -466,15 +517,16 @@ theorem card_orbitRel_quotient_map_comap_toGL [Finite (A ⧸ 𝔫)] :
   rw [Nat.card_congr (cuspEquivSL 𝔫 K), card_sigma_cuspResidueClass]
 
 variable (K) in
-/-- **`K₀(𝔭)` has two cusps** at a maximal ideal `𝔭` of a principal ideal domain, `[0 : 1]` and
-`[1 : 0]`, with denominator ideals `A` and `𝔭`. -/
+/-- **`K₀(𝔭)` has two cusps** at a maximal ideal `𝔭` of a principal ideal domain: the orbit space
+of `K₀(𝔭)` on `ℙ¹(K)` has exactly two elements. -/
 theorem card_orbitRel_quotient_map_of_isMaximal (𝔭 : Ideal A) [𝔭.IsMaximal] :
     Nat.card (orbitRel.Quotient ((GL2K0 𝔭).map (Matrix.GeneralLinearGroup.map (algebraMap A K)))
       (ℙ K (Fin 2 → K))) = 2 := by
   rw [Nat.card_congr (cuspEquiv 𝔭 K), card_sigma_cuspResidueClass_of_isMaximal]
 
 variable (K) in
-/-- **`K₀(𝔭) ∩ SL₂(A)` has two cusps** at a maximal ideal `𝔭` of a principal ideal domain. -/
+/-- **`K₀(𝔭) ∩ SL₂(A)` has two cusps** at a maximal ideal `𝔭` of a principal ideal domain: the
+orbit space of `K₀(𝔭) ∩ SL₂(A)` on `ℙ¹(K)` has exactly two elements. -/
 theorem card_orbitRel_quotient_map_comap_toGL_of_isMaximal (𝔭 : Ideal A) [𝔭.IsMaximal] :
     Nat.card (orbitRel.Quotient (((GL2K0 𝔭).comap Matrix.SpecialLinearGroup.toGL).map
         ((Matrix.GeneralLinearGroup.map (algebraMap A K)).comp Matrix.SpecialLinearGroup.toGL))

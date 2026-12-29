@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -37,8 +38,11 @@ reduction over `k`.
   ring `R`, every point of `ℙ(K^ι)` has an integral representative `y : ι → R`.
 * `Projectivization.exists_isUnit_mk_algebraMap_comp_eq`: every point of `ℙ(K^ι)` has a primitive
   integral representative.
-* `Projectivization.mk_algebraMap_comp_eq_mk_iff`: two primitive integral representatives define
-  the same point exactly when they differ by a unit of `R`.
+* `Projectivization.mk_algebraMap_comp_eq_mk_iff_of_span_range_eq_top`: two integral
+  representatives whose coordinates generate the unit ideal define the same point exactly when
+  they differ by a unit of `R`.
+* `Projectivization.mk_algebraMap_comp_eq_mk_iff`: in particular, two primitive integral
+  representatives define the same point exactly when they differ by a unit of `R`.
 * `Projectivization.reduction_mk`: a point with primitive integral representative `y` reduces to
   the point defined by the residues of `y`.
 * `Projectivization.reduction_surjective`: reduction is surjective.
@@ -57,11 +61,20 @@ public section
 open IsLocalRing
 open scoped LinearAlgebra.Projectivization
 
+/-- A vector whose coordinates generate the unit ideal stays nonzero under an algebra map to a
+nontrivial semiring, since its image generates the unit ideal there. -/
+theorem TauCeti.algebraMap_comp_ne_zero_of_span_range_eq_top {R K ι : Type*} [CommSemiring R]
+    [Semiring K] [Nontrivial K] [Algebra R K] {y : ι → R} (hy : Ideal.span (Set.range y) = ⊤) :
+    algebraMap R K ∘ y ≠ 0 :=
+  ne_zero_of_span_range_eq_top (by rw [Set.range_comp, ← Ideal.map_span, hy, Ideal.map_top])
+
 /-- A vector with a unit coordinate stays nonzero under an injective algebra map. -/
 theorem IsUnit.algebraMap_comp_ne_zero {R K ι : Type*} [CommSemiring R] [Nontrivial R]
     [Semiring K] [Algebra R K] [FaithfulSMul R K] {y : ι → R} {i : ι} (hi : IsUnit (y i)) :
-    algebraMap R K ∘ y ≠ 0 := fun h ↦
-  hi.ne_zero (FaithfulSMul.algebraMap_injective R K (by simpa using congrFun h i))
+    algebraMap R K ∘ y ≠ 0 :=
+  have := (FaithfulSMul.algebraMap_injective R K).nontrivial
+  TauCeti.algebraMap_comp_ne_zero_of_span_range_eq_top
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self i)) hi)
 
 /-- A vector over a local ring with a unit coordinate has nonzero residue. -/
 theorem IsUnit.residue_comp_ne_zero {R ι : Type*} [CommRing R] [IsLocalRing R] {y : ι → R}
@@ -70,33 +83,50 @@ theorem IsUnit.residue_comp_ne_zero {R ι : Type*} [CommRing R] [IsLocalRing R] 
 
 namespace Projectivization
 
-/-- **Primitive integral representatives are unique up to a unit.** Two vectors over `R`, each
-with a unit coordinate, define the same point of `ℙ(K^ι)` exactly when they differ by a unit
-of `R`. -/
-theorem mk_algebraMap_comp_eq_mk_iff {R K ι : Type*} [CommRing R] [Nontrivial R] [Field K]
-    [Algebra R K] [FaithfulSMul R K] {y y' : ι → R} {i i' : ι} (hi : IsUnit (y i))
-    (hi' : IsUnit (y' i')) :
-    mk K (algebraMap R K ∘ y) (hi.algebraMap_comp_ne_zero) =
-        mk K (algebraMap R K ∘ y') (hi'.algebraMap_comp_ne_zero) ↔
+/-- **Representatives generating the unit ideal are unique up to a unit.** Two vectors over `R`,
+each with coordinates generating the unit ideal, define the same point of `ℙ(K^ι)` exactly when
+they differ by a unit of `R`. -/
+theorem mk_algebraMap_comp_eq_mk_iff_of_span_range_eq_top {R K ι : Type*} [CommSemiring R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {y y' : ι → R} (hy : Ideal.span (Set.range y) = ⊤)
+    (hy' : Ideal.span (Set.range y') = ⊤) :
+    mk K (algebraMap R K ∘ y) (TauCeti.algebraMap_comp_ne_zero_of_span_range_eq_top hy) =
+        mk K (algebraMap R K ∘ y') (TauCeti.algebraMap_comp_ne_zero_of_span_range_eq_top hy') ↔
       ∃ u : Rˣ, u • y' = y := by
   rw [mk_eq_mk_iff']
   constructor
   · rintro ⟨a, ha⟩
-    -- Comparing the unit coordinate `i'` shows that `a` is the image of `b = y i' * (y' i')⁻¹`.
-    set b := y i' * ↑hi'.unit⁻¹
-    have hab : a = algebraMap R K b := by
-      have h := congrFun ha i'
-      simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at h
-      have hu : algebraMap R K (y' i') * algebraMap R K ↑hi'.unit⁻¹ = 1 := by
-        rw [← map_mul, IsUnit.mul_val_inv, map_one]
-      simp only [b, map_mul, ← h, mul_assoc, hu, mul_one]
-    have hy : y = b • y' := funext fun l ↦ FaithfulSMul.algebraMap_injective R K (by
-      simpa [hab] using (congrFun ha l).symm)
-    have hbu : IsUnit b := isUnit_of_mul_isUnit_left (by simpa [hy] using hi)
-    exact ⟨hbu.unit, hy.symm⟩
+    -- The `r ∈ R` with `a r ∈ R` form an ideal containing the coordinates of `y'`, hence `1`.
+    have hle : Ideal.span (Set.range y') ≤
+        (LinearMap.range (Algebra.linearMap R K)).comap (a • Algebra.linearMap R K) :=
+      Ideal.span_le.mpr <| by
+        rintro _ ⟨i, rfl⟩
+        exact ⟨y i, by simpa using (congrFun ha i).symm⟩
+    obtain ⟨b, hb⟩ := hle (hy' ▸ Submodule.mem_top : (1 : R) ∈ Ideal.span (Set.range y'))
+    obtain rfl : algebraMap R K b = a := by simpa using hb
+    have hyb : y = b • y' := funext fun i ↦ FaithfulSMul.algebraMap_injective R K (by
+      simpa using (congrFun ha i).symm)
+    -- `b` divides the coordinates of `y`, which generate the unit ideal, so `b` is a unit.
+    have hbu : IsUnit b := by
+      rw [← Ideal.span_singleton_eq_top, eq_top_iff, ← hy, Ideal.span_le]
+      rintro _ ⟨i, rfl⟩
+      exact Ideal.mem_span_singleton'.mpr ⟨y' i, by simp [hyb, mul_comm]⟩
+    exact ⟨hbu.unit, hyb.symm⟩
   · rintro ⟨u, rfl⟩
-    refine ⟨algebraMap R K u, funext fun l ↦ ?_⟩
+    refine ⟨algebraMap R K u, funext fun i ↦ ?_⟩
     simp [Units.smul_def]
+
+/-- **Primitive integral representatives are unique up to a unit.** Two vectors over `R`, each
+with a unit coordinate, define the same point of `ℙ(K^ι)` exactly when they differ by a unit
+of `R`. -/
+theorem mk_algebraMap_comp_eq_mk_iff {R K ι : Type*} [CommSemiring R] [Nontrivial R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {y y' : ι → R} {i i' : ι} (hi : IsUnit (y i))
+    (hi' : IsUnit (y' i')) :
+    mk K (algebraMap R K ∘ y) (hi.algebraMap_comp_ne_zero) =
+        mk K (algebraMap R K ∘ y') (hi'.algebraMap_comp_ne_zero) ↔
+      ∃ u : Rˣ, u • y' = y :=
+  mk_algebraMap_comp_eq_mk_iff_of_span_range_eq_top
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self i)) hi)
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self i')) hi')
 
 /-- **Integral representatives.** Over the fraction field `K` of `R`, every point of `ℙ(K^ι)` is
 represented by the image of a vector `y : ι → R`: clear the denominators of any representative. -/

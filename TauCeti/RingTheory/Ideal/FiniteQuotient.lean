@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -57,13 +56,11 @@ theorem jacobson_eq_radical_of_finite (J : Ideal S) [Finite (S ⧸ J)] : J.jacob
   have : Finite (S ⧸ P) := Finite.of_surjective _ (Quotient.factor_surjective hJP)
   exact Quotient.maximal_of_isField _ (Finite.isField_of_domain (S ⧸ P))
 
-/-- If `S ⧸ J` is finite, only finitely many ideals contain `J`: they correspond to the ideals of
-the finite ring `S ⧸ J`. -/
+/-- If `S ⧸ J` is finite, only finitely many ideals contain `J`: by the correspondence theorem
+(`Submodule.comapMkQRelIso`) they correspond to the submodules of the finite module `S ⧸ J`. -/
 theorem finite_le_of_finite_quotient (J : Ideal S) [Finite (S ⧸ J)] :
     Finite {I : Ideal S // J ≤ I} :=
-  Finite.of_injective (fun I ↦ I.val.map (Quotient.mk J)) fun I I' h ↦ Subtype.ext <| by
-    rw [← comap_map_mk I.property, ← comap_map_mk I'.property]
-    exact congrArg (comap (Quotient.mk J)) h
+  Finite.of_equiv _ (Submodule.comapMkQRelIso J).toEquiv
 
 /-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is `I`-adically
 topologically nilpotent, since it lies in the Jacobson radical of `I S`, which is the radical. -/

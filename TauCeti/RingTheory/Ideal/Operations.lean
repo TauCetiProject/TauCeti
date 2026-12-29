@@ -36,6 +36,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 
 ## Main results
 
+* `Ideal.sup_mul_sup_le`: `(I + K) (J + K) ≤ I J + K` for a two-sided ideal `K`.
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
@@ -243,6 +244,13 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
     (hBC : B * C ≤ L) : C ≤ L := by
   rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
   exact sup_eq_left.mpr hBC
+
+/-- **`(I + K) (J + K) ≤ I J + K`** for a two-sided ideal `K`: expanding the product, every term
+other than `I J` has a factor in `K`. -/
+theorem sup_mul_sup_le (I J K : Ideal R) [K.IsTwoSided] : (I ⊔ K) * (J ⊔ K) ≤ I * J ⊔ K := by
+  rw [Submodule.mul_sup, Submodule.sup_mul]
+  exact sup_le (sup_le le_sup_left (mul_le_left.trans le_sup_right))
+    (mul_le_right.trans le_sup_right)
 
 /-- If an ideal `I` of `R` annihilates a nontrivial `R`-module `M`, then `I • M ≠ M`. -/
 theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module R M]

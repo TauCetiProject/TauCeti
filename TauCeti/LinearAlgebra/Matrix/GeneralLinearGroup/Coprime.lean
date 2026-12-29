@@ -12,6 +12,7 @@ import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
 # Rows and columns of invertible `2 × 2` matrices are coprime
@@ -30,7 +31,6 @@ coordinate curves to simple closed curves.
 * `Matrix.GeneralLinearGroup.isUnit_mul_sub_mul`: the determinant `a d - b c` is a unit.
 * `Matrix.GeneralLinearGroup.isCoprime_row`: the two entries of a row are coprime.
 * `Matrix.GeneralLinearGroup.isCoprime_col`: the two entries of a column are coprime.
-* `Matrix.GeneralLinearGroup.smul_fin_two_apply`: the coordinates of `A • v` for `A ∈ GL₂`.
 * `Matrix.GeneralLinearGroup.isCoprime_smul`: an invertible matrix carries a vector with coprime
   entries to one with coprime entries.
 * `Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero`: conversely, over a Bézout ring a vector
@@ -72,12 +72,6 @@ theorem isCoprime_col (A : GL (Fin 2) R) (j : Fin 2) : IsCoprime (A 0 j) (A 1 j)
   | 0 => ⟨u⁻¹ * A 1 1, -(u⁻¹ * A 0 1), ?_⟩
   | 1 => ⟨-(u⁻¹ * A 1 0), u⁻¹ * A 0 0, ?_⟩ <;>
   · linear_combination hdet
-
-/-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
-of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
-theorem smul_fin_two_apply {S : Type*} [Semiring S] (A : GL (Fin 2) S) (v : Fin 2 → S) (i : Fin 2) :
-    (A • v) i = A i 0 * v 0 + A i 1 * v 1 := by
-  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- An invertible `2 × 2` matrix carries a coprime pair to a coprime pair: if `x a + y b = 1`, the
 row `(x, y) A⁻¹` pairs with `A (a, b)` to `1`. -/
