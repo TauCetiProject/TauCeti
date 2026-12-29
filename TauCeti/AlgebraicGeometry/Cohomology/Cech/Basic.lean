@@ -55,6 +55,8 @@ structures of both sides over the ring of global functions, and hence over any b
   in `M`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPushforwardCechIso_hom_smul`: its compatibility with the
   action of global functions;
+* `AlgebraicGeometry.Scheme.Modules.mono_biproduct_lift_restrictAdjunction_unit`: a sheaf of modules
+  embeds into the direct sum of the direct images of its restrictions to a finite open cover;
 * `AlgebraicGeometry.Scheme.Modules.exists_mono_isQuasicoherent_subsingleton_cohomology`: on a
   quasi-compact scheme with affine diagonal, every quasi-coherent sheaf embeds into a
   quasi-coherent sheaf with no cohomology in positive degrees, the step of a dimension-shifting
@@ -369,6 +371,29 @@ open TauCeti TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
+/-- For an open cover `U` of `X`, a sheaf of modules `M` embeds into the direct sum of the direct
+images of its restrictions to the members of the cover. -/
+lemma mono_biproduct_lift_restrictAdjunction_unit {ι : Type*} (U : ι → X.Opens)
+    (hU : ⨆ i, U i = ⊤) (M : X.Modules)
+    [HasBiproduct fun i ↦ (restrictFunctor (U i).ι ⋙ pushforward (U i).ι).obj M] :
+    Mono (biproduct.lift fun i ↦ (restrictAdjunction (U i).ι).unit.app M) := by
+  refine ⟨fun {T} a b hab ↦ ?_⟩
+  -- A section of `M` is determined by its restrictions to the members of the cover.
+  ext W t
+  refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
+    (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ W)) W (fun i ↦ homOfLE ((U i).ι.image_preimage_le W))
+    ?_ _ _ fun i ↦ ?_
+  · intro x hx
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.symm ▸ Opens.mem_top x)
+    refine Opens.mem_iSup.mpr ⟨i, ?_⟩
+    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+    exact ⟨hi, hx⟩
+  · have := congrArg (fun φ : T ⟶ _ ↦ (φ ≫ biproduct.π
+      (fun i ↦ (restrictFunctor (U i).ι ⋙ pushforward (U i).ι).obj M) i).app W t) hab
+    simp only [Category.assoc, biproduct.lift_π, Scheme.Modules.Hom.comp_app,
+      restrictAdjunction_unit_app_app] at this
+    exact this
+
 open TauCeti.AlgebraicGeometry in
 /-- Every quasi-coherent sheaf `M` on a quasi-compact scheme with affine diagonal embeds into a
 quasi-coherent sheaf with no cohomology in positive degrees, namely the direct sum of the
@@ -390,37 +415,22 @@ lemma exists_mono_isQuasicoherent_subsingleton_cohomology [CompactSpace X]
     infer_instance
   refine ⟨⨁ F, biproduct.lift fun i ↦ (restrictAdjunction (U i).ι).unit.app M,
     isQuasicoherent_of_isColimit (K := Discrete.functor F) (fun j ↦ hF j.as)
-      (biproduct.isColimit F), ⟨fun {T} a b hab ↦ ?_⟩, fun k ↦ ?_⟩
-  · -- A section of `M` is determined by its restrictions to the members of the cover.
-    ext W t
-    refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-      (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ W)) W (fun i ↦ homOfLE ((U i).ι.image_preimage_le W))
-      ?_ _ _ fun i ↦ ?_
-    · intro x hx
-      have hx' : x ∈ ⨆ i, U i := hcover.symm ▸ trivial
-      obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx'
-      refine Opens.mem_iSup.mpr ⟨i, ?_⟩
-      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-      exact ⟨hi, hx⟩
-    · have := congrArg (fun φ ↦ (φ ≫ biproduct.π F i).app W t) hab
-      simp only [Category.assoc, biproduct.lift_π, Scheme.Modules.Hom.comp_app,
-        restrictAdjunction_unit_app_app] at this
-      exact this
-  · -- Each summand has no higher cohomology, being pushed forward from an affine scheme along an
-    -- affine morphism; so neither has their direct sum.
-    have hzero (i : 𝒰.I₀) : IsZero ((cohomologyFunctor X (k + 1)).obj (F i)) := by
-      have : IsAffine (U i).toScheme := hU i
-      have := isQuasicoherent_restrictFunctor (U i).ι M
-      have : Subsingleton (Cohomology (F i) (k + 1)) :=
-        ((U i).ι.cohomologyPushforwardIsoOfIsAffineHom _
-          (k + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mpr
-            (subsingleton_cohomology_succ_of_isAffine _ k)
-      exact @AddCommGrpCat.isZero_of_subsingleton _ this
-    refine AddCommGrpCat.subsingleton_of_isZero (G := (cohomologyFunctor X (k + 1)).obj (⨁ F)) ?_
-    rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← biproduct.total,
-      Functor.map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [CategoryTheory.Functor.map_comp, (hzero i).eq_of_tgt ((cohomologyFunctor X (k + 1)).map
-      (biproduct.π F i)) 0, zero_comp]
+      (biproduct.isColimit F), mono_biproduct_lift_restrictAdjunction_unit U hcover M, fun k ↦ ?_⟩
+  -- Each summand has no higher cohomology, being pushed forward from an affine scheme along an
+  -- affine morphism; so neither has their direct sum.
+  have hzero (i : 𝒰.I₀) : IsZero ((cohomologyFunctor X (k + 1)).obj (F i)) := by
+    have : IsAffine (U i).toScheme := hU i
+    have := isQuasicoherent_restrictFunctor (U i).ι M
+    have : Subsingleton (Cohomology (F i) (k + 1)) :=
+      ((U i).ι.cohomologyPushforwardIsoOfIsAffineHom _
+        (k + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mpr
+          (subsingleton_cohomology_succ_of_isAffine _ k)
+    exact @AddCommGrpCat.isZero_of_subsingleton _ this
+  refine AddCommGrpCat.subsingleton_of_isZero (G := (cohomologyFunctor X (k + 1)).obj (⨁ F)) ?_
+  rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← biproduct.total,
+    Functor.map_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [CategoryTheory.Functor.map_comp, (hzero i).eq_of_tgt ((cohomologyFunctor X (k + 1)).map
+    (biproduct.π F i)) 0, zero_comp]
 
 end AlgebraicGeometry.Scheme.Modules

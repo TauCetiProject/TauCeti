@@ -141,7 +141,7 @@ noncomputable def heartEquivalence :
       ObjectProperty.lift_obj_obj, ObjectProperty.lift_map, ObjectProperty.homMk_hom]
     dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj]
     rw [Iso.comp_inv_eq, Category.id_comp]
-    apply hom_ext_of_isLE
+    apply hom_ext_of_isLE (q := 0)
     rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C 0).hom.app _),
       homologyFunctor_map_isoSingleFunctorHomology_hom]
     simpa using (singleFunctorCompHomologyFunctorIso C 0).hom.naturality

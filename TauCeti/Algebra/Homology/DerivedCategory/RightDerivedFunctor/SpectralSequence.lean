@@ -230,7 +230,7 @@ private lemma singleFunctor_map_comp_truncLTι (X : C) :
           (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)) 0).hom := by
     -- Both are morphisms from `F(X)[0]`, which is `≤ 0`, to an object placed in degree `0`, so
     -- they are determined by the maps they induce on `H⁰`.
-    apply hom_ext_of_isLE
+    apply hom_ext_of_isLE (q := 0)
     rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso D 0).hom.app _)]
     have h := (singleFunctorCompHomologyFunctorIso D 0).hom.naturality
       (F.toRightDerivedZero.app X ≫ (F.rightDerivedFunctorHomologyIso 0).inv.app X)

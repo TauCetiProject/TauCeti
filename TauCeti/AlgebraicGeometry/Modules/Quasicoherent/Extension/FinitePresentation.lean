@@ -37,6 +37,13 @@ many sections generating `E` are a morphism from a free module to `f_* E`, which
 morphism from a finitely presented `𝒪_Y`-module as above; the direct sum of these over a finite
 affine open cover works.
 
+The same extension argument shows that finitely many sections of a quasi-coherent sheaf `H` over
+affine opens all lie in the image of one morphism from a finitely presented module
+(`Scheme.Modules.exists_isFinitePresentation_forall_exists_app_eq`), and that an epimorphism
+`G ⟶ E` of quasi-coherent sheaves with `E` of finite type stays an epimorphism after composition
+with some morphism `P ⟶ G` from a finitely presented module
+(`Scheme.Modules.exists_isFinitePresentation_epi_comp`).
+
 ## References
 
 * The Stacks Project, Lemmas 28.23.4 (Tag 01PI) and 28.23.5 (Tag 0G41).
@@ -197,56 +204,95 @@ theorem exists_isFinitePresentation_restrict_iso [CompactSpace X] [QuasiSeparate
   obtain ⟨G, _, -, e, -⟩ := exists_isFinitePresentation_restrictFunctor_map_eq j φ
   exact ⟨G, inferInstance, ⟨e⟩⟩
 
-section AffinePullback
+section Sections
 
 open Limits
 
-variable {Y : Scheme.{u}}
-
-/-- The chart step of `exists_isFinitePresentation_epi_pullback`: over the preimage of an affine
-open `U` of `Y`, finitely many generators of `E` come from a finitely presented module on `Y`. The
-open is written as the image of the top open of `U`, which is how sections of a restriction to `U`
-are sections over an open of `Y`. -/
-private theorem exists_surjective_app_pullback (f : X ⟶ Y) [IsAffineHom f] [CompactSpace Y]
-    [QuasiSeparatedSpace Y] (E : X.Modules) [E.IsQuasicoherent] [E.IsFiniteType]
-    {U : Y.Opens} (hU : IsAffineOpen U) :
-    ∃ (G : Y.Modules) (_ : G.IsFinitePresentation) (q : (pullback f).obj G ⟶ E),
-      Function.Surjective (q.app (f ⁻¹ᵁ (U.ι ''ᵁ ⊤))) := by
-  have hW : IsAffineOpen (U.ι ''ᵁ ⊤) := by rwa [U.ι_image_top]
-  have := E.finite_sections_of_isAffineOpen _ (hW.preimage f)
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := Γ(X, f ⁻¹ᵁ (U.ι ''ᵁ ⊤)))
-    (M := Γ(E, f ⁻¹ᵁ (U.ι ''ᵁ ⊤)))
-  let H := (pushforward f).obj E
-  have : H.IsQuasicoherent := isQuasicoherent_pushforward E f
+/-- The one-section case of `exists_isFinitePresentation_forall_exists_app_eq`. The affine open is
+written as the image of the top open of `U`, which is how sections of a restriction to `U` are
+sections over an open of `X`. -/
+private theorem exists_isFinitePresentation_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
+    (H : X.Modules) [H.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+    (s : Γ(H, U.ι ''ᵁ ⊤)) :
+    ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H) (w : Γ(G, U.ι ''ᵁ ⊤)),
+      ψ.app (U.ι ''ᵁ ⊤) w = s := by
   have : IsAffine U.toScheme := hU
-  let F : U.toScheme.Modules := SheafOfModules.free (ULift.{u} (Fin n))
-  -- The sections of `H` over an open are those of `E` over its preimage, by `pushforward_obj_obj`.
-  let s' (k : Fin n) : Γ(H, U.ι ''ᵁ ⊤) := s k
-  let t (k : ULift.{u} (Fin n)) : Γ(H.restrict U.ι, ⊤) := (H.restrictAppIso U.ι ⊤).inv (s' k.down)
+  let F : U.toScheme.Modules := SheafOfModules.free PUnit.{u + 1}
+  let t (_ : PUnit.{u + 1}) : Γ(H.restrict U.ι, ⊤) := (H.restrictAppIso U.ι ⊤).inv s
   let φ : F ⟶ H.restrict U.ι :=
     (H.restrict U.ι).freeHomEquiv.symm fun k ↦ (H.restrict U.ι).sectionsEquivTop.symm (t k)
   have : F.IsFinitePresentation := inferInstance
   obtain ⟨G, hG, ψ, e, hψ⟩ := exists_isFinitePresentation_restrictFunctor_map_eq U.ι φ
-  refine ⟨G, hG, ((pullbackPushforwardAdjunction f).homEquiv G E).symm ψ, fun y ↦ ?_⟩
-  refine Hom.exists_app_eq_of_mem_span _ (s := Set.range s) ?_ (hs ▸ Submodule.mem_top)
-  rintro _ ⟨k, rfl⟩
-  let z := e.inv.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩))
-  let w := (G.restrictAppIso U.ι ⊤).hom z
-  refine ⟨f.pullbackSections G (U.ι ''ᵁ ⊤) w, ?_⟩
-  refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ w).symm.trans ?_
-  rw [Equiv.apply_symm_apply]
+  let z := e.inv.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩))
+  refine ⟨G, hG, ψ, (G.restrictAppIso U.ι ⊤).hom z, ?_⟩
   have h1 : ((restrictFunctor U.ι).map ψ).app ⊤ z = φ.app ⊤ (e.hom.app ⊤ z) := by
     rw [hψ, Hom.comp_app, ConcreteCategory.comp_apply]
-  have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩) := by
+  have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩) := by
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, e.inv_hom_id, Hom.id_app,
       ConcreteCategory.id_apply]
-  have h3 : φ.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩)) = t ⟨k⟩ :=
-    app_freeHomEquiv_symm_freeSection _ t ⟨k⟩
-  have h4 : ψ.app (U.ι ''ᵁ ⊤) w = s' k := by
-    rw [← ConcreteCategory.comp_apply, ← restrictFunctor_map_app_restrictAppIso_hom,
-      ConcreteCategory.comp_apply, h1, h2, h3, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
-      ConcreteCategory.id_apply]
-  exact h4
+  have h3 : φ.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩)) = t ⟨⟩ :=
+    app_freeHomEquiv_symm_freeSection _ t ⟨⟩
+  rw [← ConcreteCategory.comp_apply, ← restrictFunctor_map_app_restrictAppIso_hom,
+    ConcreteCategory.comp_apply, h1, h2, h3, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
+    ConcreteCategory.id_apply]
+
+/-- On a quasi-compact quasi-separated scheme, finitely many sections of a quasi-coherent module
+`H`, each over some affine open, come from one morphism to `H` from a finitely presented module. -/
+theorem exists_isFinitePresentation_forall_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
+    (H : X.Modules) [H.IsQuasicoherent] {κ : Type*} [Finite κ] (U : κ → X.affineOpens)
+    (s : ∀ k, Γ(H, U k)) :
+    ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H),
+      ∀ k, ∃ w : Γ(G, U k), ψ.app (U k) w = s k := by
+  have key (k : κ) : ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H)
+      (w : Γ(G, U k)), ψ.app (U k) w = s k := by
+    have h := exists_isFinitePresentation_exists_app_eq H (U k).property
+    rw [Scheme.Opens.ι_image_top] at h
+    exact h (s k)
+  choose G hG ψ w hw using key
+  refine ⟨⨁ G, isFinitePresentation_biproduct G, biproduct.desc ψ, fun k ↦
+    ⟨(biproduct.ι G k).app _ (w k), ?_⟩⟩
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, biproduct.ι_desc, hw]
+
+/-- Let `E` be a quasi-coherent module of finite type and `U` a finite affine open cover. There are
+finitely many sections of `E` over the members of `U` such that every morphism to `E` reaching all
+of them is an epimorphism. -/
+private theorem exists_forall_epi_of_forall_exists_app_eq (E : X.Modules) [E.IsQuasicoherent]
+    [E.IsFiniteType] {κ : Type*} (U : κ → X.Opens) (hU : ∀ k, IsAffineOpen (U k))
+    (hcover : ⨆ k, U k = ⊤) :
+    ∃ (n : κ → ℕ) (s : ∀ k : Σ k, Fin (n k), Γ(E, U k.1)), ∀ ⦃F : X.Modules⦄ (q : F ⟶ E),
+      (∀ k, ∃ w : Γ(F, U k.1), q.app (U k.1) w = s k) → Epi q := by
+  have hfin (k : κ) := E.finite_sections_of_isAffineOpen _ (hU k)
+  choose n s hs using fun k ↦ (hfin k).exists_fin
+  refine ⟨n, fun k ↦ s k.1 k.2, fun F q hq ↦ q.epi_of_forall_surjective_app hU hcover fun k y ↦ ?_⟩
+  refine Hom.exists_app_eq_of_mem_span _ (s := Set.range (s k)) ?_ (hs k ▸ Submodule.mem_top)
+  rintro _ ⟨i, rfl⟩
+  exact hq ⟨k, i⟩
+
+/-- On a quasi-compact quasi-separated scheme, let `p : G ⟶ E` be an epimorphism of quasi-coherent
+modules with `E` of finite type. Then some morphism `q : P ⟶ G` from a finitely presented module
+has `q ≫ p` an epimorphism. -/
+theorem exists_isFinitePresentation_epi_comp [CompactSpace X] [QuasiSeparatedSpace X]
+    {G E : X.Modules} [G.IsQuasicoherent] [E.IsQuasicoherent] [E.IsFiniteType] (p : G ⟶ E)
+    [Epi p] : ∃ (P : X.Modules) (_ : P.IsFinitePresentation) (q : P ⟶ G), Epi (q ≫ p) := by
+  obtain ⟨c, hc, hcover⟩ :=
+    (isCompact_iff_finite_and_eq_biUnion_affineOpens (U := (⊤ : X.Opens))).mp isCompact_univ
+  have := hc.to_subtype
+  obtain ⟨n, s, hs⟩ := exists_forall_epi_of_forall_exists_app_eq E (fun U : c ↦ U.val.val)
+    (fun U ↦ U.val.property) (by rw [iSup_subtype]; exact hcover.symm)
+  -- Lift the generators of `E` over the members of the cover to `G`, and then to `P`.
+  choose t ht using fun k ↦
+    p.app_surjective_of_epi_of_isAffineOpen _ k.1.val.property (s k)
+  obtain ⟨P, hP, q, hq⟩ := exists_isFinitePresentation_forall_exists_app_eq G
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val) t
+  refine ⟨P, hP, q, hs _ fun k ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hq k
+  exact ⟨w, by rw [Hom.comp_app, ConcreteCategory.comp_apply, hw]; exact ht k⟩
+
+end Sections
+
+section AffinePullback
+
+variable {Y : Scheme.{u}}
 
 /-- **Finitely presented modules on the base generate along an affine morphism.** Let `f : X ⟶ Y` be
 an affine morphism to a quasi-compact quasi-separated scheme. Every quasi-coherent `𝒪_X`-module of
@@ -255,28 +301,23 @@ writes a quasi-coherent module of finite type as a quotient of a finitely presen
 theorem exists_isFinitePresentation_epi_pullback (f : X ⟶ Y) [IsAffineHom f] [CompactSpace Y]
     [QuasiSeparatedSpace Y] (E : X.Modules) [E.IsQuasicoherent] [E.IsFiniteType] :
     ∃ (G : Y.Modules) (_ : G.IsFinitePresentation) (q : (pullback f).obj G ⟶ E), Epi q := by
-  obtain ⟨s, hs, hcover⟩ :=
+  obtain ⟨c, hc, hcover⟩ :=
     (isCompact_iff_finite_and_eq_biUnion_affineOpens (U := (⊤ : Y.Opens))).mp isCompact_univ
-  have := hs.to_subtype
-  choose G hG q hq using fun U : s ↦ exists_surjective_app_pullback f E U.val.property
-  have (U : s) : (G U).IsFinitePresentation := hG U
-  let a (U : s) : G U ⟶ (pushforward f).obj E :=
-    (pullbackPushforwardAdjunction f).homEquiv _ _ (q U)
-  let Q : (pullback f).obj (⨁ G) ⟶ E :=
-    ((pullbackPushforwardAdjunction f).homEquiv _ _).symm (biproduct.desc a)
-  have hQ (U : s) : (pullback f).map (biproduct.ι G U) ≫ Q = q U := by
-    rw [← Adjunction.homEquiv_naturality_left_symm, biproduct.ι_desc, Equiv.symm_apply_apply]
-  refine ⟨⨁ G, isFinitePresentation_biproduct G, Q, ?_⟩
-  refine Q.epi_of_forall_surjective_app (V := fun U : s ↦ f ⁻¹ᵁ (U.val.val.ι ''ᵁ ⊤))
-    (fun U ↦ ?_) ?_ fun U y ↦ ?_
-  · rw [Scheme.Opens.ι_image_top]
-    exact U.val.property.preimage f
-  · simp only [Scheme.Opens.ι_image_top, ← Scheme.Hom.preimage_iSup]
-    have : ⨆ U : s, U.val.val = ⊤ := by rw [iSup_subtype]; exact hcover.symm
-    rw [this, Scheme.Hom.preimage_top]
-  · obtain ⟨z, rfl⟩ := hq U y
-    refine ⟨((pullback f).map (biproduct.ι G U)).app _ z, ?_⟩
-    rw [← hQ U, Hom.comp_app, ConcreteCategory.comp_apply]
+  have := hc.to_subtype
+  obtain ⟨n, s, hs⟩ := exists_forall_epi_of_forall_exists_app_eq E (fun U : c ↦ f ⁻¹ᵁ U.val.val)
+    (fun U ↦ U.val.property.preimage f)
+    (f.iSup_preimage_eq_top (by rw [iSup_subtype]; exact hcover.symm))
+  have : ((pushforward f).obj E).IsQuasicoherent := isQuasicoherent_pushforward E f
+  -- The sections of `f_* E` over an open are those of `E` over its preimage, by
+  -- `pushforward_obj_obj`.
+  obtain ⟨G, hG, ψ, hψ⟩ := exists_isFinitePresentation_forall_exists_app_eq ((pushforward f).obj E)
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val) s
+  refine ⟨G, hG, ((pullbackPushforwardAdjunction f).homEquiv G E).symm ψ, hs _ fun k ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hψ k
+  refine ⟨f.pullbackSections G k.1.val w, ?_⟩
+  refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ w).symm.trans ?_
+  rw [Equiv.apply_symm_apply]
+  exact hw
 
 end AffinePullback
 
