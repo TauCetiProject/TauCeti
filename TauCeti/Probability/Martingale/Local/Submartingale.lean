@@ -31,8 +31,8 @@ sum of a local submartingale and a local martingale.
   paths are stable under stopping.
 * `ProbabilityTheory.IsLocalSubmartingale.stopIndicator`: a stopped local submartingale is a local
   submartingale.
-* `ProbabilityTheory.IsLocalSubmartingale.add`, `ProbabilityTheory.IsLocalSubmartingale.const_smul`:
-  local submartingales are closed under sums and nonnegative multiples.
+* `ProbabilityTheory.IsLocalSubmartingale.add`: the sum of two local submartingales is a local
+  submartingale.
 
 ## Provenance
 
@@ -68,18 +68,7 @@ theorem MeasureTheory.Filtration.isStable_submartingale_isCadlag [SecondCountabl
 
 namespace ProbabilityTheory.IsLocalSubmartingale
 
-variable {𝓕 : Filtration ι mΩ}
-
-/-- A nonnegative multiple of a local submartingale with values in an ordered Banach space is a
-local submartingale. -/
-protected theorem const_smul {E : Type*} [NormedAddCommGroup E] [PartialOrder E]
-    [IsOrderedAddMonoid E] [NormedSpace ℝ E] [CompleteSpace E] [IsOrderedModule ℝ E]
-    {X : ι → Ω → E} (hX : IsLocalSubmartingale X 𝓕 P) {c : ℝ} (hc : 0 ≤ c) :
-    IsLocalSubmartingale (c • X) 𝓕 P :=
-  isLocalSubmartingale_iff.2 <| Locally.map (isLocalSubmartingale_iff.1 hX) (c • ·) (smul_zero c)
-    fun _ h ↦ ⟨h.1.smul_nonneg hc, fun ω ↦ (h.2 ω).continuous_comp (continuous_const_smul c)⟩
-
-variable {X Y : ι → Ω → ℝ} [SecondCountableTopology ι] [IsFiniteMeasure P]
+variable {𝓕 : Filtration ι mΩ} {X Y : ι → Ω → ℝ} [SecondCountableTopology ι] [IsFiniteMeasure P]
 
 /-- If `X` is a real local submartingale and `τ` is a stopping time, then `1_{τ > ⊥} X^τ` is a local
 submartingale. The process `X` need not be adapted. -/

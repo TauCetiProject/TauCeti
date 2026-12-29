@@ -14,7 +14,6 @@ import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Martingale.Local.Submartingale
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.MonotoneAE
 
 /-!
@@ -182,16 +181,8 @@ theorem isLocalMartingale_iff_locally_martingale_isCadlag_isClassD :
       TauCeti.IsClassD Y 𝓕 P) 𝓕 X P := by
   -- Martingales with càdlàg paths are preserved by stopping at a deterministic time `v`.
   have hstop (Y : ι → Ω → E) (hY : Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) (v : ι) :
-      Martingale (stopIndicator (fun _ ↦ v) Y) 𝓕 P ∧
-        ∀ ω, IsCadlag (stopIndicator (fun _ ↦ v) Y · ω) := by
-    refine ⟨?_, isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag Y hY.2 _
-      (isStoppingTime_const 𝓕 v)⟩
-    rcases eq_bot_or_bot_lt v with rfl | hv
-    · simpa using martingale_zero E 𝓕 P
-    · rw [stopIndicator_eq_stoppedProcess fun _ ↦ WithTop.coe_lt_coe.2 hv]
-      convert hY.1.const_min v using 1
-      ext t ω
-      simp only [stoppedProcess, min_comm v, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe]
+      Martingale (fun t ↦ Y (min v t)) 𝓕 P ∧ ∀ ω, IsCadlag fun t ↦ Y (min v t) ω :=
+    ⟨hY.1.const_min v, fun ω ↦ by simpa only [min_comm v] using (hY.2 ω).comp_min_const v⟩
   exact ⟨fun hX ↦ (TauCeti.locally_and_isClassD_iff_locally_and_isClassDL hstop).2
     ((isLocalMartingale_iff.1 hX).mono fun Y hY ↦ ⟨hY, hY.1.isClassDL_of_ae_isRightContinuous
       (ae_of_all _ fun ω ↦ (hY.2 ω).isRightContinuous)⟩), fun h ↦ isLocalMartingale_iff.2 h.left⟩
