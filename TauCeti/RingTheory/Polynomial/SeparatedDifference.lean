@@ -5,11 +5,11 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.CommRing
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.Polynomial.Coeff
-import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.RingTheory.MvPolynomial.Prime
+public import Mathlib.Algebra.MvPolynomial.Equiv
+public import TauCeti.RingTheory.MvPolynomial.DividedDifference
+import Mathlib.Algebra.MvPolynomial.Monad
+import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Tactic.FinCases
 
 /-!
 # The separated difference `(f(x) - f(y)) / (x - y)`
@@ -44,10 +44,11 @@ obeys a chain rule for composition. Over a commutative ring, `x - y` is a regula
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
   its Applications 77, Cambridge University Press, 2000, §1.5, p. 52.
 
-The definition and the proof of the defining identity are adapted from
+The definition is adapted from
 `POLY/Composition/SeparatedDifference.lean` in B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>; there the coefficient map and the chain rule are proved
 over a domain by cancelling `x - y`, while here they are proved over every commutative semiring.
+The defining identity and Leibniz rule specialize `MvPolynomial.firstDividedDifference`.
 The chain rule follows from the Leibniz rule.
 -/
 
@@ -78,16 +79,25 @@ theorem separatedDifference_monomial (n : ℕ) (a : R) :
       ∑ j ∈ Finset.range n, MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) := by
   rw [separatedDifference_def, sum_monomial_index _ _ (by rw [map_zero, zero_mul])]
 
-private noncomputable def separatedDifferenceLinearMap : R[X] →ₗ[R] MvPolynomial (Fin 2) R :=
-  Polynomial.lsum fun i ↦
-    (LinearMap.mulRight R (∑ j ∈ Finset.range i,
-      MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (i - 1 - j))).comp (Algebra.linearMap R _)
+/-- Viewing `f` as a polynomial in the first variable, its first divided difference
+specializes to the separated difference at `(u, u′, v) = (y, x, 0)`. -/
+theorem separatedDifference_eq_aeval_firstDividedDifference (f : R[X]) :
+    separatedDifference f =
+      MvPolynomial.aeval ![MvPolynomial.X 1, MvPolynomial.X 0, 0]
+        (MvPolynomial.firstDividedDifference (f.toMvPolynomial 0)) := by
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [separatedDifference_def, sum_add_index p q _ (by simp) (by simp [add_mul])]
+    rw [← separatedDifference_def, ← separatedDifference_def, hp, hq, map_add, map_add, map_add]
+  | monomial n a =>
+    rw [separatedDifference_monomial, ← C_mul_X_pow_eq_monomial]
+    simp [map_sum]
 
 /-- The separated difference is additive. -/
 @[simp]
 theorem separatedDifference_add (f g : R[X]) :
-    separatedDifference (f + g) = separatedDifference f + separatedDifference g :=
-  map_add separatedDifferenceLinearMap f g
+    separatedDifference (f + g) = separatedDifference f + separatedDifference g := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_add]
 
 /-- The separated difference of a constant is `0`. -/
 @[simp]
@@ -97,8 +107,8 @@ theorem separatedDifference_C (a : R) : separatedDifference (C a) = 0 := by
 
 /-- The separated difference of zero is `0`. -/
 @[simp]
-theorem separatedDifference_zero : separatedDifference (0 : R[X]) = 0 :=
-  map_zero separatedDifferenceLinearMap
+theorem separatedDifference_zero : separatedDifference (0 : R[X]) = 0 := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_zero]
 
 /-- The separated difference of one is `0`. -/
 @[simp]
@@ -128,51 +138,55 @@ theorem separatedDifference_X_pow (n : ℕ) :
       ∑ j ∈ Finset.range n, MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) := by
   simpa [← C_mul_X_pow_eq_monomial] using separatedDifference_monomial n (1 : R)
 
+/-- The separated difference commutes with scalar multiplication. -/
+@[simp]
+theorem separatedDifference_smul (a : R) (f : R[X]) :
+    separatedDifference (a • f) = a • separatedDifference f := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_smul]
+
+/-- The separated difference commutes with finite sums. -/
+@[simp]
+theorem separatedDifference_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
+    separatedDifference (∑ i ∈ s, f i) = ∑ i ∈ s, separatedDifference (f i) := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_sum]
+
 /-- The separated difference commutes with multiplication by constants. -/
 @[simp]
 theorem separatedDifference_C_mul (a : R) (f : R[X]) :
     separatedDifference (C a * f) = MvPolynomial.C a * separatedDifference f := by
-  rw [← smul_eq_C_mul, ← MvPolynomial.smul_eq_C_mul]
-  exact map_smul separatedDifferenceLinearMap a f
-
-/-- Multiplication by `X`: `sd(f X) = sd(f) · y + f(x)`. -/
-theorem separatedDifference_mul_X (f : R[X]) :
-    separatedDifference (f * X) =
-      separatedDifference f * MvPolynomial.X 1 + f.eval₂ MvPolynomial.C (MvPolynomial.X 0) := by
-  induction f using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [add_mul, separatedDifference_add, separatedDifference_add, hp, hq, eval₂_add]
-    ring
-  | monomial n a =>
-    simp only [monomial_mul_X, separatedDifference_monomial, eval₂_monomial,
-      Nat.add_sub_cancel, TauCeti.geom_sum₂_succ_mul_right, mul_add, mul_assoc]
+  rw [← smul_eq_C_mul, separatedDifference_smul, MvPolynomial.smul_eq_C_mul]
 
 /-- The **Leibniz rule** for separated differences: `sd(p q) = sd(p) · q(y) + p(x) · sd(q)`. -/
 theorem separatedDifference_leibniz (p q : R[X]) :
     separatedDifference (p * q) =
       separatedDifference p * q.eval₂ MvPolynomial.C (MvPolynomial.X 1) +
         p.eval₂ MvPolynomial.C (MvPolynomial.X 0) * separatedDifference q := by
-  induction q using Polynomial.induction_on with
-  | C a =>
-    rw [mul_comm, separatedDifference_C_mul, separatedDifference_C, eval₂_C]
-    ring
-  | add q r hq hr =>
-    rw [mul_add, separatedDifference_add, separatedDifference_add, hq, hr, eval₂_add]
-    ring
-  | monomial n a h =>
-    rw [show p * (C a * X ^ (n + 1)) = p * (C a * X ^ n) * X by ring,
-      show C a * X ^ (n + 1) = C a * X ^ n * X by ring, separatedDifference_mul_X,
-      separatedDifference_mul_X, h]
-    simp only [eval₂_mul, eval₂_X]
-    ring
+  rw [mul_comm p q]
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_mul,
+    MvPolynomial.firstDividedDifference_mul, map_add, MvPolynomial.rename_toMvPolynomial,
+    MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, Matrix.cons_val_one,
+    aeval_def, MvPolynomial.algebraMap_eq]
+  ring
+
+/-- Multiplication by `X`: `sd(f X) = sd(f) · y + f(x)`. -/
+theorem separatedDifference_mul_X (f : R[X]) :
+    separatedDifference (f * X) =
+      separatedDifference f * MvPolynomial.X 1 + f.eval₂ MvPolynomial.C (MvPolynomial.X 0) := by
+  rw [separatedDifference_leibniz, eval₂_X, separatedDifference_X, mul_one]
 
 /-- The separated difference commutes with every ring homomorphism of the coefficients. -/
 theorem map_separatedDifference (f : R[X]) (φ : R →+* S) :
     (separatedDifference f).map φ = separatedDifference (f.map φ) := by
-  induction f using Polynomial.induction_on' with
-  | add p q hp hq => rw [separatedDifference_add, map_add, hp, hq, Polynomial.map_add,
-      separatedDifference_add]
-  | monomial n a => simp [map_sum]
+  have h : (f.map φ).toMvPolynomial (0 : Fin 2) =
+      MvPolynomial.map φ (f.toMvPolynomial 0) := by
+    simp only [toMvPolynomial, aeval_def, MvPolynomial.algebraMap_eq, eval₂_map, hom_eval₂,
+      MvPolynomial.map_X, MvPolynomial.map_comp_C]
+  rw [separatedDifference_eq_aeval_firstDividedDifference,
+    separatedDifference_eq_aeval_firstDividedDifference, h, MvPolynomial.firstDividedDifference_map,
+    MvPolynomial.map_aeval_eq_aeval_map_map]
+  congr 2
+  funext i
+  fin_cases i <;> simp
 
 /-- The **chain rule** for separated differences: with `u = h(x)` and `v = h(y)`,
 `sd(g ∘ h) = sd(g)(u, v) · sd(h)`. -/
@@ -207,14 +221,14 @@ variable {R : Type*} [CommRing R]
 /-- The separated difference commutes with negation. -/
 @[simp]
 theorem separatedDifference_neg (f : R[X]) :
-    separatedDifference (-f) = -separatedDifference f :=
-  map_neg separatedDifferenceLinearMap f
+    separatedDifference (-f) = -separatedDifference f := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_neg]
 
 /-- The separated difference commutes with subtraction. -/
 @[simp]
 theorem separatedDifference_sub (f g : R[X]) :
-    separatedDifference (f - g) = separatedDifference f - separatedDifference g :=
-  map_sub separatedDifferenceLinearMap f g
+    separatedDifference (f - g) = separatedDifference f - separatedDifference g := by
+  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_sub]
 
 /-- The separated difference of an integer is `0`. -/
 @[simp]
@@ -225,10 +239,13 @@ theorem separatedDifference_intCast (n : ℤ) : separatedDifference (↑n : R[X]
 theorem separatedDifference_mul (f : R[X]) :
     separatedDifference f * (MvPolynomial.X 0 - MvPolynomial.X 1) =
       f.eval₂ MvPolynomial.C (MvPolynomial.X 0) - f.eval₂ MvPolynomial.C (MvPolynomial.X 1) := by
-  simp only [separatedDifference_def, eval₂_eq_sum, Polynomial.sum_def]
-  rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [mul_assoc, (Commute.all (MvPolynomial.X 0) (MvPolynomial.X 1)).geom_sum₂_mul, mul_sub]
+  rw [separatedDifference_eq_aeval_firstDividedDifference, mul_comm]
+  have h := congrArg
+    (MvPolynomial.aeval ![MvPolynomial.X (R := R) (1 : Fin 2), MvPolynomial.X 0, 0])
+    (MvPolynomial.sub_mul_firstDividedDifference (f.toMvPolynomial 0))
+  simpa only [map_mul, map_sub, MvPolynomial.aeval_X, MvPolynomial.rename_toMvPolynomial,
+    MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, Matrix.cons_val_one,
+    aeval_def, MvPolynomial.algebraMap_eq] using h
 
 /-- The separated difference is the unique `P` with `P · (x - y) = f(x) - f(y)`, over every
 commutative ring. -/

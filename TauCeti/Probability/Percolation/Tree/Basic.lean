@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Percolation.CriticalParameter
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
+import TauCeti.Combinatorics.Tree.Plane.LocalTopology
 import TauCeti.Data.List.Prefix.Finset
 
 /-!
@@ -68,6 +69,11 @@ when the cluster is.
 * `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_isFinite`,
   `TauCeti.LocallyFiniteTree.percolationProb_one_of_not_isFinite`: `θ_T ≡ 0` on a finite tree, and
   `θ_T(1) = 1` on an infinite one.
+* `TauCeti.LocallyFiniteTree.percolationProb_eq_setBernoulli_real_keptTree`: `θ_T(p)` is the
+  probability that the tree of open edges is infinite, for a Bernoulli random set of words that need
+  not be chosen in terms of `T`.
+* `TauCeti.LocallyFiniteTree.measurable_percolationProb`: `θ_T(p)` is a measurable function of the
+  tree `T`.
 * `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_tsum`: the first-moment bound
   `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|` for every cutset `C`.
 * `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_lt_criticalProb`,
@@ -457,6 +463,26 @@ theorem percolationProb_one_of_not_isFinite (hT : ¬T.IsFinite) : T.percolationP
     exact hT
   rw [percolationProb_def, percolationLaw_one, measureReal_def,
     Measure.dirac_apply_of_mem this, ENNReal.toReal_one]
+
+/-- `θ_T(p)` is the probability that the tree of open edges is infinite, when the configuration is a
+Bernoulli random set of any words that include the non-root vertices of `T`. So one random set, for
+instance of all words, serves every tree at once. -/
+theorem percolationProb_eq_setBernoulli_real_keptTree {u : Set (List ℕ)}
+    (hu : {x | T.IsVertex x ∧ x ≠ []} ⊆ u) (p : I) :
+    T.percolationProb p = setBer(u, p).real {ω | ¬(T.keptTree ω).IsFinite} := by
+  have hinter : Measurable fun ω : Set (List ℕ) ↦ ω ∩ {x | T.IsVertex x ∧ x ≠ []} :=
+    measurable_id'.inter measurable_const
+  simp only [isFinite_keptTree_iff_finite_rootCluster, Set.not_finite]
+  rw [percolationProb_def, percolationLaw_def, ← Set.inter_eq_right.2 hu, ← map_inter_setBernoulli,
+    map_measureReal_apply hinter T.measurableSet_setOf_infinite_rootCluster]
+  simp
+
+/-- The percolation probability `θ_T(p)` is a measurable function of the tree `T`. -/
+@[fun_prop] theorem measurable_percolationProb (p : I) :
+    Measurable fun T : LocallyFiniteTree ↦ T.percolationProb p := by
+  simp only [percolationProb_eq_setBernoulli_real_keptTree (Set.subset_univ _), measureReal_def]
+  exact (measurable_measure_prodMk_left
+    (measurable_keptTree measurableSet_setOf_isFinite.compl)).ennreal_toReal
 
 /-- **First-moment bound.** For every cutset `C`, `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|`: an infinite open
 cluster contains a vertex of `C`, and each vertex `x` of `C` is in the open cluster with

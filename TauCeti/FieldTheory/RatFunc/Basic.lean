@@ -37,6 +37,8 @@ nonzero polynomial over `K` as a unit of `K(X)`, and shows that `K(X)` is the fr
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
 * `TauCeti.RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff`: `c X + d X⁻¹` is a constant `e` only when
   `c = d = e = 0`.
+* `TauCeti.RatFunc.natCast_mul_X_sub_intCast_ne_zero`: `a X - b` is nonzero in `K(X)` for a natural
+  number `a ≠ 0` and an integer `b`, in characteristic zero.
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
   `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
   `1 - X/u` is nonzero for every `u : K`.
@@ -137,6 +139,13 @@ theorem C_mul_X_add_C_mul_X_inv_eq_C_iff {c d e : K} :
   · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 2) hp
   · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 0) hp
   · simpa using (congrArg (fun p : Polynomial K ↦ p.coeff 1) hp).symm
+
+/-- In characteristic zero, the linear polynomial `a X - b` with a natural number `a ≠ 0` and an
+integer `b`, read in `K(X)`, is nonzero. -/
+theorem natCast_mul_X_sub_intCast_ne_zero [CharZero K] {a : ℕ} (ha : a ≠ 0) (b : ℤ) :
+    (a : RatFunc K) * X - (b : RatFunc K) ≠ 0 := by
+  simpa [sub_eq_add_neg] using
+    C_mul_X_add_C_ne_zero (K := K) (c := a) (d := -b) (.inl (Nat.cast_ne_zero.2 ha))
 
 /-- A nonzero polynomial `p`, as a unit of `K(X)`. -/
 noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=

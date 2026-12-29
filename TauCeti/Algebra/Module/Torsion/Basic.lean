@@ -109,6 +109,8 @@ submodule.
   torsion modules are torsion.
 * `Module.IsTorsion.subsingleton_of_isTorsionFree`: a module over a ring that is both torsion and
   torsion-free is trivial.
+* `Module.isTorsionBy_pi_quotient_span_pow`: the product `∀ i, R ⧸ (r ^ e i)` is killed by
+  `r ^ n` when `e i ≤ n` for all `i`.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
 * `TauCeti.ker_toModuleEnd_pow`: the kernel of the `n`-th power of multiplication by `a` is the
@@ -648,6 +650,14 @@ theorem Module.isTorsionBy_quotient_span_singleton {R : Type*} [CommRing R] (r :
     Module.IsTorsionBy R (R ⧸ Ideal.span {r}) r :=
   (Module.isTorsionBy_quotient_iff _ r).mpr fun x =>
     Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self r)
+
+/-- If `e i ≤ n` for all `i`, the product `∀ i, R ⧸ (r ^ e i)` is killed by `r ^ n`, even when there
+are infinitely many factors. -/
+theorem Module.isTorsionBy_pi_quotient_span_pow {R ι : Type*} [CommRing R] (r : R) {e : ι → ℕ}
+    {n : ℕ} (he : ∀ i, e i ≤ n) :
+    Module.IsTorsionBy R (∀ i, R ⧸ Ideal.span {r ^ e i}) (r ^ n) := fun q => funext fun i =>
+  (Module.isTorsionBy_quotient_iff _ _).2 (fun x => Ideal.mul_mem_right x _
+    (Ideal.mem_span_singleton.2 (pow_dvd_pow r (he i)))) (x := q i)
 
 namespace TauCeti
 

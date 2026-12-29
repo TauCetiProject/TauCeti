@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected
 public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.AbsoluteGaloisGroup
 public import TauCeti.RingTheory.Deformation.Problem.Charpoly
+public import TauCeti.RingTheory.Deformation.Problem.MinimallyRamified
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -62,6 +63,10 @@ off-diagonal entry of `ρ(τ)` comes from a nonzero entry of `ρbar(τ)`.
   `(ρ(τ) - 1) ^ 2 = 0`, and
   `MonoidHom.IsProtectedAt.unipotentInertiaProblem_eq_unipotentAt_inf_fixedDet`: the corresponding
   equality of deformation problems.
+* `MonoidHom.IsProtectedAt.charpolyOn_inertiaSubgroup_eq_minimallyRamifiedAt` and
+  `MonoidHom.IsProtectedAt.unipotentInertiaProblem_eq_minimallyRamifiedAt_inf_fixedDet`: the
+  lifts with unipotent inertia are those minimally ramified, in the sense of Clozel–Harris–Taylor,
+  at a generator of tame inertia.
 * `MonoidHom.IsProtectedAt.exists_isUnipotentInertiaNormalForm`: the normal form of a protected
   representation.
 * `MonoidHom.IsProtectedAt.unipotentInertiaHomEquiv_symm_apply`: the morphism classifying a lift
@@ -78,6 +83,9 @@ off-diagonal entry of `ρ(τ)` comes from a nonzero entry of `ρbar(τ)`.
 
 * CaptainSude, *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemma 3.1
   and its proof, for coefficients of residue characteristic five, `q ≡ 1 mod 5` and `ρbar(σ) = 1`.
+* L. Clozel, M. Harris and R. Taylor, *Automorphy for some `l`-adic lifts of automorphic mod `l`
+  Galois representations*, Publ. Math. IHÉS 108 (2008), Definition 2.4.14, for minimally
+  ramified lifts.
 -/
 
 public section
@@ -212,6 +220,34 @@ theorem unipotentInertiaProblem_eq_unipotentAt_inf_fixedDet
       .unipotentAt Λ (τ : Field.absoluteGaloisGroup K) 2
         (by simpa using h.sub_one_pow_card_eq_zero τ.property) ⊓ .fixedDet ψ hψ := by
   rw [unipotentInertiaProblem, h.charpolyOn_inertiaSubgroup_eq_unipotentAt hp hτ]
+
+include hp hτ in
+/-- **Unipotent inertia is minimal ramification.** Away from the residue characteristic, for a
+protected representation of rank two, the condition on the characteristic polynomials of inertia is
+the condition that a lift be minimally ramified, in the sense of Clozel–Harris–Taylor, at a
+generator `τ` of tame inertia. -/
+theorem charpolyOn_inertiaSubgroup_eq_minimallyRamifiedAt :
+    DeformationProblem.charpolyOn (Λ := Λ) (ρbar := ρbar) (inertiaSubgroup K)
+        (fun _ ↦ (X - 1) ^ Fintype.card (Fin 2))
+        (fun g hg ↦ by simpa using (isProtectedAt_iff_charpoly.mp h).2 g hg) =
+      .minimallyRamifiedAt Λ (τ : Field.absoluteGaloisGroup K) :=
+  DeformationProblem.ext fun A ρ ↦ by
+    have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero k (ne_zero_of_coprime_ringChar hp)⟩
+    have hne := h.apply_ne_one_of_topologicalClosure_zpowers_eq_top ρ.isLocallyConstant_residual hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)
+    rw [h.charpolyOn_inertiaSubgroup_eq_unipotentAt hp hτ,
+      DeformationProblem.minimallyRamifiedAt_eq_unipotentAt_fin_two _ hne]
+
+include hp hτ in
+/-- Away from the residue characteristic, the unipotent-inertia problem of a protected
+representation of rank two consists of the lifts with determinant `ψ` that are minimally ramified
+at a generator `τ` of tame inertia. -/
+theorem unipotentInertiaProblem_eq_minimallyRamifiedAt_inf_fixedDet
+    (ψ : Field.absoluteGaloisGroup K →* Λˣ)
+    (hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g)) :
+    h.unipotentInertiaProblem ψ hψ =
+      .minimallyRamifiedAt Λ (τ : Field.absoluteGaloisGroup K) ⊓ .fixedDet ψ hψ := by
+  rw [unipotentInertiaProblem, h.charpolyOn_inertiaSubgroup_eq_minimallyRamifiedAt hp hτ]
 
 include h hp hτ in
 /-- Over a complete coefficient ring, away from the residue characteristic of `K`, a continuous

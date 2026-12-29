@@ -80,6 +80,17 @@ theorem dicksonQuadratic_def (a c : K) :
         MvPolynomial.X 1 ^ 2 + MvPolynomial.C ((c - c⁻¹) ^ 2 * a) := by
   rw [dicksonQuadratic]
 
+/-- Inverting the parameter interchanges the two roots of the same quadratic. -/
+@[simp]
+theorem dicksonQuadratic_inv (a c : K) :
+    dicksonQuadratic a c⁻¹ = dicksonQuadratic a c := by
+  rw [dicksonQuadratic_def, dicksonQuadratic_def, inv_inv, add_comm c⁻¹, sub_sq_comm]
+
+/-- Dickson quadratic factors commute with coefficient maps. -/
+theorem map_dicksonQuadratic {L : Type*} [Field L] (φ : K →+* L) (a c : K) :
+    (dicksonQuadratic a c).map φ = dicksonQuadratic (φ a) (φ c) := by
+  simp [dicksonQuadratic_def]
+
 /-- For `v ≠ 0` and `c ≠ 0`, substituting `y = v + a / v` splits `dicksonQuadratic a c` into
 linear factors in `x`, with roots `c v + c⁻¹ a / v` and `c⁻¹ v + c a / v`. -/
 theorem aeval_dicksonQuadratic {E : Type*} [Field E] [Algebra K E] {v : E} (hv : v ≠ 0) (a : K)
