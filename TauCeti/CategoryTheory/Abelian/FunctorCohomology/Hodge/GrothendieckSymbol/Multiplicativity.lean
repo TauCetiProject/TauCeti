@@ -391,16 +391,14 @@ private lemma boundary_comp_snocLift_app_freeMk
       rw [mul_comm, Nat.add_comm (j : ℕ) d, TauCeti.neg_one_pow_add_mul_neg_one_pow]
     rw [Fin.val_last, ← mul_assoc, hd]
     exact (TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ _ _).symm
-  rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, Witnessed.boundary_app_of]
-  refine (map_sum ((snocLift d).app X).hom _ _).trans ?_
-  have hterm (j : Fin (d + 1)) : ((snocLift d).app X).hom ((-1 : ℤ) ^ (j : ℕ) •
-      FreeAddCommGroup.of ((Witnessed.reindex (snocRel d) j.succAbove).app X t)) =
+  refine (Witnessed.boundary_comp_app_freeMk (snocLift d) t).trans ?_
+  have hterm (j : Fin (d + 1)) : (-1 : ℤ) ^ (j : ℕ) • (snocLift d).app X
+      (AddCommGrpCat.freeMk ((Witnessed.reindex (snocRel d) j.succAbove).app X t)) =
       ((-1 : ℤ) ^ (j : ℕ) • (L.submatrix j.succAbove Fin.castSucc).det) •
         (ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (t.val.1.1 j).snd) :
           ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ⊗ₜ[ℤ]
         AddCommGrpCat.freeMk t.val.1.2 := by
-    refine (map_zsmul ((snocLift d).app X).hom _ _).trans ((congrArg ((-1 : ℤ) ^ (j : ℕ) • ·)
-      ((congrArg _ (AddCommGrpCat.freeMk_eq_of _)).symm.trans (snocLift_app_freeMk _))).trans ?_)
+    refine (congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) (snocLift_app_freeMk _)).trans ?_
     simp only [Witnessed.reindex_app_fst, Witnessed.reindex_app_snd]
     rw [TensorProduct.smul_tmul', smul_assoc]
     -- The minors of `init l` are the submatrices of `l` without the last column.
