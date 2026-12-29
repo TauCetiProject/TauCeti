@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
-public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.SmoothSeries
-import TauCeti.Analysis.Distribution.TestFunction.Translation
-import TauCeti.Analysis.Sobolev.DifferentialForm.Leibniz
+import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
-import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
+import TauCeti.Analysis.Sobolev.DifferentialForm.Mollification
+import TauCeti.Analysis.Sobolev.DifferentialForm.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 
@@ -42,53 +41,14 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set TopologicalSpace ContinuousLinearMap ContinuousAlternatingMap
+open Filter MeasureTheory Set TopologicalSpace ContinuousLinearMap
 open scoped ContDiff Distributions Convolution ENNReal Topology
 
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {μ : Measure V} {Ω : Opens V} {k : ℕ}
-  {u : V → Covector V k} {w : V → Covector V (k + 1)}
-
-/-- Interior mollification commutes with the weak exterior derivative. The original form is locally
-integrable on the whole space, but the derivative identity is required only on `Ω`, which
-contains the support of the reflected translate of the kernel at `x`. -/
-theorem HasWeakExtDerivOn.extDeriv_convolution_left [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
-    [SFinite μ] (h : HasWeakExtDerivOn μ Ω u w) (hu : LocallyIntegrable u μ)
-    {ρ : V → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hc : HasCompactSupport ρ)
-    (x : V) (hx : ∀ t ∈ tsupport ρ, x - t ∈ Ω) :
-    extDeriv (fun y ↦ ((ρ ⋆[lsmul ℝ ℝ, μ] u) y).ofCovector) x =
-      ((ρ ⋆[lsmul ℝ ℝ, μ] w) x).ofCovector := by
-  -- Cache the operator-space instances as in HasWeakExtDerivOn.contDiffOn_smul.
-  let : NormedAddCommGroup (V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := inferInstance
-  let : NormedSpace ℝ (V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := inferInstance
-  have hconv {j : ℕ} (f : V → Covector V j) :
-      (fun y ↦ ((ρ ⋆[lsmul ℝ ℝ, μ] f) y).ofCovector) =
-        ρ ⋆[lsmul ℝ ℝ, μ] (fun y ↦ (f y).ofCovector) := by
-    funext y
-    simp only [convolution_lsmul_swap, ← Covector.ofCovectorL_apply,
-      ← ContinuousLinearEquiv.integral_comp_comm, map_smul]
-  have hu' := locallyIntegrableOn_univ.mp
-    (hu.locallyIntegrableOn univ).covector_ofCovector
-  let L := lsmul ℝ ℝ (E := V [⋀^Fin k]→L[ℝ] ℝ)
-  have hd := (hc.hasFDerivAt_convolution_left L (hρ.of_le (by simp)) hu' x).fderiv
-  have hi := ((hc.fderiv ℝ).convolutionExists_left (𝕜 := ℝ)
-    (F := V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) (L.precompL V)
-    (hρ.continuous_fderiv (by simp)) hu' x).integrable_swap
-  have ht := h.integral_smul_ofCovector (reflectTranslateTestFunction ρ x hρ hc hx)
-  -- Pass alternation through the integral of the differentiated kernel.
-  rw [hconv u, extDeriv, hd, convolution_eq_swap]
-  rw [← alternatizeUncurryFinCLM_apply,
-    ← (alternatizeUncurryFinCLM ℝ V ℝ (n := k)).integral_comp_comm (𝕜 := ℝ) hi]
-  simp only [reflectTranslateTestFunction_apply, fderiv_reflectTranslateTestFunction] at ht
-  rw [congrFun (hconv w) x, convolution_lsmul_swap, ht, ← integral_neg]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  beta_reduce
-  rw [← alternatizeUncurryFinCLM_apply, ← map_neg]
-  congr 1
-  ext v
-  simp [L]
+  {u : V → Covector V k}
 
 namespace WpForm
 
@@ -108,27 +68,23 @@ theorem exists_testFunction_approximation_of_hasCompactSupport (hp : p ≠ ⊤)
     (memLp_indicator_iff_restrict Ω.isOpen.nullMeasurableSet).mpr (Lp.memLp (extDeriv v))
   have hd : HasWeakExtDerivOn μ ⊤ u w :=
     ((hasWeakExtDerivOn v).congr_ae hv).indicator_of_tsupport_subset hs
-  obtain ⟨δ, hδ, K, hK, hKU, -, hsupp⟩ :=
-    hc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ)
-      (inter_mem (Ω.isOpen.mem_nhdsSet.mpr hs) hU)
+  obtain ⟨δ, hδ, hδU⟩ := (Metric.hasBasis_nhdsSet_cthickening hc.isCompact).mem_iff.mp
+    (inter_mem (Ω.isOpen.mem_nhdsSet.mpr hs) hU)
   let ρ := fun n ↦ ContDiffBump.shrinking (c := (0 : V)) hδ n
-  let φ : ℕ → 𝓓(Ω, Covector V k) := fun n ↦
-    ⟨(ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] u,
-      (ρ n).hasCompactSupport_normed.contDiff_convolution_left _ (ρ n).contDiff_normed
-        (hu.locallyIntegrable Fact.out),
-      hK.of_isClosed_subset (isClosed_tsupport _) (hsupp n),
-      (hsupp n).trans (hKU.trans inter_subset_left)⟩
-  have hcoe (n : ℕ) : ⇑(φ n) = (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] u := rfl
+  choose φ hcoe hsupp using fun n ↦
+    (hu.locallyIntegrable Fact.out).exists_testFunction_eq_normed_convolution
+      hc.isCompact subset_rfl (hδU.trans inter_subset_left) (ρ n)
+      (ContDiffBump.rOut_shrinking_le hδ n)
   have hφ (n : ℕ) : ⇑(TestFunction.covectorExtDerivCLM (φ n)) =
       (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] w := by
     funext x
     rw [TestFunction.covectorExtDerivCLM_apply]
     simp only [hcoe]
     simpa only [Covector.toCovector_ofCovector] using congrArg Covector.toCovector
-      (hd.extDeriv_convolution_left (hu.locallyIntegrable Fact.out)
-        (ρ := (ρ n).normed μ) (ρ n).contDiff_normed (ρ n).hasCompactSupport_normed x
+      (hd.extDeriv_convolution_left (ρ := (ρ n).normed μ) (ρ n).contDiff_normed
+        (ρ n).hasCompactSupport_normed x
         (fun _ _ ↦ trivial))
-  refine ⟨φ, fun n ↦ (hsupp n).trans (hKU.trans inter_subset_right), ?_⟩
+  refine ⟨φ, fun n ↦ (hsupp n).trans (hδU.trans inter_subset_right), ?_⟩
   apply isClosedEmbedding_value_prod_extDeriv.isInducing.tendsto_nhds_iff.mpr
   -- Apply the same approximate identity to the form and to its derivative.
   have hlim {j : ℕ} {f : V → Covector V j} (hf : MemLp f p μ)
@@ -136,12 +92,11 @@ theorem exists_testFunction_approximation_of_hasCompactSupport (hp : p ≠ ⊤)
       {ψ : ℕ → 𝓓(Ω, Covector V j)} (hψ : ∀ n, ⇑(ψ n) = (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f) :
       Tendsto (fun n ↦ TestFunction.ambientToLp ℝ p (μ.restrict Ω) (ψ n)) atTop (𝓝 g) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_eLpNorm_normed_convolution_sub hp (ContDiffBump.tendsto_rOut_shrinking hδ) hf)
-      (fun _ ↦ zero_le) fun n ↦ ?_
-    rw [eLpNorm_congr_ae (((TestFunction.coeFn_ambientToLp (ψ n)).trans
-      (EventuallyEq.of_eq (hψ n))).sub hg)]
-    exact eLpNorm_mono_measure _ Measure.restrict_le_self
+    refine (tendsto_eLpNorm_normed_convolution_sub_restrict hp
+      (ContDiffBump.tendsto_rOut_shrinking hδ) one_pos
+      (hf.restrict (Metric.thickening 1 (Ω : Set V)))).congr fun n ↦ ?_
+    exact eLpNorm_congr_ae (((TestFunction.coeFn_ambientToLp (ψ n)).trans
+      (EventuallyEq.of_eq (hψ n))).sub hg).symm
   simp only [Function.comp_def, ContinuousLinearMap.prod_apply,
     value_ofTestFunctionL, extDeriv_ofTestFunctionL]
   exact (hlim hu hv hcoe).prodMk_nhds
@@ -156,38 +111,6 @@ theorem mem_wpForm0Submodule_of_hasCompactSupport (hp : p ≠ ⊤)
     (U := univ) univ_mem
   exact (mem_wpForm0Submodule_iff v).mpr (mem_closure_of_tendsto hφ
     (.of_forall fun n ↦ mem_range_self (φ n)))
-
-omit [μ.IsAddHaarMeasure] in
-/-- Multiplication by a smooth scalar function with essentially bounded value and derivative
-preserves the Sobolev space of forms. The second component is given by the Leibniz rule. -/
-theorem exists_value_extDeriv_ae_eq_smul [IsFiniteMeasureOnCompacts μ]
-    (v : WpForm μ Ω p k) {ζ : V → ℝ} (hζ : ContDiffOn ℝ ∞ ζ Ω)
-    (hb : MemLp ζ ⊤ (μ.restrict Ω)) (hd : MemLp (fderiv ℝ ζ) ⊤ (μ.restrict Ω)) :
-    ∃ b : WpForm μ Ω p k, value b =ᵐ[μ.restrict Ω] (fun x ↦ ζ x • value v x) ∧
-      extDeriv b =ᵐ[μ.restrict Ω] fun x ↦ ζ x • extDeriv v x +
-        Covector.toCovector (alternatizeUncurryFin
-          ((fderiv ℝ ζ x).smulRight (value v x).ofCovector)) := by
-  -- Cache the operator-space instances as in HasWeakExtDerivOn.contDiffOn_smul.
-  let : NormedAddCommGroup (V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := inferInstance
-  let : NormedSpace ℝ (V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := inferInstance
-  have hv := hb.smul (r := p) (Lp.memLp (value v))
-  have hdv := hb.smul (r := p) (Lp.memLp (extDeriv v))
-  have hprod := (smulRightL ℝ ℝ ℝ V (V [⋀^Fin k]→L[ℝ] ℝ)).memLp_of_bilin p hd
-    ((Covector.ofCovectorL V k).toContinuousLinearMap.comp_memLp (value v))
-  have hterm := hprod.continuousLinearMap_comp
-    ((Covector.ofCovectorL V (k + 1)).symm.toContinuousLinearMap.comp
-      (alternatizeUncurryFinCLM ℝ V ℝ))
-  have hw : MemLp (fun x ↦ ζ x • extDeriv v x +
-      Covector.toCovector (alternatizeUncurryFin
-        ((fderiv ℝ ζ x).smulRight (value v x).ofCovector))) p (μ.restrict Ω) := by
-    simpa [Pi.add_def, Function.comp_def] using hdv.add hterm
-  have h := (hasWeakExtDerivOn v).contDiffOn_smul hζ
-  refine ⟨mk (hv.toLp _) (hw.toLp _) ((h.congr_ae hv.coeFn_toLp.symm).congr_ae_deriv
-    hw.coeFn_toLp.symm), ?_, ?_⟩
-  · rw [value_mk]
-    exact hv.coeFn_toLp
-  · rw [extDeriv_mk]
-    exact hw.coeFn_toLp
 
 /-- The correction replacing one piece `ζ v` by a test form can be arbitrarily small in the
 graph norm while keeping the new support inside the open set where `χ` is nonzero. -/
