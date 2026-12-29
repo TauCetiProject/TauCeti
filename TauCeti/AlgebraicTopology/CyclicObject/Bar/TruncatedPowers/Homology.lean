@@ -476,6 +476,7 @@ lemma d_oddChain (m i : ℕ) :
 /-! ### The homology of the weight parts -/
 
 /-- The functional `oddCoeff` is zero for `i = 0`. -/
+@[simp]
 lemma oddCoeff_zero_right (m : ℕ) : oddCoeff k e m 0 = 0 := by
   induction m with
   | zero =>

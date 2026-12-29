@@ -107,6 +107,7 @@ theorem positiveFaceSum_sum [Mul M] {ι : Type*} (s : Finset ι) (F : ι → M �
 
 /-- The operator `positiveFaceSum` for a tuple with one entry `u`, which multiplies `y` from the
 left. -/
+@[simp]
 theorem positiveFaceSum_cons [Mul M] (F : M → (Fin 0 → M) → N) (y u : M) (R : Fin 0 → M) :
     positiveFaceSum F y (Fin.cons u R) = F (u * y) R := by
   rw [positiveFaceSum, Fin.sum_univ_one, hochschildFace_succ_zero_cons_cons]
