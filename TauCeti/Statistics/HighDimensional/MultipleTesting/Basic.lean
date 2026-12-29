@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Probability.StochasticOrder.UpperSets
-public import TauCeti.Statistics.PValue
+public import TauCeti.Statistics.Testing.PValue
 -- Proof-only: the averaging inequality `TauCeti.div_le_add_div_add`.
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
