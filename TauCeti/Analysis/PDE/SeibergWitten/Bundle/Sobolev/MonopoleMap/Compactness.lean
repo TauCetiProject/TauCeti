@@ -102,14 +102,10 @@ local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "Λ⁺" => selfDual o hQ b
 
 -- Metric compatibility of a connection is stated for a `C¹` metric, which the smooth one is.
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceCompactness :
-    IsContMDiffRiemannianBundle I₀ 1 (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceCompactness :
-    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))}
   {hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞

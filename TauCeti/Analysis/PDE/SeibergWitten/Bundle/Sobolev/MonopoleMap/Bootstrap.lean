@@ -17,8 +17,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.SemilinearLimit
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.SemilinearSystem
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Semilinear.Limit
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Semilinear.System
 import TauCeti.Topology.VectorBundle.DiscSphere
 
 /-!
@@ -118,15 +118,11 @@ local notation "Λ⁺" => selfDual o hQ b
 local notation "Λ⁰" => fun x : X ↦ TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial X ℝ x
 
 -- Metric compatibility of a connection is stated for a `C¹` metric, which the smooth one is.
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceBootstrap :
-    IsContMDiffRiemannianBundle I₀ 1 (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 -- The Levi-Civita connection and the Riemannian volume are defined for a continuous metric, which
 -- the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceBootstrap :
-    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-! ### The equations in Coulomb gauge as a semilinear elliptic system -/
 

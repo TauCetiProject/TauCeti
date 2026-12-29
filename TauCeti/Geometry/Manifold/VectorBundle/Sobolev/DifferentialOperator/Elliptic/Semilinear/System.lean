@@ -486,25 +486,26 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_semilinear_of_ker
     h₁ h₂ hK hv (r := 1) ?_ hf
   -- `Q₁ (v, v)` takes values in a compact set, so it is bounded in `L²`, and so is `f`.
   obtain ⟨K', hK', hQ⟩ := exists_isCompact_forall_bilin_mem Q₁.contMDiff.continuous hK hK
-  obtain ⟨C₁, -, hC₁⟩ := B₁.exists_norm_besselPotentialOfContMDiffSection_zero_le
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top hK'
-  obtain ⟨C₂, hC₂, hle⟩ := B₁.exists_norm_ofContMDiffSection_le (s := 0)
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top le_rfl
+  have hp : 1 < ((2 : ℝ≥0) : ℝ≥0∞) := ENNReal.one_lt_two
+  have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨hp.le⟩
+  obtain ⟨C₁, -, hC₁⟩ :=
+    B₁.exists_norm_besselPotentialOfContMDiffSection_zero_le hp ENNReal.coe_ne_top hK'
+  obtain ⟨CQ, hCQ⟩ := exists_forall_norm_ofContMDiffSection B₁ hp le_rfl
+    (w := fun j ↦ (Q₁.clmApply (v j)).clmApply (v j))
+    ⟨C₁, fun j ↦ hC₁ _ fun x ↦ by simpa using hQ x _ _ (hv j x) (hv j x)⟩
   obtain ⟨C₀, hC₀, hest⟩ :=
     hL₁e.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm A₁ B₁ (t := 0) (by simp)
       T hT
   obtain ⟨Cu, hu⟩ := hu
   obtain ⟨Cf, hf⟩ := hf
-  refine ⟨C₀ * (C₂ * C₁ + Cf + Cu), fun j ↦ (hest _).trans ?_⟩
+  refine ⟨C₀ * (CQ + Cf + Cu), fun j ↦ (hest _).trans ?_⟩
   have h : L₁ (u j) = (Q₁.clmApply (v j)).clmApply (v j) + f j :=
     ContMDiffSection.ext fun x ↦ by simpa using h₁ j x
   rw [SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection, h, map_add]
   gcongr
-  · refine (norm_add_le _ _).trans (add_le_add ((hle _).trans ?_) ?_)
-    · gcongr
-      exact hC₁ _ fun x ↦ by simpa using hQ x _ _ (hv j x) (hv j x)
-    · rw [← B₁.inclusion_ofContMDiffSection hs]
-      exact (B₁.norm_inclusion_apply_le hs _).trans (hf j)
+  · refine (norm_add_le _ _).trans (add_le_add (hCQ j) ?_)
+    rw [← B₁.inclusion_ofContMDiffSection hs]
+    exact (B₁.norm_inclusion_apply_le hs _).trans (hf j)
   · exact hu j
 
 end TauCeti.IsSectionElliptic

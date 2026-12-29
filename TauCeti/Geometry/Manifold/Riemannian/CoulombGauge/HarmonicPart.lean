@@ -108,12 +108,7 @@ theorem exists_codifferential_sub_smul_circleLogDeriv_eq_zero_and_repr_mem_Ico
   exact ⟨mul_nonneg ht.le (hN j).1, mul_lt_mul_of_pos_left (hN j).2 ht⟩
 
 -- The Riemannian volume and the `L²` metric need only a continuous metric.
-local instance instIsContinuousRiemannianBundleTangentSpaceHarmonicPart :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
-    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 include hkl in
 /-- **The global Coulomb gauge with bounded harmonic part, in terms of `L²` pairings.** Let `t > 0`.

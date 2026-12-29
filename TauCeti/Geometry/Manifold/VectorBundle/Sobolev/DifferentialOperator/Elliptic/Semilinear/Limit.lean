@@ -146,23 +146,19 @@ private theorem exists_inclusion_eq_add_one (hL₁e : IsSectionElliptic ⟨L₁,
       A₂.sobolevDifferentialOperatorCLM B₂ hL₂ (t := q + 1 - 1) (by simp) v' =
         B₂.inclusion (sub_one_lt (q + 1)).le
           (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ B₂ Q₂ hq' u' v') := by
-  obtain ⟨u', rfl, -⟩ := hL₁e.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A₁ B₁
+  obtain ⟨u', rfl, hu'⟩ := hL₁e.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A₁ B₁
     (q := q - 1) (t := q) (k := q + 1) (by simp) (sub_one_lt q).le (by simp) (lt_add_one q).le h₁
-  obtain ⟨v', rfl, -⟩ := hL₂e.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A₂ B₂
+  obtain ⟨v', rfl, hv'⟩ := hL₂e.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A₂ B₂
     (q := q - 1) (t := q) (k := q + 1) (by simp) (sub_one_lt q).le (by simp) (lt_add_one q).le h₂
-  have hle : q - 1 ≤ q + 1 - 1 := by linarith
+  have hle : q ≤ q + 1 - 1 := (add_sub_cancel_right q 1).ge
   refine ⟨u', v', rfl, rfl, B₁.inclusion_injective hle ?_, B₂.inclusion_injective hle ?_⟩
-  · rw [SquareChartPartition.sobolevDifferentialOperatorCLM_inclusion,
-      ← A₂.inclusion_sobolevBilinOfFinrankLtTwoMulL A₂ B₁ Q₁ hq hq',
-      ← B₁.inclusion_ofContMDiffSection (lt_add_one q).le, ← map_add,
-      SquareChartPartition.inclusion_inclusion] at h₁
-    rw [SquareChartPartition.inclusion_sobolevDifferentialOperatorCLM,
-      SquareChartPartition.inclusion_inclusion, h₁]
-  · rw [SquareChartPartition.sobolevDifferentialOperatorCLM_inclusion,
-      ← A₁.inclusion_sobolevBilinOfFinrankLtTwoMulL A₂ B₂ Q₂ hq hq',
-      SquareChartPartition.inclusion_inclusion] at h₂
-    rw [SquareChartPartition.inclusion_sobolevDifferentialOperatorCLM,
-      SquareChartPartition.inclusion_inclusion, h₂]
+  · rw [SquareChartPartition.inclusion_sobolevDifferentialOperatorCLM, hu',
+      SquareChartPartition.inclusion_inclusion, map_add,
+      A₂.inclusion_sobolevBilinOfFinrankLtTwoMulL A₂ B₁ Q₁ hq hq',
+      SquareChartPartition.inclusion_ofContMDiffSection]
+  · rw [SquareChartPartition.inclusion_sobolevDifferentialOperatorCLM, hv',
+      SquareChartPartition.inclusion_inclusion,
+      A₁.inclusion_sobolevBilinOfFinrankLtTwoMulL A₂ B₂ Q₂ hq hq']
 
 /-- **Regularity for first-order elliptic systems with a quadratic nonlinearity.** On a compact
 manifold of dimension `n`, let `n < 2 r` and let `u, v ∈ H^r` solve `L₁ u = Q₁ (v, v) + f` and
@@ -193,8 +189,7 @@ theorem exists_ofContMDiffSection_eq_of_semilinear (hL₁e : IsSectionElliptic �
           (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ B₂ Q₂ hq u' v') := by
     induction N with
     | zero =>
-      exact ⟨r, by simp, le_rfl, hr, u, v, A₁.toDistribution_injective r (by simp),
-        A₂.toDistribution_injective r (by simp), h₁, h₂⟩
+      exact ⟨r, by simp, le_rfl, hr, u, v, A₁.inclusion_self u, A₂.inclusion_self v, h₁, h₂⟩
     | succ N ih =>
       obtain ⟨q, hNq, h, hq, u', v', rfl, rfl, h₁', h₂'⟩ := ih
       obtain ⟨u'', v'', rfl, rfl, h₁'', h₂''⟩ := exists_inclusion_eq_add_one A₁ A₂ B₁ B₂ Q₁ Q₂
