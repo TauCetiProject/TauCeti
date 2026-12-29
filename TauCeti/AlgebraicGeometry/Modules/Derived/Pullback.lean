@@ -11,9 +11,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.TotalDirectImage
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.KFlat
 import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCommShift
+import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCompositionCommShift
 import Mathlib.CategoryTheory.Triangulated.Adjunction
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedFunctor
+import TauCeti.CategoryTheory.Functor.Derived.RightDerived.Composition
 import TauCeti.CategoryTheory.Shift.Adjunction
 
 /-!
@@ -60,7 +62,7 @@ with the identification of termwise pushforwards
 with shifts (`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso_hom_commShift`,
 `AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIso_hom_commShift`), and
 `AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIsoOfEq` is the variant for a morphism that
-factors as `f ≫ g`.
+factors as `f ≫ g` (`AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIsoOfEq_hom_app_fac`).
 
 No hypothesis on `f` is needed, and the complexes are unbounded with arbitrary terms.
 
@@ -384,17 +386,6 @@ lemma derivedPullback_map_totalDirectImageCompIso_hom_app_counit (K : DerivedCat
 
 omit [HasDerivedCategory X.Modules] [HasDerivedCategory Y.Modules]
   [HasDerivedCategory Z.Modules] in
-/-- The identification `(f ≫ g)_* ≅ g_* ∘ f_*` of pushforwards is conjugate to the identification
-`g^* ∘ f^* ≅ (f ≫ g)^*` of pullbacks. -/
-private lemma conjugateEquiv_pullbackComp_hom :
-    conjugateEquiv (pullbackPushforwardAdjunction (f ≫ g))
-      ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
-      (pullbackComp f g).hom = (pushforwardComp f g).inv := by
-  rw [← cancel_epi (pushforwardComp f g).hom, Iso.hom_inv_id, ← conjugateEquiv_pullbackComp_inv,
-    conjugateEquiv_comp, Iso.hom_inv_id, conjugateEquiv_id]
-
-omit [HasDerivedCategory X.Modules] [HasDerivedCategory Y.Modules]
-  [HasDerivedCategory Z.Modules] in
 /-- On homotopy categories, the identification `(f ≫ g)_* K ≅ g_* f_* K` is the unit for `g`, then
 `g_*` of the unit for `f`, then `g_* f_*` of the identification `f^* g^* ≅ (f ≫ g)^*` and of the
 counit for `f ≫ g`. -/
@@ -409,7 +400,7 @@ private lemma mapHomotopyCategoryCompIso_pushforwardComp_inv_app
                 ((pullbackPushforwardAdjunction (f ≫ g)).mapHomotopyCategory (.up ℤ)).counit.app
                   K)) := by
   obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
-  have h := NatTrans.congr_app (conjugateEquiv_pullbackComp_hom f g)
+  have h := NatTrans.congr_app (Scheme.Modules.conjugateEquiv_pullbackComp_hom f g)
   simp only [conjugateEquiv_apply_app, Adjunction.comp_unit_app, Functor.comp_map] at h
   simp only [Functor.mapHomotopyCategoryCompIso_inv_app_quotient_obj]
   simp only [Functor.mapHomotopyCategory_obj, Functor.comp_obj, Functor.id_obj,
@@ -480,17 +471,14 @@ lemma totalDirectImageCompIso_hom_app_fac (K : HomotopyCategory X.Modules (.up �
 
 /-- The identification `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` commutes with shifts. -/
 instance totalDirectImageCompIso_hom_commShift :
-    NatTrans.CommShift (totalDirectImageCompIso f g).hom ℤ :=
-  NatTrans.CommShift.of_isRightDerivedFunctor (pushforward (f ≫ g)).rightDerivedFunctorUnith
-    (Functor.whiskerRight
-        (Functor.mapHomotopyCategoryCompIso (pushforwardComp f g) (.up ℤ)).inv Qh ≫
-      (Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft _ (pushforward g).rightDerivedFunctorUnith ≫
-      (Functor.associator _ _ _).inv ≫
-      Functor.whiskerRight (pushforward f).rightDerivedFunctorUnith g.totalDirectImage ≫
-      (Functor.associator _ _ _).hom) (𝟙 _) (HomotopyCategory.quasiIso X.Modules (.up ℤ)) (by
-        ext K
-        simp [totalDirectImageCompIso_hom_app_fac])
+    NatTrans.CommShift (totalDirectImageCompIso f g).hom ℤ := by
+  -- It is Mathlib's comparison morphism for a composite of right derived functors.
+  rw [Functor.eq_natTransOfIsRightDerivedFunctorComp
+    (Functor.mapHomotopyCategoryCompIso (pushforwardComp f g) (.up ℤ)) Qh Qh Qh
+    (HomotopyCategory.quasiIso X.Modules (.up ℤ)) (pushforward f).rightDerivedFunctorUnith
+    (pushforward g).rightDerivedFunctorUnith (pushforward (f ≫ g)).rightDerivedFunctorUnith _
+    (totalDirectImageCompIso_hom_app_fac f g)]
+  infer_instance
 
 /-- `L(f ≫ g)^* ≅ Lg^* ⋙ Lf^*` is the conjugate of `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*`. -/
 private lemma derivedPullbackCompIso_hom_eq_conjugateEquiv_symm :
@@ -516,6 +504,22 @@ and along `f ≫ g`. -/
 def totalDirectImageCompIsoOfEq {h : X ⟶ Z} (w : f ≫ g = h) :
     h.totalDirectImage ≅ f.totalDirectImage ⋙ g.totalDirectImage :=
   NatIso.rightDerivedFunctor (pushforwardCongr w).symm ≪≫ totalDirectImageCompIso f g
+
+/-- The identification `Rh_* ≅ Rf_* ⋙ Rg_*` for `f ≫ g = h` is
+`AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIso` after the identification of pushforward
+along `h` with pushforward along `f ≫ g`: on the class of a complex `K`, the comparison
+`h_* K ⟶ Rh_* K` followed by it is the identification `h_* K ≅ (f ≫ g)_* K`, then the comparison
+`(f ≫ g)_* K ⟶ R(f ≫ g)_* K`, then `R(f ≫ g)_* K ≅ Rg_* Rf_* K`. -/
+@[reassoc]
+lemma totalDirectImageCompIsoOfEq_hom_app_fac {h : X ⟶ Z} (w : f ≫ g = h)
+    (K : HomotopyCategory X.Modules (.up ℤ)) :
+    (pushforward h).rightDerivedFunctorUnith.app K ≫
+        (totalDirectImageCompIsoOfEq f g w).hom.app (Qh.obj K) =
+      Qh.map ((NatIso.mapHomotopyCategory (pushforwardCongr w).symm (.up ℤ)).hom.app K) ≫
+        (pushforward (f ≫ g)).rightDerivedFunctorUnith.app K ≫
+        (totalDirectImageCompIso f g).hom.app (Qh.obj K) := by
+  simp only [totalDirectImageCompIsoOfEq, Iso.trans_hom, NatTrans.comp_app]
+  rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc]
 
 end Comp
 
