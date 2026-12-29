@@ -474,6 +474,7 @@ open scoped TensorProduct
 /-- **Purity on the graded pieces is preserved and reflected by extension of scalars** to any field
 `L` over `K`. The graded pieces of the extended filtration are the scalar extensions of those of
 `F`. -/
+@[simp]
 theorem isGradedPure_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
     IsGradedPure q w (fun a ↦ (F a).baseChange L) (φ.baseChange L) ↔ IsGradedPure q w F φ := by
   have hle : (∀ a, (F a).baseChange L ≤ ((F a).baseChange L).comap (φ.baseChange L)) ↔

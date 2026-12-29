@@ -591,6 +591,7 @@ variable [CommRing R] [AddCommGroup V] [Module R V] (N : Module.End R V)
 
 /-- **The monodromy filtration commutes with flat base change**: the steps of the monodromy
 filtration of `A ⊗ N` on `A ⊗[R] V` are the scalar extensions of those of `N`. -/
+@[simp]
 theorem monodromyFiltration_baseChange (A : Type*) [Ring A] [Algebra R A] [Module.Flat R A]
     (a : ℤ) :
     Module.End.monodromyFiltration (N.baseChange A) a = (N.monodromyFiltration a).baseChange A := by
