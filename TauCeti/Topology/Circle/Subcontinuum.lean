@@ -53,7 +53,9 @@ theorem _root_.IsPreconnected.subsingleton_of_dense_compl_circle {U : Set Circle
   have hVpre : IsPreconnected V := hpre.image _ (chart.continuousOn_symm.mono hUtarget)
   have hInteriorSubset : chart '' interior V ⊆ interior U := by
     rw [← hImage]
-    exact isLocalHomeomorph_circleExp.isOpenMap.image_interior_subset V
+    exact interior_maximal (image_mono interior_subset)
+      (chart.isOpen_image_of_subset_source isOpen_interior
+        (interior_subset.trans (chart.mapsTo_symm.mono_left hUtarget).image_subset))
   have hVinterior : interior V = ∅ := by
     rw [interior_eq_empty_iff_dense_compl.mpr hdense] at hInteriorSubset
     exact image_eq_empty.mp (subset_empty_iff.mp hInteriorSubset)
