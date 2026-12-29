@@ -182,16 +182,29 @@ theorem detPairing_evaluation_surjective (h : (Comodule.coefficientMatrix (C := 
     Function.Surjective (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)) := fun c ↦
   ⟨b 0 ⊗ₜ[R] (c • b 1), (detPairing_evaluation_tmul h _ _).trans <| by simp⟩
 
+-- The next two equations unfold `detPairing`, and hold by definition as explained above.
+
+private theorem detPairing_coevaluation_toLinearMap
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (@ExactPairing.coevaluation _ _ _ _ _ (detPairing h)).hom.toLinearMap = b.detCup := rfl
+
+private theorem detPairing_evaluation_toLinearMap
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)).hom.toLinearMap = b.detCap := rfl
+
 /-- **The flip of `M ⊗ M`, for a rank two comodule `M` of determinant one**, is the identity plus
 the evaluation of `detPairing` followed by its coevaluation. -/
 theorem braiding_hom_eq_id_add_detPairing
     (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
     (β_ (of (R := R) (C := C) M : FGComoduleCat.{u, v, u} R C) (of (R := R) (C := C) M)).hom =
       𝟙 _ + @ExactPairing.evaluation _ _ _ _ _ (detPairing h) ≫
-        @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) :=
-  hom_ext_toLinearMap <| TensorProduct.ext' fun v w ↦
-    (braiding_hom_apply v w).trans <|
-      LinearMap.congr_fun b.comm_eq_id_add_detCup_comp_detCap (v ⊗ₜ[R] w)
+        @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) := by
+  refine hom_ext_toLinearMap ?_
+  rw [hom_add, ComoduleCat.toLinearMap_add, toLinearMap_id, toLinearMap_comp,
+    detPairing_coevaluation_toLinearMap, detPairing_evaluation_toLinearMap]
+  -- The underlying map of the braiding is `TensorProduct.comm`, by `braiding_hom_apply`.
+  exact (TensorProduct.ext' fun v w ↦ braiding_hom_apply v w).trans
+    b.comm_eq_id_add_detCup_comp_detCap
 
 end FGComoduleCat
 

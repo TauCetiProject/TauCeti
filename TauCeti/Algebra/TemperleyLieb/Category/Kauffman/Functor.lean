@@ -43,9 +43,8 @@ noncomputable def kauffmanBraidedOfSendsSelfDuality {A : Rˣ} (hA : δ = jonesDe
     F.Braided :=
   letI := A.kauffmanBraiding hA
   braidedOfOne <| by
-    rw [Units.kauffmanBraiding_one_one_eq_kauffmanCrossing, he.μ_comp_map_kauffmanCrossing, ← hV,
-      BraidedCategory.braiding_naturality_assoc, tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id,
-      id_tensorHom_id, Category.id_comp]
+    rw [Units.kauffmanBraiding_one_one_eq_kauffmanCrossing]
+    exact he.μ_comp_map_kauffmanCrossing_eq_braiding hV
 
 -- High priority: `braidedOfOne_toMonoidal` applies too, but only where the definition is visible.
 /-- The monoidal structure of `kauffmanBraidedOfSendsSelfDuality` is the given one. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.Algebra.TemperleyLieb.JonesDelta
@@ -31,6 +32,10 @@ give the braiding `Units.kauffmanBraiding`.
 
 A linear monoidal functor that sends one self-duality to another sends the Kauffman crossings of the
 first to those of the second (`TauCeti.SendsSelfDuality.μ_comp_map_kauffmanCrossing`).
+
+The crossings at `1` and `-1` have the coefficients `1` and `-1` only
+(`TauCeti.kauffmanCrossing_one`, `TauCeti.kauffmanCrossing_neg_one`), so they are the same over
+every ring of scalars. For an additive functor the statements above apply to them with scalars `ℤ`.
 
 ## References
 
@@ -64,6 +69,20 @@ omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 theorem kauffmanCrossing_def :
     kauffmanCrossing V A = (A : R) • 𝟙 (V ⊗ V) + (↑A⁻¹ : R) • (ε_ V V ≫ η_ V V) := (rfl)
 
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+/-- The Kauffman crossing at `1`. -/
+@[simp]
+theorem kauffmanCrossing_one :
+    kauffmanCrossing V (1 : Rˣ) = 𝟙 (V ⊗ V) + ε_ V V ≫ η_ V V := by
+  simp [kauffmanCrossing_def]
+
+omit [MonoidalPreadditive C] in
+/-- The Kauffman crossing at `-1`. -/
+@[simp]
+theorem kauffmanCrossing_neg_one {S : Type*} [Ring S] [Linear S C] :
+    kauffmanCrossing V (-1 : Sˣ) = -(𝟙 (V ⊗ V) + ε_ V V ≫ η_ V V) := by
+  simp [kauffmanCrossing_def, add_comm]
+
 /-- The Kauffman crossing with an object on the right. -/
 theorem kauffmanCrossing_whiskerRight (Z : C) : kauffmanCrossing V A ▷ Z =
     (A : R) • 𝟙 ((V ⊗ V) ⊗ Z) + (↑A⁻¹ : R) • (ε_ V V ▷ Z ≫ η_ V V ▷ Z) := by
@@ -86,15 +105,24 @@ theorem SendsSelfDuality.μ_comp_map_kauffmanCrossing {D : Type u'} [Category.{v
     (h : SendsSelfDuality F V e) (A : Rˣ) :
     μ F g g ≫ F.map (kauffmanCrossing g A) =
       (e.hom ⊗ₘ e.hom) ≫ kauffmanCrossing V A ≫ (e.inv ⊗ₘ e.inv) ≫ μ F g g := by
-  have h' : (e.inv ⊗ₘ e.inv) ≫ μ F g g ≫ F.map (ε_ g g ≫ η_ g g) =
+  have h' : (e.inv ⊗ₘ e.inv) ≫ μ F g g ≫ F.map (ε_ g g) ≫ F.map (η_ g g) =
       ε_ V V ≫ η_ V V ≫ (e.inv ⊗ₘ e.inv) ≫ μ F g g := by
-    rw [← h.evaluation, ← h.coevaluation, Functor.map_comp]
-    simp only [Category.assoc, Functor.Monoidal.η_ε_assoc]
-  rw [← cancel_epi (e.inv ⊗ₘ e.inv), tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id,
-    id_tensorHom_id, Category.id_comp, kauffmanCrossing_def, kauffmanCrossing_def, Functor.map_add,
-    Functor.map_smul, Functor.map_smul, CategoryTheory.Functor.map_id]
-  simp only [Preadditive.comp_add, Preadditive.add_comp, Linear.comp_smul, Linear.smul_comp,
-    Category.comp_id, Category.id_comp, Category.assoc, h']
+    simp [← h.evaluation, ← h.coevaluation]
+  rw [← cancel_epi (e.inv ⊗ₘ e.inv), kauffmanCrossing_def, kauffmanCrossing_def]
+  simp [h']
+
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+/-- Let `F` be a linear monoidal functor that sends the self-duality of `g` to that of `V`. If the
+braiding of `V` with itself is the Kauffman crossing of `V`, then `F` sends the Kauffman crossing of
+`g` to the braiding of `F.obj g` with itself. -/
+theorem SendsSelfDuality.μ_comp_map_kauffmanCrossing_eq_braiding [BraidedCategory C] {D : Type u'}
+    [Category.{v'} D] [MonoidalCategory D] [Preadditive D] [Linear R D] {F : D ⥤ C} [F.Monoidal]
+    [F.Additive] [F.Linear R] {g : D} [ExactPairing g g] {V : C} [ExactPairing V V]
+    {e : F.obj g ≅ V} (h : SendsSelfDuality F V e) {A : Rˣ}
+    (hV : (β_ V V).hom = kauffmanCrossing V A) :
+    μ F g g ≫ F.map (kauffmanCrossing g A) = (β_ (F.obj g) (F.obj g)).hom ≫ μ F g g := by
+  rw [h.μ_comp_map_kauffmanCrossing, ← hV, BraidedCategory.braiding_naturality_assoc]
+  simp
 
 end Semiring
 
