@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -69,15 +71,11 @@ private theorem regularizedHGFunCoeff_cons_left_mul_div_pow (a b : Multiset ℂ)
     TauCeti.ascPochhammer_eval_eq_prod_range, div_pow]
   ring
 
-/-- The terms of the series of `Γ(β) 𝐅(𝐚; β, 𝐛; β z)`: the `n`-th coefficient of `𝐅(𝐚; 𝐛; ·)`
-times `∏_{j < n} β z / (β + j)`. -/
-private theorem Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow (a b : Multiset ℂ) {β : ℂ}
-    (hβ : ∀ m : ℕ, β ≠ -m) (z : ℂ) (n : ℕ) :
-    Gamma β * (regularizedHGFunCoeff a (β ::ₘ b) n * (β * z) ^ n) =
-      regularizedHGFunCoeff a b n * ∏ j ∈ range n, β * z / (β + j) := by
-  rw [← mul_assoc, Gamma_mul_regularizedHGFunCoeff_cons_right hβ,
-    TauCeti.ascPochhammer_eval_eq_prod_range, prod_div_distrib, prod_const, card_range]
-  ring
+/-- The normalized rising factorial tends to one as its argument tends to infinity. -/
+private theorem tendsto_ascPochhammer_div_pow (n : ℕ) :
+    Tendsto (fun α : ℂ => (ascPochhammer ℂ n).eval α / α ^ n) (cobounded ℂ) (𝓝 1) := by
+  simpa [(monic_ascPochhammer ℂ n).leadingCoeff] using
+    (ascPochhammer ℂ n).tendsto_eval_div_pow_natDegree_cobounded
 
 /-- The majorant of the lower confluence: the series of `𝐅(𝐚; 𝐛; ·)` converges absolutely at
 `‖z‖ / sin (min δ (π / 2))` under the hypotheses of the lower confluence. -/
@@ -150,18 +148,12 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
       Real.norm_of_nonneg hr, div_lt_one hR]
     exact lt_add_one r
   · intro n
-    have hprod : Tendsto (fun α : ℂ => ∏ j ∈ range n, (1 + (j : ℂ) / α)) (cobounded ℂ)
-        (𝓝 1) := by
-      simpa only [div_eq_mul_inv, mul_zero, add_zero, prod_const_one] using
-        tendsto_finsetProd (range n) fun j _ =>
-          (tendsto_inv₀_cobounded.const_mul (j : ℂ)).const_add 1
-    have hlim := (hprod.comp (tendsto_fst (g := 𝓝 z))).mul
+    have hlim := ((tendsto_ascPochhammer_div_pow n).comp (tendsto_fst (g := 𝓝 z))).mul
       ((tendsto_snd.pow n).const_mul (regularizedHGFunCoeff a b n))
     rw [one_mul] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [hnear] with x hx
-    exact (regularizedHGFunCoeff_cons_left_mul_div_pow a b
-      (norm_pos_iff.1 (hR.trans_le hx.1)) x.2 n).symm
+    refine hlim.congr fun x => ?_
+    simp only [Function.comp_apply, regularizedHGFunCoeff_cons_left, div_pow]
+    ring
   · filter_upwards [hnear] with x hx n
     exact norm_regularizedHGFunCoeff_cons_left_mul_div_pow_le a b hR hx.1 hx.2.le n
   · filter_upwards [hnear] with x hx
@@ -216,37 +208,32 @@ theorem tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom
     refine ⟨hβ0, fun j => ?_⟩
     simpa using sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le (t := j)
       (by linarith [Real.pi_pos]) hβ j.cast_nonneg
-  have hpos {β : ℂ} (hβ : β ≠ 0 ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖) (j : ℕ) : 0 < ‖β + j‖ :=
-    (mul_pos hσ (norm_pos_iff.2 hβ.1)).trans_le (hβ.2 j)
   have hpole {β : ℂ} (hβ : β ≠ 0 ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖) (m : ℕ) : β ≠ -m := fun h0 =>
-    (hpos hβ m).ne' (by simp [h0])
+    ((mul_pos hσ (norm_pos_iff.2 hβ.1)).trans_le (hβ.2 m)).ne' (by simp [h0])
   rw [← (hasSum_regularizedGeneralizedHypergeometric h fun h' => (hz h').1).tsum_eq]
   have hsum := summable_norm_regularizedHGFunCoeff_mul_div_sin h hz
   refine (tendsto_tsum_of_dominated_convergence hsum (f := fun β n =>
-    regularizedHGFunCoeff a b n * ∏ j ∈ range n, β * z / (β + j)) (fun n => ?_) ?_).congr' ?_
-  · -- Each factor `β z / (β + j) = z (1 + j / β)⁻¹` tends to `z`.
-    have hfac (j : ℕ) : Tendsto (fun β : ℂ => z * (1 + (j : ℂ) * β⁻¹)⁻¹) l (𝓝 z) := by
-      simpa using tendsto_const_nhds.mul ((((tendsto_inv₀_cobounded.mono_left
-        inf_le_left).const_mul (j : ℂ)).const_add 1).inv₀ (by simp))
-    have hprod := (tendsto_finsetProd (range n) fun j _ => hfac j).const_mul
-      (regularizedHGFunCoeff a b n)
-    rw [prod_const, card_range] at hprod
-    refine hprod.congr' ?_
-    filter_upwards [hev] with β hβ
-    congr 1
-    refine prod_congr rfl fun j _ => ?_
-    field_simp [hβ.1, (norm_pos_iff.1 (hpos hβ j))]
+    regularizedHGFunCoeff a b n * ((β * z) ^ n / (ascPochhammer ℂ n).eval β))
+    (fun n => ?_) ?_).congr' ?_
+  · have hlim := (((tendsto_ascPochhammer_div_pow n).inv₀ one_ne_zero).mono_left
+      (show l ≤ cobounded ℂ from inf_le_left)).mul_const (z ^ n)
+    rw [inv_one, one_mul] at hlim
+    refine (hlim.const_mul (regularizedHGFunCoeff a b n)).congr fun β => ?_
+    rw [inv_div, mul_pow, div_mul_eq_mul_div]
   · filter_upwards [hev] with β hβ n
-    rw [norm_mul, norm_mul, norm_prod, norm_pow, norm_real, Real.norm_of_nonneg (by positivity),
-      pow_eq_prod_const]
-    gcongr with j
-    rw [norm_div, norm_mul, div_le_div_iff₀ (hpos hβ j) hσ, mul_comm ‖β‖]
-    nlinarith [hβ.2 j, norm_nonneg z]
+    have hpos := mul_pos hσ (norm_pos_iff.2 hβ.1)
+    have hbound := TauCeti.pow_le_norm_ascPochhammer_eval (n := n) hpos.le (fun j _ => hβ.2 j)
+    rw [norm_mul, norm_mul, norm_div, norm_pow, norm_mul, norm_pow, norm_real,
+      Real.norm_of_nonneg (by positivity)]
+    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+    refine (div_le_div_of_nonneg_left (by positivity) (pow_pos hpos n) hbound).trans_eq ?_
+    rw [← div_pow, mul_comm σ, mul_div_mul_left _ _ (norm_pos_iff.2 hβ.1).ne']
   · filter_upwards [hev] with β hβ
     rw [regularizedGeneralizedHypergeometric_of_card_ne (by simp; omega),
       ← (hasSum_regularizedHGFun (by simpa using h) (β * z)).tsum_eq, ← tsum_mul_left]
-    exact tsum_congr fun n =>
-      (Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow a b (hpole hβ) z n).symm
+    refine tsum_congr fun n => ?_
+    rw [← mul_assoc (Gamma β), Gamma_mul_regularizedHGFunCoeff_cons_right (hpole hβ)]
+    ring
 
 /-- **Confluence of a lower parameter** (DLMF 16.8.11). For `p ≤ q + 1` and `0 < δ`,
 `F(𝐚; β, 𝐛; β z) → F(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`; for `p = q + 1` this
