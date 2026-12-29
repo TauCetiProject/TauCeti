@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Hausdorff
+public import TauCeti.Topology.CWComplex.Classical.Normal
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
 import TauCeti.Topology.CWComplex.Classical.CompactSupport
-import TauCeti.Topology.CWComplex.Classical.Normal
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Zero
 import TauCeti.Topology.Separation.InvFunOn
@@ -65,6 +65,7 @@ The proofs of the axioms:
 
 * `TauCeti.JamesReducedProduct.openCell_cellEquiv_symm`,
   `TauCeti.JamesReducedProduct.closedCell_cellEquiv_symm`: the open and closed cells of `J W`.
+* `TauCeti.JamesReducedProduct.one_mem_skeletonLT_one`: the empty word is a `0`-cell.
 * `TauCeti.JamesReducedProduct.exists_cwComplex`: `J W` is a Hausdorff CW complex in which every
   stage of the word-length filtration is a subcomplex.
 
@@ -430,6 +431,18 @@ theorem closedCell_cellEquiv_symm {n : ℕ} (c : Cell W w₀ n) :
     closedCell (C := (univ : Set (JamesReducedProduct W w₀))) n ((cellEquiv hw₀ n).symm c) =
       mk '' univ.pi fun j ↦ closedCell (c.letters j).1 (c.letters j).2 :=
   image_closedBall_cellFun c
+
+/-- **The empty word is a `0`-cell** of the CW structure `TauCeti.JamesReducedProduct.cwComplex`
+on `J W`, the cell without letters. -/
+theorem one_mem_skeletonLT_one :
+    letI := cwComplex hw₀
+    (1 : JamesReducedProduct W w₀) ∈
+      skeletonLT (univ : Set (JamesReducedProduct W w₀)) 1 := by
+  let _ := cwComplex hw₀
+  let c : Cell W w₀ 0 := ⟨0, Fin.elim0, fun j ↦ j.elim0, by simp⟩
+  refine CWComplex.mem_skeletonLT_iff.2 ⟨0, by norm_num, (cellEquiv hw₀ 0).symm c, ?_⟩
+  rw [openCell_cellEquiv_symm]
+  exact ⟨Fin.elim0, fun j ↦ j.elim0, by simp⟩
 
 /-- The stage `J_r W` of the word-length filtration is the subcomplex of the cells of `J W` with at
 most `r` letters. -/
