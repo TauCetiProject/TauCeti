@@ -671,12 +671,12 @@ theorem ascPochhammer_eval_eq_mul_of_le [Semiring R] (x : R) {k n : ℕ} (hkn : 
 
 /-- `(x + j)ₙ₋ⱼ = (x + j)ₖ₋ⱼ (x + k)ₙ₋ₖ` for `j ≤ k ≤ n`: the factors `x + j, …, x + n − 1` split
 at `x + k`. -/
-theorem ascPochhammer_eval_add_eq_mul_of_le [Ring R] (x : R) {j k n : ℕ} (hjk : j ≤ k)
+theorem ascPochhammer_eval_add_eq_mul_of_le [Semiring R] (x : R) {j k n : ℕ} (hjk : j ≤ k)
     (hkn : k ≤ n) :
     (ascPochhammer R (n - j)).eval (x + j) =
       (ascPochhammer R (k - j)).eval (x + j) * (ascPochhammer R (n - k)).eval (x + k) := by
   rw [ascPochhammer_eval_eq_mul_of_le (x + j) (Nat.sub_le_sub_right hkn j),
-    Nat.sub_sub_sub_cancel_right hjk, Nat.cast_sub hjk, add_add_sub_cancel]
+    Nat.sub_sub_sub_cancel_right hjk, add_assoc, ← Nat.cast_add, Nat.add_sub_cancel' hjk]
 
 /-- If `(x)ₙ ≠ 0`, then `(x)ₖ ≠ 0` for every `k ≤ n`, since `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ`. -/
 theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn : k ≤ n)
