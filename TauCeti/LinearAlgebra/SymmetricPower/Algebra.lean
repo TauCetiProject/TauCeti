@@ -303,11 +303,8 @@ theorem exists_linearMap_mk_eq_homogeneousProj (S N : Type*) [CommRing S] [AddCo
     intro s hs
     rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at hs
-    -- All components of `s` of degree at most `n` vanish.
-    have hs' := (TauCeti.GradedAlgebra.mem_degreeIdeal_iff _ _ _ _ _).1 <|
-      TauCeti.GradedAlgebra.irrelevant_pow_le_degreeIdeal 𝒮 (Nat.castAddMonoidHom ℤ)
-        (by simp) (by simp) (n + 1) hs
-    simpa [q] using (TauCeti.DirectSum.mem_degreeTail_iff _ _).1 hs' n (by simp)
+    simp [q, TauCeti.GradedAlgebra.decompose_apply_eq_zero_of_mem_irrelevant_pow 𝒮
+      (Nat.castAddMonoidHom ℤ) (i := n) (by simp) (by simp) hs]
   obtain ⟨p, hp, -⟩ := (LinearMap.existsUnique_comp_eq_iff_ker_le q _
     (Ideal.Quotient.mkₐ_surjective S _)).2 hker
   exact ⟨p, fun s ↦ congr($hp s)⟩
