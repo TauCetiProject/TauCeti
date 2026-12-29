@@ -39,8 +39,8 @@ No hypothesis of smoothness or connectedness is needed, and `F` may have positiv
   the statement for a unipotent closed subgroup of finite type of an affine group.
 * `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints_eq_iSup`:
   the statement for the unipotent radical of a closed subgroup, such as a parabolic subgroup.
-* `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on every compact
-  subgroup is trivial on the rational points of each unipotent radical.
+* `MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on
+  every compact subgroup is trivial on the rational points of each unipotent radical.
 
 ## References
 
@@ -142,7 +142,7 @@ theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalP
 /-- A homomorphism on the rational points of an affine group over a nonarchimedean local field that
 is trivial on every compact subgroup, such as an unramified character, is trivial on the rational
 points of the unipotent radical of each closed subgroup. -/
-theorem _root_.MonoidHom.eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
+theorem _root_.MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
     {G : FiniteTypeCommHopfAlgCat.{u, u} F} (χ : WithConv (G →ₐ[F] F) →* M)
     (hχ : ∀ K : Subgroup (WithConv (G →ₐ[F] F)), IsCompact (K : Set (WithConv (G →ₐ[F] F))) →
       ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}

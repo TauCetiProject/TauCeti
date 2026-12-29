@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
+import TauCeti.Order.CompactlyGenerated
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -191,25 +192,6 @@ theorem asAlgebraHom_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
     (charTwist χ ρ).asAlgebraHom = ρ.asAlgebraHom.comp (MonoidAlgebra.charTwist χ).toAlgHom :=
   MonoidAlgebra.algHom_ext (fun g ↦ by simp) (AlgHom.ext fun a ↦ by simp)
 
-/-- Twisting a representation by a character preserves and reflects finite generation over the group
-algebra. -/
-@[simp]
-theorem finite_asModule_charTwist_iff (χ : G →* kˣ) (ρ : Representation k G V) :
-    Module.Finite k[G] (charTwist χ ρ).asModule ↔ Module.Finite k[G] ρ.asModule := by
-  have key (χ : G →* kˣ) (ρ : Representation k G V) [Module.Finite k[G] ρ.asModule] :
-      Module.Finite k[G] (charTwist χ ρ).asModule :=
-    -- The identity of `V` is semilinear for the twist of the group algebra.
-    let f : ρ.asModule →ₛₗ[((MonoidAlgebra.charTwist χ).symm : k[G] →+* k[G])]
-        (charTwist χ ρ).asModule :=
-      { toFun x := (charTwist χ ρ).asModuleEquiv.symm (ρ.asModuleEquiv x)
-        map_add' x y := by simp only [map_add]
-        map_smul' r x := (charTwist χ ρ).asModuleEquiv.injective <| by
-          rw [LinearEquiv.apply_symm_apply, asModuleEquiv_map_smul, asModuleEquiv_map_smul,
-            LinearEquiv.apply_symm_apply, asAlgebraHom_charTwist]
-          simp [-MonoidAlgebra.charTwist_symm] }
-    .of_surjective f ((charTwist χ ρ).asModuleEquiv.symm.surjective.comp ρ.asModuleEquiv.surjective)
-  exact ⟨fun _ ↦ charTwist_inv_charTwist χ ρ ▸ key χ⁻¹ (charTwist χ ρ), fun _ ↦ key χ ρ⟩
-
 /-- Twisting by a unit-valued character does not change the linear span of the operators. -/
 @[simp]
 theorem span_range_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
@@ -264,6 +246,17 @@ theorem toSubmodule_subrepresentationCharTwistOrderIso (p : Subrepresentation (c
 theorem toSubmodule_subrepresentationCharTwistOrderIso_symm (p : Subrepresentation ρ) :
     ((subrepresentationCharTwistOrderIso χ ρ).symm p).toSubmodule = p.toSubmodule :=
   (rfl)
+
+/-- Twisting a representation by a character preserves and reflects finite generation over the group
+algebra: the submodules of the two modules over the group algebra form isomorphic lattices. -/
+@[simp]
+theorem finite_asModule_charTwist_iff :
+    Module.Finite k[G] (charTwist χ ρ).asModule ↔ Module.Finite k[G] ρ.asModule := by
+  let e := (Subrepresentation.subrepresentationSubmoduleOrderIso (ρ := charTwist χ ρ)).symm.trans
+    ((subrepresentationCharTwistOrderIso χ ρ).trans
+      Subrepresentation.subrepresentationSubmoduleOrderIso)
+  rw [Module.finite_def, Module.finite_def, Submodule.fg_iff_compact, Submodule.fg_iff_compact,
+    ← e.map_top, e.isCompactElement_iff]
 
 /-- **`TensorProduct.lid` carries the action of `(ofLinearCharacter χ) ⊗ ρ` to the action of `ρ`
 rescaled by `χ`.**  This is the equivariance datum behind

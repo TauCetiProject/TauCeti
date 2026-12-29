@@ -216,9 +216,11 @@ theorem subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B) [N
   refine (Rep.isZero_iff ((Rep.res B.subtype X.obj).quotientToCoinvariants N)).symm.trans
     ⟨fun h Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective (h.eq_of_src _ _),
       fun h ↦ (Limits.IsZero.iff_id_eq_zero _).mpr ?_⟩
-  -- Test on the map adjoint to the identity of the coinvariants.
+  -- Test on the map adjoint to the identity of the coinvariants. That identity is a map to `Z.obj`,
+  -- because `Z.obj` is `(Rep.res B.subtype X.obj).quotientToCoinvariants N` by definition
+  -- (`quotientToCoinvariantsFunctor_obj_obj`, `resFunctor_obj_obj`).
   let Z : SmoothRep.{max v w} A (B ⧸ N) := (quotientToCoinvariantsFunctor A N).obj
-    ((resFunctor A (⟨B.subtype, continuous_subtypeVal⟩ : B →ₜ* G)).obj X)
+    ((resFunctor A (ContinuousMonoidHom.subgroupSubtype B)).obj X)
   exact (quotientToCoinvariantsIndHomEquiv N (Z := Z)).injective ((h Z _).trans (h Z _).symm)
 
 end TauCeti.SmoothRep
