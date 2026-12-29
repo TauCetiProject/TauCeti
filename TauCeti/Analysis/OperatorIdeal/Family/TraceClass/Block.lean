@@ -19,7 +19,9 @@ sum `E^ι` is an `ι × ι` block matrix of operators `T_{ij}` on `E`
 `Tr T = ∑ᵢ Tr T_{ii}`
 
 (`ContinuousLinearMap.trace_eq_sum_trace_piLpEntry`). The blocks of a trace-class operator between
-Hilbert sums are trace class (`ContinuousLinearMap.piLpEntry_mem_traceClass`).
+Hilbert sums are trace class (`ContinuousLinearMap.piLpEntry_mem_traceClass`), because the
+trace-class operators are stable under composition with bounded operators on both sides
+(`ContinuousLinearMap.comp_comp_mem_traceClass`).
 
 ## References
 
@@ -33,30 +35,29 @@ open TauCeti TauCeti.OperatorIdealFamily
 namespace ContinuousLinearMap
 
 variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] [Fintype ι]
-  [DecidableEq ι]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
-/-- Composing a trace-class operator with a bounded operator on the left gives a trace-class
-operator. -/
-private theorem comp_mem_traceClass_of_right {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace 𝕜 G] [CompleteSpace G] {T : E →L[𝕜] F}
-    (hT : T ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule) (A : F →L[𝕜] G) :
-    A ∘L T ∈ ((traceClass 𝕜).operatorGauge E G).finiteSubmodule := by
+/-- If `T` is trace class and `V`, `W` are bounded, then `V T W` is trace class. The four spaces may
+lie in different universes, unlike in `OperatorIdealFamily.comp_left_mem_finiteSubmodule`. -/
+theorem comp_comp_mem_traceClass {E' F' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+    [CompleteSpace E'] [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
+    (V : F →L[𝕜] F') {T : E →L[𝕜] F}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule) (W : E' →L[𝕜] E) :
+    V ∘L T ∘L W ∈ ((traceClass 𝕜).operatorGauge E' F').finiteSubmodule := by
   rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] at hT ⊢
-  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top eNorm_ne_top hT) <| by
-    simpa using schattenGauge_comp_le_left 1 A T
+  have h := schattenGauge_comp_comp_le 1 V T W
+  rw [schattenGauge_one, schattenGauge_one] at h
+  exact ne_top_of_le_ne_top
+    (ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top hT) eNorm_ne_top) h
+
+variable [Fintype ι] [DecidableEq ι]
 
 /-- The blocks of a trace-class operator between Hilbert sums are trace class. -/
 theorem piLpEntry_mem_traceClass {T : PiLp 2 (fun _ : ι ↦ E) →L[𝕜] PiLp 2 (fun _ : ι ↦ F)}
     (hT : T ∈ ((traceClass 𝕜).operatorGauge _ _).finiteSubmodule) (i j : ι) :
     T.piLpEntry i j ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule := by
-  rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] at hT ⊢
   rw [piLpEntry_def]
-  have h := schattenGauge_comp_comp_le 1 (PiLp.proj 2 (fun _ : ι ↦ F) i) T
-    (PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ E) j)
-  rw [schattenGauge_one, schattenGauge_one] at h
-  exact ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top hT) eNorm_ne_top) h
+  exact comp_comp_mem_traceClass _ hT _
 
 /-- **The trace of a block matrix** is the sum of the traces of its diagonal blocks:
 `Tr T = ∑ᵢ Tr T_{ii}` for a trace-class operator `T` on `E^ι`. -/
@@ -66,12 +67,16 @@ theorem trace_eq_sum_trace_piLpEntry
     T.trace = ∑ i, (T.piLpEntry i i).trace := by
   -- `T = ∑ᵢ sᵢ (pᵢ T)` for the coordinate inclusions `sᵢ` and projections `pᵢ`, and
   -- `Tr (sᵢ (pᵢ T)) = Tr (pᵢ T sᵢ)`.
-  have hproj (i : ι) := comp_mem_traceClass_of_right hT (PiLp.proj 2 (fun _ : ι ↦ E) i)
+  have hproj (i : ι) : PiLp.proj 2 (fun _ : ι ↦ E) i ∘L T ∈
+      ((traceClass 𝕜).operatorGauge _ _).finiteSubmodule := by
+    simpa using comp_comp_mem_traceClass (PiLp.proj 2 (fun _ : ι ↦ E) i) hT (.id 𝕜 _)
   have hsum : T = ∑ i, PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ E) i ∘L
       (PiLp.proj 2 (fun _ : ι ↦ E) i ∘L T) := by
     simp_rw [← comp_assoc, ← finsetSum_comp, PiLp.sum_singleCLM_comp_proj, id_comp]
   conv_lhs => rw [hsum]
-  rw [trace_sum _ fun i _ ↦ comp_mem_traceClass_of_right (hproj i) _]
+  rw [trace_sum _ fun i _ ↦ by
+    simpa using comp_comp_mem_traceClass (PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ E) i) (hproj i)
+      (.id 𝕜 _)]
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [trace_comp_comm _ (hproj i), piLpEntry_def, comp_assoc]
 

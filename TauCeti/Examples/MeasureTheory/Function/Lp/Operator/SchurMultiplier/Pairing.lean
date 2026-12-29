@@ -9,6 +9,8 @@ public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplie
 public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Finite
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.CompletelyBounded
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Duality
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Pairing
 
 /-!
@@ -60,18 +62,21 @@ private theorem diagonalSymbol_eq_prodMul (k : ℕ) : diagonalSymbol 𝕜 k =
     prodMul (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k))
       (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k)) := by
   have h : ∀ᵐ n ∂(Measure.count : Measure ℕ),
-      linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k) n = if n = k then 1 else 0 :=
-    (coeFn_linftyIndicator _).mono fun n hn ↦ by simp [hn, Set.indicator_apply]
+      linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k) n = if n = k then 1 else 0 := by
+    filter_upwards [coeFn_linftyIndicator (μ := Measure.count) (R := 𝕜)
+      (measurableSet_singleton k)] with n hn
+    rw [hn]
+    simp [Set.indicator_apply]
   refine Lp.ext ?_
   filter_upwards [coeFn_prodMul (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k))
     (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k)),
     Measure.quasiMeasurePreserving_fst.ae h, Measure.quasiMeasurePreserving_snd.ae h]
     with z hz h₁ h₂
   rw [hz, h₁, h₂, coeFn_diagonalSymbol]
-  simp [Prod.ext_iff, ite_and]
+  by_cases hk : z.1 = k <;> simp [Prod.ext_iff, hk]
 
 theorem isIdempotentElem_diagonalSymbol (k : ℕ) : IsIdempotentElem (diagonalSymbol 𝕜 k) :=
-  Lp.ext <| (coeFn_mul _ _).trans <| .of_forall fun z ↦ by simp [coeFn_diagonalSymbol]
+  isIdempotentElem_linftyIndicator _
 
 theorem diagonalSymbol_ne_zero (k : ℕ) : diagonalSymbol 𝕜 k ≠ 0 := by
   rw [diagonalSymbol, Ne, linftyIndicator_eq_zero_iff, ← Set.singleton_prod_singleton]
@@ -140,7 +145,7 @@ theorem trace_schurMultiplierOperator_matrixUnitKernel_comp :
     ((schurMultiplierOperator (matrixUnitKernel 𝕜 0 1) A).toContinuousLinearMap ∘L
         B.toContinuousLinearMap).trace = A.kernel (0, 1) * B.kernel (1, 0) := by
   rw [trace_schurMultiplierOperator_comp, integral_fintype .of_finite]
-  simp [Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
+  simp [Measure.count_prod_count_real_singleton]
 
 /-- **Check: `Tr (A S_{Mᵗ}(B)) = A₀₁ B₁₀`** for `M = 1_{(0, 1)}`, which is `Tr (S_M(A) B)`. -/
 theorem trace_comp_schurMultiplierOperator_swapKernel_matrixUnitKernel :
