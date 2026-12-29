@@ -11,9 +11,10 @@ public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Limits.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
@@ -45,7 +46,8 @@ blowups exactly when its restrictions to the local rings at its centres are (Sta
 Present `Spec 𝒪_{S,s}` as the limit of the principal open neighbourhoods `Dᵢ` of `s` in an affine
 open of `S` (`AlgebraicGeometry.IsAffineOpen.specStalkConeIsLimit`). Then `g` is the base change
 of a finitely presented `p : Y₀ ⟶ Dᵢ` for some `i`
-(`CategoryTheory.Limits.IsLimit.exists_isPullback_of_finitePresentation`). The inverse image of
+(`CategoryTheory.Limits.IsLimit.exists_isPullback_of_finitePresentation`), proper if `g` is
+(`CategoryTheory.Limits.IsLimit.exists_isPullback_of_isProper`). The inverse image of
 `U` in `Spec 𝒪_{S,s}` is the limit of the quasi-compact opens `Dⱼ ∩ U`, and the base change of
 `p` to this limit is the restriction of `g`, an isomorphism. Isomorphisms of finitely presented
 schemes descend to a finite stage (Stacks, Lemma 32.8.11 (081E),
@@ -186,19 +188,9 @@ theorem Scheme.Hom.exists_isProper_isPullback_fromSpecStalk [IsProper g] :
       IsIso (q ∣_ U) ∧ IsPullback b g q (S.fromSpecStalk s) := by
   obtain ⟨A, hA, hs, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
     (U := ⊤) (x := s) trivial
-  have hc := hA.specStalkConeIsLimit hs
-  obtain ⟨i, -, Y₀, p, _, _, _, a, h⟩ :=
-    hc.exists_isPullback_of_finitePresentation (Opposite.op ∅) g
-  -- Properness of `g` descends to a later stage.
-  have : IsProper (pullback.snd p ((hA.specStalkCone hs).π.app i)) := by
-    rw [← h.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨j, t, _⟩ := hc.exists_isProper_pullback_snd p
-  have hj : IsPullback _ g (pullback.snd p ((hA.specStalkDiagram hs).map t))
-      ((hA.specStalkCone hs).π.app j) :=
-    (show IsPullback a g p ((hA.specStalkCone hs).π.app j ≫ (hA.specStalkDiagram hs).map t) by
-      rwa [(hA.specStalkCone hs).w t]).of_right' (IsPullback.of_hasPullback _ _)
-  obtain ⟨X, q, b, hq, hqU, hP⟩ := exists_isPullback_fromSpecStalk_of_stage hU g hA hs _ _ hj
+  obtain ⟨i, Y₀, p, _, _, a, h⟩ :=
+    (hA.specStalkConeIsLimit hs).exists_isPullback_of_isProper (Opposite.op ∅) g
+  obtain ⟨X, q, b, hq, hqU, hP⟩ := exists_isPullback_fromSpecStalk_of_stage hU g hA hs p a h
   have : MorphismProperty.ContainsIdentities @IsProper :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
@@ -206,27 +198,6 @@ theorem Scheme.Hom.exists_isProper_isPullback_fromSpecStalk [IsProper g] :
   have : MorphismProperty.ContainsIdentities @LocallyOfFinitePresentation.{u} :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   exact ⟨X, q, b, hP @IsProper ‹_›, hP _ inferInstance, hqU, hq⟩
-
-include hU in
-/-- If `U` is dense, so is its inverse image in `Spec 𝒪_{S,s}`: since the inclusion of `U` is
-quasi-compact and dominant, `s` has a generization in `U`, and every other point of `Spec 𝒪_{S,s}`
-lies over `U`. -/
-private theorem dense_preimage_fromSpecStalk (hUd : Dense (U : Set S)) :
-    Dense (S.fromSpecStalk s ⁻¹ᵁ U : Set (Spec (S.presheaf.stalk s))) := by
-  have : IsDominant U.ι := ⟨by rwa [DenseRange, Scheme.Opens.range_ι]⟩
-  obtain ⟨⟨x, hxU⟩, hxs⟩ := U.ι.exists_specializes_of_isDominant s
-  obtain ⟨v, rfl⟩ : x ∈ Set.range (S.fromSpecStalk s) := by
-    rw [Scheme.range_fromSpecStalk]
-    exact hxs
-  have hv : v ∈ S.fromSpecStalk s ⁻¹ᵁ U := hxU
-  -- Every point outside the inverse image of `U` is the closed point, a specialization of `v`.
-  refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun w ↦ ?_)
-  by_cases hw : S.fromSpecStalk s w ∈ U
-  · exact subset_closure hw
-  rw [(S.fromSpecStalk s).isEmbedding.injective
-    ((hU hw).trans Scheme.fromSpecStalk_closedPoint.symm)]
-  exact closure_mono (Set.singleton_subset_iff.mpr hv)
-    (specializes_iff_mem_closure.mp (IsLocalRing.specializes_closedPoint v))
 
 include hU in
 /-- **Extending a modification from a local ring of the base.** Under the hypotheses of
@@ -239,7 +210,7 @@ theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk (hUd : Dense (
       LocallyOfFinitePresentation q ∧ IsIso (q ∣_ U) ∧ IsPullback b g q (S.fromSpecStalk s) := by
   obtain ⟨X, q, b, _, hfp, hqU, hq⟩ := g.exists_isProper_isPullback_fromSpecStalk hU
   have hgV := TauCeti.AlgebraicGeometry.IsModification.dense_preimage ‹_›
-    (dense_preimage_fromSpecStalk hU hUd)
+    ((S.fromSpecStalk s).dense_preimage_of_flat hUd)
   -- Every point of `X` outside the inverse image of `U` lies over `s`, so comes from `Y`, where
   -- the inverse image of `U` is dense.
   have hqV : Dense (q ⁻¹ᵁ U : Set X) := by
