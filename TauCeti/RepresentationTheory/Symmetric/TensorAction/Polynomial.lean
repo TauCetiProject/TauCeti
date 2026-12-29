@@ -61,21 +61,33 @@ local notation "E" => tensorCentralizerModuleEquivalence n b
 theorem tensorCentralizerModuleEquivalence_functor_obj_smul
     (X : ComoduleCat.{_, _, w} R 𝒞) (a : A) (x : (E).functor.obj X) :
     a • x = LinearMap.tensorComponent ((equivTensorCentralizer R n b).symm a).ofConv
-      (Comodule.coact (R := R) (C := 𝒞) (M := X) x) :=
-  toConvolutionModuleCat_obj_smul R 𝒞 X ((equivTensorCentralizer R n b).symm a) x
+      (Comodule.coact (R := R) (C := 𝒞) (M := X) x) := by
+  let e : WithConv (Module.Dual R 𝒞) ≃+* A := (equivTensorCentralizer R n b).toRingEquiv
+  have hs := ModuleCat.restrictScalars.smul_def e.symm.toRingHom
+    (M := (toConvolutionModuleCat R 𝒞).obj X) a x
+  exact hs.trans (toConvolutionModuleCat_obj_smul R 𝒞 X (e.symm a) x)
 
 /-- A comodule morphism acts unchanged on elements. -/
 @[simp]
 theorem tensorCentralizerModuleEquivalence_functor_map_apply
     {X Y : ComoduleCat.{_, _, w} R 𝒞} (f : X ⟶ Y) (x : X) :
-    ((E).functor.map f).hom x = f x :=
-  toConvolutionModuleCat_map_apply R 𝒞 f x
+    ((E).functor.map f).hom x = f x := by
+  let e : WithConv (Module.Dual R 𝒞) ≃+* A := (equivTensorCentralizer R n b).toRingEquiv
+  have hf := ModuleCat.restrictScalars.map_apply (R := A) e.symm.toRingHom
+    ((toConvolutionModuleCat R 𝒞).map f) x
+  exact hf.trans (toConvolutionModuleCat_map_apply R 𝒞 f x)
 
 /-- A centralizer-linear map acts unchanged on the reconstructed comodules. -/
 @[simp]
 theorem tensorCentralizerModuleEquivalence_inverse_map_apply
     {X Y : ModuleCat.{w} A} (f : X ⟶ Y) (x : X) :
-    dsimp% (E).inverse.map f x = f x := (rfl)
+    dsimp% (E).inverse.map f x = f x := by
+  let e : WithConv (Module.Dual R 𝒞) ≃+* A := (equivTensorCentralizer R n b).toRingEquiv
+  have hf := ofConvolutionModuleCat_map_apply R 𝒞
+    ((ModuleCat.restrictScalars e.toRingHom).map f) x
+  have hg := ModuleCat.restrictScalars.map_apply
+    (R := WithConv (Module.Dual R 𝒞)) e.toRingHom f x
+  exact hf.trans hg
 
 -- Restriction along a ring equivalence preserves elements. In the composite unit
 -- and counit its comparison maps reduce to identities, leaving the convolution maps.
@@ -122,6 +134,7 @@ theorem tensorComponent_coact_tensorCentralizerModuleEquivalence_inverse_obj
   -- Reduce the composite inverse to reconstruction on the restricted module.
   erw [tensorComponent_coact_ofConvolutionModuleCat_obj R 𝒞
     ((ModuleCat.restrictScalars (equivTensorCentralizer R n b).toRingEquiv.toRingHom).obj X) φ]
+  rw [ModuleCat.restrictScalars.smul_def]
   rfl
 
 /-- Reconstruction in the monomial basis. Each coefficient of the coaction is the
@@ -143,7 +156,9 @@ theorem tensorCentralizerModuleEquivalence_inverse_obj_coact_eq_sum
   -- Unpack the composite inverse to use finite-dual reconstruction.
   erw [ofConvolutionModuleCat_obj_coact_eq_sum R 𝒞
     ((ModuleCat.restrictScalars (equivTensorCentralizer R n b).toRingEquiv.toRingHom).obj X) c]
-  simp only [h]
+  apply Finset.sum_congr rfl
+  intro s _
+  rw [h, ModuleCat.restrictScalars.smul_def]
   rfl
 
 /-- Ground scalars on the reconstructed comodule act through the original centralizer
