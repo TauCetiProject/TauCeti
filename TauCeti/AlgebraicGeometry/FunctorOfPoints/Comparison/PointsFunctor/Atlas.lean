@@ -36,14 +36,14 @@ theorem smoothOfRelativeDimension_of_etaleCharts
       intro x
       obtain ⟨c, hc, hx⟩ := hS x
       obtain ⟨φ, hφ⟩ := c.mem_locus_obj_iff.mp hx
-      let j := (algSpec (CommRingCat.of R)).map φ.op
-      have hmap : j.left ≫ pointHom c.pt = pointHom (residuePoint Y x) :=
-        (pointHom_map c.pt φ).symm.trans
-          (congrArg (pointHom (X := Y) (A := residueFieldAlg Y x)) hφ)
+      obtain ⟨j, hmap⟩ : ∃ j : Spec (.of (residueFieldAlg Y x)) ⟶ Spec (.of c.R),
+          j ≫ pointHom c.pt = pointHom (residuePoint Y x) :=
+        ⟨_, (pointHom_map c.pt φ).symm.trans
+          (congrArg (pointHom (X := Y) (A := residueFieldAlg Y x)) hφ)⟩
       let t := IsLocalRing.closedPoint (Y.left.residueField x)
-      refine ⟨⟨c, hc⟩, j.left t, ?_⟩
+      refine ⟨⟨c, hc⟩, j t, ?_⟩
       calc
-        _ = (j.left ≫ pointHom c.pt) t := (Scheme.Hom.comp_apply _ _ _).symm
+        _ = (j ≫ pointHom c.pt) t := (Scheme.Hom.comp_apply _ _ _).symm
         _ = pointHom (residuePoint Y x) t := congrArg (fun f : _ ⟶ Y.left ↦ f t) hmap
         _ = Y.left.fromSpecResidueField x t :=
           congrArg (fun f : _ ⟶ Y.left ↦ f t) (pointHom_residuePoint (X := Y) x)
