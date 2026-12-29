@@ -46,6 +46,9 @@ holomorphic function.
 
 * `TauCeti.meromorphicNFOn_monicCoefficient`: the totalized quotient is meromorphic in
   normal form on `ℍ`.
+* `MeromorphicOn.monicCoefficient_eq_div_on_nhdsNE` and
+  `TauCeti.monicCoefficient_of_not_meromorphicOn`: for a meromorphic raw quotient, the quotient
+  agrees with it on punctured neighbourhoods; otherwise the quotient is zero.
 * `MeromorphicOn.meromorphicOrderAt_monicCoefficient`: for a meromorphic raw quotient,
   normalization preserves its order.
 * `TauCeti.monicCoefficient_slash_eq`: common-multiplier laws give
@@ -62,7 +65,8 @@ holomorphic function.
 * `TauCeti.ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero_of_ne_zero` and
   `MDifferentiable.monicSerreOperator_eq_zero`: the cofactor identity
   gives annihilation off the zeros of `W`, and on all of `ℍ` when the monic operator is continuous
-  on the jet and `W` is holomorphic and not identically zero.
+  on the jet and `W` is holomorphic and not identically zero; the identities are needed only off
+  the zeros of `W`.
 
 ## References
 
@@ -122,8 +126,28 @@ theorem meromorphicNFOn_monicCoefficient (W h : ℍ → ℂ) :
   exact ((eventuallyEq_coe_comp_ofComplex hz).fun_comp
     (toMeromorphicNFOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet)).symm
 
+/-- If the raw quotient is meromorphic on the upper half-plane, then near each `τ`, but not
+necessarily at `τ`, the quotient `TauCeti.monicCoefficient W h` agrees with `h / W`. -/
+theorem _root_.MeromorphicOn.monicCoefficient_eq_div_on_nhdsNE
+    (hm : MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet) (τ : ℍ) :
+    monicCoefficient W h =ᶠ[𝓝[≠] τ] h / W := by
+  have he := hm.toMeromorphicNFOn_eq_self_on_nhdsNE τ.im_pos
+  rw [← UpperHalfPlane.isOpenEmbedding_coe.map_nhdsNE_eq τ, Filter.eventuallyEq_map] at he
+  filter_upwards [he] with z hz
+  simpa only [monicCoefficient_apply, Pi.div_apply, comp_apply, ofComplex_apply] using hz
+
+/-- If the raw quotient is not meromorphic on the upper half-plane, then the quotient
+`TauCeti.monicCoefficient W h` is the zero function. -/
+@[simp]
+theorem monicCoefficient_of_not_meromorphicOn
+    (hm : ¬ MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet) :
+    monicCoefficient W h = 0 :=
+  funext fun τ ↦ by
+    simp only [monicCoefficient_apply, toMeromorphicNFOn_of_not_meromorphicOn hm, Pi.zero_apply]
+
 /-- Normalizing a meromorphic quotient preserves its order at every point of the upper
 half-plane. -/
+@[simp]
 theorem _root_.MeromorphicOn.meromorphicOrderAt_monicCoefficient
     (hmer : MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet) (τ : ℍ) :
     meromorphicOrderAt (monicCoefficient W h ∘ ofComplex) (τ : ℂ) =
@@ -144,7 +168,7 @@ theorem _root_.MDifferentiable.monicCoefficient_eq_div (hW : MDiff W) (hh : MDif
       (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW τ.im_pos) (by simpa using hτ)
   rw [monicCoefficient_apply,
     toMeromorphicNFOn_eq_toMeromorphicNFAt
-      (TauCeti.UpperHalfPlane.meromorphicOn_div hh hW) τ.im_pos,
+      (hh.meromorphicOn_div hW) τ.im_pos,
     toMeromorphicNFAt_eq_self.2 han.meromorphicNFAt]
   simp
 
@@ -166,7 +190,7 @@ theorem _root_.MDifferentiable.mdifferentiable_monicCoefficient (hW : MDiff W) (
   intro τ
   refine UpperHalfPlane.mdifferentiableAt_iff.mpr (AnalyticAt.differentiableAt ?_)
   apply (meromorphicNFOn_monicCoefficient W h τ.im_pos).meromorphicOrderAt_nonneg_iff_analyticAt.1
-  rw [(TauCeti.UpperHalfPlane.meromorphicOn_div hh hW).meromorphicOrderAt_monicCoefficient τ]
+  rw [(hh.meromorphicOn_div hW).meromorphicOrderAt_monicCoefficient τ]
   by_cases h0 : W τ = 0
   · obtain ⟨q, hq, hWq⟩ := hdiv τ h0
     exact meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq hq.meromorphicOrderAt_nonneg
@@ -212,17 +236,14 @@ theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
           funext τ
           simp only [Pi.div_apply, Pi.smul_apply, smul_eq_mul, mul_div_mul_left _ _ hc]
   by_cases hm : MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet
-  · have hnorm (τ : ℍ) : monicCoefficient W h =ᶠ[𝓝[≠] τ] h / W := by
-      have he := hm.toMeromorphicNFOn_eq_self_on_nhdsNE τ.im_pos
-      rw [← UpperHalfPlane.isOpenEmbedding_coe.map_nhdsNE_eq τ, Filter.eventuallyEq_map] at he
-      filter_upwards [he] with z hz
-      simpa only [monicCoefficient_apply, Pi.div_apply, comp_apply, ofComplex_apply] using hz
-    funext τ
+  · funext τ
     let move : ℍ ≃ₜ ℍ := Homeomorph.smul (Matrix.SpecialLinearGroup.mapGL ℝ γ)
-    have hmove : Tendsto (fun z : ℍ ↦ γ • z) (𝓝[≠] τ) (𝓝[≠] (γ • τ)) :=
-      (move.isOpenEmbedding.map_nhdsNE_eq τ).le
+    have hmove : Tendsto (fun z : ℍ ↦ γ • z) (𝓝[≠] τ) (𝓝[≠] (γ • τ)) := by
+      simp only [MulAction.compHom_smul_def]
+      exact (move.isOpenEmbedding.map_nhdsNE_eq τ).le
     have he : monicCoefficient W h ∣[w] γ =ᶠ[𝓝[≠] τ] monicCoefficient W h := by
-      filter_upwards [hnorm τ, hmove.eventually (hnorm (γ • τ))] with z hz hgz
+      filter_upwards [hm.monicCoefficient_eq_div_on_nhdsNE τ,
+        hmove.eventually (hm.monicCoefficient_eq_div_on_nhdsNE (γ • τ))] with z hz hgz
       rw [ModularForm.SL_slash_apply, hgz, ← ModularForm.SL_slash_apply, hraw, hz]
     have hnf := meromorphicNFOn_monicCoefficient W h
     have hnfSlash : MeromorphicNFAt
@@ -237,9 +258,7 @@ theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
       simpa only [comp_apply, ofComplex_apply] using hz
     simpa only [comp_apply, ofComplex_apply] using
       ((hnfSlash.eventuallyEq_nhdsNE_iff_eventuallyEq_nhds (hnf τ.im_pos)).mp he').self_of_nhds
-  · have hzero : monicCoefficient W h = 0 := funext fun τ ↦ by
-      simp only [monicCoefficient_apply, toMeromorphicNFOn_of_not_meromorphicOn hm, Pi.zero_apply]
-    rw [hzero, SlashAction.zero_slash]
+  · rw [monicCoefficient_of_not_meromorphicOn hm, SlashAction.zero_slash]
 
 /-- **Holomorphic monic coefficients are modular forms.** Let `W` and `h` be holomorphic on `ℍ`,
 with `h = W * q` near each zero `τ` of `W` for a germ `q` analytic at `τ`. Suppose that `W` and `h`
@@ -279,20 +298,22 @@ theorem ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero_of_ne_z
   simpa only [← hb, mul_assoc] using hcof
 
 /-- Let `W` be holomorphic on `ℍ` and not identically zero. If the cofactor identity
-`W τ * jet s τ + ∑ₗ h l τ * jet l τ = 0` holds on `ℍ`, `W * b l = h l` for all `l`, and the
-monic operator with coefficients `b` is continuous on the jet `jet`, then it annihilates `jet` on
-all of `ℍ`. -/
+`W τ * jet s τ + ∑ₗ h l τ * jet l τ = 0` and `W τ * b l τ = h l τ` for all `l` hold at every `τ`
+with `W τ ≠ 0`, and the monic operator with coefficients `b` is continuous on the jet `jet`, then
+it annihilates `jet` on all of `ℍ`. No identity is required at the zeros of `W`, where the
+coefficients `b` may have poles. -/
 theorem _root_.MDifferentiable.monicSerreOperator_eq_zero
     {s : ℕ} {W : ℍ → ℂ} {h b : Fin s → ℍ → ℂ}
     {jet : ℕ → ℍ → ℂ} (hW : MDiff W) {τ₀ : ℍ} (hτ₀ : W τ₀ ≠ 0)
-    (hcof : ∀ τ, W τ * jet s τ + ∑ l : Fin s, h l τ * jet l τ = 0)
-    (hb : ∀ l τ, W τ * b l τ = h l τ) (hL : Continuous (monicSerreOperator s b jet)) (τ : ℍ) :
+    (hcof : ∀ τ, W τ ≠ 0 → W τ * jet s τ + ∑ l : Fin s, h l τ * jet l τ = 0)
+    (hb : ∀ τ, W τ ≠ 0 → ∀ l, W τ * b l τ = h l τ)
+    (hL : Continuous (monicSerreOperator s b jet)) (τ : ℍ) :
     monicSerreOperator s b jet τ = 0 := by
   have hW0 : W ≠ 0 := fun hzero ↦ hτ₀ (congrFun hzero τ₀)
   have hfreq : ∃ᶠ σ in 𝓝 τ, W σ ≠ 0 :=
     (not_frequently.mp (mt (UpperHalfPlane.eq_zero_of_frequently hW) hW0)).frequently
       |>.filter_mono nhdsWithin_le_nhds
   exact tendsto_nhds_unique_of_frequently_eq (hL.tendsto τ) tendsto_const_nhds
-    (hfreq.mono fun σ hσ ↦ monicSerreOperator_eq_zero_of_ne_zero (hcof σ) (hb · σ) hσ)
+    (hfreq.mono fun σ hσ ↦ monicSerreOperator_eq_zero_of_ne_zero (hcof σ hσ) (hb σ hσ) hσ)
 
 end TauCeti

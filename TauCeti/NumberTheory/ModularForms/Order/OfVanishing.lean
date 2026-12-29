@@ -200,8 +200,8 @@ lemma orderOfVanishingAt_slash (g : ℍ → ℂ) {γ : GL (Fin 2) ℝ}
     simp [ofComplex_apply]
   unfold orderOfVanishingAt
   rw [meromorphicOrderAt_congr (hcongr.filter_mono nhdsWithin_le_nhds),
-    meromorphicOrderAt_mul_of_ne_zero (ModularForm.analyticAt_slash_automorphyFactor γ k z)
-      (ModularForm.slash_automorphyFactor_ne_zero γ k z), meromorphicOrderAt_comp_smul hdet,
+    meromorphicOrderAt_mul_of_ne_zero (γ.analyticAt_slash_automorphyFactor k z)
+      (γ.slash_automorphyFactor_ne_zero k z), meromorphicOrderAt_comp_smul hdet,
     Function.comp_def]
 
 /-- The vanishing order of a slash-invariant form is constant along the action of any

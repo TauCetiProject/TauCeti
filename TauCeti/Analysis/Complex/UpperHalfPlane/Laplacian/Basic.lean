@@ -404,7 +404,7 @@ theorem weightLaplacian_slash (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (k
   have hmz : m z = ((g • z : ℍ) : ℂ) := coe_smul_ofComplex_coe z
   have hFm : ContDiffAt ℝ 2 (f ∘ ofComplex) (m z) := hmz ▸ hf
   have hJ : ContDiffAt ℂ 2 J z :=
-    (ModularForm.analyticAt_slash_automorphyFactor g k z).contDiffAt
+    (g.analyticAt_slash_automorphyFactor k z).contDiffAt
   have hH : ContDiffAt ℝ 2 ((f ∘ ofComplex) ∘ m) z :=
     hFm.comp _ (hm.contDiffAt.restrict_scalars ℝ)
   have hev := ModularForm.slash_comp_ofComplex_eventuallyEq hg k f z

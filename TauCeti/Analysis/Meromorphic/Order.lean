@@ -431,12 +431,9 @@ theorem TauCeti.meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq
   have hne := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hf).mp hneg.ne_top
   have heq : f / g =ᶠ[𝓝[≠] x] q := by
     filter_upwards [hne, hgq] with y hy hyq
-    have hgy : g y ≠ 0 := by
-      intro hzero
-      simp [Pi.div_apply, hzero] at hy
-    simp only [Pi.mul_apply] at hyq
-    simp only [Pi.div_apply]
-    rw [← hyq, mul_div_cancel_left₀ _ hgy]
+    rw [Pi.div_apply] at hy ⊢
+    exact (div_eq_iff_mul_eq (div_ne_zero_iff.mp hy).2).mpr
+      (by simpa only [Pi.mul_apply, mul_comm] using hyq)
   rw [meromorphicOrderAt_congr heq] at hneg
   exact (not_lt_of_ge hq) hneg
 
