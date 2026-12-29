@@ -179,6 +179,27 @@ theorem convex_coordinateSimplex : Convex ℝ (coordinateSimplex ι) := by
   exact (convex_iInter fun i => convex_halfSpace_ge (LinearMap.proj i).isLinear 0).inter <| by
     simpa using convex_halfSpace_le (∑ i, (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ)).isLinear 1
 
+/-- The coordinate simplex is the convex hull of the origin and the coordinate unit vectors. -/
+theorem convexHull_insert_zero_range_single [DecidableEq ι] :
+    convexHull ℝ (insert 0 (range fun i : ι => (Pi.single i 1 : ι → ℝ))) =
+      coordinateSimplex ι := by
+  refine (convexHull_min (insert_subset (by simp) ?_) (convex_coordinateSimplex ι)).antisymm
+    fun x hx => ?_
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨fun j => by by_cases h : j = i <;> simp [h], by simp⟩
+  -- The missing mass is the weight of the origin.
+  have h := (convex_convexHull ℝ (insert 0 (range fun i : ι => (Pi.single i 1 : ι → ℝ)))).sum_mem
+    (t := Finset.univ) (w := fun o : Option ι => o.elim (1 - ∑ i, x i) x)
+    (z := fun o => o.elim 0 fun i => Pi.single i 1)
+    (by rintro (_ | i) -; exacts [sub_nonneg.2 hx.2, hx.1 i])
+    (by simp [Fintype.sum_option])
+    (by
+      rintro (_ | i) -
+      exacts [subset_convexHull ℝ _ (mem_insert _ _),
+        subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_range_self i))])
+  convert h
+  simp [Fintype.sum_option, ← pi_eq_sum_univ']
+
 /-- The coordinate simplex is closed. -/
 theorem isClosed_coordinateSimplex : IsClosed (coordinateSimplex ι) := by
   rw [coordinateSimplex, ofPred_and, ofPred_forall]
