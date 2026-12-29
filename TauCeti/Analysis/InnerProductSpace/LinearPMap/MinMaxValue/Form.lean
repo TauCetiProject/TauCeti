@@ -53,6 +53,11 @@ orthogonal to `φ`. -/
 noncomputable def minMaxValue (q : SemiboundedForm 𝕜 H) (n : ℕ) : EReal :=
   q.form.minMaxValue n
 
+/-- The min-max values of a semibounded form are those of its underlying sesquilinear form. -/
+theorem minMaxValue_eq_minMaxValue_form (q : SemiboundedForm 𝕜 H) (n : ℕ) :
+    q.minMaxValue n = q.form.minMaxValue n :=
+  (rfl)
+
 /-- The min-max value of a semibounded form as a supremum of infima. -/
 theorem minMaxValue_def (q : SemiboundedForm 𝕜 H) (n : ℕ) :
     q.minMaxValue n =
@@ -63,6 +68,11 @@ theorem minMaxValue_def (q : SemiboundedForm 𝕜 H) (n : ℕ) :
 /-- The min-max values of a semibounded form increase with the index. -/
 theorem monotone_minMaxValue (q : SemiboundedForm 𝕜 H) : Monotone q.minMaxValue :=
   LinearMap.monotone_minMaxValue _
+
+/-- The min-max values of a semibounded form are at least each of its lower bounds. -/
+theorem IsLowerBound.le_minMaxValue {γ : ℝ} (hγ : q.IsLowerBound γ) (n : ℕ) :
+    (γ : EReal) ≤ q.minMaxValue n :=
+  LinearMap.le_minMaxValue (q.isLowerBound_iff.1 hγ) n
 
 /-- **Monotonicity in the form order.** If the form domain of `q'` is contained in that of `q` and
 `q ≤ q'` there, then every min-max value of `q` is at most that of `q'`. -/

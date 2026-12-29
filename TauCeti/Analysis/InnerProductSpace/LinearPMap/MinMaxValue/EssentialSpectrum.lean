@@ -6,16 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.MinMaxValue.Glazman
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
-public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
-import Mathlib.Data.EReal.Operations
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.Topology.DerivedSet
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.BelowEssentialSpectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
-import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
-import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # The min-max principle below the essential spectrum
@@ -33,7 +25,7 @@ consists of eigenvalues of finite multiplicity, and the min-max values enumerate
 * for `t` below the essential spectrum, the number of `n` with `μ_n(A) = t` is the multiplicity
   of `t` as an eigenvalue of `A` (`IsSelfAdjoint.encard_setOf_minMaxValue_eq`), so `μ_n(A)` is an
   eigenvalue if it is below the essential spectrum
-  (`IsSelfAdjoint.exists_mem_ker_subScalar_of_minMaxValue_lt`);
+  (`IsSelfAdjoint.exists_minMaxValue_eq_and_ker_subScalar_ne_bot_of_minMaxValue_lt`);
 * if the eigenvalues below the essential spectrum are at most `n` in number, counted with
   multiplicity, then `μ_n(A)` is the infimum of the essential spectrum
   (`IsSelfAdjoint.minMaxValue_eq_iInf_essentialSpectrum`).
@@ -79,108 +71,9 @@ theorem minMaxValue_le_iInf_essentialSpectrum (hA : IsSelfAdjoint A) (n : ℕ) :
     (Submodule.finiteDimensional_of_le
       ((A.spectralPVM hA).range_proj_mono hsub measurableSet_Ioo measurableSet_Iio))
 
-/-! ### Spectral subspaces of finitely many spectral points -/
-
-/-- If `B` contains only finitely many points of the spectrum, then the spectral subspace of `B` is
-the sum of the eigenspaces of `A` at the eigenvalues in `B`. -/
-theorem range_spectralPVM_proj_eq_pointSpectralSubspace (hA : IsSelfAdjoint A) {B : Set ℝ}
-    (hB : MeasurableSet B) (hfin : {t ∈ B | (t : ℂ) ∈ A.spectrum}.Finite) :
-    ((A.spectralPVM hA).proj B hB).range = A.pointSpectralSubspace B := by
-  let P := A.spectralPVM hA
-  set F : Set ℝ := {t ∈ B | (t : ℂ) ∈ A.spectrum}
-  have hFB : F ⊆ B := fun _ ht ↦ ht.1
-  -- On finite sets the spectral subspace is a finite sum of eigenspaces.
-  have hle (s : Set ℝ) (hs : s.Finite) :
-      (P.proj s hs.measurableSet).range ≤ A.pointSpectralSubspace s := by
-    induction s, hs using Set.Finite.induction_on with
-    | empty =>
-      rw [(P.proj_eq_zero_iff_range_eq_bot MeasurableSet.empty).1 P.proj_empty]
-      exact bot_le
-    | @insert a s _ hs ih =>
-      refine (P.range_proj_mono (insert_eq a s).subset _
-        ((measurableSet_singleton a).union hs.measurableSet)).trans ?_
-      rw [P.range_proj_union (measurableSet_singleton a) hs.measurableSet]
-      exact sup_le (((hA.range_spectralPVM_proj_singleton a).le.trans
-        pointSpectralSubspace_singleton.ge).trans
-          (pointSpectralSubspace_mono (singleton_subset_iff.2 (mem_insert a s))))
-        (ih.trans (pointSpectralSubspace_mono (subset_insert a s)))
-  refine le_antisymm ?_ ?_
-  · have hzero : P.proj (B \ F) (hB.diff hfin.measurableSet) = 0 :=
-      hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _ fun s hs ↦
-        not_not.1 fun h ↦ hs.2 ⟨hs.1, (A.mem_spectrum_iff _).2 h⟩
-    refine (P.range_proj_mono (sdiff_union_of_subset hFB).symm.subset hB
-      ((hB.diff hfin.measurableSet).union hfin.measurableSet)).trans ?_
-    rw [P.range_proj_union (hB.diff hfin.measurableSet) hfin.measurableSet,
-      (P.proj_eq_zero_iff_range_eq_bot _).1 hzero, bot_sup_eq]
-    exact (hle F hfin).trans (pointSpectralSubspace_mono hFB)
-  · rw [pointSpectralSubspace_eq_iSup]
-    exact iSup₂_le fun t ht ↦ (hA.range_spectralPVM_proj_singleton t).ge.trans
-      (P.range_proj_mono (singleton_subset_iff.2 ht) _ hB)
-
-/-- A compact set of reals disjoint from the essential spectrum contains only finitely many points
-of the spectrum. -/
-theorem finite_setOf_mem_spectrum_of_isCompact (hA : IsSelfAdjoint A) {K : Set ℝ}
-    (hK : IsCompact K) (hKA : ∀ t ∈ K, (t : ℂ) ∉ A.essentialSpectrum) :
-    {t ∈ K | (t : ℂ) ∈ A.spectrum}.Finite := by
-  by_contra hinf
-  obtain ⟨x, hxK, hx⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hK fun _ ht ↦ ht.1
-  exact ((hA.notMem_essentialSpectrum_iff_not_accPt x).1 (hKA x hxK)).2
-    ((hx.map Complex.continuous_ofReal.continuousAt Complex.ofReal_injective).mono
-      (tendsto_principal_principal.2 fun _ hy ↦ hy.2))
-
 section BoundedBelow
 
 variable {γ c t : ℝ}
-
-omit [CompleteSpace H] in
-/-- A real number less than the infimum of the essential spectrum is not in it, and neither is any
-smaller one. -/
-private theorem ofReal_notMem_essentialSpectrum_of_lt_iInf
-    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {s : ℝ}
-    (hs : s ≤ c) : (s : ℂ) ∉ A.essentialSpectrum := fun h ↦
-  (hc.trans_le (iInf₂_le s h)).not_ge (EReal.coe_le_coe_iff.2 hs)
-
-/-- For an operator bounded below by `γ`, the spectral subspace of a set of reals at most `c` is
-contained in that of `[γ, c]`. -/
-private theorem range_spectralPVM_proj_le_range_Icc (hA : IsSelfAdjoint A)
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) {B : Set ℝ}
-    (hB : MeasurableSet B) (hBc : B ⊆ Iic c) :
-    ((A.spectralPVM hA).proj B hB).range ≤
-      ((A.spectralPVM hA).proj (Icc γ c) measurableSet_Icc).range := by
-  have hsub : B ⊆ Iio γ ∪ Icc γ c := fun s hs ↦
-    (lt_or_ge s γ).imp mem_Iio.2 fun h ↦ ⟨h, hBc hs⟩
-  refine ((A.spectralPVM hA).range_proj_mono hsub hB
-    (measurableSet_Iio.union measurableSet_Icc)).trans ?_
-  rw [ProjValMeasure.range_proj_union _ measurableSet_Iio measurableSet_Icc,
-    (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ _).1
-      ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ), bot_sup_eq]
-
-/-- **Finite rank below the essential spectrum.** If a self-adjoint operator is bounded below and
-`c` is less than the infimum of its essential spectrum, then the spectral projection of every set of
-reals at most `c` has finite rank. -/
-theorem finiteDimensional_range_spectralPVM_proj_of_subset_Iic (hA : IsSelfAdjoint A)
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ)
-    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {B : Set ℝ}
-    (hB : MeasurableSet B) (hBc : B ⊆ Iic c) :
-    FiniteDimensional ℂ ((A.spectralPVM hA).proj B hB).range := by
-  have hK : FiniteDimensional ℂ ((A.spectralPVM hA).proj (Icc γ c) measurableSet_Icc).range :=
-    hA.finiteDimensional_range_spectralPVM_proj_of_isCompact isCompact_Icc fun _ hs ↦
-      ofReal_notMem_essentialSpectrum_of_lt_iInf hc hs.2
-  exact Submodule.finiteDimensional_of_le (hA.range_spectralPVM_proj_le_range_Icc hγ hB hBc)
-
-/-- **The spectral subspace below the essential spectrum.** If a self-adjoint operator `A` is
-bounded below and `c` is less than the infimum of its essential spectrum, then the range
-of `P_A((-∞, c))` is the sum of the eigenspaces of `A` at the eigenvalues less than `c`. -/
-theorem range_spectralPVM_proj_Iio_eq_pointSpectralSubspace (hA : IsSelfAdjoint A)
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ)
-    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) :
-    ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range =
-      A.pointSpectralSubspace (Iio c) := by
-  refine hA.range_spectralPVM_proj_eq_pointSpectralSubspace measurableSet_Iio
-    ((hA.finite_setOf_mem_spectrum_of_isCompact (K := Icc γ c) isCompact_Icc fun _ hs ↦
-      ofReal_notMem_essentialSpectrum_of_lt_iInf hc hs.2).subset fun s hs ↦ ?_)
-  have hγs : γ ≤ s := hA.realSpectrum_subset_Ici hγ (mem_realSpectrum_iff.2 hs.2)
-  exact ⟨⟨hγs, le_of_lt hs.1⟩, hs.2⟩
 
 /-! ### The min-max principle -/
 
@@ -197,19 +90,18 @@ theorem encard_setOf_minMaxValue_lt_eq_finrank (hA : IsSelfAdjoint A)
   rw [hA.encard_setOf_minMaxValue_lt, ← Module.finrank_eq_rank, Cardinal.toENat_nat,
     hA.range_spectralPVM_proj_Iio_eq_pointSpectralSubspace hγ hc]
 
-/-- For a self-adjoint operator `A` and a real `t` outside its essential spectrum, `μ_n(A) ≤ t`
-exactly when `P_A((-∞, t])` has rank more than `n`. -/
-theorem minMaxValue_le_iff (hA : IsSelfAdjoint A) (ht : (t : ℂ) ∉ A.essentialSpectrum) {n : ℕ} :
+/-- For a self-adjoint operator `A` and a real `t` which is not an accumulation point of the
+spectrum, `μ_n(A) ≤ t` exactly when `P_A((-∞, t])` has rank more than `n`. -/
+theorem minMaxValue_le_iff (hA : IsSelfAdjoint A) (ht : ¬AccPt (t : ℂ) (𝓟 A.spectrum)) {n : ℕ} :
     A.minMaxValue n ≤ t ↔
       (n : Cardinal) < Module.rank ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range := by
   let P := A.spectralPVM hA
   constructor
   · intro h
     -- The spectral measure does not charge a punctured window about `t`.
-    have hacc := ((hA.notMem_essentialSpectrum_iff_not_accPt t).1 ht).2
-    rw [hA.accPt_ofReal_spectrum_iff] at hacc
-    push Not at hacc
-    obtain ⟨ε, hε, hzero⟩ := hacc
+    rw [hA.accPt_ofReal_spectrum_iff] at ht
+    push Not at ht
+    obtain ⟨ε, hε, hzero⟩ := ht
     have hlt : A.minMaxValue n < (t + ε : ℝ) :=
       h.trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))
     refine (hA.minMaxValue_lt_iff.1 hlt).trans_le (Submodule.rank_mono ?_)
@@ -226,41 +118,6 @@ theorem minMaxValue_le_iff (hA : IsSelfAdjoint A) (ht : (t : ℂ) ∉ A.essentia
     exact h.trans_le (Submodule.rank_mono
       (P.range_proj_mono (Iic_subset_Iio.2 htc) measurableSet_Iic measurableSet_Iio))
 
-/-- The rank of `P_A((-∞, t])` is that of `P_A((-∞, t))` plus the multiplicity of `t`. -/
-private theorem finrank_range_spectralPVM_proj_Iic (hA : IsSelfAdjoint A)
-    (hfin : FiniteDimensional ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range) :
-    finrank ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range =
-      finrank ℂ ((A.spectralPVM hA).proj (Iio t) measurableSet_Iio).range +
-        finrank ℂ (A.subScalar (t : ℂ)).ker := by
-  let P := A.spectralPVM hA
-  have hIio : (P.proj (Iio t) measurableSet_Iio).range ≤ (P.proj (Iic t) measurableSet_Iic).range :=
-    P.range_proj_mono Iio_subset_Iic_self _ _
-  have hle : (P.proj {t} (measurableSet_singleton t)).range ≤
-      (P.proj (Iic t) measurableSet_Iic).range :=
-    P.range_proj_mono (singleton_subset_iff.2 (mem_Iic.2 le_rfl)) _ _
-  have h₁ := Submodule.finiteDimensional_of_le hIio
-  have h₂ := Submodule.finiteDimensional_of_le hle
-  have hsup : (P.proj (Iio t) measurableSet_Iio).range ⊔
-      (P.proj {t} (measurableSet_singleton t)).range =
-        (P.proj (Iic t) measurableSet_Iic).range := by
-    refine le_antisymm (sup_le hIio hle) ?_
-    rw [← P.range_proj_union measurableSet_Iio (measurableSet_singleton t)]
-    exact P.range_proj_mono (Iio_union_right (a := t)).symm.subset _ _
-  have hinf : (P.proj (Iio t) measurableSet_Iio).range ⊓
-      (P.proj {t} (measurableSet_singleton t)).range = ⊥ := by
-    have h0 := P.proj_mul_eq_zero_of_disjoint measurableSet_Iio (measurableSet_singleton t)
-      (disjoint_singleton_right.2 (lt_irrefl t))
-    exact (IsIdempotentElem.disjoint_range_of_mul_eq_zero
-      (IsIdempotentElem.map (P.proj_idem (Iio t) measurableSet_Iio)
-        ContinuousLinearMap.toLinearMapRingHom)
-      (congrArg ContinuousLinearMap.toLinearMap h0)).eq_bot
-  have h := Submodule.finrank_sup_add_finrank_inf_eq (P.proj (Iio t) measurableSet_Iio).range
-    (P.proj {t} (measurableSet_singleton t)).range
-  rw [hinf, finrank_bot, add_zero, hsup] at h
-  exact h.trans (congrArg (fun V : Submodule ℂ H ↦
-    finrank ℂ (P.proj (Iio t) measurableSet_Iio).range + finrank ℂ V)
-      (hA.range_spectralPVM_proj_singleton t))
-
 /-- **The min-max principle, by multiplicity.** Let `A` be a self-adjoint operator bounded below and
 let `t` be less than the infimum of its essential spectrum. Then the number of min-max values of `A`
 equal to `t` is the multiplicity of `t` as an eigenvalue of `A`. -/
@@ -272,6 +129,8 @@ theorem encard_setOf_minMaxValue_eq (hA : IsSelfAdjoint A)
     subset_rfl
   have hIio := hA.finiteDimensional_range_spectralPVM_proj_of_subset_Iic hγ ht measurableSet_Iio
     Iio_subset_Iic_self
+  have hacc := ((hA.notMem_essentialSpectrum_iff_not_accPt t).1
+    (ofReal_notMem_essentialSpectrum_of_lt_iInf ht le_rfl)).2
   have hsum := hA.finrank_range_spectralPVM_proj_Iic hIic
   set a := finrank ℂ ((A.spectralPVM hA).proj (Iio t) measurableSet_Iio).range
   set m := finrank ℂ (A.subScalar (t : ℂ)).ker
@@ -281,8 +140,7 @@ theorem encard_setOf_minMaxValue_eq (hA : IsSelfAdjoint A)
     have h₁ : A.minMaxValue n < t ↔ n < a := by
       rw [hA.minMaxValue_lt_iff, ← Module.finrank_eq_rank, Nat.cast_lt]
     have h₂ : A.minMaxValue n ≤ t ↔ n < a + m := by
-      rw [hA.minMaxValue_le_iff (ofReal_notMem_essentialSpectrum_of_lt_iInf ht le_rfl),
-        ← Module.finrank_eq_rank, Nat.cast_lt, hsum]
+      rw [hA.minMaxValue_le_iff hacc, ← Module.finrank_eq_rank, Nat.cast_lt, hsum]
     rw [Set.mem_ofPred_eq, Finset.coe_Ico, mem_Ico]
     exact ⟨fun h ↦ ⟨not_lt.1 fun h' ↦ (h₁.2 h').ne h, h₂.1 h.le⟩,
       fun h ↦ le_antisymm (h₂.2 h.2) (not_lt.1 fun h' ↦ h.1.not_gt (h₁.1 h'))⟩
@@ -291,18 +149,13 @@ theorem encard_setOf_minMaxValue_eq (hA : IsSelfAdjoint A)
 /-- **Min-max values below the essential spectrum are eigenvalues.** If the `n`-th min-max value of
 a self-adjoint operator bounded below is less than the infimum of the essential spectrum, then it is
 an eigenvalue. -/
-theorem exists_mem_ker_subScalar_of_minMaxValue_lt (hA : IsSelfAdjoint A)
+theorem exists_minMaxValue_eq_and_ker_subScalar_ne_bot_of_minMaxValue_lt (hA : IsSelfAdjoint A)
     (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) {n : ℕ}
     (hn : A.minMaxValue n < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) :
     ∃ t : ℝ, A.minMaxValue n = t ∧ (A.subScalar (t : ℂ)).ker ≠ ⊥ := by
   -- The min-max value is real, since it lies between the lower bound `γ` and a real number.
-  have hγn : (γ : EReal) ≤ A.minMaxValue n := by
-    refine not_lt.1 fun h ↦ ?_
-    rw [hA.minMaxValue_lt_iff, (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ _).1
-      ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ), rank_bot] at h
-    simp at h
   have htop : A.minMaxValue n ≠ ⊤ := (hn.trans_le le_top).ne
-  have hbot : A.minMaxValue n ≠ ⊥ := ((EReal.bot_lt_coe γ).trans_le hγn).ne'
+  have hbot : A.minMaxValue n ≠ ⊥ := ((EReal.bot_lt_coe γ).trans_le (le_minMaxValue hγ n)).ne'
   have hval : ((A.minMaxValue n).toReal : EReal) = A.minMaxValue n := EReal.coe_toReal htop hbot
   refine ⟨(A.minMaxValue n).toReal, hval.symm, fun hker ↦ ?_⟩
   have h := hA.encard_setOf_minMaxValue_eq hγ (t := (A.minMaxValue n).toReal)

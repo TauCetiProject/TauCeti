@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.Cardinal.ENat
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.MinMaxValue.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
-import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
+import TauCeti.Analysis.SpecificLimits.IntervalExhaustion
 import TauCeti.Data.Set.Card
 
 /-!
@@ -57,22 +52,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-! ### Glazman's lemma -/
 
-/-- The intervals `[c - (k + 1), c - 1 / (k + 1)]` exhaust `(-∞, c)`. -/
-private theorem eventually_mem_Icc_iff_mem_Iio (c t : ℝ) :
-    ∀ᶠ k : ℕ in atTop,
-      (t ∈ Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)) ↔ t ∈ Iio c) := by
-  by_cases ht : t < c
-  · have h₁ : ∀ᶠ k : ℕ in atTop, c - t ≤ (k : ℝ) :=
-      tendsto_natCast_atTop_atTop.eventually_ge_atTop (c - t)
-    have h₂ : ∀ᶠ k : ℕ in atTop, 1 / ((k : ℝ) + 1) < c - t :=
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const (sub_pos.2 ht)
-    filter_upwards [h₁, h₂] with k hk₁ hk₂
-    exact iff_of_true ⟨by linarith, by linarith⟩ ht
-  · refine Eventually.of_forall fun k ↦ iff_of_false (fun h ↦ ht ?_) ht
-    have hk : 0 < 1 / ((k : ℝ) + 1) := by positivity
-    have h' : t ≤ c - 1 / ((k : ℝ) + 1) := h.2
-    linarith
-
 /-- If the range of `P_A((-∞, c))` contains `m` linearly independent vectors, then for some `k` so
 does the intersection of the domain with the range of `P_A([c - (k + 1), c - 1 / (k + 1)])`. -/
 private theorem exists_linearIndependent_mem_range_proj_Icc (hA : IsSelfAdjoint A) {m : ℕ} {c : ℝ}
@@ -90,7 +69,7 @@ private theorem exists_linearIndependent_mem_range_proj_Icc (hA : IsSelfAdjoint 
     have h := P.tendsto_proj_apply_of_eventually_mem_iff (l := atTop)
       (B := fun k : ℕ ↦ Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)))
       (fun _ ↦ measurableSet_Icc) measurableSet_Iio (v i : H)
-      (ae_of_all _ (eventually_mem_Icc_iff_mem_Iio c))
+      (ae_of_all _ (eventually_mem_Icc_sub_iff_mem_Iio c))
     rwa [(P.proj_apply_eq_self_iff measurableSet_Iio _).2
       ((P.mem_range_proj_iff measurableSet_Iio _).1 (v i).property)] at h
   -- Linear independence is an open condition.

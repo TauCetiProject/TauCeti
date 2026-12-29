@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Closed subspaces that contain finite-codimensional pieces of a dense subspace
@@ -25,6 +26,8 @@ so it is everything.
 * `Submodule.finrank_quotient_le_of_ker_le_comap`: it is at most the dimension of `E`.
 * `Submodule.finrank_quotient_eq_of_ker_eq_comap`: it is the dimension of `E` when `m` is surjective
   and its kernel is all of the preimage of `R`.
+* `DenseRange.exists_apply_mem_and_apply_eq_zero`: conversely, a vector satisfying finitely many
+  continuous linear conditions can be approximated by vectors `T v` satisfying them.
 -/
 
 public section
@@ -89,3 +92,19 @@ theorem finrank_quotient_eq_of_ker_eq_comap (hT : DenseRange T) (hR : IsClosed (
     (LinearMap.ker_eq_bot.1 (ker_liftQ_eq_bot _ (R.mkQ ∘ₗ T) hker.ge hker.le))
 
 end Submodule
+
+/-- **Approximation under finitely many linear conditions.** Let `T : V → X` be a linear map with
+dense range and `f` a continuous linear map from `X` to a finite-dimensional space. Then every open
+set which contains a zero of `f` contains a zero of `f` of the form `T v`. -/
+theorem DenseRange.exists_apply_mem_and_apply_eq_zero {𝕜 V X E : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddCommGroup X] [Module 𝕜 X]
+    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [T1Space E] [FiniteDimensional 𝕜 E] {T : V →ₗ[𝕜] X}
+    (hT : DenseRange T) (f : X →L[𝕜] E) {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U)
+    (hfx : f x = 0) : ∃ v, T v ∈ U ∧ f (T v) = 0 := by
+  have : FiniteDimensional 𝕜 (X ⧸ f.ker) := f.toLinearMap.quotKerEquivRange.symm.finiteDimensional
+  have hx' : x ∈ closure ((f.ker ⊓ LinearMap.range T : Submodule 𝕜 X) : Set X) := by
+    rw [Submodule.closure_inf_eq_of_dense f.isClosed_ker (by rw [LinearMap.coe_range]; exact hT)]
+    exact hfx
+  obtain ⟨_, hvU, hv, v, rfl⟩ := mem_closure_iff.1 hx' U hU hx
+  exact ⟨v, hvU, hv⟩
