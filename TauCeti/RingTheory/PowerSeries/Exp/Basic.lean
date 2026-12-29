@@ -32,6 +32,7 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 * `PowerSeries.expMonoidHom`: `a ↦ e^{aX}` as a monoid homomorphism `Multiplicative R →* R⟦X⟧`.
 * `AddMonoidAlgebra.expAlgHom φ`: the exponential specialization `k[M] →ₐ[k] R⟦X⟧` along an
   additive map `φ : M →+ R`.
+* `PowerSeries.expSubOneDivX`: the series `(e^X - 1) / X = ∑ Xⁿ / (n + 1)!`.
 
 ## Main results
 
@@ -42,6 +43,8 @@ the coefficients (the augmentation), and the higher coefficients are the moments
   `exp`.
 * `Polynomial.coeff_coe_mul_exp`: the coefficients of `q · exp` for a polynomial `q`.
 * `PowerSeries.isUnit_rescale_exp_add_rescale_neg_exp`: `e^{aX} + e^{-aX}` is a unit.
+* `PowerSeries.exp_sub_one_eq_X_mul_expSubOneDivX`, `PowerSeries.isUnit_expSubOneDivX`:
+  `e^X - 1 = X · ((e^X - 1) / X)`, and the second factor is a unit.
 * `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`: `exp X - 1` is `X` times a unit.
 * `AddMonoidAlgebra.expAlgHom_single`: `e^m ↦ e^{φ(m) X}`.
 * `AddMonoidAlgebra.constantCoeff_expAlgHom`: the constant coefficient of the exponential
@@ -51,6 +54,51 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 public section
 
 namespace PowerSeries
+
+/-! ### The series `(e^X - 1) / X` -/
+
+section ExpSubOneDivX
+
+variable {R : Type*} [Ring R] [Algebra ℚ R]
+
+variable (R) in
+/-- The power series `(e^X - 1) / X = ∑ₙ Xⁿ / (n + 1)!`. -/
+noncomputable def expSubOneDivX : R⟦X⟧ :=
+  mk fun n ↦ coeff (n + 1) (exp R)
+
+/-- The coefficient of `(e^X - 1) / X` in degree `n` is `1 / (n + 1)!`. -/
+@[simp]
+theorem coeff_expSubOneDivX (n : ℕ) :
+    coeff n (expSubOneDivX R) = algebraMap ℚ R (1 / (n + 1).factorial) := by
+  rw [expSubOneDivX, coeff_mk, coeff_exp]
+
+/-- The constant coefficient of `(e^X - 1) / X` is `1`. -/
+@[simp]
+theorem constantCoeff_expSubOneDivX : constantCoeff (expSubOneDivX R) = 1 := by
+  simp [← coeff_zero_eq_constantCoeff_apply]
+
+/-- The series `(e^X - 1) / X` is natural in the coefficient ring. -/
+@[simp]
+theorem map_expSubOneDivX {S : Type*} [Ring S] [Algebra ℚ S] (f : R →+* S) :
+    map f (expSubOneDivX R) = expSubOneDivX S := by
+  ext n
+  rw [expSubOneDivX, expSubOneDivX, coeff_map, coeff_mk, coeff_mk, ← coeff_map, map_exp]
+
+/-- The defining property of the series `(e^X - 1) / X`. -/
+theorem exp_sub_one_eq_X_mul_expSubOneDivX : exp R - 1 = X * expSubOneDivX R := by
+  simpa [expSubOneDivX] using sub_const_eq_X_mul_shift (exp R)
+
+/-- The series `(e^X - 1) / X` is a unit, since its constant coefficient is `1`. -/
+theorem isUnit_expSubOneDivX : IsUnit (expSubOneDivX R) := by
+  simp [isUnit_iff_constantCoeff]
+
+/-- `exp X - 1` is `X` times a unit, namely `PowerSeries.expSubOneDivX`. -/
+theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : R⟦X⟧, IsUnit U ∧ exp R - 1 = X * U :=
+  ⟨expSubOneDivX R, isUnit_expSubOneDivX, exp_sub_one_eq_X_mul_expSubOneDivX⟩
+
+end ExpSubOneDivX
+
+/-! ### The homomorphism `a ↦ e^{aX}` -/
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
@@ -79,13 +127,6 @@ theorem isUnit_rescale_exp_add_rescale_neg_exp (a : R) :
   rw [isUnit_iff_constantCoeff]
   simpa [constantCoeff_rescale, one_add_one_eq_two, map_ofNat] using
     (isUnit_iff_ne_zero.mpr (two_ne_zero' ℚ)).map (algebraMap ℚ R)
-
-/-- `exp X - 1` is `X` times a unit: its quotient by `X` has constant coefficient `1`. -/
-theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : R⟦X⟧, IsUnit U ∧ exp R - 1 = X * U := by
-  refine ⟨mk fun n ↦ coeff (n + 1) (exp R), ?_, ?_⟩
-  · rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
-    simp
-  · simpa using sub_const_eq_X_mul_shift (exp R)
 
 /-- The exponential monoid homomorphism sends `a` to the exponential series rescaled by `a`. -/
 @[simp]

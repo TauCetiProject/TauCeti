@@ -40,9 +40,9 @@ where the `α_i` are the simple roots and `u` is the generic element of the Cart
 is the choice of `a` as the negatives of the fundamental coweights. Then the Miura pullback takes
 values in the kernels of the screening derivations of the Cartan matrix
 (`IsSl2Triple.range_miuraPullback_le`). The minus sign comes from the convention for these
-derivations, which describe the changes `y j ↦ y j + A j i • s` for the solutions `s` of
-`s' = y i s`, while the infinitesimal gauge transformation along `α_i` is given by a solution of
-`s' = -α_i(u) s`.
+derivations, which describe the infinitesimal changes `y j ↦ y j + A j i • s` for the solutions `s`
+of `s' = y i s` with `s ^ 2 = 0`, while the infinitesimal gauge transformation along `α_i` is given
+by a solution of `s' = -α_i(u) s` with `s ^ 2 = 0`.
 
 ## Main definitions
 
@@ -50,6 +50,8 @@ derivations, which describe the changes `y j ↦ y j + A j i • s` for the solu
 
 ## Main results
 
+* `IsSl2Triple.miuraPullback_def`: the Miura pullback as a lift of its values on the
+  indeterminates.
 * `IsSl2Triple.lift_miuraPullback`: the values of the Miura pullback of a differential polynomial.
 * `IsSl2Triple.miuraPullback_injective` and `IsSl2Triple.miuraPullback_coe_injective`: the Miura
   pullback is injective.
@@ -86,19 +88,26 @@ noncomputable def miuraPullback : DifferentialPolynomial K ν →ₐ[K] Differen
   lift (deriv K μ) (t.normalFormCoordinates (deriv K μ) p
     (sliceConnection f a fun i ↦ MvPolynomial.X (i, 0)))
 
+/-- The Miura pullback is the homomorphism of differential algebras with the given values on the
+indeterminates. -/
+theorem miuraPullback_def : t.miuraPullback p a =
+    lift (deriv K μ) (t.normalFormCoordinates (deriv K μ) p
+      (sliceConnection f a fun i ↦ MvPolynomial.X (i, 0))) :=
+  (rfl)
+
 /-- The Miura pullback sends the `n`-th derivative of an indeterminate to the `n`-th derivative of
 the corresponding coordinate of the normal form. -/
 @[simp]
 theorem miuraPullback_X (j : ν × ℕ) : t.miuraPullback p a (MvPolynomial.X j) =
     (deriv K μ)^[j.2] (t.normalFormCoordinates (deriv K μ) p
-      (sliceConnection f a fun i ↦ MvPolynomial.X (i, 0)) j.1) :=
-  lift_X _ _ j
+      (sliceConnection f a fun i ↦ MvPolynomial.X (i, 0)) j.1) := by
+  rw [miuraPullback_def, lift_X]
 
 /-- The Miura pullback commutes with the translations. -/
 @[simp]
 theorem miuraPullback_deriv (P : DifferentialPolynomial K ν) :
-    t.miuraPullback p a (deriv K ν P) = deriv K μ (t.miuraPullback p a P) :=
-  lift_deriv _ _ P
+    t.miuraPullback p a (deriv K ν P) = deriv K μ (t.miuraPullback p a P) := by
+  rw [miuraPullback_def, lift_deriv]
 
 variable {a} {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B)
 
@@ -109,7 +118,7 @@ theorem lift_miuraPullback (ha : ∀ i, a i ∈ (LieFiltration.ofEigenspaceAd K 
     (y : μ → B) (P : DifferentialPolynomial K ν) :
     lift δ y (t.miuraPullback p a P) =
       lift δ (t.normalFormCoordinates δ p (sliceConnection f a y)) P := by
-  rw [miuraPullback, map_lift _ (lift δ y) (lift_deriv δ y)]
+  rw [miuraPullback_def, map_lift _ (lift δ y) (lift_deriv δ y)]
   congr 2
   rw [← t.normalFormCoordinates_map p (lift δ y) (fun b ↦ (lift_deriv δ y b).symm)
     (sliceConnection_sub_mem_baseChange f ha _), map_sliceConnection]
@@ -174,7 +183,7 @@ theorem miuraPullback_coe_injective {a : μ → H} (ha : Submodule.span K (Set.r
     Function.Injective (t.miuraPullback p fun i ↦ (a i : 𝔤)) := by
   have h := congrArg (Submodule.map H.toSubmodule.subtype) ha
   rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype] at h
-  exact t.miuraPullback_injective p (eigenspace_ad_twoWeylVector_flip_one_eq_bot b)
+  exact t.miuraPullback_injective p b.eigenspace_ad_twoWeylVector_flip_one_eq_bot
     (coe_mem_layer_zero a) (b.eigenspace_ad_twoWeylVector_flip_zero.trans h.symm).le
 
 /-- **The Miura pullback and the screening derivations.** Let `(2ρ^∨, e, f)` be a principal triple
@@ -193,7 +202,9 @@ theorem miuraPullback_mem_kerSubalgebra_screening (i : b.support) (P : Different
   have hu : ((rootSystem H).root i).baseChange B u = -y i := by
     classical
     have h (j : b.support) : (rootSystem H).root i (b.fundamentalCoweightBasis j) =
-        if i = j then 1 else 0 := b.root'_fundamentalCoweightBasis i j
+        if i = j then 1 else 0 := by
+      simpa only [RootPairing.root', rootSystem_toLinearMap_apply] using
+        b.root'_fundamentalCoweightBasis i j
     simp only [u, map_sum, Module.Dual.baseChange_apply_tmul, map_neg, h]
     simp
   have hmiura := t.miura_add_smul_one_tmul_coroot D i u (s := -s)

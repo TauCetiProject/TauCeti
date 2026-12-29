@@ -38,7 +38,8 @@ This is the descending counterpart, for the adjoint module, of the increasing we
 * `TauCeti.LieFiltration.ofEigenspaceAd_layer_inf_layer_neg`: the layer `i` of `h` and the layer
   `-i` of `-h` meet in the eigenspace of `ad h` at `i`.
 * `TauCeti.LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg`: the layer `i + 1` of `h` and the
-  layer `-i` of `-h` are complementary if some layer of `h` is everything.
+  layer `-i` of `-h` are complementary if the eigenspaces of `ad h` at the integers span `L`, for a
+  torsion-free `L` over a domain of characteristic zero.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
   of an `sl₂` triple is exhaustive and separated.
 * `IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero`: the decomposition `𝔤 = 𝔫 ⊕ 𝔟₋` for
@@ -129,15 +130,13 @@ theorem ofEigenspaceAd_layer_inf_layer_neg [IsDomain R] [CharZero R] [Module.IsT
     simp [le_antisymm_iff, and_comm]
   rw [hI, iSup_singleton, Function.comp_apply]
 
-/-- **Opposite filtrations are transverse.** If some layer of the filtration of `h` is everything,
-then the sum of the eigenspaces of `ad h` at the integers `j ≥ i + 1` is a complement of the sum of
-those at the integers `j ≤ i`. -/
+/-- **Opposite filtrations are transverse.** Let `L` be torsion-free over a domain `R` of
+characteristic zero. If the eigenspaces of `ad h` at the integers span `L`, then the sum of those at
+the integers `j ≥ i + 1` is a complement of the sum of those at the integers `j ≤ i`. -/
 theorem isCompl_ofEigenspaceAd_layer_layer_neg [IsDomain R] [CharZero R] [Module.IsTorsionFree R L]
-    {h : L} {M : ℤ} (hM : (ofEigenspaceAd R h).layer M = ⊤) (i : ℤ) :
+    {h : L} (htop : ⨆ j : ℤ, (ad R L h).eigenspace (j : R) = ⊤) (i : ℤ) :
     IsCompl ((ofEigenspaceAd R h).layer (i + 1)) ((ofEigenspaceAd R (-h)).layer (-i)) := by
   have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
-  have htop : ⨆ j : ℤ, (ad R L h).eigenspace (j : R) = ⊤ :=
-    top_unique (((ofEigenspaceAd_layer h M).symm.trans hM).ge.trans (iSup₂_le_iSup _ _))
   rw [ofEigenspaceAd_neg_layer_neg, ofEigenspaceAd_layer]
   simpa [Int.lt_add_one_iff] using hind.isCompl_biSup_biSup_compl htop {j | i + 1 ≤ j}
 
@@ -169,7 +168,8 @@ theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero {K L : Type*
     (t : IsSl2Triple h e f) (h1 : (ad K L h).eigenspace 1 = ⊥) :
     IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 2)
       ((LieFiltration.ofEigenspaceAd K (-h)).layer 0) := by
-  obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  have h := LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg hM 0
+  have htop := iSup_eigenspace_toEnd_intCast_eq_top (K := K) (M := L) t
+  rw [← ad_eq_toEnd] at htop
+  have h := LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg htop 0
   rwa [LieFiltration.ofEigenspaceAd_layer_eq_eigenspace_sup, zero_add, Int.cast_one, h1,
     bot_sup_eq, neg_zero] at h

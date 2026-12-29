@@ -15,17 +15,17 @@ import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
 
 Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra `𝔤` over a field `K` of
 characteristic zero, such that `1` is not an eigenvalue of `ad h`. This holds for a principal triple
-(`TauCeti.eigenspace_ad_twoWeylVector_flip_one_eq_bot`). Let `𝔫` be the sum of the eigenspaces of
-`ad h` at the integers `≥ 2`, let `𝔤₀` be the centralizer of `h`, and let `R` be a commutative
-`K`-algebra. This file describes the fibres of the Miura transformation for the differential algebra
-`R⟦X⟧` with the derivation `δ = d/dX`, that is, for opers on the formal disc.
+(`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`). Let `𝔫` be the sum of the
+eigenspaces of `ad h` at the integers `≥ 2`, let `𝔤₀` be the centralizer of `h`, and let `R` be a
+commutative `K`-algebra. This file describes the fibres of the Miura transformation for the
+differential algebra `R⟦X⟧` with the derivation `δ = d/dX`, that is, for opers on the formal disc.
 
 A Miura structure in generic position on the oper `d/dX + a` is an element `x ∈ R⟦X⟧ ⊗ 𝔫` whose
 exponential gauge transformation carries `d/dX + a` to a connection with coefficients of nonpositive
 weight. The generic position is required on the whole disc, or equivalently at `X = 0`. Such an `x`
 is determined by its value `x(0) ∈ R ⊗ 𝔫`, which is arbitrary
 (`IsSl2Triple.bijOn_constantCoeff_expGauge`). Hence the solutions `u ∈ R⟦X⟧ ⊗ 𝔤₀` of the equation
-`t.miura δ u = q` are parametrized by `R ⊗ 𝔫` (`IsSl2Triple.miuraFibreEquiv`). For a principal
+`t.miura δ u = q` are parametrized by `R ⊗ 𝔫` (`IsSl2Triple.miuraFiberEquiv`). For a principal
 triple, `exp` identifies `R ⊗ 𝔫` with the `R`-points of the unipotent radical `N` of a Borel
 subgroup, and these are the points of the open cell of the flag variety. In particular every fibre
 has a point: the regular Miura transformation is surjective over every `R`
@@ -37,14 +37,14 @@ transformations do not change its component of weight `1`.
 
 ## Main definitions
 
-* `IsSl2Triple.miuraFibreEquiv`: the bijection between `R ⊗ 𝔫` and a fibre of the regular Miura
+* `IsSl2Triple.miuraFiberEquiv`: the bijection between `R ⊗ 𝔫` and a fibre of the regular Miura
   transformation.
 
 ## Main results
 
 * `IsSl2Triple.bijOn_constantCoeff_expGauge`: a generic Miura structure on an oper on the formal
   disc is determined by its value at `X = 0`, and all values occur.
-* `IsSl2Triple.miuraFibreEquiv_eq_iff`: the characterization of the bijection.
+* `IsSl2Triple.miuraFiberEquiv_eq_iff`: the characterization of the bijection.
 * `IsSl2Triple.exists_miura_eq`: the regular Miura transformation is surjective.
 
 ## References
@@ -85,7 +85,7 @@ theorem bijOn_constantCoeff_expGauge (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) (a 
     ExtendScalars.map_mem_baseChange _ (f := LieHom.id) (p := F.layer 2) (q := F.layer 2)
       (fun _ h ↦ h) hx
   have key (x₀ : R ⊗[K] 𝔤) (hx₀ : x₀ ∈ (F.layer 2).baseChange R) :=
-    existsUnique_mem_baseChange_expGauge_mem_of_isCompl (𝔫 := 𝔫)
+    IsCompl.existsUnique_mem_baseChange_expGauge_mem (𝔫 := 𝔫)
       (t.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero h1) (R := R)
       (fun x hx ↦ t.isNilpotent_ad_of_mem_baseChange_layer two_pos hx) a hx₀
   refine ⟨fun x hx ↦ hmem hx.1, fun x hx y hy hxy ↦ ?_, fun x₀ hx₀ ↦ ?_⟩
@@ -121,11 +121,11 @@ private theorem bijOn_expGauge_add_sub {q : R⟦X⟧ ⊗[K] 𝔤}
 `t.miura δ u = q`, with `δ = d/dX`, correspond to the elements of `R ⊗ 𝔤` of weight at least `2`: to
 `x₀` corresponds the `u` such that `d/dX + f + u` is the gauge transform of `d/dX + f + q` by the
 exponential of an `x` of weight at least `2` with `x(0) = x₀`
-(`IsSl2Triple.miuraFibreEquiv_eq_iff`).
+(`IsSl2Triple.miuraFiberEquiv_eq_iff`).
 
 For a principal triple the elements `x₀` are the points of the nilradical `𝔫` of a Borel subalgebra,
 which the exponential identifies with the unipotent radical of the Borel subgroup. -/
-noncomputable def miuraFibreEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ ⊗[K] 𝔤}
+noncomputable def miuraFiberEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⟦X⟧) :
     ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R ≃
       {u | u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧ ∧
@@ -135,12 +135,12 @@ noncomputable def miuraFibreEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R
 
 /-- The solution `u` that corresponds to `x₀` is characterized by an element `x` of weight at least
 `2` with `x(0) = x₀` whose exponential carries `d/dX + f + q` to `d/dX + f + u`. -/
-theorem miuraFibreEquiv_eq_iff (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ ⊗[K] 𝔤}
+theorem miuraFiberEquiv_eq_iff (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⟦X⟧)
     {x₀ : ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R}
     {u : {u | u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧ ∧
       t.miura (PowerSeries.derivative.restrictScalars K) u = q}} :
-    t.miuraFibreEquiv h1 hq x₀ = u ↔
+    t.miuraFiberEquiv h1 hq x₀ = u ↔
       ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧,
         ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x = (x₀ : R ⊗[K] 𝔤) ∧
         (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge x
@@ -152,7 +152,7 @@ theorem miuraFibreEquiv_eq_iff (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦
   have hx : (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge
       (x : R⟦X⟧ ⊗[K] 𝔤) (1 ⊗ₜ f + q) = 1 ⊗ₜ f + (E x : R⟦X⟧ ⊗[K] 𝔤) :=
     (add_sub_cancel _ _).symm
-  have h₀ : t.miuraFibreEquiv h1 hq x₀ = E x ↔ E₀ x = x₀ :=
+  have h₀ : t.miuraFiberEquiv h1 hq x₀ = E x ↔ E₀ x = x₀ :=
     E.injective.eq_iff.trans (E₀.symm_apply_eq.trans eq_comm)
   rw [h₀]
   refine ⟨fun h ↦ ⟨x, x.property.1, congrArg Subtype.val h, hx⟩, fun ⟨y, hy, hy₀, hyx⟩ ↦ ?_⟩
@@ -168,6 +168,6 @@ theorem exists_miura_eq (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ �
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⟦X⟧) :
     ∃ u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧,
       t.miura (PowerSeries.derivative.restrictScalars K) u = q :=
-  (t.miuraFibreEquiv h1 hq 0).exists_of_subtype
+  (t.miuraFiberEquiv h1 hq 0).exists_of_subtype
 
 end IsSl2Triple

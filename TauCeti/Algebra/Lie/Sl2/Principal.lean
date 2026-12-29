@@ -93,7 +93,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   positive degree and the Borel subalgebra the part of nonnegative degree.
 * `TauCeti.root_apply_twoWeylVector_flip_ne_zero` and
   `TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot`: no root vanishes at `2ρ^∨`, and the
-  eigenvalues of `ad (2ρ^∨)` are even integers.
+  eigenvalues of `ad (2ρ^∨)` are even integers. In particular `1` is not an eigenvalue
+  (`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`).
 * `TauCeti.mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace`: a root vector of `γ` is an
   eigenvector of `ad (2ρ^∨)` with eigenvalue `2 ht(γ)`.
 * `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_zero` and
@@ -229,7 +230,7 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
   simpa using hy
 
 /-- The number `1` is not an eigenvalue of `ad (2ρ^∨)`, because the eigenvalues are even. -/
-theorem eigenspace_ad_twoWeylVector_flip_one_eq_bot :
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot :
     (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 1 = ⊥ := by
   refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_
   have : (1 : ℤ) = 2 * n := by exact_mod_cast hn
@@ -457,14 +458,9 @@ variable {b : (rootSystem H).Base} {e f : L}
 theorem finrank_range_ad_e_add_finrank_cartan
     (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f) :
     finrank K (LinearMap.range (ad K L e)) + finrank K H = finrank K L := by
-  -- `1` is not an even integer
-  have h1 : ∀ n : ℤ, (1 : K) ≠ 2 * n := fun n hn ↦ by
-    have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by push_cast; exact hn
-    have := Int.cast_injective this
-    omega
   have h := t.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one (K := K)
   rwa [b.eigenspace_ad_twoWeylVector_flip_zero,
-    TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot b h1, finrank_bot, add_zero,
+    b.eigenspace_ad_twoWeylVector_flip_one_eq_bot, finrank_bot, add_zero,
     LieSubalgebra.finrank_toSubmodule] at h
 
 /-- **The centralizer of a principal nilpotent element has dimension `dim H`.** For an `sl₂`

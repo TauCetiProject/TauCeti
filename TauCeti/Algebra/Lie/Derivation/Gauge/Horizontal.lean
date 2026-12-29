@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -49,8 +50,8 @@ theorem on formal differential equations applies.
 
 ## Main results
 
-* `TauCeti.existsUnique_mem_baseChange_expGauge_mem_of_isCompl`: existence and uniqueness of the
-  gauge transformation with a given value at `X = 0`.
+* `IsCompl.existsUnique_mem_baseChange_expGauge_mem`: existence and uniqueness of the gauge
+  transformation with a given value at `X = 0`.
 
 ## References
 
@@ -68,43 +69,22 @@ namespace TauCeti
 variable {K 𝔤 : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   {𝔫 : LieSubalgebra K 𝔤} {𝔭 : Submodule K 𝔤}
 
-/-! ### The series `(exp T - 1) / T` -/
+/-! ### The derivation term of the gauge transformation -/
 
 section Series
 
-variable (K) [Algebra ℚ K]
-
-/-- The power series `∑ₙ Tⁿ / (n + 1)! = (exp T - 1) / T`. -/
-private noncomputable def expSubOneDiv : K⟦X⟧ :=
-  .mk fun n ↦ algebraMap ℚ K ((n + 1).factorial : ℚ)⁻¹
-
-private theorem isUnit_expSubOneDiv : IsUnit (expSubOneDiv K) :=
-  PowerSeries.isUnit_iff_constantCoeff.2 <| by
-    simp [expSubOneDiv, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-variable {K} {L : Type*} [LieRing L] [LieAlgebra K L]
+variable [Algebra ℚ K] {L : Type*} [LieRing L] [LieAlgebra K L]
 
 /-- The contribution of the derivation to the exponential gauge transformation. -/
 private theorem expGauge_eq_zero_expGauge_sub (D : LieDerivation K L L) {x : L} {N : ℕ}
     (hx : ad K L x ^ N = 0) (A : L) :
     D.expGauge x A = (0 : LieDerivation K L L).expGauge x A -
-      PowerSeries.aevalOfPowEqZero (ad K L x) hx (expSubOneDiv K) (D x) := by
+      PowerSeries.aevalOfPowEqZero (ad K L x) hx (PowerSeries.expSubOneDivX K) (D x) := by
   rw [D.expGauge_eq_sum hx, LieDerivation.expGauge_eq_sum _ hx, PowerSeries.aevalOfPowEqZero_apply,
     PowerSeries.aeval_trunc, LinearMap.sum_apply]
-  simp only [expSubOneDiv, PowerSeries.coeff_mk, LieDerivation.coe_zero, Pi.zero_apply, sub_zero,
-    map_sub, smul_sub, sum_sub_distrib, LinearMap.smul_apply]
+  simp only [PowerSeries.coeff_expSubOneDivX, one_div, LieDerivation.coe_zero, Pi.zero_apply,
+    sub_zero, map_sub, smul_sub, sum_sub_distrib, LinearMap.smul_apply]
   abel
-
-omit [Algebra ℚ K] in
-/-- Evaluation of a power series at `ad x` commutes with homomorphisms of Lie algebras. -/
-private theorem map_aevalOfPowEqZero_ad {L' : Type*} [LieRing L'] [LieAlgebra K L']
-    (g : L →ₗ⁅K⁆ L') {x : L} {N : ℕ} (hx : ad K L x ^ N = 0) (hx' : ad K L' (g x) ^ N = 0)
-    (φ : K⟦X⟧) (y : L) :
-    g (PowerSeries.aevalOfPowEqZero (ad K L x) hx φ y) =
-      PowerSeries.aevalOfPowEqZero (ad K L' (g x)) hx' φ (g y) := by
-  rw [PowerSeries.aevalOfPowEqZero_apply, PowerSeries.aevalOfPowEqZero_apply,
-    PowerSeries.aeval_trunc, PowerSeries.aeval_trunc]
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, LieHom.map_ad_pow]
 
 end Series
 
@@ -153,6 +133,11 @@ private theorem map_inclC (g : C →ₐ[K] C') (z : C ⊗[K] 𝔫) :
       inclC 𝔫 C' (ExtendScalars.map g LieHom.id z) := by
   simp only [inclC_apply, ExtendScalars.map_id_apply, LinearMap.rTensor_baseChange]
 
+private theorem map_projC (h : IsCompl 𝔫.toSubmodule 𝔭) (g : C →ₐ[K] C') (x : C ⊗[K] 𝔤) :
+    ExtendScalars.map g LieHom.id (projC C h x) =
+      projC C' h (ExtendScalars.map g LieHom.id x) := by
+  simp only [projC, ExtendScalars.map_id_apply, LinearMap.rTensor_baseChange]
+
 private theorem isNilpotent_ad_inclC_map (g : C →ₐ[K] C') {z : C ⊗[K] 𝔫}
     (hz : IsNilpotent (ad K _ (inclC 𝔫 C z))) :
     IsNilpotent (ad K _ (inclC 𝔫 C' (ExtendScalars.map g LieHom.id z))) := by
@@ -167,13 +152,15 @@ variable [Algebra ℚ K]
 `C ⊗ 𝔫` along `C ⊗ 𝔭`. The exponential gauge transformation by `z` carries `δ + a` into
 `δ + C ⊗ 𝔭` exactly when `w = δ z` is a solution. -/
 private def IsSolution (h : IsCompl 𝔫.toSubmodule 𝔭) (a : C ⊗[K] 𝔤) (z w : C ⊗[K] 𝔫) : Prop :=
-  ∀ N (hN : ad K _ z ^ N = 0), PowerSeries.aevalOfPowEqZero (ad K _ z) hN (expSubOneDiv K) w =
-    projC C h ((0 : LieDerivation K _ _).expGauge (inclC 𝔫 C z) a)
+  ∀ N (hN : ad K _ z ^ N = 0),
+    PowerSeries.aevalOfPowEqZero (ad K _ z) hN (PowerSeries.expSubOneDivX K) w =
+      projC C h ((0 : LieDerivation K _ _).expGauge (inclC 𝔫 C z) a)
 
 private theorem isSolution_iff (h : IsCompl 𝔫.toSubmodule 𝔭) {a : C ⊗[K] 𝔤} {z w : C ⊗[K] 𝔫}
     {N : ℕ} (hN : ad K _ z ^ N = 0) :
-    IsSolution h a z w ↔ PowerSeries.aevalOfPowEqZero (ad K _ z) hN (expSubOneDiv K) w =
-      projC C h ((0 : LieDerivation K _ _).expGauge (inclC 𝔫 C z) a) :=
+    IsSolution h a z w ↔
+      PowerSeries.aevalOfPowEqZero (ad K _ z) hN (PowerSeries.expSubOneDivX K) w =
+        projC C h ((0 : LieDerivation K _ _).expGauge (inclC 𝔫 C z) a) :=
   ⟨fun hw ↦ hw N hN, fun hw N' hN' ↦ by rw [← hw, PowerSeries.aevalOfPowEqZero_congr hN' hN]⟩
 
 private theorem existsUnique_isSolution (h : IsCompl 𝔫.toSubmodule 𝔭) (a : C ⊗[K] 𝔤)
@@ -181,7 +168,7 @@ private theorem existsUnique_isSolution (h : IsCompl 𝔫.toSubmodule 𝔭) (a :
   obtain ⟨N, hN⟩ := isNilpotent_ad_of_inclC h hz
   simp only [isSolution_iff h hN]
   exact ((Module.End.isUnit_iff _).1
-    ((isUnit_expSubOneDiv K).map (PowerSeries.aevalOfPowEqZero _ hN))).existsUnique _
+    (PowerSeries.isUnit_expSubOneDivX.map (PowerSeries.aevalOfPowEqZero _ hN))).existsUnique _
 
 private theorem expGauge_inclC_mem_iff (h : IsCompl 𝔫.toSubmodule 𝔭) (δ : Derivation K C C)
     {a : C ⊗[K] 𝔤} {z : C ⊗[K] 𝔫} (hz : IsNilpotent (ad K _ (inclC 𝔫 C z))) :
@@ -196,8 +183,7 @@ private theorem expGauge_inclC_mem_iff (h : IsCompl 𝔫.toSubmodule 𝔭) (δ :
   rw [isSolution_iff h hM, ← projC_eq_zero_iff h,
     expGauge_eq_zero_expGauge_sub _ hN, map_sub,
     Lie.Derivation.ofDerivation_map (d := δ) _ (by simp),
-    ← map_aevalOfPowEqZero_ad _ hM,
-    hproj, sub_eq_zero, eq_comm]
+    ← LieHom.map_aevalOfPowEqZero_ad _ hM, hproj, sub_eq_zero, eq_comm]
 
 /-- The equation is natural in the coefficient algebra. -/
 private theorem IsSolution.map {h : IsCompl 𝔫.toSubmodule 𝔭} {a : C ⊗[K] 𝔤} {z w : C ⊗[K] 𝔫}
@@ -207,9 +193,7 @@ private theorem IsSolution.map {h : IsCompl 𝔫.toSubmodule 𝔭} {a : C ⊗[K]
   have hz' := isNilpotent_ad_inclC_map g hz
   obtain ⟨N, hN⟩ := isNilpotent_ad_of_inclC h hz
   obtain ⟨N', hN'⟩ := isNilpotent_ad_of_inclC h hz'
-  rw [isSolution_iff h (pow_eq_zero_of_le (le_max_right N N') hN'),
-    ← map_aevalOfPowEqZero_ad _ (pow_eq_zero_of_le (le_max_left N N') hN), hw, projC, projC,
-    ExtendScalars.map_id_apply, LinearMap.rTensor_baseChange, ← ExtendScalars.map_id_apply,
+  rw [isSolution_iff h hN', ← LieHom.map_aevalOfPowEqZero_ad _ hN, hw, map_projC,
     LieHom.map_expGauge _ (D' := 0) (by simp) hz (by rwa [map_inclC]), map_inclC]
 
 end Complement
@@ -261,7 +245,7 @@ end Coordinates
 elements of `R⟦X⟧ ⊗ 𝔫` are `ad`-nilpotent. Then for every connection `d/dX + a` and every
 `x₀ ∈ R ⊗ 𝔫` there is exactly one `x ∈ R⟦X⟧ ⊗ 𝔫` with `x(0) = x₀` such that the gauge
 transformation by `exp x` carries `d/dX + a` into `d/dX + R⟦X⟧ ⊗ 𝔭`. -/
-theorem existsUnique_mem_baseChange_expGauge_mem_of_isCompl [Algebra ℚ K] [Module.Finite K 𝔫]
+theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] [Module.Finite K 𝔫]
     [Module.Projective K 𝔫] (h : IsCompl 𝔫.toSubmodule 𝔭) {R : Type*} [CommRing R] [Algebra K R]
     (hnil : ∀ x ∈ 𝔫.toSubmodule.baseChange R⟦X⟧, IsNilpotent (ad K (R⟦X⟧ ⊗[K] 𝔤) x))
     (a : R⟦X⟧ ⊗[K] 𝔤) {x₀ : R ⊗[K] 𝔤} (hx₀ : x₀ ∈ 𝔫.toSubmodule.baseChange R) :
