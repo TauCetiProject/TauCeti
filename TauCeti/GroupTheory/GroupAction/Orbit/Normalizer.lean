@@ -13,6 +13,10 @@ import Mathlib.GroupTheory.GroupAction.Blocks
 
 The normalizer of a subgroup permutes its orbits. This follows from the orbit
 formula for normal subgroups applied inside the normalizer.
+
+For a subgroup `N` of `G`, whether `g ∈ G` maps the `N`-orbit of a point into itself depends only
+on the coset `N g` (`MulAction.inv_mul_smul_mem_orbit_iff`), and, if `g` normalizes `N`, only on
+that orbit (`MulAction.smul_smul_mem_orbit_iff`).
 -/
 
 public section
@@ -28,3 +32,22 @@ theorem Subgroup.image_smul_orbit_of_mem_normalizer {G X : Type*} [Group G] [Mul
     (H.subgroupOf (Subgroup.normalizer (H : Set G))) x ⟨g, hg⟩
   rw [MulAction.orbit_subgroupOf, MulAction.orbit_subgroupOf, inf_eq_left.mpr H.le_normalizer] at h
   simpa only [Subgroup.smul_def] using h
+
+namespace MulAction
+
+/-- If `g ∈ G` normalizes the subgroup `N`, the set of points whose `N`-orbit is preserved by `g` is
+invariant under `N`. -/
+theorem smul_smul_mem_orbit_iff {G X : Type*} [Group G] [MulAction G X] {N : Subgroup G}
+    {g : G} (hg : g ∈ Subgroup.normalizer (N : Set G)) (n : N) (y : X) :
+    g • n • y ∈ orbit N (n • y) ↔ g • y ∈ orbit N y := by
+  have h : g • n • y = (⟨g * n * g⁻¹, (Subgroup.mem_normalizer_iff.1 hg n).1 n.property⟩ : N) •
+      g • y := by
+    simp [Subgroup.smul_def, smul_smul]
+  rw [h, orbit_smul, ← orbit_eq_iff, orbit_smul, orbit_eq_iff]
+
+/-- Whether an element of `G` preserves the `N`-orbit of `y` depends only on its coset `N g`. -/
+theorem inv_mul_smul_mem_orbit_iff {G X : Type*} [Group G] [MulAction G X] {N : Subgroup G}
+    (n : N) (g : G) (y : X) : ((n : G)⁻¹ * g) • y ∈ orbit N y ↔ g • y ∈ orbit N y := by
+  rw [mul_smul, ← Subgroup.coe_inv, ← Subgroup.smul_def, ← orbit_eq_iff, orbit_smul, orbit_eq_iff]
+
+end MulAction

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.LinearAlgebra.LinearMap.Coprod
@@ -60,6 +61,8 @@ built: properness of the action makes the slice map injective after shrinking th
   along a subspace `V` of `T_x M` with derivative the inclusion, the differential of the slice
   map at `(1, 0)` is onto when `𝔤 · x + V = T_x M`, and vanishes exactly on `𝔤_x × 0` when
   `𝔤 · x ∩ V = 0`.
+* `OpenPartialHomeomorph.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id`: restricting to `V` the
+  inverse of a chart into `T_x M` with derivative the identity gives such a slice.
 
 ## References
 
@@ -240,6 +243,19 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Lie
     mem_nhds_iff.1 (inter_mem h.eventually_forall_smul_slice hV)
   exact ⟨U, hU_open, hs₀U, hinjV.mono (prod_mono_right fun _ hu ↦ (hU_sub hu).2),
     fun ⟨⟨g, _⟩, _, hu⟩ ↦ (hU_sub hu).1 g⟩
+
+/-- **Slices from linear charts.** Let `e` be a chart of `M` into its model space with `e x = 0` and
+derivative the identity at `x`, and let `V` be a subspace of the model space. The slice
+`v ↦ e.symm v` along `V` has the inclusion of `V` as differential at `0`. -/
+theorem _root_.OpenPartialHomeomorph.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id
+    (e : OpenPartialHomeomorph M E') {x : M} (hx : x ∈ e.source) (hex : e x = 0)
+    (hes : MDifferentiableAt 𝓘(𝕜, E') I' e.symm 0)
+    (he : HasMFDerivAt I' 𝓘(𝕜, E') e x (ContinuousLinearMap.id 𝕜 E')) (V : Submodule 𝕜 E')
+    (v : V) : mfderiv 𝓘(𝕜, V) I' (fun v : V ↦ e.symm (v : E')) 0 v = (v : E') := by
+  have h := mfderiv_comp_apply (I := 𝓘(𝕜, V)) (I' := 𝓘(𝕜, E')) (I'' := I') (f := V.subtypeL)
+    (g := e.symm) (0 : V) hes V.subtypeL.mdifferentiableAt v
+  rw [V.subtypeL.mfderiv_eq] at h
+  exact h.trans (e.mfderiv_symm_apply_of_hasMFDerivAt_id hx hex hes he v)
 
 end Differential
 

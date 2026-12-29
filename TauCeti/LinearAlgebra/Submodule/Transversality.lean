@@ -39,6 +39,8 @@ operations on de Rham cohomology (Katz, Proposition 2.3.4.1.5 and Proposition 2.
 * `Submodule.injective_mkQ_comp_subtype_iff`, `Submodule.surjective_mkQ_comp_subtype_iff`,
   `Submodule.bijective_mkQ_comp_subtype_iff`: `G → M ⧸ F` is injective, surjective, or bijective
   iff `Disjoint F G`, `Codisjoint F G`, or `IsCompl F G`.
+* `Submodule.eq_of_exists_mem_add`: for `Disjoint F G`, two elements of `G` which differ by an
+  element of `F` are equal.
 * `Submodule.injective_subquotientProjection_iff`,
   `Submodule.surjective_subquotientProjection_iff`,
   `Submodule.bijective_subquotientProjection_iff`: for `F' ≤ F` and `G ≤ G'`,
@@ -78,6 +80,15 @@ theorem bijective_mkQ_comp_subtype_iff :
     Function.Bijective (F.mkQ.comp G.subtype) ↔ IsCompl F G := by
   rw [Function.Bijective, injective_mkQ_comp_subtype_iff, surjective_mkQ_comp_subtype_iff,
     isCompl_iff]
+
+variable {F G} in
+/-- Two elements of a submodule `G` which differ by an element of a submodule disjoint from `G` are
+equal. This is `Submodule.injective_mkQ_comp_subtype_iff` on elements. -/
+theorem eq_of_exists_mem_add (h : Disjoint F G) {u v : G} (huv : ∃ w ∈ F, (u : M) = v + w) :
+    u = v := by
+  obtain ⟨w, hw, huv⟩ := huv
+  exact (injective_mkQ_comp_subtype_iff F G).2 h <|
+    (Quotient.eq F).2 (by simpa [huv] using hw)
 
 end Basic
 

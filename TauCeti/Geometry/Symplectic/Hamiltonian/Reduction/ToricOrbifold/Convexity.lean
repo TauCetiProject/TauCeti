@@ -16,6 +16,7 @@ import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Presymplectic
+import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -100,8 +101,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **The torus of a point.** The stabilizer `G_x` of a point of a toric orbifold presentation
 contains a compact commutative subgroup with the same one-parameter subgroups: its identity
-component. Commutators in `G_x` lie in the kernel of `π`, which meets `G_x` in a finite group, so
-they are trivial on the connected group. -/
+component, which is central because the commutator subgroup of `G_x` is finite. -/
 private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     ∃ A : Subgroup G, IsMulCommutative A ∧ IsCompact (A : Set G) ∧ A ≤ stabilizer G x ∧
@@ -116,19 +116,13 @@ private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
     fun ξ ↦ ⟨fun hξ t ↦ hle (hξ t), fun hξ ↦
       Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
         (contMDiff_mulInvariantExp_smul ξ).continuous hξ (x₀ := 0) (by simp)⟩⟩
-  have := h.finite_stabilizer_ker x
-  -- The commutator map, from a connected space to a finite group, is constant.
-  let c (p : (stabilizer G x).ambientConnectedComponentOfOne ×
-      (stabilizer G x).ambientConnectedComponentOfOne) : stabilizer π.ker x :=
-    ⟨⟨(p.1 * p.2 * p.1⁻¹ * p.2⁻¹ : (stabilizer G x).ambientConnectedComponentOfOne), by
-      simp only [MonoidHom.mem_ker, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv]
-      rw [mul_comm (π _), mul_inv_cancel_right, mul_inv_cancel]⟩,
-      hle (p.1 * p.2 * p.1⁻¹ * p.2⁻¹).property⟩
-  have hc : Continuous c := .subtype_mk (.subtype_mk (by fun_prop) _) _
-  have h1 := congrArg (fun z : stabilizer π.ker x ↦ ((z : π.ker) : G))
-    (hc.isConst_of_preconnectedSpace (a, b) (1, 1))
-  refine Subtype.ext ?_
-  simpa [c, mul_inv_eq_iff_eq_mul] using h1
+  -- The identity component of `G_x` is central, its commutator subgroup being finite.
+  have := h.finite_commutator_stabilizer x
+  obtain ⟨a', -, ha⟩ := Subgroup.mem_ambientConnectedComponentOfOne.1 a.property
+  obtain ⟨b', hb', hb⟩ := Subgroup.mem_ambientConnectedComponentOfOne.1 b.property
+  have hc := Subgroup.mem_center_iff.1
+    (Subgroup.connectedComponentOfOne_le_center_of_discreteTopology_commutator hb') a'
+  exact Subtype.ext (by simpa [← ha, ← hb] using congrArg Subtype.val hc)
 
 /-! ### Convexity charts and local cones -/
 
