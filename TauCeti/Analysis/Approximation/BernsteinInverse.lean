@@ -35,10 +35,12 @@ regularity of the series.
   functions approximable at the rate `n ^ (-s)`, for `s > 0`.
 * `TauCeti.contDiff_tsum_trigPoly`, `TauCeti.iteratedDeriv_tsum_trigPoly`,
   `TauCeti.exists_holderWith_iteratedDeriv_tsum_trigPoly`: regularity of a series of blocks.
-* `TauCeti.contDiff_and_holder_of_trigPoly_error_le`: Bernstein's inverse theorem.
+* `TauCeti.contDiff_and_exists_holderWith_iteratedDeriv_of_trigPoly_error_le`: Bernstein's inverse
+  theorem.
 * `TauCeti.not_lipschitzWith_tsum_inv_two_pow_mul_sin`: the function `∑ 2 ^ (-j) sin (2 ^ j θ)` is
   not Lipschitz.
-* `TauCeti.exists_trigPoly_error_le_not_lipschitz`: the failure of the inverse theorem at `α = 1`.
+* `TauCeti.exists_contDiff_trigPoly_error_le_and_not_lipschitzWith_iteratedDeriv`: the failure of
+  the inverse theorem at `α = 1`.
 
 ## References
 
@@ -245,9 +247,9 @@ theorem exists_holderWith_iteratedDeriv_tsum_trigPoly {α : ℝ≥0} (hα0 : 0 <
 /-- **Bernstein's inverse theorem.** Let `0 < α < 1`. If for every `n ≥ 1` the function `g` is
 uniformly within `M / n ^ (r + α)` of a trigonometric polynomial of degree at most `n`, then `g` is
 `C^r` and its `r`-th derivative is `α`-Hölder. The restriction `α < 1` is needed, by
-`TauCeti.exists_trigPoly_error_le_not_lipschitz`. -/
-theorem contDiff_and_holder_of_trigPoly_error_le {g : ℝ → ℝ} {α : ℝ≥0} {M : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1)
+`TauCeti.exists_contDiff_trigPoly_error_le_and_not_lipschitzWith_iteratedDeriv`. -/
+theorem contDiff_and_exists_holderWith_iteratedDeriv_of_trigPoly_error_le
+    {g : ℝ → ℝ} {α : ℝ≥0} {M : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
     (hg : ∀ n : ℕ, 1 ≤ n → ∃ a b : ℕ → ℝ, ∀ θ,
       |g θ - trigPoly n a b θ| ≤ M / (n : ℝ) ^ ((r : ℝ) + α)) :
     ContDiff ℝ r g ∧ ∃ C : ℝ≥0, HolderWith C α (iteratedDeriv r g) := by
@@ -275,26 +277,29 @@ theorem not_lipschitzWith_tsum_inv_two_pow_mul_sin (C : ℝ≥0) :
     rw [this, sin_nat_mul_pi, mul_zero]
   have hterm (j : ℕ) (hj : j ∈ range m) :
       2 / 2 ^ m ≤ ((2 : ℝ) ^ j)⁻¹ * sin (2 ^ j * (π / 2 ^ m)) := by
-    have hle : (2 : ℝ) ^ j * (π / 2 ^ m) ≤ π / 2 := by
-      rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) two_pos, mul_right_comm, mul_comm π,
-        ← pow_succ]
-      gcongr
-      exacts [one_le_two, mem_range.1 hj]
+    have hpow : (2 : ℝ) ^ (j + 1) ≤ 2 ^ m := pow_le_pow_right₀ one_le_two (mem_range.1 hj)
+    have hle : (2 : ℝ) ^ j * (π / 2 ^ m) ≤ π / 2 :=
+      calc (2 : ℝ) ^ j * (π / 2 ^ m) = 2 ^ (j + 1) * (π / 2 / 2 ^ m) := by ring
+        _ ≤ 2 ^ m * (π / 2 / 2 ^ m) := by gcongr
+        _ = π / 2 := by field_simp
     calc 2 / 2 ^ m = ((2 : ℝ) ^ j)⁻¹ * (2 / π * (2 ^ j * (π / 2 ^ m))) := by field_simp
       _ ≤ _ := by gcongr; exact mul_le_sin (by positivity) hle
   have hlow := card_nsmul_le_sum _ _ _ hterm
   have hdist := hC.dist_le_mul (π / 2 ^ m) 0
   simp only [mul_zero, sin_zero, tsum_zero, dist_zero_right, tsum_eq_sum hzero] at hdist
   rw [card_range, nsmul_eq_mul] at hlow
-  have := (hlow.trans (le_abs_self _)).trans hdist
-  rw [norm_of_nonneg (by positivity : 0 ≤ π / 2 ^ m), ← mul_div_assoc, ← mul_div_assoc,
-    div_le_div_iff_of_pos_right (by positivity)] at this
-  linarith
+  have hle : m * (2 / 2 ^ m) ≤ C * (π / 2 ^ m) := by
+    simpa only [norm_of_nonneg (show 0 ≤ π / 2 ^ m by positivity)] using
+      (hlow.trans (le_abs_self _)).trans hdist
+  have hlt : C * (π / 2 ^ m) < m * (2 / 2 ^ m) :=
+    calc C * (π / 2 ^ m) = C * π / 2 * (2 / 2 ^ m) := by field_simp
+      _ < m * (2 / 2 ^ m) := by gcongr
+  exact hle.not_gt hlt
 
 /-- **Bernstein's inverse theorem fails at `α = 1`.** For every `r` there is a `2π`-periodic `C^r`
 function that is uniformly within `O(n ^ (-(r + 1)))` of trigonometric polynomials of degree at most
 `n`, for every `n ≥ 1`, but whose `r`-th derivative is not Lipschitz. -/
-theorem exists_trigPoly_error_le_not_lipschitz (r : ℕ) :
+theorem exists_contDiff_trigPoly_error_le_and_not_lipschitzWith_iteratedDeriv (r : ℕ) :
     ∃ g : ℝ → ℝ, Function.Periodic g (2 * π) ∧ ContDiff ℝ r g ∧
       (∃ M : ℝ, ∀ n : ℕ, 1 ≤ n → ∃ a b : ℕ → ℝ, ∀ θ,
         |g θ - trigPoly n a b θ| ≤ M / (n : ℝ) ^ (r + 1)) ∧

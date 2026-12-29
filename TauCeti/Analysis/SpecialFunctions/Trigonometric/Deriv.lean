@@ -347,7 +347,8 @@ theorem iteratedDeriv_sin_eq_sin_add (n : ℕ) (x : ℝ) :
   | succ n ih =>
     rw [iteratedDeriv_succ, funext ih, deriv_comp_add_const, Real.deriv_sin, ← sin_add_pi_div_two]
     push_cast
-    ring_nf
+    congr 1
+    ring
 
 /-- Every iterated derivative of `sin` changes sign under the shift by `π`. -/
 theorem iteratedDeriv_sin_add_pi (n : ℕ) (x : ℝ) :
