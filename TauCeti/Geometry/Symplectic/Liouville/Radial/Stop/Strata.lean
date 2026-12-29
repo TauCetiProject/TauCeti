@@ -72,8 +72,7 @@ def mixedStratum (s : Set E) (t : Set F) : Set (E × F) :=
 @[simp] theorem preimage_swap_mixedStratum (s : Set E) (t : Set F) :
     Prod.swap ⁻¹' mixedStratum t s = mixedStratum s t := by
   ext p
-  rw [mem_preimage, mem_mixedStratum, mem_mixedStratum, ← preimage_swap_productStop s t,
-    mem_preimage, Prod.fst_swap, Prod.snd_swap, and_comm (a := p.2 ≠ 0)]
+  simp [Prod.norm_def, max_comm, and_comm]
 
 /-- The mixed stratum is monotone in each factor. -/
 @[gcongr] theorem mixedStratum_mono {s s' : Set E} {t t' : Set F} (hs : s ⊆ s') (ht : t ⊆ t') :

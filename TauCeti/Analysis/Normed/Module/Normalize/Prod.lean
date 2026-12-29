@@ -102,18 +102,16 @@ private theorem exists_prodDirection_eq_smul (x : E) (y : F) (r : ℝ) :
       NormedSpace.normalize (x, y) := by
   by_cases hx : x = 0
   · subst x
-    rw [prodDirection_def, normalize_zero_eq_zero, norm_zero, div_zero, log_zero,
-      Real.exp_zero, one_smul, ← normalize_zero_prodMk, normalize_normalize]
+    simp [prodDirection_def]
   have hx' := norm_pos_iff.mpr hx
   have he : Real.exp (log (‖y‖ / ‖x‖)) • NormedSpace.normalize y = ‖x‖⁻¹ • y := by
     by_cases hy : y = 0
     · simp [hy]
     rw [exp_log (div_pos (norm_pos_iff.mpr hy) hx'), div_eq_inv_mul, mul_smul,
       norm_smul_normalize]
-  dsimp only [prodDirection]
   have hn : NormedSpace.normalize x = ‖x‖⁻¹ • x := by
     rw [eq_inv_smul_iff₀ hx'.ne', norm_smul_normalize]
-  rw [he, hn, ← Prod.smul_mk, normalize_smul_of_pos (inv_pos.mpr hx')]
+  rw [prodDirection_def, he, hn, ← Prod.smul_mk, normalize_smul_of_pos (inv_pos.mpr hx')]
 
 /-- At the negative end only the first direction survives. -/
 theorem tendsto_prodDirection_atBot {x : E} (hx : x ≠ 0) (y : F) :
