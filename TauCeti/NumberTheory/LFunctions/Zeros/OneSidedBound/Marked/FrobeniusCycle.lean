@@ -109,7 +109,7 @@ theorem IsExceptional.exists_frobeniusCycle {D : AdmissibleData P vacuumBound x}
     isEven := fun i ↦ decide (P.hostPadicPrime (22 * D.e) p ι (t i) = l)
     isEven_add_one := fun i ↦ ?_
     w := ⟨((Real.sqrt p : ℝ) : ℂ), hw_mem⟩
-    w_sq := Subtype.ext hw_sq
+    w_sq := Subtype.ext (by push_cast; exact hw_sq)
     card_residueField := ?_
     dvd_ι_add_one_sub_pow := fun i y ↦
       P.natCast_dvd_letterEmbedding_sub_pow (22 * D.e) ι h.legendreSym_eq_neg_one hl
