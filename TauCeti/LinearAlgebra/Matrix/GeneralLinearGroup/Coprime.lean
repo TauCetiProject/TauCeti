@@ -30,6 +30,8 @@ coordinate curves to simple closed curves.
 * `Matrix.GeneralLinearGroup.isUnit_mul_sub_mul`: the determinant `a d - b c` is a unit.
 * `Matrix.GeneralLinearGroup.isCoprime_row`: the two entries of a row are coprime.
 * `Matrix.GeneralLinearGroup.isCoprime_col`: the two entries of a column are coprime.
+* `Matrix.GeneralLinearGroup.isCoprime_smul`: an invertible matrix carries a vector with coprime
+  entries to one with coprime entries.
 * `Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero`: conversely, over a Bézout ring a vector
   nonzero modulo an irreducible `p` is, up to a scalar, congruent modulo `p` to the first row of an
   invertible matrix.
@@ -69,6 +71,19 @@ theorem isCoprime_col (A : GL (Fin 2) R) (j : Fin 2) : IsCoprime (A 0 j) (A 1 j)
   | 0 => ⟨u⁻¹ * A 1 1, -(u⁻¹ * A 0 1), ?_⟩
   | 1 => ⟨-(u⁻¹ * A 1 0), u⁻¹ * A 0 0, ?_⟩ <;>
   · linear_combination hdet
+
+/-- An invertible `2 × 2` matrix carries a coprime pair to a coprime pair: if `x a + y b = 1`, the
+row `(x, y) A⁻¹` pairs with `A (a, b)` to `1`. -/
+theorem isCoprime_smul (A : GL (Fin 2) R) {v : Fin 2 → R} (hv : IsCoprime (v 0) (v 1)) :
+    IsCoprime ((A • v) 0) ((A • v) 1) := by
+  obtain ⟨x, y, hxy⟩ := hv
+  have hv : v = A⁻¹ • A • v := (inv_smul_smul A v).symm
+  have h0 := congrFun hv 0
+  have h1 := congrFun hv 1
+  simp only [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two] at h0 h1
+  refine ⟨x * A⁻¹ 0 0 + y * A⁻¹ 1 0, x * A⁻¹ 0 1 + y * A⁻¹ 1 1, ?_⟩
+  simp only [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
+  linear_combination hxy - x * h0 - y * h1
 
 /-- **A converse modulo an irreducible.** Over a Bézout ring, a vector `(z₁, z₂)` that is nonzero
 modulo an irreducible `p` becomes, after scaling by some `α`, congruent modulo `p` to the first row
