@@ -53,7 +53,9 @@ points of `(W / ℤ)^an` form an open subspace of `(X / ℤ)^an`
 (`TauCeti.SchemeAnalytification.isOpenEmbedding_affineChart`), and the first is exactly the
 preimage of the second. Properness is local on the target (`Continuous.isProperMap_of_locally`),
 and over such a chart it follows from the affine case
-(`IsProperMap.restrictPreimage_range_of_isInducing`).
+(`IsProperMap.restrictPreimage_range_of_isInducing`). The homeomorphism onto the fibre is then the
+first isomorphism theorem `Homeomorph.quotientKerEquivRange` for
+`TauCeti.SchemeAnalytification.ofComplexPoint`, which is strict because it is proper, hence closed.
 
 ## References
 
@@ -176,22 +178,14 @@ theorem ofComplexPoint_chartPoint (ι : Spec (CommRingCat.of A) ⟶ X.left)
 
 end Chart
 
-/-- A complex point `x` with `x(∗)` in an affine open `W` is a complex point of `W`. -/
-private theorem exists_chartPoint_eq {W : X.left.Opens} (hW : IsAffineOpen W)
-    (x : Points (R := ℂ) X.hom) (hx : x.val (IsLocalRing.closedPoint ℂ) ∈ W) :
-    ∃ φ, chartPoint X.hom (CommAlgCat.of ℤ Γ(X.left, W)) hW.fromSpec
-      (specZIsTerminal.hom_ext _ _) φ = x :=
-  (SchemePointTopology.mem_range_chartPoint_iff_closedPoint X.hom
-    (CommAlgCat.of ℤ Γ(X.left, W)) hW.fromSpec (specZIsTerminal.hom_ext _ _) x).2
-      (by simpa only [hW.opensRange_fromSpec] using hx)
-
 /-- The map from complex points to the analytification is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_ofComplexPoint : Continuous (ofComplexPoint (X := X)) := by
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
   obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤)
     (x := x.val (IsLocalRing.closedPoint ℂ)) trivial
-  obtain ⟨φ, rfl⟩ := exists_chartPoint_eq hW x hxW
+  obtain ⟨φ, rfl⟩ := (SchemePointTopology.mem_range_chartPoint_fromSpec_iff X.hom hW
+    (specZIsTerminal.hom_ext _ _) x).2 hxW
   rw [← (SchemePointTopology.isOpenEmbedding_chartPoint X.hom (CommAlgCat.of ℤ Γ(X.left, W))
     hW.fromSpec (specZIsTerminal.hom_ext _ _)).continuousAt_iff]
   have h : ofComplexPoint ∘ chartPoint X.hom (CommAlgCat.of ℤ Γ(X.left, W)) hW.fromSpec
@@ -210,7 +204,8 @@ theorem ofComplexPoint_conj (x : Points (R := ℂ) X.hom) :
       ofComplexPoint x := by
   obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤)
     (x := x.val (IsLocalRing.closedPoint ℂ)) trivial
-  obtain ⟨φ, rfl⟩ := exists_chartPoint_eq hW x hxW
+  obtain ⟨φ, rfl⟩ := (SchemePointTopology.mem_range_chartPoint_fromSpec_iff X.hom hW
+    (specZIsTerminal.hom_ext _ _) x).2 hxW
   rw [SchemePointTopology.mapAlgHom_chartPoint, ofComplexPoint_chartPoint,
     ofComplexPoint_chartPoint, AffineAnalytification.ofComplexPoint_conj]
 
@@ -224,8 +219,10 @@ theorem ofComplexPoint_eq_ofComplexPoint_iff {x x' : Points (R := ℂ) X.hom} :
     simpa using congrArg point h.symm
   obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤)
     (x := x.val (IsLocalRing.closedPoint ℂ)) trivial
-  obtain ⟨φ, rfl⟩ := exists_chartPoint_eq hW x hxW
-  obtain ⟨φ', rfl⟩ := exists_chartPoint_eq hW x' (hp ▸ hxW)
+  obtain ⟨φ, rfl⟩ := (SchemePointTopology.mem_range_chartPoint_fromSpec_iff X.hom hW
+    (specZIsTerminal.hom_ext _ _) x).2 hxW
+  obtain ⟨φ', rfl⟩ := (SchemePointTopology.mem_range_chartPoint_fromSpec_iff X.hom hW
+    (specZIsTerminal.hom_ext _ _) x').2 (hp ▸ hxW)
   rw [ofComplexPoint_chartPoint, ofComplexPoint_chartPoint] at h
   rcases AffineAnalytification.ofComplexPoint_eq_ofComplexPoint_iff.1
     ((isOpenEmbedding_affineChart _ _).injective h) with rfl | rfl
@@ -239,8 +236,7 @@ theorem exists_ofComplexPoint_eq {y : SchemeAnalytification X}
     ∃ x : Points (R := ℂ) X.hom, ofComplexPoint x = y := by
   obtain ⟨W, hW, hyW, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := y.point) trivial
   obtain ⟨z, rfl⟩ : y ∈ range (affineChart hW.fromSpec (specZIsTerminal.hom_ext _ _)) := by
-    rw [range_affineChart, mem_ofPred_eq, hW.range_fromSpec]
-    exact hyW
+    rwa [range_affineChart_fromSpec]
   rw [toSpectrum_affineChart] at hy
   obtain ⟨φ, rfl⟩ := AffineAnalytification.exists_ofComplexPoint_eq hy
   exact ⟨_, ofComplexPoint_chartPoint _ _ φ⟩
@@ -252,30 +248,21 @@ theorem range_ofComplexPoint :
   ext y
   exact ⟨by rintro ⟨x, rfl⟩; exact toSpectrum_ofComplexPoint x, exists_ofComplexPoint_eq⟩
 
-/-- The map from complex points to `(X / ℤ)^an` is proper, so in particular closed. There is no
-finiteness or separation hypothesis on `X`: properness is local on the target, and over the image
-of an affine chart it is the affine statement
-`TauCeti.AffineAnalytification.isProperMap_ofComplexPoint`. -/
+/-- The map from complex points to `(X / ℤ)^an` is proper, so in particular closed, with no
+finiteness or separation hypothesis on `X`. -/
 theorem isProperMap_ofComplexPoint : IsProperMap (ofComplexPoint (X := X)) := by
   refine continuous_ofComplexPoint.isProperMap_of_locally fun y ↦ ?_
   obtain ⟨W, hW, hyW, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := y.point) trivial
   have ha := isOpenEmbedding_affineChart hW.fromSpec (specZIsTerminal.hom_ext _ _)
-  have hrange :
-      range (affineChart hW.fromSpec (specZIsTerminal.hom_ext _ _)) = {y | y.point ∈ W} := by
-    rw [range_affineChart, hW.range_fromSpec]
-    rfl
-  refine ⟨⟨_, ha.isOpen_range⟩, by rw [TopologicalSpace.Opens.mem_mk, hrange]; exact hyW, ?_⟩
+  refine ⟨⟨_, ha.isOpen_range⟩,
+    by rwa [TopologicalSpace.Opens.mem_mk, range_affineChart_fromSpec], ?_⟩
   refine AffineAnalytification.isProperMap_ofComplexPoint.restrictPreimage_range_of_isInducing
     (SchemePointTopology.isOpenEmbedding_chartPoint X.hom (CommAlgCat.of ℤ Γ(X.left, W))
       hW.fromSpec (specZIsTerminal.hom_ext _ _)).isInducing ha.isInducing
     (funext (ofComplexPoint_chartPoint _ _)) ?_
   ext x
-  simp only [mem_preimage, hrange, mem_ofPred_eq, ofComplexPoint_point]
-  exact ⟨fun hx ↦ by
-    simpa only [hW.opensRange_fromSpec] using
-      (SchemePointTopology.mem_range_chartPoint_iff_closedPoint X.hom
-        (CommAlgCat.of ℤ Γ(X.left, W)) hW.fromSpec (specZIsTerminal.hom_ext _ _) x).1 hx,
-    fun hx ↦ exists_chartPoint_eq hW x hx⟩
+  rw [SchemePointTopology.mem_range_chartPoint_fromSpec_iff, mem_preimage,
+    range_affineChart_fromSpec, mem_ofPred_eq, ofComplexPoint_point]
 
 /-! ### The archimedean fibre -/
 
@@ -296,16 +283,14 @@ theorem conjSetoid_apply {x x' : Points (R := ℂ) X.hom} :
 
 /-- **The archimedean fibre.** The fibre of the structure map `(X / ℤ)^an → M(ℤ)` over the usual
 absolute value `|·|_∞` of `ℤ` is homeomorphic to the complex points of `X` modulo complex
-conjugation, the class of `x` going to `TauCeti.SchemeAnalytification.ofComplexPoint x`. It is the
-first isomorphism theorem `Homeomorph.quotientKerEquivRange` for the map
-`TauCeti.SchemeAnalytification.ofComplexPoint`, which is strict because it is proper, hence
-closed. -/
+conjugation, the class of `x` going to `TauCeti.SchemeAnalytification.ofComplexPoint x`. -/
 noncomputable def archimedeanFiberHomeomorph :
     Quotient (conjSetoid X) ≃ₜ
       {y : SchemeAnalytification X // toSpectrum y = Spectrum.normPoint} :=
   (Homeomorph.quotientKerEquivRange
     (isProperMap_ofComplexPoint.isClosedMap.isStrictMap continuous_ofComplexPoint)).trans
-    ((Homeomorph.refl _).subtype fun y ↦ (Set.ext_iff.1 range_ofComplexPoint y).trans Iff.rfl)
+    ((Homeomorph.refl _).subtype fun y ↦ (Set.ext_iff.1 range_ofComplexPoint y).trans
+      (mem_preimage.trans mem_singleton_iff))
 
 /-- `TauCeti.SchemeAnalytification.archimedeanFiberHomeomorph` sends the class of a complex point
 `x` to `TauCeti.SchemeAnalytification.ofComplexPoint x`. -/
