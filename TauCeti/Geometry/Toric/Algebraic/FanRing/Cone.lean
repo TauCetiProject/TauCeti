@@ -25,11 +25,11 @@ faces of one cone `σ` is `R[σ ∩ N]`.
 
 * `TauCeti.Toric.latticePointsFamily`: the monoids of lattice points of the cones of a family.
 * `TauCeti.Toric.meetInFaces_latticePointsFamily`: they meet in faces if the cones do.
-* `TauCeti.Toric.FanRing.eq_zero_of_forall_maximal`: the restrictions to the maximal cones of a
-  finite family are jointly injective.
+* `TauCeti.Toric.FanRing.eq_zero_of_forall_maximal_toMember_eq_zero`: the restrictions to the
+  maximal cones of a finite family are jointly injective.
 * `TauCeti.Toric.Fan.meetInFaces`: the lattice points of the cones of a fan meet in faces.
-* `TauCeti.Toric.FanRing.ofConeEquiv`: the monoid ring of the fan of faces of a toric cone `σ` is
-  the monoid algebra of `σ ∩ N`.
+* `TauCeti.Toric.FanRing.facesEquiv`: the monoid ring of the family of faces of a cone `σ` is the
+  monoid algebra of `σ ∩ N`. This is the case of the fan `TauCeti.Toric.Fan.ofCone`.
 
 ## References
 
@@ -50,6 +50,10 @@ variable {R 𝕜 N V : Type*} [CommRing R] [Semiring 𝕜] [PartialOrder 𝕜] [
 def latticePointsFamily (i : N →+ V) (C : Set (PointedCone 𝕜 V)) : Set (AddSubmonoid N) :=
   (fun σ ↦ σ.latticePoints i) '' C
 
+theorem mem_latticePointsFamily_iff {τ : AddSubmonoid N} :
+    τ ∈ latticePointsFamily i C ↔ ∃ σ ∈ C, σ.latticePoints i = τ :=
+  Iff.rfl
+
 theorem latticePoints_mem_latticePointsFamily {σ : PointedCone 𝕜 V} (hσ : σ ∈ C) :
     σ.latticePoints i ∈ latticePointsFamily i C :=
   Set.mem_image_of_mem _ hσ
@@ -69,7 +73,7 @@ theorem meetInFaces_latticePointsFamily (hC : ∀ σ ∈ C, ∀ τ ∈ C, (σ �
 
 /-- An element of the monoid ring of a finite family of cones, any two of which meet in a face of
 each, vanishes if its restrictions to the maximal cones of the family do. -/
-theorem FanRing.eq_zero_of_forall_maximal (hfin : C.Finite)
+theorem FanRing.eq_zero_of_forall_maximal_toMember_eq_zero (hfin : C.Finite)
     (hC : ∀ σ ∈ C, ∀ τ ∈ C, (σ ⊓ τ).IsFaceOf σ) {x : FanRing R (latticePointsFamily i C)}
     (hx : ∀ σ, ∀ hσ : Maximal (· ∈ C) σ, toMember R (meetInFaces_latticePointsFamily hC)
       (latticePoints_mem_latticePointsFamily hσ.prop) x = 0) : x = 0 := by
@@ -82,38 +86,48 @@ theorem FanRing.eq_zero_of_forall_maximal (hfin : C.Finite)
   · rintro _ ⟨σ, hσ, rfl⟩
     exact hx σ hσ
 
+/-- The lattice points of the faces of a cone meet in faces. -/
+theorem meetInFaces_latticePointsFamily_faces (i : N →+ V) (σ : PointedCone 𝕜 V) :
+    MeetInFaces (latticePointsFamily i {τ | τ.IsFaceOf σ}) :=
+  meetInFaces_latticePointsFamily fun _ hτ _ hτ' ↦
+    ((hτ.inf_left hτ').isFaceOf_iff_le hτ).2 inf_le_left
+
+/-- The lattice points of a cone are the greatest member of the family of lattice points of its
+faces. -/
+theorem isGreatest_latticePointsFamily_faces (i : N →+ V) (σ : PointedCone 𝕜 V) :
+    IsGreatest (latticePointsFamily i {τ | τ.IsFaceOf σ}) (σ.latticePoints i) :=
+  ⟨latticePoints_mem_latticePointsFamily (.refl σ),
+    forall_mem_latticePointsFamily.2 fun _ hτ ↦ PointedCone.latticePoints_mono hτ.le i⟩
+
+variable (R) in
+/-- The monoid ring of the family of faces of a cone `σ` is the monoid algebra of the lattice points
+of `σ`. The cone need not be strictly convex or rational; for a toric cone the family consists of
+the cones of the fan `TauCeti.Toric.Fan.ofCone`. -/
+def FanRing.facesEquiv (i : N →+ V) (σ : PointedCone 𝕜 V) :
+    FanRing R (latticePointsFamily i {τ | τ.IsFaceOf σ}) ≃ₐ[R]
+      AddMonoidAlgebra R (σ.latticePoints i) :=
+  equivOfGreatest (meetInFaces_latticePointsFamily_faces i σ)
+    (isGreatest_latticePointsFamily_faces i σ)
+
+@[simp]
+theorem FanRing.facesEquiv_monomial (i : N →+ V) (σ : PointedCone 𝕜 V) (p : σ.latticePoints i) :
+    facesEquiv R i σ (monomial R _ (p : N)) = AddMonoidAlgebra.single p 1 := by
+  rw [facesEquiv, equivOfGreatest_apply, toMember_monomial _ _ p.property]
+
+@[simp]
+theorem FanRing.facesEquiv_symm_single (i : N →+ V) (σ : PointedCone 𝕜 V) (p : σ.latticePoints i)
+    (r : R) : (facesEquiv R i σ).symm (AddMonoidAlgebra.single p r) = r • monomial R _ (p : N) := by
+  rw [facesEquiv, equivOfGreatest_symm_apply, ofMember_single]
+
 end Cones
 
 section Fan
 
-variable {R N V : Type*} [CommRing R] [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
+variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
 /-- The lattice points of the cones of a fan meet in faces. -/
 theorem Fan.meetInFaces (Φ : Fan i) : MeetInFaces (latticePointsFamily i Φ.cones) :=
   meetInFaces_latticePointsFamily fun _ hσ _ hτ ↦ Φ.inf_isFaceOf_left hσ hτ
-
-/-- The lattice points of a toric cone are the greatest member of the family of lattice points of
-its faces. -/
-theorem isGreatest_latticePointsFamily_ofCone {σ : PointedCone ℝ V} (hi : IsIntegralLattice i)
-    (hσ : IsToricCone i σ) :
-    IsGreatest (latticePointsFamily i (Fan.ofCone hi hσ).cones) (σ.latticePoints i) :=
-  ⟨latticePoints_mem_latticePointsFamily ((Fan.mem_ofCone_cones hi hσ).2 (.refl σ)),
-    forall_mem_latticePointsFamily.2 fun _ hτ ↦
-      PointedCone.latticePoints_mono ((Fan.mem_ofCone_cones hi hσ).1 hτ).le i⟩
-
-variable (R) in
-/-- The monoid ring of the fan of faces of a toric cone `σ` is the monoid algebra of the lattice
-points of `σ`. -/
-def FanRing.ofConeEquiv {σ : PointedCone ℝ V} (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
-    FanRing R (latticePointsFamily i (Fan.ofCone hi hσ).cones) ≃ₐ[R]
-      AddMonoidAlgebra R (σ.latticePoints i) :=
-  equivOfGreatest (Fan.ofCone hi hσ).meetInFaces (isGreatest_latticePointsFamily_ofCone hi hσ)
-
-@[simp]
-theorem FanRing.ofConeEquiv_monomial {σ : PointedCone ℝ V} (hi : IsIntegralLattice i)
-    (hσ : IsToricCone i σ) (p : σ.latticePoints i) :
-    ofConeEquiv R hi hσ (monomial R _ (p : N)) = AddMonoidAlgebra.single p 1 := by
-  rw [ofConeEquiv, equivOfGreatest_apply, toMember_monomial _ _ p.property]
 
 end Fan
 

@@ -28,8 +28,8 @@ is the product of the torus with character lattice `L` and the spectrum of the r
 
 ## References
 
-* K. Chan, N. C. Leung, Z. N. Ma, *Geometry of the Maurer–Cartan equation near degenerate
-  Calabi–Yau varieties*, J. Differential Geom. **125** (2023), §2.3.
+* K. Chan, N. C. Leung, Z. N. Ma, *Smoothing, scattering and a conjecture of Fukaya*, Forum Math.
+  Pi **13** (2025), arXiv:2205.09926v4, §2.3.
 -/
 
 public noncomputable section
@@ -46,6 +46,14 @@ with a splitting `L × Q ≃ N`. For a fan whose cones all contain `L`, these ar
 of the quotient fan. -/
 def slices (e : L × Q ≃+ N) (C : Set (AddSubmonoid N)) : Set (AddSubmonoid Q) :=
   AddSubmonoid.comap (e.toAddMonoidHom.comp (AddMonoidHom.inr L Q)) '' C
+
+theorem mem_slices_iff {e : L × Q ≃+ N} {τ : AddSubmonoid Q} : τ ∈ slices e C ↔
+    ∃ σ ∈ C, σ.comap (e.toAddMonoidHom.comp (AddMonoidHom.inr L Q)) = τ :=
+  Iff.rfl
+
+theorem comap_mem_slices (e : L × Q ≃+ N) {σ : AddSubmonoid N} (hσ : σ ∈ C) :
+    σ.comap (e.toAddMonoidHom.comp (AddMonoidHom.inr L Q)) ∈ slices e C :=
+  Set.mem_image_of_mem _ hσ
 
 /-- To quantify over the slices is to quantify over the members of the family. -/
 theorem forall_mem_slices {e : L × Q ≃+ N} {P : AddSubmonoid Q → Prop} :
@@ -82,7 +90,7 @@ private def toTensor : FanRing R C →ₐ[R] AddMonoidAlgebra R L ⊗[R] FanRing
       rw [← e.apply_symm_apply p, apply_mem_iff (h σ hσ)] at hp
       rw [← e.apply_symm_apply q, apply_mem_iff (h σ hσ)] at hq
       rw [Algebra.TensorProduct.tmul_mul_tmul, AddMonoidAlgebra.single_mul_single,
-        monomial_mul_monomial (C := slices e C) (Set.mem_image_of_mem _ hσ) hp hq]
+        monomial_mul_monomial (comap_mem_slices e hσ) hp hq]
       simp)
     (fun p q hpq ↦ by
       rw [Algebra.TensorProduct.tmul_mul_tmul, monomial_mul_monomial_eq_zero,

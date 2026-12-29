@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
@@ -12,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 
 /-!
 # The monoid ring of a fan
@@ -45,8 +47,8 @@ deduced from the restrictions `FanRing R C → R[σ]` to the members of `C`.
 
 * M. Gross, B. Siebert, *From real affine geometry to complex geometry*, Ann. of Math. **174**
   (2011), the paragraph before Construction 1.17.
-* K. Chan, N. C. Leung, Z. N. Ma, *Geometry of the Maurer–Cartan equation near degenerate
-  Calabi–Yau varieties*, J. Differential Geom. **125** (2023), §2.3.
+* K. Chan, N. C. Leung, Z. N. Ma, *Smoothing, scattering and a conjecture of Fukaya*, Forum Math.
+  Pi **13** (2025), arXiv:2205.09926v4, §2.3.
 -/
 
 public noncomputable section
@@ -61,29 +63,36 @@ variable {R N : Type*} [CommRing R] [AddCommMonoid N] {C : Set (AddSubmonoid N)}
 /-! ### Families of submonoids meeting in faces -/
 
 /-- Any two members of the family `C` of submonoids *meet in a face* of each: if a sum of two
-elements of one member lies in another member, then so do the two summands. -/
+elements of one member lies in another member, then so do the two summands. That is, the
+intersection of `σ` with `τ` is a saturated submonoid of `τ`. -/
 def MeetInFaces (C : Set (AddSubmonoid N)) : Prop :=
-  ∀ σ ∈ C, ∀ τ ∈ C, ∀ p ∈ τ, ∀ q ∈ τ, p + q ∈ σ → p ∈ σ
+  ∀ σ ∈ C, ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated
 
-theorem meetInFaces_iff : MeetInFaces C ↔
-    ∀ σ ∈ C, ∀ τ ∈ C, ∀ p ∈ τ, ∀ q ∈ τ, p + q ∈ σ → p ∈ σ :=
+theorem meetInFaces_def : MeetInFaces C ↔
+    ∀ σ ∈ C, ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated :=
   Iff.rfl
 
+/-- To check that a family meets in faces, it suffices to consider the first summand. -/
+theorem meetInFaces_iff : MeetInFaces C ↔
+    ∀ σ ∈ C, ∀ τ ∈ C, ∀ p ∈ τ, ∀ q ∈ τ, p + q ∈ σ → p ∈ σ :=
+  ⟨fun hC σ hσ τ hτ p hp q hq h ↦ (hC σ hσ τ hτ (x := ⟨p, hp⟩) (y := ⟨q, hq⟩) h).1,
+    fun hC σ hσ τ hτ ↦ .of_left fun p q h ↦ hC σ hσ τ hτ p p.property q q.property h⟩
+
 namespace MeetInFaces
-
-theorem mem_left (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
-    (h : p + q ∈ σ) : p ∈ σ :=
-  hC σ hσ τ hτ p hp q hq h
-
-theorem mem_right (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
-    (h : p + q ∈ σ) : q ∈ σ :=
-  hC σ hσ τ hτ q hq p hp (add_comm p q ▸ h)
 
 /-- If the summands lie in one member of the family, then their sum lies in another member if and
 only if all of them do. -/
 theorem add_mem_iff (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ) :
     p + q ∈ σ ↔ p ∈ σ ∧ q ∈ σ :=
-  ⟨fun h ↦ ⟨hC.mem_left hσ hτ hp hq h, hC.mem_right hσ hτ hp hq h⟩, fun h ↦ add_mem h.1 h.2⟩
+  (hC σ hσ τ hτ).add_mem_iff (x := ⟨p, hp⟩) (y := ⟨q, hq⟩)
+
+theorem mem_left (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
+    (h : p + q ∈ σ) : p ∈ σ :=
+  ((hC.add_mem_iff hσ hτ hp hq).1 h).1
+
+theorem mem_right (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
+    (h : p + q ∈ σ) : q ∈ σ :=
+  ((hC.add_mem_iff hσ hτ hp hq).1 h).2
 
 /-- If the summands of a finite sum lie in one member of the family, then the sum lies in another
 member if and only if all summands do. -/
@@ -100,14 +109,14 @@ theorem sum_mem_iff {ι : Type*} {s : Finset ι} {f : ι → N} (hC : MeetInFace
 /-- If an element lies in one member of the family, then a positive multiple of it lies in another
 member if and only if the element does. -/
 theorem nsmul_mem_iff (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) {n : ℕ}
-    (hn : n ≠ 0) : n • p ∈ σ ↔ p ∈ σ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ nsmul_mem h n⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  exact hC.mem_right hσ hτ (nsmul_mem hp n) hp (succ_nsmul p n ▸ h)
+    (hn : n ≠ 0) : n • p ∈ σ ↔ p ∈ σ :=
+  ⟨fun h ↦ ((hC σ hσ τ hτ).nsmulSaturated (g := ⟨p, hp⟩) h).resolve_left hn,
+    fun h ↦ nsmul_mem h n⟩
 
 /-- The preimages of a family meeting in faces meet in faces. -/
 theorem image_comap {N' : Type*} [AddCommMonoid N'] (hC : MeetInFaces C) (f : N' →+ N) :
     MeetInFaces (AddSubmonoid.comap f '' C) := by
+  rw [meetInFaces_iff]
   rintro _ ⟨σ, hσ, rfl⟩ _ ⟨τ, hτ, rfl⟩ p hp q hq h
   exact hC.mem_left hσ hτ hp hq (map_add f p q ▸ h)
 
@@ -118,7 +127,7 @@ end MeetInFaces
 variable (R C) in
 /-- The relations of the monoid ring of a fan: `z^0 = 1`, `z^p = 0` for `p` off the support,
 `z^p z^q = z^(p + q)` if `p` and `q` lie in a common member of `C`, and `z^p z^q = 0` if not. -/
-def fanRingIdeal : Ideal (MvPolynomial N R) :=
+private def fanRingIdeal : Ideal (MvPolynomial N R) :=
   Ideal.span ({X 0 - 1} ∪ {r | ∃ p, (∀ σ ∈ C, p ∉ σ) ∧ r = X p} ∪
     {r | ∃ p q, (∃ σ ∈ C, p ∈ σ ∧ q ∈ σ) ∧ r = X p * X q - X (p + q)} ∪
     {r | ∃ p q, (∀ σ ∈ C, ¬(p ∈ σ ∧ q ∈ σ)) ∧ r = X p * X q})
@@ -134,10 +143,10 @@ def FanRing : Type _ :=
 
 namespace FanRing
 
-instance : CommRing (FanRing R C) :=
+@[no_expose] instance : CommRing (FanRing R C) :=
   inferInstanceAs (CommRing (MvPolynomial N R ⧸ fanRingIdeal R C))
 
-instance : Algebra R (FanRing R C) :=
+@[no_expose] instance : Algebra R (FanRing R C) :=
   inferInstanceAs (Algebra R (MvPolynomial N R ⧸ fanRingIdeal R C))
 
 variable (R C) in
@@ -251,7 +260,7 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {f g : FanRing R C →
     (h : ∀ σ ∈ C, ∀ p ∈ σ, f (monomial R C p) = g (monomial R C p)) : f = g := by
   have hfg : f.comp (mk R C) = g.comp (mk R C) := by
     refine MvPolynomial.algHom_ext fun p ↦ ?_
-    change f (monomial R C p) = g (monomial R C p)
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, ← monomial]
     by_cases hp : ∃ σ ∈ C, p ∈ σ
     · obtain ⟨σ, hσ, hp⟩ := hp
       exact h σ hσ p hp
@@ -283,7 +292,7 @@ homomorphism fixing the monomials `z^p` with `p ∈ σ` and killing the others. 
 def toMember (hC : MeetInFaces C) (hσ : σ ∈ C) :
     FanRing R C →ₐ[R] AddMonoidAlgebra R σ :=
   lift (fun p ↦ if hp : p ∈ σ then AddMonoidAlgebra.single ⟨p, hp⟩ 1 else 0)
-    (by rw [dite_eq_left (zero_mem σ), AddMonoidAlgebra.one_def]; rfl)
+    (by rw [dite_eq_left (zero_mem σ), AddMonoidAlgebra.one_def, AddSubmonoid.zero_def])
     (fun p hp ↦ dite_eq_right (hp σ hσ))
     (fun τ hτ p hp q hq ↦ by
       by_cases h : p ∈ σ ∧ q ∈ σ
@@ -295,10 +304,12 @@ def toMember (hC : MeetInFaces C) (hσ : σ ∈ C) :
       · simp [h σ hσ hp]
       · simp [hp])
 
+@[simp]
 theorem toMember_monomial (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∈ σ) :
     toMember R hC hσ (monomial R C p) = AddMonoidAlgebra.single ⟨p, hp⟩ 1 := by
   simp [toMember, hp]
 
+@[simp]
 theorem toMember_monomial_eq_zero (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∉ σ) :
     toMember R hC hσ (monomial R C p) = 0 := by
   simp [toMember, hp]
@@ -384,6 +395,10 @@ def basis (hC : MeetInFaces C) :
     Module.Basis {p // ∃ σ ∈ C, p ∈ σ} R (FanRing R C) :=
   .mk (linearIndependent_monomial hC) (span_range_monomial R C).ge
 
+theorem coe_basis (hC : MeetInFaces C) :
+    ⇑(basis R hC) = fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N) :=
+  Module.Basis.coe_mk _ _
+
 @[simp]
 theorem basis_apply (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ σ}) :
     basis R hC p = monomial R C (p : N) :=
@@ -393,10 +408,12 @@ theorem basis_apply (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ σ}) :
 monomials. -/
 theorem coeff_toMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : FanRing R C) (p : σ) :
     (toMember R hC hσ x).coeff p = (basis R hC).repr x ⟨p, σ, hσ, p.property⟩ := by
-  rw [← coeff_toMember_linearCombination hC hσ _ p.property]
-  congr
-  simpa [Module.Basis.linearCombination_repr, Function.comp_def, funext (basis_apply hC)] using
-    ((basis R hC).linearCombination_repr x).symm
+  -- Expand `x` in the basis of monomials.
+  have hx : Finsupp.linearCombination R (fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N))
+      ((basis R hC).repr x) = x := by
+    rw [← coe_basis hC, Module.Basis.linearCombination_repr]
+  have h := coeff_toMember_linearCombination hC hσ ((basis R hC).repr x) p.property
+  rwa [hx] at h
 
 /-- The restrictions to members `σ ∈ D` which cover the support are jointly injective. -/
 theorem eq_zero_of_forall_toMember_eq_zero (hC : MeetInFaces C) {D : Set (AddSubmonoid N)}
