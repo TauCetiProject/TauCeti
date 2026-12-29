@@ -52,7 +52,8 @@ That `Z` is a closed subgroup scheme of the base change of `G` to `L` is
 `CategoryTheory.Over.grassmannianUniversalSubgroup`. The compatibility of the universal family
 `Z ⟶ L` with base change on `X`, as a scheme over `L`, is
 `CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; that of the universal
-subgroup, with its group structure, is not treated here.
+subgroup, with its group structure, is
+`CategoryTheory.Over.grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange`.
 
 ## Main definitions
 

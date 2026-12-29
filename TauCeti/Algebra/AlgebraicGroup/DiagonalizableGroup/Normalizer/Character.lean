@@ -113,7 +113,7 @@ noncomputable def normalizerCharacterHom : normalizerPoints π hπ →* MulAut X
     simp only [normalizerCharacterEquiv, Subgroup.coe_one, inv_one,
       DiagonalizableGroup.characterEquivOfConjugate_one, MulAut.one_def]
   map_mul' g h := by
-    simp only [normalizerCharacterEquiv, Subgroup.coe_mul, mul_inv_rev]
+    simp only [normalizerCharacterEquiv, Subgroup.coe_mul, mul_inv_rev, MulAut.mul_def]
     exact DiagonalizableGroup.characterEquivOfConjugate_mul π π hπ hπ _
       ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm π hπ _
       ((mem_normalizerPoints π hπ _).mp (h⁻¹).property).symm
@@ -123,8 +123,10 @@ inverse conjugation on the closed subgroup. -/
 @[simp]
 theorem normalizerCharacterHom_comp (g : normalizerPoints π hπ) :
     π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
-      (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom.comp π.toAlgHom :=
-  DiagonalizableGroup.characterEquivOfConjugate_comp π π hπ hπ _
+      (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom.comp π.toAlgHom := by
+  -- A normalizing element acts on characters by pulling back along its inverse.
+  dsimp only [normalizerCharacterHom, MonoidHom.coe_mk, OneHom.coe_mk, normalizerCharacterEquiv]
+  exact DiagonalizableGroup.characterEquivOfConjugate_comp π π hπ hπ _
     ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 variable {π} in

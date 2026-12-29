@@ -615,7 +615,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 /-- For a bundle with model fibre `ℝ`, the component of `T` along `v` is `v` times its component
 along `1`: `Bundle.Trivialization.chartComponent_eq_sum` for the basis `1` of `ℝ`. -/
-theorem chartComponent_eq_smul_chartComponent_one (T : BundleTest I ℝ V →L_c[ℝ] ℝ) (v : ℝ) :
+theorem chartComponent_eq_smul_chartComponent_one {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (T : BundleTest I ℝ V →L_c[ℝ] 𝕜) (v : ℝ) :
     t.chartComponent c hc hct T v = (v : ℂ) • t.chartComponent c hc hct T 1 := by
   simpa using t.chartComponent_eq_sum c hc hct (Module.Basis.singleton (Fin 1) ℝ) T v
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Count
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Data.Nat.Count
 import TauCeti.Data.Set.FiniteExhaustion
 
 /-!
@@ -20,6 +22,10 @@ dyadic grids of the real line.
 
 The intervals are closed on the left because `t` may be isolated from the right: such a `t` has to
 belong to the grids. There are only countably many of them.
+
+For a grid enumerated as a monotone sequence `g 0 ≤ g 1 ≤ ⋯ ≤ g N` with `t ≤ g N`, the least point
+above `t` is `g j`, where `j` is the number of indices `k < N` with `g k < t`; its convergence to
+`t` is `TauCeti.tendsto_apply_count`.
 
 For the points of a grid enumerated as a monotone sequence, in a set with a least element, see
 `IsLeast.exists_seq_monotone_grid` in `TauCeti.Topology.Order.FineGrid`.
@@ -67,5 +73,21 @@ theorem tendsto_of_forall_isLeast {α : Type*} {l : Filter α} {D : α → Set �
   refine tendsto_order.2 ⟨fun a hat ↦ .of_forall fun n ↦ hat.trans_le (hx n).1.2, fun b htb ↦ ?_⟩
   filter_upwards [hD b htb] with n ⟨d, hd, htd, hdb⟩
   exact ((hx n).2 ⟨hd, htd⟩).trans_lt hdb
+
+/-- Let `g i` be monotone grids from which points of every interval `[t, b)` with `b ≤ T` are
+eventually taken, and which end at `T ≥ t`. Then the first grid point which is at least `t`
+converges to `t`. This is `TauCeti.tendsto_of_forall_isLeast` for grids given as sequences. -/
+theorem tendsto_apply_count {α : Type*} {l : Filter α} {g : α → ℕ → ι} {N : α → ℕ} {t T : ι}
+    (hg : ∀ i, Monotone (g i)) (hgN : ∀ i, g i (N i) = T) (htT : t ≤ T)
+    (h : ∀ b, t < b → b ≤ T → ∀ᶠ i in l, ∃ k, g i k ∈ Ico t b) :
+    Tendsto (fun i ↦ g i (Nat.count (g i · < t) (N i))) l (𝓝 t) := by
+  refine tendsto_of_forall_isLeast (D := fun i ↦ range (g i)) (fun b hb ↦ ?_) fun i ↦
+    ⟨⟨mem_range_self _, (hg i).le_apply_count (htT.trans (hgN i).ge)⟩, ?_⟩
+  · simp only [exists_range_iff]
+    rcases le_or_gt b T with hbT | hTb
+    · exact h b hb hbT
+    · exact .of_forall fun i ↦ ⟨N i, (hgN i).symm ▸ ⟨htT, hTb⟩⟩
+  · rintro _ ⟨⟨k, rfl⟩, hk⟩
+    exact (hg i).apply_count_le hk _
 
 end TauCeti

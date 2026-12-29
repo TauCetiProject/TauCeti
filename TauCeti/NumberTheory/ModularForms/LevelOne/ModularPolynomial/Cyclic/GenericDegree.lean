@@ -20,7 +20,7 @@ import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 /-!
 # Flatness and degree of the cyclic forgetful map
 
-Over a field in which 2, 3 and N are units the coarse cyclic scheme is affine and normal.
+Over a field in which 3 and N are units the coarse cyclic scheme is affine and normal.
 Openness of the map to the j-line implies that the coordinate algebra is torsion-free
 over the polynomial ring, hence flat.
 The generic fibre is reduced, so its coordinate ring embeds in that of the scheme of
@@ -74,7 +74,7 @@ theorem specMap_cyclicJCoordinateAlgebra :
   exact f.isoSpec_hom_comp_specAlgebraMap
     ((algebraMap_cyclicJCoordinateAlgebra R N).trans f.specHomRingHom_def)
 
-variable [Invertible (2 : R)] [IsNoetherianRing R]
+variable [IsNoetherianRing R]
 
 instance finite_cyclicJCoordinateAlgebra : Module.Finite R[X] (cyclicCoarseCoordinateRing R N) := by
   let f := cyclicForgetLevel R N ≫ (jLineNormalizationIso R).inv
@@ -93,7 +93,7 @@ local instance [Invertible (N : k)] : IsNormalScheme (cyclicInvariantQuotient B 
   isNormalScheme_cyclicInvariantQuotient B N
     ((EllObj.universalLevelThree B).structureMap.natCast_residueField_ne_zero_of_invertible N)
 
-variable [Invertible (2 : k)] [Invertible (3 : k)] [Invertible (N : k)]
+variable [Invertible (3 : k)] [Invertible (N : k)]
 
 instance flat_cyclicJCoordinateAlgebra : Module.Flat k[X] (cyclicCoarseCoordinateRing k N) := by
   have h : IsOpenMap (Spec.algebraMap k[X] (cyclicCoarseCoordinateRing k N)) := by

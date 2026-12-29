@@ -20,7 +20,8 @@ import Mathlib.Data.Set.Countable
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 import TauCeti.GroupTheory.Commutator.Basic
@@ -136,6 +137,7 @@ series of a profinite group.
   that normalizes it is closed; the additive version is
   `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
+* `OpenSubgroup.isOpen_stabilizer_quotient`: every coset has open stabilizer.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
@@ -463,6 +465,17 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
   convert (Homeomorph.smul (ConjAct.toConjAct g)).isOpen_image (s := (H : Set G)) using 2
   ext h
   simp [ConjAct.toConjAct_smul]
+
+omit [IsTopologicalGroup G] in
+/-- Each coset of an open subgroup has open stabilizer. -/
+theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient
+    [ContinuousConstSMul (ConjAct G) G]
+    (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
+    IsOpen (MulAction.stabilizer G x : Set G) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  rw [TauCeti.stabilizer_quotientGroup_mk, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+    Subgroup.coe_pointwise_smul]
+  exact U.isOpen.smul (ConjAct.toConjAct g)
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in

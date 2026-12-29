@@ -35,7 +35,8 @@ integral basis, hence linearly independent, so a regular cone is simplicial.
   finitely generated cone is the cone hull of any choice of a nonzero vector on each of its rays,
   and its linear span is the linear span of such a choice.
 * `TauCeti.Toric.IsToricCone.hull_primitiveGenerator`: a toric cone is the cone hull of its
-  primitive ray generators.
+  primitive ray generators, and `TauCeti.Toric.IsToricCone.span_primitiveGenerator`: its linear
+  span is their linear span.
 * `TauCeti.Toric.IsToricCone.realCharacter_eq_zero_on_face_iff`: an integral character vanishes on
   a face of a toric cone exactly when it vanishes at the primitive ray generators in the face.
 * `TauCeti.Toric.mem_dualSemigroup_iff_primitiveGenerator`: an integral character lies in the dual
@@ -130,6 +131,13 @@ theorem IsToricCone.hull_primitiveGenerator (hi : IsIntegralLattice i) (hσ : Is
     PointedCone.hull ℝ (i '' Set.range (primitiveGenerator hi hσ)) = σ := by
   rw [← Set.range_comp]
   exact ToricRay.hull_range_eq hσ.fg hσ.salient (primitiveGenerator_mem hi hσ)
+    fun ρ ↦ by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ)
+
+/-- The images of the primitive ray generators of a toric cone span the real span of the cone. -/
+theorem IsToricCone.span_primitiveGenerator (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
+    Submodule.span ℝ (Set.range fun ρ ↦ i (primitiveGenerator hi hσ ρ)) =
+      Submodule.span ℝ (σ : Set V) :=
+  ToricRay.span_range_eq hσ.fg hσ.salient (primitiveGenerator_mem hi hσ)
     fun ρ ↦ by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ)
 
 /-- The real extension of an integral character vanishes on a face `F` of a toric cone exactly

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
@@ -40,6 +41,8 @@ of an even element is fixed.
 ## Main definitions
 
 * `TauCeti.PiTensorProduct.koszulReindex G σ`: the Koszul-signed reindexing along `σ`.
+* `TauCeti.PiTensorProduct.koszulReindexRepresentation G`: the resulting representation of
+  `Equiv.Perm ι` on the tensor power.
 
 ## Main results
 
@@ -138,6 +141,20 @@ theorem koszulReindex_mul (σ τ : Equiv.Perm ι) :
     koszulReindex_tprod_of_mem G (σ * τ) hx, Equiv.Perm.reindexKoszulSign_mul, smul_smul,
     mul_comm]
   simp [Equiv.Perm.mul_def]
+
+/-- The **Koszul-signed permutation representation** of `Equiv.Perm ι` on the tensor power
+`⨂[R] _ : ι, M` of a graded module: `σ` acts by the Koszul-signed reindexing along `σ`. -/
+noncomputable def koszulReindexRepresentation :
+    Representation R (Equiv.Perm ι) (⨂[R] _ : ι, M) where
+  toFun := koszulReindex G
+  map_one' := koszulReindex_one G
+  map_mul' := koszulReindex_mul G
+
+/-- The Koszul-signed permutation representation acts by `koszulReindex`. -/
+@[simp]
+theorem koszulReindexRepresentation_apply (σ : Equiv.Perm ι) :
+    koszulReindexRepresentation G σ = koszulReindex G σ :=
+  (rfl)
 
 /-- The Koszul-signed reindexing preserves the total degree. -/
 theorem isHomogeneous_koszulReindex (σ : Equiv.Perm ι) :

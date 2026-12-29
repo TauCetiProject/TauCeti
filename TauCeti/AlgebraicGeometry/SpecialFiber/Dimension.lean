@@ -61,10 +61,8 @@ theorem relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton {d : ℕ}
     TauCeti.AlgebraicGeometry.RelativeDimensionLE d
       ((vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subscheme ↘
         Spec (.of (ResidueField R))) := by
-  rw [relativeDimensionLE_iff_of_field,
-    ← topologicalKrullDim_range_of_isPreimmersion
-      (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subschemeι,
-    IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
+  rw [relativeDimensionLE_iff_of_field, IdealSheafData.topologicalKrullDim_subscheme,
+    IdealSheafData.coe_support_vanishingIdeal]
   exact topologicalKrullDim_closure_singleton_le_of_not_isMax hX hmax
 
 /-- **The special fibre has dimension at most `d`.** If all points of `X` have codimension at most

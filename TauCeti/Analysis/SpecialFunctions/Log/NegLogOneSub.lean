@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
@@ -25,6 +26,9 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.sum_le_log_prod_inv_one_sub`: `∑ f i ≤ log ∏ (1 - f i)⁻¹` over a finset on which `f < 1`.
+* `TauCeti.Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as
+  `x → 0`.
 * `Real.neg_log_one_sub_rpow_sub_le_div`: for `2 ≤ y` and `0 < s`, it is at most
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
@@ -48,6 +52,8 @@ together with its exact domain of summability and truncated power-series remaind
   `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
+* `Real.isBigO_sum_add_log_one_sub`: the Taylor expansion of `log (1 - r)` with remainder
+  `O(r ^ (n + 1))`, along a function `r` that tends to `0`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
 * `TauCeti.abs_log_norm_one_add_le`: `|log ‖1 + w‖| ≤ -log (1 - ‖w‖)` for `‖w‖ < 1` in a normed
@@ -72,6 +78,15 @@ namespace Real
 theorem neg_log_one_sub_sub_nonneg {x : ℝ} (hx1 : x < 1) :
     0 ≤ -log (1 - x) - x := by
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx1)]
+
+/-- A finite sum of real numbers less than `1` is at most the logarithm of the product of the
+factors `(1 - f i)⁻¹`, since `x ≤ -log (1 - x)`. -/
+theorem sum_le_log_prod_inv_one_sub {ι : Type*} {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, f i < 1) : ∑ i ∈ s, f i ≤ log (∏ i ∈ s, (1 - f i)⁻¹) := by
+  rw [log_prod fun i hi ↦ (inv_pos.2 (sub_pos.2 (hf i hi))).ne']
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [log_inv]
+  exact sub_nonneg.1 (neg_log_one_sub_sub_nonneg (hf i hi))
 
 /-- The quadratic remainder of `-log (1 - x)` is strictly positive for nonzero `x < 1`. -/
 theorem neg_log_one_sub_sub_pos {x : ℝ} (hx0 : x ≠ 0) (hx1 : x < 1) :
@@ -297,6 +312,20 @@ theorem abs_neg_log_one_sub_sub_sum_Icc_le {x : ℝ} (hx : |x| ≤ 1 / 2) (n : �
   calc |x| ^ (n + 1) = 2 * |x| ^ (n + 1) * (1 / 2) := by ring
     _ ≤ 2 * |x| ^ (n + 1) * (((n : ℝ) + 1) * (1 - |x|)) := by gcongr
 
+open Asymptotics Filter Topology in
+/-- The Taylor expansion of `log (1 - ·)` at `0`, along a function that tends to `0`. -/
+theorem isBigO_sum_add_log_one_sub {α : Type*} {l : Filter α} {r : α → ℝ}
+    (hr : Tendsto r l (𝓝 0)) (n : ℕ) :
+    (fun a ↦ ∑ i ∈ Finset.range n, r a ^ (i + 1) / (i + 1) + log (1 - r a))
+      =O[l] fun a ↦ r a ^ (n + 1) := by
+  refine IsBigO.of_bound 2 ?_
+  have h : ∀ᶠ a in l, |r a| < 1 / 2 := by
+    simpa using hr.abs.eventually_lt_const (show |(0 : ℝ)| < 1 / 2 by norm_num)
+  filter_upwards [h] with a ha
+  refine (abs_log_sub_add_sum_range_le (by linarith) n).trans ?_
+  rw [norm_pow, norm_eq_abs, div_le_iff₀ (by linarith)]
+  nlinarith [pow_nonneg (abs_nonneg (r a)) (n + 1)]
+
 /-- For `1 < x`, the truncated harmonic power-series remainder
 `-log (1 - x⁻¹) - ∑_{1 ≤ k ≤ n} 1 / (k x ^ k)` is nonnegative. -/
 theorem neg_log_one_sub_inv_sub_sum_Icc_nonneg {x : ℝ} (hx : 1 < x) (n : ℕ) :
@@ -376,3 +405,20 @@ theorem abs_log_norm_one_add_le {R : Type*} [SeminormedRing R] [NormOneClass R] 
   exact ⟨by linarith [Real.log_le_log h1 hlo], by linarith⟩
 
 end TauCeti
+
+namespace TauCeti.Real
+
+open Asymptotics Filter Topology in
+/-- The quadratic remainder `-log (1 - x) - x` is asymptotic to `x ^ 2 / 2` as `x → 0`. -/
+theorem isEquivalent_neg_log_one_sub_sub :
+    (fun x : ℝ ↦ -Real.log (1 - x) - x) ~[𝓝 0] fun x ↦ x ^ 2 / 2 := by
+  have hbig : (fun x : ℝ ↦ -Real.log (1 - x) - x - x ^ 2 / 2) =O[𝓝 0] fun x ↦ x ^ 3 := by
+    refine .of_bound 2 ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_half_pos] with x hx
+    have hx : |x| ≤ 1 / 2 := by simpa using hx
+    simpa [Finset.sum_Icc_succ_top, sub_sub] using Real.abs_neg_log_one_sub_sub_sum_Icc_le hx 2
+  refine hbig.trans_isLittleO ?_
+  simpa [div_eq_inv_mul] using
+    (isLittleO_pow_pow (𝕜 := ℝ) (show 2 < 3 by norm_num)).const_mul_right (c := (2 : ℝ)⁻¹) (by simp)
+
+end TauCeti.Real

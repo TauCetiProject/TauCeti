@@ -58,6 +58,12 @@ universe u v w t
 
 namespace MonoidAlgebra
 
+/-- Forgetting the coalgebra structure gives the algebra homomorphism induced by the
+same monoid homomorphism. -/
+theorem mapDomainBialgHom_toAlgHom (R : Type u) {M : Type v} {N : Type w}
+    [CommSemiring R] [Monoid M] [Monoid N] (f : M →* N) :
+    (mapDomainBialgHom R f).toAlgHom = mapDomainAlgHom R R f := (rfl)
+
 /-- Over a commutative ring with connected prime spectrum, the group-like elements
 of a monoid algebra are exactly its standard basis elements, with a unique basis
 index. -/
@@ -310,6 +316,23 @@ theorem single_mapDomainBialgEquivPreimage (g : G) (r : R) :
     single (mapDomainBialgEquivPreimage R e g) r = e (single g r) := by
   rw [← MulEquiv.coe_toMonoidHom, MulEquiv.toMonoidHom_eq_coe,
     coe_mapDomainBialgEquivPreimage, single_mapDomainBialgHomPreimage, BialgEquiv.coe_toBialgHom]
+
+/-- The identity on the bialgebra induces the identity on the exponent monoid. -/
+@[simp]
+theorem mapDomainBialgEquivPreimage_refl :
+    mapDomainBialgEquivPreimage R (BialgEquiv.refl R (MonoidAlgebra R G)) = MulEquiv.refl G := by
+  ext g
+  rw [mapDomainBialgEquivPreimage_apply_eq_iff, BialgEquiv.refl_apply, MulEquiv.refl_apply]
+
+/-- Recovering the exponent map commutes with composition of bialgebra equivalences. -/
+@[simp]
+theorem mapDomainBialgEquivPreimage_trans {L : Type t} [Monoid L]
+    (f : MonoidAlgebra R H ≃ₐc[R] MonoidAlgebra R L) :
+    mapDomainBialgEquivPreimage R (e.trans f) =
+      (mapDomainBialgEquivPreimage R e).trans (mapDomainBialgEquivPreimage R f) := by
+  ext g
+  rw [MulEquiv.trans_apply, mapDomainBialgEquivPreimage_apply_eq_iff, BialgEquiv.trans_apply,
+    single_mapDomainBialgEquivPreimage, single_mapDomainBialgEquivPreimage]
 
 /-- Recovering the exponent map commutes with inverting a bialgebra equivalence. -/
 @[simp]

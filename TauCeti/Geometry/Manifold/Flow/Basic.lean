@@ -57,7 +57,9 @@ compact set.
   domain-aware group law and the times of the flow through a point of a trajectory.
 * `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
   time. More generally, one can restart at any time in the flow domain.
-* `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
+* `TauCeti.neg_mem_flowDomain_flowOf`: the reverse time belongs to the domain at the endpoint,
+  even without uniqueness. For a `C¹` field on a Hausdorff `C¹` manifold,
+  `TauCeti.flowOf_neg_flowOf` gives the inverse law.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
   period, so (`TauCeti.mapsTo_flowOf_univ`) a closed orbit that stays in a set up to a positive
@@ -76,6 +78,8 @@ compact set.
   points at which the flow is defined form an open set, and
   `TauCeti.isOpen_setOf_mem_flowDomain_and_flowOf_mem` the times and points whose trajectory is
   defined and in a given open set.
+* `ContMDiff.eventually_mem_nhds_flowOf`: a neighbourhood of a point is a neighbourhood of its
+  images under the flow for all small times.
 * `TauCeti.exists_nullhomotopic_flowOf_comp`: flowing a nullhomotopic map, for times at which the
   flow stays in a set `W`, gives a map nullhomotopic in `W`.
 * `TauCeti.mfderiv_flowOf_zero_apply`: the derivative of the flow at time zero.
@@ -85,8 +89,8 @@ compact set.
   vanishes at the base point.
 * `TauCeti.mfderiv_flowOf_comp_apply`: the differential of `(t, s) ↦ φₜ(f s)`.
 * `TauCeti.mfderiv_flowOf_comp_prodMk_apply`: the differential of `y ↦ φ_{τ y}(f y)`.
-* `TauCeti.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq`: a function that the flow rescales by
-  `e^s` is differentiated to itself by the field, and
+* `IsMIntegralCurveAt.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq`: scaling by
+  `e^(a s)` along a local integral curve of the flow gives derivative `a F`, and
   `TauCeti.mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add`: a function that the flow
   translates at unit speed has derivative `1` along the field, so
   (`TauCeti.isRegularValue_of_apply_flowOf_eq_add`) the values it is translated through are
@@ -217,6 +221,17 @@ theorem uIcc_subset_setOf_mem_flowDomain {v : (x : M) → TangentSpace I x} {t :
     (ht : (t, x) ∈ flowDomain v) : uIcc 0 t ⊆ {s | (s, x) ∈ flowDomain v} :=
   (ordConnected_setOf_mem_flowDomain v x).uIcc_subset (mem_flowDomain_zero_of_mem ht) ht
 
+/-- If the flow through `x` is defined at time `t`, it is defined at time `-t` through the
+selected endpoint. Restarting a solution that realizes this endpoint needs no uniqueness. -/
+theorem neg_mem_flowDomain_flowOf {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain v) : (-t, flowOf v t x) ∈ flowDomain v := by
+  obtain ⟨γ, a, b, hγ, -, h0, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  rw [mem_flowDomain, flowOf_apply, heq, ← zero_sub]
+  apply hγ.sub_mem_maximalIntegralCurveInterval
+  rw [isOpen_Ioo.interior_eq]
+  exact ordConnected_Ioo.uIcc_subset ht' h0
+
 /-- The maximal flow keeps every point in its connected component. At a time of the flow domain,
 the point and its image lie on a common integral curve; at any other time the flow takes the junk
 value `x`. No hypothesis on `M` or `v` is needed. -/
@@ -260,6 +275,18 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
   · obtain ⟨t, ht₁, ht₂⟩ := exists_between (max_lt hb₀ hlt)
     exact (hc (hIoo t ⟨(le_max_left 0 c).trans_lt ht₁, ht₂⟩)).not_gt
       ((le_max_right 0 c).trans_lt ht₁)
+
+/-- If the trajectory through `x` is an integral curve near zero and a differentiable
+function satisfies `F(φ_s x) = e^(a s) F(x)` there, then `dF(v) = a F` at `x`. -/
+theorem _root_.IsMIntegralCurveAt.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
+    {v : (y : M) → TangentSpace I y} {F : M → ℝ} {x : M} {a : ℝ}
+    (hγ : IsMIntegralCurveAt (fun s ↦ flowOf v s x) v 0)
+    (hF : MDifferentiableAt I 𝓘(ℝ) F x)
+    (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp (a * s) * F x) :
+    mvfderiv I F x (v x) = a * F x := by
+  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := a)
+  simp only [flowOf_zero, sub_zero, smul_eq_mul] at h
+  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-! ### Trajectories, group law, and periodicity without completeness -/
 
@@ -429,19 +456,11 @@ theorem mem_flowDomain_and_apply_flowOf_eq_add
   rw [hs] at hd hadd
   exact ⟨hd, by rw [hadd, (hfι s _ hxt).2]⟩
 
-/-- The flow can be run backwards along a trajectory: if time `t` is defined at `x`, then time
-`-t` is defined at `flowOf v t x`. -/
-theorem neg_mem_flowDomain_flowOf
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (ht : (t, x) ∈ flowDomain v) : (-t, flowOf v t x) ∈ flowDomain v := by
-  rw [mem_flowDomain_flowOf_iff hv ht, add_neg_cancel]
-  exact mem_flowDomain_zero_of_mem ht
-
 /-- Flowing for time `-t` undoes flowing for time `t`. -/
 theorem flowOf_neg_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (ht : (t, x) ∈ flowDomain v) : flowOf v (-t) (flowOf v t x) = x := by
-  rw [(flowOf_add hv ht (neg_mem_flowDomain_flowOf hv ht)).2, add_neg_cancel, flowOf_zero]
+    (ht : (t, x) ∈ flowDomain v) : flowOf v (-t) (flowOf v t x) = x :=
+  maximalIntegralCurve_maximalIntegralCurve_neg hv (mem_flowDomain.mp ht)
 
 /-- If `x` returns to itself at time `t`, it does so at every natural multiple of `t`. -/
 theorem flowOf_natCast_mul_of_flowOf_eq
@@ -463,7 +482,7 @@ theorem mem_flowDomain_of_flowOf_eq_of_ne_zero
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x : M}
     (hs : (s, x) ∈ flowDomain v) (hx : flowOf v s x = x) (hs0 : s ≠ 0) (t : ℝ) :
     (t, x) ∈ flowDomain v := by
-  have hneg_dom : (-s, x) ∈ flowDomain v := hx ▸ neg_mem_flowDomain_flowOf hv hs
+  have hneg_dom : (-s, x) ∈ flowDomain v := hx ▸ neg_mem_flowDomain_flowOf hs
   have hneg_eq : flowOf v (-s) x = x := by
     have h := flowOf_neg_flowOf hv hs
     rwa [hx] at h
@@ -558,7 +577,7 @@ theorem flowOf_ne_flowOf_of_lt
     exact hmin s hs_mem (flowOf_of_notMem hdom)
   by_cases ht_dom : (t, x) ∈ flowDomain v
   · -- Flowing back by `-s` turns `flowOf v s x = flowOf v t x` into a return at `t - s ∈ (0, T₀)`.
-    have hneg : (-s, flowOf v t x) ∈ flowDomain v := h ▸ neg_mem_flowDomain_flowOf hv hs_dom
+    have hneg : (-s, flowOf v t x) ∈ flowDomain v := h ▸ neg_mem_flowDomain_flowOf hs_dom
     have hadd := (flowOf_add hv ht_dom hneg).2
     rw [← h, flowOf_neg_flowOf hv hs_dom] at hadd
     exact hmin (t + -s) ⟨by linarith, by linarith⟩ hadd.symm
@@ -647,6 +666,15 @@ theorem isOpen_setOf_mem_flowDomain_and_flowOf_mem
     {U : Set M} (hU : IsOpen U) :
     IsOpen {q : ℝ × M | q ∈ flowDomain v ∧ flowOf v q.1 q.2 ∈ U} :=
   (contMDiffOn_flowOf le_rfl hv).continuousOn.isOpen_inter_preimage (isOpen_flowDomain hv) hU
+
+/-- A neighbourhood of `p` is a neighbourhood of the points `Φ_t(p)` for all small times `t`. -/
+theorem _root_.ContMDiff.eventually_mem_nhds_flowOf
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {p : M} {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∀ᶠ t in 𝓝 0, N ∈ 𝓝 (flowOf v t p) := by
+  have h : ContinuousAt (fun t ↦ flowOf v t p) 0 :=
+    (contMDiffAt_flowOf_comp (n := 1) le_rfl hv contMDiffAt_id contMDiffAt_const
+      (mem_flowDomain_zero (hv p))).continuousAt
+  exact h.eventually (eventually_mem_nhds_iff.2 (by simpa only [flowOf_zero] using hN))
 
 /-- **Flowing a nullhomotopic map.** On a complete normed model space, let `g : X → W` be
 nullhomotopic in `W`, and let the maximal flow of a `C¹` field `v` be defined at time `t` and stay
@@ -784,18 +812,6 @@ theorem mfderiv_flowOf_comp_prodMk_apply
     ((mfderiv J 𝓘(ℝ) τ z).prod (mfderiv J I f z) w)
   rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
   exact h
-
-/-- **A function rescaled by a flow is differentiated to itself by the field.** If `F` is
-differentiable at `x` and `F(φ_s x) = e^s F(x)` for `s` near `0`, then `dF(v) = F` at `x`. -/
-theorem mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {F : M → ℝ} {x : M} (hF : MDifferentiableAt I 𝓘(ℝ) F x)
-    (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp s * F x) :
-    mvfderiv I F x (v x) = F x := by
-  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv x))
-  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := 1)
-  simp only [flowOf_zero, sub_zero, one_mul, smul_eq_mul] at h
-  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-- **A function translated by a flow has unit derivative along the field.** If `F` is
 differentiable at `x` and `F(φ_s x) = F(x) + s` for `s` near `0`, then `dF(v) = 1` at `x`. -/
@@ -943,7 +959,7 @@ theorem mfderiv_flowOf_neg_mfderiv_flowOf_apply
     -- The two sides are tangent vectors at `flowOf v (-t) (flowOf v t x)` and at `x`, which are
     -- equal but not definitionally; all tangent spaces are the model space `E`.
     @Eq E (mfderiv I I (flowOf v (-t)) (flowOf v t x) (mfderiv I I (flowOf v t) x w)) w :=
-  (mfderiv_flowOf_add_apply hv ht rfl (neg_mem_flowDomain_flowOf hv ht) w).trans <| by
+  (mfderiv_flowOf_add_apply hv ht rfl (neg_mem_flowDomain_flowOf ht) w).trans <| by
     rw [add_neg_cancel]
     exact mfderiv_flowOf_zero_apply_eq_self v x w
 
@@ -955,7 +971,7 @@ theorem mfderiv_flowOf_mfderiv_flowOf_neg_apply
     -- `dφ₋ₜ u` is a tangent vector at `flowOf v (-t) (flowOf v t x)`, which equals `x` but not
     -- definitionally; all tangent spaces are the model space, so the equation is stated in `E`.
     @Eq E (mfderiv I I (flowOf v t) x (mfderiv I I (flowOf v (-t)) (flowOf v t x) u)) u :=
-  (mfderiv_flowOf_add_apply hv (neg_mem_flowDomain_flowOf hv ht) (flowOf_neg_flowOf hv ht) ht
+  (mfderiv_flowOf_add_apply hv (neg_mem_flowDomain_flowOf ht) (flowOf_neg_flowOf hv ht) ht
     u).trans <| by
     rw [neg_add_cancel]
     exact mfderiv_flowOf_zero_apply_eq_self v _ u
@@ -991,7 +1007,7 @@ private def flowOfPeriods
     exact ⟨hst, heq.symm⟩
   neg_mem' := by
     rintro t ⟨ht, htfix⟩
-    refine ⟨htfix ▸ neg_mem_flowDomain_flowOf hv ht, ?_⟩
+    refine ⟨htfix ▸ neg_mem_flowDomain_flowOf ht, ?_⟩
     have hneg := flowOf_neg_flowOf hv ht
     rwa [htfix] at hneg
 
