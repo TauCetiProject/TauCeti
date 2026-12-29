@@ -17,6 +17,7 @@ import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
@@ -75,9 +76,13 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
+* `TauCeti.arch_comp_le`: the archimedean size of a nonzero subfamily is at most that of the
+  family.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
 * `TauCeti.sum_logb_normAbs_inr_le_mul_arch_add`: bounds `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at all
   infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
+* `TauCeti.sum_logb_normAbs_inr_det_le`: Hadamard's inequality at all infinite places gives
+  `∑_w log₂ |det B|_w ≤ N arch f - N (1/2) log₂ N` for `B` of size `N` with `‖B‖_w ≤ ‖f‖_w`.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
@@ -247,6 +252,16 @@ theorem arch_comp_equiv {ι : Type*} [Fintype ι] (e : ι ≃ κ) (f : κ → K)
     arch (f ∘ e) = arch f := by
   simp [arch_def]
 
+/-- The archimedean size of a nonzero subfamily is at most that of the family: at every infinite
+place the Euclidean norm of a subfamily is at most that of the family
+(`NumberField.InfinitePlace.archNorm_comp_le`). -/
+theorem arch_comp_le {ι : Type*} [Fintype ι] {e : ι → κ} (he : Function.Injective e) {f : κ → K}
+    (hf : f ∘ e ≠ 0) : arch (f ∘ e) ≤ arch f :=
+  Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
+    (logb_le_logb_of_le one_lt_two (InfinitePlace.archNorm_pos_iff.2 hf)
+      (InfinitePlace.archNorm_comp_le w he f))
+    (by positivity)
+
 /-- Scaling a nonzero family by `c ≠ 0` adds `∑_w log₂ |c|_w` to its archimedean size, where
 `|c|_w = w c ^ (mult w / [K : ℚ])` is the degree-normalized absolute value
 `TauCeti.GlobalNumberFields.normAbs`. -/
@@ -275,6 +290,35 @@ theorem sum_logb_normAbs_inr_le_mul_arch_add {x : K} (f : κ → K) (C D : ℝ)
         simp_rw [mul_add, sum_add_distrib, ← sum_mul, hn, one_mul, arch_def, mul_sum]
         congr 1
         exact sum_congr rfl fun w _ ↦ by ring
+
+/-- **Hadamard's inequality over all infinite places.** If `B` is a square matrix of size `N` with
+nonzero determinant, and the Euclidean norm of its entries at every infinite place `w` is at most
+`‖f‖_w`, then the logarithms `log₂ |det B|_w` of the degree-normalized absolute values sum to at
+most `N arch f - N (1/2) log₂ N`. -/
+theorem sum_logb_normAbs_inr_det_le {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι K}
+    (hB : B.det ≠ 0) (f : κ → K)
+    (hBf : ∀ w : InfinitePlace K, w.archNorm (fun p : ι × ι ↦ B p.1 p.2) ≤ w.archNorm f) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) B.det) ≤
+      Fintype.card ι * arch f - Fintype.card ι * (1 / 2 * logb 2 (Fintype.card ι)) := by
+  obtain hN | hN := (Fintype.card ι).eq_zero_or_pos
+  · have := Fintype.card_eq_zero_iff.1 hN
+    simp
+  have hN0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
+  rw [sub_eq_add_neg]
+  refine sum_logb_normAbs_inr_le_mul_arch_add f _ _ fun w ↦ ?_
+  -- `B ≠ 0`, so `‖f‖_w ≥ ‖B‖_w > 0`.
+  have := Fintype.card_pos_iff.1 hN
+  have hB0 : (fun p : ι × ι ↦ B p.1 p.2) ≠ 0 := fun h0 ↦
+    Matrix.ne_zero_of_det_ne_zero hB (Matrix.ext fun i j ↦ congrFun h0 (i, j))
+  have hf0 : 0 < w.archNorm f :=
+    (InfinitePlace.archNorm_pos_iff.2 hB0).trans_le (hBf w)
+  refine (logb_le_logb_of_le one_lt_two (InfinitePlace.pos_iff.2 hB)
+    ((InfinitePlace.apply_det_le_archNorm_div_sqrt_pow w B).trans (pow_le_pow_left₀
+      (div_nonneg (InfinitePlace.archNorm_nonneg _ _) (sqrt_nonneg _))
+      (div_le_div_of_nonneg_right (hBf w) (sqrt_nonneg _)) _))).trans_eq ?_
+  rw [logb_pow, logb_div hf0.ne' (sqrt_pos.2 hN0).ne', sqrt_eq_rpow,
+    logb_rpow_eq_mul_logb_of_pos hN0]
+  ring
 
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.PathSpace.Moore.FreeLoop
+public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import Mathlib.Topology.Metrizable.ContinuousMap
 
 /-!
@@ -14,7 +15,8 @@ public import Mathlib.Topology.Metrizable.ContinuousMap
 The stopped Moore path space of a metrizable space is metrizable in its existing topology:
 the topology induced by duration and the compact-open map on `[0, ∞)`. The same holds for
 based and free Moore loops. No bound on duration, compactness of the target, or geometric
-length hypothesis is needed. We also retain the pseudometrizable versions.
+length hypothesis is needed. We also retain the pseudometrizable versions. Second countability
+passes from the target to the Moore paths through the same embedding.
 
 The key input is Mathlib's compact-open metrizability theorem for continuous maps from a
 weakly locally compact, sigma-compact source. In particular it applies to `[0, ∞)`, not just
@@ -44,6 +46,10 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X]
 
 namespace MoorePath
+
+/-- Moore paths in a second-countable space form a second-countable space. -/
+instance [SecondCountableTopology X] : SecondCountableTopology (MoorePath X) :=
+  isEmbedding_length_toContinuousMap.secondCountableTopology
 
 /-- Stopped Moore paths in a pseudometrizable space are pseudometrizable. -/
 instance [PseudoMetrizableSpace X] : PseudoMetrizableSpace (MoorePath X) :=
