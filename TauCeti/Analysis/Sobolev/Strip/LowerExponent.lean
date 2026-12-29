@@ -243,17 +243,13 @@ private theorem memLp_indicator_abs_fst_lt (hqp : q ≤ p) {f : ℝ × ℝ → V
 private theorem exists_seq_slope {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
     ∃ ε : ℕ → ℝ, (∀ n, 0 < ε n) ∧ (∀ n, ε n ≤ 1) ∧ (∀ n, C * (ε n * K) ≤ 1 / 2) ∧
       Tendsto ε atTop (𝓝 0) := by
-  have hle (n : ℕ) : 1 / (2 * (C + 1) * (K + 1)) * (1 / ((n : ℝ) + 1)) ≤
-      1 / (2 * (C + 1) * (K + 1)) :=
-    mul_le_of_le_one_right (by positivity)
-      ((div_le_one (by positivity)).2 (le_add_of_nonneg_left n.cast_nonneg))
-  refine ⟨fun n ↦ 1 / (2 * (C + 1) * (K + 1)) * (1 / ((n : ℝ) + 1)), fun n ↦ by positivity,
-    fun n ↦ (hle n).trans ((div_le_one (by positivity)).2 (by nlinarith [mul_nonneg hC hK])),
-    fun n ↦ ?_, ?_⟩
-  · calc _ ≤ C * (1 / (2 * (C + 1) * (K + 1)) * K) := by gcongr; exact hle n
-      _ = C * K / (2 * (C + 1) * (K + 1)) := by ring
-      _ ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; nlinarith [mul_nonneg hC hK]
-  · simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (1 / (2 * (C + 1) * (K + 1)))
+  obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto'
+    (show (0 : ℝ) < 1 / (2 * (C + 1) * (K + 1)) by positivity)
+  refine ⟨ε, fun n ↦ (hε n).1, fun n ↦ (hε n).2.le.trans ((div_le_one (by positivity)).2
+    (by nlinarith [mul_nonneg hC hK])), fun n ↦ ?_, hlim⟩
+  calc _ ≤ C * (1 / (2 * (C + 1) * (K + 1)) * K) := by gcongr; exact (hε n).2.le
+    _ = C * K / (2 * (C + 1) * (K + 1)) := by ring
+    _ ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; nlinarith [mul_nonneg hC hK]
 
 /-- The jets of the weighted sections converge pointwise to the jet of the section as the slope of
 the weights tends to zero. -/
