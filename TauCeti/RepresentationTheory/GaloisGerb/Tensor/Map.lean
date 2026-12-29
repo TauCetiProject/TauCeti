@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
-public import TauCeti.RepresentationTheory.GaloisGerb.TensorProduct
+public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Product
 
 /-!
 # Tensor products of morphisms of gerb representations
