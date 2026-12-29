@@ -57,9 +57,18 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   `A_max` if and only if `a ∈ (p, E) ^ n • ⊤`.
 * `TauCeti.Perfectoid.Chart.eq_extendToBMaxPlus`: uniqueness of the extension.
 * `TauCeti.Perfectoid.Chart.mem_SB_iff`: the defining property of `S_B`.
+* `TauCeti.Perfectoid.Chart.frobenius_algebraMap_S`,
+  `TauCeti.Perfectoid.Chart.iterate_frobenius_algebraMap_S`,
+  `TauCeti.Perfectoid.Chart.iterate_frobenius_algebraMap_z`: the Frobenius of `B⁺_max` restricts
+  on `S` to the Frobenius of the chart, and `φ ^ l (z) = z ^ (p ^ l)`.
+* `TauCeti.Perfectoid.Chart.map_iterate_frobenius_eq_of_natCast_pow_mul_eq`: a ring endomorphism
+  of `B⁺_max` fixing the constants of the chart fixes `φ ^ k (y)` when `p ^ m y` is a constant.
 * `TauCeti.Perfectoid.Chart.map_mem_SB`: the criterion for taking values in `S_B`.
 * `TauCeti.Perfectoid.Chart.extendToBMaxPlus_apply_mul_of_mem_SB`: the extensions are
   `S_B`-linear.
+* `TauCeti.Perfectoid.Chart.isRegular_algebraMap_E`: the image of `E` in `B⁺_max` is regular.
+* `TauCeti.Perfectoid.Chart.exists_frobenius_extendToBMaxPlus_eq`: the extension of
+  `φ⁻¹ g φ` is the Frobenius conjugate of the extension of `g`.
 * `TauCeti.Perfectoid.Chart.extendedCoord_oneIndex_eq_self`: the extended retraction onto `S` is
   the identity on `S_B`.
 * `TauCeti.Perfectoid.Chart.adjoin_E_div_p_le_SB`, `TauCeti.Perfectoid.Chart.inv_natCast_mem_SB`,
@@ -105,6 +114,9 @@ built from the general principle `IsLocalizedModule.extendEnd` instead of a grap
 Galois statement is made for ring endomorphisms of `B⁺_max` induced from `A_inf` with the needed
 properties and the Frobenius statement for `BMaxPlus.frobenius`, both instead of the action of
 `G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
+`exists_frobenius_extendToBMaxPlus_eq` is adapted from
+`New.Lift.Chart.frobEnd_extendToBPlus_eq_extendToBPlus_frobEnd_of_comm` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of the same project.
 `dvd_of_map_sub_eq_z_mul` and `z_mul_dvd_map_sub` are adapted from the lemmas before
 `New.Lift.Chart.tau_mul_z_dvd_smul_sub` in `src/Lib/PadicHodge/RadiusLemma.lean` of the same
 project, with the cyclotomic period `φ⁻¹(μ)` replaced by any `ν` passing the test by
@@ -151,14 +163,6 @@ theorem exists_toAMaxₗ_eq_natCast_pow_smul_sub (y : AMax p ε) :
       c.toAMaxₗ ε a = (p : c.S) ^ d • (y - (p : c.S) • w) := by
   obtain ⟨d, a, w, h⟩ := AMax.exists_algebraMap_eq_natCast_pow_mul_sub p ε 1 y
   exact ⟨d, a, w, by simpa [Algebra.smul_def] using h⟩
-
-variable {ε} in
-/-- If `E` is a unit multiple of `ξ`, then `(p, E) = (p, ξ)` in `A_inf`. -/
-private theorem span_natCast_E_eq (hE : Associated c.E (xi p ε)) :
-    Ideal.span {(p : WittVector p (PreTilt A p)), c.E} =
-      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-  obtain ⟨u, hEu⟩ := hE
-  rw [← hEu, Ideal.span_insert, Ideal.span_insert, Ideal.span_singleton_mul_right_unit u.isUnit]
 
 variable {ε} in
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then `p ^ n` divides `a ∈ A_inf`
@@ -263,6 +267,58 @@ theorem algebraMap_S_eq (s : c.S) :
       algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (s : WittVector p (PreTilt A p)) := by
   rw [IsScalarTower.algebraMap_apply c.S (WittVector p (PreTilt A p)) (BMaxPlus p ε),
     Algebra.algebraMap_ofSubsemiring_apply]
+
+variable (ε) in
+/-- The Frobenius of `B⁺_max` restricts on `S` to the Frobenius of the chart. -/
+@[simp]
+theorem frobenius_algebraMap_S (s : c.S) :
+    BMaxPlus.frobenius p ε (algebraMap c.S (BMaxPlus p ε) s) =
+      algebraMap c.S (BMaxPlus p ε) (c.frobenius s) := by
+  rw [algebraMap_S_eq, algebraMap_S_eq, BMaxPlus.frobenius_algebraMap_wittVector,
+    c.coe_frobenius_apply, WittVector.frobeniusEquiv_apply]
+
+variable (ε) in
+/-- The iterates of the Frobenius of `B⁺_max` restrict on `S` to those of the Frobenius of the
+chart. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_S (l : ℕ) (s : c.S) :
+    (BMaxPlus.frobenius p ε)^[l] (algebraMap c.S (BMaxPlus p ε) s) =
+      algebraMap c.S (BMaxPlus p ε) (c.frobenius^[l] s) :=
+  ((Function.Semiconj.iterate_right (fun s ↦ (c.frobenius_algebraMap_S ε s).symm) l) s).symm
+
+variable (ε) in
+/-- In `B⁺_max`, `φ ^ l (z) = z ^ (p ^ l)`. -/
+theorem iterate_frobenius_algebraMap_z (l : ℕ) :
+    (BMaxPlus.frobenius p ε)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ^ p ^ l := by
+  have h := c.iterate_frobenius_algebraMap_S ε l ⟨c.z, c.z_mem_S⟩
+  rwa [c.frobenius_iterate_z, map_pow, algebraMap_S_eq] at h
+
+omit [IsAdicComplete (Ideal.span {(p : A)}) A] in
+/-- Let `p ^ m y` be the image in `B⁺_max` of the Witt vector of a constant of the chart. Then every
+ring endomorphism of `B⁺_max` fixing these images fixes each `φ ^ k (y)`. -/
+theorem map_iterate_frobenius_eq_of_natCast_pow_mul_eq {y : BMaxPlus p ε} {m : ℕ}
+    {w : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)}
+    (hy : (p : BMaxPlus p ε) ^ m * y = algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w))
+    {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    (hσ : ∀ w, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) =
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+          (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) (k : ℕ) :
+    σ ((BMaxPlus.frobenius p ε)^[k] y) = (BMaxPlus.frobenius p ε)^[k] y := by
+  have hsc : Function.Semiconj (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype)
+      WittVector.frobenius (WittVector.frobeniusEquiv p (PreTilt A p)) := fun w ↦ by
+    rw [WittVector.frobeniusEquiv_apply, WittVector.map_frobenius]
+  have hk : (p : BMaxPlus p ε) ^ m * (BMaxPlus.frobenius p ε)^[k] y =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+        (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
+          (WittVector.frobenius^[k] w)) := by
+    rw [← Function.iterate_fixed (map_natCast (BMaxPlus.frobenius p ε) p) k, ← iterate_map_pow,
+      ← iterate_map_mul, hy, BMaxPlus.iterate_frobenius_algebraMap_wittVector,
+      (hsc.iterate_right k w)]
+  refine ((BMaxPlus.isUnit_natCast p ε).pow m).mul_left_cancel ?_
+  rw [hk, ← hσ, ← hk, map_mul, map_pow, map_natCast]
 
 variable (ε) in
 /-- The image in `B⁺_max` of an element of the ring of the chart lies in `S_B`. -/
@@ -382,6 +438,16 @@ theorem extendToBMaxPlus_mem_SB {g : Module.End c.S (WittVector p (PreTilt A p))
   c.map_extendToBMaxPlus_mem_SB hξ hE (AddMonoidHom.id _) (Set.mapsTo_id _)
     (fun a ↦ c.algebraMap_mem_SB ε (hg a)) y
 
+include hξ hE in
+/-- The image of `E` in `B⁺_max` is regular. -/
+theorem isRegular_algebraMap_E :
+    IsRegular (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E) := by
+  obtain ⟨u, hu⟩ := hE
+  have h := isRegular_iff_mem_nonZeroDivisors.mpr
+    (BMaxPlus.algebraMap_xi_mem_nonZeroDivisors p ε hξ)
+  rw [← hu, map_mul] at h
+  exact (isRegular_mul_iff.mp h).1
+
 include hE in
 /-- The image of `φ(E)` in `A_max` is `p` times a unit. -/
 theorem associated_natCast_frobenius_E :
@@ -411,6 +477,43 @@ theorem inv_frobenius_E_mem_SB :
   refine Subalgebra.inv_mem_lmulCentralizer c.S ?_
   rw [IsUnit.unit_spec]
   exact c.algebraMap_mem_SB ε (c.frobenius_mem_S c.E_mem_S)
+
+/-- **Frobenius conjugates of an extension.** Every `S`-linear endomorphism `g` of `A_inf` has a
+Frobenius conjugate `g' = φ⁻¹ g φ`, again `S`-linear, and the extensions `ĝ`, `ĝ'` of `g`, `g'` to
+`B⁺_max` satisfy `φ ∘ ĝ' = ĝ ∘ φ`. -/
+theorem exists_frobenius_extendToBMaxPlus_eq (g : Module.End c.S (WittVector p (PreTilt A p))) :
+    ∃ g' : Module.End c.S (WittVector p (PreTilt A p)),
+      (∀ a, frobeniusEquiv p (PreTilt A p) (g' a) = g (frobeniusEquiv p (PreTilt A p) a)) ∧
+      ∀ y : BMaxPlus p ε, BMaxPlus.frobenius p ε (c.extendToBMaxPlus hξ hE g' y) =
+        c.extendToBMaxPlus hξ hE g (BMaxPlus.frobenius p ε y) := by
+  let φ := frobeniusEquiv p (PreTilt A p)
+  have hφ (s : c.S) (a : WittVector p (PreTilt A p)) : φ (s • a) = c.frobenius s • φ a := by
+    rw [Subring.smul_def, Subring.smul_def, smul_eq_mul, smul_eq_mul, map_mul,
+      c.coe_frobenius_apply, WittVector.frobeniusEquiv_apply]
+  let g' : Module.End c.S (WittVector p (PreTilt A p)) :=
+    { toFun a := φ.symm (g (φ a))
+      map_add' a b := by simp only [map_add]
+      map_smul' s a := by
+        rw [RingHom.id_apply, RingEquiv.symm_apply_eq, hφ, hφ, map_smul,
+          RingEquiv.apply_symm_apply] }
+  have hg' (a : WittVector p (PreTilt A p)) : φ (g' a) = g (φ a) := φ.apply_symm_apply _
+  -- the difference of the two sides is additive, keeps `A_max` and vanishes on `A_inf`
+  refine ⟨g', hg', fun y ↦ sub_eq_zero.mp (DFunLike.congr_fun
+    (BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero p ε
+      (H := (BMaxPlus.frobenius p ε).toAddMonoidHom.comp
+          (c.extendToBMaxPlus hξ hE g').toAddMonoidHom -
+        (c.extendToBMaxPlus hξ hE g).toAddMonoidHom.comp
+          (BMaxPlus.frobenius p ε).toAddMonoidHom) ?_ fun a ↦ ?_) y)⟩
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨x₁, hx₁⟩ := c.extendToBMaxPlus_mapsTo hξ hE g' ⟨x, rfl⟩
+    obtain ⟨x₂, hx₂⟩ := c.extendToBMaxPlus_mapsTo hξ hE g ⟨AMax.frobenius p ε x, rfl⟩
+    exact ⟨AMax.frobenius p ε x₁ - x₂, by
+      simp [← hx₁, hx₂, BMaxPlus.frobenius_algebraMap]⟩
+  · rw [sub_apply, sub_eq_zero]
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, extendToBMaxPlus_apply,
+      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      BMaxPlus.frobenius_algebraMap_wittVector]
+    exact congrArg _ (hg' a)
 
 variable [IsDomain (PreTilt A p)]
 

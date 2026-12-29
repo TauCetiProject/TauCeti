@@ -46,6 +46,8 @@ excursions is nothing but a prescribed finite path.
 ## Main results
 
 * `TauCeti.not_mem_excursion`: an excursion does not visit its base state.
+* `TauCeti.excursion_eq_of_forall_ne`: the excursions of a sequence are those of its tail after a
+  stretch that avoids the base state.
 * `TauCeti.loopPath_excursionPrefix`: the first excursions reconstruct the corresponding segment
   of the original sequence.
 * `TauCeti.sum_Ico_visitTime_eq_add_sum_excursion` and
@@ -175,6 +177,28 @@ theorem forall_not_mem_excursionPrefix (x : ℕ → α) (a : α) (m : ℕ) :
   rw [excursionPrefix_def] at he
   obtain ⟨k, -, rfl⟩ := List.mem_map.1 he
   exact not_mem_excursion x a k
+
+/-- **Excursions after a stretch avoiding `a`.** If `x` avoids `a` before time `n`, then its
+excursions from `a` are those of the sequence seen from time `n`. An excursion that is never
+completed is empty for both sequences. -/
+theorem excursion_eq_of_forall_ne {n : ℕ} (hne : ∀ i < n, x i ≠ a) (k : ℕ) :
+    excursion x a k = excursion (fun i => x (n + i)) a k := by
+  by_cases h : ∃ t, x (n + t) = a ∧ visitCount (fun i => x (n + i)) a t = k + 1
+  · rw [excursion_def, excursion_def, visitTime_eq_add_of_forall_ne hne h,
+      visitTime_eq_add_of_forall_ne hne
+        (exists_visitCount_of_le (x := fun i => x (n + i)) h k.le_succ),
+      add_assoc, add_comm n, add_comm n, ← List.Ico.map_add, List.map_map,
+      Function.comp_def]
+  -- Without the closing visit both closing times are the junk value `0`.
+  have htail : visitTime (fun i => x (n + i)) a (k + 1) = 0 :=
+    visitTime_eq_iff.2 (.inr ⟨rfl, fun t ht => h ⟨t, ht⟩⟩)
+  have hx : visitTime x a (k + 1) = 0 := by
+    refine visitTime_eq_iff.2 (.inr ⟨rfl, fun t ⟨ht, hcount⟩ => h ?_⟩)
+    obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.1 fun hlt => hne t hlt ht)
+    rw [visitCount_add, visitCount_eq_zero_of_forall_ne hne, zero_add] at hcount
+    exact ⟨s, ht, hcount⟩
+  rw [excursion_def, excursion_def, htail, hx, List.Ico.eq_nil_of_le (Nat.zero_le _),
+    List.Ico.eq_nil_of_le (Nat.zero_le _), List.map_nil, List.map_nil]
 
 /-! ## Sums along a sequence, cycle by cycle -/
 
