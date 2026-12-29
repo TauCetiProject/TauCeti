@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.Partitions.JackContentSum
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
@@ -12,6 +13,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
 import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedSkew
+import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Triangular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
 
 /-!
@@ -59,6 +61,9 @@ self-adjointness is what makes them orthogonal when their eigenvalues differ.
 * `TauCeti.Jack.of_stableLaplaceBeltrami_of_apply`: `□(α)` preserves the degree.
 * `TauCeti.Jack.stableLaplaceBeltrami_of_eq_smul_iff`: a symmetric function of degree `n` is an
   eigenvector of `□(α)` exactly when it is one of `D(α)` in some fixed number `d ≥ n` of variables.
+* `TauCeti.Jack.exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm`: **`□(α)`
+  is triangular** on the monomial symmetric functions, with diagonal coefficients the `α`-content
+  sums.
 
 ## References
 
@@ -569,6 +574,30 @@ theorem stableLaplaceBeltrami_of_eq_smul_iff (α c : R) {d n : ℕ} (hn : n ≤ 
   rw [← of_stableLaplaceBeltrami_of_apply, hc] at he ⊢
   rw [specialization_of, specialization_of] at he
   rw [stableSymmetricProj_injective hn (Subtype.ext he)]
+
+/-- **The stable Laplace–Beltrami operator is triangular on the monomial symmetric functions**:
+`□(α) m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ` that vanish unless `λ` dominates `μ`, and diagonal
+coefficient `c_λ = α n(λ') - n(λ)`, the `α`-content sum of `λ`. -/
+theorem exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm (α : R) {n : ℕ}
+    (lam : n.Partition) :
+    ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
+      c lam = (YoungDiagram.ofPartition lam).jackContentSum α ∧
+      ∑ μ, c μ • DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n (stableMsymm R μ) =
+        stableLaplaceBeltrami α (DirectSum.of _ n (stableMsymm R lam)) := by
+  classical
+  obtain ⟨c, hc, hclam, h⟩ := exists_sum_smul_msymm_eq_laplaceBeltrami_msymm (N := n) α lam
+  refine ⟨c - Pi.single lam (((n : R) - 1) * n), fun μ hμ ↦ ?_, by simp [hclam], ?_⟩
+  · obtain rfl | hne := eq_or_ne μ lam
+    · exact μ.dominates_refl
+    · exact hc μ (by simpa [hne] using hμ)
+  · -- Compare the two sides in `n` variables.
+    rw [← of_stableLaplaceBeltrami_of_apply]
+    simp only [← DirectSum.of_smul, ← map_sum]
+    refine congrArg _ (stableSymmetricProj_injective le_rfl (Subtype.ext ?_))
+    rw [← specialization_of n (stableLaplaceBeltrami α _ n), of_stableLaplaceBeltrami_of_apply,
+      specialization_stableLaplaceBeltrami_of, specialization_of,
+      coe_stableSymmetricProj_stableMsymm, ← h]
+    simp [sub_smul, Finset.sum_sub_distrib, Pi.single_apply]
 
 end Specialization
 

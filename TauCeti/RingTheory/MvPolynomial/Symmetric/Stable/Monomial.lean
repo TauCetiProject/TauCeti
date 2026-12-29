@@ -83,6 +83,9 @@ monomial coordinates of `m_μ m_ν`.
   function of `(1ⁿ)` is `e_n`, so `e_n` is the basis vector of index `(1ⁿ)`.
 * `TauCeti.msymmBasis_repr_stableSymmetricProj`: a specialization to finitely many variables keeps
   the monomial coordinates.
+* `TauCeti.stableSymmetricProj_eq_zero_iff_of_dominates`: a symmetric function whose dominant
+  monomial symmetric function is `m_λ` vanishes in `d` variables exactly when `λ` has more than `d`
+  parts.
 * `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
   `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
@@ -288,6 +291,24 @@ theorem msymmBasis_repr_stableSymmetricProj {d : ℕ} (f : stableSymmetricSubmod
       (stableMsymmBasis R n).repr f μ := by
   rw [msymmBasis_repr_apply, coeff_stableSymmetricProj f _ (degree_partWeight μ.val μ.property),
     weightPartition_partWeight]
+
+/-- If the monomial symmetric functions occurring in `f` are those of partitions dominated by `λ`,
+then `f` vanishes in `d` variables when `λ` has more than `d` parts. -/
+theorem stableSymmetricProj_eq_zero_of_dominates {f : stableSymmetricSubmodule R n}
+    {lam : n.Partition} (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) {d : ℕ}
+    (hd : d < lam.parts.card) : stableSymmetricProj R n d f = 0 :=
+  Subtype.ext <| (coe_stableSymmetricProj_eq_sum_smul_msymm d f).trans <|
+    sum_smul_msymm_eq_zero_of_dominates (by simpa using hd) hdom
+
+/-- If `m_λ` occurs in `f`, and the monomial symmetric functions occurring in `f` are those of
+partitions dominated by `λ`, then `f` vanishes in `d` variables exactly when `λ` has more than `d`
+parts. -/
+theorem stableSymmetricProj_eq_zero_iff_of_dominates {f : stableSymmetricSubmodule R n}
+    {lam : n.Partition} (hf : (stableMsymmBasis R n).repr f lam ≠ 0)
+    (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) (d : ℕ) :
+    stableSymmetricProj R n d f = 0 ↔ d < lam.parts.card := by
+  refine ⟨fun h ↦ not_le.1 fun hd ↦ hf ?_, stableSymmetricProj_eq_zero_of_dominates hdom⟩
+  rw [← msymmBasis_repr_stableSymmetricProj f ⟨lam, by simpa using hd⟩, h, map_zero, zero_apply]
 
 /-- **Changing the coefficients acts on the monomial coordinates by the ring homomorphism.** -/
 @[simp]

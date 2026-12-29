@@ -24,6 +24,8 @@ founded, then `v` spans `E`, so `v` is a basis, and every submodule that contain
 
 * `Module.Basis.repr_apply_of_sub_smul_mem_span_image_apply_lt`: the coordinates of `v i` at the
   indices that are not below `i`.
+* `Module.Basis.sub_repr_smul_mem_span_image_Iio`: conversely, a vector supported on the indices
+  `j ≤ i` is its term at `i` plus a combination of the `b j` with `j < i`.
 * `Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`: the family `v` is linearly
   independent. `Module.Basis.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt` is the same
   for leading terms `b (g k)` with `g` injective.
@@ -62,6 +64,18 @@ theorem repr_apply_of_sub_smul_mem_span_image_apply_lt {α : Type*} [LT α] (f :
     exact hij (b.mem_span_image.1 hx (Finsupp.mem_support_iff.2 h))
   rw [map_sub, sub_apply, sub_eq_zero] at h0
   rw [h0, map_smul, repr_self, smul_apply, smul_eq_mul]
+
+/-- A vector supported on the indices `j ≤ i` is its term at `i` plus a combination of the `b j`
+with `j < i`. -/
+theorem sub_repr_smul_mem_span_image_Iio [PartialOrder ι] {i : ι} {x : E}
+    (hx : ∀ j, ¬ j ≤ i → b.repr x j = 0) :
+    x - b.repr x i • b i ∈ span R (b '' Set.Iio i) := by
+  refine b.mem_span_image.2 fun j hj ↦ ?_
+  rw [Finset.mem_coe, Finsupp.mem_support_iff, map_sub, sub_apply, map_smul, smul_apply,
+    repr_self] at hj
+  refine lt_of_le_of_ne (by_contra fun h ↦ hj ?_) fun h ↦ hj ?_
+  · rw [hx j h, Finsupp.single_eq_of_ne fun h' ↦ h h'.le, smul_zero, sub_zero]
+  · simp [h]
 
 section Ranking
 

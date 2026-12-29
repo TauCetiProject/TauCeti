@@ -83,49 +83,47 @@ variable {K : Type*} [Field K]
 dominated by `λ`. Then exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables is an
 eigenvector of `D(α)`. -/
 theorem existsUnique_jack_of_jackContentSum_ne (α : K) {lam : n.Partition}
-    (hlam : lam.parts.card ≤ N)
     (hα : ∀ μ : n.Partition, lam.StrictlyDominates μ → μ.parts.card ≤ N →
       (ofPartition μ).jackContentSum α ≠ (ofPartition lam).jackContentSum α) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧ ∃ e : K, laplaceBeltrami α P = e • P :=
   existsUnique_eq_sum_smul_msymm_and_apply_eq_smul
-    (d := fun μ ↦ (ofPartition μ).jackContentSum α + (N - 1) * n) (by simpa using hlam)
+    (d := fun μ ↦ (ofPartition μ).jackContentSum α + (N - 1) * n)
     (fun μ _ ↦ exists_sum_smul_msymm_eq_laplaceBeltrami_msymm α μ)
     fun μ hμ hμN h ↦ hα μ hμ (by simpa using hμN) (add_right_cancel h)
 
 /-- **Existence and uniqueness of the Jack polynomials** `P_λ^(α)(x₀, …, x_{N-1})`: if
-`a α + b ≠ 0` for all positive integers `a` and `b`, then for every partition `λ` with at most `N`
-parts exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables is an eigenvector of
-Stanley's operator `D(α)`. -/
-theorem existsUnique_jack (α : K) {lam : n.Partition} (hlam : lam.parts.card ≤ N)
+`a α + b ≠ 0` for all positive integers `a` and `b`, then for every partition `λ` exactly one
+polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables is an eigenvector of Stanley's operator
+`D(α)`. It is `0` when `λ` has more than `N` parts. -/
+theorem existsUnique_jack (α : K) (lam : n.Partition)
     (hα : ∀ a b : ℕ, 0 < a → 0 < b → (a : K) * α + b ≠ 0) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
-        P = ∑ ν, c ν • msymm (Fin N) K ν) ∧ ∃ e : K, laplaceBeltrami α P = e • P := by
-  refine existsUnique_jack_of_jackContentSum_ne α hlam fun μ hμ _ h ↦ ?_
-  obtain ⟨a, b, ha, hb, hab⟩ := hμ.exists_jackContentSum_eq_add K
-  exact hα a b ha hb (by simpa [h] using hab α)
+        P = ∑ ν, c ν • msymm (Fin N) K ν) ∧ ∃ e : K, laplaceBeltrami α P = e • P :=
+  existsUnique_jack_of_jackContentSum_ne α fun _ hμ _ ↦ (sub_ne_zero.1
+    (hμ.isUnit_jackContentSum_sub fun a b ha hb ↦ (hα a b ha hb).isUnit).ne_zero).symm
 
 /-- **Existence and uniqueness of the Jack polynomials for `α ≥ 0`** in a partially ordered field
 (for instance a linearly ordered one): exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N`
 variables is an eigenvector of `D(α)`. -/
 theorem existsUnique_jack_of_nonneg [PartialOrder K] [IsOrderedRing K] {α : K} (hα : 0 ≤ α)
-    {lam : n.Partition} (hlam : lam.parts.card ≤ N) :
+    (lam : n.Partition) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧ ∃ e : K, laplaceBeltrami α P = e • P :=
-  existsUnique_jack_of_jackContentSum_ne α hlam fun _ hμ _ ↦ (hμ.jackContentSum_lt hα).ne
+  existsUnique_jack_of_jackContentSum_ne α fun _ hμ _ ↦ (hμ.jackContentSum_lt hα).ne
 
 /-- **Existence and uniqueness of the Jack polynomials for a transcendental parameter**, as in the
 field `ℚ(α)` of rational functions: exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N`
 variables is an eigenvector of `D(α)`. -/
 theorem existsUnique_jack_of_transcendental [CharZero K] {α : K} (hα : Transcendental ℚ α)
-    {lam : n.Partition} (hlam : lam.parts.card ≤ N) :
+    (lam : n.Partition) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧ ∃ e : K, laplaceBeltrami α P = e • P := by
-  refine existsUnique_jack α hlam fun a b ha _ h ↦ hα ?_
+  refine existsUnique_jack α lam fun a b ha _ h ↦ hα ?_
   have ha' : (a : K) ≠ 0 := Nat.cast_ne_zero.2 ha.ne'
   have : α = algebraMap ℚ K (-b / a) := by
     rw [map_div₀, map_neg, map_natCast, map_natCast, eq_div_iff ha']
