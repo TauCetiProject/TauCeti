@@ -225,12 +225,21 @@ lemma pullbackCompιIso_inv_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : Quasicoheren
 
 variable {X} in
 /-- The identification of the pullback of the underlying module of `E` with the underlying module
-of its pullback as a quasi-coherent sheaf is an epimorphism of `𝒪_X`-modules, being an
-isomorphism. Instance search does not find this from the isomorphism, which lives in
-`SheafOfModules X.ringCatSheaf`: `X.Modules` is that category only up to unfolding. -/
+of its pullback as a quasi-coherent sheaf is an isomorphism of `𝒪_X`-modules. Instance search does
+not find this from the isomorphism, which lives in `SheafOfModules X.ringCatSheaf`: `X.Modules` is
+that category only up to unfolding. -/
+instance isIso_pullbackCompιIso_app_inv {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
+    IsIso (C := X.Modules) ((pullbackCompιIso f).app E).inv :=
+  Iso.isIso_inv ((pullbackCompιIso f).app E)
+
+variable {X} in
+/-- The identification of the pullback of the underlying module of `E` with the underlying module
+of its pullback as a quasi-coherent sheaf is an epimorphism of `𝒪_X`-modules. Instance search does
+not derive this from `isIso_pullbackCompιIso_app_inv`: `IsIso.epi_of_iso` fails to unify with this
+morphism of `SheafOfModules X.ringCatSheaf` read in `X.Modules`, so it is applied here directly. -/
 instance epi_pullbackCompιIso_app_inv {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
     Epi (C := X.Modules) ((pullbackCompιIso f).app E).inv :=
-  (inferInstance : Epi ((pullbackCompιIso f).app E).inv)
+  IsIso.epi_of_iso _
 
 /-- Pullback of quasi-coherent modules along the identity is naturally the identity. -/
 noncomputable def pullbackId (X : Scheme.{u}) :
