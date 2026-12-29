@@ -42,8 +42,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 ## Main results
 
-* `TauCeti.Design.isTwoDesign_congr` and `TauCeti.Design.isSymmetricDesign_congr`: renaming the
-  points and the blocks along bijections preserves the parameters of a design.
+* `Equiv.isTwoDesign_congr` and `Equiv.isSymmetricDesign_congr`: renaming the points and the
+  blocks along bijections preserves the parameters of a design.
 * `TauCeti.Design.IsTwoDesign.nontrivial_points`, `TauCeti.Design.IsTwoDesign.exists_inc_inc`,
   `TauCeti.Design.IsTwoDesign.exists_inc`, `TauCeti.Design.IsTwoDesign.exists_not_inc`: a
   `2`-design has at least two points, any two points lie on a common block, and every block
@@ -122,20 +122,21 @@ private theorem IsTwoDesign.of_equiv (h : IsTwoDesign inc v k ℓ) (e : P ≃ P'
   lt_card := h.lt_card
   pos := h.pos
 
-/-- Incidence relations that correspond under a bijection `e` of the points and a bijection `f` of
-the blocks are `2`-designs with the same parameters. -/
-theorem isTwoDesign_congr (e : P ≃ P') (f : L ≃ L') (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) :
+/-- If two incidence relations correspond under a bijection `e` of the points and a bijection `f` of
+the blocks, then one is a `2`-`(v, k, ℓ)` design if and only if the other is. -/
+theorem _root_.Equiv.isTwoDesign_congr (e : P ≃ P') (f : L ≃ L')
+    (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) :
     IsTwoDesign inc v k ℓ ↔ IsTwoDesign inc' v k ℓ :=
   ⟨fun h ↦ h.of_equiv e f hef, fun h ↦ h.of_equiv e.symm f.symm fun p l ↦ by simp [hef]⟩
 
-/-- Incidence relations that correspond under a bijection `e` of the points and a bijection `f` of
-the blocks are symmetric designs with the same parameters. -/
-theorem isSymmetricDesign_congr (e : P ≃ P') (f : L ≃ L')
+/-- If two incidence relations correspond under a bijection `e` of the points and a bijection `f` of
+the blocks, then one is a symmetric `2`-`(v, k, ℓ)` design if and only if the other is. -/
+theorem _root_.Equiv.isSymmetricDesign_congr (e : P ≃ P') (f : L ≃ L')
     (hef : ∀ p l, inc p l ↔ inc' (e p) (f l)) :
     IsSymmetricDesign inc v k ℓ ↔ IsSymmetricDesign inc' v k ℓ :=
-  ⟨fun h ↦ ⟨(isTwoDesign_congr e f hef).1 h.toIsTwoDesign,
+  ⟨fun h ↦ ⟨(e.isTwoDesign_congr f hef).1 h.toIsTwoDesign,
       (Nat.card_congr f).symm.trans h.card_blocks_eq⟩,
-    fun h ↦ ⟨(isTwoDesign_congr e f hef).2 h.toIsTwoDesign,
+    fun h ↦ ⟨(e.isTwoDesign_congr f hef).2 h.toIsTwoDesign,
       (Nat.card_congr f).trans h.card_blocks_eq⟩⟩
 
 end Congr

@@ -253,9 +253,8 @@ private theorem IsDistanceRegular.natCard_adj_coloring (hG : G.IsDistanceRegular
   have hb {y : V} (hy : G.Adj x y) : c y = b := by
     have h : c x ≠ c y := c.valid hy
     exact (Bool.eq_not.2 h.symm).trans (Bool.eq_not.2 hx.symm).symm
-  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree,
-    hG.isRegularOfDegree]
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← hG.isRegularOfDegree x]
+  exact G.ncard_neighborSet x
 
 /-- In a distance-regular graph of diameter `3` with a colouring by `Bool`, two distinct vertices
 `x` and `y` of the same colour have `c_2` common neighbours, all of the other colour. -/
@@ -274,10 +273,9 @@ private theorem IsDistanceRegular.natCard_adj_adj_coloring (hG : G.IsDistanceReg
     obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by grind)
     omega
   have hc := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
-  rw [hdist] at hc
-  rw [← hc, Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), Nat.card_eq_fintype_card,
-    Fintype.card_subtype]
-  exact congrArg card (filter_congr fun z _ ↦ by simp [dist_eq_one_iff_adj, and_comm])
+  rw [hdist, card_adj_dist_eq_one_eq_card_commonNeighbors] at hc
+  rw [← hc, Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb)]
+  exact Nat.card_eq_fintype_card (α := G.commonNeighbors x y)
 
 /-- **Bipartite distance-regular graphs of diameter three are symmetric designs.** For a colouring
 by `Bool` of a distance-regular graph of diameter `3`, the vertices of colour `false` as points and
@@ -345,14 +343,11 @@ theorem isSymmetricDesign_iff_isDistanceRegular_incidenceGraph [Fintype P] [Fint
     -- colour the points `false` and the blocks `true`
     let c : (incidenceGraph inc).Coloring Bool := Coloring.mk Sum.isRight fun {x y} hxy ↦ by
       rcases x with p | l <;> rcases y with q | m <;> simp_all
-    let e : P ≃ {x // c x = false} := Equiv.ofBijective (fun p ↦ ⟨.inl p, rfl⟩)
-      ⟨fun p q h ↦ Sum.inl.inj (congrArg Subtype.val h),
-        by rintro ⟨p | l, h⟩ <;> [exact ⟨p, rfl⟩; cases h]⟩
-    let f : L ≃ {x // c x = true} := Equiv.ofBijective (fun l ↦ ⟨.inr l, rfl⟩)
-      ⟨fun l m h ↦ Sum.inr.inj (congrArg Subtype.val h),
-        by rintro ⟨p | l, h⟩ <;> [cases h; exact ⟨l, rfl⟩]⟩
+    let e : P ≃ {x // c x = false} :=
+      ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft).symm
+    let f : L ≃ {x // c x = true} := Equiv.sumIsRight.symm
     rw [Fintype.card_congr e]
-    exact (isSymmetricDesign_congr e f fun p l ↦ (incidenceGraph_adj_inl_inr p l).symm).2
+    exact (e.isSymmetricDesign_congr f fun p l ↦ (incidenceGraph_adj_inl_inr p l).symm).2
       (hG.isSymmetricDesign hd c)
 
 end TauCeti.Design
