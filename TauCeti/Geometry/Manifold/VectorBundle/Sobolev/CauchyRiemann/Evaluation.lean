@@ -238,12 +238,9 @@ theorem sobolevL_surjective_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤) (hd₁
   have hk := finrank_ker_sobolevL_le A hD hDs hd hp
   rw [ContinuousLinearMap.index_eq_finrank_sub] at hind
   -- The cokernel has dimension at most `dim ker - ind ≤ 0`.
-  have hc : Subsingleton (_ ⧸ LinearMap.range
-      (hD.sobolevL A hDs volume p :
-        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)) := by
-    rw [← Module.finrank_zero_iff (R := ℝ)]
-    omega
-  rwa [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top] at hc
+  exact (LinearMap.surjective_iff_finrank_coker_eq_zero
+    (hD.sobolevL A hDs volume p :
+      SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)).2 (by omega)
 
 include hD hDs hd in
 /-- Under the hypotheses of

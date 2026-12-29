@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.FamilyVariation
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -33,8 +34,13 @@ smooth vector fields along `(Φ ·).2`. It uses no connection on `V`.
 
 * `TauCeti.Manifold.fiberwiseDeriv_apply`: `L_w b` is the second component of the image under
   `dΦ_w` of the velocity of the line `r ↦ w + r • b` in the fibre.
-* `TauCeti.Manifold.mk_fiberwiseDeriv_eq`: `L_w b` is the velocity at `0` of the curve
-  `r ↦ (Φ (w + r • b)).2`.
+* `TauCeti.Manifold.mfderiv_snd_totalSpaceMk_add_smul_apply_one`,
+  `TauCeti.Manifold.mk_fiberwiseDeriv_eq`: `L_w b` is the velocity at `0` of the curve
+  `r ↦ (Φ (w + r • b)).2`, as an equality in the model space of `N` and in the tangent bundle.
+* `TauCeti.Manifold.curveVelocity_snd_smul_eq_fiberwiseDeriv`: at a zero vector, `L_w b` is the
+  velocity at `0` of the curve `t ↦ (Φ (π w, t • b)).2`.
+* `TauCeti.Manifold.contMDiffAt_snd_totalSpaceMk_smul`: for a `C^n` section `ξ`, the family of maps
+  `(t, y) ↦ (Φ (y, t • ξ y)).2` is jointly `C^n`.
 * `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`: `L_w` sends smooth fields to smooth fields.
 -/
 
@@ -80,22 +86,56 @@ theorem fiberwiseDeriv_apply (Φ : TotalSpace F V → M × N) (w : TotalSpace F 
   -- sides are the second component of `dΦ_w (0, b)`, for `b` read in the trivialization.
   rfl
 
+/-- The fibre derivative of `Φ` at `w` in the direction `b` is the velocity at `0` of the curve
+`r ↦ (Φ (w + r • b)).2`. The two sides lie in the tangent spaces of `N` at `(Φ (w + 0 • b)).2` and
+at `(Φ w).2`, which are both the model space `E'`. -/
+theorem mfderiv_snd_totalSpaceMk_add_smul_apply_one {Φ : TotalSpace F V → M × N}
+    {w : TotalSpace F V} (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w)
+    (b : V w.proj) :
+    (mfderiv 𝓘(ℝ) I' (fun r : ℝ ↦ (Φ (TotalSpace.mk' F w.proj (w.snd + r • b))).2) 0 (1 : ℝ) : E') =
+      (fiberwiseDeriv I I' Φ w b : E') := by
+  have h0 : TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b) = w := by simp
+  have hd := mfderiv_comp_apply_of_eq (x := (0 : ℝ)) (g := fun z ↦ (Φ z).2)
+    (mdifferentiableAt_snd.comp w hΦ) (hasMFDerivAt_totalSpaceMk_add_smul (IB := I) (F := F)
+      w.proj w.snd b).mdifferentiableAt h0 (1 : ℝ)
+  exact hd.trans ((hΦ.mfderiv_snd_apply _).trans (fiberwiseDeriv_apply Φ w b).symm)
+
+/-- The fibre derivative of `Φ` at the zero vector over `y`, in the direction `b`, is the velocity
+at `0` of the curve `t ↦ (Φ (y, t • b)).2`. The two sides lie in the tangent spaces of `N` at
+`(Φ (y, 0 • b)).2` and at `(Φ (y, 0)).2`, which are both the model space `E'`. -/
+theorem curveVelocity_snd_smul_eq_fiberwiseDeriv {Φ : TotalSpace F V → M × N} {y : M}
+    (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ (TotalSpace.mk' F y 0)) (b : V y) :
+    (curveVelocity I' (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) 0 : E') =
+      (fiberwiseDeriv I I' Φ (TotalSpace.mk' F y 0) b : E') := by
+  have hfun : (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) =
+      fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (0 + t • b))).2 := by simp only [zero_add]
+  rw [curveVelocity_apply]
+  -- The tangent spaces of `N` at all points are `E'` by definition.
+  exact (congrArg (fun g : ℝ → N ↦ (mfderiv 𝓘(ℝ) I' g 0 (1 : ℝ) : E')) hfun).trans
+    (mfderiv_snd_totalSpaceMk_add_smul_apply_one hΦ b)
+
 /-- The fibre derivative as the velocity at `0` of the curve `r ↦ (Φ (w + r • b)).2`. The base
 points of the two tangent vectors are equal, but not by definition, so this is an equality in the
-tangent bundle. -/
+tangent bundle. The equality in the model space is `mfderiv_snd_totalSpaceMk_add_smul_apply_one`. -/
 theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
     (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w) (b : V w.proj) :
     (⟨(Φ w).2, fiberwiseDeriv I I' Φ w b⟩ : TangentBundle I' N) =
       ⟨(Φ (TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b))).2,
         mfderiv 𝓘(ℝ) I' (fun r : ℝ ↦ (Φ (TotalSpace.mk' F w.proj (w.snd + r • b))).2) 0
-          (1 : ℝ)⟩ := by
-  have h0 : TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b) = w := by simp
-  have hd := mfderiv_comp_apply_of_eq (x := (0 : ℝ)) (g := fun z ↦ (Φ z).2)
-    (mdifferentiableAt_snd.comp w hΦ) (hasMFDerivAt_totalSpaceMk_add_smul (IB := I) (F := F)
-      w.proj w.snd b).mdifferentiableAt h0 (1 : ℝ)
-  refine Bundle.TotalSpace.ext (congrArg (fun z ↦ (Φ z).2) h0.symm) (heq_of_eq ?_)
-  -- The tangent spaces of `N` at the two base points are both `E'` by definition.
-  exact (fiberwiseDeriv_apply Φ w b).trans ((hΦ.mfderiv_snd_apply _).symm.trans hd.symm)
+          (1 : ℝ)⟩ :=
+  Bundle.TotalSpace.ext (congrArg (fun z ↦ (Φ z).2) (by simp))
+    (heq_of_eq (mfderiv_snd_totalSpaceMk_add_smul_apply_one hΦ b).symm)
+
+/-- For a section `ξ` which is `C^n` at `x` and a map `Φ` which is `C^n` at `(x, t₀ • ξ x)`, the
+family of maps `(t, y) ↦ (Φ (y, t • ξ y)).2` is jointly `C^n` at `(t₀, x)`. -/
+theorem contMDiffAt_snd_totalSpaceMk_smul {n : ℕ∞ω} {Φ : TotalSpace F V → M × N} {ξ : ∀ y, V y}
+    {t₀ : ℝ} {x : M}
+    (hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod I') n Φ (TotalSpace.mk' F x (t₀ • ξ x)))
+    (hξ : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (ξ y)) x) :
+    ContMDiffAt (𝓘(ℝ).prod I) I' n
+      (Function.uncurry fun (t : ℝ) y ↦ (Φ (TotalSpace.mk' F y (t • ξ y))).2) (t₀, x) :=
+  contMDiffAt_snd.comp (t₀, x) (hΦ.comp (t₀, x)
+    (contMDiffAt_fst.smul_totalSpace (hξ.comp (t₀, x) contMDiffAt_snd)))
 
 section Smooth
 

@@ -46,6 +46,10 @@ is that the factor does not depend on `D`. The factor can be zero; for instance 
 * `TauCeti.nahmGaussFactor_eq`: any two admissible choices of `D` give the same factor.
 * `TauCeti.IsQuadraticDenominator.nahmGaussFactor_eq_one`: the factor of an integer-valued
   quadratic exponent is `1`.
+* `TauCeti.IsQuadraticStrongPeriod.exp_mul_quadraticExponent_add_smul`: a strong period of `Q` is a
+  period of the phase `e(z Q(n))` for every integer `z`.
+* `TauCeti.NahmDatum.exp_quadraticExponent_toReal_add_smul`: for a rational Nahm datum, the phase
+  `e(Q(n) a / m)` has period `2 m d`, where `d` is a denominator of `½ nᵀ A n + B ⬝ᵥ n`.
 
 ## References
 
@@ -81,6 +85,53 @@ theorem nahmGaussFactor_def (A : Matrix ι ι ℚ) (B : ι → ℚ) (C : ℚ) (D
           ((D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ZMod D)) :=
   (rfl)
 
+/-! ### Periodicity of the phase -/
+
+omit [DecidableEq ι] in
+/-- If `D` is a strong period of `Q`, then the phase `e(z Q(n))` at integer tuples `n` has period
+`D` in every coordinate, for every integer `z`. -/
+theorem IsQuadraticStrongPeriod.exp_mul_quadraticExponent_add_smul {D : ℕ}
+    (h : IsQuadraticStrongPeriod A B C D) (z : ℤ) (n u : ι → ℤ) :
+    Complex.exp (2 * Real.pi * Complex.I *
+        (z * (quadraticExponent A B C (Int.cast ∘ (n + D • u)) : ℚ))) =
+      Complex.exp (2 * Real.pi * Complex.I *
+        (z * (quadraticExponent A B C (Int.cast ∘ n) : ℚ))) := by
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n u
+  refine Complex.exp_eq_exp_iff_exists_int.2 ⟨z * k, ?_⟩
+  rw [← sub_add_cancel (quadraticExponent A B C (Int.cast ∘ (n + D • u))), ← hk]
+  push_cast
+  ring
+
+omit [DecidableEq ι] in
+/-- **The phase of a rational Nahm datum at a rational point.** If `d` is a denominator of
+`½ nᵀ A n + B ⬝ᵥ n`, then the phase `e(Q(n) a / m)` of the terms of the Nahm sum at `a / m` has
+period `2 m d` in every coordinate of `n`. -/
+theorem NahmDatum.exp_quadraticExponent_toReal_add_smul (D : NahmDatum ℚ ι) {d : ℕ}
+    (hd : IsQuadraticDenominator D.A D.B 0 d) (a : ℤ) (m : ℕ) (r l : ι → ℕ) :
+    Complex.exp (2 * Real.pi * Complex.I * (quadraticExponent D.toReal.A D.toReal.B D.toReal.C
+        fun i ↦ ((r + (2 * (m * d)) • l) i : ℝ) : ℝ) * (a / m : ℝ)) =
+      Complex.exp (2 * Real.pi * Complex.I * (quadraticExponent D.toReal.A D.toReal.B D.toReal.C
+        fun i ↦ (r i : ℝ) : ℝ) * (a / m : ℝ)) := by
+  obtain rfl | hm := m.eq_zero_or_pos
+  · simp
+  have hQ (n : ι → ℕ) : ((quadraticExponent D.toReal.A D.toReal.B D.toReal.C
+      fun i ↦ (n i : ℝ) : ℝ) : ℂ) * (a / m : ℝ) = ((1 : ℤ) : ℂ) * (quadraticExponent
+        ((a / m : ℚ) • D.A) ((a / m : ℚ) • D.B) (a / m * D.C) (Int.cast ∘ fun i ↦ (n i : ℤ)) :
+          ℚ) := by
+    have h := D.quadraticExponent_toReal fun i ↦ (n i : ℚ)
+    simp only [Function.comp_def, Rat.cast_natCast] at h
+    rw [h, quadraticExponent_smul_smul_mul]
+    push_cast [Function.comp_def]
+    ring
+  have h := ((isQuadraticStrongPeriod_congr_const _).1
+    (hd.intCast_div_smul a hm).isQuadraticStrongPeriod_two_mul).exp_mul_quadraticExponent_add_smul
+      (C := a / m * D.C) 1 (fun i ↦ (r i : ℤ)) fun i ↦ (l i : ℤ)
+  have hrl : ((fun i ↦ (r i : ℤ)) + (2 * (m * d)) • fun i ↦ (l i : ℤ)) =
+      fun i ↦ (((r + (2 * (m * d)) • l) i : ℕ) : ℤ) := by
+    ext i
+    simp
+  rw [mul_assoc, mul_assoc (2 * _ * _), hQ, hQ, ← h, hrl]
+
 omit [DecidableEq ι] in
 /-- If `D` is a strong period of `Q` and `D ∣ D'`, then the phase `e(z Q(r))` of a residue `r`
 modulo `D'` is the phase of its reduction modulo `D`. -/
@@ -90,8 +141,8 @@ private theorem exp_mul_quadraticExponent_val_castHom {D D' : ℕ} [NeZero D']
         (z * (quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ))) =
       Complex.exp (2 * Real.pi * Complex.I *
         (z * (quadraticExponent A B C fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℚ) : ℚ))) := by
-  obtain ⟨l, hl⟩ := hper.exists_intCast_eq (fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℤ))
-    fun i ↦ (((r i).val / D : ℕ) : ℤ)
+  have hl := hper.exp_mul_quadraticExponent_add_smul z
+    (fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℤ)) fun i ↦ (((r i).val / D : ℕ) : ℤ)
   have hadd : (Int.cast ∘ ((fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℤ)) +
       D • fun i ↦ (((r i).val / D : ℕ) : ℤ)) : ι → ℚ) = fun i ↦ ((r i).val : ℚ) := by
     ext i
@@ -101,11 +152,9 @@ private theorem exp_mul_quadraticExponent_val_castHom {D D' : ℕ} [NeZero D']
     exact_mod_cast h
   have hred : (Int.cast ∘ (fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℤ)) : ι → ℚ) =
       fun i ↦ ((castHom hD (ZMod D) (r i)).val : ℚ) := funext fun i ↦ Int.cast_natCast _
-  rw [hadd, hred, eq_sub_iff_add_eq'] at hl
-  refine Complex.exp_eq_exp_iff_exists_int.2 ⟨z * l, ?_⟩
-  rw [← hl]
-  push_cast
-  ring
+  rwa [hadd, hred] at hl
+
+/-! ### The sum of exponentials and the change of the modulus -/
 
 /-- **The Gauss factor as a sum of exponentials.** Let `D` be a denominator of `Q`, let `m` be prime
 to `D`, and let `z` be an integer with `z m ≡ a` modulo `D`. Then `G(Q, a/m)` is the average of
