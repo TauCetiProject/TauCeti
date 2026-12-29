@@ -203,7 +203,7 @@ theorem continuous_of_continuousAt_algebraMap_of_isPowerBounded {B : Type*}
   have hC : ∀ x ∈ C, IsPowerBounded (f x) := by
     rintro _ ⟨t, ht, rfl⟩
     exact hpow t ht
-  have hb := isBounded_image_submonoidClosure f.toMonoidHom (T.finite_toSet.image _) hC
+  have hb := f.toMonoidHom.isBounded_image_submonoidClosure (T.finite_toSet.image _) hC
   change IsBounded (((Submonoid.closure C).map f.toMonoidHom) : Set B) at hb
   rw [MonoidHom.map_mclosure] at hb
   unfold C at hb

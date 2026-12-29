@@ -101,8 +101,8 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
   exact locIdealImage_mul_locSubring_subset P T s S n
     (Set.mul_mem_mul (algebraMap_mem_locIdealImage P T s S hj) ha)
 
-/-- A continuous linear retraction `σ : B → A` induces a continuous retraction of the rational
-localization `A⟨T/s⟩ → B⟨φ(T)/φ(s)⟩`. -/
+/-- A continuous linear retraction `σ : B → A` induces a continuous additive retraction of
+the completed rational localization map. On coefficients from `B` it agrees with `σ`. -/
 theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     (P' : PairOfDefinition B) (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) (S' : Type*) [CommRing S']
@@ -118,7 +118,8 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
       S' hden'
     letI := isTopologicalRing_locUniformSpace P' (T.image (algebraMap A B)) (algebraMap A B s)
       S' hden'
-    ∃ R : Completion S' → Completion S, Continuous R ∧
+    ∃ R : Completion S' →+ Completion S, Continuous R ∧
+      (∀ b : B, R (toCompletionLoc P' _ _ S' hden' b) = toCompletionLoc P T s S hden (σ b)) ∧
       Function.LeftInverse R (completionLocMap P T s S hden P' (algebraMap A B) hφ
         (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
         (fun _ ht ↦ Finset.mem_image_of_mem _ ht)) := by
@@ -157,7 +158,10 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
       r.toAddMonoidHom hrB hrF
     rw [← locUniformSpace_toTopologicalSpace, ← locUniformSpace_toTopologicalSpace] at hc
     exact hc
-  refine ⟨r.toAddMonoidHom.completion hrc, AddMonoidHom.continuous_completion _ _, ?_⟩
+  refine ⟨r.toAddMonoidHom.completion hrc, AddMonoidHom.continuous_completion _ _, ?_, ?_⟩
+  · intro b
+    rw [toCompletionLoc_apply, toCompletionLoc_apply, AddMonoidHom.completion_coe]
+    exact congrArg (fun z : S ↦ (z : Completion S)) (hrB b)
   intro x
   have hG := continuous_completionLocMap P T s S hden P' (algebraMap A B) hφ
     (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
@@ -197,7 +201,7 @@ theorem IsStablyUniform.of_retraction [IsTateRing A] [IsTateRing B] [IsStablyUni
   have _ := isTateRing_completion_locTopology_of_isTateRing P' _ _ _ hden'
   have _ := IsStablyUniform.isUniform_rationalLocalization (A := B) P'
     (T.image (algebraMap A B)) (algebraMap A B s) hT'
-  obtain ⟨R, hR, hinv⟩ := exists_retraction_completionLocMap P P' T s _ hden _ hden'
+  obtain ⟨R, hR, -, hinv⟩ := exists_retraction_completionLocMap P P' T s _ hden _ hden'
     hφ.continuousAt σ hσ.continuousAt hσ₁
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := Completion (Localization.Away s))
   exact IsUniform.of_isInducing hϖ
