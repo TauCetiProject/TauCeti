@@ -38,6 +38,9 @@ probability measures this says that the Coulomb energy of `μ - ν` for the one-
 * `MeasureTheory.Measure.integrable_measureReal_Iic_mul_Ioi` and
   `MeasureTheory.Measure.integrable_cdf_mul_one_sub_cdf_add`: the integrands on the right of these
   Bochner formulas are integrable.
+* `MeasureTheory.Measure.integrable_measureReal_Iic_sub_sq` and
+  `MeasureTheory.Measure.integrable_cdf_sub_cdf_sq`: the squared differences
+  `(μ(-∞, t] - ν(-∞, t])²` and `(F_μ - F_ν)²` below are integrable.
 * `TauCeti.energyDist_eq_two_mul_integral_measureReal_Iic_sub_sq`: the energy distance of two
   finite measures on `ℝ` of equal mass with a first moment is `2 ∫ (μ(-∞, t] - ν(-∞, t])² dt`, and
   `TauCeti.energyDist_eq_two_mul_integral_cdf_sub_sq`: for probability measures it is
@@ -140,6 +143,28 @@ theorem integrable_cdf_mul_one_sub_cdf_add (α β : Measure ℝ) [IsProbabilityM
     Integrable fun t => cdf α t * (1 - cdf β t) + cdf β t * (1 - cdf α t) :=
   (integrable_measureReal_Iic_mul_Ioi α β hα hβ).congr
     (.of_forall (measureReal_Iic_mul_Ioi_add_eq_cdf α β))
+
+/-- For finite measures `μ` and `ν` on `ℝ` of equal total mass with a first moment, the squared
+difference `t ↦ (μ(-∞, t] - ν(-∞, t])²` is integrable. -/
+theorem integrable_measureReal_Iic_sub_sq (μ ν : Measure ℝ) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (h : μ Set.univ = ν Set.univ) (hμ : Integrable (fun x => |x|) μ)
+    (hν : Integrable (fun x => |x|) ν) :
+    Integrable fun t => (μ.real (Set.Iic t) - ν.real (Set.Iic t)) ^ 2 := by
+  have hreal : μ.real Set.univ = ν.real Set.univ := congrArg ENNReal.toReal h
+  have hA := integrable_measureReal_Iic_mul_Ioi μ μ hμ hμ
+  have hB := integrable_measureReal_Iic_mul_Ioi ν ν hν hν
+  have hC := integrable_measureReal_Iic_mul_Ioi μ ν hμ hν
+  refine ((((hC.const_mul 2).sub hA).sub hB).div_const 2).congr (.of_forall fun t => ?_)
+  simp only [Pi.sub_apply, ← Set.compl_Iic, measureReal_compl measurableSet_Iic, hreal]
+  ring
+
+/-- For probability measures `μ` and `ν` on `ℝ` with a first moment, the squared difference
+`t ↦ (F_μ t - F_ν t)²` of their distribution functions is integrable. -/
+theorem integrable_cdf_sub_cdf_sq (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x|) μ)
+    (hν : Integrable (fun x => |x|) ν) :
+    Integrable fun t => (cdf μ t - cdf ν t) ^ 2 := by
+  simpa only [cdf_eq_real] using integrable_measureReal_Iic_sub_sq μ ν (by simp) hμ hν
 
 /-- **Mean distance and distribution functions.** For finite measures `α` and `β` on `ℝ` with a
 first moment, `∫∫ |x - y| dβ(y) dα(x) = ∫ (α(-∞, t] β(t, ∞) + α(t, ∞) β(-∞, t]) dt`. -/
