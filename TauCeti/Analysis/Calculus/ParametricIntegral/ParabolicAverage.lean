@@ -8,19 +8,20 @@ module
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # Averages over a parabola of functions with exponential decay
 
 A function `h : ℝ → E` has *exponential decay* (`TauCeti.HasExpDecay`) at rate `r` if continuous
-and `O(exp (-r * u))` on every half-line `[a, ∞)`. For `r > 0` and `c > 0`, the average
+and `O(exp (-r * u))` at `+∞`. For `r > 0` and `c > 0`, the average
 `x ↦ ∫ t in (0, ∞), h (c * (x + t ^ 2))` over a parabola is defined by an absolutely convergent
 integral, can be differentiated under the integral sign when `h'` also has exponential decay,
 and decreases faster than any power of `x` at `+∞`.
 
 ## Main results
 
-* `TauCeti.HasExpDecay`: continuity and the bounds `‖h u‖ ≤ K exp (-r * u)` on half-lines.
+* `TauCeti.HasExpDecay`: continuity and an exponential big-O bound at `+∞`.
 * `TauCeti.HasExpDecay.add`, `TauCeti.HasExpDecay.const_smul`, `TauCeti.HasExpDecay.neg`,
   `TauCeti.HasExpDecay.sub`: these functions form a linear space.
 * `TauCeti.hasExpDecay_of_norm_le_mul_exp_neg_mul`: lowering the rate allows an extra factor
@@ -35,96 +36,62 @@ The differentiation under the integral sign follows B. Braams, `lean-DLMF`
 
 public section
 
-open Filter MeasureTheory Set
+open Asymptotics Filter MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] {r : ℝ}
 
-/-- `h : ℝ → E` is continuous and `O(exp (-r * u))` on every half-line `[a, ∞)`. -/
+/-- `h : ℝ → E` is continuous and `O(exp (-r * u))` at `+∞`. -/
 structure HasExpDecay (r : ℝ) (h : ℝ → E) : Prop where
   /-- A function with exponential decay is continuous. -/
   continuous : Continuous h
-  /-- On every half-line `[a, ∞)`, `‖h u‖` is at most a multiple of `exp (-r * u)`. -/
-  bound (a : ℝ) : ∃ K, 0 ≤ K ∧ ∀ u, a ≤ u → ‖h u‖ ≤ K * Real.exp (-r * u)
+  /-- The exponential bound at positive infinity. -/
+  isBigO : h =O[atTop] fun u ↦ Real.exp (-r * u)
 
 /-- Exponential decay is preserved by addition. -/
 theorem HasExpDecay.add {g h : ℝ → E} (hg : HasExpDecay r g) (hh : HasExpDecay r h) :
-    HasExpDecay r fun u ↦ g u + h u := by
-  refine ⟨hg.continuous.add hh.continuous, fun a ↦ ?_⟩
-  obtain ⟨K, hK, hgK⟩ := hg.bound a
-  obtain ⟨L, hL, hhL⟩ := hh.bound a
-  refine ⟨K + L, by positivity, fun u hu ↦ ?_⟩
-  rw [add_mul]
-  exact (norm_add_le _ _).trans (add_le_add (hgK u hu) (hhL u hu))
+    HasExpDecay r fun u ↦ g u + h u :=
+  ⟨hg.continuous.add hh.continuous, hg.isBigO.add hh.isBigO⟩
 
 /-- Exponential decay is preserved by multiplication by a constant. -/
 theorem HasExpDecay.const_smul [NormedSpace ℝ E] {h : ℝ → E} (hh : HasExpDecay r h) (a : ℝ) :
-    HasExpDecay r fun u ↦ a • h u := by
-  refine ⟨hh.continuous.const_smul a, fun b ↦ ?_⟩
-  obtain ⟨K, hK, hhK⟩ := hh.bound b
-  refine ⟨|a| * K, by positivity, fun u hu ↦ ?_⟩
-  rw [norm_smul, Real.norm_eq_abs, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hhK u hu) (abs_nonneg a)
+    HasExpDecay r fun u ↦ a • h u :=
+  ⟨hh.continuous.const_smul a, hh.isBigO.const_smul_left a⟩
 
 /-- Exponential decay is preserved by negation. -/
-theorem HasExpDecay.neg {h : ℝ → E} (hh : HasExpDecay r h) : HasExpDecay r fun u ↦ -h u := by
-  refine ⟨hh.continuous.neg, fun a ↦ ?_⟩
-  simpa only [norm_neg] using hh.bound a
+theorem HasExpDecay.neg {h : ℝ → E} (hh : HasExpDecay r h) : HasExpDecay r fun u ↦ -h u :=
+  ⟨hh.continuous.neg, hh.isBigO.neg_left⟩
 
 /-- Exponential decay is preserved by subtraction. -/
 theorem HasExpDecay.sub {g h : ℝ → E} (hg : HasExpDecay r g) (hh : HasExpDecay r h) :
-    HasExpDecay r fun u ↦ g u - h u := by
-  simpa only [sub_eq_add_neg] using hg.add hh.neg
+    HasExpDecay r fun u ↦ g u - h u :=
+  ⟨hg.continuous.sub hh.continuous, hg.isBigO.sub hh.isBigO⟩
 
 /-- A function with exponential decay at positive rate tends to `0` at `+∞`. -/
 theorem HasExpDecay.tendsto {h : ℝ → E} (hh : HasExpDecay r h) (hr : 0 < r) :
     Tendsto h atTop (𝓝 0) := by
-  obtain ⟨K, -, hK⟩ := hh.bound 0
-  have hlim : Tendsto (fun u : ℝ ↦ K * Real.exp (-r * u)) atTop (𝓝 0) := by
-    simpa [neg_mul] using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hr)).const_mul K
-  exact squeeze_zero_norm' ((eventually_ge_atTop 0).mono hK) hlim
+  apply hh.isBigO.trans_tendsto
+  simpa only [neg_mul, Function.comp_def, id_eq] using Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_id.const_mul_atTop hr)
 
 /-- At any strictly smaller rate, an exponential bound on half-lines also absorbs
 multiplication by the argument. -/
 theorem hasExpDecay_of_norm_le_mul_exp_neg_mul [NormedSpace ℝ E] {h : ℝ → E} {b : ℝ} (hr : r < b)
     (hc : Continuous h) (hb : ∀ a, ∃ C, ∀ u, a ≤ u → ‖h u‖ ≤ C * Real.exp (-b * u)) :
     HasExpDecay r h ∧ HasExpDecay r fun u ↦ u • h u := by
-  let d := b - r
-  have hd : 0 < d := sub_pos.mpr hr
-  have key (a : ℝ) : ∃ K, 0 ≤ K ∧ ∀ u, a ≤ u → (1 + |u|) * ‖h u‖ ≤ K * Real.exp (-r * u) := by
-    obtain ⟨C, hC⟩ := hb a
-    have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left
-      ((norm_nonneg _).trans (hC a le_rfl)) (Real.exp_pos _)
-    let L := 1 + |a| + d⁻¹
-    have hL : 0 ≤ L := by unfold L; positivity
-    refine ⟨C * L * Real.exp (-d * a), by positivity, fun u hu ↦ ?_⟩
-    have h1 : 1 + |u| ≤ L * Real.exp (d * (u - a)) := by
-      have hdiff : |u| ≤ |a| + (u - a) := by
-        rw [abs_le]
-        constructor <;> linarith [le_abs_self a, neg_le_abs a]
-      calc
-        1 + |u| ≤ 1 + |a| + d⁻¹ * (d * (u - a)) := by
-          rw [inv_mul_cancel_left₀ hd.ne']
-          linarith
-        _ ≤ L * (d * (u - a) + 1) := by
-          unfold L
-          nlinarith [mul_nonneg (by positivity : 0 ≤ 1 + |a|)
-            (mul_nonneg hd.le (sub_nonneg.mpr hu)),
-            inv_pos.mpr hd]
-        _ ≤ _ := mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) hL
-    calc (1 + |u|) * ‖h u‖
-        ≤ L * Real.exp (d * (u - a)) * (C * Real.exp (-b * u)) := by gcongr; exact hC u hu
-      _ = C * L * (Real.exp (d * (u - a)) * Real.exp (-b * u)) := by ring
-      _ = _ := by rw [mul_assoc (C * L), ← Real.exp_add, ← Real.exp_add]; unfold d; ring_nf
-  refine ⟨⟨hc, fun a ↦ ?_⟩, ⟨continuous_id.smul hc, fun a ↦ ?_⟩⟩ <;>
-    obtain ⟨K, hK, h⟩ := key a <;> refine ⟨K, hK, fun u hu ↦ le_trans ?_ (h u hu)⟩
-  · exact le_mul_of_one_le_left (norm_nonneg _) (by linarith [abs_nonneg u])
-  · rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    linarith
+  have hO : h =O[atTop] fun u ↦ Real.exp (-b * u) := by
+    obtain ⟨C, hC⟩ := hb 0
+    refine IsBigO.of_bound C ((eventually_ge_atTop 0).mono fun u hu ↦ ?_)
+    simpa only [Real.norm_of_nonneg (Real.exp_pos _).le] using hC u hu
+  have hp (n : ℕ) : (fun u ↦ u ^ n • h u) =O[atTop] fun u ↦ Real.exp (-r * u) := by
+    refine ((isLittleO_pow_exp_pos_mul_atTop n (sub_pos.mpr hr)).isBigO.smul hO).congr_right ?_
+    intro u
+    rw [smul_eq_mul, ← Real.exp_add]
+    ring_nf
+  exact ⟨⟨hc, by simpa only [pow_zero, one_smul] using hp 0⟩,
+    ⟨continuous_id.smul hc, by simpa only [pow_one] using hp 1⟩⟩
 
 section Average
 
@@ -135,7 +102,11 @@ exponential decay and `c > 0`. -/
 theorem HasExpDecay.exists_norm_comp_le (hh : HasExpDecay r h) (hc : 0 < c) (b : ℝ) :
     ∃ K, 0 ≤ K ∧ ∀ x, b ≤ x → ∀ t : ℝ, ‖h (c * (x + t ^ 2))‖ ≤
       K * Real.exp (-(r * c) * x) * Real.exp (-(r * c) * t ^ 2) := by
-  obtain ⟨K, hK, hb⟩ := hh.bound (c * b)
+  obtain ⟨K, hK, hbound⟩ := (hh.isBigO.isBigO_principal_Ici_of_continuousOn
+    (a := c * b) hh.continuous.continuousOn (by fun_prop)
+    (fun u _ ↦ norm_ne_zero_iff.mpr (Real.exp_pos _).ne')).exists_nonneg
+  have hb := eventually_principal.mp hbound.bound
+  simp only [mem_Ici, Real.norm_of_nonneg (Real.exp_pos _).le] at hb
   refine ⟨K, hK, fun x hx t ↦ (hb _ (by gcongr; nlinarith [sq_nonneg t])).trans_eq ?_⟩
   rw [mul_assoc, ← Real.exp_add]
   ring_nf
