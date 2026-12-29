@@ -27,12 +27,12 @@ Both proofs reduce to Mathlib's `Nat.eq_sq_add_sq_iff`: the integer form through
 value, the rational form after clearing denominators and, in the converse direction, through
 `Rat.num_den_even_padicVal_of_even_padicVal`.
 
-Consequently a product of two coprime natural numbers is a sum of two squares exactly when both
-factors are (`Nat.Coprime.mul_eq_sq_add_sq_iff`): the indicator function of the sums of two squares
-is multiplicative.
-
 In particular a natural number is a sum of two natural squares exactly when it is a sum of two
 rational squares (`Nat.eq_sq_add_sq_iff_rat`).
+
+The criterion also shows that a product of two coprime natural numbers is a sum of two squares
+exactly when both factors are (`Nat.Coprime.mul_eq_sq_add_sq_iff`): the indicator function of the
+sums of two squares is multiplicative.
 
 ## References
 

@@ -29,12 +29,12 @@ which converts an explicit bound for `E` into an explicit bound for `L`. Summing
 reduced classes gives `∑_a C(q, a) = -γ - ∑_{p ∣ q} log p / (p - 1)`; in particular
 `C(1, 0) = -γ` and `C(2, 1) = -γ - log 2`.
 
-Partial summation then gives Mertens' second theorem in the progression: the sum of `1 / p` over the
-primes `p ≤ x` with `p ≡ a (q)` is `log log x / φ(q) + B + O(1 / log x)`.
-
 The existence of the limit uses the prime number theorem in a fixed progression with an error
 `O(t / log² t)` (`Chebyshev.exists_abs_psiAP_sub_div_totient_le_div_log_pow`), which makes `E`
 absolutely integrable against `dt / t²`.
+
+Partial summation gives Mertens' second theorem in the progression: the sum of `1 / p` over the
+primes `p ≤ x` with `p ≡ a (q)` is `log log x / φ(q) + B + O(1 / log x)`.
 
 ## Main definitions
 
@@ -286,10 +286,7 @@ theorem exists_abs_sum_primesLE_filter_inv_sub_log_log_le (ha : IsUnit a) :
   have hsum (g : ℕ → ℝ) (y : ℝ) : ∑ n ∈ Finset.Icc 2 ⌊y⌋₊,
       (if n.Prime ∧ (n : ZMod q) = a then g n else 0) =
         ∑ p ∈ Nat.primesLE ⌊y⌋₊ with ((p : ℕ) : ZMod q) = a, g p := by
-    rw [← sum_filter]
-    refine sum_congr (Finset.ext fun n ↦ ?_) fun _ _ ↦ rfl
-    simp only [mem_filter, Finset.mem_Icc, Nat.mem_primesLE]
-    exact ⟨fun h ↦ ⟨⟨h.1.2, h.2.1⟩, h.2.2⟩, fun h ↦ ⟨⟨h.1.2.two_le, h.1.1⟩, h.1.2, h.2⟩⟩
+    rw [← sum_filter, Nat.primesLE_eq_filter_Icc_two, filter_filter]
   have hc (t : ℝ) (ht : 2 ≤ t) : |∑ n ∈ Finset.Icc 2 ⌊t⌋₊, c n - Real.log t| ≤ q.totient * C := by
     rw [hsum fun n ↦ q.totient * (Real.log n / n), ← mul_sum,
       show Real.log t = q.totient * (Real.log t / q.totient) by field_simp, ← mul_sub, abs_mul,
@@ -309,10 +306,15 @@ theorem exists_abs_sum_primesLE_filter_inv_sub_log_log_le (ha : IsUnit a) :
     · simp
   have h := hB x hx
   rw [hweight] at h
-  rw [← mul_le_mul_iff_right₀ hφ, ← abs_of_pos hφ, ← abs_mul, abs_of_pos hφ]
-  convert h using 1
-  · congr 1
-    field_simp
-  · ring
+  set S := ∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, (p : ℝ)⁻¹
+  -- `h` is `φ(q)` times the bound to prove.
+  have hscaled : |q.totient * (S - Real.log (Real.log x) / q.totient - B / q.totient)| ≤
+      q.totient * (2 * C / Real.log x) := by
+    calc |q.totient * (S - Real.log (Real.log x) / q.totient - B / q.totient)|
+        = |q.totient * S - Real.log (Real.log x) - B| := by field_simp
+      _ ≤ 2 * (q.totient * C) / Real.log x := h
+      _ = q.totient * (2 * C / Real.log x) := by ring
+  rw [abs_mul, abs_of_pos hφ] at hscaled
+  exact le_of_mul_le_mul_left hscaled hφ
 
 end Chebyshev
