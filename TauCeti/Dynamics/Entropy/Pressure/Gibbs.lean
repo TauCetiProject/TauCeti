@@ -41,6 +41,8 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
   open set.
 * `TauCeti.IsGibbsMeasure.hasBowenProperty`: a potential that has a Gibbs measure has the Bowen
   property.
+* `TauCeti.IsGibbsMeasure.bddBelow_range`: on a compact pseudometric space, a potential that has a
+  finite Gibbs measure is bounded below.
 * `TauCeti.IsGibbsMeasure.isGibbsMeasure_iff_exists_abs_sub_le`: a Gibbs measure for `φ` is one for
   `ψ` exactly when `S_n φ - n P(φ)` and `S_n ψ - n P(ψ)` differ by a bounded amount. So the Gibbs
   measures do not change when a constant (`TauCeti.isGibbsMeasure_add_const_iff`) or the
@@ -221,6 +223,35 @@ theorem hasBowenProperty (h : IsGibbsMeasure T φ μ) : HasBowenProperty T φ :=
     linarith
   exact hasBowenProperty_iff.2 ⟨ε / 2, half_pos hε, _, hC, fun n x y hxy ↦
     abs_sub_le_iff.2 ⟨key n x y hxy, key n y x fun j hj ↦ dist_comm (T^[j] x) _ ▸ hxy j hj⟩⟩
+
+/-- On a compact pseudometric space, a potential that admits a finite Gibbs measure is bounded
+below. -/
+theorem bddBelow_range [CompactSpace X] [IsFiniteMeasure μ] (h : IsGibbsMeasure T φ μ) :
+    BddBelow (range φ) := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · simp [Set.range_eq_empty]
+  obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
+  obtain ⟨K₁, hK₁, h₁⟩ := h (ε / 2) (half_pos hε) (half_le_self hε.le)
+  obtain ⟨K₂, hK₂, h₂⟩ := h ε hε le_rfl
+  obtain ⟨t, -, htfin, htcov⟩ := (isCompact_univ (X := X)).finite_cover_balls (half_pos hε)
+  set F := htfin.toFinset
+  have hFcov : univ ⊆ ⋃ x ∈ F, Metric.ball x (ε / 2) := by simpa [F] using htcov
+  have hFne : F.Nonempty := by
+    obtain ⟨y, hy, -⟩ := mem_iUnion₂.1 (hFcov (mem_univ (Classical.arbitrary X)))
+    exact ⟨y, hy⟩
+  refine ⟨F.inf' hFne φ - (Real.log K₁ + Real.log K₂), ?_⟩
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨y, hyF, hxy⟩ := mem_iUnion₂.1 (hFcov (mem_univ x))
+  have hsub : (dynEntourage T {p | dist p.1 p.2 < ε / 2} 1).ball y ⊆
+      (dynEntourage T {p | dist p.1 p.2 < ε} 1).ball x := fun z hz ↦ by
+    rw [dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq] at hz ⊢
+    rw [Metric.mem_ball] at hxy
+    linarith [dist_triangle_right z x y]
+  have hle := sub_le_log_add_log hK₁ hK₂ (((h₁ y 1 le_rfl).1.trans (measureReal_mono hsub)).trans
+    (h₂ x 1 le_rfl).2)
+  simp only [Nat.cast_one, one_mul, birkhoffSum_one] at hle
+  have hymin : F.inf' hFne φ ≤ φ y := Finset.inf'_le φ hyF
+  linarith
 
 /-- Two Gibbs measures for the same potential give comparable masses to Bowen balls. -/
 theorem exists_measureReal_dynEntourage_ball_le_mul (hμ : IsGibbsMeasure T φ μ)

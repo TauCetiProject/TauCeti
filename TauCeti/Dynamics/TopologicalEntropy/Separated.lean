@@ -18,7 +18,8 @@ subset of `F` whose distinct points `x`, `y` satisfy `(T^[k] x, T^[k] y) ∉ U` 
 finite (`Dynamics.finite_of_isSeparated_dynEntourage`). On a metric space, with
 `U = {p | dist p.1 p.2 ≤ δ}`, these are the `(n, δ)`-separated subsets of `F` in the sense of Bowen.
 The map `T` need not be continuous. A maximal one exists and spans `F`
-(`Dynamics.exists_isSeparated_isDynCoverOf`).
+(`Dynamics.exists_isSeparated_isDynCoverOf`), and likewise inside any subset of `F`
+(`Dynamics.exists_isSeparated_isDynCoverOf_subset`).
 
 Being separated for the dynamical entourage is weaker than being a dynamical net
 (`Dynamics.IsDynNetIn`), whose points have pairwise disjoint Bowen balls
@@ -66,19 +67,29 @@ theorem isDynNetIn_of_isSeparated {X : Type*} {T : X → X} {F : Set X} {U : Set
     exact h hx hy hne
       (mem_ball_dynEntourage_comp T n x y (Set.not_disjoint_iff_nonempty_inter.1 hnd))⟩
 
+/-- **Maximal separated subsets of a subset of a compact invariant set.** Let `F` be a compact set
+with `T F ⊆ F`, `A ⊆ F`, and `U` a symmetric entourage. Some finite subset of `A` is separated for
+the dynamical entourage of `U` at time `n` and is also a dynamical cover of `A`. -/
+theorem exists_isSeparated_isDynCoverOf_subset {X : Type*} [UniformSpace X] {T : X → X}
+    {F A : Set X} {U : SetRel X X} [U.IsSymm] (hF : IsCompact F) (hT : MapsTo T F F)
+    (hAF : A ⊆ F) (hU : U ∈ 𝓤 X) (n : ℕ) :
+    ∃ s : Finset X, (s : Set X) ⊆ A ∧ SetRel.IsSeparated (dynEntourage T U n) s ∧
+      IsDynCoverOf T A U n s := by
+  have : U.IsRefl := ⟨fun _ ↦ refl_mem_uniformity hU⟩
+  obtain ⟨s, -, hs⟩ :=
+    (SetRel.IsSeparated.empty (R := dynEntourage T U n)).exists_le_maximal (empty_subset A)
+  have hfin := finite_of_isSeparated_dynEntourage hF hT hU (hs.prop.1.trans hAF) hs.prop.2
+  refine ⟨hfin.toFinset, ?_⟩
+  rw [hfin.coe_toFinset]
+  exact ⟨hs.prop.1, hs.prop.2, SetRel.IsCover.of_maximal_isSeparated hs⟩
+
 /-- **Maximal separated sets exist, are finite, and span.** Let `F` be a compact set with `T F ⊆ F`
 and `U` a symmetric entourage. Some finite subset of `F` is separated for the dynamical entourage of
 `U` at time `n` and is also a dynamical cover of `F`. -/
 theorem exists_isSeparated_isDynCoverOf {X : Type*} [UniformSpace X] {T : X → X} {F : Set X}
     {U : SetRel X X} [U.IsSymm] (hF : IsCompact F) (hT : MapsTo T F F) (hU : U ∈ 𝓤 X) (n : ℕ) :
     ∃ s : Finset X, (s : Set X) ⊆ F ∧ SetRel.IsSeparated (dynEntourage T U n) s ∧
-      IsDynCoverOf T F U n s := by
-  have : U.IsRefl := ⟨fun _ ↦ refl_mem_uniformity hU⟩
-  obtain ⟨s, -, hs⟩ :=
-    (SetRel.IsSeparated.empty (R := dynEntourage T U n)).exists_le_maximal (empty_subset F)
-  have hfin := finite_of_isSeparated_dynEntourage hF hT hU hs.prop.1 hs.prop.2
-  refine ⟨hfin.toFinset, ?_⟩
-  rw [hfin.coe_toFinset]
-  exact ⟨hs.prop.1, hs.prop.2, SetRel.IsCover.of_maximal_isSeparated hs⟩
+      IsDynCoverOf T F U n s :=
+  exists_isSeparated_isDynCoverOf_subset hF hT subset_rfl hU n
 
 end Dynamics

@@ -6,7 +6,10 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -55,6 +58,10 @@ import Mathlib.Order.SuccPred.IntervalSucc
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
+* `MeasureTheory.MeasurePreserving.ergodic_of_exists_mul_le_measureReal_inter` — a map preserving
+  a finite weakly regular measure is ergodic if for all closed sets inside open supersets some
+  iterate makes their intersection at least a fixed positive multiple of the product of the closed
+  masses.
 -/
 
 public section
@@ -255,5 +262,64 @@ theorem isFixedPt_of_strictMono (hμ : MeasurePreserving h μ μ) (hh : StrictMo
       hμ hh.dual hx₁ h₁
 
 end StrictMono
+
+/-- **Ergodicity from a uniform lower bound on return intersections.** Let `T` preserve a finite
+weakly regular measure `μ` on a topological space with measurable open sets. If there is `c > 0`
+such that for all closed sets `F₁, F₂` and open supersets `O₁ ⊇ F₁`, `O₂ ⊇ F₂`, some iterate `k`
+satisfies `c * μ.real F₁ * μ.real F₂ ≤ μ.real (O₁ ∩ T^[k] ⁻¹' O₂)`, then `T` is ergodic. -/
+theorem ergodic_of_exists_mul_le_measureReal_inter [TopologicalSpace α] [OpensMeasurableSpace α]
+    [IsFiniteMeasure μ] [μ.WeaklyRegular] {T : α → α} (hT : MeasurePreserving T μ μ) {c : ℝ}
+    (hc : 0 < c)
+    (h : ∀ F₁ F₂ O₁ O₂ : Set α, IsClosed F₁ → IsClosed F₂ → IsOpen O₁ → IsOpen O₂ →
+      F₁ ⊆ O₁ → F₂ ⊆ O₂ → ∃ k : ℕ, c * μ.real F₁ * μ.real F₂ ≤ μ.real (O₁ ∩ T^[k] ⁻¹' O₂)) :
+    Ergodic T μ := by
+  refine Ergodic.of_preimage_eq hT fun s hs hTs ↦ ?_
+  rw [Filter.eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
+  by_contra! hne
+  obtain ⟨hs0, hsc0⟩ := hne
+  have hsr : 0 < μ.real s := ENNReal.toReal_pos hs0 (measure_ne_top μ s)
+  have hscr : 0 < μ.real sᶜ := ENNReal.toReal_pos hsc0 (measure_ne_top μ sᶜ)
+  set η := min (μ.real s / 2) (min (μ.real sᶜ / 2) (c * μ.real s * μ.real sᶜ / 8))
+  have hη : 0 < η := by positivity
+  have hηe : ENNReal.ofReal η ≠ 0 := (ENNReal.ofReal_pos.2 hη).ne'
+  obtain ⟨F₁, hF₁s, hF₁c, hF₁⟩ := hs.exists_isClosed_sdiff_lt (measure_ne_top μ s) hηe
+  obtain ⟨F₂, hF₂s, hF₂c, hF₂⟩ := hs.compl.exists_isClosed_sdiff_lt (measure_ne_top μ sᶜ) hηe
+  obtain ⟨O₁, hsO₁, hO₁o, -, hO₁⟩ := hs.exists_isOpen_sdiff_lt (measure_ne_top μ s) hηe
+  obtain ⟨O₂, hsO₂, hO₂o, -, hO₂⟩ := hs.compl.exists_isOpen_sdiff_lt (measure_ne_top μ sᶜ) hηe
+  obtain ⟨k, hk⟩ := h F₁ F₂ O₁ O₂ hF₁c hF₂c hO₁o hO₂o (hF₁s.trans hsO₁) (hF₂s.trans hsO₂)
+  have hTks : T^[k] ⁻¹' s = s := by
+    clear hk
+    induction k with
+    | zero => exact Set.preimage_id
+    | succ k ih => rw [Function.iterate_succ', Set.preimage_comp, hTs, ih]
+  have hsub : O₁ ∩ T^[k] ⁻¹' O₂ ⊆ (O₁ \ s) ∪ T^[k] ⁻¹' (O₂ \ sᶜ) := fun x hx ↦
+    (em (x ∈ s)).elim (fun hxs ↦ Or.inr ⟨hx.2, not_not.2 (by rwa [← Set.mem_preimage, hTks])⟩)
+      fun hxs ↦ Or.inl ⟨hx.1, hxs⟩
+  have hlt_real {A : Set α} (hA : μ A < ENNReal.ofReal η) : μ.real A < η := by
+    simpa [measureReal_def, ENNReal.toReal_ofReal hη.le] using
+      ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hA
+  have hupper : μ.real (O₁ ∩ T^[k] ⁻¹' O₂) < 2 * η := by
+    calc μ.real (O₁ ∩ T^[k] ⁻¹' O₂)
+        ≤ μ.real (O₁ \ s) + μ.real (T^[k] ⁻¹' (O₂ \ sᶜ)) :=
+          (measureReal_mono hsub).trans (measureReal_union_le _ _)
+      _ = μ.real (O₁ \ s) + μ.real (O₂ \ sᶜ) := by
+          rw [(hT.iterate k).measureReal_preimage
+            (hO₂o.measurableSet.diff hs.compl).nullMeasurableSet]
+      _ < η + η := add_lt_add (hlt_real hO₁) (hlt_real hO₂)
+      _ = 2 * η := by ring
+  have hF₁m : μ.real s / 2 < μ.real F₁ := by
+    have := measureReal_sdiff (μ := μ) hF₁s hF₁c.measurableSet (measure_ne_top μ s)
+    linarith [hlt_real hF₁, min_le_left (μ.real s / 2)
+      (min (μ.real sᶜ / 2) (c * μ.real s * μ.real sᶜ / 8))]
+  have hF₂m : μ.real sᶜ / 2 < μ.real F₂ := by
+    have := measureReal_sdiff (μ := μ) hF₂s hF₂c.measurableSet (measure_ne_top μ sᶜ)
+    linarith [hlt_real hF₂, (min_le_right (μ.real s / 2) _).trans
+      (min_le_left (μ.real sᶜ / 2) (c * μ.real s * μ.real sᶜ / 8))]
+  have hηc : 2 * η ≤ c * μ.real s * μ.real sᶜ / 4 := by
+    linarith [(min_le_right (μ.real s / 2) _).trans
+      (min_le_right (μ.real sᶜ / 2) (c * μ.real s * μ.real sᶜ / 8))]
+  have hprod : c * (μ.real s / 2) * (μ.real sᶜ / 2) < c * μ.real F₁ * μ.real F₂ :=
+    mul_lt_mul'' (mul_lt_mul_of_pos_left hF₁m hc) hF₂m (by positivity) (by positivity)
+  linarith
 
 end MeasureTheory.MeasurePreserving
