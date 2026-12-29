@@ -303,6 +303,26 @@ theorem toAlgebraicModularForm_injective :
     rw [scalarCoefficient_toAlgebraicModularForm, scalarCoefficient_toAlgebraicModularForm] at h'
     exact congrFun h' g)
 
+/-- `toAlgebraicModularForm` intertwines right translation by `G_f`. -/
+theorem toAlgebraicModularForm_toRepresentation (k : Gf)
+    (F : (V.formsOfType (haarProb H) e).toSubmodule) :
+    toAlgebraicModularForm hπ hu hi hv ((V.formsOfType (haarProb H) e).toRepresentation k F) =
+      (V.algebraicModularForms π.toRepresentation).toRepresentation k
+        (toAlgebraicModularForm hπ hu hi hv F) := by
+  refine scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero)) ?_
+  rw [scalarCoefficient_toAlgebraicModularForm]
+  funext g
+  rw [scalarCoefficient_apply]
+  have h1 : (((V.algebraicModularForms π.toRepresentation).toRepresentation k
+      (toAlgebraicModularForm hπ hu hi hv F)).val.val) =
+      fun h ↦ (toAlgebraicModularForm hπ hu hi hv F).val.val (h * k) := by
+    rw [Subrepresentation.coe_toRepresentation_apply]
+    funext h
+    exact Representation.coe_coind_apply _ _ k h _
+  rw [h1, ← adelicFunction_mul_ofFinite, ← scalarCoefficient_apply,
+    scalarCoefficient_toAlgebraicModularForm, Subrepresentation.coe_toRepresentation_apply,
+    boundedAutomorphicRepresentation_apply]
+
 /-- A form of type `d ⟪v, π(·) v⟫` and level `K` goes to an algebraic modular form of level `K`. -/
 theorem toAlgebraicModularForm_mem_algebraicModularFormsOfLevel (K : OpenSubgroup Gf)
     {F : (V.formsOfType (haarProb H) e).toSubmodule}

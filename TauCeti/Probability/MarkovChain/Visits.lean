@@ -248,12 +248,9 @@ theorem lintegral_encard_setOf_eq_markovChainLaw (y : α) :
     ∫⁻ x, ({n | x n = y}.encard : ℝ≥0∞) ∂markovChainLaw ν κ =
       markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         (1 - markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
-  -- The number of visits is the number of indices `k` whose visit exists.
-  simp_rw [← encard_setOf_successiveVisit_ne_top (X := fun n (x : ℕ → α) => x n)]
-  rw [lintegral_encard_setOf_eq_tsum _ (measurableSet_setOf_successiveVisit_ne_top
-    (fun n => measurable_pi_apply n) (measurableSet_singleton y))]
-  simp_rw [markovChainLaw_setOf_successiveVisit_ne_top ν κ (measurableSet_singleton y),
-    ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+  simpa [Function.hittingAfter_empty, lt_top_iff_ne_top, div_eq_mul_inv] using
+    lintegral_encard_before_hittingAfter_eq_markovChainLaw ν κ (measurableSet_singleton y)
+      MeasurableSet.empty
 
 /-- **The mean number of positive-time visits.** For any initial measure, the mean number of
 positive times at which the chain is at `y` is `ℙ_ν(T_y⁺ < ∞) · (1 - ρ_y)⁻¹`, where

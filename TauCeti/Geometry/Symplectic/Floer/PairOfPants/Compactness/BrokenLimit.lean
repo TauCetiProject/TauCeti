@@ -622,8 +622,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
     (hKH (ψ k) q) (hH q) ((hHs q).of_le (by norm_num)) (hJqt q) (hJe (ψ k) q) (hu (ψ k))
     (hfl (ψ k)) hE0 (hE (ψ k))
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hlevi, hbase⟩ :=
-    hlev q (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
-      (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+    hlev q (hδ q) le_rfl le_rfl (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity)
+      (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
       (fun k ↦ (hk k).2.2.2.2) (hx q) fun k ↦ hux (ψ k) q
   -- The properties of the chain hold along every further subsequence `χ`, at the heights
   -- `σ i (χ n)`.
