@@ -51,12 +51,15 @@ noncomputable def toAbelianVarietyEnd :
   toFun e := AbelianVariety.End.ofHom (toAbelianVarietyHom ((homEquivCommGrp A A).symm e.asHom))
   -- The abelian scheme of `A.toAbelianVariety` is `A` by definition.
   invFun x := End.of (homEquivCommGrp A A (ofAbelianVarietyFunctor.map x.toHom))
-  left_inv e := End.ext <| (homEquivCommGrp A A).symm.injective <| toOverHom_injective <| by
-    rw [Equiv.symm_apply_apply, AbelianVariety.End.toHom_ofHom]
-    exact (toOverHom_ofAbelianVarietyFunctor_map _).trans (toOverHom_toAbelianVarietyHom _)
-  right_inv x := AbelianVariety.End.ext <| AbelianVariety.Hom.toOverHom_injective <| by
-    rw [AbelianVariety.End.toHom_ofHom, Equiv.symm_apply_apply]
-    exact (toOverHom_toAbelianVarietyHom _).trans (toOverHom_ofAbelianVarietyFunctor_map _)
+  left_inv e := End.ext <| CommGrp.hom_ext _ _ <|
+    (homEquivCommGrp_apply_hom_hom_hom _).trans <|
+      (toOverHom_ofAbelianVarietyFunctor_map _).trans <|
+        (congrArg AbelianVariety.Hom.toOverHom (AbelianVariety.End.toHom_ofHom _)).trans <|
+          toOverHom_toAbelianVarietyHom_homEquivCommGrp_symm e.asHom
+  right_inv x := AbelianVariety.End.ext <| AbelianVariety.Hom.toOverHom_injective <|
+    (congrArg AbelianVariety.Hom.toOverHom (AbelianVariety.End.toHom_ofHom _)).trans <|
+      (toOverHom_toAbelianVarietyHom_homEquivCommGrp_symm _).trans <|
+        (homEquivCommGrp_apply_hom_hom_hom _).trans (toOverHom_ofAbelianVarietyFunctor_map _)
   map_mul' e e' := AbelianVariety.End.ext <| by
     rw [AbelianVariety.End.toHom_mul, AbelianVariety.End.toHom_ofHom,
       AbelianVariety.End.toHom_ofHom, AbelianVariety.End.toHom_ofHom, End.mul_asHom,
