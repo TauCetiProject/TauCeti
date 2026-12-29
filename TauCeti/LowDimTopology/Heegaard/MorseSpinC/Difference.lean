@@ -150,16 +150,16 @@ theorem spinCIsoClass_eq_of_homologyMap_eq_zero (hx : hX.IsHeegaardGenerator c x
     (hN₀ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map
       (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of N ⟶ TopCat.of M) = 0) :
     hx.spinCIsoClass s o hz hc hf hd = hx'.spinCIsoClass s o hz' hc hf hd := by
-  have := 𝓘(ℝ, E).secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact E M
-  have : Nonempty (VectorFieldClass E (TangentSpace 𝓘(ℝ, E) : M → Type)) :=
-    ⟨hx.vectorFieldClass hz hc hf hd⟩
-  let := VectorFieldClass.addTorsor 𝓘(ℝ, E) (V := (TangentSpace 𝓘(ℝ, E) : M → Type)) s o hd hd
-  obtain ⟨b, hb⟩ :=
-    hx.intCohomologyPoincareDualEquiv_vsub_mem_range oM s o hz hx' hz' hc hf hd N hN
-  rw [hN₀, ModuleCat.hom_zero, LinearMap.zero_apply] at hb
-  exact (hx.spinCIsoClass_eq_iff s o hz hx' hz' hc hf hd).2 (eq_of_vsub_eq_zero
-    ((oM.intCohomologyPoincareDualEquiv hd (p := 2) (q := 1) rfl).injective
-      (hb.symm.trans (map_zero _).symm))).symm
+  refine (hx.spinCIsoClass_eq_iff s o hz hx' hz' hc hf hd).2 ?_
+  rw [vectorFieldClass_def, vectorFieldClass_def]
+  obtain ⟨V, W, hV, hV₀, hW, hW₀, K, hK, hKN, hVW, hyV, hyW⟩ :=
+    (hx.isCriticalPairing hz hc hd).exists_vectorFieldClass_eq_mk_eqOn_compl
+      (hx'.isCriticalPairing hz' hc hd) hf hd N.isOpen
+      (fun y hy ↦ hN y (.inl ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩))
+      fun y hy ↦ hN y (.inr ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩)
+  rw [hyV, hyW]
+  exact VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl s 𝓘(ℝ, E) hd hd oM hK
+    ((NonvanishingHomotopicOn.refl hV.continuousOn fun x _ ↦ hV₀ x).congr (fun _ _ ↦ rfl) hVW) N
+    hKN hN₀
 
 end TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator
