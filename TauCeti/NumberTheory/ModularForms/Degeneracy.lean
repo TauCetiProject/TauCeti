@@ -580,6 +580,18 @@ theorem Gamma1_map_le_conjAct_scaleGL_Gamma_map (N : ℕ) [NeZero N] :
   refine ⟨conjScale N γ (N * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
   simp [h00, h11]
 
+/-- Conjugation by `diag(d, 1)` carries `Γ(N)` into `Γ(M)` whenever `d M ∣ N`. -/
+theorem Gamma_map_le_conjAct_scaleGL_of_dvd {M d N : ℕ} [NeZero d] (h : d * M ∣ N) :
+    (Gamma N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • (Gamma M).map (mapGL ℝ) := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [mem_conjAct_inv_scaleGL_iff]
+  obtain ⟨a, b, -, e⟩ := Gamma_mem.mp (Gamma_le_Gamma_of_dvd (dvd_of_mul_left_dvd h) hγ)
+  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    (Gamma_mem.mp (Gamma_le_Gamma_of_dvd h hγ)).2.2.1
+  have hc' : γ 1 0 = d * (M * c) := by rw [hc, Nat.cast_mul, mul_assoc]
+  refine ⟨conjScale d γ (M * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
+  simp [a, b, e]
+
 end Transport
 
 /-! ### The conjugate of `Γ₁(N)` by `diag(q, 1)` -/

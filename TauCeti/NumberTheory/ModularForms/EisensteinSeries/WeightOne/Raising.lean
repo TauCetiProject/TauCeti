@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Dimension
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Subspace
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Raising
-import TauCeti.NumberTheory.ModularForms.Degeneracy.Principal
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Fourier.ZMod
+import Mathlib.Algebra.Divisibility.Prod
 
 /-!
 # Raised weight-one series as weighted series
@@ -18,8 +19,9 @@ on multiples of `t` and pulls the second back modulo `M`. At any level `N` divis
 `t M` this gives a single weight for the raised form. In particular, the character series
 with all allowed raising parameters can be compared in the same space of lattice weights.
 
-We follow the double-series argument of `TauCeti.EisensteinSeries.qExpansion_charE1MF`
-for arbitrary weights. In `hasSum_weightedE1_sub_valueAtInfty` the row index must be a
+We adapt the row transform of `sum_charWeight_mul_stdAddChar` and the double-series
+reindexing of `hasSum_charE1MF` in `WeightOne/QExpansion.lean` to arbitrary weights.
+In `hasSum_weightedE1_sub_valueAtInfty` the row index must be a
 multiple of `t`, while `ZMod.dft_comp_natCast_val` forces the frequency to be a multiple
 of `N / M`. The resulting identity leaves a constant difference, which vanishes by
 modularity in weight one. There is no mass correction as in weight two.
@@ -40,22 +42,6 @@ variable {M N t : ℕ} [NeZero N]
 
 private def rowSum [NeZero M] (W : (Fin 2 → ZMod M) → ℂ) (c k : ℕ) : ℂ :=
   ∑ j, (W ![(c : ZMod M), j] - W ![-(c : ZMod M), -j]) * stdAddChar ((k : ZMod M) * j)
-
-private lemma raisedWeight_castHom_pair (h : t * M ∣ N) (W : (Fin 2 → ZMod M) → ℂ)
-    (c d : ℤ) :
-    raisedWeight t W (castHom h (ZMod (t * M)) ∘ ![(c : ZMod N), (d : ZMod N)]) =
-      if (t : ℤ) ∣ c then W ![((c / t : ℤ) : ZMod M), (d : ZMod M)] else 0 := by
-  have : NeZero M := NeZero.of_dvd (dvd_of_mul_left_dvd h)
-  have : NeZero t := NeZero.of_dvd (dvd_of_mul_right_dvd h)
-  have he : castHom h (ZMod (t * M)) ∘ ![(c : ZMod N), (d : ZMod N)] =
-      (Int.cast : ℤ → ZMod (t * M)) ∘ ![c, d] := by
-    ext i
-    fin_cases i <;> simp
-  rw [he, raisedWeight_intCast]
-  simp only [cons_val_zero, cons_val_one]
-  congr 2
-  ext i
-  fin_cases i <;> rfl
 
 private lemma rowSum_raisedWeight (h : t * M ∣ N) (W : (Fin 2 → ZMod M) → ℂ)
     (c k : ℕ) :
@@ -110,7 +96,7 @@ private lemma weightedE1_raisedWeight_sub (h : t * M ∣ N) (W : (Fin 2 → ZMod
   have hT : (T : ℕ) = t := rfl
   have hD : (D : ℕ) = L := rfl
   have hinj : Function.Injective fun p : ℕ+ × ℕ+ ↦ (T * p.1, D * p.2) :=
-    (mul_right_injective T).prodMap (mul_right_injective D)
+    mul_right_injective (T, D)
   have hs : HasSum (fun p : ℕ+ × ℕ+ ↦ -2 * π * I / N * rowSum V p.1 p.2 *
       cexp (2 * π * I * z / N) ^ ((p.1 : ℕ) * p.2))
       (weightedE1 V z - valueAtInfty (weightedE1 V)) :=
@@ -119,17 +105,18 @@ private lemma weightedE1_raisedWeight_sub (h : t * M ∣ N) (W : (Fin 2 → ZMod
   refine ((hinj.hasSum_iff fun x hx ↦ ?_).mpr hs).congr_fun fun p ↦ ?_
   · have hoff : ¬(t ∣ (x.1 : ℕ) ∧ N / M ∣ (x.2 : ℕ)) := by
       rintro ⟨hc, hk⟩
-      obtain ⟨c, he⟩ := (PNat.dvd_iff.mpr hc : T ∣ x.1)
-      obtain ⟨k, he'⟩ := (PNat.dvd_iff.mpr hk : D ∣ x.2)
-      exact hx ⟨(c, k), Prod.ext he.symm he'.symm⟩
+      obtain ⟨p, he⟩ : (T, D) ∣ x := prod_dvd_iff.mpr ⟨PNat.dvd_iff.mpr hc, PNat.dvd_iff.mpr hk⟩
+      exact hx ⟨p, he.symm⟩
     simp only [V, rowSum_raisedWeight, ite_eq_right hoff, mul_zero, zero_mul]
   · have hp : cexp (2 * π * I * z / N) ^ ((t * p.1 : ℕ) * (L * p.2 : ℕ)) =
         cexp (2 * π * I * ↑(scaleGL t • z : ℍ) / M) ^ ((p.1 : ℕ) * p.2) := by
-      rw [mul_mul_mul_comm, pow_mul, ← Complex.exp_natCast_mul, coe_scaleGL_smul]
-      congr 2
-      push_cast
-      rw [hNC]
-      field_simp
+      have hq : Function.Periodic.qParam N z ^ (t * L) =
+          Function.Periodic.qParam M (scaleGL t • z : ℍ) := by
+        rw [mul_comm t L, pow_mul, ← hN, Nat.cast_mul, mul_comm (M : ℝ),
+          Periodic.qParam_nat_mul_pow hL.ne', qParam_scaleGL_smul]
+      rw [mul_mul_mul_comm, pow_mul]
+      simpa only [Function.Periodic.qParam, Complex.ofReal_natCast] using
+        congrArg (· ^ ((p.1 : ℕ) * p.2)) hq
     simp only [Function.comp_apply, PNat.mul_coe, hT, hD, ← hLdef, V, rowSum_raisedWeight,
       dvd_mul_right, and_self, ↓reduceIte, Nat.mul_div_cancel_left _ (NeZero.pos t),
       Nat.mul_div_cancel_left _ hL, hp]
@@ -160,7 +147,8 @@ theorem weightedE1_raisedWeight (h : t * M ∣ N) (W : (Fin 2 → ZMod M) → �
 /-- The character series raised by `t` as a weighted lattice series modulo the ambient
 level `N`. The first character weights the divided row and the inverse second character
 weights the column. -/
-theorem coe_charE1MFRaise {u v : ℕ} (ψ : DirichletCharacter ℂ u) (φ : DirichletCharacter ℂ v)
+theorem _root_.DirichletCharacter.coe_charE1MFRaise {u v : ℕ}
+    (ψ : DirichletCharacter ℂ u) (φ : DirichletCharacter ℂ v)
     (h : t * (u * v) ∣ N) :
     ⇑(charE1MFRaise ψ φ t h) =
       weightedE1 (fun a ↦ raisedWeight t (charWeight (u * v) ψ φ)
@@ -179,25 +167,7 @@ theorem span_range_weightOneForm_le_comap_range_weightedE1MFₗ :
   rw [SetLike.mem_coe, Submodule.mem_comap, ModularForm.restrictₗ_apply, LinearMap.mem_range]
   simp only [DFunLike.ext'_iff, weightedE1MFₗ_apply, coe_weightedE1MF, ModularForm.coe_restrict,
     CharIndex.weightOneForm_def, normalizedCharE1MFRaise_eq_smul, FunLike.coe_smul,
-    coe_charE1MFRaise, ← weightedE1_smul]
+    DirichletCharacter.coe_charE1MFRaise, ← weightedE1_smul]
   exact ⟨_, rfl⟩
-
-/-- Every system of cusp constants of a weight-one form on `Γ₁(N)` is realized
-by a weighted lattice series modulo `N`, simultaneously at all scaling matrices. -/
-theorem exists_constantTerms_weightedE1MF_eq
-    (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 1) :
-    ∃ W : (Fin 2 → ZMod N) → ℂ, ModularForm.constantTerms (weightedE1MF W) =
-      ModularForm.constantTerms f := by
-  have h := isCompl_span_range_weightOneForm_cuspFormSubmodule (N := N)
-  obtain ⟨g, hg, s, hs, rfl⟩ := Submodule.mem_sup.mp
-    (h.sup_eq_top.symm ▸ (Submodule.mem_top : f ∈ ⊤))
-  obtain ⟨W, hW⟩ := span_range_weightOneForm_le_comap_range_weightedE1MFₗ hg
-  rw [weightedE1MFₗ_apply, ModularForm.restrictₗ_apply] at hW
-  rw [← ModularForm.ker_constantTerms, LinearMap.mem_ker] at hs
-  refine ⟨W, ?_⟩
-  rw [hW, map_add, hs, add_zero]
-  funext γ
-  simp only [ModularForm.constantTerms_apply, ModularForm.constantTermAt_eq_valueAtInfty,
-    ModularForm.coe_translate, ModularForm.coe_restrict]
 
 end TauCeti.EisensteinSeries
