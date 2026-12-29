@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Grading
+
+/-!
+# Contraction of the first factor of a tensor product of modules
+
+Let `A` be a bialgebra over a commutative semiring `R`, and let `M` and `N` be `A`-modules. A linear
+functional `ξ` on `M` gives the `R`-linear map `M ⊗ N → N`, `m ⊗ n ↦ ξ(m) n`. This file defines it
+on the module `BialgebraModule.Tensor R A M N` and describes it on composites. The map is not
+`A`-linear in general.
+
+## Main definitions
+
+* `TauCeti.BialgebraModule.contractFst`: the map `m ⊗ n ↦ ξ(m) n`.
+
+## Main results
+
+* `TauCeti.BialgebraModule.contractFst_lTensor`: the contraction is natural in `N`, for all
+  `R`-linear maps.
+* `TauCeti.BialgebraModule.contractFst_assoc_rTensor`: for a linear map `φ : B → M ⊗ V`, the
+  contraction of `(φ ⊗ id)(x) ∈ M ⊗ (V ⊗ N)` is the image of `x` under `(contraction ∘ φ) ⊗ id`.
+* `TauCeti.BialgebraModule.contractFst_mem_piece`: if `ξ` vanishes outside degree `p`, the
+  contraction maps `(M ⊗ N)_(p + q)` to `N_q`.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.BialgebraModule
+
+section Basic
+
+variable {R : Type*} (A : Type*) {M N P V B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+  [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+  [AddCommMonoid V] [Module R V] [Module A V] [IsScalarTower R A V]
+  [AddCommMonoid B] [Module R B] [Module A B] [IsScalarTower R A B]
+
+/-- The contraction `M ⊗ N → N`, `m ⊗ n ↦ ξ(m) n`, of the first factor with a functional `ξ`. -/
+noncomputable def contractFst (ξ : Module.Dual R M) : Tensor R A M N →ₗ[R] N :=
+  (TensorProduct.lid R N).toLinearMap ∘ₗ ξ.rTensor N ∘ₗ (tensorEquiv R A M N).toLinearMap
+
+/-- On the native tensor product, the contraction is `ξ ⊗ id` followed by `R ⊗ N ≃ N`. -/
+theorem contractFst_apply (ξ : Module.Dual R M) (x : Tensor R A M N) :
+    contractFst A ξ x = TensorProduct.lid R N (ξ.rTensor N (tensorEquiv R A M N x)) := (rfl)
+
+/-- The contraction of a pure tensor. -/
+@[simp]
+theorem contractFst_tmul (ξ : Module.Dual R M) (m : M) (n : N) :
+    contractFst A ξ (tmul R A m n) = ξ m • n := by
+  simp [contractFst_apply]
+
+/-- **The contraction is natural in the second factor**, for every `R`-linear map `f`. -/
+theorem contractFst_lTensor (ξ : Module.Dual R M) (f : N →ₗ[R] P) (x : Tensor R A M N) :
+    contractFst A ξ ((tensorEquiv R A M P).symm (f.lTensor M (tensorEquiv R A M N x))) =
+      f (contractFst A ξ x) := by
+  induction x using Tensor.inductionOn with
+  | htmul m n => simp
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+
+/-- The contraction of the image of a tensor under two intertwiners. -/
+theorem contractFst_tensorMap (ξ : Module.Dual R V) (f : M →ₗ[A] V) (g : N →ₗ[A] P)
+    (x : Tensor R A M N) : contractFst A ξ (tensorMap R A f g x) =
+      g (contractFst A (ξ ∘ₗ f.restrictScalars R) x) := by
+  induction x using Tensor.inductionOn with
+  | htmul m n => simp [LinearMap.map_smul_of_tower]
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+
+/-- **Two steps**: let `φ : B → M ⊗ V` be a linear map and `x ∈ B ⊗ N`. The `V ⊗ N`-valued
+contraction of `(φ ⊗ id)(x)` is the image of `x` under `(contraction ∘ φ) ⊗ id`. -/
+theorem contractFst_assoc_rTensor (ξ : Module.Dual R M) (φ : B →ₗ[R] Tensor R A M V)
+    (x : Tensor R A B N) :
+    contractFst A ξ (assoc R A M V N ((tensorEquiv R A (Tensor R A M V) N).symm
+        (φ.rTensor N (tensorEquiv R A B N x)))) =
+      (tensorEquiv R A V N).symm ((contractFst A ξ ∘ₗ φ).rTensor N (tensorEquiv R A B N x)) := by
+  induction x using Tensor.inductionOn with
+  | htmul b n =>
+    simp only [tensorEquiv_tmul, LinearMap.rTensor_tmul, tensorEquiv_symm_tmul,
+      LinearMap.comp_apply]
+    induction φ b using Tensor.inductionOn with
+    | htmul m v => simp [smul_tmul']
+    | hadd y z hy hz => simp only [map_add, add_tmul, hy, hz]
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+
+end Basic
+
+section Grading
+
+variable {R : Type*} (A : Type*) {M N ι : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+  [DecidableEq ι] [Add ι] [IsLeftCancelAdd ι]
+  {G : InternalGrading R M ι} {H : InternalGrading R N ι}
+
+/-- If `ξ` vanishes on the pieces of degree different from `p`, the contraction maps
+`(M ⊗ N)_(p + q)` to `N_q`. -/
+theorem contractFst_mem_piece {ξ : Module.Dual R M} {p q : ι}
+    (hξ : ∀ i, i ≠ p → ∀ m ∈ G.piece i, ξ m = 0) {x : Tensor R A M N}
+    (hx : x ∈ ((G.tensorProduct H).map (tensorEquiv R A M N).symm).piece (p + q)) :
+    contractFst A ξ x ∈ H.piece q := by
+  refine map_tensorProduct_piece_le_of_add_eq (C := (H.piece q).comap (contractFst A ξ))
+    (fun i j hij m hm n hn => ?_) hx
+  rw [Submodule.mem_comap, contractFst_tmul]
+  by_cases hi : i = p
+  · subst hi
+    exact Submodule.smul_mem _ _ (add_left_cancel hij ▸ hn)
+  · rw [hξ i hi m hm, zero_smul]
+    exact zero_mem _
+
+end Grading
+
+end TauCeti.BialgebraModule
