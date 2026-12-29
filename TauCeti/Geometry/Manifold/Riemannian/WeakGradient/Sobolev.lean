@@ -85,8 +85,8 @@ function `1` is a test function and is not in the domain. -/
 def minimalGradient : Lp ℂ 2 (riemannianVolume I M) →ₗ.[ℂ] L2ComplexVectorField I M :=
   ((weakGradient I M).domRestrict (initialNegLaplacian I M).domain).closure
 
-/-- The minimal gradient is the closure of the restriction of the weak gradient to the test functions
-in its domain. -/
+/-- The minimal gradient is the closure of the restriction of the weak gradient to the test
+functions in its domain. -/
 theorem minimalGradient_def : minimalGradient I M =
     ((weakGradient I M).domRestrict (initialNegLaplacian I M).domain).closure :=
   (rfl)
@@ -149,9 +149,9 @@ end Boundaryless
 /-! ### The Sobolev spaces -/
 
 variable (I M) in
-/-- **The Sobolev space `H¹(M)`** of complex functions on a Riemannian manifold without boundary: the
-pairs `(u, ∇u)` with `u ∈ L²(M; ℂ)` and `∇u` its square-integrable weak gradient, with the squared
-norm `‖u‖² + ‖∇u‖²`. The function `u` is the image under the injection
+/-- **The Sobolev space `H¹(M)`** of complex functions on a Riemannian manifold without boundary:
+the pairs `(u, ∇u)` with `u ∈ L²(M; ℂ)` and `∇u` its square-integrable weak gradient, with the
+squared norm `‖u‖² + ‖∇u‖²`. The function `u` is the image under the injection
 `(weakGradient I M).graphFst`, and `∇u` the image under `(weakGradient I M).graphSnd`.
 
 When `M` has a boundary, this graph space is not the usual `H¹(M)`: the domain of `weakGradient I M`
