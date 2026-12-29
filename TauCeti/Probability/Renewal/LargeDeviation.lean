@@ -93,13 +93,13 @@ private theorem mul_convolutionPower_restrict_Iic_Ici_le (F : Measure ℝ≥0) [
   -- Adding the missing mass at `0` gives a probability measure with the same mean.
   set G := F.restrict (Iic y) + F (Iic y)ᶜ • dirac 0
   have : IsProbabilityMeasure G := ⟨by
-    rw [add_apply, smul_apply, restrict_apply_univ, measure_univ, smul_eq_mul, mul_one,
-      measure_add_measure_compl measurableSet_Iic, measure_univ]⟩
+    simp only [G, add_apply, smul_apply, restrict_apply_univ, measure_univ, smul_eq_mul, mul_one,
+      measure_add_measure_compl measurableSet_Iic]⟩
   have hG : ∫⁻ p, (p : ℝ≥0∞) ∂G = ∫⁻ p in Iic y, (p : ℝ≥0∞) ∂F := by
     simp [G, lintegral_add_measure]
   have hmarkov := mul_meas_ge_le_lintegral₀ (μ := G.convolutionPower m)
     measurable_coe_nnreal_ennreal.aemeasurable y
-  simp only [ENNReal.coe_le_coe] at hmarkov
+  simp only [ENNReal.coe_le_coe, Ici_def] at hmarkov
   calc (y : ℝ≥0∞) * (F.restrict (Iic y)).convolutionPower m (Ici y)
       ≤ y * G.convolutionPower m (Ici y) :=
         mul_le_mul_right (convolutionPower_mono (Measure.le_add_right le_rfl) m _) _
