@@ -455,7 +455,8 @@ theorem latticeMonodromyHom_torusSymplecticForm (x : ι → AddCircle p) :
       1 :=
   latticeMonodromyHom_eq_one _
     (fun j ↦ (SmoothForm.degreeOneEquiv (torusPeriodForm p j)).contMDiff.continuous)
-    (periodLattice_torusSymplecticForm p) x
+    (fun j b ↦ (periodLattice_torusSymplecticForm p b).ge (AddSubgroup.subset_closure ⟨j, rfl⟩))
+    (periodLattice_torusSymplecticForm p x)
 
 /-- **Period exactness cannot be omitted from Duistermaat's criterion.** For `n ≥ 1`, the
 fibration `(θ, φ) ↦ φ` of the standard symplectic torus has trivial linear monodromy

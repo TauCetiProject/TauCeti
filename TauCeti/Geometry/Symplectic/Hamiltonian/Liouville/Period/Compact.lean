@@ -75,7 +75,7 @@ variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -91,6 +91,7 @@ theorem linearIndependent_of_periodLattice_le_closure {b : B} {v : ι → F →L
     (hcard : Fintype.card ι ≤ finrank ℝ F)
     (hv : h.periodLattice hσc b ≤ AddSubgroup.closure (range v)) :
     LinearIndependent ℝ v :=
+  have := h.finiteDimensional_base b
   IsZLattice.linearIndependent_of_le_span (L := (h.periodLattice hσc b).toIntSubmodule)
     (by rwa [ContinuousLinearMap.dual_finrank_eq])
     fun _ hα ↦ by

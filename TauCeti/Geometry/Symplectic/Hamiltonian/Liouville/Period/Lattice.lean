@@ -17,7 +17,9 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a manifold `B` of dimension `n`. Since `π` is proper and surjective, Hausdorffness of `M`
-implies Hausdorffness of `B` (`IsLagrangianTorusFibration.t2Space_base`).
+implies Hausdorffness of `B` (`IsLagrangianTorusFibration.t2Space_base`). At any base point
+the finite dimension of the total space implies finite dimension of the base model
+(`IsLagrangianTorusFibration.finiteDimensional_base`).
 This file constructs the action of the cotangent
 space `T*_b B` on the fibre `π⁻¹(b)` and its stabilizer, the **period lattice** `Λ_b ⊆ T*_b B`.
 
@@ -212,17 +214,19 @@ private theorem two_mul_card_eq [FiniteDimensional ℝ E] (h : hσ.IsLagrangianT
 
 section Coordinates
 
-variable [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
+variable [FiniteDimensional ℝ E] [IsManifold J ∞ B] [T2Space M]
   (h : hσ.IsLagrangianTorusFibration J π) (b : B)
 
 /-- The coordinates around the fibre over `b` chosen by `exists_coordinates`. -/
 private def coord : B → Fin (finrank ℝ F) → ℝ :=
   have := h.t2Space_base
+  have := h.finiteDimensional_base b
   (h.exists_coordinates b).choose
 
 /-- The differential at `b` of the coordinates `coord`. -/
 private def coordEquiv : F ≃L[ℝ] (Fin (finrank ℝ F) → ℝ) :=
   have := h.t2Space_base
+  have := h.finiteDimensional_base b
   (h.exists_coordinates b).choose_spec.choose
 
 private theorem coord_spec :
@@ -233,6 +237,7 @@ private theorem coord_spec :
       ∀ x ∈ π ⁻¹' {b},
         connectedComponentIn ((h.coord b ∘ π) ⁻¹' {h.coord b (π x)}) x = π ⁻¹' {b} :=
   have := h.t2Space_base
+  have := h.finiteDimensional_base b
   (h.exists_coordinates b).choose_spec.choose_spec
 
 /-- The fibre over `b` is the connected component of each of its points in its level of the
@@ -259,6 +264,7 @@ private theorem contMDiff_coord_comp :
 
 /-- The coordinates of a covector at `b` in the basis dual to the coordinates `coord`. -/
 private def dualCoord : (F →L[ℝ] ℝ) ≃L[ℝ] (Fin (finrank ℝ F) → ℝ) :=
+  have := h.finiteDimensional_base b
   (((h.coordEquiv b).arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)).toLinearEquiv.trans
     (LinearMap.toContinuousLinearMap.symm.trans
       (dotProductEquiv ℝ (Fin (finrank ℝ F))).symm)).toContinuousLinearEquiv
@@ -282,7 +288,7 @@ private theorem mvfderiv_dualCoord_dotProduct_coord (α : F →L[ℝ] ℝ) :
     (h.coord_spec b).2.1]
   exact (φ.comp_apply _ w).symm.trans (DFunLike.congr_fun h2 w)
 
-variable [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+variable [BoundarylessManifold I M]
 
 private theorem isCompleteVectorField_coord_comp (i : Fin (finrank ℝ F)) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((h.coord b ∘ π) · i)) :=
@@ -293,7 +299,7 @@ end Coordinates
 section FiberAction
 
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
-  [FiniteDimensional ℝ F] [IsManifold J ∞ B]
+  [IsManifold J ∞ B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) (b : B)
 
 /-- The stabilizer of `x` for the Hamiltonian flow action of the coordinates `coord ∘ π`. -/
@@ -612,6 +618,7 @@ instance isZLattice_periodLattice : IsZLattice ℝ (h.periodLattice hσc b).toIn
 /-- **The period lattice has rank `dim B`.** -/
 theorem finrank_periodLattice :
     finrank ℤ (h.periodLattice hσc b).toIntSubmodule = finrank ℝ F := by
+  have := h.finiteDimensional_base b
   rw [ZLattice.rank ℝ, (h.dualCoord b).toLinearEquiv.finrank_eq, finrank_fin_fun]
 
 /-! ### The fibre as the torus `T*_b B / Λ_b` -/

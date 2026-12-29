@@ -149,7 +149,7 @@ section General
 variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [I.Boundaryless]
@@ -440,7 +440,7 @@ section Chern
 variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [I.Boundaryless]
@@ -506,7 +506,7 @@ map between the cohomologies of the two sheaves `Λ` is an isomorphism, the peri
 closed lattice family
 (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and it sends the
 image of the Lagrangian class under the connecting map to minus the Chern class. -/
-theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
+theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero [FiniteDimensional ℝ F] :
     letI := h.t2Space_base
     (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
         (h.lagrangianClass hσc) = 0 ↔
@@ -529,7 +529,7 @@ end Paracompact
 
 /-- **The Chern class is the obstruction to a section.** A regular Lagrangian torus fibration over
 a σ-compact base has a smooth section exactly when its Chern class vanishes. -/
-theorem exists_section_iff_chernClass_eq_zero [SigmaCompactSpace B] :
+theorem exists_section_iff_chernClass_eq_zero [FiniteDimensional ℝ F] [SigmaCompactSpace B] :
     letI := h.t2Space_base
     letI := Manifold.locallyCompact_of_finiteDimensional J (M := B)
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.chernClass hσc = 0 :=

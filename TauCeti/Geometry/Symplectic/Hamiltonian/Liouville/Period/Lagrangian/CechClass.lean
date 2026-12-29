@@ -116,7 +116,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [I.Boundaryless]
@@ -237,28 +237,27 @@ theorem exists_isLagrangianMap_iff_lagrangianClass_eq_zero :
 Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes if and only if there is a diffeomorphism
 `T*B/Λ ≃ M` over `B` from the period torus bundle pulling `σ` back to the symplectic form of
 `T*B/Λ`. -/
-theorem exists_periodTorusBundle_iff_lagrangianClass_eq_zero :
+theorem exists_periodTorusBundle_iff_lagrangianClass_eq_zero [FiniteDimensional ℝ F] :
     (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
             CotangentBundle.TorusBundle.symplecticForm _
               (h.isClosedLatticeFamily_periodLatticeFamily hσc)) ↔
-      h.lagrangianClass hσc = 0 := by
-  obtain ⟨U, s, hU, hsm, hs, hL⟩ :=
-    h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  rw [h.lagrangianClass_eq_zero_iff hσc hsm hs hL hU]
-  exact h.exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL
-    hU.exists_mem
+      h.lagrangianClass hσc = 0 :=
+  (h.exists_isLagrangianMap_iff_exists_periodTorusBundle hσc).symm.trans
+    (h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc)
 
 /-- **The Lagrangian class is the obstruction to a section pulling `σ` back to zero.** A regular
 Lagrangian torus fibration `π` has a smooth section `s` with `s^* σ = 0` exactly when its
-Lagrangian class in `H¹(B; Z¹/Λ)` vanishes: both conditions say that `π` is its model `T*B/Λ`. -/
+Lagrangian class in `H¹(B; Z¹/Λ)` vanishes, since such a section is Lagrangian. -/
 theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
     (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
         SmoothForm.mpullback s hsm σ = 0) ↔
       h.lagrangianClass hσc = 0 :=
-  (h.exists_lagrangian_section_iff_periodTorusBundle hσc).trans
-    (h.exists_periodTorusBundle_iff_lagrangianClass_eq_zero hσc)
+  h.exists_isLagrangianMap_iff_exists_mpullback_eq_zero.symm.trans
+    (h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc)
+
+variable [FiniteDimensional ℝ F]
 
 /-- **The Lagrangian class of a fibration with a section.** If `π` has a smooth section `s₀`, its
 Lagrangian class is the class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` in `H¹(B; Z¹/Λ)`: for

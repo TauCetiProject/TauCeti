@@ -77,7 +77,7 @@ variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π)
@@ -96,9 +96,15 @@ theorem restrictPreimage (V : Opens B) :
   have hsurj (x : W) : Surjective (mfderiv I J πV x) := fun w ↦ by
     obtain ⟨v, hv⟩ := h.surjective_mfderiv x w
     exact ⟨v, (hdπ x v).trans hv⟩
+  have hsub : Manifold.IsSubmersionOfComplement
+      (Fin (Module.finrank ℝ E - Module.finrank ℝ F) → ℝ) I J ∞ πV := by
+    rw [Manifold.isSubmersionOfComplement_iff]
+    intro x
+    have := h.finiteDimensional_base (π x)
+    exact hπs.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv
+      isOpen_univ (mem_univ x) (by simp) (hsurj x)
   refine
-    { isSubmersion :=
-        (hπs.isSubmersionOfComplement_of_surjective_mfderiv (by simp) hsurj).isSubmersion
+    { isSubmersion := hsub.isSubmersion
       isLagrangian_ker_mfderiv := fun x ↦ ?_
       isProperMap := h.isProperMap.restrictPreimage (V : Set B)
       isConnected_preimage_singleton := fun b ↦ ?_ }
@@ -133,20 +139,20 @@ def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     V.comap ⟨π, h.contMDiff.continuous⟩ :=
   ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
 /-- The point `restrictSection hs b` of `π⁻¹(V)` is `s b`. -/
 @[simp]
 theorem coe_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     (h.restrictSection hs b : M) = s b :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
 /-- `restrictSection hs` is a section of the restriction `π⁻¹(V) → V` of `π`. -/
 theorem proj_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     (⟨π (h.restrictSection hs b), (h.restrictSection hs b).property⟩ : V) = b :=
   Subtype.ext (hs b b.property)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J ∞ B] in
 /-- A section of `π` smooth on `V` gives a smooth section of the restriction over `V`. -/
 theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) :
     ContMDiff J I ∞ (h.restrictSection hs) := fun b ↦
@@ -195,6 +201,7 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero
     ∃ W : Set B, IsOpen W ∧ b₀ ∈ W ∧ ∃ s : B → M, ContMDiffOn J I ∞ s W ∧
       (∀ b ∈ W, π (s b) = b) ∧ ∀ b ∈ W, ∀ v w : TangentSpace J b,
         SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0 := by
+  have := h.finiteDimensional_base b₀
   -- A smooth local section `s₀` of the submersion `π` over an open neighbourhood `U` of `b₀`.
   obtain ⟨U, hU, hb₀U, s₀, hs₀m, hs₀⟩ :=
     h.isSubmersion.exists_contMDiffOn_section_of_surjective h.surjective b₀

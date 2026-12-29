@@ -76,7 +76,7 @@ variable {E H M F H' B E₂ H₂ M₂ : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂] [TopologicalSpace H₂]
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
@@ -89,7 +89,7 @@ variable {E H M F H' B E₂ H₂ M₂ : Type*}
 section Base
 
 variable {F₂ H₂' B₂ : Type*}
-  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂] [TopologicalSpace H₂']
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [TopologicalSpace H₂']
   {J₂ : ModelWithCorners ℝ F₂ H₂'} [TopologicalSpace B₂] [ChartedSpace H₂' B₂]
   [IsManifold J₂ ∞ B₂]
   {π₂ : M₂ → B₂} {g : B → B₂}
@@ -109,6 +109,7 @@ theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration
     (h.isSubmersion.contMDiff_comp_iff h.surjective le_rfl).1 (hπ ▸ h₂.contMDiff.comp hΨ)
   -- A smooth function `k` on `B₂` with differential `α` at `g b`.
   have := h₂.t2Space_base
+  have := h₂.finiteDimensional_base (g b)
   obtain ⟨k, hk, -, -, -, hkα⟩ :=
     exists_contMDiff_hasCompactSupport_mvfderiv_eq (I := J₂) (g b) (0 : ℝ) α Filter.univ_mem
   have hk2 : ContMDiff J₂ 𝓘(ℝ) 2 k := hk.of_le (by simp)

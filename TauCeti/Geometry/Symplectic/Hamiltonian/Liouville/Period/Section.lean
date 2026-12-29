@@ -100,7 +100,7 @@ variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
@@ -220,7 +220,7 @@ variable (s) in
 private def coverSection (q : (ι → ℝ) × B) : M :=
   h.hamiltonianFlowActionComp hσc hκ (-q.1) (s q.2)
 
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+omit [IsManifold J ∞ B] in
 include hs in
 /-- **The pullback along `(c, x) ↦ (-c) • s x`.** It pulls `σ` back to `s^* σ` plus the form
 `(w, u), (w', u') ↦ w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'`. -/
@@ -268,7 +268,7 @@ private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (�
     ring
   exact congrArg₂ (· + ·) rfl (e _ _ _ _)
 
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+omit [IsManifold J ∞ B] in
 /-- The map `(c, x) ↦ (-c) • s x` is smooth. -/
 private theorem contMDiff_coverSection (hsm : ContMDiff J I ∞ s) :
     ContMDiff (𝓘(ℝ, ι → ℝ).prod J) I ∞ (h.coverSection hσc s hκ) :=
@@ -286,6 +286,7 @@ private theorem isLocalDiffeomorphAt_sectionMap_coordinateCover (hsm : ContMDiff
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   have : Nonempty M := ⟨s q.2⟩
+  have := h.finiteDimensional_base q.2
   have hΨ := isLocalDiffeomorphAt_coordinateCover hκ hq hι
   have hCS := h.contMDiff_coverSection hσc hκ hsm
   refine isLocalDiffeomorphAt_of_eqOn_comp isOpen_univ (mem_univ q)
@@ -346,6 +347,7 @@ private theorem eval₂_mfderiv_sectionMap_coordinateCover (hsm : ContMDiff J I 
             (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj (coordinateCover J κ q) W)) := by
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
+  have := h.finiteDimensional_base q.2
   have hΨ := isLocalDiffeomorphAt_coordinateCover hκ hq hι
   have hΦ := h.isLocalDiffeomorphAt_sectionMap_coordinateCover hσc hs hκ hsm hq hι
   -- Every tangent vector at `coordinateCover J κ q` is the image of one at `q`.
@@ -390,7 +392,8 @@ omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
 include h in
 /-- Every covector `ξ` is `∑ j, c_j dκ_j` at its base point, for smooth coordinates
 `κ : B → ℝⁿ`, `n = dim B`, with bijective differential at the base point of `ξ`. -/
-private theorem exists_coordinateCover_eq_self [T2Space B] (ξ : CotangentBundle J B) :
+private theorem exists_coordinateCover_eq_self [FiniteDimensional ℝ F] [T2Space B]
+    (ξ : CotangentBundle J B) :
     ∃ (κ : B → Fin (finrank ℝ F) → ℝ) (c : Fin (finrank ℝ F) → ℝ),
       ContMDiff J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ κ ∧
         Bijective (mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) ∧
@@ -405,6 +408,7 @@ private theorem exists_coordinateCover_eq_self [T2Space B] (ξ : CotangentBundle
 theorem isLocalDiffeomorph_sectionMap (hsm : ContMDiff J I ∞ s) :
     IsLocalDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I ∞ (h.sectionMap hσc hs) := fun ξ ↦ by
   have := h.t2Space_base
+  have := h.finiteDimensional_base ξ.proj
   obtain ⟨κ, c, hκ, hb, hξ⟩ := h.exists_coordinateCover_eq_self ξ
   rw [← hξ]
   exact h.isLocalDiffeomorphAt_sectionMap_coordinateCover hσc hs hκ hsm hb (Fintype.card_fin _)
@@ -431,6 +435,7 @@ theorem eval₂_mfderiv_sectionMap (hsm : ContMDiff J I ∞ s) (ξ : CotangentBu
           (mfderiv J I s ξ.proj (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj ξ V))
           (mfderiv J I s ξ.proj (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj ξ W)) := by
   have := h.t2Space_base
+  have := h.finiteDimensional_base ξ.proj
   obtain ⟨κ, c, hκ, hb, hξ⟩ := h.exists_coordinateCover_eq_self ξ
   revert V W
   rw [← hξ]

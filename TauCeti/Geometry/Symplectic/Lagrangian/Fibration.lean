@@ -204,6 +204,18 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManif
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
     isIsotropicMap_iff_mpullback_eq_zero hsm]
 
+/-- **Existence of a Lagrangian section in terms of the pullback.** A Lagrangian fibration with
+finite-dimensional total space admits a smooth Lagrangian section exactly when it admits a smooth
+section pulling the two-form back to zero. -/
+theorem exists_isLagrangianMap_iff_exists_mpullback_eq_zero [FiniteDimensional ℝ E]
+    [IsManifold J ∞ B] :
+    (∃ s : B → M, ContMDiff J I ∞ s ∧ (∀ b, π (s b) = b) ∧ hσ.IsLagrangianMap J s) ↔
+      ∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
+        SmoothForm.mpullback s hsm σ = 0 :=
+  exists_congr fun _ ↦ ⟨fun ⟨hsm, hs, hL⟩ ↦
+      ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩,
+    fun ⟨hsm, hs, hL⟩ ↦ ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hL⟩⟩
+
 /-- **Hamiltonian vector fields of arbitrary pulled-back functions are vertical.** Even on a
 fibre meeting the boundary, the differential of the pullback kills all vertical vectors. -/
 theorem hamiltonianVectorField_comp_mem_ker_mfderiv (g : B → ℝ) (x : M) :
@@ -402,6 +414,12 @@ theorem surjective : Surjective π := fun b ↦
 since the projection is proper and surjective. -/
 theorem t2Space_base [T2Space M] : T2Space B :=
   h.isProperMap.t2Space_of_surjective h.surjective
+
+/-- A regular Lagrangian torus fibration with finite-dimensional total space and nonempty base
+has finite-dimensional base model. The differential at a preimage of `b` is surjective. -/
+theorem finiteDimensional_base [FiniteDimensional ℝ E] (b : B) : FiniteDimensional ℝ F := by
+  obtain ⟨x, _⟩ := h.surjective b
+  exact (isRegularPoint_iff.2 (h.surjective_mfderiv x)).finiteDimensional
 
 end IsLagrangianTorusFibration
 

@@ -114,7 +114,7 @@ variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
@@ -145,6 +145,7 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
   have ha : ContMDiffOn J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ a V := fun b hb ↦
     (hloc b hb).contMDiffAt.contMDiffWithinAt
   have := h.t2Space_base
+  have := h.finiteDimensional_base b₀
   obtain ⟨G, hG⟩ := ha.exists_contMDiffMap_eventuallyEq (hV.mem_nhds hb₀)
   obtain ⟨U, hUsub, hU, hb₀U⟩ := mem_nhds_iff.1 (inter_mem hG (hV.mem_nhds hb₀))
   set α := developingForm (2 * Real.pi) G
@@ -178,6 +179,7 @@ theorem isClosed_of_mem_periodLattice {γ : SmoothForm J B ℝ 1}
     (hγ : ∀ b, (SmoothForm.degreeOneEquiv γ b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b) :
     γ.IsClosed := by
   refine (SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero _).2 fun b ↦ ?_
+  have := h.finiteDimensional_base b
   simpa using ((h.isClosedLatticeFamily_periodLatticeFamily hσc).eventually_mextDerivₗ_eq_zero
     (γ := γ) (b := b) (Eventually.of_forall hγ)).self_of_nhds
 
@@ -270,7 +272,7 @@ theorem bijective_torusBundleSectionMap : Bijective (h.torusBundleSectionMap hσ
   ⟨h.injective_torusBundleSectionMap hσc hΛ hΛπ hs,
     h.surjective_torusBundleSectionMap hσc hΛ hΛπ hs⟩
 
-variable [Finite ι]
+variable [FiniteDimensional ℝ F] [Finite ι]
 
 /-- **For a smooth section, the induced map is a local diffeomorphism** `T*B/Λ → M`: its composite
 with the quotient map, a local diffeomorphism, is the section map, which is one. -/
@@ -388,10 +390,8 @@ theorem exists_isLagrangianMap_iff_exists_periodTorusBundle :
       ∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = TorusBundle.proj _ y) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
-            TorusBundle.symplecticForm _ (h.isClosedLatticeFamily_periodLatticeFamily hσc) := by
-  rw [← h.exists_lagrangian_section_iff_periodTorusBundle hσc]
-  exact exists_congr fun _ ↦ ⟨fun ⟨hsm, hs, hL⟩ ↦
-      ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩,
-    fun ⟨hsm, hs, hL⟩ ↦ ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hL⟩⟩
+            TorusBundle.symplecticForm _ (h.isClosedLatticeFamily_periodLatticeFamily hσc) :=
+  h.exists_isLagrangianMap_iff_exists_mpullback_eq_zero.trans
+    (h.exists_lagrangian_section_iff_periodTorusBundle hσc)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

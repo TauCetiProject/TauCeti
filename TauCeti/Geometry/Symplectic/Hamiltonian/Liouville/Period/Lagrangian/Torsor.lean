@@ -114,7 +114,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [I.Boundaryless]
@@ -257,7 +257,6 @@ section Local
 
 variable {V : Opens B} {s : B → M}
 
-omit [FiniteDimensional ℝ F] in
 /-- The zero form on `V` has at `y ∈ V` the value at `y` of the zero form on `B`: it is
 the restriction of the zero form to `V`. -/
 private theorem val_zero_opens {k : ℕ} (y : V) :
@@ -265,7 +264,7 @@ private theorem val_zero_opens {k : ℕ} (y : V) :
   rw [← map_zero (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal),
     SmoothForm.coe_mpullback_subtype_val_apply]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
+omit [FiniteDimensional ℝ E] [IsManifold J ∞ B] [T2Space M]
   [I.Boundaryless] in
 /-- The restricted section pulls the restriction of `σ` back as `s` pulls back `σ`. -/
 private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V)
@@ -281,7 +280,7 @@ private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b)
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp,
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
+omit [FiniteDimensional ℝ E] [T2Space M]
   [I.Boundaryless] in
 /-- If `s` pulls `σ` back to zero on `V`, the restricted section pulls the restriction of `σ` back
 to zero. -/
@@ -296,7 +295,7 @@ private theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I �
   rw [SmoothForm.eval₂_mpullback, h.eval₂_mfderiv_restrictSection hs]
   exact (hL b b.property v w).trans (by simp)
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
+omit [FiniteDimensional ℝ E] [T2Space M]
   [I.Boundaryless] in
 /-- If `s` pulls `σ` back to zero on `V`, then at a point `b` of `V` the form `sV^* σ - dγV`, for
 the restricted section `sV` and the restriction `γV` of a one-form `γ` on `B`, evaluates as
@@ -354,6 +353,7 @@ private theorem exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk {s' : B �
     (h.proj_restrictSection hs') ⟨b, hb⟩
   -- Near `b`, `a` is the restriction of a one-form `γ` on `B`.
   have := h.t2Space_base
+  have := h.finiteDimensional_base b
   obtain ⟨γ, hγ⟩ := SmoothForm.exists_eventually_mpullback_subtype_val_eq a ⟨b, hb⟩
   refine ⟨γ, ?_⟩
   filter_upwards [ha, eventually_eventually_nhds.2 hγ, hγ] with y hy hyγ hyγ'
@@ -854,7 +854,8 @@ theorem exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero (hU : ∀ b,
 Lagrangian sections `s i` of `π` over the members of an open cover `(U i)` of `B`, the class of
 their torsor cocycle vanishes if and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from
 the period torus bundle pulling `σ` back to the symplectic form of `T*B/Λ`. -/
-theorem exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero (hU : ∀ b, ∃ i, b ∈ U i) :
+theorem exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero [FiniteDimensional ℝ F]
+    (hU : ∀ b, ∃ i, b ∈ U i) :
     (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
@@ -930,7 +931,7 @@ include hs in
 primitives `α i` of `s^* σ` on an open cover `(U i)` of `B`, the class of the primitive cocycle
 vanishes if and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from the period torus
 bundle pulling `σ` back to the symplectic form of `T*B/Λ`. -/
-theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero
+theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero [FiniteDimensional ℝ F]
     (hU : ∀ b, ∃ i, b ∈ U i)
     (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s hsm σ).val y) :
     (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
@@ -947,7 +948,7 @@ include hs in
 /-- **The Lagrangian class in `H¹(B; Z¹/Λ)` is the obstruction to a Lagrangian section.** The
 class of the closed two-form `s^* σ` in the Čech cohomology of `B` with values in `Z¹/Λ`, which
 does not depend on a cover, vanishes if and only if `π` has a smooth Lagrangian section. -/
-theorem exists_isLagrangianMap_iff_primitiveCechClass_eq_zero :
+theorem exists_isLagrangianMap_iff_primitiveCechClass_eq_zero [FiniteDimensional ℝ F] :
     letI := h.t2Space_base
     (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
       primitiveCechClass (h.periodLatticeFamily hσc) (SmoothForm.mpullback s hsm σ)
@@ -963,7 +964,7 @@ include hs in
 `T*B/Λ`.** The class of `s^* σ` in the Čech cohomology of `B` with values in `Z¹/Λ` vanishes if
 and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from the period torus bundle pulling `σ`
 back to the symplectic form of `T*B/Λ`. -/
-theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero :
+theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero [FiniteDimensional ℝ F] :
     letI := h.t2Space_base
     (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧

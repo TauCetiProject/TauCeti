@@ -89,7 +89,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
@@ -112,6 +112,7 @@ theorem exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDi
         (mfderiv J I (h.sectionMapGraph hσc hs α) b w) = 0 := by
   -- A smooth primitive `ψ` of the closed form `s^* σ` near `b₀`.
   have := h.t2Space_base
+  have := h.finiteDimensional_base b₀
   obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (r := ⊤) le_top
     (SmoothForm.mpullback s hsm σ).isSmoothForm
     (Eventually.of_forall fun b ↦ congrFun ((SmoothForm.isClosed_def _).1 (hσc.mpullback s hsm)) b)
