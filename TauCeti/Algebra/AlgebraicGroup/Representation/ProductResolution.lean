@@ -118,8 +118,8 @@ theorem sumsOfExteriorProducts_iff {X : FGComoduleCat.{u, u, u} R (iteratedTenso
           listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M k i)) l) :=
   .rfl
 
-/-- The finite sums of exterior products can be described with one fixed list `l` which contains each
-`i` exactly once, since the tensor product of representations is symmetric. -/
+/-- The finite sums of exterior products can be described with one fixed list `l` which contains
+each `i` exactly once, since the tensor product of representations is symmetric. -/
 theorem sumsOfExteriorProducts_iff_of_nodup {l : List ι} (hl : l.Nodup) (hl' : ∀ i, i ∈ l)
     {X : FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)} :
     sumsOfExteriorProducts 𝒰 X ↔
