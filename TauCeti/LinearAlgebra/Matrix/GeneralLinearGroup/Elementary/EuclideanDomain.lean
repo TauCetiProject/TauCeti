@@ -136,7 +136,7 @@ private theorem exists_mem_elementarySubgroup_mul_col_eq_single [Nontrivial n] (
     ∃ e ∈ elementarySubgroup n R,
       ((e * g : GL n R) : Matrix n n R).col p = Pi.single p 1 := by
   have hp : Module.IsUnimodular R (Pi.single p 1 : n → R) :=
-    Module.isUnimodular_pi_iff.mpr ⟨Pi.single p 1, by simp [Pi.single_apply]⟩
+    IsUnit.isUnimodular_pi (i := p) (by simp)
   obtain ⟨e, he, h⟩ := exists_mem_elementarySubgroup_mulVec_single_eq
     ((GeneralLinearGroup.isUnimodular_mulVec_iff g).mpr hp) p
   refine ⟨e⁻¹, inv_mem he, ?_⟩

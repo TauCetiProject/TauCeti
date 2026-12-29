@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LowDimTopology.DehnSurgery.Slope
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Module.Primitive.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner.Conjugation
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # The meridian stabilizer and the slope of a torus surgery
@@ -28,7 +32,8 @@ algebra. The slope is read off the first *column* of `A`; the first row carries 
 ## Main definitions
 
 * `TauCeti.meridianVec`: the meridian class `μ = e₀` in `ℤ³`.
-* `TauCeti.meridianStabilizer`: the subgroup of `GL₃(ℤ)` of the matrices `B` with `B μ = ± μ`.
+* `TauCeti.meridianStabilizer`: the stabilizer in `GL₃(ℤ)` of the line `ℤ μ`, that is, the subgroup
+  of the matrices `B` with `B μ = ± μ`.
 * `TauCeti.meridianBlock ε c D`: the element of the meridian stabilizer with first row `(ε, c)` and
   lower-right block `D`.
 * `TauCeti.surgerySlope A`: the slope `± A μ` of the regluing by `A`.
@@ -55,6 +60,7 @@ algebra. The slope is read off the first *column* of `A`; the first row carries 
 public section
 
 open Matrix
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -95,32 +101,39 @@ theorem isPrimitive_meridianVec : IsPrimitive meridianVec :=
 
 /-! ### The meridian stabilizer -/
 
-/-- The **meridian stabilizer**: the subgroup of `GL₃(ℤ)` of the matrices `B` which preserve the
-meridian class up to sign, `B μ = ± μ`. -/
-def meridianStabilizer : Subgroup (GL (Fin 3) ℤ) where
-  carrier := {B | (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = meridianVec ∨
-    (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = -meridianVec}
-  mul_mem' {B C} hB hC := by
-    simp only [Set.mem_ofPred_eq, Units.val_mul, ← mulVec_mulVec] at *
-    rcases hC with hC | hC <;> rcases hB with hB | hB <;> simp [hC, hB, mulVec_neg]
-  one_mem' := Or.inl (by simp)
-  inv_mem' {B} hB := by
-    have key : ((B⁻¹ : GL (Fin 3) ℤ) : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ
-        ((B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec) = meridianVec := by
-      rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
-    simp only [Set.mem_ofPred_eq] at *
-    rcases hB with hB | hB <;> rw [hB] at key
-    · exact Or.inl key
-    · rw [mulVec_neg] at key
-      exact Or.inr (neg_eq_iff_eq_neg.mp key)
+/-- The **meridian stabilizer**: the stabilizer in `GL₃(ℤ)` of the line `ℤ μ` spanned by the
+meridian class. It consists of the matrices `B` which preserve the meridian class up to sign,
+`B μ = ± μ` (`TauCeti.mem_meridianStabilizer_iff`). -/
+def meridianStabilizer : Subgroup (GL (Fin 3) ℤ) :=
+  MulAction.stabilizer (GL (Fin 3) ℤ) (ℤ ∙ meridianVec)
+
+/-- The meridian stabilizer is the stabilizer of the line spanned by the meridian class. -/
+theorem meridianStabilizer_def :
+    meridianStabilizer = MulAction.stabilizer (GL (Fin 3) ℤ) (ℤ ∙ meridianVec) :=
+  (rfl)
 
 /-- A matrix belongs to the meridian stabilizer exactly when it preserves the meridian class up to
 sign. -/
 theorem mem_meridianStabilizer_iff {B : GL (Fin 3) ℤ} :
     B ∈ meridianStabilizer ↔
       (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = meridianVec ∨
-        (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = -meridianVec :=
-  Iff.rfl
+        (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = -meridianVec := by
+  -- `GL₃(ℤ)` acts on submodules through its matrices (`Units.instSMul`), which agrees with the
+  -- pointwise action of the group only after unfolding instances, so the lemma on spans is applied
+  -- as a term rather than rewritten.
+  have hB : B • (ℤ ∙ meridianVec) = ℤ ∙ ((B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec) :=
+    Submodule.smul_span_singleton B meridianVec
+  rw [meridianStabilizer_def, MulAction.mem_stabilizer_iff, hB, eq_comm,
+    (isPrimitive_iff_isUnimodular.mp isPrimitive_meridianVec).span_singleton_eq_iff]
+  -- The units of `ℤ` are `1` and `-1`.
+  constructor
+  · rintro ⟨ε, h⟩
+    rcases Int.units_eq_one_or ε with rfl | rfl
+    · exact .inl (by simpa using h.symm)
+    · exact .inr (by simpa using h.symm)
+  · rintro (h | h)
+    · exact ⟨1, by simp [h]⟩
+    · exact ⟨-1, by simp [h]⟩
 
 /-- The element `[[ε, c₀, c₁], [0, D₀₀, D₀₁], [0, D₁₀, D₁₁]]` of the meridian stabilizer: the
 product of the sign change `diag(ε, 1, 1)` and the corner matrix `[[1, ε c], [0, D]]`. -/
@@ -207,20 +220,16 @@ theorem meridianBlock_mem_meridianStabilizer (ε : ℤˣ) (c : Fin 2 → ℤ) (D
 entries of its first column vanish; the remaining entry is then automatically `± 1`. -/
 theorem mem_meridianStabilizer_iff_apply {B : GL (Fin 3) ℤ} :
     B ∈ meridianStabilizer ↔ B 1 0 = 0 ∧ B 2 0 = 0 := by
-  constructor
-  · rw [mem_meridianStabilizer_iff]
-    rintro (h | h) <;>
-      exact ⟨by simpa using congr_fun h 1, by simpa using congr_fun h 2⟩
-  · rintro ⟨h₁, h₂⟩
-    have hB : (B : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = B 0 0 • meridianVec := by
-      ext i
-      fin_cases i <;> simp [h₁, h₂]
-    have hdet := (isUnit_iff_isUnit_det _).mp B.isUnit
-    rw [det_fin_three, h₁, h₂] at hdet
-    have h₀ : IsUnit (B 0 0) := isUnit_of_dvd_unit
-      ⟨B 1 1 * B 2 2 - B 1 2 * B 2 1, by ring⟩ hdet
-    rw [mem_meridianStabilizer_iff, hB]
-    exact (Int.isUnit_iff.mp h₀).imp (by simp +contextual) (by simp +contextual)
+  -- The line `ℤ μ` consists of the vectors whose coordinates other than the first vanish.
+  have hline : ℤ ∙ meridianVec = Submodule.pi {i | i ≠ 0} fun _ ↦ (⊥ : Ideal ℤ) := by
+    ext v
+    simp only [Submodule.mem_span_singleton, Submodule.mem_pi, Set.mem_ofPred_eq, Submodule.mem_bot]
+    refine ⟨?_, fun h ↦ ⟨v 0, funext fun i ↦ ?_⟩⟩
+    · rintro ⟨a, rfl⟩ i hi
+      simp [meridianVec_def, hi]
+    · by_cases hi : i = 0 <;> simp [meridianVec_def, hi, h]
+  rw [meridianStabilizer_def, hline, GeneralLinearGroup.mem_stabilizer_pi_iff]
+  simp [Fin.forall_fin_succ]
 
 /-- **The elements of the meridian stabilizer** are the matrices
 `[[ε, c₀, c₁], [0, D₀₀, D₀₁], [0, D₁₀, D₁₁]]` with `ε = ± 1`, `c ∈ ℤ²` and `D ∈ GL₂(ℤ)`. -/
@@ -261,9 +270,7 @@ theorem diagonal_eq_meridianBlock (ε : ℤˣ) :
 /-- The block matrix `1 ⊕ D`, as an element of the meridian stabilizer. -/
 theorem extendGL_succEmb_eq_meridianBlock (D : GL (Fin 2) ℤ) :
     (Fin.succEmb 2).extendGL ℤ D = meridianBlock 1 0 D := by
-  refine Function.Embedding.extendGL_apply_eq_iff.mpr ⟨fun i j ↦ ?_, fun i j h ↦ ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp
-  · fin_cases i <;> fin_cases j <;> simp_all [Fin.range_succ]
+  rw [meridianBlock_one, rightCornerGL_zero]
 
 /-- Every element of the meridian stabilizer is the product of a sign change of the meridian, a
 block matrix `1 ⊕ D` and the unipotent corner matrix `[[1, ε c], [0, 1]]`. -/
@@ -328,25 +335,18 @@ theorem surgerySlope_mul (B A : GL (Fin 3) ℤ) :
   refine Slope.mk_eq_mk _ _ (.inl ?_)
   simp [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, mulVec_mulVec]
 
-/-- The matrix `A⁻¹ A'` fixes the meridian class exactly when `A` and `A'` have the same first
-column. -/
-private theorem inv_mul_mulVec_meridianVec_eq_iff {A A' : GL (Fin 3) ℤ} :
-    ((A⁻¹ * A' : GL (Fin 3) ℤ) : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = meridianVec ↔
-      (A : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec =
-        (A' : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec := by
-  -- Apply the injective map `A *ᵥ ·` to both sides of the left equation.
-  rw [← (mulVec_injective_of_isUnit A.isUnit).eq_iff, mulVec_mulVec, ← Units.val_mul,
-    mul_inv_cancel_left, eq_comm]
-
 /-- **Regluings of equal slope.** Two matrices have the same slope exactly when they differ by right
 multiplication by an element of the meridian stabilizer. -/
 theorem surgerySlope_eq_iff {A A' : GL (Fin 3) ℤ} :
     surgerySlope A = surgerySlope A' ↔ A⁻¹ * A' ∈ meridianStabilizer := by
-  rw [surgerySlope_def, surgerySlope_def, Slope.mk_eq_mk_iff, mem_meridianStabilizer_iff]
-  refine or_congr inv_mul_mulVec_meridianVec_eq_iff.symm ?_
-  -- The sign case is the first one for `A` and `-A'`.
-  have h := inv_mul_mulVec_meridianVec_eq_iff (A := A) (A' := -A')
-  simpa only [mul_neg, Units.val_neg, neg_mulVec, neg_eq_iff_eq_neg] using h.symm
+  -- Move `A⁻¹` to the other side.
+  have h (w : Fin 3 → ℤ) :
+      ((A⁻¹ * A' : GL (Fin 3) ℤ) : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = w ↔
+        (A' : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = (A : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ w := by
+    simp only [← smul_eq_mulVec, ← Units.smul_def, mul_smul, inv_smul_eq_iff]
+  rw [surgerySlope_def, surgerySlope_def, Slope.mk_eq_mk_iff, mem_meridianStabilizer_iff, h, h,
+    mulVec_neg]
+  exact or_congr eq_comm (eq_comm.trans neg_eq_iff_eq_neg)
 
 /-- Right multiplication by an element of the meridian stabilizer does not change the slope. -/
 @[simp]

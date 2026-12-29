@@ -7,22 +7,21 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.Module.Primitive.Basic
-public import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.LinearAlgebra.Unimodular.Gcd
 
 /-!
 # Primitive vectors in `ℤⁿ` and columns of unimodular matrices
 
 A vector of an integer module is primitive (`TauCeti.IsPrimitive`) exactly when it is unimodular
-over `ℤ` (`Module.IsUnimodular`). For a finite coordinate vector this means that its entries have
-greatest common divisor one. Invertible integer matrices preserve primitivity, so their columns are
-primitive; conversely, as soon as there are two coordinates, every primitive vector is a prescribed
-column of an integer matrix of determinant one.
+over `ℤ` (`TauCeti.isPrimitive_iff_isUnimodular`). For a finite coordinate vector this means that
+its entries have greatest common divisor one. Invertible integer matrices preserve primitivity, so
+their columns are primitive; conversely, as soon as there are two coordinates, every primitive
+vector is a prescribed column of an integer matrix of determinant one.
 
 ## Main results
 
-* `TauCeti.isPrimitive_iff_isUnimodular`: primitivity is unimodularity over `ℤ`.
 * `TauCeti.isPrimitive_pi_iff_gcd_eq_one`: a finite integer vector is primitive exactly when the
   gcd of its entries is one.
 * `Matrix.GeneralLinearGroup.isPrimitive_mulVec_iff`: invertible integer matrices preserve and
@@ -36,12 +35,6 @@ public section
 open Matrix
 
 namespace TauCeti
-
-/-- A vector of an integer module is primitive exactly when it is unimodular over `ℤ`. -/
-theorem isPrimitive_iff_isUnimodular {M : Type*} [AddCommGroup M] [Module ℤ M] {v : M} :
-    IsPrimitive v ↔ Module.IsUnimodular ℤ v := by
-  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
-  exact isPrimitive_def.trans Module.isUnimodular_iff.symm
 
 variable {n : Type*} [Fintype n]
 
