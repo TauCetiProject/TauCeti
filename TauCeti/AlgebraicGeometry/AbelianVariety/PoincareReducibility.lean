@@ -40,13 +40,13 @@ generally a finite homomorphism of abelian varieties. This file constructs an ab
 ## The proof
 
 Suppose first that `K` is algebraically closed. Let `c` be an ample class on `A`, and let `Z ⊆ A(K)`
-be the group of points `a` such that `t_a^* c · c⁻¹` is trivial on `B`. Every class `t_a^* c · c⁻¹`
-restricts on `B` to a translation-invariant class, and hence to a class `t_b^* (c|_B) · (c|_B)⁻¹`
-for a point `b` of `B`, as `c|_B` is ample
-(`TauCeti.GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass`). So `A(K) = B(K) + Z`. On the
-other hand, `B(K) ∩ Z` is the group `K(c|_B)(K)`, which is finite. The complement `C` is the
-identity component of `Z`, a closed subgroup of `A`: since `C(K)` has finite index in `Z` and `A(K)`
-is divisible, `A(K) = B(K) + C(K)`.
+be the group of points `a` such that `i^* (t_a^* c · c⁻¹)` is trivial. For every point `a` of `A`
+the class `i^* (t_a^* c · c⁻¹)` on `B` is translation-invariant, and hence of the form
+`t_b^* (i^* c) · (i^* c)⁻¹` for a point `b` of `B`, as `i^* c` is ample
+(`TauCeti.GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass`). So `A(K) = i(B(K)) + Z`. On the
+other hand, the inverse image `i⁻¹(Z) ⊆ B(K)` is the group `K(i^* c)(K)`, which is finite. The
+complement `C` is the identity component of `Z`, a closed subgroup of `A`: since `C(K)` has finite
+index in `Z` and `A(K)` is divisible, `A(K) = i(B(K)) + C(K)`.
 
 Over a general field, the existence of `C` is equivalent to that of a homomorphism `r : A ⟶ B` with
 `r ∘ i = [n]` for some `n ≠ 0`
@@ -257,7 +257,7 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   have : Mono (Hom.toOverHom j) :=
     Over.mono_of_mono_left (hk := inferInstanceAs (Mono (Hom.toSchemeHom j))) _
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
-  · -- The points of `B` in `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
+  · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
     have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
       (hc.pullback (Hom.toOverHom i).left)
@@ -267,7 +267,7 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
     refine comp_toOverHom_mem_orthogonalPoints_iff.mp (hq ▸ ?_)
     exact comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem
       (fun _ ↦ mem_orthogonalPoints_of_pointValue_mem_closure) q
-  · -- Every point is in `B(K) + Z`, and a multiple of it is in `B(K) + C(K)`.
+  · -- Every point is in `i(B(K)) + Z`, and a multiple of it is in `i(B(K)) + C(K)`.
     obtain ⟨n, hn, hpow⟩ :=
       A.exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow Z
     refine surjective_toSchemeHom_fst_comp_mul_snd_comp i j hn.ne' fun a ↦ ?_

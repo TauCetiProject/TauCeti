@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Morphism
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Base change of abelian-variety homomorphisms
@@ -31,6 +31,8 @@ Base change also respects the pointwise group law on homomorphisms of
 `AbelianVariety.Hom.baseChange_one`, `baseChange_mul`, `baseChange_inv`, `baseChange_div` and
 `baseChange_zpow` its unbundled forms.
 
+A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite with the projection
+`B.baseChange L ⟶ B`; `AbelianVariety.compBaseChangeπMonoidHom` is this embedding of groups.
 Extension of scalars is faithful (`AbelianVariety.Hom.baseChange_inj`), since the projection
 `A.baseChange L ⟶ A` is an epimorphism of schemes.
 
@@ -411,6 +413,36 @@ lemma baseChangePointMulEquiv_postcomp {A B : AbelianVariety K} (f : A ⟶ B)
     (Over.mapPullbackAdj _).homEquiv_naturality_right_symm
       (p ≫ eqToHom (baseChange_toOver A L)) (Hom.toOverHom f)
 
+/-- Composition of a homomorphism `f : D ⟶ B_L` of abelian varieties over `L` with the projection
+`B_L ⟶ B`, as a morphism of schemes over `K`. It identifies the group of homomorphisms `D ⟶ B_L`
+with a subgroup of the group of `K`-morphisms `D ⟶ B`
+(`AbelianVariety.compBaseChangeπMonoidHom_injective`). -/
+def compBaseChangeπMonoidHom {L : Type u} [Field L] [Algebra K L] (D : AbelianVariety L)
+    (B : AbelianVariety K) :
+    (D ⟶ B.baseChange L) →* ((Over.map (Spec.algebraMap K L)).obj D.toOver ⟶ B.toOver) :=
+  (baseChangePointMulEquiv B L D.toOver).toMonoidHom.comp
+    { toFun := Hom.toOverHom, map_one' := Hom.toOverHom_one, map_mul' := Hom.toOverHom_mul }
+
+/-- `compBaseChangeπMonoidHom` is the point comparison applied to the morphism over `Spec L`
+underlying a homomorphism. -/
+lemma compBaseChangeπMonoidHom_apply {L : Type u} [Field L] [Algebra K L]
+    {D : AbelianVariety L} {B : AbelianVariety K} (f : D ⟶ B.baseChange L) :
+    compBaseChangeπMonoidHom D B f =
+      baseChangePointMulEquiv B L D.toOver (Hom.toOverHom f) := (rfl)
+
+/-- The scheme morphism underlying `compBaseChangeπMonoidHom D B f` is `D ⟶ B_L ⟶ B`. -/
+@[simp]
+lemma compBaseChangeπMonoidHom_apply_left {L : Type u} [Field L] [Algebra K L]
+    {D : AbelianVariety L} {B : AbelianVariety K} (f : D ⟶ B.baseChange L) :
+    (compBaseChangeπMonoidHom D B f).left = Hom.toSchemeHom f ≫ B.baseChangeπ L :=
+  baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _ _
+
+/-- A homomorphism `D ⟶ B_L` is determined by the morphism `D ⟶ B_L ⟶ B` over `K`. -/
+lemma compBaseChangeπMonoidHom_injective {L : Type u} [Field L] [Algebra K L]
+    (D : AbelianVariety L) (B : AbelianVariety K) :
+    Function.Injective (compBaseChangeπMonoidHom D B) :=
+  (baseChangePointMulEquiv B L D.toOver).injective.comp fun _ _ h ↦ Hom.toOverHom_injective h
+
 /-! ### Descent of equalities
 
 The projection `A_L ⟶ A` is an epimorphism, so extension of scalars loses no information on
@@ -418,7 +450,7 @@ homomorphisms. -/
 
 open MonoidalCategory in
 /-- The zero section of `A_L` lies over the zero section of `A`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma zeroSection_comp_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
     (A.baseChange L).zeroSection ≫ A.baseChangeπ L = Spec.algebraMap K L ≫ A.zeroSection := by
   have h := baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ A L (𝟙_ _) 1
@@ -435,7 +467,7 @@ instance epi_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra
 lemma Hom.ext_of_comp_baseChangeπ {B : AbelianVariety K} {L : Type u} [Field L] [Algebra K L]
     {D : AbelianVariety L} {f g : D ⟶ B.baseChange L}
     (h : Hom.toSchemeHom f ≫ B.baseChangeπ L = Hom.toSchemeHom g ≫ B.baseChangeπ L) : f = g :=
-  Hom.ext ((B.isPullback_baseChangeπ L).hom_ext h (by simp))
+  Hom.toOverHom_injective (Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) h)
 
 /-- Two homomorphisms of abelian varieties are equal if and only if they are equal after extension
 of scalars. -/

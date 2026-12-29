@@ -37,7 +37,7 @@ open Topology
 
 universe u v
 
-namespace AlgebraicGeometry.Scheme.Hom
+namespace TauCeti.AlgebraicGeometry
 
 variable {S : Scheme.{u}} {X G : Over S} [GrpObj G]
 
@@ -78,4 +78,4 @@ theorem eq_of_forall_pullback_map_eq_of_isIso_app {J : Type v} {T : J → Scheme
   rw [div_eq_toUnit_comp_of_forall_pullback_map_eq i hi hX x₀ h, GrpObj.comp_div, h₀, div_self',
     comp_one]
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry

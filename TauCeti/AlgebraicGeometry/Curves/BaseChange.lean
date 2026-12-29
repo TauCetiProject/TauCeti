@@ -178,13 +178,13 @@ variable (X) {K}
 over `K`. -/
 noncomputable def baseChangeConj (g : K ≃ₐ[k] K) :
     (X.baseChange K).toScheme ⟶ (X.baseChange K).toScheme :=
-  AffineInvariantQuotient.baseChangeSpecComap (X.isPullback_baseChange K) g
+  (X.isPullback_baseChange K).baseChangeSpecComap g
 
 /-- The conjugation is a morphism over `X`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeConj_baseChangeFst (g : K ≃ₐ[k] K) :
     X.baseChangeConj g ≫ X.baseChangeFst K = X.baseChangeFst K :=
-  AffineInvariantQuotient.baseChangeSpecComap_fst _ g
+  (X.isPullback_baseChange K).baseChangeSpecComap_fst g
 
 /-- The conjugation by `g` lies over the action of `g` on `Spec K`. -/
 @[reassoc (attr := simp)]
@@ -193,20 +193,20 @@ theorem baseChangeConj_over (g : K ≃ₐ[k] K) :
       ((X.baseChange K).toScheme ↘ Spec (.of K)) ≫
         Spec.map (CommRingCat.ofHom (g : K →+* K)) := by
   rw [← AffineInvariantQuotient.specComap_algEquiv]
-  exact AffineInvariantQuotient.baseChangeSpecComap_snd _ g
+  exact (X.isPullback_baseChange K).baseChangeSpecComap_snd g
 
 /-- The conjugation by the identity is the identity. -/
 @[simp]
 theorem baseChangeConj_one : X.baseChangeConj (1 : K ≃ₐ[k] K) = 𝟙 _ :=
-  AffineInvariantQuotient.baseChangeSpecComap_one _
+  (X.isPullback_baseChange K).baseChangeSpecComap_one
 
 /-- The conjugation by `g * h` is the conjugation by `g` followed by the conjugation by `h`. -/
 theorem baseChangeConj_mul (g h : K ≃ₐ[k] K) :
     X.baseChangeConj (g * h) = X.baseChangeConj g ≫ X.baseChangeConj h :=
-  AffineInvariantQuotient.baseChangeSpecComap_mul _ g h
+  (X.isPullback_baseChange K).baseChangeSpecComap_mul g h
 
 instance (g : K ≃ₐ[k] K) : IsIso (X.baseChangeConj g) :=
-  inferInstanceAs (IsIso (AffineInvariantQuotient.baseChangeSpecComap _ g))
+  inferInstanceAs (IsIso ((X.isPullback_baseChange K).baseChangeSpecComap g))
 
 variable {X}
 

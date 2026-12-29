@@ -26,7 +26,8 @@ The finite-group properties of the projection are developed in
 * `quotient`: the spectrum of the fixed subring.
 * `projection`: the invariant-spectrum projection.
 * `specComap`: the contravariant spectrum map of an action element.
-* `baseChangeSpecComap`: the endomorphism `id × specComap A G g` of a base change `X ×_R Spec A`.
+* `CategoryTheory.IsPullback.baseChangeSpecComap`: the endomorphism `id × specComap A G g` of a
+  base change `X ×_R Spec A`.
 * `specAction`: for a group action, the induced action on `Spec A` by automorphisms.
 * `actionMap`: the action graphs mapped into the kernel pair of the quotient projection.
 * `desc`: descent of an invariant morphism to an affine target.
@@ -136,40 +137,6 @@ theorem specComap_specAlgebraMap (R : Type u) [CommRing R] [Algebra R A] [SMulCo
   rw [specComap_def, ← Spec.map_comp]
   exact congrArg Spec.map (by ext r; exact smul_algebraMap g r)
 
-section BaseChange
-
-variable {A G} {R : Type u} [CommRing R] [Algebra R A] [SMulCommClass G R A] {X P : Scheme.{u}}
-  {f : X ⟶ Spec (CommRingCat.of R)} {π : P ⟶ X} {s : P ⟶ Spec (CommRingCat.of A)}
-  (hP : IsPullback π s f (Spec.algebraMap R A))
-
-/-- Let `P = X ×_R Spec A` be the base change to `A` of a scheme `X` over an invariant base ring
-`R`. The endomorphism `id × specComap A G g` of `P`. -/
-noncomputable def baseChangeSpecComap (g : G) : P ⟶ P :=
-  hP.lift π (s ≫ specComap A G g) (by rw [Category.assoc, specComap_specAlgebraMap, hP.w])
-
-/-- The endomorphism `id × specComap A G g` lies over `X`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeSpecComap_fst (g : G) : baseChangeSpecComap hP g ≫ π = π :=
-  hP.lift_fst _ _ _
-
-/-- The endomorphism `id × specComap A G g` lies over `specComap A G g`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeSpecComap_snd (g : G) :
-    baseChangeSpecComap hP g ≫ s = s ≫ specComap A G g :=
-  hP.lift_snd _ _ _
-
-/-- The identity element induces the identity of the base change. -/
-@[simp]
-theorem baseChangeSpecComap_one : baseChangeSpecComap hP (1 : G) = 𝟙 P :=
-  hP.hom_ext (by simp) (by simp)
-
-/-- The endomorphisms `id × specComap A G g` form a right action on the base change. -/
-theorem baseChangeSpecComap_mul (g h : G) :
-    baseChangeSpecComap hP (g * h) = baseChangeSpecComap hP g ≫ baseChangeSpecComap hP h :=
-  hP.hom_ext (by simp) (by simp)
-
-end BaseChange
-
 section ActionMap
 
 variable [Small.{u} G]
@@ -278,14 +245,6 @@ instance (g : G) : IsIso (specComap A G g) := by
   rw [specComap_def]
   exact isIso_SpecMap_iff.mpr (MulSemiringAction.toRingEquiv G A g).bijective
 
-/-- A group acts on a base change `X ×_R Spec A` by automorphisms. -/
-instance {A G} [CommRing A] [Group G] [MulSemiringAction G A] {R : Type u} [CommRing R]
-    [Algebra R A] [SMulCommClass G R A] {X P : Scheme.{u}} {f : X ⟶ Spec (CommRingCat.of R)}
-    {π : P ⟶ X} {s : P ⟶ Spec (CommRingCat.of A)} (hP : IsPullback π s f (Spec.algebraMap R A))
-    (g : G) : IsIso (baseChangeSpecComap hP g) :=
-  ⟨baseChangeSpecComap hP g⁻¹, by simp [← baseChangeSpecComap_mul],
-    by simp [← baseChangeSpecComap_mul]⟩
-
 /-- The contravariant spectrum map of `g` is the standard spectrum action by `g⁻¹`. -/
 @[simp]
 theorem specComap_base_apply (g : G) (x : PrimeSpectrum A) :
@@ -315,3 +274,54 @@ theorem specAction_apply (g : G) (x : PrimeSpectrum A) :
 end Group
 
 end TauCeti.AffineInvariantQuotient
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AffineInvariantQuotient
+
+universe u v
+
+variable {A : Type u} {G : Type v} [CommRing A] {R : Type u} [CommRing R] [Algebra R A]
+  {X P : Scheme.{u}} {f : X ⟶ Spec (CommRingCat.of R)} {π : P ⟶ X}
+  {s : P ⟶ Spec (CommRingCat.of A)}
+
+section Monoid
+
+variable [Monoid G] [MulSemiringAction G A] [SMulCommClass G R A]
+  (hP : IsPullback π s f (Spec.algebraMap R A))
+
+/-- Let `P = X ×_R Spec A` be the base change to `A` of a scheme `X` over an invariant base ring
+`R`. The endomorphism `id × specComap A G g` of `P`. -/
+noncomputable def baseChangeSpecComap (g : G) : P ⟶ P :=
+  hP.lift π (s ≫ specComap A G g) (by rw [Category.assoc, specComap_specAlgebraMap, hP.w])
+
+/-- The endomorphism `id × specComap A G g` lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeSpecComap_fst (g : G) : hP.baseChangeSpecComap g ≫ π = π :=
+  hP.lift_fst _ _ _
+
+/-- The endomorphism `id × specComap A G g` lies over `specComap A G g`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeSpecComap_snd (g : G) :
+    hP.baseChangeSpecComap g ≫ s = s ≫ specComap A G g :=
+  hP.lift_snd _ _ _
+
+/-- The identity element induces the identity of the base change. -/
+@[simp]
+theorem baseChangeSpecComap_one : hP.baseChangeSpecComap (1 : G) = 𝟙 P :=
+  hP.hom_ext (by simp) (by simp)
+
+/-- The endomorphisms `id × specComap A G g` form a right action on the base change. -/
+theorem baseChangeSpecComap_mul (g h : G) :
+    hP.baseChangeSpecComap (g * h) = hP.baseChangeSpecComap g ≫ hP.baseChangeSpecComap h :=
+  hP.hom_ext (by simp) (by simp)
+
+end Monoid
+
+/-- A group acts on a base change `X ×_R Spec A` by automorphisms. -/
+instance isIso_baseChangeSpecComap [Group G] [MulSemiringAction G A] [SMulCommClass G R A]
+    (hP : IsPullback π s f (Spec.algebraMap R A)) (g : G) : IsIso (hP.baseChangeSpecComap g) :=
+  ⟨hP.baseChangeSpecComap g⁻¹, by simp [← baseChangeSpecComap_mul],
+    by simp [← baseChangeSpecComap_mul]⟩
+
+end CategoryTheory.IsPullback

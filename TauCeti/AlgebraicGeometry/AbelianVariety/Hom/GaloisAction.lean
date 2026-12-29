@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Action.Defs
-public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Rigidity.NormalExtension
 import TauCeti.FieldTheory.Galois.FixedField
 
@@ -71,62 +69,43 @@ variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
 `L / K`. -/
 def baseChangeGalois (σ : Gal(L/K)) :
     (A.baseChange L).toScheme ⟶ (A.baseChange L).toScheme :=
-  baseChangeSpecComap (A.isPullback_baseChangeπ L) σ
+  (A.isPullback_baseChangeπ L).baseChangeSpecComap σ
 
 /-- The automorphism `id × Spec σ` of `A_L` lies over `A`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeGalois_comp_baseChangeπ (σ : Gal(L/K)) :
     A.baseChangeGalois σ ≫ A.baseChangeπ L = A.baseChangeπ L :=
-  baseChangeSpecComap_fst _ σ
+  (A.isPullback_baseChangeπ L).baseChangeSpecComap_fst σ
 
 /-- The automorphism `id × Spec σ` of `A_L` lies over `Spec σ`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeGalois_comp_hom (σ : Gal(L/K)) :
     A.baseChangeGalois σ ≫ (A.baseChange L).toOver.hom =
       (A.baseChange L).toOver.hom ≫ specComap L Gal(L/K) σ :=
-  baseChangeSpecComap_snd _ σ
+  (A.isPullback_baseChangeπ L).baseChangeSpecComap_snd σ
 
 /-- The identity of `L` induces the identity of `A_L`. -/
 @[simp]
 theorem baseChangeGalois_one : A.baseChangeGalois (1 : Gal(L/K)) = 𝟙 _ :=
-  baseChangeSpecComap_one _
+  (A.isPullback_baseChangeπ L).baseChangeSpecComap_one
 
 /-- The automorphisms `id × Spec σ` form a right action on `A_L`. -/
 theorem baseChangeGalois_mul (σ τ : Gal(L/K)) :
     A.baseChangeGalois (σ * τ) = A.baseChangeGalois σ ≫ A.baseChangeGalois τ :=
-  baseChangeSpecComap_mul _ σ τ
+  (A.isPullback_baseChangeπ L).baseChangeSpecComap_mul σ τ
 
 instance (σ : Gal(L/K)) : IsIso (A.baseChangeGalois σ) :=
-  inferInstanceAs (IsIso (baseChangeSpecComap _ σ))
+  inferInstanceAs (IsIso ((A.isPullback_baseChangeπ L).baseChangeSpecComap σ))
 
 /-- The automorphisms `id × Spec σ` move the zero section of `A_L` by `Spec σ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem zeroSection_comp_baseChangeGalois (σ : Gal(L/K)) :
     (A.baseChange L).zeroSection ≫ A.baseChangeGalois σ =
       specComap L Gal(L/K) σ ≫ (A.baseChange L).zeroSection :=
-  (A.isPullback_baseChangeπ L).hom_ext
-    (by simp [zeroSection_comp_baseChangeπ, specComap_specAlgebraMap_assoc])
+  (A.isPullback_baseChangeπ L).hom_ext (by simp)
     (by simp [reassoc_of% (A.baseChange L).zeroSection_comp_toOver_hom])
 
 variable {A}
-
-/-- A homomorphism `f : A_L ⟶ B_L`, viewed as the morphism `A_L ⟶ B_L ⟶ B` of schemes over `K`.
-This identifies the group of homomorphisms with a subgroup of the group of `K`-morphisms
-`A_L ⟶ B`. -/
-private def toBase : (A.baseChange L ⟶ B.baseChange L) →*
-    ((Over.map (Spec.algebraMap K L)).obj (A.baseChange L).toOver ⟶ B.toOver) :=
-  (baseChangePointMulEquiv B L _).toMonoidHom.comp
-    { toFun := Hom.toOverHom, map_one' := Hom.toOverHom_one, map_mul' := Hom.toOverHom_mul }
-
-/-- The underlying morphism of `toBase f` is `A_L ⟶ B_L ⟶ B`. -/
-private theorem toBase_left (f : A.baseChange L ⟶ B.baseChange L) :
-    (toBase f).left = Hom.toSchemeHom f ≫ B.baseChangeπ L :=
-  baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _ _
-
-/-- `A_L ⟶ B_L ⟶ B` determines `A_L ⟶ B_L`. -/
-private theorem toBase_injective :
-    Function.Injective (toBase : (A.baseChange L ⟶ B.baseChange L) → _) :=
-  (baseChangePointMulEquiv B L _).injective.comp fun _ _ h ↦ Hom.toOverHom_injective h
 
 variable (A) in
 /-- The automorphism `baseChangeGalois`, as a morphism of schemes over `K`. -/
@@ -136,32 +115,30 @@ private def galoisOver (σ : Gal(L/K)) :
   Over.homMk (A.baseChangeGalois σ) (by simp)
 
 /-- The morphism `A_L ⟶ B_L` which defines `σ • f` preserves the unit sections. -/
-private theorem one_comp_symm_galoisOver_comp_toBase (σ : Gal(L/K))
+private theorem one_comp_symm_galoisOver_comp (σ : Gal(L/K))
     (f : A.baseChange L ⟶ B.baseChange L) :
-    η[(A.baseChange L).toOver] ≫ (baseChangePointMulEquiv B L _).symm (galoisOver A σ ≫ toBase f) =
-      η[(B.baseChange L).toOver] := by
-  ext1
-  refine (B.isPullback_baseChangeπ L).hom_ext ?_ ((Over.w _).trans (Over.w _).symm)
+    η[(A.baseChange L).toOver] ≫ (baseChangePointMulEquiv B L _).symm
+        (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f) = η[(B.baseChange L).toOver] := by
+  refine Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) ?_
   have h := baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _
-    ((baseChangePointMulEquiv B L _).symm (galoisOver A σ ≫ toBase f))
-  rw [MulEquiv.apply_symm_apply, Over.comp_left, toBase_left] at h
+    ((baseChangePointMulEquiv B L _).symm (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f))
+  rw [MulEquiv.apply_symm_apply, Over.comp_left, compBaseChangeπMonoidHom_apply_left] at h
   rw [Over.comp_left, Category.assoc, ← h]
   -- The unit of an abelian variety and its zero section are the same morphism.
-  exact (A.zeroSection_comp_baseChangeGalois_assoc σ _).trans (by
-    rw [zeroSection_comp_toSchemeHom_assoc, B.zeroSection_comp_baseChangeπ,
-      specComap_specAlgebraMap_assoc])
+  exact (A.zeroSection_comp_baseChangeGalois_assoc σ _).trans (by simp)
 
 /-- The conjugate of `f : A_L ⟶ B_L` by an automorphism `σ` of `L / K`; it is written `σ • f`. -/
 private def galoisConj (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
     A.baseChange L ⟶ B.baseChange L :=
-  (Hom.equivPointed _ _).symm ⟨_, one_comp_symm_galoisOver_comp_toBase σ f⟩
+  (Hom.equivPointed _ _).symm ⟨_, one_comp_symm_galoisOver_comp σ f⟩
 
 /-- The morphism `A_L ⟶ B_L ⟶ B` of `σ • f` is that of `f` precomposed with `id × Spec σ`. -/
-private theorem toBase_galoisConj (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
-    toBase (galoisConj σ f) = galoisOver A σ ≫ toBase f := by
-  -- `toBase` is `baseChangePointMulEquiv` applied to the morphism over `Spec L`, by definition.
-  change baseChangePointMulEquiv B L _ (Hom.toOverHom (galoisConj σ f)) = _
-  rw [galoisConj, Hom.toOverHom_equivPointed_symm_apply, MulEquiv.apply_symm_apply]
+private theorem compBaseChangeπ_galoisConj (σ : Gal(L/K))
+    (f : A.baseChange L ⟶ B.baseChange L) :
+    compBaseChangeπMonoidHom _ _ (galoisConj σ f) =
+      galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f := by
+  rw [compBaseChangeπMonoidHom_apply, galoisConj, Hom.toOverHom_equivPointed_symm_apply,
+    MulEquiv.apply_symm_apply]
 
 namespace Hom
 
@@ -172,24 +149,26 @@ the automorphisms `id × Spec σ` of `A_L` and `B_L`
     MulDistribMulAction Gal(L/K) (A.baseChange L ⟶ B.baseChange L) where
   smul := galoisConj
   one_smul f := by
-    apply toBase_injective
-    refine (toBase_galoisConj 1 f).trans ?_
+    apply compBaseChangeπMonoidHom_injective
+    refine (compBaseChangeπ_galoisConj 1 f).trans ?_
     ext1
     simp [galoisOver]
   mul_smul σ τ f := by
-    apply toBase_injective
-    refine (toBase_galoisConj _ f).trans (.trans ?_
-      ((toBase_galoisConj σ _).trans (congrArg _ (toBase_galoisConj τ f))).symm)
+    apply compBaseChangeπMonoidHom_injective
+    refine (compBaseChangeπ_galoisConj _ f).trans (.trans ?_
+      ((compBaseChangeπ_galoisConj σ _).trans
+        (congrArg _ (compBaseChangeπ_galoisConj τ f))).symm)
     ext1
     simp [galoisOver, baseChangeGalois_mul]
   smul_mul σ f g := by
-    apply toBase_injective
-    refine (toBase_galoisConj _ _).trans ?_
+    apply compBaseChangeπMonoidHom_injective
+    refine (compBaseChangeπ_galoisConj _ _).trans ?_
     rw [map_mul, map_mul, MonObj.comp_mul]
-    exact congr_arg₂ (· * ·) (toBase_galoisConj σ f).symm (toBase_galoisConj σ g).symm
+    exact congr_arg₂ (· * ·) (compBaseChangeπ_galoisConj σ f).symm
+      (compBaseChangeπ_galoisConj σ g).symm
   smul_one σ := by
-    apply toBase_injective
-    refine (toBase_galoisConj _ _).trans ?_
+    apply compBaseChangeπMonoidHom_injective
+    refine (compBaseChangeπ_galoisConj _ _).trans ?_
     rw [map_one, MonObj.comp_one]
 
 end Hom
@@ -200,8 +179,9 @@ end Hom
 theorem toSchemeHom_smul_comp_baseChangeπ (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
     Hom.toSchemeHom (σ • f) ≫ B.baseChangeπ L =
       A.baseChangeGalois σ ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
-  have h := congrArg Over.Hom.left (toBase_galoisConj σ f)
-  rw [Over.comp_left, toBase_left, toBase_left] at h
+  have h := congrArg Over.Hom.left (compBaseChangeπ_galoisConj σ f)
+  rw [Over.comp_left, compBaseChangeπMonoidHom_apply_left,
+    compBaseChangeπMonoidHom_apply_left] at h
   -- `σ • f` is `galoisConj σ f`, and `galoisOver A σ` lifts `A.baseChangeGalois σ`, by definition.
   exact h
 
@@ -235,9 +215,7 @@ theorem smul_mulBy (σ : Gal(L/K)) (n : ℤ) :
 theorem smul_comp (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L)
     (g : B.baseChange L ⟶ C.baseChange L) : σ • (f ≫ g) = (σ • f) ≫ (σ • g) := by
   apply Hom.ext_of_comp_baseChangeπ
-  rw [toSchemeHom_smul_comp_baseChangeπ, Hom.toSchemeHom_comp, Hom.toSchemeHom_comp, Category.assoc,
-    Category.assoc, toSchemeHom_smul_comp_baseChangeπ,
-    baseChangeGalois_comp_toSchemeHom_assoc]
+  simp [← baseChangeGalois_comp_toSchemeHom_assoc]
 
 /-! ### Descent -/
 
@@ -251,15 +229,14 @@ theorem exists_hom_baseChange_eq_iff [Normal K L] {f : A.baseChange L ⟶ B.base
     A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
   have h₀ : (A.baseChange L).zeroSection ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L =
       Spec.algebraMap K L ≫ η[B.toOver].left := by
-    rw [zeroSection_comp_toSchemeHom_assoc]
-    exact B.zeroSection_comp_baseChangeπ L
-  obtain ⟨g, hg, -⟩ := Scheme.existsUnique_comp_left_eq_of_normal (A.isPullback_baseChangeπ L)
+    simp
+  obtain ⟨g, hg, -⟩ := (A.isPullback_baseChangeπ L).existsUnique_comp_left_eq_of_normal
     A.baseChangeGalois_comp_baseChangeπ A.baseChangeGalois_comp_hom
     (Hom.toSchemeHom f ≫ B.baseChangeπ L)
     (fun σ ↦ by rw [← toSchemeHom_smul_comp_baseChangeπ, hf]) η[A.toOver] η[B.toOver]
     (A.baseChange L).zeroSection (A.zeroSection_comp_baseChangeπ L) h₀
   have hg₀ : η[A.toOver] ≫ g = η[B.toOver] :=
-    Scheme.comp_eq_of_comp_left_eq (A.zeroSection_comp_baseChangeπ L) h₀ hg
+    comp_eq_of_comp_left_eq (A.zeroSection_comp_baseChangeπ L) h₀ hg
   refine ⟨(Hom.equivPointed A B).symm ⟨g, hg₀⟩, Hom.ext_of_comp_baseChangeπ ?_⟩
   rw [(isPullback_toSchemeHom_baseChange _ L).w, ← hg]
   exact congrArg (fun k ↦ A.baseChangeπ L ≫ k.left) (Hom.toOverHom_equivPointed_symm_apply ⟨g, hg₀⟩)
@@ -269,20 +246,18 @@ variable (A B L) in
 `Hom(A_L, B_L)` fixed by the automorphisms of `L / K`. -/
 def baseChangeEquivFixedPoints [Normal K L] :
     (A ⟶ B) ≃* FixedPoints.subgroup Gal(L/K) (A.baseChange L ⟶ B.baseChange L) :=
-  let φ : (A ⟶ B) →* FixedPoints.subgroup Gal(L/K) (A.baseChange L ⟶ B.baseChange L) :=
-    { toFun f := ⟨Hom.baseChange f L, fun σ ↦ smul_baseChange σ f⟩
-      map_one' := Subtype.ext (Hom.baseChange_one A B L)
-      map_mul' f g := Subtype.ext (Hom.baseChange_mul f g L) }
-  .ofBijective φ
-    ⟨fun _ _ h ↦ Hom.baseChange_inj.mp (congrArg Subtype.val h),
-      fun f ↦ (exists_hom_baseChange_eq_iff.mpr f.property).imp fun _ h ↦ Subtype.ext h⟩
+  .ofBijective ((Hom.baseChangeMonoidHom A B L).codRestrict
+      (FixedPoints.subgroup Gal(L/K) (A.baseChange L ⟶ B.baseChange L)) fun f σ ↦ by simp)
+    ⟨(MonoidHom.injective_codRestrict _ _ _).mpr (Hom.baseChangeMonoidHom_injective A B L),
+      fun f ↦ (exists_hom_baseChange_eq_iff.mpr f.property).imp fun g h ↦
+        Subtype.ext ((Hom.baseChangeMonoidHom_apply g L).trans h)⟩
 
 /-- The identification of `Hom(A, B)` with the fixed points of `Hom(A_L, B_L)` is extension of
 scalars. -/
 @[simp]
 theorem coe_baseChangeEquivFixedPoints_apply [Normal K L] (f : A ⟶ B) :
     (baseChangeEquivFixedPoints A B L f : A.baseChange L ⟶ B.baseChange L) = Hom.baseChange f L :=
-  (rfl)
+  Hom.baseChangeMonoidHom_apply f L
 
 /-- The homomorphism `A ⟶ B` corresponding to a fixed point `f` of `Hom(A_L, B_L)` base changes to
 `f`. -/
@@ -332,12 +307,14 @@ theorem exists_fixingSubgroup_le_stabilizer [Algebra.IsAlgebraic K L]
         hA.isoPullback_inv_snd_assoc])
   rw [Iso.eq_inv_comp] at hv
   refine ⟨F, hF, fun σ hσ ↦ Hom.ext_of_comp_baseChangeπ ?_⟩
-  rw [toSchemeHom_smul_comp_baseChangeπ, ← hv, ← Category.assoc, ← Category.assoc, ← Category.assoc]
-  refine congrArg (· ≫ v) (pullback.hom_ext ?_ (by simp))
   have hσF : specComap L Gal(L/K) σ ≫ Spec.algebraMap F L = Spec.algebraMap F L := by
-    rw [specComap_def, ← Spec.map_comp]
-    exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun a ↦ hσ a))
-  simp [reassoc_of% hA.isoPullback_hom_fst, hσF]
+    rw [specComap_algEquiv]
+    exact Spec.map_algHom_comp_map_algebraMap (F.fixingSubgroupEquiv ⟨σ, hσ⟩)
+  -- The projection `A_L ⟶ A_F` is invariant under the automorphisms over `F`.
+  have h : A.baseChangeGalois σ ≫ hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L =
+      hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L :=
+    pullback.hom_ext (by simp [reassoc_of% hA.isoPullback_hom_fst, hσF]) (by simp)
+  simp [← hv, reassoc_of% h]
 
 /-- For an algebraic extension `L / K`, a homomorphism `A_L ⟶ B_L` has finitely many conjugates
 under the automorphisms of `L / K`. -/
@@ -366,9 +343,7 @@ private theorem exists_comp_eq_pow_of_baseChange_comp_eq_of_normal [Normal K L]
   have ht (t : MulAction.orbit Gal(L/K) r) : Hom.baseChange i L ≫ t.val = Hom.baseChange g L := by
     obtain ⟨_, σ, rfl⟩ := t
     simpa using congrArg (σ • ·) hr
-  rw [map_pow, Hom.baseChangeMonoidHom_apply, Hom.baseChangeMonoidHom_apply, Hom.baseChange_comp,
-    hr₀, comp_finset_prod, Finset.prod_congr rfl fun t _ ↦ ht t, Finset.prod_const,
-    Finset.card_univ]
+  simp [map_pow, hr₀, ht]
 
 /-- Let `L / K` be an algebraic extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over `K`.
 If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
@@ -378,11 +353,14 @@ theorem exists_comp_eq_pow_of_baseChange_comp_eq [Algebra.IsAlgebraic K L] {i : 
     ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
   -- Pass to the algebraic closure of `L`, which is normal over `K`.
   let M := AlgebraicClosure L
+  have hrM : Hom.baseChange (Hom.baseChange i L) M ≫ Hom.baseChange r M =
+      Hom.baseChange (Hom.baseChange g L) M := by
+    rw [← Hom.baseChange_comp, hr]
   refine exists_comp_eq_pow_of_baseChange_comp_eq_of_normal (L := M)
     (r := (A.baseChangeTowerIso L M).inv ≫ Hom.baseChange r M ≫ (B.baseChangeTowerIso L M).hom) ?_
-  rw [← cancel_epi (C.baseChangeTowerIso L M).hom, ← baseChangeTowerIso_hom_naturality_assoc,
-    Iso.hom_inv_id_assoc, ← Category.assoc, ← Hom.baseChange_comp, hr,
-    baseChangeTowerIso_hom_naturality]
+  rw [← cancel_epi (C.baseChangeTowerIso L M).hom]
+  simp [← baseChangeTowerIso_hom_naturality_assoc, ← baseChangeTowerIso_hom_naturality,
+    reassoc_of% hrM]
 
 end
 
