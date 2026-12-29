@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.HomRight
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Adjunction
 
 /-!
@@ -152,6 +153,7 @@ theorem dualTensorIso_hom_app_tmul (x : dualModule N) (ξ : Module.Dual k N)
       dualTmul ξ m := by
   have hx : x = toDual N ξ := BalancedTensorProduct.homRight_obj_ext k fun n ↦ by
     obtain ⟨n, rfl⟩ := (toObj N).surjective n
+    -- `toObj N` is the identity.
     exact (h n).trans (toDual_apply ξ n).symm
   rw [hx, dualTmul_apply]
   -- `dualTensorIso N` is the identity, and so is `toObj M`.
@@ -161,6 +163,7 @@ theorem dualTensorIso_hom_app_tmul (x : dualModule N) (ξ : Module.Dual k N)
 theorem dualTmul_comp_lsmul (a : A) (ξ : Module.Dual k N) (m : M) :
     dualTmul (ξ ∘ₗ Algebra.lsmul k k N a) m = dualTmul ξ (a • m) := by
   rw [dualTmul_apply, dualTmul_apply, toObj_smul, toDual_comp_lsmul]
+  -- `(dualTensor N).obj M` is the balanced tensor product, by definition.
   exact BalancedTensorProduct.balance ..
 
 /-- The functor `N^∨ ⊗_A -` sends `f` to the map `ξ ⊗ m ↦ ξ ⊗ f m`. -/
@@ -279,13 +282,12 @@ private theorem coe_component_smul (φ : (dualTensor N).obj M ⟶ ModuleCat.of k
 
 /-- The `k`-linear map `M ⟶ N` with components `component φ p`. -/
 private def toLinearMap (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k)) : M →ₗ[k] N :=
-  DirectSum.toModule k ℤ N (fun p ↦ (N.grading.piece p).subtype ∘ₗ component φ p ∘ₗ
-    (M.grading.piece p).subtype) ∘ₗ (DirectSum.decomposeLinearEquiv M.grading.piece).toLinearMap
+  DirectSum.homogeneousExtend M.grading.piece fun p ↦
+    (N.grading.piece p).subtype ∘ₗ component φ p ∘ₗ (M.grading.piece p).subtype
 
 private theorem toLinearMap_apply (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k)) {p : ℤ}
     {m : M} (hm : m ∈ M.grading.piece p) : toLinearMap φ m = component φ p m := by
-  rw [toLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply_coe M.grading.piece p ⟨m, hm⟩, DirectSum.toModule_lof]
+  rw [toLinearMap, DirectSum.homogeneousExtend_of_mem M.grading.piece _ hm]
   simp
 
 private theorem toLinearMap_smul [DirectSum.Decomposition 𝒜]
@@ -385,6 +387,7 @@ def linearYonedaRetractDualTensor : Retract ((linearYoneda k (GradedModuleCat.{m
   retract := by
     ext P g
     rw [NatTrans.id_app, ModuleCat.id_apply]
+    -- The composite sends `g` to `toHom ((dualTensor N).map g ≫ dualEval N)`, by definition.
     exact (toHom_map_comp g (dualEval N)).trans (by rw [toHom_dualEval, Category.comp_id])
 
 /-- The inclusion of `linearYonedaRetractDualTensor` sends a graded map `g : M ⟶ N` to the linear
@@ -403,6 +406,7 @@ theorem apply_linearYonedaRetractDualTensor_r_app
     ξ (homogeneousProj N.grading.piece p
         (((linearYonedaRetractDualTensor N).r.app (.op M) φ : M ⟶ N).hom m)) =
       (φ (dualTmul (ξ ∘ₗ homogeneousProj N.grading.piece p) m)).down :=
+  -- The projection sends `φ` to `toHom φ`, by definition.
   apply_toHom φ ξ hm
 
 end Retract

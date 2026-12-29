@@ -64,8 +64,7 @@ universe t v
 namespace CategoryTheory.Abelian.Ext
 
 variable {𝒜 ℬ : Type*} [Category.{v} 𝒜] [Abelian 𝒜] [Category.{v} ℬ] [Abelian ℬ]
-  [HasProjectiveResolutions 𝒜] {k : Type*} [Ring k] [Linear k 𝒜] [Linear k ℬ]
-  (T : 𝒜 ⥤ ℬ) [T.Additive] (E : ℬ) [Injective E] {Y : 𝒜}
+  [HasProjectiveResolutions 𝒜] (T : 𝒜 ⥤ ℬ) [T.Additive] (E : ℬ) [Injective E] {Y : 𝒜}
 
 section Retract
 
@@ -122,22 +121,24 @@ private def extProjection (P : ProjectiveResolution X) :
     ((T.leftDerived n).obj X ⟶ E) →ₗ[k] Ext.{t} X Y n :=
   (P.homologyLinearYonedaEquiv n).toLinearMap ∘ₗ (homologyRetract r n P).r.hom
 
-include φ in
 private theorem extInclusion_naturality (x : Ext.{t} X Y n) :
     extInclusion r n P' ((mk₀ α).comp x (zero_add n)) =
       (T.leftDerived n).map α ≫ extInclusion r n P x := by
+  let φ := ProjectiveResolution.liftHom α P' P
   obtain ⟨y, rfl⟩ := (P.homologyLinearYonedaEquiv (k := k) n).surjective x
   simp only [extInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [← P.homologyLinearYonedaEquiv_naturality P' φ n y, LinearEquiv.symm_apply_apply,
     LinearEquiv.symm_apply_apply]
+  -- The functor `Hom(-, E)` acts on maps by precomposition, by definition.
   exact ConcreteCategory.congr_hom (homologyRetract_i_naturality r n φ) y
 
-include φ in
 private theorem extProjection_naturality (f : (T.leftDerived n).obj X ⟶ E) :
     extProjection.{t} r n P' ((T.leftDerived n).map α ≫ f) =
       (mk₀ α).comp (extProjection r n P f) (zero_add n) := by
+  let φ := ProjectiveResolution.liftHom α P' P
   simp only [extProjection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [← P.homologyLinearYonedaEquiv_naturality P' φ n]
+  -- As above, `Hom(-, E)` acts on maps by precomposition.
   exact congrArg _ (ConcreteCategory.congr_hom (homologyRetract_r_naturality r n φ) f)
 
 private theorem extProjection_extInclusion (P : ProjectiveResolution X) (x : Ext.{t} X Y n) :
@@ -168,7 +169,7 @@ def retractHomLeftDerived :
         ext ⟨x⟩
         -- Both functors act on `ULift.up x` by precomposing `x`, by definition.
         exact congrArg ULift.up
-          (extInclusion_naturality r n (ProjectiveResolution.liftHom f.unop _ _) x) }
+          (extInclusion_naturality r n x) }
   r :=
     { app X := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
         extProjection r n (projectiveResolution X.unop) ∘ₗ ULift.moduleEquiv.toLinearMap)
@@ -176,7 +177,7 @@ def retractHomLeftDerived :
         ext ⟨x⟩
         -- As above, both functors act on `ULift.up x` by precomposing `x`.
         exact congrArg ULift.up
-          (extProjection_naturality r n (ProjectiveResolution.liftHom f.unop _ _) x) }
+          (extProjection_naturality r n x) }
   retract := by
     ext X ⟨x⟩
     -- The components of the two transformations are the displayed maps on `ULift.up x`.
@@ -191,8 +192,7 @@ theorem retractHomLeftDerived_i_app_up (x : Ext.{t} X Y n) :
       ULift.up ((P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).inv
         (homologyMap ((NatTrans.mapHomologicalComplex r.i _).app P.complex.op) n
           ((P.homologyLinearYonedaEquiv n).symm x))) := by
-  have h := extInclusion_naturality r n
-    (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) x
+  have h := extInclusion_naturality r n (α := 𝟙 X) (P' := projectiveResolution X) (P := P) x
   rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
   -- By definition, the left side is `ULift.up` of `extInclusion` at the chosen resolution, and the
   -- right side is `ULift.up` of `extInclusion` at `P`.
@@ -205,8 +205,7 @@ theorem retractHomLeftDerived_r_app_up (f : (T.leftDerived n).obj X ⟶ E) :
       ULift.up (P.homologyLinearYonedaEquiv n
         (homologyMap ((NatTrans.mapHomologicalComplex r.r _).app P.complex.op) n
           ((P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom f))) := by
-  have h := extProjection_naturality.{t} r n
-    (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) f
+  have h := extProjection_naturality.{t} r n (α := 𝟙 X) (P' := projectiveResolution X) (P := P) f
   rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
   -- As above, both sides are `ULift.up` of `extProjection`, by definition.
   exact congrArg ULift.up h
@@ -219,22 +218,21 @@ of `𝒜` such that `Hom(-, Y)` is a retract of `Hom(T -, E)`. If `α : X' ⟶ X
 on the `n`-th left derived functor of `T`, then precomposition with `α` is a bijection
 `Extⁿ(X, Y) ⟶ Extⁿ(X', Y)`. -/
 theorem precomp_mk₀_bijective_of_isIso_leftDerived_map [HasExt.{t} 𝒜]
-    {k : Type*} [Ring k] [Linear k 𝒜] [Linear k ℬ] (T : 𝒜 ⥤ ℬ) [T.Additive] (E : ℬ)
-    [Injective E] {Y : 𝒜} (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E))
+    {k : Type*} [Ring k] [Linear k 𝒜] [Linear k ℬ]
+    (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E))
     {X X' : 𝒜} (α : X' ⟶ X) (n : ℕ) [IsIso ((T.leftDerived n).map α)] :
     Function.Bijective ((mk₀.{t} α).precomp Y (zero_add n)) := by
   let P' := projectiveResolution X'
   let P := projectiveResolution X
-  let φ := ProjectiveResolution.liftHom α P' P
   -- On `Hom(Lₙ T -, E)`, of which `Extⁿ(-, Y)` is a retract, `α` induces a bijection.
   refine ⟨fun x y h ↦ ?_, fun z ↦
     ⟨extProjection r n P (inv ((T.leftDerived n).map α) ≫ extInclusion r n P' z), ?_⟩⟩
   · have h := congrArg (extInclusion r n P') h
     simp only [precomp, bilinearComp_apply_apply] at h
-    rw [extInclusion_naturality r n φ, extInclusion_naturality r n φ, cancel_epi] at h
+    rw [extInclusion_naturality (P := P), extInclusion_naturality (P := P), cancel_epi] at h
     rw [← extProjection_extInclusion r n P x, h, extProjection_extInclusion]
   · simp only [precomp, bilinearComp_apply_apply]
-    rw [← extProjection_naturality r n φ, IsIso.hom_inv_id_assoc, extProjection_extInclusion]
+    rw [← extProjection_naturality (P' := P'), IsIso.hom_inv_id_assoc, extProjection_extInclusion]
 
 section Limits
 

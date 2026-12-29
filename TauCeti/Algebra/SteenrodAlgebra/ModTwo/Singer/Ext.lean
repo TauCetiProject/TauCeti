@@ -155,8 +155,8 @@ theorem existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor {J : Type b} [
   have hcomp (y : GradedExt.{w} (GradedModuleCat.shift ModTwoSteenrodAlgebra.grading) M N s t)
       (j : J) : (Ext.mk₀ (c.ι.app j)).comp ((Ext.mk₀ (e.hom ≫ gradedAugmentation.app M)).precomp
         (((GradedModuleCat.shift _) ^ t).functor.obj N) (zero_add s) y) (zero_add s) =
-      (Ext.mk₀ (c.ι.app j ≫ e.hom ≫ gradedAugmentation.app M)).comp y (zero_add s) :=
-    Ext.mk₀_comp_mk₀_assoc _ _ y
+      (Ext.mk₀ (c.ι.app j ≫ e.hom ≫ gradedAugmentation.app M)).comp y (zero_add s) := by
+    simp only [Ext.precomp, Ext.bilinearComp_apply_apply, Ext.mk₀_comp_mk₀_assoc]
   obtain ⟨z, hz, hz'⟩ :=
     GradedModuleCat.existsUnique_mk₀_comp_eq_of_isColimit _ s hc x hx
   obtain ⟨y, rfl⟩ := h.surjective z

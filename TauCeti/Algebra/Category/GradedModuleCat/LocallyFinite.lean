@@ -96,8 +96,9 @@ instance instFinitePieceShiftPow (M : GradedModuleCat.{v} 𝒜)
     [∀ p, Module.Finite k (M.grading.piece p)] (n p : ℤ) :
     Module.Finite k ((((shift 𝒜) ^ n).functor.obj M).grading.piece p) :=
   have e := (shiftPowIso 𝒜 n).app M
-  have : Module.Finite k (((shiftFunctor n).obj M).grading.piece p) :=
-    instFinitePieceShiftObj M n p
+  have : Module.Finite k (((shiftFunctor n).obj M).grading.piece p) := by
+    rw [shiftFunctor_obj]
+    infer_instance
   finite_piece_of_surjective e.inv ((epi_iff_surjective e.inv).1 inferInstance) p
 
 /-- Graded maps from a finitely generated module to a module with finitely generated homogeneous
