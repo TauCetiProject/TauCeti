@@ -116,10 +116,6 @@ theorem ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq [SeparatelyContinuousMul 
 
 section Subgroup
 
-private theorem subtype_comp_codRestrict {M G : Type*} [Monoid M] [Group G] {S : Subgroup G}
-    (f : M →* G) (hf : ∀ x, f x ∈ S) : S.subtype.comp (f.codRestrict S hf) = f :=
-  MonoidHom.ext fun _ ↦ rfl
-
 variable {H : _root_.CommHopfAlgCat.{u} k} [PerfectField k] {σ : W →* Aut H} [Finite σ.range]
   [NeZero (Nat.card σ.range : k)] [NeZero (Nat.card τ.range : k)]
   [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup τ k)]
@@ -172,9 +168,10 @@ theorem map_injective_of_postcomp_subtype_injective
     simpa using (hS _).mp ⟨(ψ x).left, rfl⟩
   have := @hinj (MonoidHom.codRestrict _ S (hmem ψ)).conjugacyClass
     (MonoidHom.codRestrict _ S (hmem ψ')).conjugacyClass <| by
-      rwa [MonoidHom.ConjugacyClass.postcomp_conjugacyClass,
-        MonoidHom.ConjugacyClass.postcomp_conjugacyClass, subtype_comp_codRestrict,
-        subtype_comp_codRestrict]
+      rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass,
+        MonoidHom.ConjugacyClass.postcomp_conjugacyClass]
+      -- `S.subtype.comp (f.codRestrict S _)` is `f` by definition.
+      exact hψ
   obtain ⟨g, hg⟩ := MonoidHom.conjugacyClass_eq_iff.mp this
   exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hφ hS).mpr ⟨g, g.property,
     MonoidHom.ext fun x ↦ congrArg Subtype.val (DFunLike.congr_fun hg x)⟩
@@ -195,8 +192,9 @@ theorem mk_mem_range_map_iff [IsAlgClosed k] {ψ : ArthurParameter τ I} :
       refine ⟨(((LGroup.toGeneralLinear hτ).comp (ψ₀.map h).toMonoidHom).codRestrict S
         fun x ↦ ?_).conjugacyClass, ?_⟩
       · simpa using (hS _).mp ⟨(ψ₀ x).left, rfl⟩
-      · rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass, subtype_comp_codRestrict,
-          hc]
+      · rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass]
+        -- `S.subtype.comp (f.codRestrict S _)` is `f` by definition.
+        exact hc
   · rintro ⟨c, hc⟩
     revert hc
     refine c.induction_on fun θ hθ ↦ ?_
@@ -289,13 +287,8 @@ theorem isSelfDual_mk_of_mem_pointsSubgroup {ψ : ArthurParameter τ I}
   have hx := (ConstantForm.mem_pointsSubgroup_iff _).mp (hψ x)
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
     ArthurParameter.coe_toMonoidHom]
-  rw [eq_mul_inv_iff_mul_eq]
-  ext1
-  rw [Units.val_mul, Units.val_mul, IsUnit.unit_spec,
-    Matrix.GeneralLinearGroup.coe_inverseTranspose]
-  nth_rw 2 [← hx]
-  rw [Matrix.mul_assoc _ (Matrix.transpose _), ← Matrix.transpose_mul, ← Units.val_mul,
-    inv_mul_cancel, Units.val_one, Matrix.transpose_one, Matrix.mul_one]
+  rwa [eq_mul_inv_iff_mul_eq, ← mul_inv_eq_iff_eq_mul, ← Units.val_inj, Units.val_mul,
+    Units.val_mul, IsUnit.unit_spec, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose]
 
 end ArthurParameterClass
 

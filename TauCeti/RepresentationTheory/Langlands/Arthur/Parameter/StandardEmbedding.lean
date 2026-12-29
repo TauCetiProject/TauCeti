@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Conjugacy
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 
 /-!
 # The standard embedding of Arthur parameters of split classical groups
@@ -219,10 +220,8 @@ theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n)
   refine (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h
     (SpecialOrthogonal.coordinateMap_surjective k n) mem_range_iff_mem_GLSpecialOrthogonal).mpr ?_
   -- One of `g` and `-g` has determinant one.
-  have hdet : (g : Matrix (Fin n) (Fin n) k).det = 1 ∨ (g : Matrix (Fin n) (Fin n) k).det = -1 := by
-    rw [← mul_self_eq_one_iff]
-    simpa using congrArg Matrix.det (GLOrthogonal.mem_iff.mp hgO)
-  obtain hdet | hdet := hdet
+  obtain hdet | hdet :=
+    det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)
   · exact ⟨g, GLSpecialOrthogonal.mem_iff.mpr ⟨hgO, hdet⟩, MonoidHom.ext hg⟩
   · refine ⟨-g, GLSpecialOrthogonal.mem_iff.mpr ⟨?_, ?_⟩, MonoidHom.ext fun x ↦ (hg x).trans ?_⟩
     · rw [GLOrthogonal.mem_iff] at hgO ⊢
