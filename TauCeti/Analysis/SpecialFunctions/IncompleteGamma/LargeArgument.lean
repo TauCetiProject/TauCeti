@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
 # The upper incomplete Gamma function for large argument
@@ -35,6 +37,8 @@ remainder because `0 < G(b, log x) ≤ 1` for `b ≤ 1`. For `a = n + 1` the coe
   `|ph z| ≤ 3π/2 − δ`;
 * `Complex.hasAsymptoticExpansion_upperIncompleteGamma`: the expansion of the principal function
   `Γ(a, z)` as `z → ∞` in the slit plane, up to the cut;
+* `Complex.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop`: its leading term on the
+  positive axis, `x^{1−a} e^x Γ(a, x) → 1` as `x → ∞` for real `a`;
 * `Complex.exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc`: for real `a`, `x > 0`
   and `n ≥ a − 1`, the remainder lies between `0` and the first neglected term `u_n / x^n`.
 
@@ -57,7 +61,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter Finset Polynomial
-open scoped Real
+open scoped Real Topology
 
 namespace Complex
 
@@ -209,35 +213,44 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
     rw [Function.comp_apply, upperIncompleteGammaLog_log hz, exp_add, exp_log hz0,
       cpow_def_of_ne_zero hz0, mul_comm (log z)]
 
-/-! ### The remainder for real parameter and argument -/
+/-! ### The limit and the remainder for real parameter and argument -/
 
-/-- The exact remainder for real `a` and `x > 0`. -/
+/-- `x^{1−a} e^x Γ(a, x) → 1` as `x → ∞`, for every real `a`. This is the leading term of DLMF
+8.11.2–8.11.3 on the positive axis. -/
+theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) :
+    Tendsto (fun x : ℝ => x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re) atTop
+      (𝓝 1) := by
+  have h := ((hasAsymptoticExpansion_upperIncompleteGamma a).congr_scale fun k =>
+    .of_forall fun z => (inv_pow z k).symm).tendsto_coeff_zero_of_pow
+      (tendsto_inv₀_cobounded.mono_left inf_le_left)
+  have hx : Tendsto ((↑) : ℝ → ℂ) atTop (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane) :=
+    tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 <|
+      (eventually_gt_atTop 0).mono fun _ hx => ofReal_mem_slitPlane.2 hx⟩
+  have h1 := (continuous_re.tendsto _).comp (h.comp hx)
+  simp only [descPochhammer_zero, Polynomial.eval_one, one_re] at h1
+  refine h1.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [Function.comp_apply, Function.comp_apply, ← re_ofReal_mul]
+  push_cast [ofReal_cpow hx.le]
+  rfl
+
+/-- The exact remainder for real `a` and `x > 0`, by iterating the recurrence
+`Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`. -/
 private theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) {x : ℝ} (hx : 0 < x)
     (n : ℕ) :
     Real.exp x * x ^ (1 - a) * (upperIncompleteGamma a x).re =
       ∑ k ∈ range n, (descPochhammer ℝ k).eval (a - 1) / x ^ k +
         (descPochhammer ℝ n).eval (a - 1) / x ^ n *
           (Real.exp x * x ^ (1 - (a - n)) * (upperIncompleteGamma (a - n : ℝ) x).re) := by
-  have hexp (b : ℝ) : cexp ((1 - b) * Real.log x + cexp (Real.log x)) =
-      ((Real.exp x * x ^ (1 - b) : ℝ) : ℂ) := by
-    rw [Real.rpow_def_of_pos hx, ← ofReal_exp, Real.exp_log hx, ← Real.exp_add]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a - n) hx
+    rw [← sub_add_eq_sub_sub] at h
+    rw [ih, sum_range_succ, descPochhammer_succ_eval, mul_comm (Real.exp x), h]
     push_cast
-    ring_nf
-  have hpow (k : ℕ) : cexp (-(k * Real.log x)) = ((x ^ k)⁻¹ : ℝ) := by
-    rw [exp_neg, exp_natCast_mul, ← ofReal_exp, Real.exp_log hx, ofReal_inv, ofReal_pow]
-  have hu (k : ℕ) : (descPochhammer ℂ k).eval ((a : ℂ) - 1) =
-      ((descPochhammer ℝ k).eval (a - 1) : ℝ) := by
-    simp [descPochhammer_eval_eq_prod_range]
-  have hΓ (b : ℝ) : upperIncompleteGammaLog b (Real.log x) =
-      ((upperIncompleteGamma b x).re : ℝ) := by
-    rw [upperIncompleteGammaLog_ofReal, ← ofReal_exp, Real.exp_log hx]
-    exact Complex.ext (by rw [ofReal_re])
-      (by rw [upperIncompleteGamma_ofReal_im b hx.le, ofReal_im])
-  have h := exp_mul_upperIncompleteGammaLog_eq_sum_add a (Real.log x) n
-  rw [← ofReal_natCast n, ← ofReal_sub, ofReal_natCast] at h
-  simp_rw [hexp, hpow, hu, hΓ] at h
-  simp_rw [div_eq_inv_mul]
-  exact_mod_cast h
+    field_simp
+    ring
 
 /-- **The remainder is bounded by the first neglected term** (DLMF §8.11(i)): for real `a`,
 `x > 0` and `n ≥ a − 1`, with `u_k = (a − 1)(a − 2)⋯(a − k)`, the remainder
@@ -252,13 +265,8 @@ theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc {a x : 
   set ρ : ℝ := Real.exp x * x ^ (1 - (a - n)) * (upperIncompleteGamma (a - n : ℝ) x).re
   have hρ0 : 0 ≤ ρ := mul_nonneg hpos.le (upperIncompleteGamma_ofReal_re_pos _ hx).le
   have hρ1 : ρ ≤ 1 := by
-    refine (mul_le_mul_of_nonneg_left (upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg
-      (by linarith) hx) hpos.le).trans_eq ?_
-    calc Real.exp x * x ^ (1 - (a - n)) * (x ^ (a - n - 1) * Real.exp (-x))
-        = x ^ (1 - (a - n)) * x ^ (a - n - 1) * (Real.exp x * Real.exp (-x)) := by ring
-      _ = 1 := by
-        rw [← Real.rpow_add hx, ← Real.exp_add]
-        simp
+    simpa only [ρ, mul_comm (Real.exp x)] using
+      rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one (a := a - n) (by linarith) hx
   rw [Set.mem_uIcc]
   rcases le_total 0 ((descPochhammer ℝ n).eval (a - 1) / x ^ n) with h | h
   · exact Or.inl ⟨mul_nonneg h hρ0, mul_le_of_le_one_right h hρ1⟩
