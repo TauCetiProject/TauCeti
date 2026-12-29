@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
-public import Mathlib.CategoryTheory.Functor.EpiMono
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Basic
 
 /-!
@@ -445,6 +444,17 @@ theorem ι_map_eq_ι_map_iff {X Y : F.obj (.mk j)} {f g : X ⟶ Y} :
     exact ⟨k, ac, by simpa only [pushHom_map] using H⟩
   · rintro ⟨k, a, h⟩
     rw [ι_map_eq_homMk f a, ι_map_eq_homMk g a, h]
+
+/-- All equations in a finite family that hold in the colimit hold at one later stage. -/
+theorem eventual_eq {I : Type*} [Finite I] {k : J}
+    (X Y : I → F.obj (.mk k)) (φ ψ : ∀ i, X i ⟶ Y i)
+    (h : ∀ i, (ι F k).map (φ i) = (ι F k).map (ψ i)) :
+    ∃ (l : J) (c : k ⟶ l), ∀ i,
+      (F.map c.toLoc).toFunctor.map (φ i) = (F.map c.toLoc).toFunctor.map (ψ i) := by
+  choose m a ha using fun i ↦ ι_map_eq_ι_map_iff.mp (h i)
+  obtain ⟨l, c, d, hd⟩ := IsFiltered.wideSpan a
+  refine ⟨l, c, fun i ↦ ?_⟩
+  rw [← pushHom_map (φ i) (d i) c (hd i), ← pushHom_map (ψ i) (d i) c (hd i), ha i]
 
 /-- If the transition functors out of the stage `j` are faithful, so is the functor from `F j` to
 the 2-colimit. -/

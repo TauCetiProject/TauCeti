@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 import Mathlib.Data.Fintype.Sigma
-import Mathlib.Tactic.Choose
+import TauCeti.CategoryTheory.Filtered.Basic
 
 /-!
 # Finite limits and colimits in filtered 2-colimits
@@ -38,47 +38,16 @@ section Preservation
 variable {J : Type u} [Category.{v} J] [IsFilteredOrEmpty J]
   {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} {j : J}
 
-/-- A finite family of spans with the same two endpoints admits one common refinement. -/
-private lemma commonStage {I : Type*} [Finite I] {i j : J} {k : I → J}
-    (a : ∀ t, i ⟶ k t) (b : ∀ t, j ⟶ k t) :
-    ∃ (l : J) (x : i ⟶ l) (y : j ⟶ l) (c : ∀ t, k t ⟶ l),
-      (∀ t, a t ≫ c t = x) ∧ (∀ t, b t ≫ c t = y) := by
-  classical
-  cases nonempty_fintype I
-  have : IsFiltered J := { nonempty := ⟨i⟩ }
-  let O := insert i (insert j (Finset.univ.image k))
-  have hi : i ∈ O := by simp [O]
-  have hj : j ∈ O := by simp [O]
-  have hk (t : I) : k t ∈ O := by simp [O, Finset.mem_image_of_mem k (Finset.mem_univ t)]
-  let H := Σ' (x y : J) (_ : x ∈ O) (_ : y ∈ O), x ⟶ y
-  let A (t : I) : H := ⟨i, k t, hi, hk t, a t⟩
-  let B (t : I) : H := ⟨j, k t, hj, hk t, b t⟩
-  obtain ⟨l, c, hc⟩ := IsFiltered.sup_exists O (Finset.univ.image A ∪ Finset.univ.image B)
-  refine ⟨l, c hi, c hj, fun t ↦ c (hk t), fun t ↦ hc hi (hk t) ?_, fun t ↦ hc hj (hk t) ?_⟩
-  · exact Finset.mem_union_left _ (Finset.mem_image_of_mem A (Finset.mem_univ _))
-  · exact Finset.mem_union_right _ (Finset.mem_image_of_mem B (Finset.mem_univ _))
-
-/-- All equations in a finite family that hold in the colimit hold at one later stage. -/
-private lemma eventual_eq {I : Type*} [Finite I] {k : J}
-    (X Y : I → F.obj (.mk k)) (φ ψ : ∀ i, X i ⟶ Y i)
-    (h : ∀ i, (ι F k).map (φ i) = (ι F k).map (ψ i)) :
-    ∃ (l : J) (c : k ⟶ l), ∀ i,
-      (F.map c.toLoc).toFunctor.map (φ i) = (F.map c.toLoc).toFunctor.map (ψ i) := by
-  choose m a ha using fun i ↦ ι_map_eq_ι_map_iff.mp (h i)
-  obtain ⟨l, c, d, hd⟩ := IsFiltered.wideSpan a
-  refine ⟨l, c, fun i ↦ ?_⟩
-  rw [← pushHom_map (φ i) (d i) c (hd i), ← pushHom_map (ψ i) (d i) c (hd i), ha i]
-
 variable {I : Type*} [SmallCategory I] [FinCategory I] {D : I ⥤ F.obj (.mk j)}
 
-/-- Represent a cone at a later stage and use the preserved universal property there. -/
+/-- Every cone over the mapped diagram factors through the image of the limit cone. -/
 private lemma exists_lift_ι {t : Cone D} (ht : IsLimit t)
     [∀ {k : J} (a : j ⟶ k), PreservesLimit D (F.map a.toLoc).toFunctor]
     (s : Cone (D ⋙ ι F j)) :
     ∃ m : s.pt ⟶ (ι F j).obj t.pt, ∀ i, m ≫ (ι F j).map (t.π.app i) = s.π.app i := by
   choose k a b φ h using fun i ↦
     exists_homMk (X := s.pt) (Y := (ι F j).obj (D.obj i)) (s.π.app i)
-  obtain ⟨r, x, y, e, hx, hy⟩ := commonStage (i := s.pt.stage) (j := j) a b
+  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.commonStage (i := s.pt.stage) (j := j) a b
   let ψ (i : I) := pushHom (φ i) (e i) x y (hx i) (hy i)
   have hs (i : I) : homMk (X := s.pt) (Y := (ι F j).obj (D.obj i)) x y (ψ i) = s.π.app i :=
     (homMk_pushHom (φ i) (e i) x y (hx i) (hy i)).trans (h i)
@@ -116,7 +85,7 @@ private lemma exists_lift_ι {t : Cone D} (ht : IsLimit t)
     (homMk_pushHom (X := s.pt) (Y := (ι F j).obj (D.obj i)) (ψ i) c ac bc rfl rfl)
   exact H.fac S i
 
-/-- Check the uniqueness equations together after a further transition. -/
+/-- The legs of the mapped limit cone are jointly monic. -/
 private lemma cone_hom_ext {t : Cone D} (ht : IsLimit t)
     [∀ {k : J} (a : j ⟶ k), PreservesLimit D (F.map a.toLoc).toFunctor]
     {Z : FilteredTwoColimit F} (u v : Z ⟶ (ι F j).obj t.pt)
@@ -163,14 +132,14 @@ instance preservesFiniteLimits_ι (j : J)
     PreservesFiniteLimits (ι F j) where
   preservesFiniteLimits _ := ⟨fun {D} ↦ preservesLimit_ι (F := F) j D⟩
 
-/-- Represent a cocone at a later stage and use the preserved universal property there. -/
+/-- Every cocone over the mapped diagram factors through the image of the colimit cocone. -/
 private lemma exists_desc_ι {t : Cocone D} (ht : IsColimit t)
     [∀ {k : J} (a : j ⟶ k), PreservesColimit D (F.map a.toLoc).toFunctor]
     (s : Cocone (D ⋙ ι F j)) :
     ∃ m : (ι F j).obj t.pt ⟶ s.pt, ∀ i, (ι F j).map (t.ι.app i) ≫ m = s.ι.app i := by
   choose k a b φ h using fun i ↦
     exists_homMk (X := (ι F j).obj (D.obj i)) (Y := s.pt) (s.ι.app i)
-  obtain ⟨r, x, y, e, hx, hy⟩ := commonStage (i := j) (j := s.pt.stage) a b
+  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.commonStage (i := j) (j := s.pt.stage) a b
   let ψ (i : I) := pushHom (φ i) (e i) x y (hx i) (hy i)
   have hs (i : I) : homMk (X := (ι F j).obj (D.obj i)) (Y := s.pt) x y (ψ i) = s.ι.app i :=
     (homMk_pushHom (φ i) (e i) x y (hx i) (hy i)).trans (h i)
@@ -208,7 +177,7 @@ private lemma exists_desc_ι {t : Cocone D} (ht : IsColimit t)
     (homMk_pushHom (X := (ι F j).obj (D.obj i)) (Y := s.pt) (ψ i) c ac bc rfl rfl)
   exact H.fac S i
 
-/-- Check the uniqueness equations together after a further transition. -/
+/-- The legs of the mapped colimit cocone are jointly epic. -/
 private lemma cocone_hom_ext {t : Cocone D} (ht : IsColimit t)
     [∀ {k : J} (a : j ⟶ k), PreservesColimit D (F.map a.toLoc).toFunctor]
     {Z : FilteredTwoColimit F} (u v : (ι F j).obj t.pt ⟶ Z)

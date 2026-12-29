@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
-public import Mathlib.CategoryTheory.Preadditive.LeftExact
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Limits
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Linear
 
