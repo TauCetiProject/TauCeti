@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
-public import TauCeti.CategoryTheory.DG.Functor.Evaluation
+public import TauCeti.CategoryTheory.DG.Module.Basic
 public import TauCeti.CategoryTheory.DG.Yoneda
 public import TauCeti.CategoryTheory.Localization.Bousfield.Colocal
 
@@ -43,105 +42,16 @@ universe v w
 
 variable (R : Type v) [CommRing R] {C : Type v} [DGCategory R C]
 
-/-- The DG category of right modules over a small DG category. -/
-abbrev Right (C : Type v) [DGCategory R C] :=
-  DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)
-
-/-- The homotopy category of right DG modules, with degree-zero cohomology of the Hom
-complexes as its morphisms. -/
-abbrev HomotopyCategory (C : Type v) [DGCategory R C] := DGHomotopyCategory R (Right R C)
-
-/-- Evaluation at an object on the homotopy category of right DG modules. -/
-def evaluation (X : C) :
-    HomotopyCategory R C ⥤ _root_.HomotopyCategory (ModuleCat.{v} R) (.up ℤ) :=
-  (DGFunctor.evaluation R (op X)).mapDGHomotopyCategory ⋙
-    (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).inv
-
-/-- The cochain map at an object given by a closed degree-zero module map. -/
-def evaluationChainMap (X : C) {M N : Right R C}
-    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
-    M.toEnrichedFunctor.obj (op X) ⟶ N.toEnrichedFunctor.obj (op X) :=
-  (cochainHomLinearEquivDGCycles R _ _).symm <|
-    ⟨(DGFunctor.evaluation R (op X)).dgMap 0 f,
-      (DGFunctor.evaluation R (op X)).dgMap_mem_dgCycles hf⟩
-
-/-- The cochain of the evaluated chain map is the homogeneous component of the module map. -/
-@[simp]
-theorem ofHom_evaluationChainMap (X : C) {M N : Right R C}
-    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
-    CochainComplex.HomComplex.Cochain.ofHom (evaluationChainMap R X f hf) =
-      DGFunctor.dgApp R 0 (op X) f := by
-  refine (cochainHomLinearEquivDGCycles_apply_coe R _).symm.trans ?_
-  exact (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans
-    (DGFunctor.evaluation_dgMap R (op X) f)
-
-/-- On a module viewed in the homotopy category, evaluation is its value at the chosen object
-viewed as a cochain complex up to homotopy. -/
-def evaluationObjIso (X : C) (M : Right R C) :
-    (evaluation R X).obj (DGHomotopyCategory.of R M) ≅
-      (_root_.HomotopyCategory.quotient _ _).obj (M.toEnrichedFunctor.obj (op X)) :=
-  let E := (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).asEquivalence
-  (E.unitIso.app ((_root_.HomotopyCategory.quotient _ _).obj
-    (M.toEnrichedFunctor.obj (op X)))).symm
-
-/-- Evaluating the class of a closed morphism gives the homotopy class of its component. -/
-@[reassoc]
-theorem evaluation_map_homOf (X : C) {M N : Right R C}
-    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
-    (evaluation R X).map (DGHomotopyCategory.homOf R f hf) ≫
-        (evaluationObjIso R X N).hom =
-      (evaluationObjIso R X M).hom ≫
-        (_root_.HomotopyCategory.quotient _ _).map (evaluationChainMap R X f hf) := by
-  let E := (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).asEquivalence
-  let q := _root_.HomotopyCategory.quotient (ModuleCat.{v} R) (.up ℤ)
-  have hEq : (DGFunctor.evaluation R (op X)).mapDGHomotopyCategory.map
-        (DGHomotopyCategory.homOf R f hf) =
-      E.functor.map (q.map (evaluationChainMap R X f hf)) := by
-    refine (EnrichedFunctor.mapDGHomotopyCategory_map_homOf _ _ _).trans ?_
-    refine Eq.trans ?_ (homotopyCategoryToDGHomotopyCategory_map_quotient_map
-      R (evaluationChainMap R X f hf)).symm
-    apply DGHomotopyCategory.homOf_congr
-    exact (DGFunctor.evaluation_dgMap R (op X) f).trans
-      ((ofHom_evaluationChainMap R X f hf).symm.trans
-        (cochainHomLinearEquivDGCycles_apply_coe R _).symm)
-  calc
-    _ = E.inverse.map (E.functor.map (q.map (evaluationChainMap R X f hf))) ≫
-        E.unitIso.inv.app (q.obj (N.toEnrichedFunctor.obj (op X))) :=
-      congrArg (fun k ↦ E.inverse.map k ≫ (evaluationObjIso R X N).hom) hEq
-    _ = _ := E.unitIso.inv.naturality (q.map (evaluationChainMap R X f hf))
-
-/-- Quasi-isomorphisms of right DG modules are quasi-isomorphisms at each object. -/
-def quasiIsos (C : Type v) [DGCategory R C] :
-    MorphismProperty (HomotopyCategory R C) :=
-  ⨅ X : C, (_root_.HomotopyCategory.quasiIso _ _).inverseImage (evaluation R X)
-
-/-- Membership in the localization class is tested by evaluation at every object. -/
-theorem quasiIsos_iff {M N : HomotopyCategory R C} (f : M ⟶ N) :
-    quasiIsos R C f ↔ ∀ X : C, _root_.HomotopyCategory.quasiIso _ _ ((evaluation R X).map f) := by
-  simp only [quasiIsos, MorphismProperty.iInf_iff, MorphismProperty.inverseImage_iff]
-
-/-- A closed module map is a quasi-isomorphism precisely when its evaluated cochain maps
-are quasi-isomorphisms. -/
-theorem quasiIsos_homOf_iff {M N : Right R C} (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
-    quasiIsos R C (DGHomotopyCategory.homOf R f hf) ↔
-      ∀ X : C, QuasiIso (evaluationChainMap R X f hf) := by
-  rw [quasiIsos_iff]
-  apply forall_congr'
-  intro X
-  let W := _root_.HomotopyCategory.quasiIso (ModuleCat.{v} R) (.up ℤ)
-  rw [← HomologicalComplex.mem_quasiIso_iff,
-    ← _root_.HomotopyCategory.quotient_map_mem_quasiIso_iff]
-  exact W.arrow_mk_iso_iff (Arrow.isoMk (evaluationObjIso R X M) (evaluationObjIso R X N)
-    (evaluation_map_homOf R X f hf).symm)
-
 open CochainComplex.HomComplex
 
 /-- The comparison with evaluation intertwines postcomposition by a closed module map. -/
-private theorem homologyMap_evaluation_postcomp (X : C) {M N : Right R C}
+private theorem homologyMap_evaluation_postcomp (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
     let eM := dgRepresentableHomIso R X M.toEnrichedFunctor
     let eN := dgRepresentableHomIso R X N.toEnrichedFunctor
-    ∀ g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C) ⟶
+    ∀ g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶
         DGHomotopyCategory.of R M,
       (HomologicalComplex.homologyMap
         (eM.hom ≫ evaluationChainMap R X f hf ≫ eN.inv) 0).hom g =
@@ -155,8 +65,6 @@ private theorem homologyMap_evaluation_postcomp (X : C) {M N : Right R C}
   let eN := dgRepresentableHomIso R X N.toEnrichedFunctor
   apply (ModuleCat.mono_iff_injective
     ((dgRepresentableHomIso R X N.toEnrichedFunctor).hom.f 0)).1 inferInstance
-  have hinv : eN.inv.f 0 ≫ eN.hom.f 0 = 𝟙 _ := by
-    rw [← HomologicalComplex.comp_f, Iso.inv_hom_id, HomologicalComplex.id_f]
   have hcomp := DGFunctor.dgApp_dgComp R g f (zero_add 0) (op X)
   rw [dgComp_degree_zero_right, ← ofHom_evaluationChainMap R X f hf] at hcomp
   have hvalue :
@@ -170,23 +78,25 @@ private theorem homologyMap_evaluation_postcomp (X : C) {M N : Right R C}
       (dgRepresentableHomEquiv_apply R X M.toEnrichedFunctor g).symm
   simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, dgRepresentableHomIso_hom_f_apply,
     hvalue]
-  -- Compose the target Yoneda isomorphism with its inverse on the evaluated element.
-  simpa only [eN, ModuleCat.comp_apply, ModuleCat.id_apply, dgRepresentableHomIso_hom_f_apply] using
-    DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hinv)
+  simpa only [eN, HomologicalComplex.Hom.isoApp_hom, HomologicalComplex.Hom.isoApp_inv,
+    dgRepresentableHomIso_hom_f_apply] using
+    ModuleCat.hom_inv_apply (HomologicalComplex.Hom.isoApp eN 0)
       ((evaluationChainMap R X f hf).f 0 (dgRepresentableHomEquiv R X M.toEnrichedFunctor 0 g))
 
 /-- Right representable DG modules are colocal for pointwise quasi-isomorphisms. -/
 theorem isColocal_representable (X : C) :
     (quasiIsos R C).isColocal
-      (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C)) := by
+      (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))) := by
   intro M N f hf
   obtain ⟨M, rfl⟩ := DGHomotopyCategory.of_surjective R M
   obtain ⟨N, rfl⟩ := DGHomotopyCategory.of_surjective R N
   obtain ⟨f, h, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R f
   have := (quasiIsos_homOf_iff R f h).1 hf X
   rw [← funext (homologyMap_evaluation_postcomp R X f h)]
-  exact ⟨(ModuleCat.mono_iff_injective _).1 inferInstance,
-    (ModuleCat.epi_iff_surjective _).1 inferInstance⟩
+  exact ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
+    ((dgRepresentableHomIso R X M.toEnrichedFunctor).hom ≫ evaluationChainMap R X f h ≫
+      (dgRepresentableHomIso R X N.toEnrichedFunctor).inv) 0)
 
 /-- The derived category of a small DG category, obtained by inverting the pointwise
 quasi-isomorphisms of right DG modules in their homotopy category. -/
@@ -233,33 +143,43 @@ representable right module in the derived category. -/
 def yoneda : DGHomotopyCategory R C ⥤ DerivedCategory R C :=
   (dgYoneda R).mapDGHomotopyCategory ⋙ Q R C
 
+/-- Derived Yoneda is DG Yoneda on homotopy categories followed by localization. -/
+theorem yoneda_def :
+    yoneda R (C := C) = (dgYoneda R).mapDGHomotopyCategory ⋙ Q R C := by
+  unfold yoneda
+  rfl
+
 /-- On objects, derived Yoneda is the localization of the ordinary DG representable. -/
 @[simp]
 theorem yoneda_obj_of (X : C) :
     (yoneda R (C := C)).obj (DGHomotopyCategory.of R X) =
-      (Q R C).obj (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C)) := by
+      (Q R C).obj (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))) := by
   simp only [yoneda, Functor.comp_obj, EnrichedFunctor.mapDGHomotopyCategory_obj_of, dgYoneda_obj]
 
 /-- Maps from a representable module in the derived category are computed in the homotopy
 category of modules. -/
 def representableHomEquiv (X : C) (M : HomotopyCategory R C) :
-    (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C) ⟶ M) ≃
+    (DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶ M) ≃
       ((yoneda R (C := C)).obj (DGHomotopyCategory.of R X) ⟶ (Q R C).obj M) :=
-  (Equiv.ofBijective _ ((Q R C).bijective_map_of_isColocal
+  (Equiv.ofBijective _ ((Q R C).map_bijective_of_isColocal
     (isColocal_representable R X))).trans
     (Iso.homCongr (eqToIso (yoneda_obj_of R X).symm) (Iso.refl _))
 
 /-- The comparison from homotopy to derived maps is induced by the localization functor. -/
 @[simp]
 theorem representableHomEquiv_apply (X : C) (M : HomotopyCategory R C)
-    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C) ⟶ M) :
+    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶ M) :
     representableHomEquiv R X M g =
       eqToHom (yoneda_obj_of R X) ≫ (Q R C).map g := by
   simp [representableHomEquiv, Iso.homCongr]
 
 /-- Derived maps out of a representable are the degree-zero cohomology of evaluation at its
 representing object. -/
-def representableHomologyEquiv (X : C) (M : Right R C) :
+def representableHomologyEquiv (X : C)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :
     ((yoneda R (C := C)).obj (DGHomotopyCategory.of R X) ⟶
       (Q R C).obj (DGHomotopyCategory.of R M)) ≃
       (M.toEnrichedFunctor.obj (op X)).homology 0 :=
@@ -270,8 +190,10 @@ def representableHomologyEquiv (X : C) (M : Right R C) :
 /-- A homotopy class localized to the derived category evaluates by the degree-zero
 cohomology of the DG Yoneda isomorphism. -/
 @[simp]
-theorem representableHomologyEquiv_Q_map (X : C) (M : Right R C)
-    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ : Right R C) ⟶
+theorem representableHomologyEquiv_Q_map (X : C)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))
+    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶
       DGHomotopyCategory.of R M) :
     representableHomologyEquiv R X M (eqToHom (yoneda_obj_of R X) ≫ (Q R C).map g) =
       (HomologicalComplex.homologyMap (dgRepresentableHomIso R X M.toEnrichedFunctor).hom 0).hom
@@ -283,7 +205,8 @@ theorem representableHomologyEquiv_Q_map (X : C) (M : Right R C)
 
 /-- Postcomposition by a localized module map acts on derived maps from a representable by
 the cohomology of its evaluated chain map. -/
-theorem representableHomologyEquiv_comp_Q_map_homOf (X : C) {M N : Right R C}
+theorem representableHomologyEquiv_comp_Q_map_homOf (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N)
     (g : (yoneda R (C := C)).obj (DGHomotopyCategory.of R X) ⟶
       (Q R C).obj (DGHomotopyCategory.of R M)) :
@@ -300,12 +223,9 @@ theorem representableHomologyEquiv_comp_Q_map_homOf (X : C) {M N : Right R C}
   let eM := dgRepresentableHomIso R X M.toEnrichedFunctor
   let eN := dgRepresentableHomIso R X N.toEnrichedFunctor
   let k := evaluationChainMap R X f hf
-  have he : HomologicalComplex.homologyMap (eM.hom ≫ k ≫ eN.inv) 0 ≫
-        HomologicalComplex.homologyMap eN.hom 0 =
-      HomologicalComplex.homologyMap eM.hom 0 ≫ HomologicalComplex.homologyMap k 0 := by
-    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  exact congrArg (fun t ↦ t.hom g) he
+  simp only [HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+  exact ModuleCat.hom_inv_apply (HomologicalComplex.homologyMapIso eN 0)
+    ((HomologicalComplex.homologyMap k 0).hom ((HomologicalComplex.homologyMap eM.hom 0).hom g))
 
 /-- The derived Yoneda map is bijective on each Hom set. -/
 theorem yoneda_map_bijective (X Y : DGHomotopyCategory R C) :
@@ -315,7 +235,7 @@ theorem yoneda_map_bijective (X Y : DGHomotopyCategory R C) :
       ((dgYoneda R).mapDGHomotopyCategory.obj (DGHomotopyCategory.of R X)) := by
     simpa only [EnrichedFunctor.mapDGHomotopyCategory_obj_of, dgYoneda_obj] using
       isColocal_representable R X
-  exact ((Q R C).bijective_map_of_isColocal hX).comp
+  exact ((Q R C).map_bijective_of_isColocal hX).comp
     ((isQuasiFullyFaithful_dgYoneda R).mapDGHomotopyCategory_map_bijective _ Y)
 
 instance : (yoneda R (C := C)).Full :=
