@@ -14,6 +14,7 @@ import TauCeti.Data.Fintype.BoolFun
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
+import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Statistics.Samples.Bernoulli
@@ -109,13 +110,11 @@ theorem integral_affine_sub_sq_binomial (n : ℕ) (c d : ℝ) (p : I) :
   have hmem : MemLp (fun k : ℕ ↦ c * (k : ℝ) + d) 2 Bin(n, p) :=
     (memLp_two_iff_integrable_sq Measurable.of_discrete.aestronglyMeasurable).2
       (integrable_binomial _)
-  have hmean : ∫ k, (c * (k : ℝ) + d) ∂Bin(n, p) = c * ((p : ℝ) * n) + d := by
-    rw [integral_add (integrable_binomial _) (integrable_const d), integral_const_mul,
-      integral_const, probReal_univ, one_smul, integral_of_hasLaw_binomial hcast]
   have hvar : Var[fun k : ℕ ↦ c * (k : ℝ) + d; Bin(n, p)] = c ^ 2 * ((p : ℝ) * (1 - p) * n) := by
     rw [variance_add_const Measurable.of_discrete.aestronglyMeasurable d, variance_const_mul,
       variance_of_hasLaw_binomial hcast]
-  rw [integral_sub_sq_eq_variance_add hmem (p : ℝ), hvar, hmean]
+  rw [integral_sub_sq_eq_variance_add hmem (p : ℝ), hvar,
+    integral_mul_natCast_add_const_binomial]
 
 /-- Closed-form squared-error risk of the shrinkage estimator `k ↦ (k + a) / (n + a + b)` under
 `Bin(n, p)` whenever `n + a + b ≠ 0`. -/

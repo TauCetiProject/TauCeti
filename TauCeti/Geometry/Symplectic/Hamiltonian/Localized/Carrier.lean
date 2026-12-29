@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.AlongMap
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # Hamiltonian variations from a separable Banach carrier
@@ -54,6 +55,9 @@ is such a family.
   is integrable.
 * `TauCeti.SymplecticForm.norm_hamiltonianPairing_apply_le`: the pairing is bounded by the `C¹`
   seminorm times the integral of `‖η‖` over the projection of `C`.
+* `TauCeti.SymplecticForm.contDiff_hamiltonianVectorField_supportedInCarrierMap`: the Hamiltonian
+  vector fields of the elements of the carrier of `C^n` functions are `C^m`, for `m + 1 ≤ n`, in the
+  element, the domain point and the target point together.
 * In `TauCeti.SymplecticForm`,
   `ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero_of_denseRange`: Hamiltonian
   variations from a family with dense range in `𝓓^{n}_{C}(P × V, ℝ)` detect covector fields along
@@ -90,6 +94,17 @@ theorem hamiltonianVectorField_eq_zero_of_notMem (ω : SymplecticForm V)
   ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun hy ↦
     hzy (h.tsupport_subset (tsupport_comp_subset_preimage h (Continuous.prodMk_right z) hy))
 
+/-- The Hamiltonian vector fields of the slices of `C^n` functions supported in `C`, `1 ≤ n`, are
+additive in the function. -/
+theorem hamiltonianVectorField_slice_add (ω : SymplecticForm V) (hn : 1 ≤ n)
+    (h g : 𝓓^{n}_{C}(P × V, ℝ)) (z : P) (y : V) :
+    ω.hamiltonianVectorField (fun y' ↦ (h + g) (z, y')) y =
+      ω.hamiltonianVectorField (fun y' ↦ h (z, y')) y +
+        ω.hamiltonianVectorField (fun y' ↦ g (z, y')) y :=
+  have hd (k : 𝓓^{n}_{C}(P × V, ℝ)) : DifferentiableAt ℝ (fun y' ↦ k (z, y')) y :=
+    (k.differentiable hn (z, y)).comp y ((differentiableAt_const z).prodMk differentiableAt_id)
+  ω.hamiltonianVectorField_add (hd h) (hd g)
+
 /-- The Hamiltonian vector field of a slice of a `C^n` function supported in `C`, `1 ≤ n`, is
 bounded by the `C¹` seminorm of the function, up to the norm of the inverse of the contraction by
 `ω`. -/
@@ -112,6 +127,24 @@ theorem norm_hamiltonianVectorField_le_seminorm (ω : SymplecticForm V) (hn : 1 
     _ = ‖iteratedFDeriv ℝ 1 h (z, y)‖ := (norm_iteratedFDeriv_one ..).symm
     _ ≤ ContDiffMapSupportedIn.seminorm ℝ (P × V) ℝ n C 1 h :=
         ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm ℝ (by exact_mod_cast hn)
+
+/-- **The Hamiltonian vector fields of the carrier are jointly `C^m` for `m + 1 ≤ n`.** For `δK` in
+the separable Banach carrier of `C^n` functions supported in `C`, the map
+`(δK, z, y) ↦ X_{δK(z, ·)}(y)` is `C^m` on the product of the carrier with `P × V` when
+`m + 1 ≤ n`. -/
+theorem contDiff_hamiltonianVectorField_supportedInCarrierMap (ω : SymplecticForm V) {m : ℕ∞}
+    (hmn : m + 1 ≤ n) :
+    ContDiff ℝ m fun q : SupportedInCarrier (P × V) ℝ n C × (P × V) ↦
+      ω.hamiltonianVectorField (fun y ↦ supportedInCarrierMap (P × V) ℝ n C q.1 (q.2.1, y))
+        q.2.2 := by
+  -- Regard the carrier and the domain together as the parameter space of a Hamiltonian family.
+  have h : ContDiff ℝ (m + 1) (Function.uncurry
+      fun (r : SupportedInCarrier (P × V) ℝ n C × P) (y : V) ↦
+        supportedInCarrierMap (P × V) ℝ n C r.1 (r.2, y)) :=
+    ((contDiff_supportedInCarrierMap_apply (P × V) ℝ n C).of_le (by exact_mod_cast hmn)).comp
+      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  exact (ω.contDiff_hamiltonianVectorField_uncurry h).comp
+    ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd)
 
 /-- The pairing of a covector field along `u` with the Hamiltonian vector field of a `C^n`
 function `h` supported in `C`, `1 ≤ n`, is bounded on the projection of `C` by `‖η‖` times the
@@ -196,14 +229,7 @@ noncomputable def hamiltonianPairing (ω : SymplecticForm V) (hn : 1 ≤ n) {u :
   ContDiffMapSupportedIn.mkCLMtoNormedSpace ℝ
     (fun h : 𝓓^{n}_{C}(P × V, ℝ) ↦ ∫ z, η z (ω.hamiltonianVectorField (fun y ↦ h (z, y)) (u z)) ∂μ)
     (fun h g ↦ by
-      have hd (k : 𝓓^{n}_{C}(P × V, ℝ)) (z : P) : DifferentiableAt ℝ (fun y ↦ k (z, y)) (u z) :=
-        (k.differentiable hn (z, u z)).comp (u z)
-          ((differentiableAt_const z).prodMk differentiableAt_id)
-      have hX (z : P) : ω.hamiltonianVectorField (fun y ↦ (h + g) (z, y)) (u z) =
-          ω.hamiltonianVectorField (fun y ↦ h (z, y)) (u z) +
-            ω.hamiltonianVectorField (fun y ↦ g (z, y)) (u z) :=
-        ω.hamiltonianVectorField_add (hd h z) (hd g z)
-      simp only [hX, map_add]
+      simp only [ω.hamiltonianVectorField_slice_add hn, map_add]
       exact integral_add (ω.integrable_apply_hamiltonianVectorField hn hu hη h)
         (ω.integrable_apply_hamiltonianVectorField hn hu hη g))
     (fun c h ↦ by

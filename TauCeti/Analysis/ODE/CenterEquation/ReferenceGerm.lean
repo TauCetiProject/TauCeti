@@ -16,6 +16,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
@@ -561,16 +562,9 @@ theorem exists_mem_weightedSobolev_of_eventuallyEq_foldReferenceGerm_sub
       x 1 =ᵐ[volume] (deriv fun s ↦ √(tailWeight v c₀ a₀ s) • f s) ∧
       x 2 =ᵐ[volume] fun s ↦
         tailWeight v c₀ a₀ s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s := by
-  -- the derivatives agree on the open tail where `f` is the difference of the germs
-  obtain ⟨T, hT⟩ := eventually_atTop.1 hfU
-  have hderiv : deriv f =ᶠ[atTop]
-      deriv fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s :=
-    (eventually_gt_atTop T).mono fun s hs ↦
-      (show f =ᶠ[𝓝 s] fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s from
-        Filter.eventually_of_mem (Ioi_mem_nhds hs) fun r hr ↦ hT r (le_of_lt hr)).deriv_eq
   exact exists_mem_weightedSobolev_ofVelocity q hq hq' hv hne hc hfold hfold' hf hfb
     (isBigO_foldReferenceGerm_sub.congr' hfU.symm EventuallyEq.rfl)
-    (isBigO_deriv_foldReferenceGerm_sub.congr' hderiv.symm EventuallyEq.rfl)
+    (isBigO_deriv_foldReferenceGerm_sub.congr' hfU.deriv_atTop.symm EventuallyEq.rfl)
 
 end DegenerateEndWeight
 

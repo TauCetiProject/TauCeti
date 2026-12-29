@@ -24,6 +24,8 @@ prime to `N`. The set of such residues is closed under negation.
   is the bottom row modulo `N` of `γ⁻¹` for some `γ ∈ SL(2, ℤ)`.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff`: the residue of an integer pair `x`
   lifts to a coprime pair exactly when `gcd(x₀, x₁)` is prime to `N`.
+* `TauCeti.EisensteinSeries.exists_SL2_row_intCast_eq_iff`: such an integer pair is congruent to
+  the bottom row of a matrix in `SL(2, ℤ)`.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_coprime_val`: the same, read on the least
   nonnegative representatives of a residue pair.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_neg_iff`: `gammaSet N 1 (-a)` is nonempty exactly
@@ -93,6 +95,15 @@ theorem nonempty_gammaSet_intCast_iff (x : Fin 2 → ℤ) :
     refine ⟨⟨![a₀, c₀], ?_, Int.isCoprime_iff_gcd_eq_one.mp (by simpa using hac)⟩⟩
     ext i
     fin_cases i <;> simp [ha₀, hc₀]
+
+/-- An integer pair is congruent modulo `N` to the bottom row of a matrix in `SL(2, ℤ)` exactly when
+the gcd of its entries is prime to `N`. -/
+theorem exists_SL2_row_intCast_eq_iff {m n : ℤ} :
+    (∃ γ : SL(2, ℤ), ((γ 1 0 : ℤ) : ZMod N) = m ∧ ((γ 1 1 : ℤ) : ZMod N) = n) ↔
+      Nat.Coprime (m.gcd n) N := by
+  refine Iff.trans ?_ ((nonempty_gammaSet_iff _).symm.trans (nonempty_gammaSet_intCast_iff ![m, n]))
+  refine (Equiv.inv SL(2, ℤ)).exists_congr fun γ ↦ ?_
+  simp [funext_iff, Fin.forall_fin_two, vecMul, dotProduct]
 
 /-- A residue pair lifts to a coprime integer pair exactly when the gcd of its `ZMod.val`s (the
 least nonnegative representatives for `N ≠ 0`, the absolute values at level `0`) is prime to `N`. -/

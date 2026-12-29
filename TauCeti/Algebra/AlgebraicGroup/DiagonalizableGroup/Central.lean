@@ -40,7 +40,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 * `BialgHom.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot`: a central
   diagonalizable subgroup restricts the comultiplication symmetrically.
 * `TauCeti.DiagonalizableGroup.weightSubcomodule`: the weight spaces of a central diagonalizable
-  subgroup are subcomodules.
+  subgroup are subcomodules, and the representation is their internal direct sum
+  (`TauCeti.DiagonalizableGroup.isInternal_weightSubcomodule`).
 * `BialgHom.exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot`: a positive power of each
   occurring weight of a central diagonalizable subgroup extends to a character of the ambient
   group.
@@ -195,6 +196,14 @@ theorem weightSubcomodule_toSubmodule (x : X) :
 theorem mem_weightSubcomodule {x : X} {v : V} :
     v ∈ weightSubcomodule V π hπ x ↔ v ∈ weightSpace V π x :=
   (Iff.rfl)
+
+/-- **A representation is the internal direct sum of the weight subrepresentations of a central
+diagonalizable subgroup.** -/
+theorem isInternal_weightSubcomodule [DecidableEq X] :
+    DirectSum.IsInternal fun x : X ↦ (weightSubcomodule V π hπ x).toSubmodule := by
+  simp only [weightSubcomodule_toSubmodule]
+  -- `isInternal_weightSpace` is stated for the classical decidability instance on `X`.
+  convert isInternal_weightSpace V π
 
 end TauCeti.DiagonalizableGroup
 

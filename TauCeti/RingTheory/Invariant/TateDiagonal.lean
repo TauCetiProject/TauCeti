@@ -849,7 +849,7 @@ variable [CommSemiring k] {A : Type*} [CommRing A] [Algebra k A] (σ : A ≃ₐ[
 map, the `k`-algebra homomorphism `A^(φ) →ₐ[k] A^σ / Tr(A)` sending `λ ⊗ a` to `λ • [Nm a]`. It is
 induced by the Tate diagonal, which is `φ`-semilinear by the Frobenius scalar law
 `AlgEquiv.tateDiagonal_smul`. -/
-def twistTateDiagonal :
+noncomputable def twistTateDiagonal :
     AlgebraTwist φ A →ₐ[k] (σ : A →+* A).eqLocus (RingHom.id A) ⧸ σ.transferIdeal p :=
   AlgebraTwist.lift φ A (σ.tateDiagonal hσ) fun μ ↦ by
     rw [tateDiagonal_algebraMap, hφ, map_pow]

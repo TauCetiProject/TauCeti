@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Probability.RandomSums.SquareFunction
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 
 /-!
 # Square-function norms of Lᵖ tuples
@@ -62,3 +65,17 @@ theorem squareFunctionNorm_eq_zero_iff (hs : s ≠ 0) (x : ι → Lp E s μ) :
     simp
 
 end TauCeti
+
+/-- The norm of finitely many functions placed in distinct coordinates of `ℓ²` is their
+square-function norm. The ambient index type can be infinite. -/
+theorem Finset.eNorm_sum_compLp_single_eq_squareFunctionNorm
+    {A ι 𝕜 H : Type*} [MeasurableSpace A] {μ : Measure A} {s : ℝ≥0∞} [NormedAddCommGroup H]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 H] [DecidableEq ι]
+    (t : Finset ι) (x : ι → Lp H s μ) :
+    ‖∑ i ∈ t, (lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ H) 2 i).compLp (x i)‖ₑ =
+      TauCeti.squareFunctionNorm μ s (fun i : t ↦ x i) := by
+  rw [Lp.eNorm_def, ← eLpNorm_norm _ (Lp.aestronglyMeasurable _), TauCeti.squareFunctionNorm_def]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_sum_compLp_single (F := fun _ : ι ↦ H) (𝕜 := 𝕜) 2 t x] with a ha
+  rw [ha, Finset.sum_coe_sort t (fun i ↦ ‖x i a‖ ^ 2), ← lp.norm_sum_single_sq
+    (E := fun _ : ι ↦ H) (fun i ↦ x i a), Real.sqrt_sq (norm_nonneg _)]

@@ -52,8 +52,8 @@ the signal level `exp (-∫₀ᵗ β)`.
   identities.
 * `TauCeti.Probability.gaussianKernel_div_comp_gaussianKernel_div`: the Chapman–Kolmogorov
   equation for three levels.
-* `TauCeti.Probability.div_sq_mul_sq_le_sq_iff`: two levels admit a transition kernel exactly
-  when the noise-to-signal ratio does not decrease.
+* `TauCeti.Probability.div_sq_mul_sq_le_sq_iff`: the variance of the transition kernel between two
+  levels is nonnegative exactly when the noise-to-signal ratio does not decrease.
 * `TauCeti.Probability.gaussianKernel_vpSignal_vpNoise`: the observation kernel at time `t` of the
   variance-preserving path is `noiseKernel (exp (-∫₀ᵗ β))`.
 * `TauCeti.Probability.gaussianKernel_vpSignal_div_eq_noiseKernel`: the two-level kernel from
@@ -164,11 +164,11 @@ theorem gaussianKernel_div_comp_gaussianKernel_div {c₁ s₁ c₂ s₂ c₃ s�
   rw [← hm]
   ring
 
-/-- Two levels admit a transition kernel exactly when the noise-to-signal ratio does not
-decrease: for `c₂ ≠ 0`, `(c₂ / c₁) ^ 2 * s₁ ^ 2 ≤ s₂ ^ 2` if and only if
-`|s₁ / c₁| ≤ |s₂ / c₂|`. So a noising path along which `|s / c|` is nondecreasing and `c` does not
-vanish has a transition kernel from any time to any later time, and these kernels compose by
-`gaussianKernel_div_comp_gaussianKernel_div`. -/
+/-- The variance `s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2` of the transition kernel between two levels is
+nonnegative exactly when the noise-to-signal ratio does not decrease: for `c₂ ≠ 0`,
+`(c₂ / c₁) ^ 2 * s₁ ^ 2 ≤ s₂ ^ 2` if and only if `|s₁ / c₁| ≤ |s₂ / c₂|`. So a noising path along
+which `|s / c|` is nondecreasing and `c` does not vanish has a transition kernel from any time to
+any later time, and these kernels compose by `gaussianKernel_div_comp_gaussianKernel_div`. -/
 theorem div_sq_mul_sq_le_sq_iff {c₁ s₁ c₂ s₂ : ℝ} (hc₂ : c₂ ≠ 0) :
     (c₂ / c₁) ^ 2 * s₁ ^ 2 ≤ s₂ ^ 2 ↔ |s₁ / c₁| ≤ |s₂ / c₂| := by
   have h₁ : (c₂ / c₁) ^ 2 * s₁ ^ 2 = c₂ ^ 2 * (s₁ / c₁) ^ 2 := by ring

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
@@ -16,8 +18,11 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 If the `q`-th moment of every single random sum is at most `K` times its `p`-th moment,
 where `p ≤ q`, the corresponding double random sums satisfy the same comparison with
 multiplier `K²`. Apply the single-sum bound in each variable and interchange the mixed
-moments by Minkowski's inequality. No independence of the products of row and column
-coefficients is needed.
+moments by Minkowski's inequality. On a probability space a multiplier at least one
+also covers the reverse ordering, by monotonicity of moments. For a unimodular probability
+law every multiplier is admissible in the reverse ordering as well, since testing on one
+vector of nonzero norm shows that it is at least one. No independence of the products of row
+and column coefficients is needed.
 
 ## References
 
@@ -77,6 +82,51 @@ theorem MomentBound.doubleNorm_le (h : MomentBound ν E q p K) (hpq : p ≤ q)
       rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF, ← mul_assoc, ← pow_two]
       rw [doubleNorm_def]
 
+omit [SigmaFinite ν] in
+/-- On a probability space, a single-sum multiplier at least one gives its squared
+double-sum multiplier without an ordering assumption on the moments. -/
+theorem MomentBound.doubleNorm_le_of_one_le [IsProbabilityMeasure ν]
+    (h : MomentBound ν E q p K) (hK : 1 ≤ K) (x : ι × κ → E) :
+    doubleNorm ν q x ≤ (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x := by
+  rcases le_total p q with hpq | hqp
+  · exact h.doubleNorm_le hpq x
+  · have hmono : doubleNorm ν q x ≤ doubleNorm ν p x := by
+      rw [doubleNorm_def, doubleNorm_def]
+      exact eLpNorm_le_eLpNorm_of_exponent_le hqp
+    have hK' : (1 : ℝ≥0∞) ≤ (K : ℝ≥0∞) ^ 2 := by
+      exact one_le_pow₀ (by exact_mod_cast hK)
+    exact hmono.trans (le_mul_of_one_le_left zero_le hK')
+
+omit [SigmaFinite ν] in
+/-- For a unimodular probability law, every single-sum multiplier gives its squared double-sum
+multiplier, without an ordering assumption on the moments. -/
+theorem MomentBound.doubleNorm_le_of_ae_norm_eq_one [IsProbabilityMeasure ν]
+    (h : MomentBound ν E q p K) (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : ι × κ → E) :
+    doubleNorm ν q x ≤ (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x := by
+  rcases le_total p q with hpq | hqp
+  · exact h.doubleNorm_le hpq x
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  by_cases hE : ∀ v : E, ‖v‖ₑ = 0
+  · rw [doubleNorm_def, eLpNorm_zero_of_ae_eNorm_zero'
+      (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable (.of_forall fun _ ↦ hE _)]
+    exact zero_le
+  -- A vector `u` of nonzero norm tests the multiplier: both of its moments are `‖u‖ₑ`.
+  obtain ⟨u, hu⟩ := not_forall.1 hE
+  have hmom {r : ℝ≥0∞} (hr : r ≠ 0) :
+      eLpNorm (fun z : Fin 1 → 𝕜 ↦ ∑ i, z i • u) r (Measure.pi fun _ ↦ ν) = ‖u‖ₑ := by
+    have hm : Continuous fun z : Fin 1 → 𝕜 ↦ ∑ i, z i • u := by fun_prop
+    have hae : ∀ᵐ z ∂Measure.pi fun _ : Fin 1 ↦ ν, ‖∑ i, z i • u‖ₑ = ‖‖u‖‖ₑ := by
+      filter_upwards [Measure.ae_pi_of_ae fun _ : Fin 1 ↦ hν] with z hz
+      simp [← ofReal_norm, norm_smul, hz]
+    rw [eLpNorm_congr_eNorm_ae hm.aestronglyMeasurable aestronglyMeasurable_const hae,
+      eLpNorm_const _ hr (IsProbabilityMeasure.ne_zero _)]
+    simp
+  have h₁ := momentBound_iff.1 h 1 fun _ ↦ u
+  rw [hmom hq, hmom (ne_bot_of_le_ne_bot hq hqp)] at h₁
+  exact h.doubleNorm_le_of_one_le
+    (ENNReal.one_le_coe_iff.1 (ENNReal.one_le_of_le_mul_left hu eNorm_ne_top h₁)) x
+
 end TauCeti
 
 namespace MeasureTheory.Measure
@@ -91,12 +141,7 @@ Kahane's multiplier. The multiplier is one when the target moment is smaller. -/
 theorem doubleNorm_rademacherMeasure_le_kahaneConst_sq_mul {p q : ℝ}
     (hp : 0 < p) (hq : 0 < q) (x : ι × κ → E) :
     doubleNorm Probability.rademacherMeasure (.ofReal q) x ≤
-      (kahaneConst p q : ℝ≥0∞) ^ 2 * doubleNorm Probability.rademacherMeasure (.ofReal p) x := by
-  rcases le_total p q with hpq | hqp
-  · exact (momentBound_rademacherMeasure hp hq).doubleNorm_le
-      (ENNReal.ofReal_le_ofReal hpq) x
-  · rw [kahaneConst_of_le hqp, ENNReal.coe_one, one_pow, one_mul, doubleNorm_def,
-      doubleNorm_def]
-    exact eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal hqp)
+      (kahaneConst p q : ℝ≥0∞) ^ 2 * doubleNorm Probability.rademacherMeasure (.ofReal p) x :=
+  (momentBound_rademacherMeasure hp hq).doubleNorm_le_of_one_le (one_le_kahaneConst hp.le) x
 
 end MeasureTheory.Measure

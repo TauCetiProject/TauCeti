@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
@@ -45,6 +47,10 @@ morphism on the source is universally closed
 `S`, the morphism `pullback.lift f g hg : X ⟶ Y ×_S Z`, such as the graph of `g : X ⟶ Z`, is proper
 (`AlgebraicGeometry.IsProper.pullback_lift`).
 
+In a commutative square `p ≫ g = f ≫ i` with `p` surjective and `g` locally of finite type,
+if `p` and `i` are proper, then `g` is proper if and only if `f` is proper
+(`AlgebraicGeometry.IsProper.iff_of_commSq`).
+
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
 (`AlgebraicGeometry.Scheme.Hom.isIntegral_app_of_universallyClosed`). This is Mathlib's
@@ -55,7 +61,8 @@ An open subscheme whose inclusion is a closed immersion is proper over every bas
 the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`). More generally,
 a scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`
 (`AlgebraicGeometry.Scheme.Hom.isProper_over`). A morphism over `S` from a scheme proper over `S`
-to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`).
+to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`), and it is a
+closed immersion if it is a monomorphism (`CategoryTheory.Over.Hom.isClosedImmersion_left`).
 -/
 
 public section
@@ -82,6 +89,21 @@ theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
     IsProper p := by
   have := UniversallyClosed.of_comp_surjective a p
   exact ⟨⟩
+
+/-- If `p` is surjective, `p` and `i` are proper and `g` is locally of finite type, then
+`g` is proper if and only if `f` is proper in a commutative square. -/
+theorem IsProper.iff_of_commSq {X Y X' Y' : Scheme.{u}}
+    {p : X ⟶ X'} {i : Y ⟶ Y'} {f : X ⟶ Y} {g : X' ⟶ Y'}
+    [Surjective p] [IsProper p] [IsProper i] [LocallyOfFiniteType g]
+    (h : p ≫ g = f ≫ i) : IsProper g ↔ IsProper f := by
+  constructor
+  · intro
+    have : IsProper (f ≫ i) := by rw [← h]; infer_instance
+    exact IsProper.of_comp f i
+  · intro
+    have : IsProper (p ≫ g) := by rw [h]; infer_instance
+    have := IsSeparated.of_comp_surjective p g
+    exact IsProper.of_comp_surjective p g
 
 /-- For `f : X ⟶ Y` proper and `q : Z ⟶ S` separated, the morphism
 `pullback.lift f g hg : X ⟶ Y ×_S Z` is proper. -/
@@ -222,5 +244,11 @@ theorem _root_.CategoryTheory.Over.Hom.isProper_left {S : Scheme.{u}} {X Y : Ove
     [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) : IsProper f.left := by
   have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
   exact .of_comp _ Y.hom
+
+/-- A monomorphism from a proper object to a separated object of the slice over `S` is a closed
+immersion of schemes. -/
+theorem _root_.CategoryTheory.Over.Hom.isClosedImmersion_left {S : Scheme.{u}} {X Y : Over S}
+    [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) [Mono f] : IsClosedImmersion f.left :=
+  (IsClosedImmersion.iff_isProper_and_mono _).mpr ⟨f.isProper_left, inferInstance⟩
 
 end AlgebraicGeometry

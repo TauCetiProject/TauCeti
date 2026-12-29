@@ -49,8 +49,8 @@ which the discs send to the base point
 A loop of symplectic frames along a loop `γ` in `M` gives a Conley–Zehnder index of a family of
 linear symplectic maps along `γ` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex`). It does not
 change along homotopies of loops of frames over `γ`, it is the same for two loops of frames which
-extend over one disc, and twisting the loop of frames by a loop of linear symplectic maps adds twice
-the Maslov index of that loop.
+extend over one disc, and twisting the loop of frames by a loop of linear symplectic maps subtracts
+twice the Maslov index of that loop.
 
 ## Main definitions
 
@@ -72,7 +72,7 @@ the Maslov index of that loop.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_homotopy_lift`,
   `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_square_lift`: homotopic loops of frames, and
   loops of frames which extend over one disc, give the same index.
-* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex_of_twist`: the index in a
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist`: the index in a
   twisted loop of frames.
 
 ## References
@@ -325,8 +325,8 @@ variable {Γ Γ' : 𝕀 → SymplecticFrameSpace σ ω₀}
 
 /-- **Twisting a frame by a loop.** If the lift `Γ'` of a path `γ` to the space of symplectic frames
 is the lift `Γ` twisted by a loop `A` of linear symplectic maps of the model, the Conley–Zehnder
-index read in `Γ'` is the index read in `Γ` plus twice the Maslov index of `A`. -/
-theorem frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (hΓ : Continuous Γ)
+index read in `Γ'` is the index read in `Γ` minus twice the Maslov index of `A`. -/
+theorem frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist (hΓ : Continuous Γ)
     (hΓ' : Continuous Γ') (hγ : ∀ t, γ t = (Γ t).point) (hγ' : ∀ t, γ t = (Γ' t).point)
     {C : W →L[ℝ] W} (A : Path C C) (hA : ∀ t u v, ω₀ (A t u) (A t v) = ω₀ u v)
     (h : ∀ t, Γ' t = (Γ t).twist (A t) (hA t))
@@ -336,7 +336,7 @@ theorem frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (hΓ : Continuous Γ
     frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ' hγ')
         hΦ hΦσ =
       frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ hγ)
-        hΦ hΦσ + 2 * ω₀.maslovIndex A hA := by
+        hΦ hΦσ - 2 * ω₀.maslovIndex A hA := by
   -- The change of frame from `Γ` to `Γ'` is `A`.
   have hc (t : 𝕀) (v : W) : (Γ t).frame.symm ((Γ' t).frame v) = A t v := by
     exact (Γ t).frame.symm_apply_eq.2 (SymplecticFrameSpace.frame_apply_congr (h t) v)
@@ -345,7 +345,7 @@ theorem frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (hΓ : Continuous Γ
       (hc 0 v).trans (((by simp : A 0 v = A 1 v)).trans (hc 1 v).symm)
   have h₁ := SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ hγ
   have h₂ := SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ' hγ'
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex h₁ h₂ hper hΦ hΦσ]
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex h₁ h₂ hper hΦ hΦσ]
   congr 3
   refine ω₀.maslovIndex_congr (transitionLoop h₁.continuous h₂.continuous hper) A _ fun t ↦ ?_
   ext v

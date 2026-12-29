@@ -18,7 +18,7 @@ The ramification index `ramificationIdxAt f x` of a morphism of schemes `f : X �
 `𝒪_{X,x}` over `𝒪_{Y,f(x)}` along the stalk map, that is, the length of
 `𝒪_{X,x} ⧸ 𝔪_{f(x)} 𝒪_{X,x}` when this length is finite, and `0` when it is infinite. When the stalk
 map is a finite injective local homomorphism of discrete valuation rings, this is the usual
-ramification index of that extension (Stacks, Definition 15.113.1 (09E4)).
+ramification index of that extension (Stacks, Definition 15.114.1 (09E4)).
 
 It is finite and positive at every point where `f` is quasi-finite, since the stalk map is then
 quasi-finite and `Ideal.ramificationIdx_pos_of_quasiFiniteAt` applies.
@@ -55,7 +55,7 @@ quasi-finite and `Ideal.ramificationIdx_pos_of_quasiFiniteAt` applies.
   source and a codimension-one point on a locally Noetherian normal intermediate scheme).
   The maximal-ideal comparison generalizes its `Pcf.heightOneRamificationIdx_eq_dvrExponent`
   (`lean/Pcf/Bounding/Divisors.lean`).
-* [Stacks Project, Definition 15.113.1](https://stacks.math.columbia.edu/tag/09E4).
+* [Stacks Project, Definition 15.114.1](https://stacks.math.columbia.edu/tag/09E4).
 -/
 
 public section
@@ -143,7 +143,7 @@ theorem map_maximalIdeal_eq_pow_ramificationIdxAt_of_map_ne_bot
   exact TauCeti.IsDiscreteValuationRing.map_maximalIdeal_eq_pow_ramificationIdx hmap
 
 /-- The pointwise ramification index equals the DVR exponent characterized by the maximal-ideal
-identity in Stacks, Definition 15.113.1 (09E4).
+identity in Stacks, Definition 15.114.1 (09E4).
 
 Divergence from Stacks: only the source stalk needs to be a DVR. No dominance or assumption
 on the target is required when the maximal-ideal power identity is supplied. -/

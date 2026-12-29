@@ -74,7 +74,7 @@ theorem maslovIndex_eq_zero_of_mapsTo (hL : ω.IsLagrangian L) {A : V →L[ℝ] 
   -- `IsLagrangian` is not exposed, so `L = ω.orthogonal L` comes from its two halves.
   obtain ⟨b, hb, hbe⟩ := ω.isAlt.exists_basis_toMatrix_eq_J_inl_eq ω.nondegenerate e
     (le_antisymm (isIsotropic_iff_le.1 hL.isIsotropic) (isCoisotropic_iff_le.1 hL.isCoisotropic))
-  rw [ω.maslovIndex_eq hb]
+  rw [ω.maslovIndex_eq hb, neg_eq_zero]
   -- In it, the matrices of `g` have a vanishing lower left block.
   refine GLSymplectic.maslovIndex_eq_zero_of_toBlocks₂₁_eq_zero _ fun t ↦ ?_
   ext i j
@@ -95,7 +95,7 @@ theorem conleyZehnderIndex_frameChange_of_mapsTo (hL : ω.IsLagrangian L) {A A' 
     ω.conleyZehnderIndex (frameChange g' Ψ A) (ω.apply_frameChange_apply hg hg' hΨ) =
       ω.conleyZehnderIndex Ψ hΨ := by
   rw [ω.conleyZehnderIndex_frameChange g hg g' hg' Ψ hΨ, maslovIndex_eq_zero_of_mapsTo hL g hg hgL,
-    Int.cast_zero, mul_zero, add_zero]
+    Int.cast_zero, mul_zero, sub_zero]
 
 /-- **Loops conjugate to a twisted path preserving a Lagrangian have Maslov index zero.** Let `T` be
 a linear symplectic involution of `(V, ω)` mapping the Lagrangian subspace `L` into itself, `b` a
