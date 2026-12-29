@@ -329,7 +329,8 @@ private theorem ofAdd_mem_map_ker_normClass [FiniteDimensional k M] {l : Cochara
     exact ⟨AlgHom.mapValue (g : L →ₐ[k] L) s / s, h s, Multiplicative.toAdd.injective <| by
       rw [toAdd_cocharacterOfPoint_mapValue_div hsplit hg, hs, toAdd_ofAdd, toAdd_ofAdd]⟩
   rw [coinvariantsKer_eq_iSup_range ρ
-    (φ.closure_insert_restrictNormalHom_range_eq_top (H := M) hφ hσ)] at hl
+    (φ.closure_insert_restrictNormalHom_range_restrictRestrictAlgEquivMapHom_eq_top
+      (H := M) hφ hσ)] at hl
   have hle : ⨆ g ∈ insert (AlgEquiv.restrictNormalHom M φ)
       ((IntermediateField.restrictRestrictAlgEquivMapHom k M K L).range : Set Gal(M/k)),
         LinearMap.range (ρ g - LinearMap.id) ≤

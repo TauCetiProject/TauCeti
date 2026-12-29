@@ -45,6 +45,8 @@ multiplicative form applies to the group `Hom(X, Lˣ)` of points of a torus with
 
 * `Rep.isZero_res_linHom_of_isZero_res`: linear maps from a lattice into a cohomologically trivial
   module form a cohomologically trivial module.
+* `TauCeti.TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup`: the Tate cohomology
+  of the linear maps from a lattice over `k` vanishes in every degree.
 * `TauCeti.exists_linearMap_eq_smul_sub_of_forall_isPGroup`: cocycles with values in the linear maps
   from a lattice over `k` are coboundaries.
 * `TauCeti.exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup`,
@@ -100,7 +102,7 @@ namespace TauCeti
 open _root_.Rep TauCeti.groupCohomology
 
 /-- The conjugation action of `G` on the `k`-linear maps `X → M`. -/
-private noncomputable def conjRepresentation (k G M X : Type u) [CommRing k] [Group G]
+private noncomputable abbrev conjRepresentation (k G M X : Type u) [CommRing k] [Group G]
     [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M] [AddCommGroup X]
     [Module k X] [DistribMulAction G X] [SMulCommClass G k X] : Representation k G (X →ₗ[k] M) :=
   (Representation.ofDistribMulAction k G X).linHom (Representation.ofDistribMulAction k G M)
@@ -124,17 +126,24 @@ private theorem conjRepresentation_norm_apply [Fintype G] (f : X →ₗ[k] M) (x
 variable [IsDomain k] [IsPrincipalIdealRing k] [CharZero k] [Module.Finite k X]
   [Module.Projective k X]
 
-private theorem isZero_tateCohomology_conjRepresentation [Fintype G]
+/-- **The Tate cohomology of the linear maps from a lattice vanishes in every degree.** Let `k` be a
+principal ideal domain of characteristic zero in which every prime number is a unit or generates a
+maximal ideal, and let a finite group `G` act on a `k`-module `M` and on a finite projective
+`k`-module `X`. Suppose that for every subgroup `S` of prime-power order each `S`-invariant element
+of `M` is a norm `∑ s • y` and each crossed homomorphism `S → M` is principal. Then the Tate
+cohomology of the representation of `G` on the linear maps `X → M` by conjugation vanishes. -/
+theorem TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup [Fintype G]
     (hk : ∀ p : ℕ, p.Prime → IsUnit (p : k) ∨ (Ideal.span {(p : k)}).IsMaximal)
     (h₀ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G) [Fintype S], IsPGroup p S →
       ∀ x : M, (∀ s : S, s • x = x) → ∃ y : M, ∑ s : S, s • y = x)
     (h₁ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G), IsPGroup p S →
       ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f) (n : ℤ) :
-    IsZero (tateCohomology (of (conjRepresentation k G M X)) n) := by
+    IsZero (tateCohomology (of ((Representation.ofDistribMulAction k G X).linHom
+      (Representation.ofDistribMulAction k G M))) n) := by
   have : Module.Finite k (ofDistribMulAction k G X).V := ‹Module.Finite k X›
   have : Module.Projective k (ofDistribMulAction k G X).V := ‹Module.Projective k X›
-  -- `conjRepresentation` is by definition the representation on linear maps from
-  -- `ofDistribMulAction k G X` to `ofDistribMulAction k G M`.
+  -- The representation on linear maps from `ofDistribMulAction k G X` to `ofDistribMulAction k G M`
+  -- is by definition `conjRepresentation`.
   exact TateCohomology.isZero_of_forall_isZero_res (of (conjRepresentation k G M X))
     (isZero_res_linHom_of_isZero_res hk (ofDistribMulAction k G M)
       (TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup h₀ h₁)
@@ -155,7 +164,7 @@ theorem exists_linearMap_eq_smul_sub_of_forall_isPGroup [Finite G]
     (c : G → X →ₗ[k] M) (hc : ∀ g h x, c (g * h) x = g • c h (g⁻¹ • x) + c g x) :
     ∃ b : X →ₗ[k] M, ∀ g x, c g x = g • b (g⁻¹ • x) - b x := by
   have := Fintype.ofFinite G
-  have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ 1
+  have h := TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup (X := X) hk h₀ h₁ 1
   replace h := ((_root_.TateCohomology.isoGroupCohomology 1).app _).isZero_iff.1 h
   have hf : c ∈ cocycles₁ (of (conjRepresentation k G M X)) :=
     (mem_cocycles₁_iff _).2 fun s t ↦ LinearMap.ext fun x ↦ by
@@ -187,7 +196,7 @@ theorem exists_linearMap_eq_sum_smul_of_forall_isPGroup
     refine (Representation.mem_linHom_invariants_iff_isIntertwining b).2
       ((Representation.isIntertwiningMap_iff _ _ _).2 ?_)
     simpa only [Representation.ofDistribMulAction_apply_apply] using hb
-  have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ 0
+  have h := TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup (X := X) hk h₀ h₁ 0
   obtain ⟨c, hc⟩ :=
     (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
       ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
@@ -213,7 +222,8 @@ theorem exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
     ∃ c : G → X →ₗ[k] M, ∀ x, b x = ∑ g : G, (g • c g (g⁻¹ • x) - c g x) := by
   have hker : b ∈ LinearMap.ker (conjRepresentation k G M X).norm :=
     LinearMap.mem_ker.2 <| LinearMap.ext fun x ↦ (conjRepresentation_norm_apply b x).trans (hb x)
-  have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ (-1)
+  have h := TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup (X := X) hk h₀ h₁
+    (-1)
   have hb' : b ∈ Representation.Coinvariants.ker (conjRepresentation k G M X) :=
     (TateCohomology.HNegOneπ_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hker⟩).1
       ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
@@ -243,8 +253,6 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
     (c : G → X →+ M) (hc : ∀ g h x, c (g * h) x = g • c h (g⁻¹ • x) + c g x) :
     ∃ b : X →+ M, ∀ g x, c g x = g • b (g⁻¹ • x) - b x := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
-  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨b, hb⟩ := exists_linearMap_eq_smul_sub_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     (fun g ↦ (c g).toULiftIntLinearMap)
@@ -292,8 +300,6 @@ theorem exists_addMonoidHom_eq_sum_smul_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →+ M, ∀ x, b x = ∑ g : G, g • c (g⁻¹ • x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
-  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
@@ -313,8 +319,6 @@ theorem exists_addMonoidHom_eq_sum_smul_sub_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ x, ∑ g : G, g • b (g⁻¹ • x) = 0) :
     ∃ c : G → X →+ M, ∀ x, b x = ∑ g : G, (g • c g (g⁻¹ • x) - c g x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
-  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)

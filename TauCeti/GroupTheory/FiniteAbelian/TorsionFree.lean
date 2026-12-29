@@ -56,13 +56,14 @@ theorem Module.free_int_of_isAddTorsionFree (M : Type*) [AddCommGroup M] [AddGro
   inferInstance
 
 /-- A finitely generated abelian group is a finite module over the integers in every universe. -/
-theorem TauCeti.Module.finite_uliftInt_of_addGroup_fg (M : Type*) [AddCommGroup M] [AddGroup.FG M] :
+instance TauCeti.Module.finite_uliftInt_of_addGroup_fg {M : Type*} [AddCommGroup M]
+    [AddGroup.FG M] :
     Module.Finite (ULift ℤ) M :=
   have : Module.Finite ℤ M := Module.Finite.iff_addGroup_fg.2 inferInstance
   .of_restrictScalars_finite ℤ _ _
 
 /-- A torsion-free abelian group is a torsion-free module over the integers in every universe. -/
-theorem TauCeti.Module.isTorsionFree_uliftInt (M : Type*) [AddCommGroup M] [IsAddTorsionFree M] :
+instance TauCeti.Module.isTorsionFree_uliftInt {M : Type*} [AddCommGroup M] [IsAddTorsionFree M] :
     Module.IsTorsionFree (ULift ℤ) M :=
   have := IsAddTorsionFree.hasUniqueDiv (M := M)
   .comap ULift.down (fun _ hn ↦ .of_ne_zero fun h ↦ hn.ne_zero (ULift.down_injective h))
