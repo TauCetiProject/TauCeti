@@ -14,15 +14,13 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 The pinned root datum `TauCeti.DynkinType.simplyConnectedRootDatum` of a valid Dynkin type `t` lives
 on the lattices `Fin t.rank → ℤ`. Bruhat–Tits theory uses its roots as linear forms on a real vector
-space, or on a vector space over another ordered field `R`. This file names the base change
-`TauCeti.DynkinType.rootPairingOver` of the pinned datum to `R`, on the spaces `Fin t.rank → R`,
-and constructs a vector `TauCeti.DynkinType.heightVector` of the coroot space on which every root
-takes its height as value. So the positive roots of the pinned base are the roots that are positive
-on this vector.
+space, or on a vector space over another ordered field `R`. For the base change
+`TauCeti.DynkinType.rootPairingOver` of the pinned datum to `R`, this file constructs a vector
+`TauCeti.DynkinType.heightVector` of the coroot space on which every root takes its height as value.
+So the positive roots of the pinned base are the roots that are positive on this vector.
 
 ## Main definitions
 
-* `TauCeti.DynkinType.rootPairingOver`: the pinned root datum with scalars extended to `R`.
 * `TauCeti.DynkinType.heightVector`: the vector on which each root takes its height as value.
 
 ## Main results
@@ -45,26 +43,6 @@ namespace TauCeti.DynkinType
 open _root_.Matrix
 
 variable (t : DynkinType) (ht : t.Valid) (R : Type*)
-
-/-- The pinned simply connected root datum of a valid Dynkin type with scalars extended to a
-commutative ring `R` of characteristic zero. Both spaces are `Fin t.rank → R`, paired by the dot
-product. -/
-noncomputable abbrev rootPairingOver [CommRing R] [CharZero R] :
-    RootPairing (Fin t.numRoots) R (Fin t.rank → R) (Fin t.rank → R) :=
-  rootPairingBaseChange R (t.simplyConnectedRootDatum ht)
-    (toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
-
-/-- Extending scalars preserves and reflects integral root relations `d = j a + k b` with natural
-coefficients `j` and `k`. -/
-theorem root_rootPairingOver_eq_nsmul_add_nsmul_iff [CommRing R] [CharZero R]
-    (a b d : Fin t.numRoots) (j k : ℕ) :
-    (t.rootPairingOver ht R).root d =
-        j • (t.rootPairingOver ht R).root a + k • (t.rootPairingOver ht R).root b ↔
-      (t.simplyConnectedRootDatum ht).root d =
-        j • (t.simplyConnectedRootDatum ht).root a +
-          k • (t.simplyConnectedRootDatum ht).root b := by
-  simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add,
-    (piAlgebraMap_injective R).eq_iff]
 
 /-- The root pairing over `R` is reduced, so no root is twice another. -/
 theorem root_rootPairingOver_ne_two_smul [CommRing R] [CharZero R] (i j : Fin t.numRoots) :

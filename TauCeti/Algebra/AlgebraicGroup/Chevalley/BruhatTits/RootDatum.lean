@@ -31,8 +31,8 @@ The axiom (DR2) is Chevalley's commutator formula. The axiom (DR4) is the factor
 `x_{-γ}(c) = x_γ(c⁻¹) n_γ(-c⁻¹) x_γ(c⁻¹)`, and (DR5) says that `n_γ(1)` acts on the roots by the
 reflection in `γ`.
 
-The torus and the root subgroups generate `D.extendedElementarySubgroup K`, which is not known to be
-all of `D.points K` in general. So the datum is generating exactly when these two groups agree.
+The torus and the root subgroups generate `D.extendedElementarySubgroup K`. So the datum is
+generating exactly when this subgroup is all of `D.points K`.
 
 ## Main definitions
 

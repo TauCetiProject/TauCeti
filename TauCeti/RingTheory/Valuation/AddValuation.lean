@@ -55,7 +55,8 @@ they induce on the ring.
   of finite valuations adding up to `k`.
 * `AddValuation.map_neg_one_pow`, `AddValuation.map_units_intCast`: `v ((-1) ^ k) = 0`, and
   `v (±1) = 0` for the units `±1` of `ℤ`.
-* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
+* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`; so `AddValuation.le_map_of_mem_zmultiples`:
+  `v x ≤ v y` for an integral multiple `y` of `x`.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
@@ -207,6 +208,16 @@ theorem le_map_nsmul {R : Type*} [Ring R] (v : AddValuation R Γ₀) (n : ℕ) (
   induction n with
   | zero => simp
   | succ n ih => rw [succ_nsmul]; exact v.map_le_add ih le_rfl
+
+/-- An integral multiple of `x` has at least the valuation of `x`. -/
+theorem le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R}
+    (hy : y ∈ AddSubgroup.zmultiples x) : v x ≤ v y := by
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hy
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [natCast_zsmul]
+    exact v.le_map_nsmul m x
+  · rw [neg_zsmul, natCast_zsmul, v.map_neg]
+    exact v.le_map_nsmul m x
 
 /-- For an additive valuation which is nonnegative on the whole ring, units have valuation `0`. -/
 theorem map_eq_zero_of_isUnit {R : Type*} [Ring R] {v : AddValuation R Γ₀}

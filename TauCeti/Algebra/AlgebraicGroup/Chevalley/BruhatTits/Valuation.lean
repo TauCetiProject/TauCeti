@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.BruhatTits.Valuation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # The Chevalley valuation of the root datum of a Chevalley group
@@ -56,25 +57,14 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {K : Type v} 
 
 /-! ### The value of a root element -/
 
-/-- An integral multiple of `x` has value at least that of `x`. -/
-private theorem le_apply_of_mem_zmultiples {x w : K} (hw : w ∈ AddSubgroup.zmultiples x) :
-    ω x ≤ ω w := by
-  let S : AddSubgroup K :=
-    { carrier := {y | ω x ≤ ω y}
-      zero_mem' := by simp
-      add_mem' := fun ha hb ↦ ω.map_le_add ha hb
-      neg_mem' := fun {y} hy ↦ by rwa [Set.mem_ofPred_eq, ω.map_neg] }
-  exact AddSubgroup.zmultiples_le_of_mem (H := S) (le_refl (ω x)) hw
-
 /-- The estimate behind (V3): an integral multiple of `uᵖ v^q` has value at least `p k + q l` if
 `u` and `v` have value at least `k` and `l`. -/
 private theorem coe_le_apply_of_mem_zmultiples {u v w : K} {p q : ℕ} {k l : ℝ}
     (hu : (k : WithTop ℝ) ≤ ω u) (hv : (l : WithTop ℝ) ≤ ω v)
     (hw : w ∈ AddSubgroup.zmultiples (u ^ p * v ^ q)) :
     ((p * k + q * l : ℝ) : WithTop ℝ) ≤ ω w := by
-  refine le_trans ?_ (le_apply_of_mem_zmultiples ω hw)
-  rw [ω.map_mul, ω.map_pow, ω.map_pow, ← nsmul_eq_mul, ← nsmul_eq_mul, WithTop.coe_add,
-    WithTop.coe_nsmul, WithTop.coe_nsmul]
+  refine le_trans ?_ (ω.le_map_of_mem_zmultiples hw)
+  simp only [ω.map_mul, ω.map_pow, ← nsmul_eq_mul, WithTop.coe_add, WithTop.coe_nsmul]
   gcongr
 
 /-- The value `ω c` of an element `x_γ(c)` of the root subgroup of `γ`. Outside the root subgroup it
@@ -97,9 +87,8 @@ private theorem exists_rootValue_eq_add {γ δ : Fin t.numRoots} {m : D.points K
   rw [hδ] at hx
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp (ω.ne_top_iff.mpr x.ne_zero)
   refine ⟨-r, fun a ↦ ?_⟩
-  rw [← ofAdd_toAdd a, hx, rootValue_rootSubgroupPoints, rootValue_rootSubgroupPoints, toAdd_ofAdd,
-    toAdd_ofAdd, ω.map_mul, ← hr, add_right_comm, ← WithTop.coe_add, add_neg_cancel,
-    WithTop.coe_zero, zero_add]
+  rw [← ofAdd_toAdd a, hx]
+  simp [rootValue_rootSubgroupPoints, ← hr, add_right_comm]
 
 section Valuation
 

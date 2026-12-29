@@ -38,6 +38,8 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
 
 ## Main definitions
 
+* `TauCeti.DynkinType.rootPairingOver`: the pinned datum of a valid Dynkin type, base-changed to a
+  commutative ring of characteristic zero.
 * `TauCeti.DynkinType.rationalRootSystem`: the pinned datum of a valid Dynkin type, base-changed
   to `ℚ`.
 * `TauCeti.DynkinType.rationalBase`: its Bourbaki-numbered base.
@@ -45,6 +47,8 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
 
 ## Main results
 
+* `TauCeti.DynkinType.root_rootPairingOver_eq_nsmul_add_nsmul_iff`: base change preserves and
+  reflects the relations `d = j a + k b` between roots, for natural numbers `j` and `k`.
 * `TauCeti.DynkinType.instIsRootSystemRationalRootSystem`: the roots and coroots span.
 * `TauCeti.DynkinType.hasCartanType_rationalRootSystem`: the rational system realizes its own
   Dynkin type against the pinned numbering.
@@ -79,6 +83,28 @@ noncomputable section
 
 variable (t : DynkinType) (ht : t.Valid)
 
+/-! ## The base change to a ring of characteristic zero -/
+
+/-- The pinned simply connected root datum of a valid Dynkin type with scalars extended to a
+commutative ring `R` of characteristic zero. Both spaces are `Fin t.rank → R`, paired by the dot
+product. -/
+abbrev rootPairingOver (R : Type*) [CommRing R] [CharZero R] :
+    RootPairing (Fin t.numRoots) R (Fin t.rank → R) (Fin t.rank → R) :=
+  rootPairingBaseChange R (t.simplyConnectedRootDatum ht)
+    (toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
+
+/-- Extending scalars preserves and reflects integral root relations `d = j a + k b` with natural
+coefficients `j` and `k`. -/
+theorem root_rootPairingOver_eq_nsmul_add_nsmul_iff (R : Type*) [CommRing R] [CharZero R]
+    (a b d : Fin t.numRoots) (j k : ℕ) :
+    (t.rootPairingOver ht R).root d =
+        j • (t.rootPairingOver ht R).root a + k • (t.rootPairingOver ht R).root b ↔
+      (t.simplyConnectedRootDatum ht).root d =
+        j • (t.simplyConnectedRootDatum ht).root a +
+          k • (t.simplyConnectedRootDatum ht).root b := by
+  simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add,
+    (piAlgebraMap_injective R).eq_iff]
+
 /-! ## The base change to `ℚ` -/
 
 /-- **The rational root system of a valid Dynkin type**: the pinned simply connected root datum
@@ -86,8 +112,7 @@ with its roots and coroots read in `Fin t.rank → ℚ`. The pairing is again th
 reflection permutation is unchanged. -/
 def rationalRootSystem :
     RootPairing (Fin t.numRoots) ℚ (Fin t.rank → ℚ) (Fin t.rank → ℚ) :=
-  rootPairingBaseChange ℚ (t.simplyConnectedRootDatum ht)
-    (toLinearMap_simplyConnectedRootDatum_apply_apply t ht)
+  t.rootPairingOver ht ℚ
 
 /-- Identify the rational root system with entrywise base change of its integral datum.
 The body of `rationalRootSystem` is not exposed to importing modules, so use this equation
@@ -136,10 +161,7 @@ theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) 
       (t.simplyConnectedRootDatum ht).root d =
         j • (t.simplyConnectedRootDatum ht).root a +
           k • (t.simplyConnectedRootDatum ht).root b := by
-  refine funext_iff.trans (Iff.trans (forall_congr' fun _ => ?_) funext_iff.symm)
-  simp only [Pi.add_apply, Pi.smul_apply, root_rationalRootSystem]
-  simp only [nsmul_eq_mul]
-  norm_cast
+  rw [rationalRootSystem, root_rootPairingOver_eq_nsmul_add_nsmul_iff]
 
 @[simp] theorem coroot_rationalRootSystem (i : Fin t.numRoots) (k : Fin t.rank) :
     (t.rationalRootSystem ht).coroot i k = ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
