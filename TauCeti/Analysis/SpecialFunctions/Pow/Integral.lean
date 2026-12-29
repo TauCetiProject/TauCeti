@@ -132,6 +132,9 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow`: **Kolmogorov's inequality**
   `∫⁻ u ^ p ∂ν ≤ ε / (ε - p) W ^ (p / ε) ν(univ) ^ (1 - p / ε)` under the tail bound at every
   height.
+* `TauCeti.sum_rpow_le_of_forall_mul_card_rpow_le`: the counting-measure form of Kolmogorov's
+  inequality, `∑ i ∈ Λ, u i ^ p ≤ B^p (#Λ)^(1 - p/q) / (1 - p/q)` for a nonnegative family
+  with weak `ℓ^q` bound `B` and `0 ≤ p < q`.
 * `TauCeti.exists_contDiff_deriv_eq_rpow`: a `C¹` primitive of `γ (min (t⁺, K)) ^ (γ - 1)` with
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive

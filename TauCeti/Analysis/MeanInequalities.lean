@@ -578,41 +578,15 @@ theorem mul_card_rpow_le_sum_rpow {ι : Type*} {s : Finset ι} {u : ι → ℝ} 
   rw [mul_comm, ← nsmul_eq_mul]
   exact Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ Real.rpow_le_rpow hm (hu i hi) hp
 
-/-- If every entry is at least `m / b` for a positive scale `b`, the power sum controls
-`m` times the cardinality raised to `1 / p`. -/
-theorem mul_card_rpow_le_of_div_le {ι : Type*} {b m τ p : ℝ} (hb : 0 < b) (hm : 0 ≤ m)
-    (hτ : 0 ≤ τ) (hp : 0 ≤ p) {Λ : Finset ι} {u : ι → ℝ} (ha : ∀ i ∈ Λ, m / b ≤ u i) :
-    m * (Λ.card : ℝ) ^ (1 / p) ≤
-      b ^ (τ / p) * m ^ (1 - τ / p) * (∑ i ∈ Λ, u i ^ τ) ^ (1 / p) := by
-  have hS : 0 ≤ ∑ i ∈ Λ, u i ^ τ := Finset.sum_nonneg fun i hi ↦
-    Real.rpow_nonneg ((by positivity : 0 ≤ m / b).trans (ha i hi)) _
-  obtain rfl | hm := hm.eq_or_lt
-  · rw [zero_mul]
-    positivity
-  have hcard := mul_card_rpow_le_sum_rpow (by positivity : 0 ≤ m / b) hτ
-    (by positivity : 0 ≤ 1 / p) ha
-  rw [← div_eq_mul_one_div] at hcard
-  calc m * (Λ.card : ℝ) ^ (1 / p)
-      = b ^ (τ / p) * m ^ (1 - τ / p) * ((m / b) ^ (τ / p) * (Λ.card : ℝ) ^ (1 / p)) := by
-        have hb' : b ^ (τ / p) ≠ 0 := by positivity
-        have hm' : m ^ (τ / p) ≠ 0 := by positivity
-        rw [Real.rpow_sub hm, Real.rpow_one, Real.div_rpow hm.le hb.le]
-        field_simp
-    _ ≤ _ := by gcongr
-
 open scoped ENNReal
 
-/-- Bound a finite sum of powers of norms by the full sum when the quasi-norm is finite. -/
+/-- Bound a finite sum of powers of norms by the full sum when the latter is finite. -/
 theorem sum_norm_rpow_le_of_ne_top {ι F : Type*} [SeminormedAddGroup F] {τ : ℝ}
-    {a : ι → F} (hτ : 0 < τ)
-    (hf : (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) ≠ ⊤) (A : Finset ι) :
-    ∑ i ∈ A, ‖a i‖ ^ τ ≤ ((∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ)).toReal ^ τ := by
-  rw [ENNReal.toReal_rpow, one_div, ENNReal.rpow_inv_rpow hτ.ne',
-    ← ENNReal.ofReal_le_iff_le_toReal (by
-      simpa only [one_div, ENNReal.rpow_inv_rpow hτ.ne'] using
-        ENNReal.rpow_ne_top_of_nonneg hτ.le hf),
+    {a : ι → F} (hτ : 0 ≤ τ) (hf : ∑' i, ‖a i‖ₑ ^ τ ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ (∑' i, ‖a i‖ₑ ^ τ).toReal := by
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf,
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ, ofReal_norm]
   exact _root_.sum_le_tsum A
 
 open ENNReal

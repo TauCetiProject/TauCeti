@@ -149,6 +149,28 @@ private theorem HasUpperTemlyakovBound.norm_sum_le_norm_sum_filter
   rw [← sum_filter_add_sum_filter_not Λ (‖a ·‖ ≠ 0)]
   exact (norm_add_le _ _).trans (add_le_of_nonpos_right h₀)
 
+/-- If every entry is at least `m / b` for a positive scale `b`, the power sum controls
+`m` times the cardinality raised to `1 / p`. -/
+private theorem mul_card_rpow_le_of_div_le {ι : Type*} {b m τ p : ℝ} (hb : 0 < b) (hm : 0 ≤ m)
+    (hτ : 0 ≤ τ) (hp : 0 ≤ p) {Λ : Finset ι} {u : ι → ℝ} (ha : ∀ i ∈ Λ, m / b ≤ u i) :
+    m * (Λ.card : ℝ) ^ (1 / p) ≤
+      b ^ (τ / p) * m ^ (1 - τ / p) * (∑ i ∈ Λ, u i ^ τ) ^ (1 / p) := by
+  have hS : 0 ≤ ∑ i ∈ Λ, u i ^ τ := Finset.sum_nonneg fun i hi ↦
+    Real.rpow_nonneg ((by positivity : 0 ≤ m / b).trans (ha i hi)) _
+  obtain rfl | hm := hm.eq_or_lt
+  · rw [zero_mul]
+    positivity
+  have hcard := mul_card_rpow_le_sum_rpow (by positivity : 0 ≤ m / b) hτ
+    (by positivity : 0 ≤ 1 / p) ha
+  rw [← div_eq_mul_one_div] at hcard
+  calc m * (Λ.card : ℝ) ^ (1 / p)
+      = b ^ (τ / p) * m ^ (1 - τ / p) * ((m / b) ^ (τ / p) * (Λ.card : ℝ) ^ (1 / p)) := by
+        have hb' : b ^ (τ / p) ≠ 0 := by positivity
+        have hm' : m ^ (τ / p) ≠ 0 := by positivity
+        rw [Real.rpow_sub hm, Real.rpow_one, Real.div_rpow hm.le hb.le]
+        field_simp
+    _ ≤ _ := by gcongr
+
 private theorem norm_sum_le_of_dyadic_level {C t : ℝ} {Λ D : Finset ι} {a : ι → 𝕜}
     (hC : 0 < C) (h : ∀ (S : Finset ι) (c : ι → 𝕜) (M : ℝ),
       (∀ i ∈ S, ‖c i‖ ≤ M) → ‖∑ i ∈ S, c i • e i‖ ≤ C * M * (#S : ℝ) ^ (1 / p))

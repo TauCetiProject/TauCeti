@@ -124,8 +124,7 @@ theorem HasUpperTemlyakovBound.exists_nTermError_le_of_hasSum
   obtain hc₀ | hc₀ := eq_or_ne q 0
   · rw [hc₀, mul_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero]
     refine (nTermError_le_norm_sub zero_mem_nTermSet).trans ?_
-    rw [sub_zero]
-    exact norm_le_zero_of_tsum_rpow_eq_zero hT hτ hsum hc₀
+    simpa only [sub_zero] using norm_le_zero_of_tsum_rpow_eq_zero hT hτ hsum hc₀
   obtain rfl | hN := eq_or_ne N 0
   · rw [Nat.cast_zero, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 hα), ENNReal.mul_top hK₁,
       ENNReal.top_mul hc₀]
@@ -133,10 +132,10 @@ theorem HasUpperTemlyakovBound.exists_nTermError_le_of_hasSum
   have hN₁ : (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) ≠ 0 := by
     simp [ENNReal.rpow_eq_zero_iff, hN]
   obtain hf | hf := eq_or_ne q ⊤
-  · rw [hf, ENNReal.mul_top (mul_ne_zero hK₁ hN₁)]
-    exact le_top
+  · simp only [hf, ENNReal.mul_top (mul_ne_zero hK₁ hN₁), le_top]
   set s := q.toReal
   have hs : 0 < s := ENNReal.toReal_pos hc₀ hf
+  have hq : q ^ τ = ∑' i, ‖a i‖ₑ ^ τ := by simp only [q, one_div, ENNReal.rpow_inv_rpow hτ.ne']
   have h : nTermError 𝕜 e N f ≤ K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
     have hN' : (0 : ℝ) < N := by positivity
     -- The threshold `t = s N^(-1/τ)`.
@@ -144,16 +143,18 @@ theorem HasUpperTemlyakovBound.exists_nTermError_le_of_hasSum
       rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, neg_mul,
         one_div_mul_cancel hτ.ne', Real.rpow_neg_one]
       field_simp
+    have hsum_le : ∀ A : Finset ι, ∑ i ∈ A, ‖a i‖ ^ τ ≤ s ^ τ := by
+      simp only [s, ENNReal.toReal_rpow, hq]
+      exact sum_norm_rpow_le_of_ne_top hτ.le (hq ▸ ENNReal.rpow_ne_top_of_nonneg hτ.le hf)
     refine nTermError_le_of_sum_rpow_le hsum hτ.le (t := s * (N : ℝ) ^ (-(1 / τ)))
-      (by positivity) (ht ▸ sum_norm_rpow_le_of_ne_top hτ hf) fun A ha hA ↦
-        (hK A a _ ha).trans ?_
+      (by positivity) (ht ▸ hsum_le) fun A ha _ ↦ (hK A a _ ha).trans ?_
     have hexp : -(1 / τ) * (1 - τ / p) = -(1 / τ - 1 / p) := by field_simp
     have hs' : s ^ (1 - τ / p) * s ^ (τ / p) = s := by
       rw [← Real.rpow_add hs, sub_add_cancel, Real.rpow_one]
     calc K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (∑ i ∈ A, ‖a i‖ ^ τ) ^ (1 / p)
         ≤ K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (s ^ τ) ^ (1 / p) := by
           gcongr
-          exact hA.trans_eq ht
+          exact hsum_le A
       _ = K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
           rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, hexp,
             ← Real.rpow_mul hs.le, mul_one_div]
