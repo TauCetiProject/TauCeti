@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.TopForm
 
 /-!
 # The weight filtration of a polynomial ring and its Rees algebra
@@ -718,9 +719,9 @@ theorem weightReesAeval_mem_weightReesAlgebra (hc : ∀ i, c i ∈ weightFiltrat
 at most `n` for the weights `d` gives a polynomial of weight at most `n` for the weights `w`. -/
 theorem aeval_mem_weightFiltration (hc : ∀ i, c i ∈ weightFiltration R w (d i)) {n : ℕ}
     {P : MvPolynomial ι R} (hP : P ∈ weightFiltration R d n) :
-    aeval c P ∈ weightFiltration R w n := by
-  have := weightReesAeval_mem_weightReesAlgebra hc (weightHomogenization R d n P)
-  rwa [weightReesAeval_weightHomogenization hP, TauCeti.monomial_mem_coeffSubalgebra_iff] at this
+    aeval c P ∈ weightFiltration R w n :=
+  mem_weightFiltration_iff.2 <| weight_le_of_mem_support_aeval
+    (fun i ↦ mem_weightFiltration_iff.1 (hc i)) (mem_weightFiltration_iff.1 hP)
 
 /-- **Initial forms of substitutions.** Let each `c i` have weight at most `d i`, with weighted
 homogeneous component `g i` of weight `d i`. For `P` of weight at most `n`, the weighted
@@ -732,26 +733,9 @@ theorem weightedHomogeneousComponent_aeval_of_mem_weightFiltration {g : ι → M
     {P : MvPolynomial ι R} (hP : P ∈ weightFiltration R d n) :
     weightedHomogeneousComponent w n (aeval c P) =
       aeval g (weightedHomogeneousComponent d n P) := by
-  -- The symbol map of the Rees algebra, after the Rees presentation map, is the substitution of
-  -- the `g i` after setting `t = 0`: both are algebra maps, which agree on `Y i` and on `t`.
-  set Φ := (weightReesAeval c d).codRestrict (weightReesAlgebra R w)
-    (weightReesAeval_mem_weightReesAlgebra hc)
-  have key : (weightReesSymbol R w).comp Φ =
-      (aeval g).comp ((Polynomial.aeval (0 : MvPolynomial ι R)).restrictScalars R) := by
-    refine Polynomial.algHom_ext' (MvPolynomial.algHom_ext fun i ↦ ?_) ?_
-    · have : Φ (Polynomial.C (X i)) = TauCeti.coeffSubalgebra.monomial _ (d i) (c i) (hc i) :=
-        Subtype.ext (by simp [Φ, Polynomial.C_mul_X_pow_eq_monomial])
-      simp [this, hg]
-    · have : Φ Polynomial.X = TauCeti.coeffSubalgebra.X _ (one_mem_weightFiltration_one R w) :=
-        Subtype.ext (by simp [Φ])
-      simp [this]
-  -- Evaluate both maps at the homogenization of `P` in degree `n`.
-  have hΦ : Φ (weightHomogenization R d n P) =
-      TauCeti.coeffSubalgebra.monomial _ n (aeval c P) (aeval_mem_weightFiltration hc hP) :=
-    Subtype.ext (by simp [Φ, weightReesAeval_weightHomogenization hP])
-  have := congr($key (weightHomogenization R d n P))
-  simpa only [AlgHom.comp_apply, hΦ, weightReesSymbol_monomial, AlgHom.restrictScalars_apply,
-    ← Polynomial.coeff_zero_eq_aeval_zero, coeff_zero_weightHomogenization hP] using this
+  obtain rfl : (fun i ↦ weightedHomogeneousComponent w (d i) (c i)) = g := funext hg
+  exact weightedHomogeneousComponent_aeval_of_weight_le
+    (fun i ↦ mem_weightFiltration_iff.1 (hc i)) (mem_weightFiltration_iff.1 hP)
 
 end Substitution
 
@@ -771,15 +755,9 @@ theorem weightedHomogeneousComponent_mul_of_mem_weightFiltration {w : σ → ℕ
     {m n : ℕ} {p q : MvPolynomial σ R}
     (hp : p ∈ weightFiltration R w m) (hq : q ∈ weightFiltration R w n) :
     weightedHomogeneousComponent w (m + n) (p * q) =
-      weightedHomogeneousComponent w m p * weightedHomogeneousComponent w n q := by
-  let P := TauCeti.coeffSubalgebra.monomial (weightFiltration R w) m p hp
-  let Q := TauCeti.coeffSubalgebra.monomial (weightFiltration R w) n q hq
-  have hPQ : P * Q = TauCeti.coeffSubalgebra.monomial (weightFiltration R w)
-      (m + n) (p * q) (SetLike.mul_mem_graded hp hq) := by
-    apply Subtype.ext
-    simp [P, Q, TauCeti.coeffSubalgebra.coe_monomial, Polynomial.monomial_mul_monomial]
-  simpa only [hPQ, P, Q, weightReesSymbol_monomial] using
-    map_mul (weightReesSymbol R w) P Q
+      weightedHomogeneousComponent w m p * weightedHomogeneousComponent w n q :=
+  weightedHomogeneousComponent_mul_of_weight_le (mem_weightFiltration_iff.1 hp)
+    (mem_weightFiltration_iff.1 hq)
 
 section Rescale
 

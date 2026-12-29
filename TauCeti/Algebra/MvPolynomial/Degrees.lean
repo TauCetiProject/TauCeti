@@ -64,6 +64,8 @@ so their total degrees are bounded.
 * `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
   form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
   variable outside the `f k`.
+* `MvPolynomial.degreeOf_C_mul_X_pow_eq_zero`: `c X j ^ n` has degree `0` in every variable other
+  than `X j`.
 * `Polynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a univariate polynomial
   over a multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
@@ -359,6 +361,11 @@ theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Fin
   classical
   refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
   exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
+
+/-- A term `c X j ^ n` has degree zero in every variable other than `X j`. -/
+theorem degreeOf_C_mul_X_pow_eq_zero {σ R : Type*} [CommSemiring R] {i j : σ} (h : i ≠ j)
+    (c : R) (n : ℕ) : degreeOf i (C c * X j ^ n) = 0 :=
+  Nat.le_zero.1 ((degreeOf_C_mul_le _ _ _).trans (degreeOf_X_pow_of_ne n h).le)
 
 /-- The degree of a product of polynomials in a variable is at most the sum of their degrees in
 it, the `degreeOf` form of Mathlib's `MvPolynomial.totalDegree_multiset_prod`. -/
