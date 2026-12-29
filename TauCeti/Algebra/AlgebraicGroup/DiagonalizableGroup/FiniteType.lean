@@ -48,7 +48,8 @@ anti-equivalence.
 * `TauCeti.DiagonalizableGroup.coordinateRingFunctor`: the group-algebra functor from
   finitely generated commutative groups to finite-type commutative Hopf algebras.
 * `TauCeti.DiagonalizableGroup.coordinateRingIso`: the isomorphism of coordinate Hopf algebras
-  induced by an isomorphism of character groups.
+  induced by an isomorphism of character groups. Over a nontrivial base it determines that
+  isomorphism (`TauCeti.DiagonalizableGroup.coordinateRingIso_injective`).
 * `TauCeti.DiagonalizableGroup.coordinateMap_injective`: coordinate maps remember their
   underlying group homomorphisms over a nontrivial base.
 * `TauCeti.DiagonalizableGroup.coordinateMapPreimage`: recover the character-group homomorphism
@@ -319,6 +320,23 @@ theorem coordinateRingIso_inv_single (e : G ≃* G') (g : G') (r : R) :
     (coordinateRingIso R e).inv.hom (MonoidAlgebra.single g r) =
       MonoidAlgebra.single (e.symm g) r := by
   rw [← Iso.symm_hom, coordinateRingIso_symm, coordinateRingIso_hom_single]
+
+/-- Over a nontrivial ring, an isomorphism of finitely generated commutative groups is determined
+by its coordinate isomorphism. -/
+theorem coordinateRingIso_injective [Nontrivial R] :
+    Function.Injective (coordinateRingIso R (G := G) (G' := G')) := by
+  intro e f h
+  have hef : (e : G →* G') = f := MonoidAlgebra.mapDomainBialgHom_injective R <| by
+    rw [← hom_coordinateRingIso_hom, ← hom_coordinateRingIso_hom, h]
+  ext g
+  simpa only [MonoidHom.coe_ofClass] using DFunLike.congr_fun hef g
+
+/-- Over a nontrivial ring, two coordinate isomorphisms are equal exactly when the isomorphisms of
+character groups are. -/
+@[simp]
+theorem coordinateRingIso_inj [Nontrivial R] {e f : G ≃* G'} :
+    coordinateRingIso R e = coordinateRingIso R f ↔ e = f :=
+  (coordinateRingIso_injective R).eq_iff
 
 end CoordinateRingIso
 

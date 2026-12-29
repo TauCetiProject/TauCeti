@@ -67,7 +67,7 @@ private theorem bijective_toSpanSingleton_of_isSimpleRoot
     (hx₀ : x ≠ 0) : Function.Bijective (LinearMap.toSpanSingleton k _ x) :=
   ⟨smul_left_injective k hx₀, (finrank_eq_one_iff_of_ne_zero' _ hx₀).mp
     (T.finrank_adjointWeightSpace_eq_one hH ((T.isPositiveRoot_iff B α).mp
-      ((T.isSimpleRoot_iff B α).mp hα).1).1)⟩
+      hα.isPositiveRoot).1)⟩
 
 /-- **The pinning with given root vectors.** Let `T` be a split maximal torus of a reductive group
 over a field of characteristic zero and let `B` be a Borel subgroup containing `T`. If `x α` is a
@@ -152,9 +152,7 @@ theorem exists_pinning (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfA
       T.IsSimpleRoot B α →
         x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) ∧ x ≠ 0 := by
     by_cases hα : T.IsSimpleRoot B α
-    · obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-        ((Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp
-          ((T.isSimpleRoot_iff B α).mp hα).1).1).2
+    · obtain ⟨x, hx, hx₀⟩ := hα.isPositiveRoot.exists_mem_ne_zero
       exact ⟨x, fun _ ↦ ⟨hx, hx₀⟩⟩
     · exact ⟨0, fun h ↦ absurd h hα⟩
   choose x hx using h
