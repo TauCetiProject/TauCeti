@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterKernel
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Normal
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Character

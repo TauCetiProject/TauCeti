@@ -24,7 +24,8 @@ When the characters span the coordinate algebra, as for a diagonalizable group, 
 is the trivial subgroup. The subgroup on which two characters agree, for instance the kernel of a
 single character, is normal as well (`TauCeti.HopfIdeal.isNormal_ofGroupLikeSub`), because its
 points are the kernel of the quotient of the two characters
-(`TauCeti.CommHopfAlgCat.quotientPointsSubgroup_ofGroupLikeSub`). A character `χ` is trivial on the closed subgroup cut out by `I` exactly when `χ - 1 ∈ I`
+(`TauCeti.CommHopfAlgCat.quotientPointsSubgroup_ofGroupLikeSub`). A character `χ` is trivial on the
+closed subgroup cut out by `I` exactly when `χ - 1 ∈ I`
 (`CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff`).
 
 The formal construction uses `MonoidAlgebra.liftGroupLikeBialgHom` and
@@ -69,7 +70,8 @@ namespace CommHopfAlgCat
 
 open TauCeti TauCeti.CommHopfAlgCat
 
-/-- **A character `χ` is trivial on the closed subgroup cut out by `I` exactly when `χ - 1 ∈ I`.** -/
+/-- **A character `χ` is trivial on the closed subgroup cut out by `I` exactly when
+`χ - 1 ∈ I`.** -/
 theorem mapGroupLike_mkQuotient_eq_one_iff {R : Type*} [CommRing R]
     {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H} {χ : GroupLike R H} :
     (mkQuotient H I).hom.mapGroupLike χ = 1 ↔ (χ : H) - 1 ∈ I := by

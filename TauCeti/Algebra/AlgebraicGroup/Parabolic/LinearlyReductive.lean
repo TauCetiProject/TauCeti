@@ -8,14 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Normal
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Constant
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
-# Linearly reductive and normal subgroups containing a Borel subgroup
+# Linearly reductive subgroups containing a Borel subgroup
 
 Let `G` be a reduced affine group of finite type over an algebraically closed field `k` and let
 `N` be a closed subgroup, cut out by the Hopf ideal `I`. Write `O(G)^N` for the algebra of
@@ -28,12 +26,12 @@ exactly when `N` contains a Borel subgroup
 (`TauCeti.HopfIdeal.finite_coinvariants_iff_exists_le_isBorelOverAlgClosed`).
 
 If moreover `G` is connected, its coordinate algebra is a domain, so a finite-dimensional algebra of
-invariant functions consists of the constants. The quotient by a linearly reductive or a normal
-subgroup `N` is of the above kind, and such a subgroup with only constant invariant functions is
-the whole group. Hence a linearly reductive or normal closed subgroup of a connected group that
-contains a Borel subgroup is the whole group
-(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`,
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isNormal`). The first statement applies to
+invariant functions consists of the constants
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`). The quotient by a linearly
+reductive subgroup `N` is of the above kind, and a linearly reductive subgroup with only constant
+invariant functions is the whole group. Hence a linearly reductive closed subgroup of a connected
+group that contains a Borel subgroup is the whole group
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`). This applies to
 a Borel subgroup that is a torus, tori being linearly reductive.
 
 As everywhere for closed subgroups in Hopf coordinates, the order is reversed: `I ≤ B` says that
@@ -45,8 +43,8 @@ whole group.
 * `TauCeti.HopfIdeal.finite_coinvariants_iff_exists_le_isBorelOverAlgClosed`: when the spectrum
   of the invariants represents `G/N`, the invariants are finite-dimensional exactly when `N`
   contains a Borel subgroup.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isNormal`: a normal closed subgroup of a
-  connected group that contains a Borel subgroup is the whole group.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when moreover `G` is connected
+  and `N` contains a Borel subgroup, the invariants are the constants.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive`: a linearly
   reductive closed subgroup of a connected group that contains a Borel subgroup is the whole
   group.
@@ -111,23 +109,6 @@ theorem IsBorelOverAlgClosed.coinvariants_eq_bot_of_le [ConnectedSpace (PrimeSpe
   obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2
     (⟨x, hx⟩ : I.coinvariants)
   exact Algebra.mem_bot.mpr ⟨c, congrArg Subtype.val hc⟩
-
-omit [IsAlgClosed k] in
-/-- **A normal closed subgroup of a connected group that contains a Borel subgroup is the whole
-group.** Let `G` be a reduced connected affine group of finite type over an algebraically closed
-field, and let `I` cut out a normal closed subgroup `N` that contains the Borel subgroup cut out by
-`B`. Then `I = ⊥`, that is `N = G`. The subgroup `N` need not be reduced.
-
-Connectedness is needed: the trivial subgroup of a nontrivial finite constant group is normal and is
-a Borel subgroup. -/
-theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isNormal [ConnectedSpace (PrimeSpectrum G)]
-    {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) (hI : I.IsNormal) :
-    I = ⊥ := by
-  have : IsIso (I.fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj)) :=
-    IsNormal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj) hI
-  have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
-  exact hI.eq_bot_of_coinvariants_eq_bot (IsNoetherian.noetherian _)
-    (hB.coinvariants_eq_bot_of_le hIB)
 
 omit [IsAlgClosed k] in
 /-- **A linearly reductive closed subgroup of a connected group that contains a Borel subgroup
