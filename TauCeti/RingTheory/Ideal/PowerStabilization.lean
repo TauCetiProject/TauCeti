@@ -67,7 +67,7 @@ theorem exists_isIdempotentElem_pow {A : Type*} [CommRing A] [IsArtinianRing A] 
     ∃ n, IsIdempotentElem (I ^ (n + 2)) := by
   obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes (R := A) (M := A)
     ⟨fun n ↦ OrderDual.toDual (I ^ n), fun _ _ h ↦ Ideal.pow_le_pow_right h⟩
-  have hn' (m : ℕ) (hm : n ≤ m) : I ^ n = I ^ m := hn m hm
+  have hn' (m : ℕ) (hm : n ≤ m) : I ^ n = I ^ m := OrderDual.toDual_inj.1 (hn m hm)
   exact ⟨n, by
     rw [IsIdempotentElem, ← pow_add, ← hn' (n + 2) (by omega), ← hn' _ (by omega)]⟩
 

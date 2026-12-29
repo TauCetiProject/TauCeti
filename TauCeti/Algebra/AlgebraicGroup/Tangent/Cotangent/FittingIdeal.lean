@@ -87,7 +87,8 @@ theorem mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal
   refine mem_leftIntegral_iff.2 fun a ↦ ?_
   have h := Module.mem_annihilator.1 (fittingIdeal_zero_le_annihilator ht)
     ⟨a - algebraMap R A (Coalgebra.counit a), by simp⟩
-  have h' : t * (a - algebraMap R A (Coalgebra.counit a)) = 0 := congrArg Subtype.val h
+  have h' : t * (a - algebraMap R A (Coalgebra.counit a)) = 0 := by
+    simpa only [Submodule.coe_smul, Submodule.coe_zero, smul_eq_mul] using congrArg Subtype.val h
   rw [Algebra.smul_def]
   linear_combination h'
 
@@ -148,12 +149,10 @@ private theorem exists_span_range_eq_augmentationIdeal_and_derivation [_root_.Bi
     exact hx i
   refine ⟨_, x, fun i ↦ leftInvariantDerivation (Derivation.cotangentLinearEquiv (b.coord i)), hxI,
     fun i j ↦ ?_⟩
-  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, _root_.Bialgebra.counitAlgHom_apply,
-    counit_leftInvariantDerivation, Derivation.algEquivSelf_cotangentLinearEquiv_apply, hcot,
-    Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
+  rw [RingHom.mem_ker]
   rcases eq_or_ne i j with rfl | hij
-  · simp
-  · simp [hij]
+  · simp [counit_leftInvariantDerivation, hcot]
+  · simp [counit_leftInvariantDerivation, hcot, hij]
 
 /-- Suppose the subalgebra `B` consists of the `p`-th powers of `A`, and `x` generates a radical
 ideal `I`. If `Fitt₀(I ∩ B) ≠ 0` over `B`, then there is a nonzero `p`-th power `c`, killing the
@@ -185,11 +184,11 @@ private theorem exists_mul_prod_pow_mem_fittingIdeal [Algebra k A] {p : ℕ} [hp
   push Not at hne
   obtain ⟨_, ⟨M, hM, rfl⟩, hdet⟩ := hne
   obtain ⟨y, hy⟩ := (hB M.det).1 M.det.property
-  refine ⟨y, fun h0 ↦ hdet (Subtype.ext (hy.symm.trans h0)), fun a ha ↦ ?_, ?_⟩
+  refine ⟨y, fun h0 ↦ hdet (by rw [← ZeroMemClass.coe_eq_zero, ← hy, h0]), fun a ha ↦ ?_, ?_⟩
   · have hann := fittingIdeal_zero_le_annihilator (hdetw.ge (Ideal.subset_span ⟨M, hM, rfl⟩))
     rw [hy]
-    exact congrArg (fun t : I.comap (algebraMap B A) ↦ ((t : B) : A))
-      (Module.mem_annihilator.1 hann ⟨⟨a ^ p, (hB _).2 ⟨a, rfl⟩⟩, hpow ha⟩)
+    simpa [Subtype.ext_iff] using
+      Module.mem_annihilator.1 hann ⟨⟨a ^ p, (hB _).2 ⟨a, rfl⟩⟩, hpow ha⟩
   -- multiplying the columns of `M` by the `x i ^ (p - 1)` gives relations between the `x i`
   rw [fittingIdeal_zero_eq_span_det_of_span_eq_top hv]
   refine Ideal.subset_span ⟨M.map B.val * Matrix.diagonal fun i ↦ x i ^ (p - 1), fun i ↦ ?_, ?_⟩

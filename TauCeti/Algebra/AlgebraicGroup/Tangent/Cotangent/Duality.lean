@@ -65,7 +65,7 @@ private theorem exists_mem_fittingIdeal_tmul_ne_zero {R : Type*} (K A : Type*) [
   by_contra! h
   refine fittingIdeal_augmentationIdeal_zero_ne_bot K (K ⊗[R] A) ?_
   rw [fittingIdeal_augmentationIdeal_baseChange, Ideal.map_eq_bot_iff_le_ker]
-  exact fun t ht ↦ h t ht
+  exact fun t ht ↦ by simpa using h t ht
 
 variable (R H : Type*) [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Coalgebra.IsCocomm R H]
   [Module.Finite R H]

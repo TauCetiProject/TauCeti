@@ -228,8 +228,7 @@ theorem IsRightInvariantIntegral.nakayamaAut_symm_eq_winding (hφ : φ.IsRightIn
   -- The pairing against the Frobenius dual basis `{tᵢ}` moves `z` across as `y`.
   have hz (i) : φ (z * rt.left i) = φ (rt.left i * y) := by
     rw [← hF.apply_mul_nakayamaAut z, AlgEquiv.apply_symm_apply]
-  calc z = ∑ i ∈ rt.index, φ (z * rt.left i) • antipode k (rt.right i) :=
-        by
+  calc z = ∑ i ∈ rt.index, φ (z * rt.left i) • antipode k (rt.right i) := by
         rw [hφ.sum_apply_mul_smul_antipode ht rt z, htφ, one_smul]
     _ = antipode k (∑ i ∈ rt.index, φ (rt.left i * y) • rt.right i) := by
         simp [hz, map_sum]
