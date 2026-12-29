@@ -22,9 +22,9 @@ shows that the comparison fails for a single vertex of genus one with framing `-
 homology defined by Némethi's genus-corrected weights
 (`TauCeti.PlumbingGraph.genusLatticeHomology`).
 
-The surgery side is the completed `(-1)`-surgery cone of the Borromean knot
-`B₁ ⊆ #² (S¹ × S²)` (`TauCeti.borromeanSurgeryConeMap`), whose surgery is the circle bundle of Euler
-number `-1` over the torus. Its homology is free of rank four
+The surgery side is the completed `(-1)`-surgery cone of the Borromean knot `B₁ ⊆ #² (S¹ × S²)`
+(`TauCeti.borromeanSurgeryConeMap`), whose surgery is the circle bundle of Euler number `-1` over
+the torus. Its homology is free (`TauCeti.borromeanSurgeryConeMapHomologyEquivOfLe`) of rank four
 (`TauCeti.finrank_homology_mappingCone_borromeanSurgeryConeMap`). The lattice homology `ℍ` is
 `R[U] ⊕ R[U] ⧸ (U)` (`TauCeti.genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv`), so its
 base change `R⟦U⟧ ⊗ ℍ` has rank one and a nonzero class killed by `U`. The two `R⟦U⟧`-modules are
@@ -118,7 +118,8 @@ theorem isEmpty_genusLatticeHomology_linearEquiv_homology_mappingCone_borromeanS
         (mappingCone 0 0 (borromeanSurgeryConeMap R (Fin 1) (-1))).homology
           (mappingCone_zero_zero_comp_self _)) := by
   refine ⟨fun F => ?_⟩
-  let E := borromeanSurgeryConeMapHomologyEquiv R (ι := Fin 1) (n := -1) 1 (by norm_num) (by simp)
+  let E := borromeanSurgeryConeMapHomologyEquivOfLe R (ι := Fin 1) (n := -1) 1
+    (by norm_num) (by simp)
   obtain ⟨z, hz0, hz⟩ := exists_ne_zero_smul_eq_zero_genusLatticeHomology_oneVertexPlumbing R
   -- The homology of the surgery cone is free, so it has no nonzero class killed by `U`.
   refine hz0 (F.injective (E.injective (funext fun i => ?_)))

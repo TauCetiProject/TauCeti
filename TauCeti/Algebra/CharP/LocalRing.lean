@@ -12,6 +12,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Invertible integers and the residue characteristic of a local ring
@@ -28,6 +29,8 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
+* `IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number that is nonzero in
+  the residue field of `R` is nonzero in every nontrivial `R`-algebra.
 * `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
   and residue characteristic `p`, a nonzero natural number `N` divides `n` in `R` exactly when the
   `p`-part of `N` divides `n` in `ℕ`.
@@ -54,6 +57,15 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     {n : ℕ} :
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
+
+/-- A natural number that is nonzero in the residue field of a local ring `R` is a unit of `R`, so
+it is nonzero in every nontrivial `R`-algebra. For `R` the valuation ring of a field, this applies
+to the field and its extensions. -/
+theorem natCast_ne_zero_of_residueField_natCast_ne_zero {R A : Type*} [CommRing R]
+    [IsLocalRing R] [Semiring A] [Nontrivial A] [Algebra R A] {n : ℕ}
+    (hn : (n : ResidueField R) ≠ 0) : (n : A) ≠ 0 :=
+  IsUnit.natCast_ne_zero_of_algebra (K := R)
+    ((residue_ne_zero_iff_isUnit _).1 (by rwa [map_natCast]))
 
 /-- In a local ring `R` of characteristic `0` whose residue field has characteristic `p`, a
 nonzero natural number `N` divides `n` in `R` exactly when the `p`-part of `N` divides `n` in

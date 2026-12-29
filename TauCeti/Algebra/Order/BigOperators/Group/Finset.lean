@@ -57,6 +57,9 @@ disjoint block sums.
 * `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
 * `Finset.eq_of_sum_le_one`: a family that is nonnegative on `s` and sums to at most `1` over `s`
   takes the value `1` at most once on `s`.
+* `Finset.add_eq_and_forall_eq_and_sum_add_eq_of_sum_le_sum_add`: if `f ≤ g` termwise, the sums
+  differ by at most `a`, and the terms at `q` differ by at least `a`, then `f` and `g` differ by
+  exactly `a` at `q` and agree elsewhere.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -238,6 +241,29 @@ theorem eq_of_sum_le_one {ι M : Type*} [AddCommMonoidWithOne M] [PartialOrder M
   rw [sum_pair hab, hfa, hfb] at h
   have h1 : (1 : M) ≤ 0 := le_of_add_le_add_left (a := 1) (by simpa using h.trans hs)
   exact one_ne_zero (h1.antisymm (hfa ▸ h0 a ha))
+
+/-- If `f ≤ g` on `s`, the product of `g` exceeds that of `f` by at most the factor `a`, and `g`
+exceeds `f` at `q` by at least the factor `a`, then `q` accounts for the whole excess: it is exactly
+`a` at `q`, the other factors agree, and the products differ exactly by `a`. -/
+@[to_additive /-- If `f ≤ g` on `s`, the sum of `g` exceeds that of `f` by at most `a`, and `g`
+exceeds `f` at `q` by at least `a`, then `q` accounts for the whole excess: it is exactly `a` at
+`q`, the other terms agree, and the sums differ exactly by `a`. -/]
+theorem mul_eq_and_forall_eq_and_prod_mul_eq_of_prod_le_prod_mul {ι M : Type*} [CommMonoid M]
+    [PartialOrder M] [IsOrderedCancelMonoid M] {s : Finset ι} {f g : ι → M} {a : M} {q : ι}
+    (h : ∀ i ∈ s, f i ≤ g i) (hprod : ∏ i ∈ s, g i ≤ (∏ i ∈ s, f i) * a) (hq : q ∈ s)
+    (hfq : f q * a ≤ g q) :
+    f q * a = g q ∧ (∀ i ∈ s, i ≠ q → f i = g i) ∧ (∏ i ∈ s, f i) * a = ∏ i ∈ s, g i := by
+  classical
+  have hle : ∀ i ∈ s, f i * (if i = q then a else 1) ≤ g i := fun i hi ↦ by
+    split_ifs with hiq
+    · exact hiq ▸ hfq
+    · simpa using h i hi
+  have hmul : ∏ i ∈ s, f i * (if i = q then a else 1) = (∏ i ∈ s, f i) * a := by
+    rw [prod_mul_distrib, prod_ite_eq' s q, ite_eq_left hq]
+  have hprod' := (prod_le_prod hle).antisymm (hprod.trans_eq hmul.symm)
+  have heq := (prod_eq_prod_iff_of_le hle).1 hprod'
+  exact ⟨by simpa using heq q hq, fun i hi hiq ↦ by simpa [hiq] using heq i hi,
+    hmul.symm.trans hprod'⟩
 
 end Finset
 

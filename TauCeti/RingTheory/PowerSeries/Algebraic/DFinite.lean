@@ -161,10 +161,8 @@ theorem exists_equation_le_natDegree [CharZero R] {f : R⟦X⟧} {P : R[X][X]} (
   have hle : P₀.natDegree ≤ P.natDegree := hmin hP hPf
   -- `P₀` is not constant, so in characteristic `0` its derivative in `Y` is nonzero, and by
   -- minimality it does not vanish at `f`.
-  have hdeg : P₀.natDegree ≠ 0 := fun h0 ↦ by
-    rw [eq_C_of_natDegree_eq_zero h0, Polynomial.aeval_C, algebraMap_polynomial_powerSeries,
-      Polynomial.coe_eq_zero_iff] at hP₀f
-    exact hP₀ (by rw [eq_C_of_natDegree_eq_zero h0, hP₀f, map_zero])
+  have hdeg : P₀.natDegree ≠ 0 :=
+    (natDegree_pos_of_aeval_root hP₀ hP₀f (by simp [algebraMap_polynomial_powerSeries])).ne'
   have hP₀' : Polynomial.aeval f (Polynomial.derivative P₀) ≠ 0 := fun h ↦
     (natDegree_derivative_lt hdeg).not_ge (hmin (fun h0 ↦ hdeg (derivative_eq_zero.mp h0)) h)
   -- Nonzero multiples of all derivatives lie in the span of the `d` powers `f ^ i`, `i < d`.

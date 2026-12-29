@@ -1075,14 +1075,24 @@ private def rigidAnchors (i : Fin 276) : List (Fin 276) :=
 private theorem rigidRank_lt : ∀ x : Fin 276, rigidRank x < 276 := by
   decide +kernel
 
-private theorem rigidAnchors_rank :
-    ∀ x : Fin 276, ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x := by
-  decide +kernel
+private theorem rigidAnchors_spec (x : Fin 276) :
+    (∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x) ∧
+      (6 ≤ x.val → ∀ y : Fin 276,
+        (rigidAnchors x).map (adj · y) = (rigidAnchors x).map (adj · x) → y = x) := by
+  -- Split the check into blocks of 23 points to limit the memory of each kernel check. Each
+  -- block still compares its points with all 276 candidates.
+  have hi : x.val / 23 < 12 := by omega
+  generalize h : x.val / 23 = i at hi
+  revert x
+  interval_cases i <;> decide +kernel
 
-private theorem rigidAnchors_unique :
-    ∀ x : Fin 276, 6 ≤ x.val → ∀ y : Fin 276,
-      (rigidAnchors x).map (adj · y) = (rigidAnchors x).map (adj · x) → y = x := by
-  decide +kernel
+private theorem rigidAnchors_rank (x : Fin 276) :
+    ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x :=
+  (rigidAnchors_spec x).1
+
+private theorem rigidAnchors_unique (x : Fin 276) (hx : 6 ≤ x.val) : ∀ y : Fin 276,
+    (rigidAnchors x).map (adj · y) = (rigidAnchors x).map (adj · x) → y = x :=
+  (rigidAnchors_spec x).2 hx
 
 private theorem eq_one_of_mem_stabilizerChain_six {g : Equiv.Perm (Fin 276)}
     (hg : g ∈ Co3.stabilizerChain basePoint 6) : g = 1 := by

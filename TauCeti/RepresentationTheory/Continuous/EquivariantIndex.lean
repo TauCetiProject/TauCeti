@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Continuous.Multiplicity
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Finrank
+import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -41,6 +42,10 @@ It vanishes
 on invertible operators and does not change under composition with equivalences of
 representations on either side. For unitary representations on Hilbert spaces, the cokernel is the
 kernel of the adjoint, so `ind_G T = [ker T] - [ker T†]` and `ind_G T† = - ind_G T`.
+
+Between finite-dimensional representations `π` and `ρ` of a compact group, over `ℝ` or `ℂ`, every
+intertwining map `T` has equivariant index `[π] - [ρ]`, whatever `T` is: the class of the range of
+`T` cancels in `[ker T] - [coker T]`.
 
 The Hom rank `TauCeti.SplitK0.homFinrank 𝕜 σ` of a finite-dimensional continuous representation
 `σ` takes `ind_G T` to `dim Hom_G(σ, ker T) - dim Hom_G(σ, coker T)`. When `𝕜` is `ℝ` or `ℂ`,
@@ -84,6 +89,8 @@ character, and characters detect the representation ring of a compact group
   index is `dim Hom_G(σ, ker T) - dim Hom_G(σ, coker T)`.
 * `ContIntertwiningMap.equivariantIndex_eq_zero_of_bijective`: bijective intertwining maps have
   equivariant index zero.
+* `ContIntertwiningMap.equivariantIndex_eq_sub_of_finiteDimensional`: between finite-dimensional
+  representations of a compact group, the equivariant index is `[π] - [ρ]`.
 * `ContIntertwiningMap.equivariantIndex_eq_of_equiv`: equivalences of the sources and of the
   targets that match the kernels and the ranges keep the equivariant index.
 * `ContIntertwiningMap.equivariantIndex_comp_equiv` and
@@ -265,6 +272,55 @@ theorem equivariantIndex_id
   equivariantIndex_eq_zero_of_bijective _ _ _ _ Function.bijective_id
 
 end Basic
+
+section FiniteDimensional
+
+variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {π : ContRepresentation 𝕜 G E} {ρ : ContRepresentation 𝕜 G F}
+
+/-- **The equivariant index in finite dimensions.** Every intertwining map between continuous
+finite-dimensional representations `π` and `ρ` of a compact group has equivariant index
+`[π] - [ρ]`, so it does not depend on the map. -/
+theorem equivariantIndex_eq_sub_of_finiteDimensional (T : π →ⁱL ρ)
+    (hT : T.toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
+    T.equivariantIndex hT hπ hρ =
+      SplitK0.of (ContFDRep.ofContRepresentation π (continuous_clm_apply.2 hπ)) -
+        SplitK0.of (ContFDRep.ofContRepresentation ρ (continuous_clm_apply.2 hρ)) := by
+  -- Characters detect the representation ring, and at each group element the trace on the range of
+  -- `T` cancels in the character of `[ker T] - [coker T]`.
+  refine repRingCharacter_contRepRingToRepRing_injective (funext fun g ↦ ?_)
+  let R := T.toContinuousLinearMap.range
+  have hR : ∀ w ∈ R, ρ g w ∈ R := by
+    rintro _ ⟨v, rfl⟩
+    exact ⟨π g v, T.isIntertwining g v⟩
+  let r : R →ₗ[𝕜] R := (ρ g : F →ₗ[𝕜] F).restrict hR
+  -- The trace is additive along `0 → ker T → E → range T → 0` and `0 → range T → F → coker T → 0`.
+  have hE : π.toRepresentation.character g =
+      T.kerRepresentation.toRepresentation.character g + LinearMap.trace 𝕜 R r := by
+    refine LinearMap.trace_eq_add_of_exact (i := T.toContinuousLinearMap.ker.subtype)
+      (π := (T.toContinuousLinearMap : E →ₗ[𝕜] F).rangeRestrict) (Submodule.subtype_injective _)
+      (LinearMap.surjective_rangeRestrict _) ?_ ?_ ?_
+    · intro v
+      simp [Subtype.ext_iff]
+    · ext v
+      exact (T.coe_kerRepresentation_apply g v).symm
+    · ext v
+      exact T.isIntertwining g v
+  have hF : ρ.toRepresentation.character g =
+      LinearMap.trace 𝕜 R r + T.cokerRepresentation.toRepresentation.character g := by
+    refine LinearMap.trace_eq_add_of_exact (Submodule.subtype_injective _)
+      (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _) ?_ ?_
+    · ext v
+      rfl
+    · ext v
+      exact (T.cokerRepresentation_apply_mk g v).symm
+  simp [hE, hF]
+  ring
+
+end FiniteDimensional
 
 section Composition
 
