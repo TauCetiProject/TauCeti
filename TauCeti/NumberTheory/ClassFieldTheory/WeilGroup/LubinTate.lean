@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
+import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitReciprocity
 
 /-!
 # The Lubin–Tate reciprocity map of the Weil group
@@ -30,14 +29,13 @@ properties:
 
 These are the properties of the action of `W_K` on the geometric components of the Lubin–Tate tower
 of the multiplicative group (Fargues and Scholze, Corollary II.2.4 and §IV.7). That action is not
-constructed here: the map is defined by the formula above, for a chosen uniformizer `π`.
+constructed here: the map is defined by the formula above.
 
-Every class in `W_K^ab` is the Artin symbol `Art(x)` of some `x ∈ Kˣ`, and the composite with the
-Artin map is `π ^ n u ↦ π ^ (-n) χ_π(Art(u))` for a unit `u`, because `χ_π(Art(π)) = 1`. It is
-bijective because `u ↦ χ_π(Art(u))` is a bijection of the units of `𝒪[K]`, which follows from the
-norm groups of the Lubin–Tate division fields
-(`TauCeti.ClassFieldTheory.normGroup_divisionField`). The inverse is continuous by the open mapping
-theorem.
+By the explicit Lubin–Tate reciprocity law `χ_π(Art(π ^ n u)) = u⁻¹`
+(`TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_unitsProdHom`), the reciprocity map sends the
+Artin symbol of `x ∈ Kˣ` to `x⁻¹`. So it is the inverse of the reciprocity isomorphism
+`Kˣ ≃ₜ* W_K^ab` of local class field theory, followed by inversion. In particular it is an
+isomorphism, and it does not depend on the uniformizer `π`.
 
 ## Main definitions
 
@@ -51,8 +49,12 @@ theorem.
   `TauCeti.ClassFieldTheory.normalizedValuation_lubinTateReciprocity` and
   `TauCeti.ClassFieldTheory.lubinTateReciprocity_mk_of_isArithFrobeniusLift`: the three properties
   above.
-* `TauCeti.ClassFieldTheory.lubinTateReciprocity_weilArtinMap_uniformizer`: the Artin symbol of `π`
-  goes to `π⁻¹`.
+* `TauCeti.ClassFieldTheory.lubinTateReciprocity_weilArtinMap`: the Artin symbol of `x` goes to
+  `x⁻¹`.
+* `TauCeti.ClassFieldTheory.lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm`: comparison with
+  the reciprocity isomorphism of local class field theory.
+* `TauCeti.ClassFieldTheory.lubinTateReciprocity_eq_lubinTateReciprocity`: independence of the
+  uniformizer.
 
 ## References
 
@@ -132,34 +134,38 @@ theorem lubinTateReciprocity_inertiaToWeil (hπ : Irreducible π) {f : 𝒪[K][X
     weilToAbsolute_inertiaToWeil, lubinTateCharacter_mk hπ hf]
   simp
 
-/-- The composite of the reciprocity map attached to `π` with the Artin map is
-`π ^ n u ↦ π ^ (-n) · χ_π(Art(u))`, for a unit `u` of `𝒪[K]`. -/
-theorem lubinTateReciprocity_weilArtinMap_unitsProdHom (hπ : Irreducible π)
-    (p : Multiplicative ℤ × 𝒪[K]ˣ) :
-    lubinTateReciprocity hπ (weilArtinMap K (unitsProdHom hπ p)) =
-      unitsProdHom hπ (p.1⁻¹, lubinTateCharacter hπ
-        (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) p.2))) := by
-  rw [← unitsEquivProd_symm_apply hπ (p.1⁻¹, _), MulEquiv.eq_symm_apply]
-  have h : normalizedValuation K (unitsProdHom hπ p) = p.1 := by
-    rw [← fst_unitsEquivProd hπ, ← unitsEquivProd_symm_apply, MulEquiv.apply_symm_apply]
-  simp [-unitsProdHom_apply, h, lubinTateCharacter_artinMap_unitsProdHom]
+/-- **The reciprocity map sends the Artin symbol of `x` to `x⁻¹`.** This is the explicit Lubin–Tate
+reciprocity law. -/
+@[simp]
+theorem lubinTateReciprocity_weilArtinMap (hπ : Irreducible π) (x : Kˣ) :
+    lubinTateReciprocity hπ (weilArtinMap K x) = x⁻¹ := by
+  apply (unitsEquivProd hπ).injective
+  rw [unitsEquivProd_lubinTateReciprocity, weilDegreeAbelianization_weilArtinMap,
+    weilToAbsoluteAbelianization_weilArtinMap, map_inv]
+  refine Prod.ext (by rw [Prod.fst_inv, fst_unitsEquivProd]) ?_
+  conv_lhs => rw [← (unitsEquivProd hπ).symm_apply_apply x]
+  rw [unitsEquivProd_symm_apply, lubinTateCharacter_artinMap_unitsProdHom, Prod.snd_inv]
 
-section Uniformizer
+/-- **Comparison with local class field theory.** The reciprocity map is the inverse of the
+isomorphism `Kˣ ≃ₜ* W_K^ab` of local class field theory, followed by inversion in `Kˣ`. -/
+theorem lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm (hπ : Irreducible π)
+    (w : TopologicalAbelianization (WeilGroup K)) :
+    lubinTateReciprocity hπ w = ((localWeilArtinEquiv K).symm w)⁻¹ := by
+  obtain ⟨x, rfl⟩ := (localWeilArtinEquiv K).surjective w
+  rw [localWeilArtinEquiv_apply, lubinTateReciprocity_weilArtinMap, ← localWeilArtinEquiv_apply,
+    ContinuousMulEquiv.symm_apply_apply]
 
-variable (hπ : Irreducible π) {ϖ : Kˣ} (hϖ : (ϖ : K) = π)
-include hϖ
-
-/-- The reciprocity map attached to `π` sends the Artin symbol of `π` to `π⁻¹`. -/
-theorem lubinTateReciprocity_weilArtinMap_uniformizer :
-    lubinTateReciprocity hπ (weilArtinMap K ϖ) = ϖ⁻¹ := by
-  obtain rfl : ϖ = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hϖ
-  simp [lubinTateReciprocity_apply hπ _ hϖ, lubinTateCharacter_artinMap_uniformizer hπ hϖ,
-    normalizedValuation_irreducible hπ]
+/-- **The reciprocity map does not depend on the uniformizer.** -/
+theorem lubinTateReciprocity_eq_lubinTateReciprocity {ϖ : 𝒪[K]} (hπ : Irreducible π)
+    (hϖ : Irreducible ϖ) : lubinTateReciprocity hπ = lubinTateReciprocity hϖ := by
+  ext w : 1
+  simp only [lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm]
 
 /-- **The Frobenius lift fixing the Lubin–Tate extension goes to `π⁻¹`.** If a Weil element `w` is
 an arithmetic Frobenius lift and fixes the field `K_π` generated by the roots of all iterates of a
 Lubin–Tate polynomial for `π`, then the reciprocity map attached to `π` sends `w` to `π⁻¹`. -/
-theorem lubinTateReciprocity_mk_of_isArithFrobeniusLift {f : 𝒪[K][X]}
+theorem lubinTateReciprocity_mk_of_isArithFrobeniusLift (hπ : Irreducible π) {ϖ : Kˣ}
+    (hϖ : (ϖ : K) = π) {f : 𝒪[K][X]}
     (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) {w : WeilGroup K}
     (hw : IsArithFrobeniusLift K (weilToAbsolute K w))
     (hwf : weilToAbsolute K w ∈ (torsionField K (AlgebraicClosure K) f).fixingSubgroup) :
@@ -168,39 +174,18 @@ theorem lubinTateReciprocity_mk_of_isArithFrobeniusLift {f : 𝒪[K][X]}
     weilDegree_eq_ofAdd_one_iff.mpr hw, weilToAbsoluteAbelianization_mk,
     (lubinTateCharacter_mk_eq_one_iff hπ hf).mpr hwf, toAdd_ofAdd, map_one, mul_one, zpow_neg_one]
 
-end Uniformizer
-
-/-- The reciprocity map attached to a uniformizer is bijective. -/
-theorem bijective_lubinTateReciprocity (hπ : Irreducible π) :
-    Function.Bijective (lubinTateReciprocity hπ) := by
-  refine ⟨(injective_iff_map_eq_one _).mpr fun w hw ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := surjective_weilArtinMap K w
-    have h := unitsEquivProd_lubinTateReciprocity hπ (weilArtinMap K x)
-    rw [hw, map_one, Prod.ext_iff, weilDegreeAbelianization_weilArtinMap,
-      weilToAbsoluteAbelianization_weilArtinMap] at h
-    rw [eq_one_of_lubinTateCharacter_artinMap_eq_one hπ (inv_eq_one.mp h.1.symm) h.2.symm, map_one]
-  · obtain ⟨⟨n, v⟩, rfl⟩ := (unitsEquivProd hπ).symm.surjective y
-    obtain ⟨u, rfl⟩ := surjective_lubinTateCharacter_artinMap_unitsMap hπ v
-    exact ⟨_, (lubinTateReciprocity_weilArtinMap_unitsProdHom hπ (n⁻¹, u)).trans <| by
-      rw [inv_inv, unitsEquivProd_symm_apply]⟩
-
-/-- The reciprocity map attached to a uniformizer is open. -/
-theorem isOpenMap_lubinTateReciprocity (hπ : Irreducible π) :
-    IsOpenMap (lubinTateReciprocity hπ) :=
-  -- The composite with the Artin map is open by the open mapping theorem, as `Kˣ` is σ-compact.
-  .of_comp (continuous_weilArtinMap K) (surjective_weilArtinMap K) <|
-    ((lubinTateReciprocity hπ).toMonoidHom.comp (weilArtinMap K)).isOpenMap_of_sigmaCompact
-      ((bijective_lubinTateReciprocity hπ).surjective.comp (surjective_weilArtinMap K))
-      ((lubinTateReciprocity hπ).continuous.comp (continuous_weilArtinMap K))
-
 /-- **The Lubin–Tate reciprocity isomorphism.** For every nonarchimedean local field `K` and every
 uniformizer `π`, the map `γ ↦ π ^ (-deg γ) · χ_π(γ)` is an isomorphism of topological groups from
 the topological abelianization of the Weil group onto `Kˣ`. -/
 def lubinTateReciprocityEquiv (hπ : Irreducible π) :
-    TopologicalAbelianization (WeilGroup K) ≃ₜ* Kˣ :=
-  .mk' ((Equiv.ofBijective _ (bijective_lubinTateReciprocity hπ)).toHomeomorphOfContinuousOpen
-      (lubinTateReciprocity hπ).continuous (isOpenMap_lubinTateReciprocity hπ))
-    (map_mul (lubinTateReciprocity hπ))
+    TopologicalAbelianization (WeilGroup K) ≃ₜ* Kˣ where
+  toFun := lubinTateReciprocity hπ
+  invFun x := localWeilArtinEquiv K x⁻¹
+  left_inv w := by simp [lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm]
+  right_inv x := by simp
+  map_mul' := map_mul _
+  continuous_toFun := map_continuous _
+  continuous_invFun := (map_continuous (localWeilArtinEquiv K)).comp continuous_inv
 
 /-- The isomorphism `W_K^ab ≃ₜ* Kˣ` is the Lubin–Tate reciprocity map. -/
 @[simp]
@@ -208,5 +193,22 @@ theorem lubinTateReciprocityEquiv_apply (hπ : Irreducible π)
     (w : TopologicalAbelianization (WeilGroup K)) :
     lubinTateReciprocityEquiv hπ w = lubinTateReciprocity hπ w :=
   (rfl)
+
+/-- The inverse of the Lubin–Tate reciprocity isomorphism sends `x` to the Artin symbol of `x⁻¹`. -/
+@[simp]
+theorem lubinTateReciprocityEquiv_symm_apply (hπ : Irreducible π) (x : Kˣ) :
+    (lubinTateReciprocityEquiv hπ).symm x = weilArtinMap K x⁻¹ :=
+  -- the inverse function is by definition `x ↦ localWeilArtinEquiv K x⁻¹`
+  localWeilArtinEquiv_apply K x⁻¹
+
+/-- The reciprocity map attached to a uniformizer is bijective. -/
+theorem bijective_lubinTateReciprocity (hπ : Irreducible π) :
+    Function.Bijective (lubinTateReciprocity hπ) :=
+  (lubinTateReciprocityEquiv hπ).bijective
+
+/-- The reciprocity map attached to a uniformizer is open. -/
+theorem isOpenMap_lubinTateReciprocity (hπ : Irreducible π) :
+    IsOpenMap (lubinTateReciprocity hπ) :=
+  (lubinTateReciprocityEquiv hπ).toHomeomorph.isOpenMap
 
 end TauCeti.ClassFieldTheory

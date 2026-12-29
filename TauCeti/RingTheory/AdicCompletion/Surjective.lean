@@ -45,6 +45,8 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
 * `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
   carry multiplication by `a` to multiplication by `b`.
+* `AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top`: `x ↦ x - T x` is bijective on a complete
+  module when the additive map `T` raises the adic filtration.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -174,6 +176,36 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
   intro y
   have hy : y ∈ (DistribSMul.toAddMonoidHom N (b ^ 0)).range := ⟨y, by simp⟩
   exact hsurj.subset_range hy
+
+/-- **Neumann invertibility for additive maps.** Let `M` be `I`-adically complete, and let `T` be an
+additive endomorphism of `M` that carries every `I ^ n M` into `I ^ (n + 1) M`. Then `x ↦ x - T x`
+is bijective. The map `T` need not be linear; it may for instance be semilinear. -/
+theorem AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {I : Ideal R} [IsAdicComplete I M] (T : M →+ M)
+    (hT : ∀ n, ∀ x ∈ (I ^ n • ⊤ : Submodule R M), T x ∈ (I ^ (n + 1) • ⊤ : Submodule R M)) :
+    Function.Bijective fun x ↦ x - T x := by
+  have h₀ {x : M} (h : ∀ n, x ∈ (I ^ n • ⊤ : Submodule R M)) : x = 0 :=
+    IsHausdorff.haus ‹IsAdicComplete I M›.toIsHausdorff x fun n ↦ SModEq.zero.2 (h n)
+  constructor
+  · refine (injective_iff_map_eq_zero (AddMonoidHom.id M - T)).2 fun x hx ↦ h₀ fun n ↦ ?_
+    rw [sub_apply, AddMonoidHom.id_apply, sub_eq_zero] at hx
+    induction n with
+    | zero => simp
+    | succ n ih => exact hx ▸ hT n x ih
+  · have h := (AddMonoidHom.id M - T).surjOn_of_forall_exists_neg_add_mem
+      (F := fun n ↦ (I ^ n • ⊤ : Submodule R M))
+      (G := fun n ↦ (I ^ n • ⊤ : Submodule R M).toAddSubgroup)
+      (fun n x hx ↦ sub_mem hx
+        (Submodule.smul_mono_left (Ideal.pow_le_pow_right n.le_succ) (hT n x hx)))
+      (fun n y hy ↦ ⟨y, hy, by simpa using hT n y hy⟩)
+      (fun x hx ↦ by
+        obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem (I := I) (u := x)
+          fun n ↦ by simpa [sub_eq_neg_add] using hx n
+        exact ⟨l, fun n ↦ by simpa [sub_eq_neg_add] using neg_mem (hl n)⟩)
+      fun y hy ↦ h₀ hy
+    intro y
+    obtain ⟨x, -, hx⟩ := h (by simp : y ∈ _)
+    exact ⟨x, by simpa using hx⟩
 
 namespace IsLocalRing
 

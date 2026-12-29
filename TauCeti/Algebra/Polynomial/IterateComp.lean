@@ -8,20 +8,23 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.RingTheory.Polynomial.Tower
 
 /-! # Iterated polynomial composition
 
 `Polynomial.map_iterate_comp` commutes coefficient maps with iteration, and
-`Polynomial.IsMonicOfDegree.iterate_comp` preserves monicity and raises the degree to the
-iteration count. `Polynomial.iterate_comp_mul_X_succ` factors successive
-iterates, `Polynomial.iterate_comp_X_pow` computes the iterates of a power of `X`,
+`Polynomial.IsMonicOfDegree.iterate_comp` preserves monicity and raises the degree to the iteration
+count. `Polynomial.iterate_comp_mul_X_succ` factors successive iterates,
+`Polynomial.iterate_comp_X_pow` computes the iterates of a power of `X`,
 `Polynomial.iterate_comp_X_add_one_pow_sub_one` those of `(X + 1) ^ q - 1`, and
-`Polynomial.derivative_iterate_comp_X_of_derivative_eq_C` computes their derivative for a
-polynomial with constant derivative. The iterates of evaluation at a polynomial `Q` over `R`
-commute with `R`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
-(`Polynomial.iterate_aeval_zero`). We use Mathlib's `Polynomial.map_comp`,
-`Polynomial.IsMonicOfDegree.comp`, and `Polynomial.derivative_comp`.
--/
+`Polynomial.derivative_iterate_comp_X_of_derivative_eq_C` computes their derivative for a polynomial
+with constant derivative. The iterates of evaluation at a polynomial `Q` over `R` commute with
+`R`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
+(`Polynomial.iterate_aeval_zero`). The value of an iterate from `q` at a point is the value of the
+iterate from `X` at the image of the point under `q` (`Polynomial.aeval_iterate_comp`), and does not
+change under extension of the coefficients (`Polynomial.aeval_iterate_comp_map_algebraMap`). We use
+Mathlib's `Polynomial.map_comp`, `Polynomial.IsMonicOfDegree.comp`, and
+`Polynomial.derivative_comp`. -/
 
 public section
 
@@ -91,6 +94,21 @@ theorem algHom_iterate_aeval {B : Type*} [Semiring B] [Algebra R B] {F : Type*} 
     [AlgHomClass F R A B] (f : F) (n : ℕ) (a : A) :
     f ((fun c ↦ aeval c Q)^[n] a) = (fun c ↦ aeval c Q)^[n] (f a) :=
   Function.Semiconj.iterate_right (fun c ↦ (aeval_algHom_apply f c Q).symm) n a
+
+/-- The value at `a` of the iterates of `p` from `q` is that of the iterates of `p` from `X` at the
+point `q(a)`. -/
+theorem aeval_iterate_comp (p q : R[X]) (n : ℕ) (a : A) :
+    aeval a (p.comp^[n] q) = aeval (aeval a q) (p.comp^[n] X) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [Function.iterate_succ_apply', aeval_comp, ih]
+
+/-- The iterates of `p` and of its base change to an algebra `S` have the same values in an
+algebra over `S`. -/
+theorem aeval_iterate_comp_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S A]
+    [IsScalarTower R S A] (p : R[X]) (n : ℕ) (a : A) :
+    aeval a ((p.map (algebraMap R S)).comp^[n] X) = aeval a (p.comp^[n] X) := by
+  rw [← aeval_map_algebraMap S a (p.comp^[n] X), map_iterate_comp, map_X]
 
 /-- If `Q(0) = 0`, every iterate of evaluation at `Q` fixes `0`. -/
 theorem iterate_aeval_zero (hQ : Q.eval 0 = 0) (n : ℕ) : (fun c : A ↦ aeval c Q)^[n] 0 = 0 :=

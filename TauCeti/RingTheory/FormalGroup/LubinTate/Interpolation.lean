@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
@@ -13,6 +15,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -56,6 +59,19 @@ solution gives a solution, and on linear forms this is matrix multiplication
 (`TauCeti.IsLubinTateInterpolant.subst`). By uniqueness, identities between the interpolated
 series follow from the corresponding identities of linear forms.
 
+To compare Lubin–Tate series for different uniformizers one needs a **semilinear** form of the
+problem (`TauCeti.IsSemilinearLubinTateInterpolant`). There `φ` is an endomorphism of `O` lifting
+the `q`-power Frobenius of the residue field, which may now be infinite, `f` and `g` have linear
+coefficients `π` and `d`, and the equation is
+
+  `f(H(X₁, …, Xₙ)) = H^φ(g(X₁), …, g(Xₙ))`,
+
+where `H^φ` is `H` with `φ` applied to its coefficients. In degree one it says `π aᵢ = d φ(aᵢ)`, a
+condition on the linear form. In degree `r ≥ 2` a change of `H` by `Δ` changes the error by
+`π Δ - dʳ φ(Δ)`. Since `d` is divisible by `π`, this is `π (Δ - b φ(Δ))` with `b` in the maximal
+ideal, and `Δ ↦ Δ - b φ(Δ)` is bijective when `O` is complete. So the same construction works. The
+linear problem is the case `φ = id` and `d = π`, where completeness is not needed.
+
 ## Main definitions
 
 * `TauCeti.IsLubinTateSeries π q f`: `f` is a Lubin–Tate series for `π` and `q`.
@@ -63,6 +79,8 @@ series follow from the corresponding identities of linear forms.
   for `π` and `q`.
 * `TauCeti.IsLubinTateInterpolant f g a H`: `H` solves the interpolation problem for `f`, `g` and
   the linear form `a`.
+* `TauCeti.IsSemilinearLubinTateInterpolant φ f g a H`: `H` solves the semilinear interpolation
+  problem for the endomorphism `φ` of the coefficient ring.
 * `TauCeti.IsLubinTateSeries.interpolant`: the solution of the interpolation problem.
 
 ## Main results
@@ -73,7 +91,8 @@ series follow from the corresponding identities of linear forms.
   sending `π` to `π′` preserves the Lubin–Tate condition with the same `q`.
 * `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with the same
   linear part are equal, when `f` and `g` have linear coefficient `π` and every `π - πʳ`, `r ≥ 2`,
-  is a left-regular element.
+  is a left-regular element. `TauCeti.eq_of_lubinTate_semilinear_functional_equation` is the
+  semilinear form.
 * `TauCeti.exists_lubinTate_interpolation`: **Lubin–Tate interpolation**, existence and uniqueness
   over `O` and over its fraction field.
 * `TauCeti.IsLubinTateSeries.exponent_eq`: a Lubin–Tate series determines its exponent `q`.
@@ -86,13 +105,15 @@ series follow from the corresponding identities of linear forms.
   homomorphism that kills the maximal ideal.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
+* `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
+  uniqueness in semilinear interpolation over a complete discrete valuation ring.
 
 ## References
 
 * J. Lubin and J. Tate, *Formal complex multiplication in local fields*, Ann. of Math. 81
-  (1965), 380–387, §1, Lemma 1 and the remarks following it.
+  (1965), 380–387, §1, Lemma 1 and the remarks following it, and §2, Lemma 2.
 * J.-P. Serre, *Local class field theory*, in J. W. S. Cassels and A. Fröhlich (eds.),
-  *Algebraic Number Theory*, Academic Press (1967), §3.5, Proposition 5.
+  *Algebraic Number Theory*, Academic Press (1967), §3.5, Proposition 5, and §3.7, Lemma 9.
 -/
 
 public section
@@ -253,64 +274,48 @@ section Interpolation
 
 variable {σ R : Type*} [CommRing R]
 
-/-- The defect `f(H) - H(g(X₁), g(X₂), …)` of the Lubin–Tate functional equation. -/
-private def defect (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ R :=
-  f.subst H - H.subst fun i ↦ g.subst (MvPowerSeries.X i)
+/-- The defect `f(H) - H^φ(g(X₁), g(X₂), …)` of the Lubin–Tate functional equation, where `H^φ` is
+`H` with `φ` applied to its coefficients. -/
+private def defect (φ : R →+* R) (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ R :=
+  f.subst H - (H.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i)
 
-variable [Finite σ]
+variable [Finite σ] {φ : R →+* R}
 
 /-- **The variation of the defect.** If `H` and `H'` have zero constant coefficient, then in each
-degree `m` at most the order of `H' - H`, the defect changes by `(c - dᵐ)` times the change of `H`,
-where `c` and `d` are the linear coefficients of `f` and `g`. -/
+degree `m` at most the order of `H' - H`, the defect changes by `c x - dᵐ φ(x)` when the coefficient
+of `H` changes by `x`, where `c` and `d` are the linear coefficients of `f` and `g`. -/
 private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : constantCoeff g = 0)
     {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
     (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
     (he : (e.degree : ℕ∞) ≤ (H' - H).order) :
-    MvPowerSeries.coeff e (defect f g H' - defect f g H) =
-      (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
+    MvPowerSeries.coeff e (defect φ f g H' - defect φ f g H) =
+      coeff 1 f * MvPowerSeries.coeff e (H' - H) -
+        coeff 1 g ^ e.degree * φ (MvPowerSeries.coeff e (H' - H)) := by
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order he hg₀
+  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order
+    (he.trans (MvPowerSeries.le_order_map φ)) hg₀
   simp only [toMvPowerSeries_eq_subst] at hg
-  rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
-    RingHom.id_apply] at hg
+  rw [map_sub (MvPowerSeries.map φ), MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀),
+    ← map_sub (MvPowerSeries.map φ), Algebra.algebraMap_self, RingHom.id_apply,
+    MvPowerSeries.coeff_map] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf
-  rw [defect, defect, sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
+  rw [defect, defect, sub_sub_sub_comm, map_sub, hf, hg]
 
-/-- Modulo the maximal ideal the defect vanishes: there both `f(H)` and `H(g(X))` reduce to the
-`q`-th power of the reduction of `H`, the second because the residue field has `q` elements. -/
-private theorem map_residue_defect {O : Type*} [CommRing O] [IsLocalRing O]
-    [Finite (ResidueField O)] {f g : O⟦X⟧}
-    (hf : map (residue O) f = X ^ Nat.card (ResidueField O)) (hg₀ : constantCoeff g = 0)
-    (hg : map (residue O) g = X ^ Nat.card (ResidueField O)) {H : MvPowerSeries σ O}
-    (hH : MvPowerSeries.constantCoeff H = 0) :
-    MvPowerSeries.map (residue O) (defect f g H) = 0 := by
-  have := Fintype.ofFinite (ResidueField O)
-  rw [Nat.card_eq_fintype_card] at hf hg
-  have hHs : HasSubst H := .of_constantCoeff_zero hH
-  have hHs' : HasSubst (MvPowerSeries.map (residue O) H) := .of_constantCoeff_zero (by simp [hH])
-  have hG (i : σ) : MvPowerSeries.map (residue O) (g.subst (MvPowerSeries.X i)) =
-      MvPowerSeries.X i ^ Fintype.card (ResidueField O) := by
-    rw [PowerSeries.map_subst (.X i), hg, MvPowerSeries.map_X, subst_pow (.X i), subst_X (.X i)]
-  rw [defect, map_sub, PowerSeries.map_subst hHs, hf, subst_pow hHs', subst_X hHs',
-    MvPowerSeries.map_subst (PowerSeries.hasSubst_subst_X hg₀)]
-  simp_rw [hG]
-  rw [← FiniteField.MvPowerSeries.expand_card, MvPowerSeries.expand,
-    MvPowerSeries.coe_substAlgHom, sub_self]
-
-/-- **Two solutions with the same linear part are equal.** Let `f` and `g` have linear coefficient
-`π`, with `g` of zero constant coefficient, and suppose that `π - πʳ` is left-regular for every
-`r ≥ 2`. If `H` and `H'` have zero constant coefficient and the same linear coefficients, and both
-satisfy `f(H) = H(g(X₁), g(X₂), …)`, then `H = H'`. -/
-theorem eq_of_lubinTate_functional_equation {π : R}
-    (hπ : ∀ r, 2 ≤ r → IsLeftRegular (π - π ^ r)) {f g : R⟦X⟧} (hf : coeff 1 f = π)
-    (hg₀ : constantCoeff g = 0) (hg : coeff 1 g = π) {H H' : MvPowerSeries σ R}
+/-- **Two solutions of a semilinear functional equation with the same linear part are equal.** Let
+`φ` be an endomorphism of `R`, let `c` and `d` be the linear coefficients of `f` and `g`, with `g`
+of zero constant coefficient, and suppose that `c x = dʳ φ(x)` only for `x = 0`, for every `r ≥ 2`.
+If `H` and `H'` have zero constant coefficient and the same linear coefficients, and both satisfy
+`f(H) = H^φ(g(X₁), g(X₂), …)`, where `φ` is applied to the coefficients, then `H = H'`. -/
+theorem eq_of_lubinTate_semilinear_functional_equation {f g : R⟦X⟧}
+    (hφ : ∀ r, 2 ≤ r → ∀ x, coeff 1 f * x = coeff 1 g ^ r * φ x → x = 0)
+    (hg₀ : constantCoeff g = 0) {H H' : MvPowerSeries σ R}
     (hH₀ : MvPowerSeries.constantCoeff H = 0) (hH'₀ : MvPowerSeries.constantCoeff H' = 0)
     (hlin : ∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H =
       MvPowerSeries.coeff (Finsupp.single i 1) H')
-    (hH : f.subst H = H.subst fun i ↦ g.subst (MvPowerSeries.X i))
-    (hH' : f.subst H' = H'.subst fun i ↦ g.subst (MvPowerSeries.X i)) : H = H' := by
-  have hd : defect f g H' - defect f g H = 0 := by simp [defect, hH, hH']
+    (hH : f.subst H = (H.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i))
+    (hH' : f.subst H' = (H'.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i)) : H = H' := by
+  have hd : defect φ f g H' - defect φ f g H = 0 := by simp [defect, hH, hH']
   -- by induction on `k`, `H` and `H'` agree below degree `k`
   have key (k : ℕ) : ∀ d : σ →₀ ℕ, d.degree < k → MvPowerSeries.coeff d (H' - H) = 0 := by
     induction k with
@@ -327,40 +332,60 @@ theorem eq_of_lubinTate_functional_equation {π : R}
           rw [map_sub, hlin, sub_self]
       · have hle : (d.degree : ℕ∞) ≤ (H' - H).order :=
           MvPowerSeries.le_order fun e he ↦ ih e (by exact_mod_cast he)
-        have h := coeff_defect_sub_defect f hg₀ hH₀ hH'₀ hle
-        rw [hd, map_zero, hf, hg] at h
-        exact (hπ _ h2).mul_left_eq_zero_iff.mp h.symm
+        have h := coeff_defect_sub_defect (φ := φ) f hg₀ hH₀ hH'₀ hle
+        rw [hd, map_zero, eq_comm, sub_eq_zero] at h
+        exact hφ _ h2 _ h
   ext d
   exact (sub_eq_zero.mp (key _ d d.degree.lt_succ_self)).symm
 
+/-- **Two solutions with the same linear part are equal.** Let `f` and `g` have linear coefficient
+`π`, with `g` of zero constant coefficient, and suppose that `π - πʳ` is left-regular for every
+`r ≥ 2`. If `H` and `H'` have zero constant coefficient and the same linear coefficients, and both
+satisfy `f(H) = H(g(X₁), g(X₂), …)`, then `H = H'`. -/
+theorem eq_of_lubinTate_functional_equation {π : R}
+    (hπ : ∀ r, 2 ≤ r → IsLeftRegular (π - π ^ r)) {f g : R⟦X⟧} (hf : coeff 1 f = π)
+    (hg₀ : constantCoeff g = 0) (hg : coeff 1 g = π) {H H' : MvPowerSeries σ R}
+    (hH₀ : MvPowerSeries.constantCoeff H = 0) (hH'₀ : MvPowerSeries.constantCoeff H' = 0)
+    (hlin : ∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H =
+      MvPowerSeries.coeff (Finsupp.single i 1) H')
+    (hH : f.subst H = H.subst fun i ↦ g.subst (MvPowerSeries.X i))
+    (hH' : f.subst H' = H'.subst fun i ↦ g.subst (MvPowerSeries.X i)) : H = H' :=
+  eq_of_lubinTate_semilinear_functional_equation (φ := .id R)
+    (fun r hr x hx ↦ (hπ r hr).mul_left_eq_zero_iff.mp <| by
+      rw [sub_mul, sub_eq_zero, ← hf, hx, hf, hg, RingHom.id_apply])
+    hg₀ hH₀ hH'₀ hlin (by simpa using hH) (by simpa using hH')
+
 /-- The linear series `∑ aᵢ Xᵢ` solves the functional equation below degree two, when `f` and
-`g` have zero constant coefficient and the same linear coefficient. -/
+`g` have zero constant coefficient and linear coefficients `c` and `d` with `c aᵢ = d φ(aᵢ)`. -/
 private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
-    (hg₀ : constantCoeff g = 0) (hfg : coeff 1 f = coeff 1 g) (a : σ → R) :
+    (hg₀ : constantCoeff g = 0) {a : σ → R} (ha : ∀ i, coeff 1 f * a i = coeff 1 g * φ (a i)) :
     ∃ L : MvPowerSeries σ R, MvPowerSeries.constantCoeff L = 0 ∧
       (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) L = a i) ∧
-      2 ≤ (defect f g L).order := by
+      2 ≤ (defect φ f g L).order := by
   classical
   have := Fintype.ofFinite σ
   let L : MvPowerSeries σ R := ∑ i, MvPowerSeries.C (a i) * MvPowerSeries.X i
   have hL₀ : MvPowerSeries.constantCoeff L = 0 := by simp [L]
-  refine ⟨L, hL₀, fun i ↦ by simp [L, MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff],
-    MvPowerSeries.nat_le_order (n := 2) fun e he ↦ ?_⟩
+  have hL₁ (i : σ) : MvPowerSeries.coeff (Finsupp.single i 1) L = a i := by
+    simp [L, MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff]
+  refine ⟨L, hL₀, hL₁, MvPowerSeries.nat_le_order (n := 2) fun e he ↦ ?_⟩
   -- compare with the zero series, whose defect vanishes
-  have hdef0 : defect f g (0 : MvPowerSeries σ R) = 0 := by
+  have hdef0 : defect φ f g (0 : MvPowerSeries σ R) = 0 := by
     rw [defect, subst_def, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero hf₀,
-      ← MvPowerSeries.coe_substAlgHom (PowerSeries.hasSubst_subst_X hg₀), map_zero, sub_zero]
+      map_zero, ← MvPowerSeries.coe_substAlgHom (PowerSeries.hasSubst_subst_X hg₀), map_zero,
+      sub_zero]
   have hle : (e.degree : ℕ∞) ≤ (L - 0).order := by
     rw [sub_zero]
     exact (MvPowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr hL₀).trans'
       (by exact_mod_cast (by omega : e.degree ≤ 1))
-  have h := coeff_defect_sub_defect f hg₀ (map_zero _) hL₀ hle
-  rw [hdef0, sub_zero, sub_zero, hfg] at h
+  have h := coeff_defect_sub_defect (φ := φ) f hg₀ (map_zero _) hL₀ hle
+  rw [hdef0, sub_zero, sub_zero] at h
   rw [h]
   rcases (by omega : e.degree = 0 ∨ e.degree = 1) with h0 | h1
-  · rw [(Finsupp.degree_eq_zero_iff e).mp h0, MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-      hL₀, mul_zero]
-  · rw [h1, pow_one, sub_self, zero_mul]
+  · obtain rfl := (Finsupp.degree_eq_zero_iff e).mp h0
+    simp [MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hL₀]
+  · obtain ⟨i, rfl⟩ := (Set.ext_iff.mp Finsupp.range_single_one e).mpr h1
+    rw [h1, pow_one, hL₁, ha, sub_self]
 
 /-- **Passage to the limit.** If the stages `S n` have zero constant coefficient and linear part
 `a`, solve the functional equation below degree `n + 2`, and agree with the next stage below
@@ -368,10 +393,10 @@ degree `n`, then their limit solves the equation. -/
 private theorem exists_defect_eq_zero_of_stages {f g : R⟦X⟧} (hg₀ : constantCoeff g = 0)
     {a : σ → R} {S : ℕ → MvPowerSeries σ R} (h₀ : ∀ n, MvPowerSeries.constantCoeff (S n) = 0)
     (h₁ : ∀ n i, MvPowerSeries.coeff (Finsupp.single i 1) (S n) = a i)
-    (hd : ∀ n, ((n + 2 : ℕ) : ℕ∞) ≤ (defect f g (S n)).order)
+    (hd : ∀ n, ((n + 2 : ℕ) : ℕ∞) ≤ (defect φ f g (S n)).order)
     (hS : ∀ n : ℕ, (n : ℕ∞) ≤ (S (n + 1) - S n).order) :
     ∃ H : MvPowerSeries σ R, MvPowerSeries.constantCoeff H = 0 ∧
-      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧ defect f g H = 0 := by
+      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧ defect φ f g H = 0 := by
   obtain ⟨H, hH⟩ := MvPowerSeries.exists_forall_le_order_sub hS
   -- `H` agrees with `S (n + 1)` below degree `n + 1`
   have hagree (n : ℕ) {e : σ →₀ ℕ} (he : e.degree ≤ n) :
@@ -383,97 +408,177 @@ private theorem exists_defect_eq_zero_of_stages {f g : R⟦X⟧} (hg₀ : consta
       MvPowerSeries.coeff_zero_eq_constantCoeff_apply, h₀]
   refine ⟨H, hH₀, fun i ↦ by rw [hagree 1 (by simp), h₁], ?_⟩
   ext e
-  have h := coeff_defect_sub_defect f hg₀ (h₀ (e.degree + 1)) hH₀
+  have h := coeff_defect_sub_defect (φ := φ) f hg₀ (h₀ (e.degree + 1)) hH₀
     ((hH (e.degree + 1)).trans' (by exact_mod_cast e.degree.le_succ))
   rw [map_sub, sub_eq_iff_eq_add, MvPowerSeries.coeff_of_lt_order
     ((hd _).trans_lt' (by exact_mod_cast by omega)), add_zero, map_sub,
-    hagree e.degree le_rfl, sub_self, mul_zero] at h
+    hagree e.degree le_rfl, sub_self, map_zero, mul_zero, mul_zero, sub_self] at h
   rw [h, map_zero]
 
 section Existence
 
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
-  {f g : O⟦X⟧}
+variable {O : Type*} [CommRing O] [IsLocalRing O] {p n : ℕ} [ExpChar (ResidueField O) p]
+  {φ : O →+* O} {c d : O} {f g : O⟦X⟧}
+
+/-- Modulo the maximal ideal the defect vanishes when `φ` lifts the `p ^ n`-power map: there both
+`f(H)` and `H^φ(g(X))` reduce to the `p ^ n`-th power of the reduction of `H`. -/
+private theorem map_residue_defect (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n)
+    (hf : IsLubinTateSeries c (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g)
+    {H : MvPowerSeries σ O} (hH : MvPowerSeries.constantCoeff H = 0) :
+    MvPowerSeries.map (residue O) (defect φ f g H) = 0 := by
+  have hp : p ≠ 0 := expChar_ne_zero (ResidueField O) p
+  have hHs : HasSubst H := .of_constantCoeff_zero hH
+  have hHs' : HasSubst (MvPowerSeries.map (residue O) H) := .of_constantCoeff_zero (by simp [hH])
+  have hG (i : σ) : MvPowerSeries.map (residue O) (g.subst (MvPowerSeries.X i)) =
+      MvPowerSeries.X i ^ p ^ n := by
+    rw [PowerSeries.map_subst (.X i), hg.map_residue, MvPowerSeries.map_X, subst_pow (.X i),
+      subst_X (.X i)]
+  have hHφ : (H.map φ).map (residue O) =
+      (H.map (residue O)).map (iterateFrobenius (ResidueField O) p n) := by
+    ext e
+    simp [hφ, iterateFrobenius_def]
+  rw [defect, map_sub, PowerSeries.map_subst hHs, hf.map_residue, subst_pow hHs', subst_X hHs',
+    MvPowerSeries.map_subst (PowerSeries.hasSubst_subst_X hg.constantCoeff_eq_zero), hHφ]
+  simp_rw [hG]
+  rw [← MvPowerSeries.map_iterateFrobenius_expand p hp, MvPowerSeries.map_expand,
+    MvPowerSeries.expand, MvPowerSeries.coe_substAlgHom, sub_self]
 
 /-- One step of the construction: a series `H` solving the functional equation below degree
-`n + 2` can be corrected in degree `n + 2` so that it solves it below degree `n + 3`. The
-correction is the error divided by `π - π ^ (n + 2)`, which is possible because the error is
-divisible by `π` and `π - π ^ (n + 2)` is `π` times a unit. -/
-private theorem exists_le_order_defect_add (hπ : maximalIdeal O = Ideal.span {π})
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
-    (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (n : ℕ) {H : MvPowerSeries σ O}
+`k + 2` can be corrected in degree `k + 2` so that it solves it below degree `k + 3`. The
+coefficients of the error are divisible by `c`, so the correction exists as soon as every equation
+`c x - d ^ (k + 2) φ(x) = c y` has a solution. -/
+private theorem exists_le_order_defect_add (hc : maximalIdeal O = Ideal.span {c})
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hf : IsLubinTateSeries c (p ^ n) f)
+    (hg : IsLubinTateSeries d (p ^ n) g) (k : ℕ)
+    (hsolve : ∀ y, ∃ x, c * x - d ^ (k + 2) * φ x = c * y) {H : MvPowerSeries σ O}
     (hH : MvPowerSeries.constantCoeff H = 0)
-    (hd : ((n + 2 : ℕ) : ℕ∞) ≤ (defect f g H).order) :
-    ∃ Δ : MvPowerSeries σ O, ((n + 2 : ℕ) : ℕ∞) ≤ Δ.order ∧
-      ((n + 3 : ℕ) : ℕ∞) ≤ (defect f g (H + Δ)).order := by
-  have hu := IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal
-    (hπ ▸ Ideal.mem_span_singleton_self π) n.add_one_ne_zero
-  -- every coefficient of the defect is divisible by `π`
-  have hdiv (e : σ →₀ ℕ) : ∃ y, y * π = MvPowerSeries.coeff e (defect f g H) := by
-    rw [← Ideal.mem_span_singleton', ← hπ, ← residue_eq_zero_iff, ← MvPowerSeries.coeff_map,
-      map_residue_defect hf.map_residue hg.constantCoeff_eq_zero hg.map_residue hH, map_zero]
-  choose y hy using hdiv
-  -- the correction, homogeneous of degree `n + 2`
-  let Δ : MvPowerSeries σ O := fun e ↦ if e.degree = n + 2 then -(y e * ↑hu.unit⁻¹) else 0
-  have hΔ (e : σ →₀ ℕ) : MvPowerSeries.coeff e Δ =
-      if e.degree = n + 2 then -(y e * ↑hu.unit⁻¹) else 0 :=
+    (hd : ((k + 2 : ℕ) : ℕ∞) ≤ (defect φ f g H).order) :
+    ∃ Δ : MvPowerSeries σ O, ((k + 2 : ℕ) : ℕ∞) ≤ Δ.order ∧
+      ((k + 3 : ℕ) : ℕ∞) ≤ (defect φ f g (H + Δ)).order := by
+  -- every coefficient of the defect is divisible by `c`, so it can be cancelled
+  have hdiv (e : σ →₀ ℕ) :
+      ∃ x, c * x - d ^ (k + 2) * φ x = -MvPowerSeries.coeff e (defect φ f g H) := by
+    obtain ⟨y, hy⟩ : ∃ y, y * c = MvPowerSeries.coeff e (defect φ f g H) := by
+      rw [← Ideal.mem_span_singleton', ← hc, ← residue_eq_zero_iff, ← MvPowerSeries.coeff_map,
+        map_residue_defect hφ hf hg hH, map_zero]
+    exact (hsolve (-y)).imp fun x hx ↦ by rw [hx, ← hy]; ring
+  choose x hx using hdiv
+  -- the correction, homogeneous of degree `k + 2`
+  let Δ : MvPowerSeries σ O := fun e ↦ if e.degree = k + 2 then x e else 0
+  have hΔ (e : σ →₀ ℕ) : MvPowerSeries.coeff e Δ = if e.degree = k + 2 then x e else 0 :=
     MvPowerSeries.coeff_apply Δ e
-  have hΔo : ((n + 2 : ℕ) : ℕ∞) ≤ Δ.order :=
+  have hΔo : ((k + 2 : ℕ) : ℕ∞) ≤ Δ.order :=
     MvPowerSeries.nat_le_order fun e he ↦ by rw [hΔ, ite_eq_right he.ne]
   refine ⟨Δ, hΔo, MvPowerSeries.nat_le_order fun e he ↦ ?_⟩
   have hΔ₀ := MvPowerSeries.constantCoeff_eq_zero_of_le_order (by simp) hΔo
   have hle : (e.degree : ℕ∞) ≤ (H + Δ - H).order := by
     rw [add_sub_cancel_left]
-    exact hΔo.trans' (by exact_mod_cast (by omega : e.degree ≤ n + 2))
-  have hv := coeff_defect_sub_defect f hg.constantCoeff_eq_zero hH
+    exact hΔo.trans' (by exact_mod_cast (by omega : e.degree ≤ k + 2))
+  have hv := coeff_defect_sub_defect (φ := φ) f hg.constantCoeff_eq_zero hH
     (by rw [map_add, hH, hΔ₀, add_zero]) hle
   rw [map_sub, sub_eq_iff_eq_add, add_sub_cancel_left, hf.coeff_one, hg.coeff_one] at hv
   rw [hv, hΔ]
   rcases (Nat.lt_succ_iff.mp he).lt_or_eq with hlt | heq
-  · rw [ite_eq_right hlt.ne, mul_zero, zero_add]
+  · rw [ite_eq_right hlt.ne, map_zero, mul_zero, mul_zero, sub_zero, zero_add]
     exact MvPowerSeries.coeff_of_lt_order (hd.trans_lt' (by exact_mod_cast hlt))
-  · rw [ite_eq_left heq, heq, ← hy]
-    linear_combination (-π * y e) * hu.mul_val_inv
+  · rw [ite_eq_left heq, heq, hx, neg_add_cancel]
 
-/-- **Existence of the interpolating series** over a local ring whose maximal ideal is generated
-by `π` and whose residue field has `q` elements. -/
-private theorem exists_defect_eq_zero (hπ : maximalIdeal O = Ideal.span {π})
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
-    (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (a : σ → O) :
+/-- **Existence of the interpolating series** over a local ring with maximal ideal generated by `c`,
+for a lift `φ` of the `p ^ n`-power map, when the equations `c x - dʳ φ(x) = c y` with `r ≥ 2` are
+solvable. -/
+private theorem exists_defect_eq_zero (hc : maximalIdeal O = Ideal.span {c})
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hf : IsLubinTateSeries c (p ^ n) f)
+    (hg : IsLubinTateSeries d (p ^ n) g)
+    (hsolve : ∀ k y, ∃ x, c * x - d ^ (k + 2) * φ x = c * y) {a : σ → O}
+    (ha : ∀ i, c * a i = d * φ (a i)) :
     ∃ H : MvPowerSeries σ O, MvPowerSeries.constantCoeff H = 0 ∧
-      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧ defect f g H = 0 := by
-  obtain ⟨L, hL₀, hL₁, hL⟩ := exists_two_le_order_defect hf.constantCoeff_eq_zero
-    hg.constantCoeff_eq_zero (hf.coeff_one.trans hg.coeff_one.symm) a
+      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧ defect φ f g H = 0 := by
+  obtain ⟨L, hL₀, hL₁, hL⟩ := exists_two_le_order_defect (a := a) hf.constantCoeff_eq_zero
+    hg.constantCoeff_eq_zero (fun i ↦ by rw [hf.coeff_one, hg.coeff_one, ha])
   -- the corrections, chosen at every stage
-  have step (n : ℕ) (H : MvPowerSeries σ O) : ∃ Δ : MvPowerSeries σ O,
-      ((n + 2 : ℕ) : ℕ∞) ≤ Δ.order ∧ (MvPowerSeries.constantCoeff H = 0 →
-        ((n + 2 : ℕ) : ℕ∞) ≤ (defect f g H).order →
-          ((n + 3 : ℕ) : ℕ∞) ≤ (defect f g (H + Δ)).order) := by
-    by_cases h : MvPowerSeries.constantCoeff H = 0 ∧ ((n + 2 : ℕ) : ℕ∞) ≤ (defect f g H).order
-    · obtain ⟨Δ, h₁, h₂⟩ := exists_le_order_defect_add hπ hf hg n h.1 h.2
+  have step (k : ℕ) (H : MvPowerSeries σ O) : ∃ Δ : MvPowerSeries σ O,
+      ((k + 2 : ℕ) : ℕ∞) ≤ Δ.order ∧ (MvPowerSeries.constantCoeff H = 0 →
+        ((k + 2 : ℕ) : ℕ∞) ≤ (defect φ f g H).order →
+          ((k + 3 : ℕ) : ℕ∞) ≤ (defect φ f g (H + Δ)).order) := by
+    by_cases h : MvPowerSeries.constantCoeff H = 0 ∧ ((k + 2 : ℕ) : ℕ∞) ≤ (defect φ f g H).order
+    · obtain ⟨Δ, h₁, h₂⟩ := exists_le_order_defect_add hc hφ hf hg k (hsolve k) h.1 h.2
       exact ⟨Δ, h₁, fun _ _ ↦ h₂⟩
     · exact ⟨0, by simp, fun h₁ h₂ ↦ (h ⟨h₁, h₂⟩).elim⟩
   choose Δ hΔ hΔd using step
-  obtain ⟨S, hS₀, hS⟩ : ∃ S : ℕ → MvPowerSeries σ O, S 0 = L ∧ ∀ n, S (n + 1) = S n + Δ n (S n) :=
-    ⟨fun n ↦ Nat.rec L (fun k Hk ↦ Hk + Δ k Hk) n, rfl, fun _ ↦ rfl⟩
-  have hΔ₀ (n : ℕ) (H : MvPowerSeries σ O) : MvPowerSeries.constantCoeff (Δ n H) = 0 :=
-    MvPowerSeries.constantCoeff_eq_zero_of_le_order (by simp) (hΔ n H)
+  obtain ⟨S, hS₀, hS⟩ : ∃ S : ℕ → MvPowerSeries σ O, S 0 = L ∧ ∀ k, S (k + 1) = S k + Δ k (S k) :=
+    ⟨fun k ↦ Nat.rec L (fun k Hk ↦ Hk + Δ k Hk) k, rfl, fun _ ↦ rfl⟩
+  have hΔ₀ (k : ℕ) (H : MvPowerSeries σ O) : MvPowerSeries.constantCoeff (Δ k H) = 0 :=
+    MvPowerSeries.constantCoeff_eq_zero_of_le_order (by simp) (hΔ k H)
   -- the stages keep the linear part and solve the equation in increasing degree
-  have hinv (n : ℕ) : MvPowerSeries.constantCoeff (S n) = 0 ∧
-      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) (S n) = a i) ∧
-      ((n + 2 : ℕ) : ℕ∞) ≤ (defect f g (S n)).order := by
-    induction n with
+  have hinv (k : ℕ) : MvPowerSeries.constantCoeff (S k) = 0 ∧
+      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) (S k) = a i) ∧
+      ((k + 2 : ℕ) : ℕ∞) ≤ (defect φ f g (S k)).order := by
+    induction k with
     | zero => exact hS₀ ▸ ⟨hL₀, hL₁, by simpa using hL⟩
-    | succ n ih =>
-      refine hS n ▸ ⟨by rw [map_add, ih.1, hΔ₀, add_zero], fun i ↦ ?_, hΔd n _ ih.1 ih.2.2⟩
-      rw [map_add, ih.2.1, MvPowerSeries.coeff_of_lt_order ((hΔ n _).trans_lt'
-        (by rw [Finsupp.degree_single]; exact_mod_cast (by omega : 1 < n + 2))), add_zero]
-  refine exists_defect_eq_zero_of_stages hg.constantCoeff_eq_zero (fun n ↦ (hinv n).1)
-    (fun n ↦ (hinv n).2.1) (fun n ↦ (hinv n).2.2) fun n ↦ ?_
+    | succ k ih =>
+      refine hS k ▸ ⟨by rw [map_add, ih.1, hΔ₀, add_zero], fun i ↦ ?_, hΔd k _ ih.1 ih.2.2⟩
+      rw [map_add, ih.2.1, MvPowerSeries.coeff_of_lt_order ((hΔ k _).trans_lt'
+        (by rw [Finsupp.degree_single]; exact_mod_cast (by omega : 1 < k + 2))), add_zero]
+  refine exists_defect_eq_zero_of_stages hg.constantCoeff_eq_zero (fun k ↦ (hinv k).1)
+    (fun k ↦ (hinv k).2.1) (fun k ↦ (hinv k).2.2) fun k ↦ ?_
   rw [hS, add_sub_cancel_left]
-  exact (hΔ n _).trans' (by exact_mod_cast (by omega : n ≤ n + 2))
+  exact (hΔ k _).trans' (by exact_mod_cast (by omega : k ≤ k + 2))
 
 end Existence
+
+/-- Over a complete discrete valuation ring with uniformizer `c`, let `d` be in the maximal ideal
+and let `φ` preserve the maximal ideal. Then `d ^ (k + 2) = c b` for an element `b` such that
+`x ↦ x - b φ(x)` is bijective. So the equation `c x - d ^ (k + 2) φ(x) = c y` has a unique solution
+`x` for every `y`. -/
+private theorem bijective_sub_pow_mul_map {A : Type*} [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] [IsAdicComplete (maximalIdeal A) A] {φ : A →+* A}
+    (hφ : maximalIdeal A ≤ (maximalIdeal A).comap φ) {c d : A} (hc : Irreducible c)
+    (hd : d ∈ maximalIdeal A) (k : ℕ) :
+    ∃ b, c * b = d ^ (k + 2) ∧ Function.Bijective fun x ↦ x - b * φ x := by
+  obtain ⟨e, rfl⟩ : c ∣ d := by rwa [← Ideal.mem_span_singleton, ← hc.maximalIdeal_eq]
+  refine ⟨e * (c * e) ^ (k + 1), by ring, ?_⟩
+  refine ((AddMonoidHom.mulLeft (e * (c * e) ^ (k + 1))).comp
+    φ.toAddMonoidHom).bijective_id_sub_of_mem_pow_smul_top (I := maximalIdeal A) fun r x hx ↦ ?_
+  rw [smul_eq_mul, Ideal.mul_top] at hx ⊢
+  have hb : e * (c * e) ^ (k + 1) ∈ maximalIdeal A :=
+    Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hd _ k.succ_pos)
+  rw [pow_succ']
+  exact Ideal.mul_mem_mul hb (((Ideal.pow_right_mono hφ r).trans (Ideal.le_comap_pow φ r)) hx)
+
+/-- Existence and uniqueness in semilinear Lubin–Tate interpolation, see
+`TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`. -/
+private theorem existsUnique_semilinear_functional_equation {A : Type*} [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] [IsAdicComplete (maximalIdeal A) A] {p n : ℕ}
+    [ExpChar (ResidueField A) p] {φ : A →+* A}
+    (hφ : ∀ x, residue A (φ x) = residue A x ^ p ^ n) {c d : A} (hc : Irreducible c)
+    {f g : A⟦X⟧} (hf : IsLubinTateSeries c (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g)
+    {a : σ → A} (ha : ∀ i, c * a i = d * φ (a i)) :
+    ∃! H : MvPowerSeries σ A, MvPowerSeries.constantCoeff H = 0 ∧
+      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧
+      f.subst H = (H.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i) := by
+  have hd : d ∈ maximalIdeal A := by
+    -- `c` and `d` have the same reduction, the linear coefficient of `X ^ p ^ n`
+    have h := congrArg (coeff 1) (hf.map_residue.trans hg.map_residue.symm)
+    rw [coeff_map, coeff_map, hf.coeff_one, hg.coeff_one] at h
+    rw [← residue_eq_zero_iff, ← h, residue_eq_zero_iff]
+    exact (mem_maximalIdeal c).mpr hc.not_isUnit
+  have hφm : maximalIdeal A ≤ (maximalIdeal A).comap φ := fun x hx ↦ by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).mpr hx,
+      zero_pow hf.exponent_ne_zero]
+  have hb := bijective_sub_pow_mul_map hφm hc hd
+  obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero hc.maximalIdeal_eq hφ hf hg
+    (fun k y ↦ by
+      obtain ⟨b, hb, hbij⟩ := hb k
+      obtain ⟨x, hx⟩ := hbij.surjective y
+      exact ⟨x, by rw [← hb, ← hx]; ring⟩) ha
+  rw [defect, sub_eq_zero] at hH
+  refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H' ⟨h₀, h₁, h⟩ ↦ ?_⟩
+  refine eq_of_lubinTate_semilinear_functional_equation (fun r hr x hx ↦ ?_)
+    hg.constantCoeff_eq_zero h₀ hH₀ (fun i ↦ (h₁ i).trans (hH₁ i).symm) h hH
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  obtain ⟨b, hb, hbij⟩ := hb k
+  rw [hf.coeff_one, hg.coeff_one, ← hb, mul_assoc] at hx
+  exact hbij.injective (by simpa [sub_eq_zero] using mul_left_cancel₀ hc.ne_zero hx)
 
 /-- **Lubin–Tate interpolation** (LT65, Lemma 1 and the remarks after it). Let `O` be a discrete
 valuation ring with finite residue field of cardinality `q`, `π` a uniformizer, `f` and `g`
@@ -500,8 +605,23 @@ theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
           H'.subst (fun i ↦ (g.map (algebraMap O K)).subst (MvPowerSeries.X i)) →
         H' = MvPowerSeries.map (algebraMap O K) H := by
   have hπm := (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ
-  obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero hπm hf hg a
-  rw [defect, sub_eq_zero] at hH
+  have := Fintype.ofFinite (ResidueField O)
+  obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
+  obtain ⟨n, hp, hq⟩ := FiniteField.card (ResidueField O) p
+  have := ExpChar.prime (R := ResidueField O) hp
+  rw [← Nat.card_eq_fintype_card] at hq
+  -- the identity of `O` lifts the `q`-power map of the residue field, and `π - πʳ` is `π` times a
+  -- unit
+  obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero (φ := .id O) (a := a) hπm
+    (fun x ↦ by rw [← hq, Nat.card_eq_fintype_card, FiniteField.pow_card, RingHom.id_apply])
+    (hq ▸ hf) (hq ▸ hg)
+    (fun k y ↦ by
+      have hu := IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal
+        (hπm ▸ Ideal.mem_span_singleton_self π) k.add_one_ne_zero
+      exact ⟨↑hu.unit⁻¹ * y, by
+        rw [RingHom.id_apply]
+        linear_combination π * y * hu.mul_val_inv⟩) fun _ ↦ rfl
+  rw [defect, MvPowerSeries.map_id, RingHom.id_apply, sub_eq_zero] at hH
   have hg₀ := hg.constantCoeff_eq_zero
   -- `π - πʳ = π (1 - πʳ⁻¹)` is a nonzero element of `O` for `r ≥ 2`
   have hne (r : ℕ) (hr : 2 ≤ r) : π - π ^ r ≠ 0 := by
@@ -555,15 +675,39 @@ theorem isLubinTateInterpolant_X [DecidableEq σ] {f : O⟦X⟧} (hf : constantC
   ⟨MvPowerSeries.constantCoeff_X i, fun j ↦ MvPowerSeries.coeff_index_single_X i j, by
     rw [MvPowerSeries.subst_X (.toMvPowerSeries hf), toMvPowerSeries_eq_subst]⟩
 
-namespace IsLubinTateInterpolant
+/-- A solution `H` of the *semilinear* Lubin–Tate interpolation problem for an endomorphism `φ` of
+the coefficient ring, the series `f` and `g` and the linear form `a`: `H` has zero constant term and
+linear part `∑ aᵢ Xᵢ`, and `f(H) = H^φ(g(X₁), g(X₂), …)`, where `H^φ` is `H` with `φ` applied to its
+coefficients. For `φ = id` this is `TauCeti.IsLubinTateInterpolant`
+(`TauCeti.isSemilinearLubinTateInterpolant_id_iff`). -/
+structure IsSemilinearLubinTateInterpolant (φ : O →+* O) (f g : O⟦X⟧) (a : σ → O)
+    (H : MvPowerSeries σ O) : Prop where
+  /-- A solution has zero constant term. -/
+  constantCoeff_eq_zero : MvPowerSeries.constantCoeff H = 0
+  /-- The linear part of a solution is `∑ aᵢ Xᵢ`. -/
+  coeff_single (i : σ) : MvPowerSeries.coeff (Finsupp.single i 1) H = a i
+  /-- A solution satisfies `f(H) = H^φ(g(X₁), g(X₂), …)`. -/
+  subst_eq : f.subst H = (H.map φ).subst fun i ↦ g.toMvPowerSeries i
 
-/-- Substituting solutions for `g` and `h` into a solution for `f` and `g` gives a solution for
-`f` and `h`, whose linear form is the product of the linear forms. -/
+/-- For the identity of the coefficient ring, the semilinear interpolation problem is the
+interpolation problem. -/
+@[simp]
+theorem isSemilinearLubinTateInterpolant_id_iff {f g : O⟦X⟧} {a : σ → O} {H : MvPowerSeries σ O} :
+    IsSemilinearLubinTateInterpolant (.id O) f g a H ↔ IsLubinTateInterpolant f g a H :=
+  ⟨fun h ↦ ⟨h.constantCoeff_eq_zero, h.coeff_single, by simpa using h.subst_eq⟩,
+    fun h ↦ ⟨h.constantCoeff_eq_zero, h.coeff_single, by simpa using h.subst_eq⟩⟩
+
+namespace IsSemilinearLubinTateInterpolant
+
+variable {φ : O →+* O}
+
+/-- Substituting solutions of the semilinear problems for `g` and `h` into a solution for `f` and
+`g` gives a solution for `f` and `h`, whose linear form is the product of the linear forms. -/
 theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
     (hh : constantCoeff h = 0) {a : σ → O} {H : MvPowerSeries σ O}
-    (hH : IsLubinTateInterpolant f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
-    (hG : ∀ i, IsLubinTateInterpolant g h (b i) (G i)) :
-    IsLubinTateInterpolant f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
+    (hH : IsSemilinearLubinTateInterpolant φ f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
+    (hG : ∀ i, IsSemilinearLubinTateInterpolant φ g h (b i) (G i)) :
+    IsSemilinearLubinTateInterpolant φ f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
   have hG₀ := fun i ↦ (hG i).constantCoeff_eq_zero
   have hs := MvPowerSeries.hasSubst_of_constantCoeff_zero hG₀
   refine ⟨MvPowerSeries.constantCoeff_subst_eq_zero hs hG₀ hH.constantCoeff_eq_zero,
@@ -576,11 +720,48 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
     exact hd
   · rw [← MvPowerSeries.subst_powerSeriesSubst hs
         (.of_constantCoeff_zero hH.constantCoeff_eq_zero), hH.subst_eq,
-      MvPowerSeries.subst_comp_subst_apply (.toMvPowerSeries hg) hs,
-      MvPowerSeries.subst_comp_subst_apply hs (.toMvPowerSeries hh)]
+      MvPowerSeries.subst_comp_subst_apply (.toMvPowerSeries hg) hs, MvPowerSeries.map_subst hs,
+      MvPowerSeries.subst_comp_subst_apply
+        (MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by simp [hG₀])
+        (.toMvPowerSeries hh)]
     congr 1
     funext i
     rw [subst_toMvPowerSeries hs, (hG i).subst_eq]
+
+/-- If `φ` fixes the coefficients of `f` and `g`, it carries solutions to solutions. -/
+theorem map {f g : O⟦X⟧} (hf : f.map φ = f) (hg : g.map φ = g) (hg₀ : constantCoeff g = 0)
+    {a : σ → O} {H : MvPowerSeries σ O}
+    (hH : IsSemilinearLubinTateInterpolant φ f g a H) :
+    IsSemilinearLubinTateInterpolant φ f g (fun i ↦ φ (a i)) (H.map φ) where
+  constantCoeff_eq_zero := by
+    rw [MvPowerSeries.constantCoeff_map, hH.constantCoeff_eq_zero, map_zero]
+  coeff_single i := by rw [MvPowerSeries.coeff_map, hH.coeff_single]
+  subst_eq := by
+    have h := congrArg (MvPowerSeries.map φ) hH.subst_eq
+    rw [PowerSeries.map_subst (.of_constantCoeff_zero hH.constantCoeff_eq_zero), hf,
+      MvPowerSeries.map_subst (.toMvPowerSeries hg₀)] at h
+    simpa only [toMvPowerSeries_eq_subst, PowerSeries.map_subst (.X _), MvPowerSeries.map_X, hg]
+      using h
+
+end IsSemilinearLubinTateInterpolant
+
+namespace IsLubinTateInterpolant
+
+/-- A solution whose coefficients are fixed by `φ` solves the semilinear problem for `φ`. -/
+theorem semilinear {f g : O⟦X⟧} {a : σ → O} {H : MvPowerSeries σ O} {φ : O →+* O}
+    (h : IsLubinTateInterpolant f g a H) (hφ : H.map φ = H) :
+    IsSemilinearLubinTateInterpolant φ f g a H :=
+  ⟨h.constantCoeff_eq_zero, h.coeff_single, by rw [hφ, h.subst_eq]⟩
+
+/-- Substituting solutions for `g` and `h` into a solution for `f` and `g` gives a solution for
+`f` and `h`, whose linear form is the product of the linear forms. -/
+theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
+    (hh : constantCoeff h = 0) {a : σ → O} {H : MvPowerSeries σ O}
+    (hH : IsLubinTateInterpolant f g a H) {b : σ → τ → O} {G : σ → MvPowerSeries τ O}
+    (hG : ∀ i, IsLubinTateInterpolant g h (b i) (G i)) :
+    IsLubinTateInterpolant f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
+  simp only [← isSemilinearLubinTateInterpolant_id_iff] at hH hG ⊢
+  exact hH.subst hg hh hG
 
 /-- Substituting two solutions for `f` and `g` into a solution for `f` and `f` with linear form
 `X + Y` gives a solution for `f` and `g` whose linear form is the sum. -/
@@ -604,6 +785,22 @@ theorem powerSeries_subst {f g h : O⟦X⟧} (hg : constantCoeff g = 0) (hh : co
 end IsLubinTateInterpolant
 
 variable [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O⟦X⟧}
+
+/-- **Semilinear Lubin–Tate interpolation** (LT65, §2, Lemma 2). Let `O` be a complete discrete
+valuation ring, `φ` an endomorphism of `O` which lifts the `p ^ n`-power Frobenius of the residue
+field, and `f` and `g` Lubin–Tate series with exponent `p ^ n` for a uniformizer `π` and an element
+`d`. If `π aᵢ = d φ(aᵢ)` for a finite family `(aᵢ)` in `O`, then the semilinear interpolation
+problem for `f`, `g` and `a` has exactly one solution. The condition on the `aᵢ` is the functional
+equation in degree one. -/
+theorem IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant [Finite σ]
+    [IsAdicComplete (maximalIdeal O) O] {p n : ℕ} [ExpChar (ResidueField O) p] {φ : O →+* O}
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hπ : Irreducible π) {d : O}
+    (hf : IsLubinTateSeries π (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g) {a : σ → O}
+    (ha : ∀ i, π * a i = d * φ (a i)) : ∃! H, IsSemilinearLubinTateInterpolant φ f g a H := by
+  obtain ⟨H, h, hu⟩ := existsUnique_semilinear_functional_equation hφ hπ hf hg ha
+  simp only [← toMvPowerSeries_eq_subst] at h hu
+  exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦
+    hu G ⟨hG.constantCoeff_eq_zero, hG.coeff_single, hG.subst_eq⟩⟩
 
 /-- The interpolation problem for two Lubin–Tate series for a uniformizer has exactly one
 solution. -/

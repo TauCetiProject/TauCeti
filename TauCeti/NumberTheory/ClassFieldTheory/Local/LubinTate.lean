@@ -44,8 +44,6 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
   out by the Lubin–Tate extension `K_π`.
 * `TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_mem_unitFiltration_iff`: the character of an
   Artin symbol modulo `𝔪 ^ m`.
-* `TauCeti.ClassFieldTheory.surjective_lubinTateCharacter_artinMap_unitsMap`: every unit is the
-  character of the Artin symbol of a unit.
 * `TauCeti.ClassFieldTheory.injective_artinMap` and
   `TauCeti.ClassFieldTheory.injective_geometricArtinMap`: the absolute local Artin map and its
   geometric normalization are injective.
@@ -192,14 +190,6 @@ theorem lubinTateCharacter_artinMap_uniformizer : lubinTateCharacter hπ (artinM
 
 end ArtinMap
 
-/-- The Lubin–Tate character of the Artin symbol of `π ^ n u` is that of the Artin symbol of `u`.
--/
-theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
-    (p : Multiplicative ℤ × 𝒪[K]ˣ) :
-    lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) =
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) p.2)) := by
-  simp [lubinTateCharacter_artinMap_uniformizer hπ (Units.val_mk0 _)]
-
 /-- A unit of `𝒪[K]`, as an element of `Kˣ`, is `1` if the Lubin–Tate character is trivial on its
 Artin symbol. -/
 theorem eq_one_of_lubinTateCharacter_artinMap_eq_one (hπ : Irreducible π) {x : Kˣ}
@@ -235,24 +225,5 @@ theorem surjective_lubinTateCharacter (hπ : Irreducible π) :
   obtain ⟨σ, hσ⟩ := hf.character_surjective K hπ
     (hf.splits_map_iterate_of_isSepClosed hπ (AlgebraicClosure K)) v
   exact ⟨QuotientGroup.mk σ, (lubinTateCharacter_mk hπ hf σ).trans hσ⟩
-
-/-- **Every unit is the Lubin–Tate character of the Artin symbol of a unit**: the map
-`u ↦ χ_π(Art(u))` on the units of `𝒪[K]` is surjective. -/
-theorem surjective_lubinTateCharacter_artinMap_unitsMap (hπ : Irreducible π) :
-    Function.Surjective fun u : 𝒪[K]ˣ ↦
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u)) := by
-  have hc : Continuous fun u : 𝒪[K]ˣ ↦
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u)) :=
-    (map_continuous _).comp <|
-      (continuous_artinMap K).comp (Units.continuous_map continuous_subtypeVal)
-  -- The Artin symbols are dense and that of `π` is in the kernel, so the image is dense. It is
-  -- also compact.
-  rw [← Set.range_eq_univ, ← (isCompact_range hc).isClosed.closure_eq, ← dense_iff_closure_eq]
-  refine ((surjective_lubinTateCharacter hπ).denseRange.comp (denseRange_artinMap K)
-    (map_continuous _)).mono ?_
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨⟨n, u⟩, rfl⟩ := (unitsEquivProd hπ).symm.surjective x
-  exact ⟨u, by rw [Function.comp_apply, unitsEquivProd_symm_apply,
-    lubinTateCharacter_artinMap_unitsProdHom]⟩
 
 end TauCeti.ClassFieldTheory
