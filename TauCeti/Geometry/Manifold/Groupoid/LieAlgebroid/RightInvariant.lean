@@ -161,6 +161,11 @@ theorem rightInvariantField_smul (f : C → ℝ) (a : ∀ x : C, lieAlgebroidFib
   ext1 g
   simp only [rightInvariantField_def, map_smul]
 
+@[simp]
+theorem rightInvariantField_const_smul (c : ℝ) (a : ∀ x : C, lieAlgebroidFiber I J x) :
+    rightInvariantField (c • a) = c • rightInvariantField a :=
+  rightInvariantField_smul (fun _ ↦ c) a
+
 /-- The defining formula `a^R(g) = dR_g(a(t(g)))` in the tangent bundle, for an arrow `g` with
 target `x`: the vector `a x` is the image of a tangent vector `v` of the source fibre `s⁻¹(x)` at
 the unit, and `a^R(g)` is the image of `v` under the tangent map of the right translation. -/
@@ -399,9 +404,8 @@ def rightInvariantSections (n : ℕ∞ω) :
     rw [rightInvariantField_add, ha, hb, ContMDiffSection.coe_add]
   smul_mem' c Y hY := by
     obtain ⟨a, ha⟩ := isRightInvariant_iff_exists.1 hY
-    refine isRightInvariant_iff_exists.2 ⟨fun x ↦ c • a x, ?_⟩
-    rw [rightInvariantField_smul (fun _ ↦ c), ha, ContMDiffSection.coe_smul,
-      Pi.smul_def]
+    refine isRightInvariant_iff_exists.2 ⟨c • a, ?_⟩
+    rw [rightInvariantField_const_smul, ha, ContMDiffSection.coe_smul]
 
 variable {n : ℕ∞ω}
 
@@ -423,7 +427,7 @@ def rightInvariantEquiv (hn : n ≤ ∞) :
     isRightInvariant_rightInvariantField a⟩
   map_add' a b := Subtype.ext <| ContMDiffSection.coe_injective <| rightInvariantField_add a b
   map_smul' c a := Subtype.ext <| ContMDiffSection.coe_injective <|
-    rightInvariantField_smul (fun _ ↦ c) a
+    rightInvariantField_const_smul c a
   invFun Y := ⟨(mem_rightInvariantSections_iff.1 Y.property).restrict,
     IsRightInvariant.contMDiff_restrict _ hn Y.val.contMDiff⟩
   left_inv a := ContMDiffSection.coe_injective <| IsRightInvariant.restrict_rightInvariantField a

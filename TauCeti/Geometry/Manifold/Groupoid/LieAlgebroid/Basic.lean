@@ -304,6 +304,20 @@ theorem coe_lieAlgebroidAnchorEquiv {x : C}
       lieAlgebroidAnchor I J C x :=
   (rfl)
 
+@[simp]
+theorem lieAlgebroidAnchorEquiv_apply {x : C}
+    (h : Function.Bijective (lieAlgebroidAnchor I J C x)) (a : lieAlgebroidFiber I J x) :
+    lieAlgebroidAnchorEquiv I J h a = lieAlgebroidAnchor I J C x a :=
+  (rfl)
+
+/-- The anchor undoes the inverse of `lieAlgebroidAnchorEquiv`. The priority is high so that `simp`
+uses this lemma before it unfolds the anchor with `lieAlgebroidAnchor_apply`. -/
+@[simp high]
+theorem lieAlgebroidAnchor_lieAlgebroidAnchorEquiv_symm {x : C}
+    (h : Function.Bijective (lieAlgebroidAnchor I J C x)) (v : TangentSpace I x) :
+    lieAlgebroidAnchor I J C x ((lieAlgebroidAnchorEquiv I J h).symm v) = v :=
+  (lieAlgebroidAnchorEquiv I J h).apply_symm_apply v
+
 variable (h : ∀ x : C, Function.Bijective (lieAlgebroidAnchor I J C x))
 
 /-- **An anchor that is bijective on fibres identifies `A(Γ)` with `TM`.** If the anchor of the Lie

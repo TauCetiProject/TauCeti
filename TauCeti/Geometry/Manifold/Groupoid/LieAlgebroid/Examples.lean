@@ -97,6 +97,15 @@ theorem lieAlgebroidDiffeomorph_apply
       ⟨a.proj, IsLieGroupoid.lieAlgebroidAnchor I (I.prod I) (Codiscrete M) a.proj a.snd⟩ :=
   IsLieGroupoid.lieAlgebroidAnchorDiffeomorph_apply _ _ _ _
 
+/-- The inverse of the identification of the Lie algebroid of the pair groupoid with the tangent
+bundle is the inverse of the anchor on each fibre. -/
+@[simp]
+theorem lieAlgebroidDiffeomorph_symm_apply (v : TangentBundle I (Codiscrete M)) :
+    (lieAlgebroidDiffeomorph I M).symm v =
+      ⟨v.proj, (IsLieGroupoid.lieAlgebroidAnchorEquiv I (I.prod I)
+        (bijective_lieAlgebroidAnchor I v.proj)).symm v.snd⟩ :=
+  IsLieGroupoid.lieAlgebroidAnchorDiffeomorph_symm_apply _ _ _ _
+
 end PairGroupoid
 
 end TauCeti
