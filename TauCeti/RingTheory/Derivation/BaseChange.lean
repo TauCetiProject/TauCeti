@@ -194,8 +194,8 @@ theorem rTensor_smul (a : A) (D : Derivation R A A) :
 
 section Ring
 
-variable {S R A : Type*} [CommRing S] [CommRing R] [CommRing A] [Algebra S R] [Algebra S A]
-  [Algebra R A] [IsScalarTower S R A] (B : Type*) [CommRing B] [Algebra S B]
+variable {S R A : Type*} [CommSemiring S] [CommRing R] [CommRing A] [Algebra S R] [Algebra S A]
+  [Algebra R A] [IsScalarTower S R A] (B : Type*) [CommSemiring B] [Algebra S B]
 
 /-- Tensoring with the identity preserves negation of derivations. -/
 @[simp]
