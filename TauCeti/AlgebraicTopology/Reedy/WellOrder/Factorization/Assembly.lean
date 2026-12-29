@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Factorization.Recursion
 
+import TauCeti.CategoryTheory.NatTrans
+
 /-!
 # Assembling recursive factorizations on a well-order
 

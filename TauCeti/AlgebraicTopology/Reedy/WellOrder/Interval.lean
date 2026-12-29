@@ -26,23 +26,6 @@ open CategoryTheory Limits MorphismProperty
 
 universe w v u
 
-namespace CategoryTheory.NatTrans
-
-variable {C : Type u} [Category.{v} C]
-
-/-- Heterogeneous equality of natural transformations from componentwise equality. -/
-lemma heq_of_heq_app {D : Type w} [Category D] {F G H K : D ⥤ C}
-    (hF : F = G) (hH : H = K) (α : F ⟶ H) (β : G ⟶ K)
-    (happ : ∀ a, α.app a ≍ β.app a) : α ≍ β := by
-  cases hF
-  cases hH
-  apply heq_of_eq
-  apply NatTrans.ext
-  funext a
-  exact eq_of_heq (happ a)
-
-end CategoryTheory.NatTrans
-
 namespace CategoryTheory.MorphismProperty.WellOrder
 
 open SmallObject SuccStruct

@@ -24,6 +24,17 @@ public noncomputable section
 
 namespace CategoryTheory.NatTrans
 
+/-- Heterogeneous equality of natural transformations from componentwise equality. -/
+lemma heq_of_heq_app {C D : Type*} [Category* C] [Category* D] {F G H K : D ⥤ C}
+    (hF : F = G) (hH : H = K) (α : F ⟶ H) (β : G ⟶ K)
+    (happ : ∀ a, α.app a ≍ β.app a) : α ≍ β := by
+  cases hF
+  cases hH
+  apply heq_of_eq
+  apply NatTrans.ext
+  funext a
+  exact eq_of_heq (happ a)
+
 /-- Two natural transformations that agree on an object agree on every isomorphic object. -/
 lemma app_eq_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D} (τ τ' : F ⟶ G)
     {X Y : C} (e : X ≅ Y) (h : τ.app X = τ'.app X) : τ.app Y = τ'.app Y := by
