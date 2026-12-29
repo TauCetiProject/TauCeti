@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
@@ -23,8 +24,10 @@ them, and `T [i₁^* σ] - [i₀^* σ]` is the class of `⟨c₁ - c₀, dA⟩` 
 level (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass_of_connection`).
 
 This file expresses that difference through first Chern classes, without assuming the action on the
-level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense. To give its Chern
-classes a meaning in integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
+level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense, and its Chern
+classes live in the rational cohomology of `P₀ ⧸ G`; the formula with those classes is in
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.RationalChernClass`. To work with
+integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
 and so properly, with `(N × P₀) ⧸ G` compact. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal
 bundle over a compact manifold, a finite-dimensional model of the Borel construction of `P₀`, and a
 basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
@@ -157,12 +160,10 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I') (M := P₀) fun p ↦ le_bot_iff.1 <|
-        (isotropy_fundamental_le_of_map_smul
-          ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p)).trans
-            (h.isotropy_eq_bot_of_differential_surjective (hreg _ (by
-              rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
-              exact left_mem_segment ℝ c₀ c₁))).le
+      (I' := I') (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul_of_differential_surjective
+        ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p) (hreg _ (by
+          rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
+          exact left_mem_segment ℝ c₀ c₁))
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]

@@ -260,6 +260,14 @@ theorem exists_mk_eq {k : ℕ} (c : basicCohomology I G I' M k) :
   obtain ⟨hα, hdα⟩ := DeRhamSubcomplex.mem_closedForms.1 α.property
   exact ⟨α, hα, hdα, rfl⟩
 
+/-- The basic cohomology of an empty manifold vanishes. -/
+instance subsingleton_of_isEmpty [IsEmpty M] (k : ℕ) : Subsingleton (basicCohomology I G I' M k) :=
+  ⟨fun x y ↦ by
+    obtain ⟨α, hα, hdα, rfl⟩ := exists_mk_eq x
+    obtain ⟨β, hβ, hdβ, rfl⟩ := exists_mk_eq y
+    obtain rfl : α = β := Subtype.ext (funext isEmptyElim)
+    rfl⟩
+
 /-- Closed basic forms of positive degree are cohomologous exactly when they differ by the exterior
 derivative of a basic form. -/
 theorem mk_eq_mk_iff {k : ℕ} {α α' : SmoothForm I' M ℝ (k + 1)}
