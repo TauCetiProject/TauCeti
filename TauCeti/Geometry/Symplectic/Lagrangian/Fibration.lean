@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Flow
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Topology.Compactness.Compact
@@ -155,9 +156,7 @@ theorem two_mul_finrank [FiniteDimensional ℝ E] [Nonempty M] :
   have hL := (h.isLagrangian_ker_mfderiv x).two_mul_finrank
   have hrn := LinearMap.finrank_range_add_finrank_ker (mfderiv I J π x).toLinearMap
   rw [LinearMap.range_eq_top.2 (h.surjective_mfderiv x), finrank_top] at hrn
-  -- Both tangent spaces are their model spaces.
-  change finrank ℝ F + finrank ℝ (mfderiv I J π x).ker = finrank ℝ E at hrn
-  change 2 * finrank ℝ (mfderiv I J π x).ker = finrank ℝ E at hL
+  simp only [finrank_tangentSpace] at hrn hL
   omega
 
 /-- The dimension of `M` is twice the number of coordinates `Fin (dim B)` on the base. This is
@@ -175,10 +174,10 @@ theorem surjective_mfderiv_of_injective [FiniteDimensional ℝ E₂]
     (hΨ : Injective (mfderiv I I₂ Ψ x)) : Surjective (mfderiv I I₂ Ψ x) := by
   have : Nonempty M := ⟨x⟩
   have : Nonempty M₂ := ⟨Ψ x⟩
-  have : FiniteDimensional ℝ E :=
-    FiniteDimensional.of_injective (mfderiv I I₂ Ψ x).toLinearMap hΨ
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (mfderiv I I₂ Ψ x).toLinearMap) (h.two_mul_finrank.symm.trans h₂.two_mul_finrank)).1 hΨ
+  have := finiteDimensional_of_injective_mfderiv hΨ
+  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (f := (mfderiv I I₂ Ψ x).toLinearMap) ?_).1 hΨ
+  simpa only [finrank_tangentSpace] using h.two_mul_finrank.symm.trans h₂.two_mul_finrank
 
 /-- **A section of a Lagrangian fibration is Lagrangian as soon as it is isotropic.** A
 differentiable section `s` of the projection `π` of a Lagrangian fibration is an immersion of the

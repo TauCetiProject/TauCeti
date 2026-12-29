@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
@@ -177,13 +178,6 @@ end Base
 section SameBase
 
 variable {π₂ : M₂ → B} (hπ : π₂ ∘ Ψ = π)
-
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
--- Express the identity on `T_b B` in terms of the model space of the covector.
-private theorem comp_mfderiv_id (b : B) (α : F →L[ℝ] ℝ) :
-    (α.comp (mfderiv J J id b) : F →L[ℝ] ℝ) = α := by
-  rw [mfderiv_id]
-  exact α.comp_id
 
 include hΨσ hπ
 

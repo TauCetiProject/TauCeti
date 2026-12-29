@@ -88,6 +88,8 @@ spanned by closed one-forms
 * `IsLagrangianTorusFibration.contMDiff_fiberAction_apply`,
   `IsLagrangianTorusFibration.injective_mfderiv_fiberAction_apply`: the orbit maps are smooth
   immersions.
+* `IsLagrangianTorusFibration.degreeOneEquiv_mem_periodLattice`: each member of a generating
+  family of one-forms takes its values in the period lattice.
 * `IsLagrangianTorusFibration.mem_periodLattice_iff_fiberAction_eq`,
   `IsLagrangianTorusFibration.mem_periodLattice_iff_flowOf_eq`: the period lattice is the
   stabilizer of any point of the fibre.
@@ -482,6 +484,15 @@ theorem mem_periodLattice {α : F →L[ℝ] ℝ} :
     α ∈ h.periodLattice hσc b ↔ ∀ x, h.fiberAction hσc b α x = x :=
   letI := h.fiberAddAction hσc b
   AddSubgroup.mem_iInf.trans (forall_congr' fun _ ↦ AddAction.mem_stabilizer_iff)
+
+/-- Each covector `α i b` of a generating family is a period. -/
+theorem degreeOneEquiv_mem_periodLattice {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
+    (hΛ : ∀ b, h.periodLattice hσc b =
+      AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
+    (i : ι) (b : B) :
+    (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
+  rw [hΛ]
+  exact AddSubgroup.subset_closure ⟨i, rfl⟩
 
 /-- **The period lattice is the stabilizer of any point of the fibre.** A covector acts trivially
 on the fibre as soon as it fixes one of its points, since the action is transitive and

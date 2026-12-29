@@ -181,25 +181,12 @@ theorem isClosed_of_mem_periodLattice {γ : SmoothForm J B ℝ 1}
   simpa using ((h.isClosedLatticeFamily_periodLatticeFamily hσc).eventually_mextDerivₗ_eq_zero
     (γ := γ) (b := b) (Eventually.of_forall hγ)).self_of_nhds
 
-section Generators
-
-variable {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
-  (hΛ : ∀ b, h.periodLattice hσc b =
-    AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
-
-include hΛ
-
-/-- Each covector `α i b` of a generating family is a period. -/
-theorem degreeOneEquiv_mem_periodLattice (i : ι) (b : B) :
-    (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
-  rw [hΛ]
-  exact AddSubgroup.subset_closure ⟨i, rfl⟩
-
 /-- **Forms spanning the period lattice are closed.** The family need not be a frame. -/
-theorem isClosed_of_periodLattice_eq (i : ι) : (α i).IsClosed :=
+theorem isClosed_of_periodLattice_eq {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
+    (hΛ : ∀ b, h.periodLattice hσc b =
+      AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
+    (i : ι) : (α i).IsClosed :=
   h.isClosed_of_mem_periodLattice hσc (h.degreeOneEquiv_mem_periodLattice hσc hΛ i)
-
-end Generators
 
 /-- The period lattice is a smooth lattice family: it is locally spanned by smooth frames of
 one-forms. -/
