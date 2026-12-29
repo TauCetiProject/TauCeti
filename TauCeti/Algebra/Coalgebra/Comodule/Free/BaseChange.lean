@@ -58,6 +58,14 @@ theorem baseChangeFreeEquiv_tmul (a : A) (φ : WithConv (Module.Dual R C)) (m : 
     simp [Algebra.smul_def, mul_comm]
   simp [baseChangeFreeEquiv, h]
 
+/-- The inverse of the comparison on the scalar extension of a functional. -/
+@[simp]
+theorem baseChangeFreeEquiv_symm_baseChangeDual_tmul (a : A) (φ : WithConv (Module.Dual R C))
+    (m : M) : (baseChangeFreeEquiv R C M A).symm (baseChangeDual A φ ⊗ₜ (a ⊗ₜ m)) =
+      a ⊗ₜ (φ ⊗ₜ m) := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeFreeEquiv_tmul, TensorProduct.smul_tmul,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
 variable [Coalgebra R C]
 
 attribute [local instance] free
@@ -90,6 +98,13 @@ theorem freeBaseChangeHom_toLinearMap :
     exact (LinearEquiv.eq_comp_toLinearMap_symm _ _).mpr h
   refine LinearMap.ext_one_tmul_tmul fun φ m ↦ ?_
   simp [freeBaseChangeHom, TensorProduct.smul_tmul']
+
+/-- The inverse of the comparison on the generators of the free comodule on `A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeFreeEquiv_symm_one_tmul (a : A) (m : M) :
+    (baseChangeFreeEquiv R C M A).symm (1 ⊗ₜ (a ⊗ₜ m)) = a ⊗ₜ (1 ⊗ₜ m) :=
+  (LinearMap.congr_fun (freeBaseChangeHom_toLinearMap A) _).symm.trans
+    (freeBaseChangeHom_one_tmul A a m)
 
 /-- The morphism `freeBaseChangeHom` is an isomorphism. -/
 theorem freeBaseChangeHom_bijective :

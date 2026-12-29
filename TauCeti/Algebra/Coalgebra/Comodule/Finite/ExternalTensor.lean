@@ -189,4 +189,33 @@ theorem corestrictExternalTensorIso_inv_toLinearMap :
   (isoOfLinearEquiv_inv_toLinearMap _ _).trans <|
     (congrArg _ LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap
 
+/-- The comparison `corestrictExternalTensorIso` fixes every element. -/
+@[simp↓]
+theorem corestrictExternalTensorIso_hom_apply (x : M ⊗[R] N) :
+    (f.corestrictExternalTensorIso g M N).hom x = x :=
+  LinearMap.congr_fun (f.corestrictExternalTensorIso_hom_toLinearMap g M N) x
+
+/-- The inverse of `corestrictExternalTensorIso` fixes every element. -/
+@[simp↓]
+theorem corestrictExternalTensorIso_inv_apply (x : M ⊗[R] N) :
+    (f.corestrictExternalTensorIso g M N).inv x = x :=
+  LinearMap.congr_fun (f.corestrictExternalTensorIso_inv_toLinearMap g M N) x
+
+variable {M N}
+
+/-- The comparison `corestrictExternalTensorIso` is natural in both comodules. -/
+@[reassoc]
+theorem corestrictExternalTensorIso_hom_naturality {M' : FGComoduleCat.{u, v₁, x} R B}
+    {N' : FGComoduleCat.{u, v₂, x} R C} (a : M ⟶ M') (b : N ⟶ N') :
+    (corestrict (Coalgebra.TensorProduct.map f g)).map (externalTensorMap a b) ≫
+        (f.corestrictExternalTensorIso g M' N').hom =
+      (f.corestrictExternalTensorIso g M N).hom ≫
+        externalTensorMap ((corestrict f).map a) ((corestrict g).map b) := by
+  -- On underlying linear maps both composites are `a ⊗ b` composed with an identity.
+  have hl := Comodule.Hom.externalTensorMap_toLinearMap a.hom b.hom
+  have hr := Comodule.Hom.externalTensorMap_toLinearMap ((corestrict f).map a).hom
+    ((corestrict g).map b).hom
+  exact hom_ext_toLinearMap <|
+    (congrArg (LinearMap.id ∘ₗ ·) hl).trans (congrArg (· ∘ₗ LinearMap.id) hr).symm
+
 end CoalgHom

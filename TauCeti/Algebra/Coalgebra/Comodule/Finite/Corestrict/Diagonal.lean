@@ -177,4 +177,29 @@ theorem pairFusion_inv_toLinearMap :
   -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
   rfl
 
+/-- The comparison `pairFusion` fixes every element. -/
+@[simp↓]
+theorem pairFusion_hom_apply (x : M ⊗[R] N) : (f.pairFusion g M N).hom x = x :=
+  LinearMap.congr_fun (f.pairFusion_hom_toLinearMap g M N) x
+
+/-- The inverse of `pairFusion` fixes every element. -/
+@[simp↓]
+theorem pairFusion_inv_apply (x : M ⊗[R] N) : (f.pairFusion g M N).inv x = x :=
+  LinearMap.congr_fun (f.pairFusion_inv_toLinearMap g M N) x
+
+variable {M N}
+
+/-- The comparison `pairFusion` is natural in both comodules. -/
+@[reassoc]
+theorem pairFusion_hom_naturality {M' : FGComoduleCat.{u, v₁, x} R B}
+    {N' : FGComoduleCat.{u, v₂, x} R C} (a : M ⟶ M') (b : N ⟶ N') :
+    (corestrict ((Bialgebra.mulCoalgHom R H).comp (Coalgebra.TensorProduct.map f g))).map
+        (externalTensorMap a b) ≫ (f.pairFusion g M' N').hom =
+      (f.pairFusion g M N).hom ≫ tensorMap ((corestrict f).map a) ((corestrict g).map b) := by
+  apply hom_ext_toLinearMap
+  refine (toLinearMap_comp _ _).trans (.trans ?_ (toLinearMap_comp _ _).symm)
+  rw [pairFusion_hom_toLinearMap, pairFusion_hom_toLinearMap, tensorMap_toLinearMap]
+  -- Corestriction preserves linear maps, so both composites are `a ⊗ b` composed with an identity.
+  exact congrArg (LinearMap.id ∘ₗ ·) (Comodule.Hom.externalTensorMap_toLinearMap a.hom b.hom)
+
 end CoalgHom
