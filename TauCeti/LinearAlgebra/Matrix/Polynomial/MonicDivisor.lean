@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.MatrixPolynomialAlgebra
-import Mathlib.LinearAlgebra.Matrix.Adjugate
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -31,9 +30,9 @@ is derived from it.
 
 ## Implementation notes
 
-The proof clears denominators with adjugates. From `M₁ * P₁ = M₂ * P₂` one gets
-`det M₁ • (P₁ * adj P₂) = det P₂ • (adj M₁ * M₂)`, so coprimality makes `det P₂` divide every entry
-of `P₁ * adj P₂`. Hence `P₁ = W * P₂` for a polynomial matrix `W`, which is then monic of
+Since `det P₂` is coprime to `det M₁`, the right divisor `P₂` of `M₁ * P₁` passes through `M₁`
+(`Matrix.exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime`, a Bézout combination of
+adjugates): `P₁ = W * P₂` and `M₂ = M₁ * W` for a polynomial matrix `W`, which is then monic of
 degree `0`, so `W = 1`.
 
 ## References
@@ -74,29 +73,7 @@ theorem eq_and_eq_of_mul_eq_mul_of_isCoprime {M₁ M₂ P₁ P₂ : Matrix n n R
     (h : M₁ * P₁ = M₂ * P₂) (hP₁ : (matPolyEquiv P₁).Monic) (hP₂ : (matPolyEquiv P₂).Monic)
     (hdeg : (matPolyEquiv P₁).natDegree = (matPolyEquiv P₂).natDegree)
     (hcop : IsCoprime P₂.det M₁.det) : P₁ = P₂ ∧ M₁ = M₂ := by
-  set p := P₂.det
-  have hp : p.Monic := monic_det_of_monic_matPolyEquiv hP₂
-  have hreg : IsRegular P₂ := isRegular_of_isLeftRegular_det hp.isRegular.left
-  -- Clearing denominators: `det M₁ • (P₁ * adj P₂) = det P₂ • (adj M₁ * M₂)`.
-  have key : M₁.det • (P₁ * P₂.adjugate) = p • (M₁.adjugate * M₂) := by
-    calc M₁.det • (P₁ * P₂.adjugate) = M₁.adjugate * (M₁ * P₁) * P₂.adjugate := by
-          rw [← mul_assoc M₁.adjugate, adjugate_mul, Matrix.smul_mul, Matrix.smul_mul, one_mul]
-      _ = M₁.adjugate * M₂ * (P₂ * P₂.adjugate) := by rw [h, mul_assoc, mul_assoc, mul_assoc]
-      _ = p • (M₁.adjugate * M₂) := by rw [mul_adjugate, Matrix.mul_smul, mul_one]
-  -- Coprimality makes `det P₂` divide every entry of `P₁ * adj P₂`.
-  have hdvd (k l : n) : p ∣ (P₁ * P₂.adjugate) k l :=
-    hcop.dvd_of_dvd_mul_left ⟨(M₁.adjugate * M₂) k l, by
-      simpa using congrFun (congrFun key k) l⟩
-  -- Hence `P₁ = W * P₂`, by the adjugate divisibility criterion applied to the transposes.
-  obtain ⟨L, hL⟩ : ∃ L, P₂ᵀ * L = P₁ᵀ := by
-    refine (exists_mul_eq_iff_forall_det_dvd_adjugate_mul ?_).mpr fun k l ↦ ?_
-    · rw [det_transpose]
-      exact hp.mem_nonZeroDivisors
-    · rw [det_transpose, ← adjugate_transpose, ← transpose_mul, transpose_apply]
-      exact hdvd l k
-  set W := Lᵀ
-  have hPW : P₁ = W * P₂ := by
-    rw [← transpose_transpose P₁, ← hL, transpose_mul, transpose_transpose]
+  obtain ⟨W, hPW, hMW⟩ := exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime h hcop.symm
   -- The cofactor `W` of the monic polynomials of equal degree is monic of degree `0`, so `W = 1`.
   have hW1 : W = 1 := by
     have hmul : matPolyEquiv P₁ = matPolyEquiv W * matPolyEquiv P₂ := by
@@ -107,8 +84,7 @@ theorem eq_and_eq_of_mul_eq_mul_of_isCoprime {M₁ M₂ P₁ P₂ : Matrix n n R
     apply matPolyEquiv.injective
     rw [map_one]
     exact hWm.natDegree_eq_zero.mp (by omega)
-  have hP : P₁ = P₂ := by rw [hPW, hW1, one_mul]
-  refine ⟨hP, hreg.right ?_⟩
-  rwa [hP] at h
+  rw [hPW, hMW, hW1, one_mul, mul_one]
+  exact ⟨rfl, rfl⟩
 
 end Matrix

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.ScatteringDiagram.SlabAlgebra.Chamber
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Binomial
 import TauCeti.RingTheory.Node.Flat
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # The focus-focus model algebra and its theta multiplication law
@@ -269,8 +270,8 @@ private def modelToSlab (k : ℕ) : ModelAlgebra K k →ₐ[K] TargetSlab K k :=
     (NodeAlgebra.coord (slabParam K k) 0) (NodeAlgebra.coord (slabParam K k) 1)
     (by rw [← map_mul, ← T_add]; simp)
     (by
-      have hroot : AdjoinRoot.root (Polynomial.X ^ (k + 1) : Polynomial K) ^ (k + 1) = 0 := by
-        simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ (k + 1) : Polynomial K)
+      have hroot : AdjoinRoot.root (Polynomial.X ^ (k + 1) : Polynomial K) ^ (k + 1) = 0 :=
+        AdjoinRoot.root_X_pow_pow (k + 1)
       rw [← map_pow, ← map_pow, hroot, map_zero, map_zero])
     (by simp [NodeAlgebra.coord_zero_mul_coord_one, slabParam_def])
 

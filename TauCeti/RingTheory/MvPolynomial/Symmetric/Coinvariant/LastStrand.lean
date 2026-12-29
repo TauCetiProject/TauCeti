@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # A tensor product model for the last strand
@@ -56,8 +57,8 @@ theorem lastStrandScalarHom_esymm (r : ℕ) :
   by_cases hr : r < n
   · have hi := esymmAlgEquiv_symm_symmetricEsymm (R := R) (Fintype.card_fin n) ⟨r, hr⟩
     simp [lastStrandScalarHom, hi]
-  · have ht : AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) ^ (n + 1) = 0 := by
-      simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ (n + 1) : Polynomial R)
+  · have ht : AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) ^ (n + 1) = 0 :=
+      AdjoinRoot.root_X_pow_pow (n + 1)
     have hz := pow_eq_zero_of_le (by omega : n + 1 ≤ r + 1) ht
     rw [symmetricEsymm_eq_zero_of_lt (by simp; omega), map_zero, neg_pow, hz, mul_zero]
 

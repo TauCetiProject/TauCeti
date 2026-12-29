@@ -6,15 +6,14 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
-public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.RingTheory.Etale.Reduced
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Finite étale quotients by subgroups containing the identity component
@@ -76,7 +75,7 @@ theorem coinvariants_identityComponentHopfIdeal_eq_range [IsAlgClosed k]
     AlgHom.ext (componentCoordinateHom_apply H)
   rw [← hmap, ← kernelHopfIdeal_componentCoordinateHom H]
   apply CommHopfAlgCat.coinvariants_kernelHopfIdeal_eq_range
-  apply (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced
+  apply (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective
     (componentCoordinateHom H)).mpr
   exact componentCoordinateHom_injective H
 
@@ -88,7 +87,7 @@ noncomputable def componentCoinvariantsIso [IsAlgClosed k] (H : FiniteTypeCommHo
       CommHopfAlgCat.coinvariants (isNormal_identityComponentHopfIdeal H) := by
   let f := CommHopfAlgCat.liftCoinvariants (isNormal_identityComponentHopfIdeal H)
     (componentCoordinateHom H) (kernelHopfIdeal_componentCoordinateHom H).le
-  have hff := (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced
+  have hff := (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective
     (componentCoordinateHom H)).mpr (componentCoordinateHom_injective H)
   have hbij := CommHopfAlgCat.bijective_liftCoinvariants_of_faithfullyFlat
     (isNormal_identityComponentHopfIdeal H) (componentCoordinateHom H) hff

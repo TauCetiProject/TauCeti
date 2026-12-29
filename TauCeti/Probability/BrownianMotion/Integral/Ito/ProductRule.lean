@@ -10,17 +10,15 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
-import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Process.ContinuousAE
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # The product rule for an Itô integral and a process with absolutely continuous paths
 
-Let `W` be a pre-Brownian motion relative to the filtration with almost surely continuous paths, and
-let `I` be an Itô integral of `H` against `W`. If `a` is predictable and almost surely
-`a t = a 0 + ∫₀ᵗ a' s ds` for all `t`, with `a'` integrable on finite horizons, then
-`a t I t - ∫₀ᵗ a' s I s ds` is an Itô integral of `a H`
+Let `W` be a pre-Brownian motion relative to the filtration, and let `I` be an Itô integral of `H`
+against `W`. If `a` is predictable and almost surely `a t = a 0 + ∫₀ᵗ a' s ds` for all `t`, with
+`a'` integrable on finite horizons, then `a t I t - ∫₀ᵗ a' s I s ds` is an Itô integral of `a H`
 (`TauCeti.Probability.IsItoIntegral.mul_sub_integral`). In differential form,
 `d(a I) = a dI + I da`, without a covariation term. For `a s = t - s` this exchanges an integral in
 time and an Itô integral: `∫₀ᵗ I s ds = ∫₀ᵗ (t - s) H s dW s` almost surely
@@ -86,13 +84,12 @@ private theorem ae_eq_mul_sub_integral (hW : IsFilteredPreBrownianReal ℱ W P)
     simpa [h0, integral_timeMeasure] using h
 
 /-- **Product rule for an Itô integral and a process with absolutely continuous paths.** Let `I` be
-an Itô integral of `H` against a pre-Brownian motion relative to the filtration with almost surely
-continuous paths. Let `a` be predictable and almost surely `a t = a 0 + ∫₀ᵗ a' s ds` for all `t`,
-where almost every path of `a'` is integrable on every finite horizon. Then
-`a t I t - ∫₀ᵗ a' s I s ds` is an Itô integral of `a H`. -/
+an Itô integral of `H` against a pre-Brownian motion relative to the filtration. Let `a` be
+predictable and almost surely `a t = a 0 + ∫₀ᵗ a' s ds` for all `t`, where almost every path of `a'`
+is integrable on every finite horizon. Then `a t I t - ∫₀ᵗ a' s I s ds` is an Itô integral of
+`a H`. -/
 theorem mul_sub_integral (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hc : ∀ᵐ ω ∂P, Continuous (W · ω)) (hI : IsItoIntegral ℱ P W H I)
-    (ha : IsStronglyPredictable ℱ a)
+    (hI : IsItoIntegral ℱ P W H I) (ha : IsStronglyPredictable ℱ a)
     (hint : ∀ᵐ ω ∂P, ∀ T, Integrable (a' · ω) (timeMeasure T))
     (heq : ∀ᵐ ω ∂P, ∀ t, a t ω = a 0 ω + ∫ s, a' s ω ∂timeMeasure t) :
     IsItoIntegral ℱ P W (fun t ω ↦ a t ω * H t ω) fun t ω ↦
@@ -103,7 +100,7 @@ theorem mul_sub_integral (hW : IsFilteredPreBrownianReal ℱ W P)
     simpa only [← he] using (continuous_integral_timeMeasure hi).const_add (a 0 ω)
   have hloc : LocallyBrownianIntegrable ℱ P fun (t : ℝ≥0) ω ↦ a t ω * H t ω := by
     simpa only [mul_comm] using hI.locallyBrownianIntegrable.mul_of_ae_continuous ha hac
-  obtain ⟨J, hJ, -, -⟩ := hloc.exists_isItoIntegral hW hc
+  obtain ⟨J, hJ, -, -⟩ := hloc.exists_isItoIntegral hW
   refine hJ.congr (indist_of_forall_ae_eq hJ.ae_continuous ?_ fun t ↦
     ae_eq_mul_sub_integral hW hI ha hac hint heq hJ t)
   filter_upwards [hI.ae_continuous, hac, hint] with ω hω hacω hi
@@ -121,13 +118,11 @@ theorem integral_timeMeasure_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
     (hJ : IsItoIntegral ℱ P W (fun s ω ↦ (t - s) * H s ω) J) :
     (fun ω ↦ ∫ s, I s ω ∂timeMeasure t) =ᵐ[P] J t := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  -- The product rule needs a Brownian motion with continuous paths.
-  obtain ⟨B, -, hBc, hB, hWB⟩ := hW.exists_isStronglyPredictable_isBrownianReal_ae_eq
-  have h := ((hI.congr_integrator fun t ↦ (hWB t).symm).mul_sub_integral hB hBc.cont
+  have h := hI.mul_sub_integral hW
     (a := fun s _ ↦ (t : ℝ) - s) (a' := fun _ _ ↦ -1)
     (StronglyAdapted.isStronglyPredictable_of_continuous (fun _ ↦ stronglyMeasurable_const)
       fun _ ↦ by fun_prop) (.of_forall fun _ _ ↦ integrable_const _)
-    (.of_forall fun _ s ↦ by simp [Measure.real, sub_eq_add_neg])).congr_integrator hWB
+    (.of_forall fun _ s ↦ by simp [Measure.real, sub_eq_add_neg])
   filter_upwards [isItoIntegral_unique hW hJ h] with ω hω
   simp [hω t, integral_neg]
 

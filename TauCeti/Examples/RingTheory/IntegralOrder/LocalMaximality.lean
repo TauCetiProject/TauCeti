@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Checks for maximality at a prime
@@ -36,8 +37,7 @@ theorem not_isMaximalAt_two_adjoinRoot_X_pow_three :
     IsLocalization.mk' _ (r ^ 2)
     (⟨algebraMap ℤ _ 2, 1, pow_one _⟩ : Submonoid.powers (algebraMap ℤ _ 2))
   have hr : r ^ 3 = 0 := by
-    have := AdjoinRoot.eval₂_root (X ^ 3 : ℤ[X])
-    rwa [eval₂_X_pow] at this
+    simpa only [hr_def] using (AdjoinRoot.root_X_pow_pow (R := ℤ) 3)
   have hr4 : (r ^ 2) ^ 2 = 0 := by
     rw [← pow_mul]
     exact pow_eq_zero_of_le (by norm_num) hr
