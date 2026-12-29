@@ -25,6 +25,9 @@ For an isomorphism `c : P' ≅ P` of schemes whose inverse factors as `v ≫ m`,
 Pushforward along a morphism which is topologically inducing, for instance a preimmersion, is
 faithful, because the open subsets of the source are the preimages of open subsets of the target.
 
+The identifications of the pushforwards along equal morphisms carry the morphism induced by
+`M ⟶ r_* N` over a triangle `r ≫ b = a` to the one over an equal triangle.
+
 These comparisons use Mathlib's module pushforward and restriction API.
 -/
 
@@ -301,6 +304,20 @@ lemma pushforward_compatible {A B L S : Scheme.{u}}
   rw [← hp']
   erw [← Functor.map_comp_apply]
   rfl
+
+/-- The morphism of pushforwards induced by a morphism `T : M ⟶ r_* N` over a triangle `r ≫ b = a`
+is carried to the one over the equal triangle `r ≫ b' = a'`, for `b' = b` and `a' = a`, by the
+identifications of the pushforwards along equal morphisms. -/
+theorem comp_pushforwardCongr_hom_app_comp_map {A B Y : Scheme.{u}} {r : A ⟶ B} {b b' : B ⟶ Y}
+    {a a' : A ⟶ Y} (hb : b' = b) (ha : a' = a) (h : r ≫ b = a)
+    {L : Y.Modules} {M : B.Modules} {N : A.Modules} (T : M ⟶ (pushforward r).obj N)
+    (p : L ⟶ (pushforward b').obj M) :
+    (p ≫ (pushforwardCongr hb).hom.app M) ≫ (pushforward b).map T ≫
+        (pushforwardComp r b).hom.app N ≫ (pushforwardCongr h).hom.app N =
+      (p ≫ (pushforward b').map T ≫ (pushforwardComp r b').hom.app N ≫
+        (pushforwardCongr (by rw [hb, h, ha])).hom.app N) ≫ (pushforwardCongr ha).hom.app N := by
+  subst hb ha h
+  simp only [pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.comp_id]
 
 /-- Sectionwise bijectivity is preserved by pushforward and the comparison for a factorized
 composite, evaluated at the corresponding inverse-image open. -/

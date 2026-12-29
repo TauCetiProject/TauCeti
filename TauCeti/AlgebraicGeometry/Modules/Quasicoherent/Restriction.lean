@@ -20,7 +20,8 @@ a module on a scheme is quasicoherent if and only if its restrictions to the mem
 cover are (`Scheme.Modules.isQuasicoherent_iff_of_iSup_eq_top`), if and only if its restrictions
 to all affine opens are (`Scheme.Modules.isQuasicoherent_iff_forall_affineOpens`). Restriction
 along an isomorphism of schemes also preserves and reflects quasicoherence
-(`Scheme.Modules.isQuasicoherent_restrict_iff_of_isIso`).
+(`Scheme.Modules.isQuasicoherent_restrict_iff_of_isIso`), so a cover by open immersions detects
+quasicoherence as well (`Scheme.Modules.isQuasicoherent_iff_of_openCover`).
 -/
 
 public section
@@ -106,6 +107,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_iff_of_iSup_eq_t
     exact (M.isQuasicoherent_over_iff (U i)).2 (h i)
   exact SheafOfModules.IsQuasicoherent.of_coversTop M (Subtype.val : Set.range U → X.Opens)
     (by rw [Opens.coversTop_iff, TopologicalSpace.IsOpenCover, ← hU]; exact iSup_range' id U)
+
+/-- A module is quasicoherent if and only if its restrictions along the open immersions of an open
+cover are quasicoherent. The proof is adapted from `TauCeti.Toric.Fan.isQuasicoherent_divisorSheaf`,
+which uses the cover of a toric scheme by its affine charts. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_iff_of_openCover
+    {X : Scheme.{u}} (M : X.Modules) (𝒰 : X.OpenCover) :
+    M.IsQuasicoherent ↔ ∀ i, (M.restrict (𝒰.f i)).IsQuasicoherent := by
+  refine ⟨fun _ _ ↦ inferInstance, fun h ↦
+    (M.isQuasicoherent_iff_of_iSup_eq_top _ 𝒰.iSup_opensRange).2 fun i ↦ ?_⟩
+  exact (Scheme.Modules.isQuasicoherent_restrict_iff_of_isIso _ (𝒰.f i).isoOpensRange.hom).1
+    ((SheafOfModules.isQuasicoherent (𝒰.X i).ringCatSheaf).prop_of_iso
+      ((Scheme.Modules.restrictFunctorOpensRangeIso (𝒰.f i)).app M).symm (h i))
 
 /-- A module is quasicoherent if and only if its restrictions to all affine open subschemes
 are quasicoherent. -/
