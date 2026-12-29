@@ -12,6 +12,7 @@ public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Data.Finset.Jumps
+import TauCeti.Topology.Order.Interval.Interior
 
 /-!
 # Comparing half-open and closed rectangles
@@ -39,15 +40,6 @@ public section
 namespace Set
 
 variable {ι α β : Type*} [LinearOrder α] [DenselyOrdered α] [LinearOrder β] [DenselyOrdered β]
-
-/-- In a densely ordered linear order with more than one point, the closed interval `[a, b]` has
-empty interior if and only if `b ≤ a`. -/
-theorem interior_Icc_eq_empty_iff [Nontrivial α] [TopologicalSpace α] [OrderTopology α]
-    {a b : α} : interior (Icc a b) = ∅ ↔ b ≤ a := by
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · rw [← not_lt, ← Ioo_eq_empty_iff, ← subset_empty_iff, ← h]
-    exact interior_maximal Ioo_subset_Icc_self isOpen_Ioo
-  · exact subset_empty_iff.1 ((interior_mono (Icc_subset_Icc_right h)).trans (by simp))
 
 /-- Two closed rectangles have disjoint interiors if and only if the half-open rectangles with the
 same sides are disjoint. -/
