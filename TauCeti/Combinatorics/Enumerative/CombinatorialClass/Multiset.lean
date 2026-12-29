@@ -211,7 +211,7 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     rw [← hP, subst_exp_eq_map_of_hasProd (e := fun r ↦ (A.count r : ℤ))
       (hasProd_ogf_mset_int hA h0) fun _ _ => rfl, map_ogf]
   rw [← map_ogf A.mset (algebraMap ℚ R), ← hQ,
-    map_subst_exp _ (HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent _)),
+    map_subst_exp _ (hasSubst_polyaExponent _),
     map_polyaExponent, map_ogf]
 
 end CombinatorialClass
