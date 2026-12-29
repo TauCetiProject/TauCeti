@@ -74,7 +74,7 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `n` are differentiable and those of order at most `n` are integrable, then
   `𝓕 g (u) = o(|u| ^ (-n))` as `u → ±∞`.
 * `ContDiff.one_add_sq_mul_norm_fourier_le`: `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖` for a
-  `C²` function `f` on `ℝ` with `f` and `f''` integrable.
+  `C²` function `f` on `ℝ` with `f''` integrable.
 * `ContDiff.integrable_deriv_of_norm_le_div_one_add_sq`,
   `ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le`: if `f` is `C²` on `ℝ`, and `‖f t‖` and
   `‖f'' t‖` are at most `A / (1 + t²)`, then `f'` is integrable and
@@ -544,12 +544,17 @@ theorem _root_.ContDiff.integrable_deriv_of_norm_le_div_one_add_sq {f : ℝ → 
   have ⟨hfi, hfi''⟩ := integrable_and_integrable_iteratedDeriv_two hf h₀ h₂
   hf.integrable_deriv_of_integrable_iteratedDeriv_two hfi hfi''
 
-/-- **Quadratic Fourier decay of `C²` functions.** If `f` is `C²` on the line, and `f` and `f''` are
+/-- **Quadratic Fourier decay of `C²` functions.** If `f` is `C²` on the line and `f''` is
 integrable, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖`. Mathlib's
-`Real.one_add_sq_mul_norm_fourier_le` also assumes `f'` integrable, which is automatic. -/
-theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le (hf : ContDiff ℝ 2 f) (hfi : Integrable f)
+`Real.one_add_sq_mul_norm_fourier_le` also assumes `f` and `f'` integrable. Neither is needed: if
+`f` is not integrable then `𝓕 f` is `0`, and if it is, so is `f'`. -/
+theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le (hf : ContDiff ℝ 2 f)
     (hfi'' : Integrable (iteratedDeriv 2 f)) (ξ : ℝ) :
     (1 + ξ ^ 2) * ‖𝓕 f ξ‖ ≤ (∫ t, ‖f t‖) + (4 * π ^ 2)⁻¹ * ∫ t, ‖iteratedDeriv 2 f t‖ := by
+  by_cases hfi : Integrable f
+  swap
+  · rw [Real.fourier_eq_zero_of_not_integrable hfi, Pi.zero_apply, norm_zero, mul_zero]
+    positivity
   refine Real.one_add_sq_mul_norm_fourier_le hf (fun k hk ↦ ?_) ξ
   interval_cases k
   · simpa using hfi
@@ -568,7 +573,7 @@ theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le (hf : ContDiff
   obtain ⟨hfi, hfi''⟩ := integrable_and_integrable_iteratedDeriv_two hf h₀ h₂
   calc (1 + ξ ^ 2) * ‖𝓕 f ξ‖
       ≤ (∫ t, ‖f t‖) + (4 * π ^ 2)⁻¹ * ∫ t, ‖iteratedDeriv 2 f t‖ :=
-        hf.one_add_sq_mul_norm_fourier_le hfi hfi'' ξ
+        hf.one_add_sq_mul_norm_fourier_le hfi'' ξ
     _ ≤ A * π + (4 * π ^ 2)⁻¹ * (A * π) := by
         rw [← hint]
         gcongr ?_ + _ * ?_
