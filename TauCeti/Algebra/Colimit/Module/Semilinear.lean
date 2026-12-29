@@ -176,10 +176,11 @@ public theorem semiconj_of (F : M →ₛₗ[σ] M) : Semiconj (of F) F (frobeniu
   fun x ↦ (frobenius_of x).symm
 
 /-- Frobenius becomes bijective on the perfection. -/
-public theorem bijective_frobenius (F : M →ₛₗ[σ] M) : Bijective (frobenius F) :=
+public theorem frobenius_bijective (F : M →ₛₗ[σ] M) : Bijective (frobenius F) :=
   (frobeniusEquiv F).bijective
 
 /-- Applying Frobenius `n` times clears the stage index. -/
+@[simp]
 public theorem iterate_frobenius_mk (n : ℕ) (x : M) :
     (frobenius F)^[n] (mk F n x) = of F x := by
   induction n with
@@ -227,7 +228,7 @@ public theorem subsingleton_iff :
   refine ⟨fun h x ↦ h.elim _ _, fun h ↦ ?_⟩
   have hz (z : F.Perfection) : z = 0 := by
     obtain ⟨n, x, rfl⟩ := exists_mk z
-    apply (bijective_frobenius F).1.iterate n
+    apply (frobenius_bijective F).1.iterate n
     rw [iterate_frobenius_mk, iterate_map_zero, h]
   exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
 
@@ -269,36 +270,34 @@ private theorem exists_lift :
   apply hG.1.iterate n
   rw [smul_mk, hg, map_smul, TauCeti.iterate_map_smulₛₗ G, hg, RingHom.id_apply]
 
-/-- A linear map intertwining Frobenius extends uniquely to the perfection whenever
-the target Frobenius is bijective. -/
-public theorem existsUnique_lift (hG : Bijective G) (f : M →ₗ[R] N) (hf : Semiconj f F G) :
-    ∃! g : F.Perfection →ₗ[R] N, Semiconj g (frobenius F) G ∧ ∀ x, g (of F x) = f x := by
-  obtain ⟨g, hg⟩ := exists_lift hG f hf
-  have hcomm : Semiconj g (frobenius F) G := by
-    intro z
-    obtain ⟨n, x, rfl⟩ := exists_mk z
-    apply hG.1.iterate n
-    rw [frobenius_mk, hg, hf x, ← iterate_succ_apply, iterate_succ_apply', hg]
-  have hzero (x : M) : g (of F x) = f x := hg 0 x
-  exact ⟨g, ⟨hcomm, hzero⟩, fun h hh ↦ hom_ext hG.1 hh.1 hcomm fun x ↦
-    (hh.2 x).trans (hzero x).symm⟩
-
 /-- The extension of an equivariant linear map to a target with bijective Frobenius. -/
 public def lift (hG : Bijective G) (f : M →ₗ[R] N) (hf : Semiconj f F G) :
     F.Perfection →ₗ[R] N :=
-  (existsUnique_lift hG f hf).exists.choose
+  (exists_lift hG f hf).choose
 
-public theorem semiconj_lift : Semiconj (lift hG f hf) (frobenius F) G :=
-  (existsUnique_lift hG f hf).exists.choose_spec.1
+/-- Evaluation at stage `n` is the unique preimage under the `n`-fold target Frobenius. -/
+@[simp]
+public theorem iterate_lift_mk (n : ℕ) (x : M) :
+    G^[n] (lift hG f hf (mk F n x)) = f x :=
+  (exists_lift hG f hf).choose_spec n x
 
 @[simp]
 public theorem lift_of (x : M) : lift hG f hf (of F x) = f x :=
-  (existsUnique_lift hG f hf).exists.choose_spec.2 x
+  iterate_lift_mk hG f hf 0 x
 
-/-- Evaluation at stage `n` is the unique preimage under the `n`-fold target Frobenius. -/
-public theorem iterate_lift_mk (n : ℕ) (x : M) :
-    G^[n] (lift hG f hf (mk F n x)) = f x := by
-  rw [← (semiconj_lift hG f hf).iterate_right n _, iterate_frobenius_mk, lift_of]
+public theorem semiconj_lift : Semiconj (lift hG f hf) (frobenius F) G := by
+  intro z
+  obtain ⟨n, x, rfl⟩ := exists_mk z
+  apply hG.1.iterate n
+  rw [frobenius_mk, iterate_lift_mk, hf x, ← iterate_succ_apply, iterate_succ_apply',
+    iterate_lift_mk]
+
+/-- A linear map intertwining Frobenius extends uniquely to the perfection whenever
+the target Frobenius is bijective. -/
+public theorem existsUnique_lift (hG : Bijective G) (f : M →ₗ[R] N) (hf : Semiconj f F G) :
+    ∃! g : F.Perfection →ₗ[R] N, Semiconj g (frobenius F) G ∧ ∀ x, g (of F x) = f x :=
+  ⟨lift hG f hf, ⟨semiconj_lift hG f hf, lift_of hG f hf⟩, fun _ hh ↦
+    hom_ext hG.1 hh.1 (semiconj_lift hG f hf) fun x ↦ (hh.2 x).trans (lift_of hG f hf x).symm⟩
 
 end UniversalProperty
 
@@ -310,23 +309,22 @@ variable {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module 
 
 /-- The induced linear map of perfections for a Frobenius-equivariant map. -/
 public def map (f : M →ₗ[R] N) (hf : Semiconj f F G) : F.Perfection →ₗ[R] G.Perfection :=
-  lift (F := F) (bijective_frobenius G) ((of G).comp f) ((semiconj_of G).comp_left hf)
+  lift (F := F) (frobenius_bijective G) ((of G).comp f) ((semiconj_of G).comp_left hf)
 
 public theorem semiconj_map :
     Semiconj (map f hf) (frobenius F) (frobenius G) :=
-  semiconj_lift (F := F) (bijective_frobenius G) ((of G).comp f)
+  semiconj_lift (F := F) (frobenius_bijective G) ((of G).comp f)
     ((semiconj_of G).comp_left hf)
 
 @[simp]
 public theorem map_of (x : M) : map f hf (of F x) = of G (f x) :=
-  lift_of (F := F) (bijective_frobenius G) ((of G).comp f)
+  lift_of (F := F) (frobenius_bijective G) ((of G).comp f)
     ((semiconj_of G).comp_left hf) x
 
 @[simp]
 public theorem map_mk (n : ℕ) (x : M) : map f hf (mk F n x) = mk G n (f x) := by
-  apply (bijective_frobenius G).1.iterate n
-  rw [← (semiconj_map f hf).iterate_right n _, iterate_frobenius_mk,
-    iterate_frobenius_mk, map_of]
+  apply (frobenius_bijective G).1.iterate n
+  rw [map, iterate_lift_mk, iterate_frobenius_mk, LinearMap.comp_apply]
 
 @[simp]
 public theorem map_id (F : M →ₛₗ[σ] M) :
@@ -347,25 +345,25 @@ public theorem map_comp (g : N →ₗ[R] P) (hg : Semiconj g G H) :
 end Functoriality
 
 /-- Passing to the perfection embeds the original module exactly for injective Frobenius. -/
-public theorem injective_of_iff : Injective (of F) ↔ Injective F := by
+public theorem of_injective_iff : Injective (of F) ↔ Injective F := by
   refine ⟨fun h x y he ↦ h (of_eq_of_iff.mpr ⟨1, he⟩), fun h x y he ↦ ?_⟩
   obtain ⟨n, hn⟩ := of_eq_of_iff.mp he
   exact h.iterate n hn
 
 /-- Surjectivity of Frobenius supplies representatives at stage zero. -/
-public theorem surjective_of (hF : Surjective F) : Surjective (of F) := by
+public theorem of_surjective (hF : Surjective F) : Surjective (of F) := by
   intro z
   obtain ⟨n, x, rfl⟩ := exists_mk z
   obtain ⟨y, rfl⟩ := hF.iterate n x
   refine ⟨y, ?_⟩
-  apply (bijective_frobenius F).1.iterate n
+  apply (frobenius_bijective F).1.iterate n
   rw [iterate_frobenius_mk, (semiconj_of F).iterate_right n y]
 
 /-- The canonical map is an isomorphism exactly when Frobenius is already bijective. -/
-public theorem bijective_of_iff : Bijective (of F) ↔ Bijective F := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨injective_of_iff.mpr h.1, surjective_of h.2⟩⟩
+public theorem of_bijective_iff : Bijective (of F) ↔ Bijective F := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨of_injective_iff.mpr h.1, of_surjective h.2⟩⟩
   rw [← h.of_comp_iff' F, (semiconj_of F).comp_eq]
-  exact (bijective_frobenius F).comp h
+  exact (frobenius_bijective F).comp h
 
 end Perfection
 end LinearMap
