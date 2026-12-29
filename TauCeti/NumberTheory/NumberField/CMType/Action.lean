@@ -35,8 +35,9 @@ one does.
 
 * `TauCeti.CMType.ofAction`: the CM type of an action with a vector whose orbit spans `V` over `ℝ`.
 
-The eigenspaces are `RingHom.actionEigenspace ρ σ`, the subspace of `V` on which `𝓞 L` acts through
-`σ`. That each embedding occurs at most once is `RingHom.finrank_actionEigenspace_eq_one`.
+The eigenspace `V(σ)`, the subspace of `V` on which `𝓞 L` acts through `σ`, is
+`RingHom.actionEigenspace ρ (σ.comp (algebraMap (𝓞 L) L))`. That each embedding occurs at most once
+is `RingHom.finrank_actionEigenspace_eq_one`.
 
 ## Main results
 
@@ -73,10 +74,10 @@ variable [NumberField L] {ρ : 𝓞 L →+* Module.End ℂ V} {σ : L →+* ℂ}
 /-- A coordinate at an embedding that occurs: a linear form taking the value `σ a` at `ρ a v₀`. -/
 private theorem exists_linearMap_action_eq {v₀ : V}
     (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤)
-    (hσ : ρ.actionEigenspace σ ≠ ⊥) :
+    (hσ : ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
     ∃ p : V →ₗ[ℂ] ℂ, ∀ a : 𝓞 L, p (ρ a v₀) = σ (a : L) := by
   obtain ⟨F, hF, -⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top (Embeddings.card L ℂ) hv₀
-    (P := (ρ.actionEigenspace · ≠ ⊥)) fun _ ↦ Iff.rfl
+    (P := fun σ : L →+* ℂ ↦ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) fun _ ↦ Iff.rfl
   refine ⟨LinearMap.proj ⟨σ, hσ⟩ ∘ₗ F.symm.toLinearMap, fun a ↦ ?_⟩
   rw [← hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, F.symm_apply_apply,
     LinearMap.proj_apply]
@@ -84,7 +85,8 @@ private theorem exists_linearMap_action_eq {v₀ : V}
 /-- An embedding and its conjugate do not both occur. -/
 private theorem actionEigenspace_star_eq_bot
     (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
-    (hσ : ρ.actionEigenspace σ ≠ ⊥) : ρ.actionEigenspace (star σ) = ⊥ := by
+    (hσ : ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
+    ρ.actionEigenspace ((star σ).comp (algebraMap (𝓞 L) L)) = ⊥ := by
   by_contra hσ'
   obtain ⟨v₀, hv₀⟩ := h
   have hv₀' := Submodule.span_eq_top_of_span_eq_top ℝ ℂ _ hv₀
@@ -109,16 +111,19 @@ spans `V` over `ℝ` and `[L : ℚ] = 2 dim V`. -/
 theorem _root_.RingHom.actionEigenspace_star_ne_bot_iff
     (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
     (hdim : finrank ℚ L = 2 * finrank ℂ V) :
-    ρ.actionEigenspace (star σ) ≠ ⊥ ↔ ¬ρ.actionEigenspace σ ≠ ⊥ := by
+    ρ.actionEigenspace ((star σ).comp (algebraMap (𝓞 L) L)) ≠ ⊥ ↔
+      ¬ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ := by
   classical
   have hcard := ρ.finrank_eq_natCard_actionEigenspace_ne_bot (Embeddings.card L ℂ)
     (h.imp fun _ ↦ Submodule.span_eq_top_of_span_eq_top ℝ ℂ _)
-  have hdisj (τ : L →+* ℂ) (hτ : ρ.actionEigenspace τ ≠ ⊥) : ¬ρ.actionEigenspace (star τ) ≠ ⊥ :=
+  have hdisj (τ : L →+* ℂ) (hτ : ρ.actionEigenspace (τ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
+      ¬ρ.actionEigenspace ((star τ).comp (algebraMap (𝓞 L) L)) ≠ ⊥ :=
     not_not.2 (actionEigenspace_star_eq_bot h hτ)
   refine ⟨fun h h' ↦ hdisj σ h' h, fun hσ ↦ ?_⟩
   -- The embeddings that occur and their conjugates are disjoint and make up half of all each.
-  let S : Finset (L →+* ℂ) := {τ | ρ.actionEigenspace τ ≠ ⊥}
-  have hS (τ : L →+* ℂ) : τ ∈ S ↔ ρ.actionEigenspace τ ≠ ⊥ := by simp [S]
+  let S : Finset (L →+* ℂ) := {τ | ρ.actionEigenspace (τ.comp (algebraMap (𝓞 L) L)) ≠ ⊥}
+  have hS (τ : L →+* ℂ) : τ ∈ S ↔ ρ.actionEigenspace (τ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ := by
+    simp [S]
   have hScard : S.card = finrank ℂ V := by
     rw [hcard, Nat.card_eq_fintype_card, Fintype.card_subtype]
   have hST : Disjoint S (S.image star) := by
@@ -144,14 +149,14 @@ variable (ρ) in
 `TauCeti.NumberField.exists_span_range_action_eq_top`. -/
 def ofAction (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
     (hdim : finrank ℚ L = 2 * finrank ℂ V) : CMType L where
-  carrier := {σ | ρ.actionEigenspace σ ≠ ⊥}
+  carrier := {σ | ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥}
   star_mem_iff' _ := RingHom.actionEigenspace_star_ne_bot_iff h hdim
 
 /-- The embeddings in the CM type of an action are those with a nonzero eigenspace. -/
 @[simp]
 theorem mem_ofAction {h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤}
     {hdim : finrank ℚ L = 2 * finrank ℂ V} :
-    σ ∈ ofAction ρ h hdim ↔ ρ.actionEigenspace σ ≠ ⊥ :=
+    σ ∈ ofAction ρ h hdim ↔ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ :=
   Iff.rfl
 
 /-- **Isomorphic actions have the same CM type.** -/
@@ -206,7 +211,7 @@ an isomorphism `ℂ^Φ ≃ V` that takes multiplication by `(φ a)_φ` to `ρ a`
 nonzero fractional ideal `𝔟` of `L` such that `Λ` corresponds to `{(φ b)_φ | b ∈ 𝔟}`. -/
 theorem exists_linearEquiv_mem_iff [Module.Finite ℤ Λ] (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
     (hspan : Submodule.span ℝ (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) (Φ : CMType L)
-    (hΦ : ∀ σ, σ ∈ Φ ↔ ρ.actionEigenspace σ ≠ ⊥) :
+    (hΦ : ∀ σ, σ ∈ Φ ↔ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
     ∃ (F : (Φ → ℂ) ≃ₗ[ℂ] V) (𝔟 : FractionalIdeal (𝓞 L)⁰ L), 𝔟 ≠ 0 ∧
       (∀ (a : 𝓞 L) (c : Φ → ℂ), F (Φ.evaluation (a : L) * c) = ρ a (F c)) ∧
       ∀ c : Φ → ℂ, F c ∈ Λ ↔ ∃ b ∈ 𝔟, Φ.evaluation b = c := by
@@ -256,7 +261,8 @@ variable [NumberField L] (Φ : CMType L)
 
 /-- The embeddings that occur in the action of `𝓞 L` on `ℂ^Φ` by `(φ a)_φ` are those of `Φ`. -/
 theorem actionEigenspace_typeRepresentation_ne_bot_iff {σ : L →+* ℂ} :
-    (Φ.typeRepresentation.comp (algebraMap (𝓞 L) L)).actionEigenspace σ ≠ ⊥ ↔ σ ∈ Φ := by
+    (Φ.typeRepresentation.comp (algebraMap (𝓞 L) L)).actionEigenspace
+      (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ ↔ σ ∈ Φ := by
   classical
   refine ⟨fun h ↦ ?_, fun hσ ↦ ?_⟩
   · obtain ⟨c, hc, hc0⟩ := (Submodule.ne_bot_iff _).1 h

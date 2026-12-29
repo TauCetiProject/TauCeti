@@ -115,13 +115,13 @@ variable {ρ hL}
 /-- The embeddings in the CM type are those that occur in the tangent space. -/
 @[simp]
 theorem mem_tangentCMType {σ : L →+* ℂ} :
-    σ ∈ tangentCMType ρ hL ↔ (tangentAction ρ).actionEigenspace σ ≠ ⊥ :=
+    σ ∈ tangentCMType ρ hL ↔ (tangentAction ρ).actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ :=
   CMType.mem_ofAction
 
 /-- **Every embedding in the CM type occurs exactly once** in the tangent space. -/
 theorem finrank_actionEigenspace_eq_one_of_mem_tangentCMType {σ : L →+* ℂ}
     (hσ : σ ∈ tangentCMType ρ hL) :
-    finrank ℂ ((tangentAction ρ).actionEigenspace σ) = 1 :=
+    finrank ℂ ((tangentAction ρ).actionEigenspace (σ.comp (algebraMap (𝓞 L) L))) = 1 :=
   (tangentAction ρ).finrank_actionEigenspace_eq_one (NumberField.Embeddings.card L ℂ)
     ((exists_span_range_tangentAction_eq_top ρ hL).imp fun _ ↦
       Submodule.span_eq_top_of_span_eq_top ℝ ℂ _) (mem_tangentCMType.1 hσ)

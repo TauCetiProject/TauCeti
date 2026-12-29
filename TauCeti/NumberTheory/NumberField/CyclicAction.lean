@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.EmbeddingSplitting
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # Eigenspaces of cyclic actions of a ring of integers
@@ -13,9 +14,10 @@ public import TauCeti.NumberTheory.NumberField.EmbeddingSplitting
 Let `L` be a number field and let `K` be a field of characteristic zero that receives all `[L : ℚ]`
 embeddings of `L`. Let `ρ : 𝓞 L →+* End_K V` be an action on a vector space `V` over `K`. Suppose
 that the orbit of some vector `v₀` spans `V` over `K`, that is, `V` is a cyclic module over
-`K ⊗ 𝓞 L`. Decompose `v₀` as the sum of its components `v_σ` in the eigenspaces
-`V(σ) = RingHom.actionEigenspace ρ σ`. Then `V(σ) = K v_σ`, so every embedding occurs in `V` at most
-once, and the nonzero components are a basis of `V`.
+`K ⊗ 𝓞 L`. Let `V(σ) = RingHom.actionEigenspace ρ (σ.comp (algebraMap (𝓞 L) L))` be the eigenspace
+at `σ`, and decompose `v₀` as the sum of its components `v_σ` in the eigenspaces. Then
+`V(σ) = K v_σ`, so every embedding occurs in `V` at most once, and the nonzero components are a
+basis of `V`.
 
 ## Main results
 
@@ -59,7 +61,7 @@ private theorem embeddingEval_one_tmul (σ : L →+* K) (a : 𝓞 L) :
 
 /-- On the eigenspace at `σ`, the algebra `K ⊗ 𝓞 L` acts through evaluation at `σ`. -/
 private theorem tensorEnd_apply_of_mem {ρ : 𝓞 L →+* Module.End K V} {σ : L →+* K} {v : V}
-    (hv : v ∈ ρ.actionEigenspace σ) (t : K ⊗[ℤ] 𝓞 L) :
+    (hv : v ∈ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L))) (t : K ⊗[ℤ] 𝓞 L) :
     tensorEnd ρ t v = embeddingEval L K K σ t • v := by
   let _ := Module.compHom V ρ
   have : SMulCommClass (𝓞 L) K V := SMul.comp.smulCommClass ρ
@@ -70,15 +72,11 @@ private theorem tensorEnd_apply_of_mem {ρ : 𝓞 L →+* Module.End K V} {σ : 
 
 variable [NumberField L] [CharZero K]
 
-variable (L K) in
-private theorem isUnit_discr : IsUnit ((discr L : ℤ) : K) :=
-  .mk0 _ (Int.cast_ne_zero.2 (discr_ne_zero L))
-
 variable (hK : Fintype.card (L →+* K) = finrank ℚ L)
 
 /-- The idempotent of `K ⊗ 𝓞 L` at an embedding. -/
 private noncomputable abbrev idem (σ : L →+* K) : K ⊗[ℤ] 𝓞 L :=
-  embeddingIdempotent hK (isUnit_discr L K) σ
+  embeddingIdempotent hK (isUnit_cast_discr L K) σ
 
 /-- The component of a vector in the eigenspace at an embedding. -/
 private noncomputable def component (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) (σ : L →+* K) : V :=
@@ -105,7 +103,7 @@ private theorem action_component (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) (
 private theorem sum_component (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) :
     ∑ σ, component hK ρ v₀ σ = v₀ := by
   have h := congrArg (fun t ↦ tensorEnd ρ t v₀) (completeOrthogonalIdempotents_embeddingIdempotent
-    (R := K) hK (isUnit_discr L K)).complete
+    (R := K) hK (isUnit_cast_discr L K)).complete
   simpa only [map_sum, LinearMap.sum_apply, map_one, one_apply_eq_self, component] using h
 
 private theorem action_eq_sum (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) (a : 𝓞 L) :
@@ -131,7 +129,7 @@ private theorem exists_tensorEnd_eq
 /-- The eigenspace at `σ` is the line spanned by the component of `v₀`, or zero. -/
 private theorem actionEigenspace_eq_span
     (hv₀ : Submodule.span K (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) (σ : L →+* K) :
-    ρ.actionEigenspace σ = Submodule.span K {component hK ρ v₀ σ} := by
+    ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) = Submodule.span K {component hK ρ v₀ σ} := by
   refine le_antisymm (fun v hv ↦ ?_) ?_
   · -- `K ⊗ 𝓞 L` acts on `v` through evaluation at `σ`, so the idempotent at `σ` fixes `v`.
     obtain ⟨t, ht⟩ := exists_tensorEnd_eq hv₀ v
@@ -143,7 +141,7 @@ private theorem actionEigenspace_eq_span
 
 private theorem actionEigenspace_ne_bot_iff
     (hv₀ : Submodule.span K (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) :
-    ρ.actionEigenspace σ ≠ ⊥ ↔ component hK ρ v₀ σ ≠ 0 := by
+    ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥ ↔ component hK ρ v₀ σ ≠ 0 := by
   rw [actionEigenspace_eq_span hK hv₀, Ne, Submodule.span_singleton_eq_bot]
 
 /-- **Every embedding occurs at most once**: if the orbit of some vector spans `V` over `K`, a
@@ -151,7 +149,8 @@ nonzero eigenspace is a line. -/
 theorem _root_.RingHom.finrank_actionEigenspace_eq_one (ρ : 𝓞 L →+* Module.End K V)
     (hK : Fintype.card (L →+* K) = finrank ℚ L) {σ : L →+* K}
     (h : ∃ v : V, Submodule.span K (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
-    (hσ : ρ.actionEigenspace σ ≠ ⊥) : finrank K (ρ.actionEigenspace σ) = 1 := by
+    (hσ : ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
+    finrank K (ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L))) = 1 := by
   obtain ⟨v₀, hv₀⟩ := h
   rw [actionEigenspace_eq_span hK hv₀,
     finrank_span_singleton ((actionEigenspace_ne_bot_iff hK hv₀).1 hσ)]
@@ -163,7 +162,7 @@ embeddings that occur with `V` that takes `(σ a)_σ` to `ρ a v₀`, for `a : �
 by `(σ a)_σ` to `ρ a`. -/
 theorem exists_linearEquiv_actionEigenspace_of_span_eq_top
     (hv₀ : Submodule.span K (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) {P : (L →+* K) → Prop}
-    (hP : ∀ σ, P σ ↔ ρ.actionEigenspace σ ≠ ⊥) :
+    (hP : ∀ σ, P σ ↔ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) :
     ∃ F : ({σ // P σ} → K) ≃ₗ[K] V, (∀ a : 𝓞 L, F (fun σ ↦ σ.val (a : L)) = ρ a v₀) ∧
       ∀ (a : 𝓞 L) (c : {σ // P σ} → K), F (fun σ ↦ σ.val (a : L) * c σ) = ρ a (F c) := by
   classical
@@ -207,11 +206,12 @@ spans `V` over `K`. -/
 theorem _root_.RingHom.finrank_eq_natCard_actionEigenspace_ne_bot (ρ : 𝓞 L →+* Module.End K V)
     (hK : Fintype.card (L →+* K) = finrank ℚ L)
     (h : ∃ v : V, Submodule.span K (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤) :
-    finrank K V = Nat.card {σ // ρ.actionEigenspace σ ≠ ⊥} := by
+    finrank K V =
+      Nat.card {σ : L →+* K // ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥} := by
   obtain ⟨v₀, hv₀⟩ := h
   obtain ⟨F, -, -⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top hK hv₀
-    (P := (ρ.actionEigenspace · ≠ ⊥)) fun _ ↦ Iff.rfl
-  let _ := Fintype.ofFinite {σ // ρ.actionEigenspace σ ≠ ⊥}
+    (P := fun σ : L →+* K ↦ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥) fun _ ↦ Iff.rfl
+  let _ := Fintype.ofFinite {σ : L →+* K // ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥}
   rw [← F.finrank_eq, finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
 
 end TauCeti.NumberField
