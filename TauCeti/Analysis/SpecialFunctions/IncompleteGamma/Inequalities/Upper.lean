@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
-import TauCeti.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
@@ -282,24 +283,20 @@ theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo_two (ha : a < 1)
 theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) :
     Tendsto (fun x : ℝ => x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re) atTop
       (𝓝 1) := by
-  -- For `a < 1` this is squeezed by DLMF 8.10.5; the recurrence raises `a` by `1`.
-  obtain ⟨n, hn⟩ := exists_nat_gt a
-  induction n generalizing a with
-  | zero =>
-    have ha : a < 1 := by rw [Nat.cast_zero] at hn; linarith
-    have h : Tendsto (fun x : ℝ => x / (x + 1 - a)) atTop (𝓝 1) := by
-      simpa [add_sub_assoc] using TauCeti.tendsto_add_div_add_atTop (0 : ℝ) (1 - a)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_ ?_ <;>
-      filter_upwards [eventually_gt_atTop 0] with x hx
-    · exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo ha hx).1.le
-    · exact rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one ha.le hx
-  | succ n ih =>
-    have h := (((tendsto_const_nhds (x := a - 1)).div_atTop tendsto_id).mul
-      (ih (a - 1) (by push_cast at hn; linarith))).const_add 1
-    rw [zero_mul, add_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add a hx).symm
+  -- This is the leading term of the expansion DLMF 8.11.2–8.11.3, restricted to the positive axis.
+  have h := ((hasAsymptoticExpansion_upperIncompleteGamma a).congr_scale fun k =>
+    .of_forall fun z => (inv_pow z k).symm).tendsto_coeff_zero_of_pow
+      (tendsto_inv₀_cobounded.mono_left inf_le_left)
+  have hx : Tendsto ((↑) : ℝ → ℂ) atTop (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane) :=
+    tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 <|
+      (eventually_gt_atTop 0).mono fun _ hx => ofReal_mem_slitPlane.2 hx⟩
+  have h1 := (continuous_re.tendsto _).comp (h.comp hx)
+  simp only [descPochhammer_zero, Polynomial.eval_one, one_re] at h1
+  refine h1.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [Function.comp_apply, Function.comp_apply, ← re_ofReal_mul]
+  push_cast [ofReal_cpow hx.le]
+  rfl
 
 /-- **DLMF 8.10.3**: for `a ≠ 1`, the factor `ϑ` defined for large `x` by
 `x^{1-a} e^x Γ(a, x) = 1 + ((a - 1)/x) ϑ(x)` tends to `1` as `x → ∞`. -/

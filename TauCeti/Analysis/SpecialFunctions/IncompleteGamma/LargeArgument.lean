@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
 # The upper incomplete Gamma function for large argument
@@ -211,33 +212,23 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
 
 /-! ### The remainder for real parameter and argument -/
 
-/-- The exact remainder for real `a` and `x > 0`. -/
+/-- The exact remainder for real `a` and `x > 0`, by iterating the recurrence
+`Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`. -/
 private theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) {x : ℝ} (hx : 0 < x)
     (n : ℕ) :
     Real.exp x * x ^ (1 - a) * (upperIncompleteGamma a x).re =
       ∑ k ∈ range n, (descPochhammer ℝ k).eval (a - 1) / x ^ k +
         (descPochhammer ℝ n).eval (a - 1) / x ^ n *
           (Real.exp x * x ^ (1 - (a - n)) * (upperIncompleteGamma (a - n : ℝ) x).re) := by
-  have hexp (b : ℝ) : cexp ((1 - b) * Real.log x + cexp (Real.log x)) =
-      ((Real.exp x * x ^ (1 - b) : ℝ) : ℂ) := by
-    rw [Real.rpow_def_of_pos hx, ← ofReal_exp, Real.exp_log hx, ← Real.exp_add]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a - n) hx
+    rw [← sub_add_eq_sub_sub] at h
+    rw [ih, sum_range_succ, descPochhammer_succ_eval, mul_comm (Real.exp x), h]
     push_cast
-    ring_nf
-  have hpow (k : ℕ) : cexp (-(k * Real.log x)) = ((x ^ k)⁻¹ : ℝ) := by
-    rw [exp_neg, exp_natCast_mul, ← ofReal_exp, Real.exp_log hx, ofReal_inv, ofReal_pow]
-  have hu (k : ℕ) : (descPochhammer ℂ k).eval ((a : ℂ) - 1) =
-      ((descPochhammer ℝ k).eval (a - 1) : ℝ) := by
-    simp [descPochhammer_eval_eq_prod_range]
-  have hΓ (b : ℝ) : upperIncompleteGammaLog b (Real.log x) =
-      ((upperIncompleteGamma b x).re : ℝ) := by
-    rw [upperIncompleteGammaLog_ofReal, ← ofReal_exp, Real.exp_log hx]
-    exact Complex.ext (by rw [ofReal_re])
-      (by rw [upperIncompleteGamma_ofReal_im b hx.le, ofReal_im])
-  have h := exp_mul_upperIncompleteGammaLog_eq_sum_add a (Real.log x) n
-  rw [← ofReal_natCast n, ← ofReal_sub, ofReal_natCast] at h
-  simp_rw [hexp, hpow, hu, hΓ] at h
-  simp_rw [div_eq_inv_mul]
-  exact_mod_cast h
+    field_simp
+    ring
 
 /-- **The remainder is bounded by the first neglected term** (DLMF §8.11(i)): for real `a`,
 `x > 0` and `n ≥ a − 1`, with `u_k = (a − 1)(a − 2)⋯(a − k)`, the remainder
