@@ -15,10 +15,11 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
-import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.IterateComp
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Lubin–Tate division fields
@@ -250,26 +251,17 @@ theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [
     ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
   -- Find a primitive root in a quotient domain `B ⧸ P` containing `O`, and lift it to a root
   -- in `B`.
-  obtain ⟨P, hP, hPO⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
-    (FaithfulSMul.algebraMap_injective O B) ⊥ (by simp [IsDomain.minimalPrimes_eq_singleton_bot])
-  have : FaithfulSMul O (B ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
-    rw [RingHom.injective_iff_ker_eq_bot, IsScalarTower.algebraMap_eq O B, ← RingHom.comap_ker,
-      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, hPO]
-  have hquot : ((f.comp^[m + 1] X).map (algebraMap O (B ⧸ P))) =
-      ((f.comp^[m + 1] X).map (algebraMap O B)).map (Ideal.Quotient.mk P) := by
-    rw [Polynomial.map_map, ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  obtain ⟨P, hP, hinj⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective
+    (FaithfulSMul.algebraMap_injective O B)
+  have : FaithfulSMul O (B ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 hinj
   obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain (B := B ⧸ P)
-    hπ hf (hquot ▸ hB.map _)
-  obtain ⟨r, hr⟩ := splits_iff_exists_multiset.1 hB
-  rw [((hf.isMonicOfDegree_iterate _).monic.map _).leadingCoeff, C_1, one_mul] at hr
-  obtain ⟨s, hs, rfl⟩ : ∃ s ∈ r, Ideal.Quotient.mk P s = t := by
-    rw [← eval_map_algebraMap, hquot, hr, map_multiset_prod_X_sub_C, eval_multiset_prod_X_sub_C,
-      Multiset.prod_eq_zero_iff] at ht
-    simpa only [Multiset.mem_map, sub_eq_zero, exists_eq_right'] using ht
-  refine ⟨s, ?_, fun h ↦ ht' ?_⟩
-  · rw [← eval_map_algebraMap, hr]
-    exact isRoot_multiset_prod_X_sub_C_of_mem hs
-  · rw [← Ideal.Quotient.mkₐ_eq_mk O, aeval_algHom_apply, h, map_zero]
+    hπ hf (hB.of_isScalarTower (B ⧸ P))
+  have hmonic := (hf.isMonicOfDegree_iterate (m + 1)).monic.map (algebraMap O B)
+  obtain ⟨s, hs, rfl⟩ := hB.exists_isRoot_of_eval₂_eq_zero (algebraMap B (B ⧸ P))
+    (by rw [hmonic.leadingCoeff, map_one]; exact one_ne_zero)
+    (by rwa [← eval_map, Polynomial.map_map, ← IsScalarTower.algebraMap_eq, eval_map_algebraMap])
+  rw [aeval_algebraMap_apply] at ht'
+  exact ⟨s, by rwa [IsRoot, eval_map_algebraMap] at hs, fun h ↦ ht' (by rw [h, map_zero])⟩
 
 /-- If a domain `B` over `O` does not contain `O`, then the maximal ideal vanishes in `B`, and the
 `m`-th iterate of `f` becomes the power `X ^ q ^ m` over `B`. -/

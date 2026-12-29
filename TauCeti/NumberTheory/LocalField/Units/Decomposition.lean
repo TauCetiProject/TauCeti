@@ -122,14 +122,9 @@ theorem exists_unit_smul_smul_eq_iff {V : Type*} [AddCommGroup V] [Module K V] {
     (c c' : Kˣ) :
     (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • (c : K) • s = (c' : K) • s) ↔
       normalizedValuation K c = normalizedValuation K c' := by
-  simp only [smul_smul, smul_left_inj hs₀]
-  have hunits (u : 𝒪[K]ˣ) : ((u : 𝒪[K]) : K) * c = c' ↔
-      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = c' * c⁻¹ := by
-    simp [eq_mul_inv_iff_mul_eq, Units.ext_iff]
-  simp only [hunits]
-  rw [eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul, ← MonoidHom.mem_ker,
+  rw [eq_comm (a := normalizedValuation K c), ← MonoidHom.div_mem_ker_iff,
     ker_normalizedValuation, mem_unitFiltration_iff_exists]
-  simp [Units.ext_iff]
+  simp [smul_smul, smul_left_inj hs₀, Units.val_div_eq_div_val, eq_div_iff_mul_eq c.ne_zero]
 
 end NormalizedValuation
 

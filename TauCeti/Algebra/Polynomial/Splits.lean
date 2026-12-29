@@ -47,6 +47,8 @@ by `g`.
   under a substitution whose iterates move every root of `q` off the roots of `q`.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
+* `Polynomial.Splits.exists_isRoot_of_eval₂_eq_zero`: a root in a domain of the image of a split
+  polynomial, whose leading coefficient does not map to zero, is the image of a root.
 * `Polynomial.Splits.map_aroots_algHom`: the roots of a polynomial split over `A` in a domain `B`
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
@@ -213,6 +215,21 @@ theorem Splits.eval₂_eq_prod_roots {R S : Type*} [CommRing R] [IsDomain R] [Co
     f.eval₂ φ x = φ f.leadingCoeff * (f.roots.map fun a ↦ x - φ a).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   simp [eval₂_multiset_prod]
+
+/-- **Lifting roots of split polynomials.** Let `p` split over a commutative ring `R`, and let `f`
+map `R` to a domain. If the leading coefficient of `p` does not map to zero, then every root of the
+image of `p` is the image of a root of `p` in `R`. -/
+theorem Splits.exists_isRoot_of_eval₂_eq_zero {R S : Type*} [CommRing R] [CommRing S] [IsDomain S]
+    {p : R[X]} (hp : p.Splits) (f : R →+* S) (hf : f p.leadingCoeff ≠ 0) {x : S}
+    (hx : p.eval₂ f x = 0) : ∃ a : R, p.IsRoot a ∧ f a = x := by
+  obtain ⟨s, hs⟩ := splits_iff_exists_multiset.1 hp
+  rw [← eval_map, hs, Polynomial.map_mul, map_C, map_multiset_prod_X_sub_C, eval_mul, eval_C,
+    eval_multiset_prod_X_sub_C, mul_eq_zero, or_iff_right hf, Multiset.prod_eq_zero_iff] at hx
+  obtain ⟨_, hy, hxy⟩ := Multiset.mem_map.1 hx
+  obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hy
+  refine ⟨a, ?_, (sub_eq_zero.1 hxy).symm⟩
+  rw [hs]
+  exact root_mul_left_of_isRoot _ (isRoot_multiset_prod_X_sub_C_of_mem ha)
 
 /-- **Roots along an algebra homomorphism.** If `f` splits over the field `A`, then for every
 `R`-algebra homomorphism `g : A →ₐ[R] B` into a domain, the roots of `f` in `B` are the images under

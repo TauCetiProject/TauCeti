@@ -48,13 +48,15 @@ the valuation ring of a nonarchimedean field.
 
 * `TauCeti.exists_norm_lt_one_forall_norm_le_of_fg`: if the open-ball ideal is finitely
   generated, some element has the largest norm less than one.
+* `TauCeti.isPowMul_norm_of_normMulClass`: a multiplicative norm is power-multiplicative.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
   at zero preserves norm less than one when the target seminorm is power-multiplicative.
-* `ContinuousAlgEquiv.norm_apply_lt_one_iff` and `ContinuousAlgEquiv.norm_apply_le_one_iff`:
-  continuous isomorphisms preserve the open unit ball when both norms are multiplicative, and the
-  closed unit ball between normed division rings.
+* `ContinuousAlgEquiv.norm_apply_lt_one_iff_of_isPowMul`,
+  `ContinuousAlgEquiv.norm_apply_lt_one_iff` and `ContinuousAlgEquiv.norm_apply_le_one_iff`:
+  continuous isomorphisms preserve the open unit ball when both norms are power-multiplicative, in
+  particular when both are multiplicative, and the closed unit ball between normed division rings.
 * `TauCeti.isLinearTopology_of_norm_le_one`: if every element of the ring has norm at most one,
   the norm topology of an ultrametric module over it is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
@@ -187,6 +189,14 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
 
 end UnitBallIdeal
 
+/-- A multiplicative norm is power-multiplicative. This does not assume `‖1‖ = 1`, in contrast to
+`norm_pow`. -/
+theorem isPowMul_norm_of_normMulClass {R : Type*} [SeminormedRing R] [NormMulClass R] :
+    IsPowMul (‖·‖ : R → ℝ) := fun x n hn ↦ by
+  induction n, hn using Nat.le_induction with
+  | base => simp
+  | succ n _ ih => simp only [pow_succ, norm_mul, ih]
+
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
 to left holds for every seminormed ring (`tendsto_pow_atTop_nhds_zero_of_norm_lt_one`). -/
@@ -211,14 +221,21 @@ section ContinuousAlgEquiv
 
 variable {R L L' : Type*} [CommSemiring R]
 
-/-- A continuous isomorphism of rings with multiplicative norms preserves the open unit ball, the
-set of topologically nilpotent elements. -/
+/-- A continuous isomorphism of rings with power-multiplicative norms preserves the open unit ball,
+the set of topologically nilpotent elements. -/
+theorem _root_.ContinuousAlgEquiv.norm_apply_lt_one_iff_of_isPowMul [SeminormedRing L]
+    [SeminormedRing L'] [Algebra R L] [Algebra R L'] (hL : IsPowMul (‖·‖ : L → ℝ))
+    (hL' : IsPowMul (‖·‖ : L' → ℝ)) (σ : L ≃A[R] L') {x : L} : ‖σ x‖ < 1 ↔ ‖x‖ < 1 := by
+  rw [← isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hL,
+    ← isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hL']
+  exact σ.toHomeomorph.isInducing.isTopologicallyNilpotent_map_iff (φ := σ)
+
+/-- A continuous isomorphism of rings with multiplicative norms preserves the open unit ball. -/
 @[simp]
 theorem _root_.ContinuousAlgEquiv.norm_apply_lt_one_iff [SeminormedRing L] [NormMulClass L]
     [SeminormedRing L'] [NormMulClass L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
-    ‖σ x‖ < 1 ↔ ‖x‖ < 1 := by
-  rw [← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, ← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
-  exact σ.toHomeomorph.isInducing.isTopologicallyNilpotent_map_iff (φ := σ)
+    ‖σ x‖ < 1 ↔ ‖x‖ < 1 :=
+  σ.norm_apply_lt_one_iff_of_isPowMul isPowMul_norm_of_normMulClass isPowMul_norm_of_normMulClass
 
 /-- A continuous isomorphism of normed division rings preserves the closed unit ball. -/
 @[simp]
