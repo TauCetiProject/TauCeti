@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Topology.MetricSpace.PiNat
+public import TauCeti.MeasureTheory.MeasurableSpace.List
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Constructions.PiNat
@@ -120,6 +121,11 @@ theorem take_rayAddress (r : ℕ → ℕ) (h : m ≤ n) : (rayAddress r n).take 
 
 theorem rayAddress_eq_rayAddress_iff : rayAddress r n = rayAddress s n ↔ ∀ i < n, r i = s i := by
   simp only [rayAddress, List.ofFn_inj, funext_iff, Nat.add_right_cancel_iff, Fin.forall_iff]
+
+/-- The address of generation `n` along a ray depends measurably on the ray. -/
+@[fun_prop]
+theorem measurable_rayAddress (n : ℕ) : Measurable fun r : ℕ → ℕ ↦ rayAddress r n :=
+  measurable_list_ofFn.comp (by fun_prop)
 
 /-! ### Cylinders of rays -/
 

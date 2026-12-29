@@ -55,7 +55,9 @@ and consistency.
 * `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append_singleton`:
   the children of a particle carry, on average, its weight.
 * `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append`: the
-  conditional sum rule for the descendants of a particle at any later depth.
+  conditional sum rule for the descendants of a particle at any later depth, and
+  `TauCeti.BranchingRandomWalk.IsHarmonicWeight.tsum_indicator_setLIntegral_generation`: the same
+  rule with the descendants described by their prefix.
 * `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_lintegral_pathMeasure`,
   `TauCeti.BranchingRandomWalk.IsHarmonicWeight.lintegral_lintegral_pathMeasure`: the total
   weights of the generations have the same integrals on the events of the past, and mean `H 0 0`.
@@ -216,6 +218,29 @@ theorem IsHarmonicWeight.setLIntegral_tsum_generation_append (hH : IsHarmonicWei
           (fun v ↦ H _ (path (u.length + k) ω v)) (u ++ v) = 0 :=
         indicator_of_notMem (by simp only [mem_generation, not_and]; exact fun h ↦ absurd h hv) _
       simp only [h₁, h₂, tsum_zero, lintegral_zero]
+
+/-- **The conditional sum rule, summed over prefixes.** The form of
+`TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append` in which the
+sum runs over the addresses `v` whose prefix of length `m` is `u`, outside the integral. -/
+theorem IsHarmonicWeight.tsum_indicator_setLIntegral_generation
+    (hH : IsHarmonicWeight L H) (hHm : ∀ n, Measurable (H n)) {m N : ℕ} (hm : m ≤ N)
+    {A : Set Environment} (hA : MeasurableSet[familyFiltration m] A) {u : Address}
+    (hu : u.length = m) :
+    ∑' v : Address, {v : Address | v.take m = u}.indicator (fun v ↦
+        ∫⁻ ω in A, (generation N ω).indicator (fun v ↦ H N (path N ω v)) v ∂fieldLaw L) v =
+      ∫⁻ ω in A, (generation m ω).indicator (fun v ↦ H m (path m ω v)) u ∂fieldLaw L := by
+  subst hu
+  have hsum := hH.setLIntegral_tsum_generation_append hHm hm hA
+  rw [lintegral_tsum fun v ↦ (measurable_indicator_generation (hHm N) (u ++ v)).aemeasurable]
+    at hsum
+  simp_rw [indicator_generation_eq_indicator_present _ _ rfl]
+  rw [setLIntegral_indicator (measurableSet_present u), inter_comm, ← hsum]
+  refine ((List.append_right_injective u).tsum_eq
+    (f := {v : Address | v.take u.length = u}.indicator fun v ↦
+      ∫⁻ ω in A, (generation N ω).indicator (fun v ↦ H N (path N ω v)) v ∂fieldLaw L)
+    fun v hv ↦ ?_).symm.trans (tsum_congr fun v ↦ by simp)
+  have hvu : v.take u.length = u := mem_of_indicator_ne_zero hv
+  exact ⟨v.drop u.length, (List.prefix_append_drop (List.prefix_iff_eq_take.2 hvu.symm)).symm⟩
 
 /-- **Total weights of the generations.** For depths `n ≤ m` and an event `A` of the families
 strictly below depth `n`, the total weight `∫ H m dπₘ` of generation `m` has the same integral on

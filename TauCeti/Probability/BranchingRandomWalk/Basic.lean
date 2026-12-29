@@ -243,6 +243,12 @@ private theorem congr_prefix_cons {ω ω' : Environment} {i : ℕ} {u : Address}
     ω [] = ω' [] ∧ ∀ k < u.length, subtree ω [i] (u.take k) = subtree ω' [i] (u.take k) :=
   ⟨h 0 (Nat.succ_pos _), fun k hk ↦ h (k + 1) (Nat.succ_lt_succ hk)⟩
 
+/-- The letters of a present address are positive. -/
+theorem Present.zero_notMem {ω : Environment} {u : Address} (h : Present ω u) : 0 ∉ u := by
+  intro h0
+  obtain ⟨k, hk, hk0⟩ := List.mem_iff_getElem.1 h0
+  exact (present_iff_forall.1 h ⟨k, hk⟩).1.ne' hk0
+
 /-- Presence of `u` only reads the families at the strict prefixes of `u`. -/
 theorem present_congr {ω ω' : Environment} {u : Address}
     (h : ∀ k < u.length, ω (u.take k) = ω' (u.take k)) : Present ω u ↔ Present ω' u := by
@@ -425,6 +431,11 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
     path n ω u k = position ω (u.take k) := (rfl)
 
 @[simp] theorem path_apply_zero (n : ℕ) (ω : Environment) (u : Address) : path n ω u 0 = 0 := by
+  simp [path_apply]
+
+/-- The path of the root is the constant path at zero. -/
+@[simp] theorem path_nil (n : ℕ) (ω : Environment) : path n ω [] = 0 := by
+  ext k
   simp [path_apply]
 
 @[simp] theorem path_apply_last {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n) :
