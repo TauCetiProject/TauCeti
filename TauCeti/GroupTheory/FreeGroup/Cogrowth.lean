@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.FreeGroup.Reduce
 import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.SpecificLimits.RootTest
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The cogrowth of a homomorphism out of a free group
@@ -119,13 +120,23 @@ section Fintype
 
 variable [Fintype α]
 
+/-- The elements of word length `n` of the kernel, inside the sphere of radius `n`. -/
+private def kerNormEmbedding (φ : FreeGroup α →* Γ) (n : ℕ) :
+    {w : FreeGroup α // φ w = 1 ∧ norm w = n} ↪ sphere (α := α) n :=
+  Subtype.impEmbedding _ _ fun _ hw ↦ mem_sphere.2 hw.right
+
+omit [Fintype α] in
+/-- For finite `α`, the kernel has finitely many elements of word length `n`. -/
+private theorem finite_ker_norm_eq [Finite α] (φ : FreeGroup α →* Γ) (n : ℕ) :
+    Finite {w : FreeGroup α // φ w = 1 ∧ norm w = n} := by
+  cases nonempty_fintype α
+  exact .of_injective _ (kerNormEmbedding φ n).injective
+
 /-- The kernel has at most as many elements of word length `n` as the whole free group. -/
 private theorem natCard_le_card_sphere (φ : FreeGroup α →* Γ) (n : ℕ) :
     Nat.card {w : FreeGroup α // φ w = 1 ∧ norm w = n} ≤ (sphere (α := α) n).card := by
   rw [← Nat.card_eq_finsetCard]
-  exact Nat.card_le_card_of_injective
-    (Subtype.map _root_.id fun _ hw ↦ mem_sphere.2 hw.right)
-    (Subtype.map_injective _ Function.injective_id)
+  exact Finite.card_le_of_embedding (kerNormEmbedding φ n)
 
 private theorem natCard_le_mul_pow [Nonempty α] (φ : FreeGroup α →* Γ) (n : ℕ) :
     (Nat.card {w : FreeGroup α // φ w = 1 ∧ norm w = n} : ℝ) ≤
@@ -193,12 +204,9 @@ end Fintype
 /-- The cogrowth is monotone in the kernel. -/
 theorem cogrowth_le_cogrowth_of_ker_le [Finite α] {Δ : Type*} [Monoid Δ] {φ : FreeGroup α →* Γ}
     {ψ : FreeGroup α →* Δ} (h : φ.ker ≤ ψ.ker) : cogrowth φ ≤ cogrowth ψ := by
-  cases nonempty_fintype α
   refine limsup_le_limsup (.of_forall fun n ↦ ?_)
     (isCoboundedUnder_le_of_le atTop fun _ ↦ by positivity) (isBoundedUnder_natCard_rpow ψ)
-  have : Finite {w : FreeGroup α // ψ w = 1 ∧ norm w = n} :=
-    .of_injective (Subtype.map _root_.id fun _ hw ↦ mem_sphere.2 hw.right :
-      _ → sphere (α := α) n) (Subtype.map_injective _ Function.injective_id)
+  have := finite_ker_norm_eq ψ n
   gcongr
   exact Nat.card_le_card_of_injective
     (Subtype.map _root_.id fun w hw ↦ ⟨h (φ.mem_ker.2 hw.left), hw.right⟩)
@@ -207,27 +215,28 @@ theorem cogrowth_le_cogrowth_of_ker_le [Finite α] {Δ : Type*} [Monoid Δ] {φ 
 /-- If `cogrowth φ < t`, then the series `∑_{w ∈ ker φ} t^(-|w|)` converges. -/
 theorem summable_inv_pow_norm_of_cogrowth_lt [Finite α] {φ : FreeGroup α →* Γ} {t : ℝ}
     (ht : cogrowth φ < t) : Summable fun w : φ.ker ↦ t⁻¹ ^ norm (w : FreeGroup α) := by
-  cases nonempty_fintype α
   obtain ⟨s, hs, hst⟩ := exists_between ht
   have hs0 : 0 < s := (cogrowth_nonneg φ).trans_lt hs
   have ht0 : 0 < t := hs0.trans hst
   obtain ⟨C, hC⟩ := TauCeti.exists_le_mul_pow_of_limsup_lt (fun _ ↦ Nat.cast_nonneg _)
     (isBoundedUnder_natCard_rpow φ) hs
-  have (n : ℕ) : Finite {w : φ.ker // norm (w : FreeGroup α) = n} :=
-    .of_injective (Subtype.map Subtype.val fun _ hw ↦ mem_sphere.2 hw : _ → sphere (α := α) n)
-      (Subtype.map_injective _ Subtype.val_injective)
   -- group the series by the word length and compare it with a geometric series of ratio `s / t`
-  rw [← (Equiv.sigmaFiberEquiv fun w : φ.ker ↦ norm (w : FreeGroup α)).summable_iff,
-    summable_sigma_of_nonneg fun _ ↦ by simp only [Function.comp_apply]; positivity]
-  refine ⟨fun n ↦ .of_finite, .of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ by
-    simp only [Function.comp_apply]; positivity) (fun n ↦ ?_)
-    ((summable_geometric_of_lt_one (r := s / t) (by positivity)
-      ((div_lt_one ht0).2 hst)).mul_left C)⟩
-  calc _ = ∑' _ : {w : φ.ker // norm (w : FreeGroup α) = n}, t⁻¹ ^ n :=
-        tsum_congr fun w ↦ congrArg (t⁻¹ ^ ·) w.property
-    _ = Nat.card {w : FreeGroup α // φ w = 1 ∧ norm w = n} * t⁻¹ ^ n := by
-        rw [tsum_const, nsmul_eq_mul, Nat.card_congr (kerNormEquiv φ n)]
-    _ ≤ C * s ^ n * t⁻¹ ^ n := by gcongr; exact hC n
+  refine (TauCeti.summable_and_tsum_le_of_shell_bounds (fun w : φ.ker ↦ norm (w : FreeGroup α))
+    (bound := fun n ↦ C * (s / t) ^ n) (fun _ ↦ by positivity)
+    ((summable_geometric_of_lt_one (by positivity) ((div_lt_one ht0).2 hst)).mul_left C)
+    fun F n ↦ ?_).1
+  have := finite_ker_norm_eq φ n
+  have hcard : (F.filter fun w : φ.ker ↦ norm (w : FreeGroup α) = n).card ≤
+      Nat.card {w : FreeGroup α // φ w = 1 ∧ norm w = n} := by
+    rw [← Nat.card_eq_finsetCard]
+    exact Finite.card_le_of_embedding ((Subtype.impEmbedding _ _ fun _ hw ↦
+      (Finset.mem_filter.1 hw).2).trans (kerNormEquiv φ n).toEmbedding)
+  calc _ = (F.filter fun w : φ.ker ↦ norm (w : FreeGroup α) = n).card * t⁻¹ ^ n := by
+        rw [← nsmul_eq_mul]
+        exact Finset.sum_eq_card_nsmul fun w hw ↦ by rw [(Finset.mem_filter.1 hw).2]
+    _ ≤ C * s ^ n * t⁻¹ ^ n := by
+        gcongr
+        exact (Nat.cast_le.2 hcard).trans (hC n)
     _ = C * (s / t) ^ n := by rw [div_eq_mul_inv, mul_pow, mul_assoc]
 
 end MonoidHom

@@ -284,9 +284,7 @@ private theorem coeff_freeGroupStep_pow_of_lt_norm {j : ℕ} {g : FreeGroup α} 
     have : g ≠ 1 := by rintro rfl; simp at hg
     simp [one_def, Ne.symm this]
   | succ j ih =>
-    rw [pow_succ', freeGroupStep_eq_smul_sphereSum_one, smul_mul_assoc, coeff_smul_apply,
-      coeff_sphereSum_one_mul, sum_eq_zero fun y _ ↦ ?_, smul_zero]
-    rw [← freeGroupStep_eq_smul_sphereSum_one]
+    rw [coeff_freeGroupStep_pow_succ, sum_eq_zero fun y _ ↦ ?_, mul_zero]
     refine ih ?_
     rw [norm_mk_singleton_mul]
     split_ifs <;> omega
