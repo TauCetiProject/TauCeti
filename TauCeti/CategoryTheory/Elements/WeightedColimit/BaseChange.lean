@@ -68,7 +68,7 @@ theorem ι_mapWeightedColimit [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V)
 /-- Along the identity functor, the weighted colimit map sends the inclusion at an element `x` of
 the weight to the map of presheaves followed by the inclusion at the image of `x`. -/
 @[reassoc (attr := simp)]
-theorem ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
+theorem _root_.CategoryTheory.NatTrans.ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
     [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] (α : W ⟶ V) (φ : P ⟶ Q)
     (a : W.Elementsᵒᵖ) :
     colimit.ι ((π W).op ⋙ P) a ≫
@@ -79,7 +79,7 @@ theorem ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
 
 /-- Over the identity functor, maps of weighted colimits compose pointwise in both inputs. -/
 @[reassoc]
-theorem mapWeightedColimit_id_comp_mapWeightedColimit_id
+theorem _root_.CategoryTheory.NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id
     {W V U : C ⥤ Type w} {P Q R : Cᵒᵖ ⥤ A}
     [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] [HasColimit ((π U).op ⋙ R)]
     (α : W ⟶ V) (β : V ⟶ U) (φ : P ⟶ Q) (ψ : Q ⟶ R) :

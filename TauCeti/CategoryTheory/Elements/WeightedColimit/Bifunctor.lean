@@ -83,7 +83,7 @@ def _root_.CategoryTheory.Functor.weightedColimObj (W : C ⥤ Type w)
   map_id _ := mapWeightedColimit_id
   map_comp φ ψ := by
     simpa only [Category.id_comp] using
-      (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) (𝟙 W) φ ψ).symm
+      (NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) (𝟙 W) φ ψ).symm
 
 variable [∀ (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
 
@@ -99,9 +99,9 @@ def weightedColim : (C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A where
       naturality P Q φ := by
         simp only [weightedColimObj_map]
         simpa only [Category.id_comp, Category.comp_id] using
-          (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) α φ (𝟙 Q)).trans
+          (NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) α φ (𝟙 Q)).trans
             (by simpa only [Category.id_comp, Category.comp_id] using
-              (mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).symm) }
+              (NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).symm) }
   map_id W := by
     ext P : 2
     exact mapWeightedColimit_id
@@ -109,15 +109,16 @@ def weightedColim : (C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A where
     ext P : 2
     rw [NatTrans.comp_app]
     simpa only [Category.id_comp] using
-      (mapWeightedColimit_id_comp_mapWeightedColimit_id α β (𝟙 P) (𝟙 P)).symm
+      (NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id α β (𝟙 P) (𝟙 P)).symm
 
 /-- On a map of weights and a map of presheaves together, the weighted colimit bifunctor is
 `mapWeightedColimit` along the identity functor. -/
-theorem uncurry_weightedColim_map {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A} (α : W ⟶ V) (φ : P ⟶ Q) :
+theorem _root_.CategoryTheory.NatTrans.uncurry_weightedColim_map
+    {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A} (α : W ⟶ V) (φ : P ⟶ Q) :
     (uncurry.obj (weightedColim C A)).map (X := (W, P)) (Y := (V, Q)) (α, φ) =
       mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ := by
   -- Uncurrying first maps the weight and then the presheaf.
-  refine (mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).trans ?_
+  refine (NatTrans.mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).trans ?_
   rw [Category.comp_id, Category.id_comp]
 
 /-- For a fixed presheaf `P`, the weighted colimit bifunctor is the functor
@@ -132,7 +133,7 @@ def _root_.CategoryTheory.Functor.weightedColimFlipObjIso (P : Cᵒᵖ ⥤ A) :
       mapWeightedColimit (W := W) (V := V) (P := P) (Q := P) (𝟭 C) α (𝟙 P) ≫ 𝟙 _ =
         colimit.ι _ a ≫ 𝟙 _ ≫ (colimitWithWeight P).map α
     rw [Category.comp_id, Category.id_comp]
-    exact ((ι_mapWeightedColimit_id α (𝟙 P) a).trans (Category.id_comp _)).trans
+    exact ((NatTrans.ι_mapWeightedColimit_id α (𝟙 P) a).trans (Category.id_comp _)).trans
       (ι_colimitWithWeight_map P α a).symm
 
 /-- The comparison with `colimitWithWeight` is the identity on each weighted colimit. -/
@@ -201,14 +202,14 @@ def coyonedaCompWeightedColimIso :
 
 /-- The co-Yoneda isomorphism has components `weightedColimitCoyonedaIso`. -/
 @[simp]
-theorem coyonedaCompWeightedColimIso_hom_app_app :
+theorem _root_.CategoryTheory.Functor.coyonedaCompWeightedColimIso_hom_app_app :
     ((coyonedaCompWeightedColimIso C A).hom.app c).app P =
       (weightedColimitCoyonedaIso P c).hom := (rfl)
 
 /-- The components of the inverse co-Yoneda isomorphism are the inverses of
 `weightedColimitCoyonedaIso`. -/
 @[simp]
-theorem coyonedaCompWeightedColimIso_inv_app_app :
+theorem _root_.CategoryTheory.Functor.coyonedaCompWeightedColimIso_inv_app_app :
     ((coyonedaCompWeightedColimIso C A).inv.app c).app P =
       (weightedColimitCoyonedaIso P c).inv := (rfl)
 
@@ -232,7 +233,7 @@ def weightedColimObjConstIso :
 
 /-- The comparison of the colimit weighted by a point with the colimit matches the inclusions. -/
 @[reassoc (attr := simp)]
-theorem ι_weightedColimObjConstIso_hom_app (P : Cᵒᵖ ⥤ A)
+theorem _root_.CategoryTheory.Functor.ι_weightedColimObjConstIso_hom_app (P : Cᵒᵖ ⥤ A)
     (a : ((Functor.const C).obj PUnit.{w + 1}).Elementsᵒᵖ) :
     colimit.ι ((π ((Functor.const C).obj PUnit.{w + 1})).op ⋙ P) a ≫
         (weightedColimObjConstIso C A).hom.app P =
@@ -241,7 +242,7 @@ theorem ι_weightedColimObjConstIso_hom_app (P : Cᵒᵖ ⥤ A)
 
 /-- The inverse includes each summand with the unique element of the constant weight. -/
 @[reassoc (attr := simp)]
-theorem ι_weightedColimObjConstIso_inv_app (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) :
+theorem _root_.CategoryTheory.Functor.ι_weightedColimObjConstIso_inv_app (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) :
     colimit.ι P c ≫ (weightedColimObjConstIso C A).inv.app P =
       colimit.ι ((π ((Functor.const C).obj PUnit.{w + 1})).op ⋙ P)
         (op (((Functor.const C).obj PUnit.{w + 1}).elementsMk c.unop PUnit.unit)) := by
@@ -267,7 +268,7 @@ private def evaluationCocone (s : Cocone (X ⋙ weightedColimObj (A := A) W)) (c
   ι.naturality i j f := by
     -- Evaluation sends X.map f to its component at op c. The identity of W fixes x.
     -- The map of the weighted diagram in s.w is mapWeightedColimit by definition.
-    refine (ι_mapWeightedColimit_id_assoc (𝟙 W) (X.map f) (op (W.elementsMk c x))
+    refine (NatTrans.ι_mapWeightedColimit_id_assoc (𝟙 W) (X.map f) (op (W.elementsMk c x))
       (s.ι.app j)).symm.trans ?_
     exact (congrArg (_ ≫ ·) (s.w f)).trans (Category.comp_id _).symm
 
@@ -294,7 +295,7 @@ def _root_.CategoryTheory.Functor.isColimitMapCoconeWeightedColimObj :
     intro a
     -- The mapped cocone leg acts by the identity on the weight, fixing the element a.
     simp only [Functor.mapCocone_ι_app, weightedColimObj_map]
-    refine (ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a _).trans ?_
+    refine (NatTrans.ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a _).trans ?_
     refine (congrArg (_ ≫ ·) (ι_weightedColimitDesc _ _ _)).trans ?_
     exact (ht (op a.unop.obj)).fac (evaluationCocone W s _ _) j
   uniq s m hm := by
@@ -305,7 +306,7 @@ def _root_.CategoryTheory.Functor.isColimitMapCoconeWeightedColimObj :
     -- Evaluating the j-th cocone leg gives (t.ι.app j).app (op a.unop.obj).
     -- The identity transformation on W preserves a.unop.val.
     simp only [Functor.mapCocone_ι_app, weightedColimObj_map] at hm
-    refine (ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a m).symm.trans ?_
+    refine (NatTrans.ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a m).symm.trans ?_
     exact congrArg (colimit.ι ((π W).op ⋙ X.obj j) a ≫ ·) (hm j)
 
 /-- Weighted colimits are cocontinuous in the presheaf. -/
@@ -338,17 +339,19 @@ attribute [local implicit_reducible] powerPresheaf
 
 /-- The values of the presheaf of powers are the powers by the values of the weight. -/
 @[simp]
-theorem powerPresheaf_obj_obj (W : C ⥤ Type w) (M : A) (c : Cᵒᵖ) :
+theorem _root_.CategoryTheory.Functor.powerPresheaf_obj_obj (W : C ⥤ Type w) (M : A) (c : Cᵒᵖ) :
     ((powerPresheaf A W).obj M).obj c = ∏ᶜ fun _ : W.obj c.unop ↦ M := (rfl)
 
 /-- The presheaf of powers restricts by reindexing along the maps of the weight. -/
 @[simp]
-theorem powerPresheaf_obj_map (W : C ⥤ Type w) (M : A) {c d : Cᵒᵖ} (g : c ⟶ d) :
+theorem _root_.CategoryTheory.Functor.powerPresheaf_obj_map
+    (W : C ⥤ Type w) (M : A) {c d : Cᵒᵖ} (g : c ⟶ d) :
     ((powerPresheaf A W).obj M).map g = Pi.map' (W.map g.unop) fun _ ↦ 𝟙 M := (rfl)
 
 /-- The presheaf of powers acts on a morphism factorwise. -/
 @[simp]
-theorem powerPresheaf_map_app (W : C ⥤ Type w) {M N : A} (f : M ⟶ N) (c : Cᵒᵖ) :
+theorem _root_.CategoryTheory.Functor.powerPresheaf_map_app
+    (W : C ⥤ Type w) {M N : A} (f : M ⟶ N) (c : Cᵒᵖ) :
     ((powerPresheaf A W).map f).app c = Limits.Pi.map fun _ : W.obj c.unop ↦ f := (rfl)
 
 /-- Maps out of the weighted colimit of `P` correspond to maps from `P` to the presheaf of
@@ -428,12 +431,14 @@ attribute [local implicit_reducible] copowerBifunctor
 
 /-- The values of the bifunctor of copowers. -/
 @[simp]
-theorem copowerBifunctor_obj_obj_obj_obj (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) (c' : C) :
+theorem _root_.CategoryTheory.Functor.copowerBifunctor_obj_obj_obj_obj
+    (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) (c' : C) :
     ((((copowerBifunctor C A).obj W).obj P).obj c).obj c' = ∐ fun _ : W.obj c' ↦ P.obj c := (rfl)
 
 /-- The bifunctor of copowers acts in its covariant variable by reindexing along the weight. -/
 @[simp]
-theorem copowerBifunctor_obj_obj_obj_map (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) {d d' : C}
+theorem _root_.CategoryTheory.Functor.copowerBifunctor_obj_obj_obj_map
+    (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ) {d d' : C}
     (g : d ⟶ d') :
     ((((copowerBifunctor C A).obj W).obj P).obj c).map g =
       Sigma.map' (W.map g) fun _ ↦ 𝟙 (P.obj c) := (rfl)
@@ -441,21 +446,24 @@ theorem copowerBifunctor_obj_obj_obj_map (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) 
 /-- The bifunctor of copowers acts in its contravariant variable by the restriction maps of the
 presheaf on each summand. -/
 @[simp]
-theorem copowerBifunctor_obj_obj_map_app (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) {c c' : Cᵒᵖ}
+theorem _root_.CategoryTheory.Functor.copowerBifunctor_obj_obj_map_app
+    (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) {c c' : Cᵒᵖ}
     (g : c ⟶ c') (d : C) :
     ((((copowerBifunctor C A).obj W).obj P).map g).app d =
       Limits.Sigma.map fun _ : W.obj d ↦ P.map g := (rfl)
 
 /-- The bifunctor of copowers acts on maps of presheaves summandwise. -/
 @[simp]
-theorem copowerBifunctor_obj_map_app_app (W : C ⥤ Type w) {P Q : Cᵒᵖ ⥤ A} (φ : P ⟶ Q) (c : Cᵒᵖ)
+theorem _root_.CategoryTheory.Functor.copowerBifunctor_obj_map_app_app
+    (W : C ⥤ Type w) {P Q : Cᵒᵖ ⥤ A} (φ : P ⟶ Q) (c : Cᵒᵖ)
     (d : C) :
     ((((copowerBifunctor C A).obj W).map φ).app c).app d =
       Limits.Sigma.map fun _ : W.obj d ↦ φ.app c := (rfl)
 
 /-- The bifunctor of copowers acts on maps of weights by reindexing. -/
 @[simp]
-theorem copowerBifunctor_map_app_app_app {W V : C ⥤ Type w} (α : W ⟶ V) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ)
+theorem _root_.CategoryTheory.NatTrans.copowerBifunctor_map_app_app_app
+    {W V : C ⥤ Type w} (α : W ⟶ V) (P : Cᵒᵖ ⥤ A) (c : Cᵒᵖ)
     (d : C) :
     ((((copowerBifunctor C A).map α).app P).app c).app d =
       Sigma.map' (α.app d) fun _ ↦ 𝟙 (P.obj c) := (rfl)
@@ -541,7 +549,7 @@ theorem _root_.CategoryTheory.Functor.ι_weightedColimitIsoCoend_inv (c : C) :
 
 /-- The comparison with the coend is natural in the weight and the presheaf. -/
 @[reassoc]
-theorem _root_.CategoryTheory.Functor.mapWeightedColimit_comp_weightedColimitIsoCoend_hom
+theorem _root_.CategoryTheory.NatTrans.mapWeightedColimit_comp_weightedColimitIsoCoend_hom
     {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
     [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] (α : W ⟶ V) (φ : P ⟶ Q) :
     mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ ≫
@@ -565,25 +573,27 @@ def weightedColimIsoCoend :
       copowerBifunctor C A ⋙ (whiskeringRight _ _ _).obj (coendFunctor C A) :=
   NatIso.ofComponents
     (fun W ↦ NatIso.ofComponents (fun P ↦ weightedColimitIsoCoend W P) fun φ ↦ by
-      refine (mapWeightedColimit_comp_weightedColimitIsoCoend_hom (𝟙 W) φ).trans ?_
+      refine (NatTrans.mapWeightedColimit_comp_weightedColimitIsoCoend_hom (𝟙 W) φ).trans ?_
       rw [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.comp_id]
       -- Whiskering evaluates the transformation at P and coendFunctor maps it by coend.map.
       rfl)
     fun α ↦ by
       ext P : 2
-      refine (mapWeightedColimit_comp_weightedColimitIsoCoend_hom α (𝟙 P)).trans ?_
+      refine (NatTrans.mapWeightedColimit_comp_weightedColimitIsoCoend_hom α (𝟙 P)).trans ?_
       rw [CategoryTheory.Functor.map_id, Category.id_comp]
       -- Whiskering evaluates the transformation at P and coendFunctor maps it by coend.map.
       rfl
 
 /-- The hom component of the natural coend comparison at a weight and a presheaf. -/
 @[simp]
-theorem weightedColimIsoCoend_hom_app_app (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) :
+theorem _root_.CategoryTheory.Functor.weightedColimIsoCoend_hom_app_app
+    (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) :
     ((weightedColimIsoCoend C A).hom.app W).app P = (weightedColimitIsoCoend W P).hom := (rfl)
 
 /-- The inv component of the natural coend comparison at a weight and a presheaf. -/
 @[simp]
-theorem weightedColimIsoCoend_inv_app_app (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) :
+theorem _root_.CategoryTheory.Functor.weightedColimIsoCoend_inv_app_app
+    (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) :
     ((weightedColimIsoCoend C A).inv.app W).app P = (weightedColimitIsoCoend W P).inv := (rfl)
 
 end Coend

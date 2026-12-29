@@ -98,7 +98,8 @@ variable (W P) in
 /-- The inclusions into a weighted colimit are compatible with the maps of the weight and the
 restriction maps of the presheaf. -/
 @[reassoc (attr := simp)]
-theorem map_comp_ι_weightedColimit {c d : C} (g : c ⟶ d) (x : W.obj c) :
+theorem _root_.CategoryTheory.Functor.map_comp_ι_weightedColimit
+    {c d : C} (g : c ⟶ d) (x : W.obj c) :
     P.map g.op ≫ colimit.ι ((π W).op ⋙ P) (op (W.elementsMk c x)) =
       colimit.ι ((π W).op ⋙ P) (op (W.elementsMk d (W.map g x))) :=
   colimit.w ((π W).op ⋙ P) (Quiver.Hom.op (homMk g rfl : W.elementsMk c x ⟶ W.elementsMk d _))
