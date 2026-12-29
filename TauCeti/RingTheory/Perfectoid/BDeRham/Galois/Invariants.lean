@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
+public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import TauCeti.NumberTheory.Padics.Complex.LogCyclotomic.Basic
 
@@ -32,6 +33,8 @@ invariants of the twists of `ℂ_p`, in the form
 * `TauCeti.PadicComplexInt.not_forall_smul_bDeRham_sub_eq_padicUnitLog`: `log χ` is not a
   coboundary in `B_dR`.
 * `TauCeti.PadicComplexInt.forall_smul_bDeRham_eq_iff`: `B_dR ^ Gal(PadicAlgCl p / K) = K`.
+* `TauCeti.PadicComplexInt.isRegularPeriodRing_bDeRham`: `B_dR` is a regular period ring for
+  `Gal(PadicAlgCl p / K)`, with field of invariants `K`.
 * `TauCeti.PadicComplexInt.exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq`: if `a / b` is
   fixed by all `σ` near `1`, then it lies in a finite extension of `ℚ_p`.
 
@@ -111,6 +114,17 @@ theorem forall_smul_bDeRham_eq_iff [FiniteDimensional ℚ_[p] K] {x : BDeRham O 
   · rintro ⟨a, rfl⟩ σ
     rw [BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus,
       AlgEquiv.commutes]
+
+/-- **`B_dR` is a regular period ring** for `Gal(PadicAlgCl p / K)`, with field of invariants `K`,
+for `K / ℚ_p` finite. Here `K` acts on `B_dR` through its embedding in `B_dR⁺`. -/
+theorem isRegularPeriodRing_bDeRham [FiniteDimensional ℚ_[p] K] [Algebra K (BDeRham O p)]
+    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
+    IsRegularPeriodRing ℚ_[p] K (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (BDeRham O p) := by
+  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
+  exact IsRegularPeriodRing.of_field fun x hx ↦ by
+    obtain ⟨a, rfl⟩ := forall_smul_bDeRham_eq_iff.mp hx
+    exact ⟨a, hK a⟩
 
 /-- **`log χ` is not a coboundary in `B_dR`**: for `K / ℚ_p` finite, no `x ∈ B_dR` satisfies
 `σ(x) - x = log χ(σ)` for every `σ ∈ Gal(PadicAlgCl p / K)`, where `χ` is the cyclotomic

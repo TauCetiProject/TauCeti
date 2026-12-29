@@ -100,6 +100,10 @@ instance instIsScalarTower {R : Type*} [CommSemiring R] [Algebra R BdR] :
     IsScalarTower R BdR (BPdR p) :=
   inferInstanceAs (IsScalarTower R BdR BdR[X])
 
+/-- `B_dR` is a subring of `B_pdR`. -/
+instance instFaithfulSMul : FaithfulSMul BdR (BPdR p) :=
+  inferInstanceAs (FaithfulSMul BdR BdR[X])
+
 /-- The identification of `B_dR[X]` with `B_pdR = B_dR[log t]`, `X ↦ log t`. -/
 def polynomialEquiv : BdR[X] ≃ₐ[BdR] BPdR p := AlgEquiv.refl
 
@@ -240,9 +244,12 @@ theorem smul_polynomialEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (f : BdR
   refine smul_aeval_eq_aeval_taylor ?_ f
   rw [smul_logT, IsScalarTower.algebraMap_apply ℚ_[p] BdR (BPdR p)]
 
-/-- The Galois action on `B_pdR` is `ℚ_p`-linear. -/
-instance instSMulCommClass : SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℚ_[p] (BPdR p) :=
-  MulSemiringAction.smulCommClass_of_smulDistribClass ℚ_[p] BdR _ _
+/-- The Galois action on `B_pdR` is linear over every ring of scalars of `B_dR` on which it is
+linear, such as `ℚ_p`. -/
+instance instSMulCommClass {R : Type*} [CommSemiring R] [Algebra R BdR]
+    [SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) R BdR] :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) R (BPdR p) :=
+  MulSemiringAction.smulCommClass_of_smulDistribClass R BdR _ _
 
 /-- The action of `Gal(PadicAlgCl p / K)` on `B_pdR` is `K`-linear, where `K` acts on `B_dR` through
 its embedding in `B_dR⁺`. -/
