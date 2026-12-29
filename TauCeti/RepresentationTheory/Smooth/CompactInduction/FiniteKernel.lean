@@ -233,16 +233,16 @@ theorem IntertwiningMap.exists_compactInduction_surjective_of_surjective [Module
       (∀ w, F (compactInductionUnit hH' w) = compactInductionUnit hH (π w)) ∧
         Function.Surjective F ∧ Module.Finite A[G] F.ker.toRepresentation.asModule := by
   let e := compactInductionUnit (τ := τ) hH
+  let ψ := (e.res (Subgroup.inclusion hle)).comp π
   let φ : IntertwiningMap τ' (τ.compactInduction.toRepresentation.comp H'.subtype) :=
-    (e.toLinearMap ∘ₗ π.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun h w ↦ by
+    ψ.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun h w ↦ by
       -- `H'` acts on `c-Ind_H^G τ` through its image in `H`.
-      rw [← Subgroup.subtype_comp_inclusion hle]
-      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, MonoidHom.comp_apply,
-        IntertwiningMap.isIntertwining]
+      rw [← Subgroup.subtype_comp_inclusion hle, ← MonoidHom.comp_assoc]
+      exact IntertwiningMap.isIntertwining _ _ ψ h w
   let F := φ.compactInductionLift hH'
   have hF (w : W') : F (compactInductionUnit hH' w) = e (π w) := by
     rw [φ.compactInductionLift_apply_compactInductionUnit hH' w, LinearMap.toIntertwiningMap,
-      LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply]
+      IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
   refine ⟨F, hF, LinearMap.surjective_of_span_range_eq_top F.toLinearMap
     (span_range_compactInduction_compactInductionUnit_eq_top hH Submodule.span_univ) ?_,
     finite_asModule_ker_of_apply_compactInductionUnit hH hH' hle hπ hπk F hF⟩

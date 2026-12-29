@@ -48,11 +48,10 @@ open TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (U V : Subgroup G)
 
-/-- For an open subgroup `U` of a group with separately continuous multiplication, every Mackey
-subgroup `V ⊓ sUs⁻¹` is open in `V`. -/
+/-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
+`V`. -/
 theorem isOpen_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G] (hU : IsOpen (U : Set G))
-    (s : G) :
-    IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
+    (s : G) : IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
   have h : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
       (fun x : V => s⁻¹ * (x : G) * s) ⁻¹' (U : Set G) := by
     ext x

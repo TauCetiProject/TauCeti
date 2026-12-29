@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -47,6 +48,8 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
@@ -112,6 +115,15 @@ theorem slopeSpace_def (Φ : V →ₛₗ[σ] V) (π : L) (q : ℚ) : slopeSpace 
 theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (ha : (a : ℚ) = r * q)
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
+
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
 
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
@@ -358,8 +370,7 @@ private theorem exists_iterate_eq_smul_of_dvd (hv : ∀ x, v (σ x) = v x) (hπ 
   | succ m ih =>
     obtain ⟨c, d, hc, hd, h⟩ := ih
     refine ⟨a + c, σ^[r * m] (π ^ a) * d, by push_cast at hc ⊢; rw [hc, ha]; ring, ?_, ?_⟩
-    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) :=
-        congrFun (iterate_invariant (funext hv) _) _
+    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) := v.map_iterate_eq_of_forall_map_eq hv _ _
       rw [map_mul, hvσ, hd, map_zpow₀, zpow_add₀ ((map_ne_zero v).2 hπ)]
     · rw [Nat.mul_succ, iterate_add_apply, hx, TauCeti.iterate_map_smulₛₗ, h, smul_smul]
 
@@ -395,7 +406,7 @@ private theorem mem_span_image_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ :
   refine Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (Submodule.subset_span ⟨i, ?_, rfl⟩)
   have h := sub_eq_zero.1 (linearIndependent_iff'.1 hli _ _ hsum i hi)
-  have hvσ : v (σ^[N] (c i)) = v (c i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[N] (c i)) = v (c i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have heA : e i = A := v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ
     (Finsupp.mem_support_iff.1 hi) hvσ (hd i hi) hD h
   exact mul_left_cancel₀ hN (by rw [← he i hi, heA, hA])

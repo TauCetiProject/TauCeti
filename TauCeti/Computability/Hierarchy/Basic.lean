@@ -246,21 +246,9 @@ theorem IsDelta.of_empty (h : IsDelta ∅ n p) : IsDelta Z n p :=
 to `Z`. -/
 theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
     IsSigma Z 0 (· ∈ C) ↔ TuringReducible C.oracle Z.oracle := by
-  rw [C.turingReducible_iff_computableIn_indicator, isSigma_zero_iff]
-  constructor
-  · rintro ⟨b, hb, heq⟩
-    have h01 : Primrec fun g : Bool => cond g (1 : ℕ) 0 :=
-      Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
-    refine RecursiveIn.of_eq (h01.computableIn.comp hb) fun x => congrArg Part.some ?_
-    by_cases hx : x ∈ C
-    · simp [hx, (heq x).2 hx]
-    · cases hb_val : b x
-      · simp [hx, hb_val]
-      · exact False.elim (hx ((heq x).1 hb_val))
-  · intro hχ
-    refine ⟨fun x => C.indicator 1 x == 1,
-      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun x => ?_⟩
-    by_cases hx : x ∈ C <;> simp [hx]
+  classical
+  rw [C.turingReducible_iff_computableIn_decide_mem, isSigma_zero_iff]
+  exact ⟨fun ⟨_, hb, h⟩ => hb.of_eq fun x => by simp [← h x], fun h => ⟨_, h, by simp⟩⟩
 
 /-- Membership in a subset `S` of a primitive-codable type is `Σ⁰₀(Z)` exactly when its encoded
 image `Encodable.encode '' S` is Turing reducible to `Z`. -/

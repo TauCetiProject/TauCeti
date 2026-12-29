@@ -16,17 +16,18 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 /-!
 # The Floer operator of a family of data: the parameter direction
 
-Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on an open set `U` of the plane that depend on a
-parameter `q` in a normed space `P`. The solutions of the Floer equations of the family are pairs
+Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on a set `U` of the plane that depend on a parameter
+`q` in a normed space `P`. The solutions of the Floer equations of the family are pairs
 `(q, u)`, and the linearization of the equation at a pair `(p, u)` is the extended operator
 `(ξ, μ) ↦ D_u ξ + S μ`, for the linearized operator `D_u` at the parameter `p` and the derivative
 `S` of the Floer operator in the parameter. This file realizes `S`, defined pointwise as
 `TauCeti.SymplecticForm.floerParameterDeriv`, as an operator `P → L²(U)`, and shows that the
 difference of two solutions at nearby parameters solves the linearized equation up to a small
-error, on compact sets.
+error, on compact subsets of an open set `U` with a weight.
 
-When the data depend on the parameter only over a compact subset of `U`, as for a homotopy of data
-with fixed cylindrical ends, `S μ` has compact support, and it is square integrable.
+When `U` is measurable and the parameter derivative vanishes on `U` off a compact set `L`, as for
+a homotopy of data with fixed cylindrical ends, `S μ` is square integrable on `U`. The set `U` need
+not be open, and `L` need not lie in `U`.
 
 ## Main definitions
 
@@ -37,7 +38,8 @@ with fixed cylindrical ends, `S μ` has compact support, and it is square integr
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `memLp_floerParameterDeriv`: integrability for data that vary over a compact set only.
+* `memLp_floerParameterDeriv`: integrability on a measurable set `U` when the parameter derivative
+  vanishes on `U` off a compact set.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
   `range_coprod_floerParameterOperator_const`: for a constant family of data the extended operator
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
@@ -206,20 +208,21 @@ private theorem floerParameterDeriv_eq_comp_inl (ω : SymplecticForm V) {z : ℝ
   rw [floerParameterDeriv_def, h]
   exact (hd.hasFDerivAt.comp p (hasFDerivAt_prodMk_left (𝕜 := ℝ) p x.2)).fderiv
 
-/-- The parameter derivative along a `C¹` map is in `Lʳ(U)` for every `r`, if it vanishes off a
-compact set `L ⊆ U` over which the data are `C¹` (with `C²` Hamiltonians) in all variables. -/
-theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hL : IsCompact L) (hLU : L ⊆ U)
+/-- The parameter derivative along a map `u` is in `Lʳ(U)` for every `r`, if on the measurable set
+`U` it vanishes off a compact set `L` near which `u` is `C¹` and over which the data are `C¹` (with
+`C²` Hamiltonians) in all variables. -/
+theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)} (hU : MeasurableSet U)
+    (hL : IsCompact L)
     (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
     (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
     (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
-    (hu : ContDiffOn ℝ 1 u U)
+    (hu : ∀ z ∈ L, ContDiffAt ℝ 1 u z)
     (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0) (r : ℝ≥0∞) :
     MemLp (ω.floerParameterDeriv J Ks Kt u p) r (volume.restrict U) := by
   have hc : ContinuousOn (ω.floerParameterDeriv J Ks Kt u p) L := by
     have hj (z : ℝ × ℝ) (hz : z ∈ L) : ContDiffAt ℝ 0 (fun z ↦ (p, u z,
         fderiv ℝ u z stdComplexLineReal, fderiv ℝ u z stdComplexLineImag)) z := by
-      have h := hu.contDiffAt (hU.mem_nhds (hLU hz))
+      have h := hu z hz
       have h' := h.fderiv_right (m := 0) (by simp)
       exact contDiffAt_const.prodMk ((h.of_le zero_le_one).prodMk
         ((h'.clm_apply contDiffAt_const).prodMk (h'.clm_apply contDiffAt_const)))
@@ -229,7 +232,7 @@ theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ
       (hj z hz) (by simp)).continuousAt.clm_comp continuousAt_const).continuousWithinAt
   have h := hc.memLp_restrict_of_subset_isCompact (μ := volume) hL hL.measurableSet subset_rfl r
   rw [← memLp_indicator_iff_restrict hL.measurableSet.nullMeasurableSet] at h
-  refine (h.restrict U).ae_eq ((ae_restrict_mem hU.measurableSet).mono fun z hz ↦ ?_)
+  refine (h.restrict U).ae_eq ((ae_restrict_mem hU).mono fun z hz ↦ ?_)
   by_cases hzL : z ∈ L
   · exact indicator_of_mem hzL _
   · rw [indicator_of_notMem hzL, hvan z hz hzL]

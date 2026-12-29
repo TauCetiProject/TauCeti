@@ -32,6 +32,8 @@ height at most `n * h`, and the height of a sum is at most the larger height plu
 
 * `Rat.isDyadic_cast_iff_exists_den_eq`: a rational number is dyadic exactly when its denominator
   is a power of `2`.
+* `Rat.den_eq_one_of_isDyadic_cast_of_odd_den`: a dyadic rational number with an odd denominator
+  is an integer.
 * `Rat.isDyadic_cast_iff_exists_isDyadicOfHeight`: a rational number is dyadic exactly when it has
   some height.
 * `Rat.IsDyadicOfHeight.mul`, `Rat.IsDyadicOfHeight.prod`, `Rat.IsDyadicOfHeight.pow`: heights add
@@ -65,6 +67,12 @@ theorem isDyadic_cast_iff_exists_den_eq : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨k, hk.dvd⟩⟩
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hk
   exact ⟨j, hj⟩
+
+/-- A dyadic rational number with an odd denominator is an integer. -/
+theorem den_eq_one_of_isDyadic_cast_of_odd_den (hx : (x : ℝ).IsDyadic) (hodd : Odd x.den) :
+    x.den = 1 := by
+  obtain ⟨k, hk⟩ := isDyadic_cast_iff_exists_den_dvd.1 hx
+  exact ((Nat.coprime_two_right.2 hodd).pow_right k).eq_one_of_dvd hk
 
 /-! ### Heights -/
 

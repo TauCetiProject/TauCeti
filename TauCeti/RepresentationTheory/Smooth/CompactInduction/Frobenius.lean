@@ -202,9 +202,11 @@ theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*}
   let ι' := compactInductionUnit (τ := σ) hK'
   let φ : IntertwiningMap σ (ρ.comp (K.map H.subtype).subtype) :=
     (p.toLinearMap ∘ₗ ι.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun k w ↦ by
-      have h := IntertwiningMap.isIntertwining _ _ p (e.symm k : H) (ι w)
-      rw [MonoidHom.comp_apply, Subgroup.subtype_apply, he'] at h
-      exact (congrArg p (IntertwiningMap.isIntertwining _ _ ι (e.symm k) w)).trans h
+      -- The composite is equivariant over `K`; `e` identifies `K` with its image in `G`.
+      have h := IntertwiningMap.isIntertwining _ _ ((p.res K.subtype).comp ι) (e.symm k) w
+      rwa [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, IntertwiningMap.coe_res,
+        MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.subtype_apply,
+        he'] at h
   let ψ : IntertwiningMap τ
       ((σ.compactInduction.toRepresentation.comp H.subtype).comp K.subtype) :=
     ι'.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k w ↦ by

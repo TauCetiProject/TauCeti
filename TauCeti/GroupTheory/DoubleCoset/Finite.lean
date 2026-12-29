@@ -25,7 +25,7 @@ A double coset `HgK` is a union of left cosets of `K`, so the double cosets `H \
 quotient of `G ⧸ K`: the map `gK ↦ HgK` is well defined and surjective
 (`TauCeti.doubleCosetMk_out_mk` is the well-definedness, in the form the surjection uses).
 Consequently `H \ G / K` is finite as soon as `K` has finite index, with no finiteness assumption
-on `G` itself. Exchanging the two sides by `g ↦ g⁻¹`, the same holds if `H` has finite index.
+on `G` itself.
 
 This is the instance that lets a sum be taken over `H \ G / K`; the Mackey decomposition
 (`TauCeti.RepresentationTheory.Induction.Mackey.Basic`) uses it, where the index of the subgroup
@@ -39,8 +39,8 @@ for `Nat.card`.
 
 ## Main statements
 
-* `TauCeti.finite_doubleCosetQuotient`, `Subgroup.finite_doubleCosetQuotient_left`: `H \ G / K` is
-  finite when `K`, respectively `H`, has finite index in `G`.
+* `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
+* `TauCeti.finite_doubleCosetQuotient_of_finiteIndex_left`: the same when `H` has finite index.
 * `Subgroup.finite_doubleCosetQuotient_of_finiteIndex_sup`: for normal `H`, it suffices that `H ⊔ K`
   has finite index.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
@@ -86,6 +86,13 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
+
+/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: inversion
+(`DoubleCoset.quotientInvEquiv`) identifies them with `K \ G / H`, which is finite by
+`TauCeti.finite_doubleCosetQuotient`. -/
+instance finite_doubleCosetQuotient_of_finiteIndex_left (H K : Subgroup G) [H.FiniteIndex] :
+    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
+  Finite.of_equiv _ (DoubleCoset.quotientInvEquiv K H)
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
@@ -176,12 +183,6 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G]
-
-/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: inversion identifies
-them with the double cosets `K \ G / H`. -/
-instance finite_doubleCosetQuotient_left (H K : Subgroup G) [H.FiniteIndex] :
-    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
-  .of_equiv _ (DoubleCoset.quotientInvEquiv K H)
 
 /-- If `H` is normal, for example if `G` is commutative, then the double cosets `H \ G / K` are the
 cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/

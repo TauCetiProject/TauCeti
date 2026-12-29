@@ -31,6 +31,8 @@ formula becomes `w(E) = w(W) w(W')` for complementary subbundles `W` and `W'`
 
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_of_range_eq`: the class of a
   subbundle is that of any bundle embedded onto it.
+* `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_of_bijective_domRestrict`: the class
+  of a subbundle is that of any bundle onto which it projects isomorphically.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_pullback`: `w(g^* W) = g^* w(W)`.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_of_isCompl`:
   `w(E) = w(W) w(W')` for complementary subbundles `W` and `W'`.
@@ -130,6 +132,29 @@ theorem totalStiefelWhitneyClass_eq_of_range_eq (hW : HasLocalSubbundleFrames F 
     (LinearEquiv.ofEq _ _ (hrange x))).toContinuousLinearEquiv
   exact (totalStiefelWhitneyClass_eq_of_continuousLinearEquiv (Φ := Φ)
     (hemb.continuous_iff.2 hφ)).symm
+
+omit [FiniteDimensional ℝ F] in
+/-- **The class of a subbundle is that of any bundle onto which it projects isomorphically.** If
+`ψ` is a continuous fibrewise linear map from `E` to a bundle `E''` that restricts to an isomorphism
+from `W x` onto `E'' x` for every `x`, then the total Stiefel–Whitney class of `W` is that of
+`E''`. -/
+theorem totalStiefelWhitneyClass_eq_of_bijective_domRestrict
+    (hW : HasLocalSubbundleFrames F (Fin n) W)
+    {F'' : Type} [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F'']
+    {E'' : B → Type} [∀ x, NormedAddCommGroup (E'' x)] [∀ x, InnerProductSpace ℝ (E'' x)]
+    [TopologicalSpace (TotalSpace F'' E'')] [FiberBundle F'' E''] [VectorBundle ℝ F'' E'']
+    [ContinuousFiberNorm F'' E''] [Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = finrank ℝ F'')]
+    {ψ : Π x, E x →L[ℝ] E'' x}
+    (hψ : Continuous fun p : TotalSpace F E ↦ TotalSpace.mk' F'' p.proj (ψ p.proj p.snd))
+    (hbij : ∀ x, Bijective ((ψ x).toLinearMap.domRestrict (W x))) :
+    hW.totalStiefelWhitneyClass =
+      TauCeti.totalStiefelWhitneyClass F'' E'' (EuclideanSpace ℝ (Fin n)) := by
+  refine hW.totalStiefelWhitneyClass_induction (p := (· = _)) fun hemb ↦ ?_
+  have (x : B) : FiniteDimensional ℝ (W x) :=
+    VectorBundle.finiteDimensional ℝ (Fin n → ℝ) (fun x ↦ W x) x
+  exact totalStiefelWhitneyClass_eq_of_continuousLinearEquiv
+    (Φ := fun x ↦ (LinearEquiv.ofBijective _ (hbij x)).toContinuousLinearEquiv)
+    (hψ.comp hemb.continuous)
 
 omit [FiniteDimensional ℝ F] in
 /-- **Naturality of the class of a subbundle**: the class of the pullback of a subbundle `W` along

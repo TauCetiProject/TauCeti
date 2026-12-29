@@ -44,6 +44,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
+  composite is the composite of the attached maps.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
 * `Representation.asModuleFG`: a representation whose attached group-algebra module is
@@ -285,6 +287,23 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
       _root_.Representation.asModuleEquiv_symm_apply,
       _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
   rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+/-- **Composition transfers across the module dictionary.** The `k[G]`-linear map that
+`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to a composite of intertwining maps
+is the composite of the attached maps. -/
+theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_comp {U : Type*}
+    [AddCommMonoid U] [Module k U] {τ : _root_.Representation k G U}
+    (g : _root_.Representation.IntertwiningMap σ τ)
+    (f : _root_.Representation.IntertwiningMap ρ σ) :
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ τ (g.comp f) =
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule σ τ g ∘ₗ
+        _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f := by
+  ext x
+  rw [LinearMap.comp_apply, _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
+  -- `ρ.asModule` is a type synonym for `V`, on which the lemma is stated.
+  exact g.comp_apply _ _ _ f x
 
 /-- **A `k[G]`-linear isomorphism of the attached modules is an equivalence of representations.**
 The underlying intertwining map is the one attached by

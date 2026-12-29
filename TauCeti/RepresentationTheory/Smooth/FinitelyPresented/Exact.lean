@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Length
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -21,7 +22,8 @@ exact sequences `0 → ρ₁ → ρ → σ → 0` as finite presentation of modu
 ring, a smooth extension `ρ` of finitely presented `ρ₁` and `σ` is finitely presented, and a
 kernel of a surjection from a smooth representation of finite type onto a finitely presented one
 is of finite type. Over any commutative ring, quotients of finitely presented representations by
-subrepresentations of finite type are finitely presented.
+subrepresentations of finite type are finitely presented, and so are finite direct sums of finitely
+presented representations if `G` has a compact open subgroup.
 
 A compact induction `c-Ind_U^G τ` need not be projective, so the module-theoretic proofs do not
 apply verbatim. They go through because a map out of `c-Ind_U^G τ` lifts along a surjection
@@ -36,6 +38,12 @@ description of finitely presented representations as quotients of one compact in
 length by subrepresentations of finite type
 (`Representation.isFinitelyPresented_iff_exists_surjective_finite_asModule_ker`).
 
+Direct sums need no Noetherian hypothesis because they need no lifting. The summands are quotients
+of compact inductions `c-Ind_{U_i}^G W_i` from different compact open subgroups, but the inducing
+subgroup of a presentation can be shrunk
+(`Representation.IsFinitelyPresented.exists_forall_le_surjective`). So all `U_i` may be taken equal
+to one `U`, and the direct sum is a quotient of `c-Ind_U^G (⊕ W_i)`.
+
 ## Main results
 
 * `Representation.IsFinitelyPresented.finite_asModule_ker`: over a Noetherian ring, the kernel
@@ -45,6 +53,9 @@ length by subrepresentations of finite type
   representation by a subrepresentation of finite type is finitely presented.
 * `Representation.IsFinitelyPresented.of_exact`: over a Noetherian ring, an extension of
   finitely presented representations that is smooth is finitely presented.
+* `Representation.isFinitelyPresented_directSum`: over any commutative ring, for a group with a
+  compact open subgroup, a finite direct sum of finitely presented representations is finitely
+  presented.
 
 ## References
 
@@ -56,9 +67,9 @@ length by subrepresentations of finite type
 
 public section
 
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra DirectSum
 
-universe u v w
+universe u v
 
 namespace Representation
 
@@ -268,6 +279,41 @@ theorem IsFinitelyPresented.of_exact [IsNoetherianRing A] [IsSmooth ρ] {f : Int
   exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
     ⟨U, W, hU, hW, p, hp, finite_asModule_ker_of_finite_asModule_ker_comp
       (P := W.obj.ρ.compactInduction.toSubmodule) hp hf hfg h₁ hgpk⟩
+
+/-- A direct sum over `Fin n` of finitely presented representations is finitely presented. The
+general statement `Representation.isFinitelyPresented_directSum` follows by reindexing, which keeps
+the coefficients of the presentation in the universe of `A`. -/
+private theorem isFinitelyPresented_directSum_fin {n : ℕ} {V : Fin n → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)] {ρ : ∀ i, Representation A G (V i)}
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (h : ∀ i, IsFinitelyPresented (ρ i)) :
+    IsFinitelyPresented (directSum ρ) := by
+  obtain ⟨U₀, hU₀⟩ := hG
+  choose U _ hUp using fun i ↦ (h i).exists_forall_le_surjective
+  -- One compact open subgroup `U'` inducing presentations of all summands.
+  let K : OpenSubgroup G := .iInfOfFinite U
+  let U' : OpenSubgroup G := U₀ ⊓ K
+  have hU' : IsCompact (U' : Set G) := hU₀.inter_right K.isClosed
+  choose W hW p hp hpk using fun i ↦
+    hUp i U' (inf_le_right.trans (OpenSubgroup.iInfOfFinite_le U i))
+  let σ : Representation A (U' : Subgroup G) (⨁ i, (W i).obj.V) :=
+    directSum fun i ↦ (W i).obj.ρ
+  have hσ : IsFiniteLength A (⨁ i, (W i).obj.V) :=
+    (DirectSum.linearEquivFunOnFintype A (Fin n) fun i ↦ (W i).obj.V).symm.isFiniteLength
+      (.pi hW)
+  obtain ⟨P, hP, hPk⟩ := exists_compactInduction_directSum_surjective hp hpk
+  exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
+    ⟨U', TauCeti.SmoothRep.of σ, hU', hσ, P, hP, hPk⟩
+
+/-- **Finite direct sums of finitely presented representations are finitely presented**, over any
+commutative ring and for a group with a compact open subgroup. The existence of such a subgroup is
+only needed for the empty sum: a finitely presented summand provides one. -/
+theorem isFinitelyPresented_directSum {ι : Type*} [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)] {ρ : ∀ i, Representation A G (V i)}
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (h : ∀ i, IsFinitelyPresented (ρ i)) :
+    IsFinitelyPresented (directSum ρ) := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  exact (isFinitelyPresented_directSum_fin hG fun j ↦ h (e.symm j)).of_equiv
+    (directSumEquivCongrLeft ρ e).symm
 
 end Presentation
 
