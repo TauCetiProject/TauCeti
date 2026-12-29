@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.Geometry.Symplectic.Finrank
-import TauCeti.Topology.OpenPartialHomeomorph.Contractible
+import TauCeti.Topology.PartialHomeomorph.Contractible
 
 /-!
 # Nearly pseudoholomorphic discs through nearby points
