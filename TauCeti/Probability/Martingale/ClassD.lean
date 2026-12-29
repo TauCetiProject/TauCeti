@@ -438,13 +438,14 @@ theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eN
   rw [hg_eq] at h
   have hm (τ : FiniteHorizonStoppingTime ℱ) : StronglyMeasurable (stoppedValue X τ.val) :=
     (stronglyMeasurable_stoppedValue_of_le hX τ.property.1 τ.property.2.choose_spec).mono (ℱ.le _)
-  refine uniformIntegrable_of_eNorm_le_of_integrable (G := g)
+  refine isClassD_iff.2 <| uniformIntegrable_of_eNorm_le_of_integrable (G := g)
     ⟨hg.aestronglyMeasurable, by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using h⟩
     (fun τ ↦ (hm τ).aestronglyMeasurable) fun τ ↦ ?_
   have hmax : g =ᵐ[μ] fun ω ↦ max (g ω) ‖stoppedValue X τ.val ω‖ₑ :=
     ae_eq_of_ae_le_of_lintegral_le (.of_forall fun _ ↦ le_max_left _ _) h.ne
       (hg.max (hm τ).eNorm).aemeasurable <| hg_eq ▸ lintegral_mono fun ω ↦
-        max_le (hg_le ω) (le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA)
+        max_le (hg_le ω) <| by
+          simpa only [stoppedValue] using le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
   filter_upwards [hmax] with ω hω
   exact hω ▸ le_max_right _ _
 
@@ -477,7 +478,10 @@ theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyG
   refine ⟨Locally.mono fun _ h ↦ h.isClassDL, fun hX ↦ ?_⟩
   -- Freezing a process of class DL at a deterministic time gives a process of class D.
   refine hX.mono_of_comp_min ?_ fun Y hY w ↦ ?_
-  · exact uniformIntegrable_const le_rfl ENNReal.one_ne_top .zero
+  · have h0 (τ : Ω → WithTop ι) : stoppedValue (0 : ι → Ω → E) τ = fun _ ↦ 0 :=
+      funext fun _ ↦ by simp only [stoppedValue, Pi.zero_apply]
+    simpa only [isClassD_iff, h0] using
+      uniformIntegrable_const le_rfl ENNReal.one_ne_top MemLp.zero'
   · convert hY.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
     ext t ω
     rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]

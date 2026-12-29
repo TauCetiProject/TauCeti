@@ -60,11 +60,12 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). On an index which may have a greatest element,
-there are deterministic localizing times each of which truncates the index at one of its elements
-(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence a process which has locally a
-property `p` has locally every property which holds for `0` and for the processes with `p` frozen at
-a deterministic time (`ProbabilityTheory.Locally.mono_of_comp_min`).
+(`ProbabilityTheory.isLocalizingSequence_coe`). If `atTop` is countably generated on the time index,
+then, even if the index has a greatest element, there are deterministic localizing times each of
+which truncates the index at one of its elements
+(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence, on such an index, a process
+which has locally a property `p` has locally every property which holds for `0` and for the
+processes with `p` frozen at a deterministic time (`ProbabilityTheory.Locally.mono_of_comp_min`).
 
 Joint strong measurability of a process is stable under stopping
 (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
