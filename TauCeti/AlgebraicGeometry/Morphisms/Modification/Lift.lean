@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.CategoryTheory.Comma.Over.OverClass
-public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 
 /-!
 # Lifting dominant morphisms along modifications
@@ -28,11 +25,11 @@ whose preimage is dense in `X`.
 When moreover every local ring of `X` is a valuation ring, for instance when `X` is a regular
 integral scheme of dimension one (a normal curve), every dominant morphism `f : X ⟶ Y` lifts along
 `p`: there is a unique `h : X ⟶ Y'` with `h ≫ p = f`
-(`TauCeti.AlgebraicGeometry.IsModification.lift`). Over the generic point of `Y` the modification
-has a section, which gives a morphism from the generic point of `X` to `Y'` over `Y`; since `p` is
-proper, the valuative criterion extends it to all of `X`
-(`AlgebraicGeometry.Scheme.homOfFunctionField`). For a normal curve mapping dominantly to a
-possibly singular curve this is the factorization through the normalization of the target.
+(`TauCeti.AlgebraicGeometry.IsModification.lift`). The generic point of `X` is mapped to the open
+over which `p` is an isomorphism, so the lift exists by the general result for proper morphisms
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegral`), an application of the valuative
+criterion. If `p` is the finite normalization of the target, this is the factorization of a dominant
+morphism from a normal curve to a possibly singular curve through the normalization of that curve.
 
 ## Main definitions
 
@@ -102,42 +99,16 @@ section Lift
 variable [IsIntegral X] (hX : ∀ x : X, ValuationRing (X.presheaf.stalk x)) (f : X ⟶ Y)
   [IsDominant f]
 
-/-- The morphism `Spec K(X) ⟶ Y'` from the generic point of `X` lying over `f`: the generic point
-of `X` maps to that of `Y`, over which `p` has a section. -/
-private noncomputable def liftGeneric : Spec X.functionField ⟶ Y' :=
-  have := f.irreducibleSpace_of_isDominant
-  Spec.map f.functionFieldMap ≫ (p.exists_isDominant_section_genericPoint).choose
-
-private theorem liftGeneric_comp :
-    liftGeneric p f ≫ p = X.fromSpecStalk (genericPoint X) ≫ f := by
-  have := f.irreducibleSpace_of_isDominant
-  rw [liftGeneric, Category.assoc, (p.exists_isDominant_section_genericPoint).choose_spec.1,
-    Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk]
-
-/-- The lift of `f` along `p` together with its factorization `h ≫ p = f`: the valuative
-criterion for the proper morphism `p`, viewed as a scheme over `Y`, extends the morphism from the
-generic point of `X` given by a section of `p` over the generic point of `Y`. -/
-private noncomputable def liftAux : {h : X ⟶ Y' // h ≫ p = f} :=
-  letI : X.Over Y := ⟨f⟩
-  letI : Y'.Over Y := ⟨p⟩
-  -- with these instances `X ↘ Y` is `f` and `Y' ↘ Y` is `p` by definition
-  have : UniversallyClosed (Y' ↘ Y) := inferInstanceAs (UniversallyClosed p)
-  have : LocallyOfFiniteType (Y' ↘ Y) := inferInstanceAs (LocallyOfFiniteType p)
-  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
-  ⟨Scheme.homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f),
-    (Scheme.Hom.isOver_iff _).mp
-      (Scheme.isOver_homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f))⟩
-
 /-- **The lift of a dominant morphism along a modification**: for an integral scheme `X` whose
 local rings are valuation rings, a modification `p : Y' ⟶ Y` and a dominant morphism
 `f : X ⟶ Y`, the unique morphism `h : X ⟶ Y'` with `h ≫ p = f` (`lift_fac`, `eq_lift_iff`). -/
 noncomputable def lift : X ⟶ Y' :=
-  (liftAux p hX f).val
+  (p.exists_comp_eq_of_isIntegral hX f (p.map_genericPoint_mem_isoLocus f)).choose
 
 /-- The lift of `f` along `p` lies over `f`. -/
 @[reassoc (attr := simp)]
 theorem lift_fac : lift p hX f ≫ p = f :=
-  (liftAux p hX f).property
+  (p.exists_comp_eq_of_isIntegral hX f (p.map_genericPoint_mem_isoLocus f)).choose_spec
 
 /-- The lift of a dominant morphism along a modification is dominant. -/
 instance isDominant_lift : IsDominant (lift p hX f) :=

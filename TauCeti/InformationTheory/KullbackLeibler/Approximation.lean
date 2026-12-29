@@ -51,14 +51,17 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 /-- **Relative entropy is a limit along finer and finer observations.** If the σ-algebras generated
-by the measurable maps `g n` increase to the whole σ-algebra, then for probability measures `P` and
+by the maps `g n` increase to the whole σ-algebra, then for probability measures `P` and
 `Q` the relative entropies of the images of `P` and `Q` by `g n` converge to that of `P` and `Q`,
 finite or not. -/
 theorem tendsto_klDiv_map_of_iSup_comap_eq {X : Type*} [mX : MeasurableSpace X] (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {Y : ℕ → Type*}
-    [mY : ∀ n, MeasurableSpace (Y n)] {g : ∀ n, X → Y n} (hg : ∀ n, Measurable (g n))
+    [mY : ∀ n, MeasurableSpace (Y n)] {g : ∀ n, X → Y n}
     (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
     Tendsto (fun n ↦ klDiv (P.map (g n)) (Q.map (g n))) atTop (𝓝 (klDiv P Q)) := by
+  -- The maps are measurable, since the σ-algebras they generate are below their supremum.
+  have hg (n : ℕ) : Measurable (g n) :=
+    measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
   have (n : ℕ) : IsProbabilityMeasure (P.map (g n)) :=
     (Measure.isProbabilityMeasure_map_iff (hg n).aemeasurable).2 ‹_›
   have (n : ℕ) : IsProbabilityMeasure (Q.map (g n)) :=
@@ -66,7 +69,7 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq {X : Type*} [mX : MeasurableSpace X] 
   refine tendsto_of_le_liminf_of_limsup_le (le_of_tendsto tendsto_renyiDiv_nhdsLT_one ?_)
     (limsup_le_of_le (by isBoundedDefault) (.of_forall fun n ↦ klDiv_map_le P Q (hg n)))
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with α hα
-  rw [← (tendsto_renyiDiv_map_of_iSup_comap_eq hα.1 P Q hg hmono hsup).liminf_eq]
+  rw [← (tendsto_renyiDiv_map_of_iSup_comap_eq hα.1 P Q hmono hsup).liminf_eq]
   exact liminf_le_liminf (.of_forall fun n ↦ renyiDiv_le_klDiv hα.1.le hα.2.le)
 
 end TauCeti

@@ -63,8 +63,8 @@ theorem Filter.Tendsto.isRealTree_of_ghDist {ι : Type*} {l : Filter ι} {X : ι
   have hlim : Tendsto (fun n ↦ ghDist (X (u n)) Y) atTop (𝓝 0) :=
     (tendsto_comap_iff (g := fun i ↦ ghDist (X i) Y)).1 hu
   have : IsGeodesicSpace Y := hlim.isGeodesicSpace_of_ghDist
-  exact (isHyperbolicWith_zero_iff_fourPointCondition.1
-    (h.isHyperbolicWith_of_ghDist (hX.mono fun _ hi ↦ hi.isHyperbolicWith_zero))).isRealTree
+  exact isRealTree_iff_fourPointCondition.2 (isHyperbolicWith_zero_iff_fourPointCondition.1
+    (h.isHyperbolicWith_of_ghDist (hX.mono fun _ hi ↦ hi.isHyperbolicWith_zero)))
 
 namespace TauCeti
 

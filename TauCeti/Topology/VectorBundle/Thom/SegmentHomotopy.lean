@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Segment
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.Section.Basic
-public import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
@@ -62,10 +61,8 @@ private def segmentMap (hs : Continuous fun x ↦ TotalSpace.mk' F (b x) (s x))
     (ht : Continuous fun x ↦ TotalSpace.mk' F (b x) (t x)) :
     C(unitInterval × P.fst, TotalSpace F E) where
   toFun p := TotalSpace.mk' F (b p.2) ((1 - (p.1 : ℝ)) • s p.2 + (p.1 : ℝ) • t p.2)
-  continuous_toFun := Continuous.add_totalSpace ℝ
-    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul_totalSpace
-      (hs.comp continuous_snd))
-    ((continuous_subtypeVal.comp continuous_fst).smul_totalSpace (ht.comp continuous_snd))
+  continuous_toFun := (hs.comp continuous_snd).one_sub_smul_add_smul_totalSpace F
+    (ht.comp continuous_snd) (continuous_subtypeVal.comp continuous_fst)
 
 private theorem segmentMap_zero (hs : Continuous fun x ↦ TotalSpace.mk' F (b x) (s x))
     (ht : Continuous fun x ↦ TotalSpace.mk' F (b x) (t x)) (x : P.fst) :

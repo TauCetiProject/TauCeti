@@ -53,6 +53,8 @@ Chevalley--Demazure construction.
   one step.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_baseChangeMap`: scalar extension of a coordinate
   morphism preserves the matrix read from a point.
+* `TauCeti.GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm`: base change does not change
+  the matrix of a point.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_pointsBaseChange`: base change of a base-valued
   point maps its matrix along `R → K`.
 * `TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul`:
@@ -573,6 +575,22 @@ theorem pointToGeneralLinear_baseChangeMap
     AlgHom.comp_apply,
     AlgHom.baseChangePointsMulEquiv_symm_apply, _root_.CommHopfAlgCat.hom_comp]
   rw [coordinateHopfAlgebraBaseChangeIso_inv_X, CommHopfAlgCat.baseChangeMap_apply_tmul]
+
+/-- **Base change of `GLₙ` does not change matrices of points**: a point of the base change of
+`GLₙ/R` with values in a `K`-algebra has the same matrix when it is restricted to `O(GLₙ/R)` and
+when it is read in `O(GLₙ/K)`. -/
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm
+    (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
+    (n : ℕ) {A : Type*} [CommRing A] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
+    (f : WithConv (CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R n) →ₐ[K] A)) :
+    pointsMulEquiv (R := R) n ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra R n) (R := A)).symm f) =
+      pointsMulEquiv (R := K) n
+        (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso R K n).inv.hom f) := by
+  have h := pointToGeneralLinear_baseChangeMap R K n _ (𝟙 _) f
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, CategoryTheory.Functor.map_id, Category.comp_id] at h
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, BialgHom.mapDomain_apply]
+  exact h.symm
 
 /-- **Base change of a base-valued point maps its matrix along `R → K`.** Reading the base change
 `AlgHom.pointsBaseChange K f` of an `R`-point `f` of `O(GLₙ/R)` as a matrix through

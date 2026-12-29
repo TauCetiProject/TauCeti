@@ -89,7 +89,7 @@ private lemma renyiDiv_infinitePi_of_countable [Countable ι] {α : ℝ} (hα : 
   -- The divergence over the coordinates in `s n` tends to the divergence of the products, and is
   -- the partial sum over `s n`.
   have h := tendsto_renyiDiv_map_of_iSup_comap_eq hα (Measure.infinitePi P) (Measure.infinitePi Q)
-    (g := fun n ↦ (s n).restrict) (fun n ↦ Finset.measurable_restrict (s n))
+    (g := fun n ↦ (s n).restrict)
     (fun _ _ hmn ↦ Filtration.piFinset.mono (hs hmn)) (Filtration.iSup_piFinset_eq_pi hcover)
   simp_rw [renyiDiv_map_restrict_infinitePi] at h
   exact tendsto_nhds_unique h (CompleteLattice.summable.hasSum.comp hs')
