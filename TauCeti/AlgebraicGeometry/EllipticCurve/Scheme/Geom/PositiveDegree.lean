@@ -253,16 +253,8 @@ private theorem positiveDegreeCohomology_projModelOver {R : Type u} [CommRing R]
   let deg (t : U.left) : ℤ := relativePicardFiberDegree E₀.structureMap (T := op U)
     (U.left.fromSpecResidueField t) (QuotientGroup.mk (LineBundleClass.mk B))
   have hdeg (t : U.left) : deg t = letI := f₁.fiberOverSpecResidueField t
-      ((InvertibleSheaf.pullback (f₁.fiberι t)).obj B).eulerDegree (U.left.residueField t) := by
-    refine (relativePicardFiberDegree_mk_eq_eulerDegree_pullback E₀.structureMap (T := U)
-      (U.left.fromSpecResidueField t) _).trans ?_
-    rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
-    -- The fibre `f₁.fiber t` is `pullback f₁ (U.left.fromSpecResidueField t)`, with inclusion
-    -- `pullback.fst` and structure morphism `pullback.snd` over `Spec κ(t)`.
-    dsimp only [Scheme.Hom.fiber, Scheme.Hom.fiberι, Scheme.Hom.fiberOverSpecResidueField,
-      Scheme.Hom.fiberToSpecResidueField]
-    -- The two sides now differ only by the eta rule `CommRingCat.of κ(t) = κ(t)`.
-    rfl
+      ((InvertibleSheaf.pullback (f₁.fiberι t)).obj B).eulerDegree (U.left.residueField t) :=
+    relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber E₀.structureMap B t
   let D : U.left.Opens := ⟨deg ⁻¹' A,
     isLocallyConstant_relativePicardFiberDegree E₀.structureMap U _ A⟩
   obtain ⟨e⟩ : Nonempty (((InvertibleSheaf.pullback k).obj B).obj ≅ M.obj) := by
