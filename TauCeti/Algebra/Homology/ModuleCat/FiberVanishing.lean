@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.LocalProperties.Fiber.Homology
 
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.Schanuel
-import TauCeti.LinearAlgebra.Exact
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Homology of a complex of modules vanishing on every fibre
@@ -250,13 +251,9 @@ theorem finite_projective_truncLE_of_fiber_vanishing (b : ℤ)
     have : Module.Projective R (P.X (b + 1) ⧸ LinearMap.range d) :=
       P.projective_quotient_range_of_forall_subsingleton (j := b + 1) (i := b)
         (k := b + 1 + 1) (by simp) (by simp) h
-    have : Module.Projective R (LinearMap.range d) := by
-      rw [← Submodule.ker_mkQ (LinearMap.range d)]
-      exact (LinearMap.range d).mkQ.projective_ker_of_surjective (LinearMap.range d).mkQ_surjective
-    obtain ⟨r, hr⟩ := d.exists_leftInverse_subtype_ker_of_projective_range
-    have : Module.Finite R (LinearMap.ker d) :=
-      Module.Finite.of_surjective r (fun x ↦ ⟨x, LinearMap.congr_fun hr x⟩)
-    have : Module.Projective R (LinearMap.ker d) := Module.Projective.of_split _ r hr
+    obtain ⟨_, hc⟩ := d.isComplemented_ker_of_projective_quotient
+    have := Module.Finite.of_isCompl hc
+    have := Module.Projective.of_isCompl hc
     let e : (P.truncLE b).X b ≃ₗ[R] LinearMap.ker d :=
       (P.truncLEXIsoCycles b ≪≫ P.cyclesIsoSc' (b - 1) b (b + 1) (by simp)
         (by simp) ≪≫ (P.sc' (b - 1) b (b + 1)).moduleCatCyclesIso).toLinearEquiv
