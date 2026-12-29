@@ -36,11 +36,11 @@ variation of the conjugates `g_t = φ_t ∘ f ∘ φ_t⁻¹` of `f`
 (`TauCeti.hasDerivAt_coboundary_of_semiconj`). For a rational map `f = P / Q` and a polynomial
 vector field `a` of degree at most `2`, a holomorphic vector field on the Riemann sphere, the
 coboundary `δ_f a` is a holomorphic vector field along `f`: the restriction of the element
-`RatFunc.coboundary f a` of `RatFunc.vectorFieldsAlong f` (`RatFunc.eval_coboundary_div`). When `f`
-has degree at least `2`, `δ_f a = 0` only for `a = 0` (`TauCeti.eq_zero_of_coboundary_eq_zero`). The
-coboundary is how the infinitesimal deformations of a rational map that come from Möbius
-conjugation are recognized among all of them, and how an invariant Beltrami coefficient is turned
-into an infinitesimal deformation.
+`RatFunc.coboundary f a` of `RatFunc.vectorFieldsAlong f` (`RatFunc.eval_coboundary_div`). When `𝕜`
+has characteristic zero and `f`, in lowest terms, has degree at least `2`, `δ_f a = 0` only for
+`a = 0` (`TauCeti.eq_zero_of_coboundary_eq_zero`). The coboundary is how the infinitesimal
+deformations of a rational map that come from Möbius conjugation are recognized among all of them,
+and how an invariant Beltrami coefficient is turned into an infinitesimal deformation.
 
 At points where `f` and `g` are differentiable, the coboundary obeys the cocycle rule
 `δ_{g ∘ f} v = (δ_g v) ∘ f + (g' ∘ f) · δ_f v` (`TauCeti.coboundary_comp`), so, when `f` is
@@ -81,8 +81,9 @@ coefficient `μ`.
   `g_t` with `g_t ∘ φ_t = φ_t ∘ f`, when `φ_t = id + t v + o(t)`.
 * `RatFunc.eval_coboundary_div`: for `f = P / Q` and a polynomial `a` of degree at most `2`, `δ_f a`
   is the restriction of the element `RatFunc.coboundary f a` of `T_f`.
-* `TauCeti.eq_zero_of_coboundary_eq_zero`: in characteristic zero, for `f = P / Q` of degree at
-  least `2` and a polynomial `a` of degree at most `2`, `δ_f a = 0` implies `a = 0`.
+* `TauCeti.eq_zero_of_coboundary_eq_zero`: in characteristic zero, for `f = P / Q` in lowest
+  terms of degree at least `2` and a polynomial `a` of degree at most `2`, `δ_f a = 0` implies
+  `a = 0`.
 * `TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE`, `TauCeti.tendsto_coboundary_cobounded`,
   `TauCeti.tendsto_neg_coboundary_div_sq_cobounded`: for `v` continuous on the sphere, `δ_f v`
   read in the charts at `∞` has a limit at each pole of `f` and at `z = ∞`, provided that `f`

@@ -309,6 +309,7 @@ noncomputable def coboundary (f : RatFunc K) : degreeLE K 2 →ₗ[K] f.vectorFi
 
 /-- The coboundary of `a` along `f` is `a ∘ f - f' a`, where the derivative of `f = P / Q` is
 `f' = W(Q, P) / Q²`. -/
+@[simp]
 theorem coe_coboundary_apply (f : RatFunc K) (a : degreeLE K 2) :
     (f.coboundary a : RatFunc K) =
       aeval f (a : K[X]) - algebraMap K[X] (RatFunc K) (wronskian f.denom f.num) /
@@ -328,7 +329,7 @@ theorem coe_coboundary_eq_div (f : RatFunc K) (a : degreeLE K 2) :
 @[simp]
 theorem coboundary_X : (X : RatFunc K).coboundary = 0 := by
   ext a
-  simp [coe_coboundary_apply, wronskian, aeval_X_left_eq_algebraMap]
+  simp [wronskian, aeval_X_left_eq_algebraMap]
 
 /-- **No nonzero holomorphic vector field is invariant.** In characteristic zero, if `f` has degree
 at least `2`, then a holomorphic vector field `a` on the projective line with `δ_f a = 0` is

@@ -125,13 +125,17 @@ theorem max_natDegree_le_natDegree_wronskian_add_one [IsDomain R] [CharZero R] {
     -- If the degrees agree, cancel the leading term of `b` against that of `a`.
     set b' := C a.leadingCoeff * b - C b.leadingCoeff * a with hb'
     have hW : wronskian a b' = C a.leadingCoeff * wronskian a b := by
-      rw [hb', wronskian_sub_C_mul_right, ← smul_eq_C_mul, ← smul_eq_C_mul,
-        ← wronskianBilin_apply, map_smul, wronskianBilin_apply]
+      rw [hb', wronskian_sub_C_mul_right]
+      simp only [wronskian, derivative_mul, derivative_C, zero_mul, zero_add]
+      ring
     have hW0 : wronskian a b' ≠ 0 := hW ▸ mul_ne_zero (C_ne_zero.2 ha) hw
     have hle : b'.natDegree ≤ a.natDegree - 1 := by
       refine natDegree_le_pred ((natDegree_sub_le_of_le (natDegree_C_mul_le _ _)
         (natDegree_C_mul_le _ _)).trans (by omega)) ?_
-      simp [hb', hab, mul_comm, ← coeff_natDegree]
+      -- The coefficient of `b'` in degree `deg a = deg b` is `lc(a) lc(b) - lc(b) lc(a)`.
+      have hcb : b.coeff a.natDegree = b.leadingCoeff := by rw [hab, coeff_natDegree]
+      rw [hb', coeff_sub, coeff_C_mul, coeff_C_mul, hcb, coeff_natDegree]
+      ring
     have := key hW0 (by omega)
     rw [hW, natDegree_C_mul ha] at this
     omega
