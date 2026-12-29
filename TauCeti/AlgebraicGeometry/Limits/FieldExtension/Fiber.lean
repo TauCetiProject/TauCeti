@@ -84,10 +84,13 @@ theorem fiberDiagramObjIso_hom_snd (F : FiniteSubextension k K) :
     (fiberDiagramObjIso f g K F).hom ≫ pullback.snd _ f = pullback.snd _ f := by
   simp [fiberDiagramObjIso_hom]
 
-/-- The identification of `X_F` with the stage at `F` lies over `X`. -/
+/-- The identification of `X_F` with the stage at `F` lies over `X`. The structure morphism of the
+stage is written in the simp-normal form of
+`AlgebraicGeometry.finiteSubextensionSpecOverDiagram_obj_hom`. -/
 @[reassoc (attr := simp)]
 theorem fiberDiagramObjIso_inv_snd (F : FiniteSubextension k K) :
-    (fiberDiagramObjIso f g K F).inv ≫ pullback.snd _ f = pullback.snd _ f := by
+    (fiberDiagramObjIso f g K F).inv ≫
+        pullback.snd ((finiteSubextensionSpecToBase k K).app (op F) ≫ g) f = pullback.snd _ f := by
   simp [fiberDiagramObjIso_inv]
 
 /-- For finite subextensions `F ⊆ E` of `K / k`, the transition map of `fiberDiagram` from the stage
@@ -164,7 +167,8 @@ theorem exists_fiberTowerMap_comp_eq [Algebra.IsAlgebraic k K] [QuasiCompact (pu
   refine ⟨F.val, F.property, (fiberDiagramObjIso f g K F).inv ≫ v ≫ pullback.snd g h, ?_, ?_⟩
   · rw [reassoc_of% fiberTowerMap_comp_fiberDiagramObjIso_inv]
     exact (congrArg (· ≫ pullback.snd g h) hv).trans (pullback.lift_snd _ _ _)
-  · have ht : t.app (op F) ≫ g = pullback.snd _ f ≫ f :=
+  · have ht : t.app (op F) ≫ g =
+        pullback.snd ((finiteSubextensionSpecToBase k K).app (op F) ≫ g) f ≫ f :=
       (Category.assoc _ _ _).trans pullback.condition
     rw [Category.assoc, Category.assoc, ← pullback.condition, reassoc_of% hvt, ht,
       fiberDiagramObjIso_inv_snd_assoc]

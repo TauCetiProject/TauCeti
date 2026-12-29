@@ -78,7 +78,7 @@ theorem exists_finiteSubextension_pullback_eq_pullback [Algebra.IsAlgebraic k K]
   refine ⟨F.val, F.property, ?_⟩
   have h := congrArg (LineBundleClass.pullback (fiberDiagramObjIso f g K F).inv) ht
   simp only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w] at h
-  simpa only [Over.pullback_obj_hom, fiberDiagramObjIso_inv_snd] using h
+  simpa using h
 
 /-- **Line-bundle classes on `X_K` descend to a finite subextension.** Let `f : X ⟶ S` have
 quasi-compact and quasi-separated fibre over `g : Spec k ⟶ S`, and let `K / k` be algebraic. Then
