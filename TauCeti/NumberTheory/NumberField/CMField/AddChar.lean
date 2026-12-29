@@ -37,6 +37,9 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
   skew-adjoint adeles.
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_inv_two_smul_add_star`: `ψ_f` only sees the
   self-adjoint part, `ψ_f((x + conj x) / 2) = ψ_f(x)`.
+* `TauCeti.GlobalNumberFields.adeleAddChar_star` and
+  `TauCeti.GlobalNumberFields.adeleAddChar_inv_two_smul_add_star`: conjugation and projection
+  to the self-adjoint part preserve the standard character on the full adeles.
 * `TauCeti.GlobalNumberFields.adeleAddChar_matrixProdTracePairing_conjTranspose`: `ψ(tr(T M*))` is
   `ψ(tr(T* M))` for a matrix `T` over `E` and an adelic matrix `M`.
 * `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
@@ -109,6 +112,22 @@ theorem infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : InfiniteAdeleRing E}
     (ha : a ∈ skewAdjoint (InfiniteAdeleRing E)) : infiniteAdeleAddChar E a = 1 :=
   letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
   AddChar.map_eq_one_of_mem_skewAdjoint E _ infiniteAdeleAddChar_star ha
+
+/-- The standard additive character on the adeles is invariant under componentwise conjugation. -/
+@[simp]
+theorem adeleAddChar_star (a : 𝔸[E]) :
+    adeleAddChar E (star a.1, star a.2) = adeleAddChar E a := by
+  rw [adeleAddChar_apply, adeleAddChar_apply, infiniteAdeleAddChar_star, finiteAdeleAddChar_star]
+
+/-- Projection to the self-adjoint part preserves the value of the standard adelic character. -/
+theorem adeleAddChar_inv_two_smul_add_star (a : 𝔸[E]) :
+    adeleAddChar E ((2 : E)⁻¹ • (a + ((star a.1, star a.2) : 𝔸[E]))) = adeleAddChar E a := by
+  let : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+  rw [← invOf_eq_inv]
+  -- The adele ring and its module operations are defined by the product of its two factors.
+  simpa only [Prod.star_def] using
+    AddChar.map_invOf_two_smul_add_star (A := InfiniteAdeleRing E × 𝔸ᶠ[E]) E
+      (adeleAddChar E) (fun b ↦ by rw [Prod.star_def, adeleAddChar_star]) a
 
 /-- For a matrix `T` over a CM field and an adelic matrix `M`, given by its archimedean and finite
 components, `ψ(tr(T M*)) = ψ(tr(T* M))` for the standard character `ψ` of the adeles. -/
