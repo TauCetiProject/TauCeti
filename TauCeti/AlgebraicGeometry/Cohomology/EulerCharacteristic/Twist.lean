@@ -393,11 +393,9 @@ theorem exists_polynomial_eval_eq_twistedEulerChar (M : X.Modules) [M.IsFinitePr
       ∀ v : ℤ, p.eval (v : ℚ) = twistedEulerChar k M (a ^ v) := by
   obtain ⟨p, hp, hpv⟩ := exists_mvPolynomial_eval_eq_twistedEulerChar k M (fun _ : Unit ↦ a) hn
   refine ⟨MvPolynomial.uniqueAlgEquiv ℚ Unit p, ?_, fun v ↦ ?_⟩
-  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_
-    rw [MvPolynomial.coeff_uniqueAlgEquiv]
-    refine MvPolynomial.coeff_eq_zero_of_totalDegree_lt ?_
-    rw [← Finsupp.degree_apply, Finsupp.degree_single]
-    exact hp.trans_lt hN
+  · simpa only [mul_one, MvPolynomial.aeval_def, Polynomial.algebraMap_eq,
+      MvPolynomial.uniqueAlgEquiv_apply] using MvPolynomial.aeval_natDegree_le p hp
+        (fun _ ↦ Polynomial.X) fun _ ↦ Polynomial.natDegree_X_le
   · have h := hpv fun _ ↦ v
     rw [Fintype.prod_unique] at h
     rw [← h]

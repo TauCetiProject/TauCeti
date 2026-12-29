@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -164,29 +165,27 @@ theorem coe_eulerIntersectionNumber_eq_coeff {a : ι → LineBundleClass X} {p :
   rw [← Finset.prod_subset s.subset_univ fun i _ hi ↦ by simp [hi]]
   exact Finset.prod_congr rfl fun i hi ↦ by simp [hi]
 
-/-- **The self-intersection number of one class is `|ι|!` times a leading coefficient.** If a
-polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, M ⊗ aⁿ)` for all `n ∈ ℕ`, then
+/-- **The self-intersection number of one class is `|ι|!` times the coefficient of `X^{|ι|}`.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, M ⊗ aⁿ)` for all `n ≤ |ι|`, then
 `(a^{|ι|} · M)` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. For `X` proper and `M` coherent
 with support of dimension at most `|ι|`, such a `q` exists by
 `AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`. -/
 theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
     {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
-    (hqa : ∀ n : ℕ, q.eval (n : ℚ) = twistedEulerChar k M (a ^ n)) :
+    (hqa : ∀ n ≤ Fintype.card ι, q.eval (n : ℚ) = twistedEulerChar k M (a ^ n)) :
     (eulerIntersectionNumber k M (fun _ : ι ↦ a) : ℚ) =
       (Fintype.card ι).factorial * q.coeff (Fintype.card ι) := by
   classical
   -- The mixed difference of the constant family is the `|ι|`-th forward difference of `q` at `0`,
   -- which is `|ι|! q_{|ι|}`.
   rw [← Polynomial.fwdDiff_iter_eval_of_natDegree_le hq 0, fwdDiff_iter_eq_sum_shift,
-    eulerIntersectionNumber_eq_sum, ← Finset.powerset_univ]
-  push_cast
-  simp only [Finset.prod_const, ← hqa]
-  rw [Finset.sum_powerset_apply_card fun j ↦ (-1 : ℚ) ^ (Fintype.card ι - j) * q.eval (j : ℚ),
-    Finset.card_univ]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [nsmul_eq_mul, zsmul_eq_mul, zero_add, mul_one]
-  push_cast
-  ring
+    eulerIntersectionNumber_eq_sum]
+  have h := Finset.sum_powerset_neg_one_pow_card_sdiff_smul (Finset.univ : Finset ι)
+    fun j ↦ q.eval (j : ℚ)
+  simp only [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Finset.powerset_univ] at h
+  simp only [zero_add, nsmul_one, ← h, Int.cast_sum]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Finset.prod_const, hqa _ s.card_le_univ, zsmul_eq_mul, Int.cast_mul]
 
 section Proper
 
@@ -407,12 +406,12 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
     Scheme.Modules.eulerIntersectionNumber_option, Scheme.Modules.eulerIntersectionNumber_congr
       (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
 
-/-- **The self-intersection number of one class is `|ι|!` times a leading coefficient.** If a
-polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, aⁿ)` for all `n ∈ ℕ`, then `(a^{|ι|})`
-is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. -/
+/-- **The self-intersection number of one class is `|ι|!` times the coefficient of `X^{|ι|}`.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, aⁿ)` for all `n ≤ |ι|`, then
+`(a^{|ι|})` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. -/
 theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
     {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
-    (hqa : ∀ n : ℕ, q.eval (n : ℚ) =
+    (hqa : ∀ n ≤ Fintype.card ι, q.eval (n : ℚ) =
       Scheme.Modules.twistedEulerChar k (InvertibleSheaf.trivial X).obj (a ^ n)) :
     (eulerIntersectionNumber k (fun _ : ι ↦ a) : ℚ) =
       (Fintype.card ι).factorial * q.coeff (Fintype.card ι) :=

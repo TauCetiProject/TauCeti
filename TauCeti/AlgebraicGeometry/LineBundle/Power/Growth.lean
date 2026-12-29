@@ -8,11 +8,14 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
+import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
@@ -25,8 +28,7 @@ global section of `Lⁿ` after multiplication by `sⁿ`, for all large `n`
 product of sections of tensor powers restricts to the product of the restrictions, one bound `e`
 serves all the monomials in finitely many functions `xᵢ` on `X_s`: the function `∏ᵢ xᵢ^{αᵢ}`
 extends after multiplication by `sⁿ` as soon as `n ≥ e ∑ᵢ αᵢ`
-(`AlgebraicGeometry.Scheme.Modules.exists_forall_exists_map_eq_prod_pow_smul_tensorPowSection`,
-stated for sections over any quasi-compact quasi-separated open).
+(`AlgebraicGeometry.Scheme.Modules.exists_forall_exists_map_eq_prod_pow_smul_tensorPowSection`).
 
 If the `xᵢ` are algebraically independent over a ring `k` over which `X` lies, the extensions of
 the monomials are linearly independent over `k`, since multiplication by `sⁿ` is injective on the
@@ -41,9 +43,6 @@ behind the positivity of the top self-intersection number of an ample line bundl
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.exists_forall_exists_map_eq_prod_pow_smul_tensorPowSection`:
-  monomials in functions on `X_s` extend after multiplication by a power of `s` that is linear in
-  their degree.
 * `AlgebraicGeometry.Scheme.Modules.exists_linearIndependent_tensorPow_of_algebraicIndependent`:
   `|ι|` algebraically independent functions on `X_s` give `(D + 1)^{|ι|}` linearly independent
   global sections of `Lⁿ` whenever `n ≥ e |ι| D`.
@@ -70,68 +69,7 @@ universe u
 noncomputable section
 
 variable {X : Scheme.{u}} {L : X.Modules}
-  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] {U : X.Opens}
-
-/-- The function `f` on the nonvanishing locus `U_s` of a section `s` of `L` over `U` extends
-after multiplication by `sⁿ`: some section of `Lⁿ` over `U` restricts to `f • sⁿ` on `U_s`. -/
-private def Extends (s : Γ(L, U)) (n : ℕ) (f : Γ(X, L.nonvanishingLocus s)) : Prop :=
-  ∃ σ : Γ(tensorPow L n, U),
-    (tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op σ =
-      f • tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n
-
-private theorem extends_one (s : Γ(L, U)) (n : ℕ) : Extends s n 1 :=
-  ⟨tensorPowSection s n, by rw [map_tensorPowSection, one_smul]⟩
-
-private theorem Extends.mul {s : Γ(L, U)} {a b : ℕ} {f g : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (hg : Extends s b g) : Extends s (b + a) (f * g) := by
-  obtain ⟨σ, hσ⟩ := hf
-  obtain ⟨τ, hτ⟩ := hg
-  exact ⟨mulTensorPowSections σ τ, by
-    rw [map_mulTensorPowSections, hσ, hτ, mulTensorPowSections_smul_tensorPowSection]⟩
-
-private theorem Extends.mono {s : Γ(L, U)} {a n : ℕ} {f : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (h : a ≤ n) : Extends s n f := by
-  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le h
-  simpa only [one_mul] using (extends_one s c).mul hf
-
-private theorem Extends.pow {s : Γ(L, U)} {a : ℕ} {f : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (m : ℕ) : Extends s (a * m) (f ^ m) := by
-  induction m with
-  | zero => simpa only [mul_zero, pow_zero] using extends_one s 0
-  | succ m ih => simpa only [pow_succ, mul_add, mul_one, add_comm] using ih.mul hf
-
-private theorem extends_prod {s : Γ(L, U)} {ι : Type*} (t : Finset ι) {a : ι → ℕ}
-    {f : ι → Γ(X, L.nonvanishingLocus s)} (h : ∀ i ∈ t, Extends s (a i) (f i)) :
-    Extends s (∑ i ∈ t, a i) (∏ i ∈ t, f i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty, Finset.prod_empty] using extends_one s 0
-  | insert i t hi ih =>
-    rw [Finset.sum_insert hi, Finset.prod_insert hi, add_comm]
-    exact (h i (Finset.mem_insert_self i t)).mul
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
-
-/-- **Monomials extend after multiplication by a power of the section linear in their degree.**
-Let `s` be a section of an invertible sheaf `L` over a quasi-compact quasi-separated open `U`, and
-`x` a finite family of functions on the nonvanishing locus `U_s`. There is `e > 0` such that for
-every multi-exponent `α` and every `n ≥ e ∑ᵢ αᵢ`, some section of `Lⁿ` over `U` restricts on `U_s`
-to `(∏ᵢ xᵢ^{αᵢ}) • sⁿ`. -/
-theorem exists_forall_exists_map_eq_prod_pow_smul_tensorPowSection (hU : IsCompact (U : Set X))
-    (hU' : IsQuasiSeparated (U : Set X)) (s : Γ(L, U)) {ι : Type*} [Finite ι]
-    (x : ι → Γ(X, L.nonvanishingLocus s)) :
-    ∃ e : ℕ, 0 < e ∧ ∀ (α : ι →₀ ℕ) (n : ℕ), e * α.degree ≤ n →
-      ∃ σ : Γ(tensorPow L n, U),
-        (tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op σ =
-          (α.prod fun i m ↦ x i ^ m) •
-            tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n := by
-  -- Each `xᵢ` extends after multiplication by `sⁿ` for all large `n`, hence for a common `n`.
-  have hext := Filter.eventually_all.mpr fun i ↦
-    eventually_exists_map_eq_smul_tensorPowSection hU hU' s (x i)
-  obtain ⟨e, he⟩ := Filter.eventually_atTop.mp hext
-  refine ⟨e + 1, e.succ_pos, fun α n hn ↦ ?_⟩
-  have hx (i : ι) : Extends s (e + 1) (x i) := he (e + 1) e.le_succ i
-  refine Extends.mono (extends_prod α.support fun i _ ↦ (hx i).pow (α i)) ?_
-  rwa [← Finset.mul_sum, ← Finsupp.degree_apply]
+  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
 
 attribute [local instance] Scheme.algebraOfOver
 
@@ -162,38 +100,26 @@ theorem exists_linearIndependent_tensorPow_of_algebraicIndependent (k : Type u) 
   choose σ hσ using fun α ↦ H (m α) n (hdeg α)
   refine ⟨σ, ?_⟩
   -- The monomials in `x` are linearly independent over `k`.
-  have hmon : LinearIndependent k fun α ↦ ((m α).prod fun i j ↦ x i ^ j) := by
-    convert ((MvPolynomial.basisMonomials ι k).linearIndependent.comp m hm).map'
-      (MvPolynomial.aeval x).toLinearMap (LinearMap.ker_eq_bot.mpr hx) using 1
-    funext α
-    simp [MvPolynomial.aeval_monomial]
+  have hmon : LinearIndependent k fun α ↦ ((m α).prod fun i j ↦ x i ^ j) :=
+    hx.linearIndependent_prod_pow.comp m hm
   rw [Fintype.linearIndependent_iff] at hmon ⊢
   intro g hg
   refine hmon g ?_
   -- Restricted to `X_s`, the relation becomes `(∑ α, g α • xᵅ) • sⁿ = 0`.
-  have halg (c : k) : X.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op
-      (baseRingToGlobalSections k X c) = algebraMap k Γ(X, L.nonvanishingLocus s) c := by
-    rw [← Scheme.presheaf_map_algebraMap (homOfLE (L.nonvanishingLocus_le s)) c,
-      algebraMap_eq_baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app_top,
-      CommRingCat.hom_ofHom]
   have hres := congrArg ((tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op) hg
-  simp only [map_sum, map_zero, base_smul_globalSections, map_smul, hσ, halg, smul_smul,
-    ← Finset.sum_smul] at hres
+  simp only [map_sum, map_zero, base_smul_globalSections_eq_baseRingToStructurePresheaf_smul,
+    presheaf_map_baseRingToStructurePresheaf_smul, hσ, smul_smul, ← Finset.sum_smul] at hres
   -- Multiplication by `sⁿ` is injective on the functions on `X_s`.
-  have hs : L.nonvanishingLocus s ≤
-      L.nonvanishingLocus (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl le_rfl
-  have hinj := (bijective_smul_tensorPowSection _ (fun W i ↦ by
-    simpa only [Category.comp_id] using (le_nonvanishingLocus_iff _ (𝟙 _)).mp hs W i) n _
-      (𝟙 _)).1
-  refine hinj ?_
-  simpa only [op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply, zero_smul,
-    Algebra.smul_def] using hres
+  have hs : L.nonvanishingLocus (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) =
+      L.nonvanishingLocus s := by
+    rw [nonvanishingLocus_map, inf_idem]
+  refine (smulTensorPowSectionEquiv hs n).injective ?_
+  simpa only [map_zero, smulTensorPowSectionEquiv_apply, Algebra.smul_def,
+    algebraMap_eq_baseRingToStructurePresheaf_app] using hres
 
-/-- **Sections of powers of a line bundle grow like `nᵈ`.** Let `L` be an invertible sheaf on a
-proper scheme `X` over a field `k`, with a global section `s` whose nonvanishing locus `X_s` has
-ring of functions of Krull dimension at least `d`. Then `dim_k Γ(X, Lⁿ) ≥ c nᵈ` for some `c > 0`
+/-- **Sections of powers of a line bundle grow at least like `nᵈ`.** Let `L` be an invertible sheaf
+on a proper scheme `X` over a field `k`, with a global section `s` whose nonvanishing locus `X_s`
+has ring of functions of Krull dimension at least `d`. Then `dim_k Γ(X, Lⁿ) ≥ c nᵈ` for some `c > 0`
 and all `n`. -/
 theorem exists_pos_forall_le_finrank_tensorPow (k : Type u) [Field k]
     [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] (s : Γ(L, ⊤)) {d : ℕ}
