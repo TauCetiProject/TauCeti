@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RE
-public import TauCeti.Computability.Primrec.Tuple
 public import TauCeti.NumberTheory.Dioph.Coding
 public import TauCeti.NumberTheory.Dioph.NormalForm
 import TauCeti.Computability.RE
@@ -15,9 +14,12 @@ import TauCeti.Computability.RE
 # Diophantine sets are recursively enumerable
 
 Given a finite syntactic code `e : PolyExpr (Fin n ⊕ ℕ)` for an integer polynomial in `n` free
-variables and a finite block of `m` witness variables, searching through the primitive-recursive
-witness enumeration `TauCeti.enumTuple m` and halting when `e` evaluates to `0` defines a
-recursively enumerable predicate (`REPred`), uniformly in the code, witness arity and input.
+variables and a finite block of `m` witness variables, searching over `List ℕ` via `REPred.exists`
+(using Mathlib's native `Primcodable`/`Denumerable` encoding of lists, whose enumeration
+`Denumerable.ofNat (List ℕ)` is primitive recursive by `Primrec.ofNat` and visits every tuple by
+`Denumerable.ofNat_encode`) and halting when the list has length `m` and `e` evaluates to `0`
+defines a recursively enumerable predicate (`REPred`), uniformly in the code, witness arity and
+input.
 
 Combined with the finite Diophantine normal form (`Dioph.exists_fin_mvPolynomial`), this shows
 that every Diophantine subset of `Fin n → ℕ` is recursively enumerable (`Dioph.rePred`), which is
@@ -80,40 +82,37 @@ theorem rePred_exists_polyExpr_eval_nat_eq_zero (n : ℕ) :
       ∃ y : Fin p.1.2 → ℕ,
         p.1.1.eval (Nat.cast ∘ Sum.elim p.2 fun j => if h : j < p.1.2 then y ⟨j, h⟩ else 0) =
           0 := by
-  have hcast : Primrec fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × ℕ =>
-      (fun i : Fin n => (q.1.2 i : ℤ), (enumTuple q.1.1.2 q.2).map (Nat.cast : ℕ → ℤ)) :=
+  have hcast : Primrec fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
+      (fun i : Fin n => (q.1.2 i : ℤ), q.2.map (Nat.cast : ℕ → ℤ)) :=
     Primrec.pair
       (Primrec.fin_curry.2 (Primrec.int_natCast.comp
         (Primrec.fin_app.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)))
-      (Primrec.list_map
-        (primrec₂_enumTuple.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)
-        (Primrec.int_natCast.comp Primrec.snd).to₂)
-  have htest : PrimrecPred fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × ℕ =>
+      (Primrec.list_map Primrec.snd (Primrec.int_natCast.comp Primrec.snd).to₂)
+  have hlen : PrimrecPred fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
+      q.2.length = q.1.1.2 :=
+    Primrec.eq.comp (Primrec.list_length.comp Primrec.snd)
+      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
+  have heval : PrimrecPred fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
       q.1.1.1.eval (Sum.elim (fun i => (q.1.2 i : ℤ))
-        fun j => ((enumTuple q.1.1.2 q.2).map (Nat.cast : ℕ → ℤ)).getD j 0) = 0 :=
+        fun j => (q.2.map (Nat.cast : ℕ → ℤ)).getD j 0) = 0 :=
     Primrec.eq.comp
       ((PolyExpr.primrec_eval_sum_fin_list n).comp hcast
         (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
       (Primrec.const 0)
-  refine (ComputablePred.rePred_exists
-    (p := fun (p : (PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) (k : ℕ) =>
-      p.1.1.eval (Sum.elim (fun i => (p.2 i : ℤ))
-        fun j => ((enumTuple p.1.2 k).map (Nat.cast : ℕ → ℤ)).getD j 0) = 0)
-    htest.computablePred).of_eq fun p => ?_
+  refine (REPred.exists (β := List ℕ) (hlen.and heval).computablePred.to_re).of_eq fun p => ?_
   constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨fun j => (enumTuple p.1.2 k).getD j.val 0, ?_⟩
+  · rintro ⟨l, hl, hk⟩
+    refine ⟨fun j => l.getD j.val 0, ?_⟩
     rw [eval_sum_elim_natCast_list] at hk
     convert hk using 2
     ext (i | j)
     · rfl
     · by_cases hj : j < p.1.2
       · simp [hj]
-      · simp [hj, List.getD_eq_getElem?_getD]
+      · simp [hj, List.getD_eq_getElem?_getD, hl]
   · rintro ⟨y, hy⟩
-    obtain ⟨k, hk⟩ := exists_enumTuple_ofFn y
-    refine ⟨k, ?_⟩
-    rw [hk, eval_sum_elim_natCast_list]
+    refine ⟨List.ofFn y, List.length_ofFn, ?_⟩
+    rw [eval_sum_elim_natCast_list]
     convert hy using 2
     ext (i | j)
     · rfl
@@ -151,46 +150,39 @@ theorem rePred_exists_forall_mem_polyExpr_eval_int_eq_zero (n : ℕ) :
       ∃ y : Fin p.1.2 → ℤ,
         ∀ e ∈ p.1.1,
           e.eval (Sum.elim p.2 fun j => if h : j < p.1.2 then y ⟨j, h⟩ else 0) = 0 := by
-  let env (q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × ℕ) :
-      (Fin n → ℤ) × List ℤ :=
-    (q.1.2, enumIntTuple q.1.1.2 q.2)
-  have henv : Primrec env :=
-    Primrec.pair
-      (Primrec.snd.comp Primrec.fst)
-      (primrec₂_enumIntTuple.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)
+  have henv : Primrec fun q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ =>
+      (q.1.2, q.2) :=
+    Primrec.pair (Primrec.snd.comp Primrec.fst) Primrec.snd
+  have hlen : PrimrecPred fun q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ =>
+      q.2.length = q.1.1.2 :=
+    Primrec.eq.comp (Primrec.list_length.comp Primrec.snd)
+      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
   have heq : PrimrecRel fun (e : PolyExpr (Fin n ⊕ ℕ))
-      (q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × ℕ) =>
-      e.eval (Sum.elim (env q).1 fun j => (env q).2.getD j 0) = 0 :=
+      (q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ) =>
+      e.eval (Sum.elim q.1.2 fun j => q.2.getD j 0) = 0 :=
     Primrec.eq.comp
       ((PolyExpr.primrec_eval_sum_fin_list n).comp (henv.comp Primrec.snd) Primrec.fst)
       (Primrec.const 0)
-  have htest : PrimrecPred fun q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × ℕ =>
-      ∀ e ∈ q.1.1.1, e.eval (Sum.elim (env q).1 fun j => (env q).2.getD j 0) = 0 :=
+  have hall : PrimrecPred fun q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ =>
+      ∀ e ∈ q.1.1.1, e.eval (Sum.elim q.1.2 fun j => q.2.getD j 0) = 0 :=
     heq.forall_mem_list.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)) Primrec.id
-  refine (ComputablePred.rePred_exists
-    (p := fun (p : (List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) (k : ℕ) =>
-      ∀ e ∈ p.1.1, e.eval (Sum.elim (env (p, k)).1 fun j => (env (p, k)).2.getD j 0) = 0)
-    htest.computablePred).of_eq fun p => ?_
+  refine (REPred.exists (β := List ℤ) (hlen.and hall).computablePred.to_re).of_eq fun p => ?_
   constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨fun j => (enumIntTuple p.1.2 k).getD j.val 0, fun e he => ?_⟩
+  · rintro ⟨l, hl, hk⟩
+    refine ⟨fun j => l.getD j.val 0, fun e he => ?_⟩
     convert hk e he using 2
     ext (i | j)
     · rfl
-    · simp only [Sum.elim_inr]
-      by_cases hj : j < p.1.2
-      · simp [hj, env]
-      · simp [hj, env, List.getD_eq_getElem?_getD]
+    · by_cases hj : j < p.1.2
+      · simp [hj]
+      · simp [hj, List.getD_eq_getElem?_getD, hl]
   · rintro ⟨y, hy⟩
-    obtain ⟨k, hk⟩ := exists_enumIntTuple_ofFn y
-    refine ⟨k, fun e he => ?_⟩
+    refine ⟨List.ofFn y, List.length_ofFn, fun e he => ?_⟩
     convert hy e he using 2
     ext (i | j)
     · rfl
-    · simp only [Sum.elim_inr, env, hk, List.getD_eq_getElem?_getD]
-      by_cases hj : j < p.1.2
-      · simp [hj]
-      · simp [hj]
+    · simp only [Sum.elim_inr, List.getD_eq_getElem?_getD]
+      by_cases hj : j < p.1.2 <;> simp [hj]
 
 /-- For any finite system of integer polynomials in `n` free variables and `m` witness variables,
 the set of integer tuples `x` for which the system has an integer solution `y` is recursively

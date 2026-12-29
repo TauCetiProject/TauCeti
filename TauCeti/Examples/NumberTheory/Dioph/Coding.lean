@@ -5,20 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.List
 public import TauCeti.NumberTheory.Dioph.RE
 import TauCeti.Examples.NumberTheory.Dioph.NormalForm
 
 /-!
 # Checks for effective polynomial coding and witness search
 
-These checks exercise `TauCeti.PolyExpr`, its canonical normalization, the witness-tuple
-enumeration `TauCeti.enumTuple`, and `Dioph.rePred`:
+These checks exercise `TauCeti.PolyExpr`, its canonical normalization, Mathlib's native
+primitive-recursive enumeration `Denumerable.ofNat (List ℕ)`, and `Dioph.rePred`:
 
 * `X - 2` evaluates to `-2` at `0`, retaining signed integer coefficients.
 * `free X - witness Y` keeps the free and witness variable blocks distinct.
 * `PolyExpr.normalize` identifies `(X + 1) * (X - 1)` with `X * X - 1`.
-* With an empty witness block (`m = 0`), `enumTuple 0 0 = []` and `X₀ - 2` cuts out `{x | x 0 = 2}`
-  via a single evaluation.
+* `Denumerable.ofNat (List ℕ)` is primitive recursive (`Primrec.ofNat`), visits every finite
+  tuple (`Denumerable.ofNat_encode`), and in the zero-witness case (`m = 0`) visits `[]` at `0`
+  while `X₀ - 2` cuts out `{x | x 0 = 2}`.
 * The even natural numbers are recursively enumerable by `Dioph.rePred`.
 -/
 
@@ -48,15 +50,19 @@ theorem polyExpr_normalize_diff_squares :
     toMvPolynomial_const, map_one]
   ring
 
-/-- With an empty witness block (`m = 0`), `enumTuple 0 0 = []` and `X₀ - 2` vanishes for some
+/-- Mathlib's `Denumerable.ofNat (List ℕ)` is primitive recursive, visits every finite tuple, and
+in the zero-witness case (`m = 0`) visits `[]` at `0` while `X₀ - 2` vanishes for some
 `y : Fin 0 → ℕ` exactly when `x 0 = 2`. -/
-theorem enumTuple_zero_and_zero_witness (x : Fin 1 → ℕ) :
-    enumTuple 0 0 = [] ∧
+theorem denumerable_list_and_zero_witness (x : Fin 1 → ℕ) :
+    Primrec (Denumerable.ofNat (List ℕ)) ∧
+      (∀ {m : ℕ} (y : Fin m → ℕ), ∃ k, Denumerable.ofNat (List ℕ) k = List.ofFn y) ∧
+      Denumerable.ofNat (List ℕ) 0 = [] ∧
       ((∃ y : Fin 0 → ℕ,
         (sub (var (Sum.inl 0)) (const 2) : PolyExpr (Fin 1 ⊕ ℕ)).eval
           (Nat.cast ∘ Sum.elim x fun j => if h : j < 0 then y ⟨j, h⟩ else 0) = 0) ↔
         x 0 = 2) := by
-  refine ⟨enumTuple_zero 0, ?_⟩
+  refine ⟨Primrec.ofNat (List ℕ), fun y => ⟨Encodable.encode (List.ofFn y),
+      Denumerable.ofNat_encode _⟩, by simp, ?_⟩
   constructor
   · rintro ⟨_, hy⟩
     simp only [eval_sub, eval_var, eval_const, Function.comp_apply, Sum.elim_inl, sub_eq_zero] at hy
