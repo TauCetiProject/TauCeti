@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.StoppedProcessBefore
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -119,23 +120,13 @@ theorem norm_stopIndicator_le_add_of_le_leastGE [TopologicalSpace ι] [OrderTopo
     (hX : IsCadlag (X · ω)) (hjump : ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ c)
     (hσ : σ ω ≤ leastGE (fun t ω ↦ ‖X t ω‖) K ω) (t : ι) :
     ‖stopIndicator σ X t ω‖ ≤ K + c := by
-  have hc : 0 ≤ c := (norm_nonneg _).trans (hjump ⊥)
   have hlt (s : ι) (hs : (s : WithTop ι) < σ ω) : ‖X s ω‖ ≤ K :=
     (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le (hs.trans_le hσ))).le
   rcases eq_bot_or_bot_lt (σ ω) with h | h
-  · simpa [stopIndicator_apply_of_eq_bot h] using add_nonneg hK hc
-  rcases lt_or_ge (t : WithTop ι) (σ ω) with ht | ht
-  · rw [stopIndicator_apply_of_lt ht]
-    exact (hlt t ht).trans (le_add_of_nonneg_right hc)
-  · obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ht.trans_lt (WithTop.coe_lt_top t)).ne
-    rw [← hu] at h
-    rw [stopIndicator_apply_eq_of_le hu.ge (WithTop.coe_le_coe.1 (hu.trans_le ht)),
-      stopIndicator_apply_of_le (hu ▸ h) hu.le]
-    have hleft : ‖leftLimProcess X u ω‖ ≤ K :=
-      leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ ≤ K}) (isClosed_le continuous_norm
-        continuous_const) (WithTop.coe_lt_coe.1 h).not_isMin (hX.tendsto_nhdsLT u)
-        fun s hs ↦ hlt s (hu ▸ WithTop.coe_lt_coe.2 hs)
-    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump u))
+  · simpa [stopIndicator_apply_of_eq_bot h] using add_nonneg hK ((norm_nonneg _).trans (hjump ⊥))
+  · rw [stopIndicator_eq_indicator, indicator_of_mem h, ← stoppedProcessBefore_add_singleJump]
+    exact norm_add_le_of_le (norm_stoppedProcessBefore_le hX.tendsto_nhdsLT (hlt ⊥ h) hlt t)
+      ((norm_singleJump_le _ _ t ω).trans (hjump (σ ω).untopA))
 
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω} [ℱ.IsRightContinuous]
