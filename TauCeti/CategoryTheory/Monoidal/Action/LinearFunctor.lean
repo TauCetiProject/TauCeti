@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
-public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
+public import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Composition, natural transformations and equivalences of left-linear functors
@@ -45,6 +45,12 @@ diagrams. This file develops the structure these functors form:
 * `Adjunction.leftAdjointLeftLinear`: if the mates `linearityMate` are invertible, the left
   adjoint is left-linear, and the unit and counit are left-linear
   (`Adjunction.isLeftLinear_unit_leftAdjoint`, `Adjunction.isLeftLinear_counit_leftAdjoint`);
+* `Adjunction.isLeftLinear_mateEquiv` and `Adjunction.isLeftLinear_mateEquiv_symm`: Mathlib's
+  mates bijection preserves equivariance in both directions, as soon as the unit and the counit
+  that the relevant pasting uses are equivariant. Only the lax left-linear structures of the six
+  functors are needed. `Adjunction.isLeftLinear_conjugateEquiv` and
+  `Adjunction.isLeftLinear_conjugateEquiv_symm` are the same statements for conjugation,
+  through `Adjunction.conjugateEquiv_eq_mateEquiv`;
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
   functor is equivariant is an equivalence of categories with an action;
@@ -591,6 +597,63 @@ theorem isLeftLinear_counit_leftAdjoint [G.LaxLeftLinear C]
     Functor.comp_obj, Category.comp_id, leftAdjointLeftLinear_μₗ]
   rw [Category.assoc, IsIso.inv_comp_eq]
   exact (adj.linearityMate_comp_counit c d).symm
+
+section Equivariance
+
+/-! Mathlib's mates bijection preserves equivariance in both directions, as soon as the unit and
+the counit that the relevant pasting uses are equivariant. Only the lax left-linear structures of
+the six functors are needed, so a right adjoint carrying no more than the lax structure of
+`CategoryTheory.Adjunction.rightAdjointLaxLeftLinear` is allowed. -/
+
+variable {C}
+variable {D₃ : Type*} [Category* D₃] [MonoidalLeftAction C D₃]
+  {D₄ : Type*} [Category* D₄] [MonoidalLeftAction C D₄]
+  {F₁ : D ⥤ D'} {G₁ : D' ⥤ D} {F₂ : D₃ ⥤ D₄} {G₂ : D₄ ⥤ D₃} {V : D ⥤ D₃} {W : D' ⥤ D₄}
+  [F₁.LaxLeftLinear C] [G₁.LaxLeftLinear C] [F₂.LaxLeftLinear C] [G₂.LaxLeftLinear C]
+  [V.LaxLeftLinear C] [W.LaxLeftLinear C]
+  (adj₁ : F₁ ⊣ G₁) (adj₂ : F₂ ⊣ G₂)
+
+/-- The mate of an equivariant square is equivariant: its pasting uses the second unit and the
+first counit, which are assumed equivariant. -/
+instance isLeftLinear_mateEquiv [NatTrans.IsLeftLinear adj₂.unit C]
+    [NatTrans.IsLeftLinear adj₁.counit C] (α : TwoSquare V F₁ F₂ W)
+    [NatTrans.IsLeftLinear α C] : NatTrans.IsLeftLinear (mateEquiv adj₁ adj₂ α) C := by
+  rw [mateEquiv_apply]
+  infer_instance
+
+/-- The inverse mate of an equivariant square of right adjoints is equivariant: its pasting uses
+the first unit and the second counit, which are assumed equivariant. -/
+instance isLeftLinear_mateEquiv_symm [NatTrans.IsLeftLinear adj₁.unit C]
+    [NatTrans.IsLeftLinear adj₂.counit C] (β : TwoSquare G₁ W V G₂)
+    [NatTrans.IsLeftLinear β C] :
+    NatTrans.IsLeftLinear ((mateEquiv adj₁ adj₂).symm β) C := by
+  rw [mateEquiv_symm_apply]
+  infer_instance
+
+end Equivariance
+
+section ConjugateEquivariance
+
+variable {C}
+variable {L₁ L₂ : D ⥤ D'} {K₁ K₂ : D' ⥤ D}
+  [L₁.LaxLeftLinear C] [L₂.LaxLeftLinear C] [K₁.LaxLeftLinear C] [K₂.LaxLeftLinear C]
+  (a₁ : L₁ ⊣ K₁) (a₂ : L₂ ⊣ K₂)
+
+/-- The conjugate of an equivariant transformation of left adjoints is equivariant. -/
+instance isLeftLinear_conjugateEquiv [NatTrans.IsLeftLinear a₂.unit C]
+    [NatTrans.IsLeftLinear a₁.counit C] (α : L₂ ⟶ L₁) [NatTrans.IsLeftLinear α C] :
+    NatTrans.IsLeftLinear (conjugateEquiv a₁ a₂ α) C := by
+  rw [conjugateEquiv_eq_mateEquiv]
+  infer_instance
+
+/-- The inverse conjugate of an equivariant transformation of right adjoints is equivariant. -/
+instance isLeftLinear_conjugateEquiv_symm [NatTrans.IsLeftLinear a₁.unit C]
+    [NatTrans.IsLeftLinear a₂.counit C] (β : K₁ ⟶ K₂) [NatTrans.IsLeftLinear β C] :
+    NatTrans.IsLeftLinear ((conjugateEquiv a₁ a₂).symm β) C := by
+  rw [conjugateEquiv_symm_eq_mateEquiv_symm]
+  infer_instance
+
+end ConjugateEquivariance
 
 end CategoryTheory.Adjunction
 
