@@ -27,6 +27,10 @@ Both proofs reduce to Mathlib's `Nat.eq_sq_add_sq_iff`: the integer form through
 value, the rational form after clearing denominators and, in the converse direction, through
 `Rat.num_den_even_padicVal_of_even_padicVal`.
 
+Consequently a product of two coprime natural numbers is a sum of two squares exactly when both
+factors are (`Nat.Coprime.mul_eq_sq_add_sq_iff`): the indicator function of the sums of two squares
+is multiplicative.
+
 In particular a natural number is a sum of two natural squares exactly when it is a sum of two
 rational squares (`Nat.eq_sq_add_sq_iff_rat`).
 
@@ -235,6 +239,28 @@ theorem eq_sq_add_sq_iff {a : ℚ} :
 end Rat
 
 namespace Nat
+
+/-- A product of two coprime natural numbers is a sum of two squares if and only if both factors
+are. -/
+theorem Coprime.mul_eq_sq_add_sq_iff {m n : ℕ} (h : m.Coprime n) :
+    (∃ x y : ℕ, m * n = x ^ 2 + y ^ 2) ↔
+      (∃ x y : ℕ, m = x ^ 2 + y ^ 2) ∧ ∃ x y : ℕ, n = x ^ 2 + y ^ 2 := by
+  -- A prime dividing `a` does not divide `b`, so it has the same valuation at `a` and at `a * b`.
+  have key {a b : ℕ} (hab : a.Coprime b) (H : ∃ x y : ℕ, a * b = x ^ 2 + y ^ 2) :
+      ∃ x y : ℕ, a = x ^ 2 + y ^ 2 := by
+    simp only [Nat.eq_sq_add_sq_iff, Nat.padicValNat_def] at H ⊢
+    intro q hq hq4
+    have hqp := Nat.prime_of_mem_primeFactors hq
+    have : Fact q.Prime := ⟨hqp⟩
+    have hqb : ¬q ∣ b := fun hdvd ↦
+      hqp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hab (Nat.dvd_of_mem_primeFactors hq) hdvd)
+    have hb : b ≠ 0 := fun h0 ↦ hqb (h0 ▸ dvd_zero q)
+    have ha : a ≠ 0 := (Nat.mem_primeFactors.1 hq).2.2
+    have := H q (Nat.primeFactors_mono (_root_.dvd_mul_right a b) (mul_ne_zero ha hb) hq) hq4
+    rwa [Nat.multiplicity_mul ha hb, multiplicity_eq_zero_of_not_dvd hqb, add_zero] at this
+  refine ⟨fun H ↦ ⟨key h H, key h.symm (by rwa [mul_comm])⟩, ?_⟩
+  rintro ⟨⟨a, b, rfl⟩, c, d, rfl⟩
+  exact Nat.sq_add_sq_mul rfl rfl
 
 /-- A natural number is a sum of two squares of natural numbers if and only if it is a sum of two
 squares of rational numbers. -/
