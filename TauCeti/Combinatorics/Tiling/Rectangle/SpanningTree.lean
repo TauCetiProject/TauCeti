@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.UnitCurrent
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Connected
+import TauCeti.Combinatorics.Tiling.Rectangle.Grid.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Kirchhoff
 import TauCeti.Combinatorics.Tiling.Rectangle.Resistance
 
@@ -136,6 +137,14 @@ theorem exists_nat_mul_eq_of_squares [DecidableRel D.smithNetwork.graph.Adj]
   obtain ⟨C, hC0, hC, hH, hab⟩ := D.exists_nat_mul_eq_of_forall_exists_nat
     fun i => ⟨1, by rw [hsq, div_self (D.b_pos i).ne', Nat.cast_one]⟩
   exact ⟨C, hC0, hC, hH, fun i => (hab i).1⟩
+
+/-- The hypothesis of `exists_nat_mul_eq_of_squares` is needed: the rectangle `[0, 1) × [0, 2)`,
+tiled by itself, has a Smith network of two segments joined by conductance `1 / 2`, whose spanning
+trees have total weight `1 / 2`. -/
+example [DecidableRel (grid 1 1 one_pos two_pos).smithNetwork.graph.Adj] :
+    ∑ T ∈ (grid 1 1 one_pos two_pos).smithNetwork.graph.spanningTrees,
+      ∏ e ∈ T, (grid 1 1 one_pos two_pos).smithNetwork.edgeCond e = 1 / 2 := by
+  rw [sum_prod_edgeCond_grid, Nat.cast_one, one_mul, pow_one]
 
 /-! ### Kirchhoff's count -/
 
