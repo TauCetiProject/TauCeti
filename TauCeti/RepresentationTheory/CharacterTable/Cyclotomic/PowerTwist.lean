@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.Adjoin
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.Action
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Cyclotomic.Aut
 

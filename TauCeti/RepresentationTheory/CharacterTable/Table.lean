@@ -238,6 +238,19 @@ instance finite_irreducibleCharacters [IsSemisimpleRing (MonoidAlgebra k G)] :
   obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr h
   rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
 
+/-- **The irreducible characters are linearly independent** as functions `G → k`, over an
+algebraically closed field of any characteristic. The family is indexed by the set of irreducible
+characters; the group may be infinite. -/
+theorem linearIndependent_coe_irreducibleCharacters [IsAlgClosed k] :
+    LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) := by
+  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.mp χ.property
+  have := hρ
+  -- Equivalent representations have the same character.
+  have hind : Pairwise fun χ ψ ↦ IsEmpty ((ρ χ).Equiv (ρ ψ)) := fun χ ψ h ↦
+    ⟨fun e ↦ h (Subtype.ext ((hχ χ).symm.trans ((_root_.Representation.char_iso e).trans (hχ ψ))))⟩
+  simpa only [hχ] using linearIndependent_character ρ hind
+
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 
 variable (k G)
@@ -529,20 +542,6 @@ theorem basisIrreducibleCharacter_apply (i : Fin (Nat.card (ConjClasses G))) (g 
   have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   rw [basisIrreducibleCharacter, ClassFunction.basisOfIrreducibleCharacters_apply,
     ClassFunction.ofCharacter_apply, character_irreducibleRepresentation]
-
-omit [Invertible (Nat.card G : k)] in
-/-- **The irreducible characters are linearly independent** as functions `G → k`, over an
-algebraically closed field of any characteristic. The family is indexed by the set of irreducible
-characters; the group may be infinite. -/
-theorem linearIndependent_coe_irreducibleCharacters :
-    LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) := by
-  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
-    mem_irreducibleCharacters_iff.mp χ.property
-  have := hρ
-  -- Equivalent representations have the same character.
-  have hind : Pairwise fun χ ψ ↦ IsEmpty ((ρ χ).Equiv (ρ ψ)) := fun χ ψ h ↦
-    ⟨fun e ↦ h (Subtype.ext ((hχ χ).symm.trans ((_root_.Representation.char_iso e).trans (hχ ψ))))⟩
-  simpa only [hχ] using linearIndependent_character ρ hind
 
 /-- **The rows of the character table are linearly independent** as functions `G → k`: they
 enumerate the irreducible characters. -/
