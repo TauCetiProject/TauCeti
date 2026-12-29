@@ -41,12 +41,12 @@ mapped to `L`.
 
 * `Representation.isJacquetExponent_iff_exists_notMem_ker`: the condition in terms of vectors of
   `V`.
-* `Representation.IsJacquetExponent.apply_eq`: an element of `A` acting on `V` by a scalar has that
-  scalar as its value under every exponent.
+* `Representation.IsJacquetExponent.apply_eq`: over a field, an element of `A` acting on `V` by a
+  scalar has that scalar as its value under every exponent.
 * `Representation.isJacquetExponent_iff_of_semiconj`: transport of exponents along an isomorphism of
   the groups and of the spaces.
 * `Representation.IsJacquetExponent.isSmoothCharacter`: the exponents of a smooth representation
-  are smooth characters.
+  over a field are smooth characters, if `φ` is continuous.
 * `Representation.isJacquetExponent_baseChange_iff`: the exponents of a scalar extension of a
   representation over an algebraically closed field.
 

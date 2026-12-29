@@ -49,12 +49,13 @@ The same statements are proved for Casselman's strict criterion.
 
 * `Representation.hasUnitaryCentralCharacter_baseChangeAlong_iff`: the central character of
   `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ` is `ι`-unitary.
-* `Representation.isIotaTempered_iff`,
-  `Representation.satisfiesIotaStrictCasselmanCriterion_iff`: the criteria in terms of the
-  central character and the exponents of `ρ` itself.
+* `Representation.isIotaTempered_iff`, `Representation.satisfiesIotaStrictCasselmanCriterion_iff`:
+  over an algebraically closed field, the criteria in terms of the central character and the
+  exponents of `ρ` itself.
 * `Representation.isIotaTempered_iff_forall_monotone`,
   `Representation.satisfiesIotaStrictCasselmanCriterion_iff_forall_monotone`,
-  `Representation.hasWeilExponents_iff_forall_monotone`: standard parabolic subgroups suffice.
+  `Representation.hasWeilExponents_iff_forall_monotone`: standard parabolic subgroups suffice, for
+  the first two over an algebraically closed field.
 * `Representation.HasWeilExponents.isIotaTempered_iff`,
   `Representation.HasWeilExponents.satisfiesIotaStrictCasselmanCriterion_iff`: independence of the
   embedding for representations with Weil exponents over an algebraically closed field.
@@ -141,6 +142,13 @@ theorem hasUnitaryCentralCharacter_baseChangeAlong_iff :
         ← algebraMap_smul ℂ (ω z : E), hι]
       simp
     | add x y hx hy => rw [map_add, hx, hy, smul_add]
+
+/-- For a complex representation, a central character is unitary at the identity embedding exactly
+when it is unitary. -/
+@[simp]
+theorem hasIotaUnitaryCentralCharacter_id_iff [Module ℂ V] {ρ : Representation ℂ (GL m F) V} :
+    HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ↔ ρ.HasUnitaryCentralCharacter := by
+  simp only [hasIotaUnitaryCentralCharacter_iff, hasUnitaryCentralCharacter_iff, RingHom.id_apply]
 
 /-- Equivalent representations have `ι`-unitary central characters together. -/
 theorem Equiv.hasIotaUnitaryCentralCharacter_iff {σ : Representation E (GL m F) W}

@@ -49,8 +49,9 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main results
 
-* `Representation.HasUnitaryCentralCharacter.norm_exponent_eq_one`: exponents have absolute value
-  `1` on the elements which are compact modulo the centre.
+* `Representation.HasUnitaryCentralCharacter.norm_exponent_eq_one`: the exponents of a smooth
+  representation with unitary central character have absolute value `1` on the elements which are
+  compact modulo the centre.
 * `Representation.SatisfiesStrictCasselmanCriterion.isTempered`: the strict criterion implies
   temperedness.
 * `Representation.isTempered_iff_forall_monotone`,

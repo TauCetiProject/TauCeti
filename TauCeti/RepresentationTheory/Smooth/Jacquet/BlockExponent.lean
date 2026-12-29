@@ -32,11 +32,11 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
 * `Representation.isBlockExponent_comp_symm_iff`: exponents are unchanged by relabelling;
   `Representation.forall_isBlockExponent_iff_forall_monotone` reduces a condition on all exponents
   to the monotone rankings.
-* `Representation.IsBlockExponent.apply_const`: on scalar matrices every exponent is the central
-  character; `Representation.isBlockExponent_const` identifies the central character with the
-  exponent along a constant ranking.
-* `Representation.IsBlockExponent.isSmoothCharacter`: the exponents of a smooth representation are
-  smooth.
+* `Representation.IsBlockExponent.apply_const`: over a field, every exponent is the central
+  character on scalar matrices; `Representation.isBlockExponent_const`: the central character of a
+  nonzero representation is an exponent along a constant ranking.
+* `Representation.IsBlockExponent.isSmoothCharacter`: the exponents of a smooth representation over
+  a field are smooth.
 * `Representation.isBlockExponent_baseChange_iff`,
   `Representation.isBlockExponent_baseChangeAlong_iff`: the exponents of a scalar extension of a
   representation over an algebraically closed field;

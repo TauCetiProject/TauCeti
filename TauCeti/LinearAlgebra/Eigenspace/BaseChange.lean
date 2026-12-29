@@ -36,9 +36,9 @@ transcendental eigenvalues appear, even on an infinite-dimensional space.
   into eigenspaces to one.
 * `Module.End.hasEigenvalue_baseChange_algebraMap_iff`: faithfully flat extension of scalars
   preserves and reflects the eigenvalues in the base ring.
-* `Module.End.hasEigenvector_baseChange_one_tmul_iff`: a vector `1 ⊗ x` is an eigenvector after a
-  faithfully flat extension of a domain exactly when `x` is one before, and the eigenvalue is in the
-  base ring.
+* `Module.End.hasEigenvector_baseChange_one_tmul_iff`: for a torsion-free module over a domain, a
+  vector `1 ⊗ x` is an eigenvector after a faithfully flat extension exactly when `x` is one before,
+  and the eigenvalue is in the base ring.
 * `Module.End.HasEigenvalue.isAlgebraic_of_baseChange`: every eigenvalue of an endomorphism after an
   extension of fields is algebraic over the base field.
 -/
