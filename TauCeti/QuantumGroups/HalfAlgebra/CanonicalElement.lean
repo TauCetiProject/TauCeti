@@ -166,11 +166,12 @@ theorem map_halfCanonicalElement_mem {A A' : Type*} [Semiring A] [Algebra K A] [
     {S : Submodule K A} {T : Submodule K A'} (ha : ∀ z ∈ V ν, a z ∈ S) (hb : ∀ z ∈ V ν, b z ∈ T) :
     Algebra.TensorProduct.map a b (halfCanonicalElement χ hχ c hc ν) ∈
       LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (V ν)), map_sum]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  rw [Algebra.TensorProduct.map_tmul]
-  exact ⟨⟨_, ha _ (Submodule.coe_mem _)⟩ ⊗ₜ ⟨_, hb _ (Submodule.coe_mem _)⟩, rfl⟩
+  obtain ⟨t, ht⟩ := halfCanonicalElement_mem_range χ hχ c hc ν
+  refine ⟨TensorProduct.map (a.toLinearMap.restrict ha) (b.toLinearMap.restrict hb) t, ?_⟩
+  simp only [← ht, ← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, TensorProduct.map_map]
+  exact congr(TensorProduct.map $(LinearMap.subtype_comp_restrict (f := a.toLinearMap) ha)
+    $(LinearMap.subtype_comp_restrict (f := b.toLinearMap) hb) t)
 
 /-- In degree zero the canonical element is `1 ⊗ 1`. -/
 @[simp]

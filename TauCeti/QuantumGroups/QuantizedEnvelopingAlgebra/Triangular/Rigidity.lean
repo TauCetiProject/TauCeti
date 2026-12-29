@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
+import TauCeti.Algebra.Field.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.VanishingCriterion
@@ -62,7 +63,7 @@ theorem positiveHalf_eq_zero_of_forall_commute_f
       (Finsupp.mapRange_eq_zero (f := (Nat.cast : ℕ → ℤ)) Nat.cast_injective Nat.cast_zero).not.mpr
         hν
     exact positiveHalf_eq_zero_of_mul_f_sub
-      (fun i h0 => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).ne_zero (by rw [h0, inv_zero]))
+      (fun i => (sub_inv_eq_zero_iff (pow_ne_zero _ hq)).not.mpr (hq2 i))
       hμ (positiveHalf_mem_gradedPiece hy)
       fun i => ⟨0, by rw [(h i).eq, sub_self, map_zero, zero_mul]⟩
 
@@ -77,11 +78,10 @@ theorem eq_zero_of_forall_commute_one_tmul_f {x : U ⊗[K] U} (hx : x ∈ tensor
       LinearMap.mulRight K (1 ⊗ₜ[K] f D q i) - LinearMap.mulLeft K (1 ⊗ₜ[K] f D q i) := by
     simp only [c, LinearMap.lTensor_sub, LinearMap.mulRight_tmul, LinearMap.mulLeft_tmul,
       LinearMap.mulRight_one, LinearMap.mulLeft_one, ← LinearMap.lTensor_def]
-  obtain ⟨t, ht⟩ : ∃ t, g.lTensor U t = x := mem_tensorPositivePiece_iff.1 hx
   -- `x` is the image of a tensor in `U ⊗ range g`, on which the maps `c i` separate points.
-  have hg : (LinearMap.range g).subtype.lTensor U (g.rangeRestrict.lTensor U t) = x := by
-    rw [← LinearMap.lTensor_comp_apply, LinearMap.subtype_comp_rangeRestrict, ht]
-  suffices h0 : TensorProduct.comm K U (LinearMap.range g) (g.rangeRestrict.lTensor U t) = 0 by
+  obtain ⟨t, hg⟩ := (LinearMap.lTensor_range (Q := U) (g := g)).le
+    (LinearMap.mem_range.2 (mem_tensorPositivePiece_iff.1 hx))
+  suffices h0 : TensorProduct.comm K U (LinearMap.range g) t = 0 by
     rw [← hg, (LinearEquiv.map_eq_zero_iff _).1 h0, map_zero]
   refine tensor_eq_zero_of_forall_rTensor_eq_zero
     (fun i => c i ∘ₗ (LinearMap.range g).subtype) ?_ _ fun i => ?_

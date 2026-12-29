@@ -116,6 +116,6 @@ theorem commute_one_tmul_f_of_mem_tensorPositivePiece {ν : ι →₀ ℕ} {i : 
   rw [halfRemove_eq_zero_of_mem_halfGradedPiece hν hy,
     halfRemoveRight_eq_zero_of_mem_halfGradedPiece hν hy, map_zero, zero_mul, mul_zero, sub_zero,
     smul_zero, sub_eq_zero] at h
-  simp [Commute, SemiconjBy, h]
+  exact (Commute.one_left u).tmul h.symm
 
 end TauCeti.QuantizedEnvelopingAlgebra
