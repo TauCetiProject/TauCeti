@@ -72,13 +72,17 @@ bicharacter that is symmetric on simple degrees is symmetric. -/
 theorem apply_swap_of_single {I : Type*} {ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) M)}
     (h : ∀ i j, ψ' (Finsupp.single j 1) (Finsupp.single i 1) =
       ψ (Finsupp.single i 1) (Finsupp.single j 1)) (m n : I →₀ ℕ) : ψ' n m = ψ m n := by
-  have hs (i : I) (n : I →₀ ℕ) : ψ' n (Finsupp.single i 1) = ψ (Finsupp.single i 1) n := by
-    induction n using Finsupp.induction_add_single_one with
-    | zero => simp [map_zero_eq_one]
-    | add_single_one j n hn => simp only [map_add_eq_mul, _root_.mul_apply, hn, h i j]
-  induction m using Finsupp.induction_add_single_one with
-  | zero => simp [map_zero_eq_one]
-  | add_single_one i m hm => simp only [map_add_eq_mul, _root_.mul_apply, hm, hs]
+  -- A character is determined by its values on the simple degrees.
+  have hext {φ φ' : AddChar (I →₀ ℕ) M}
+      (hφ : ∀ i, φ (Finsupp.single i 1) = φ' (Finsupp.single i 1)) : φ = φ' :=
+    toMonoidHomEquiv.injective <| TauCeti.freeCommMonoidCharEquiv.injective <| funext fun i => by
+      simpa using hφ i
+  let ev (n : I →₀ ℕ) := FunLike.evalMonoidHom (AddChar (I →₀ ℕ) M) n
+  have hs (i : I) : (ev (Finsupp.single i 1)).compAddChar ψ' = ψ (Finsupp.single i 1) :=
+    hext fun j => by simpa [ev] using h i j
+  have hn : (ev n).compAddChar ψ = ψ' n :=
+    hext fun i => by simpa [ev] using (DFunLike.congr_fun (hs i) n).symm
+  simpa [ev] using (DFunLike.congr_fun hn m).symm
 
 /-- Two bicharacters on multidegrees whose values on simple degrees are mutually inverse, after
 transposition, are mutually inverse on all multidegrees: `ψ' n m * ψ m n = 1`. -/

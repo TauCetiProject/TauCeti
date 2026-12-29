@@ -63,18 +63,16 @@ theorem specializedHalfDividedReverse_tmul (r : R) (x : halfDividedForm D K) :
   simp [specializedHalfDividedReverse]
 
 @[simp]
+theorem specializedHalfDividedReverse_symm :
+    (specializedHalfDividedReverse D K R).symm = specializedHalfDividedReverse D K R := by
+  rw [specializedHalfDividedReverse, ← LinearEquiv.baseChange_symm, halfDividedReverse_symm]
+
+@[simp]
 theorem specializedHalfDividedReverse_specializedHalfDividedReverse
     (x : R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K) :
     specializedHalfDividedReverse D K R (specializedHalfDividedReverse D K R x) = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r x => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-@[simp]
-theorem specializedHalfDividedReverse_symm :
-    (specializedHalfDividedReverse D K R).symm = specializedHalfDividedReverse D K R :=
-  LinearEquiv.ext fun x ↦ (LinearEquiv.symm_apply_eq _).2
-    (specializedHalfDividedReverse_specializedHalfDividedReverse D K R x).symm
+  have h := (specializedHalfDividedReverse D K R).symm_apply_apply x
+  rwa [specializedHalfDividedReverse_symm] at h
 
 @[simp]
 theorem specializedHalfDividedReverse_one : specializedHalfDividedReverse D K R 1 = 1 := by
@@ -84,12 +82,10 @@ theorem specializedHalfDividedReverse_one : specializedHalfDividedReverse D K R 
 theorem specializedHalfDividedReverse_mul (x y : R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K) :
     specializedHalfDividedReverse D K R (x * y) =
       specializedHalfDividedReverse D K R y * specializedHalfDividedReverse D K R x := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', mul_add]
-  | tmul r x =>
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', add_mul]
-  | tmul s y => simp [mul_comm r s]
+  have h := LinearMap.map_mul_of_map_mul_tmul (f := (MulOpposite.opLinearEquiv R).toLinearMap.comp
+    (specializedHalfDividedReverse D K R).toLinearMap)
+    (fun r s x y ↦ by simp [← MulOpposite.op_mul, mul_comm r s]) x y
+  exact congrArg MulOpposite.unop h
 
 variable {D K R} in
 /-- The word reversal of the specialized half preserves the multidegree. -/

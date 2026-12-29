@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
+
 /-!
 # The flip of a braided tensor product along antimultiplicative maps
 
@@ -100,23 +102,16 @@ theorem flipMap_mul (hχ : ∀ i j, χ' i j = χ j i)
     (hτdeg : ∀ ⦃i a⦄, a ∈ 𝒜 i → τ a ∈ 𝒞 i) (hσdeg : ∀ ⦃j b⦄, b ∈ ℬ j → σ b ∈ 𝒟 j)
     (z w : BraidedTensorProduct R 𝒜 ℬ χ) :
     (flipMap τ σ (z * w) : BraidedTensorProduct R 𝒟 𝒞 χ') = flipMap τ σ w * flipMap τ σ z := by
-  induction z using BraidedTensorProduct.inductionOn with
-  | add z z' hz hz' => simp only [add_mul, map_add, hz, hz', mul_add]
-  | tmul a b =>
-  induction w using BraidedTensorProduct.inductionOn with
-  | add w w' hw hw' => simp only [add_mul, map_add, hw, hw', mul_add]
-  | tmul a' b' =>
-  induction b using DirectSum.Decomposition.inductionOn ℬ with
-  | zero => simp
-  | add b c hb hc => simp only [tmul_add, add_mul, map_add, mul_add, hb, hc]
-  | homogeneous b =>
-  induction a' using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add a' c ha hc => simp only [add_tmul, add_mul, map_add, mul_add, ha, hc]
-  | homogeneous a' =>
-    rw [tmul_mul_tmul_of_mem 𝒜 ℬ χ _ b.property a'.property, map_smul, flipMap_tmul, flipMap_tmul,
-      flipMap_tmul, tmul_mul_tmul_of_mem 𝒟 𝒞 χ' _ (hτdeg a'.property) (hσdeg b.property), hτ, hσ,
-      hχ]
+  let F : BraidedTensorProduct R 𝒜 ℬ χ →ₗ[R] BraidedTensorProduct R 𝒟 𝒞 χ' := flipMap τ σ
+  -- Both sides are bilinear, so homogeneous pure tensors suffice.
+  have h : (LinearMap.mul R _).compr₂ F = ((LinearMap.mul R _).compl₁₂ F F).flip :=
+    linearMap_ext_of_mem 𝒜 ℬ χ fun _ _ a _ b hb ↦
+      linearMap_ext_of_mem 𝒜 ℬ χ fun _ _ a' ha' b' _ ↦ by
+      simp only [LinearMap.compr₂_apply, LinearMap.flip_apply, LinearMap.compl₁₂_apply,
+        LinearMap.mul_apply_apply, F]
+      rw [tmul_mul_tmul_of_mem 𝒜 ℬ χ _ hb ha', map_smul, flipMap_tmul, flipMap_tmul, flipMap_tmul,
+        tmul_mul_tmul_of_mem 𝒟 𝒞 χ' _ (hτdeg ha') (hσdeg hb), hτ, hσ, hχ]
+  exact LinearMap.congr_fun₂ h z w
 
 end Algebra
 
@@ -137,14 +132,18 @@ theorem apply_eq_flipMap_of_adjoin_eq_top (hχ : ∀ i j, χ' i j = χ j i) (hon
     (hτ : ∀ a a', τ (a * a') = τ a' * τ a) (hdeg : ∀ ⦃i a⦄, a ∈ 𝒜 i → τ a ∈ 𝒞 i) {s : Set A}
     (hs : Algebra.adjoin R s = ⊤) (h : ∀ a ∈ s, Δ' (τ a) = flipMap τ τ (Δ a)) (a : A) :
     Δ' (τ a) = flipMap τ τ (Δ a) := by
-  have ha : a ∈ Algebra.adjoin R s := hs ▸ Algebra.mem_top
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha => exact h a ha
-  | algebraMap r =>
-    simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one, hone]
-    rw [← tmul_one_one, ← tmul_one_one, flipMap_tmul, hone]
-  | add a b _ _ ha hb => simp only [map_add, ha, hb]
-  | mul a b _ _ ha hb => rw [hτ, map_mul, map_mul, ha, hb, flipMap_mul hχ hτ hτ hdeg hdeg]
+  have hflip : (flipMap τ τ (1 : BraidedTensorProduct R 𝒜 𝒜 χ) : BraidedTensorProduct R 𝒞 𝒞 χ') =
+      1 := by
+    rw [← tmul_one_one, flipMap_tmul, hone, tmul_one_one]
+  -- Both sides are algebra homomorphisms from `A` to the opposite algebra of `C ⊗_χ' C`.
+  let F : A →ₐ[R] (BraidedTensorProduct R 𝒞 𝒞 χ')ᵐᵒᵖ :=
+    .ofLinearMap ((MulOpposite.opLinearEquiv R).toLinearMap ∘ₗ Δ'.toLinearMap ∘ₗ τ)
+      (by simp [hone]) fun a b ↦ by simp [hτ]
+  let F' : A →ₐ[R] (BraidedTensorProduct R 𝒞 𝒞 χ')ᵐᵒᵖ :=
+    .ofLinearMap ((MulOpposite.opLinearEquiv R).toLinearMap ∘ₗ flipMap τ τ ∘ₗ Δ.toLinearMap)
+      (by simp [hflip]) fun a b ↦ by simp [flipMap_mul hχ hτ hτ hdeg hdeg]
+  have hF : F = F' := AlgHom.ext_of_adjoin_eq_top hs fun a ha ↦ congrArg MulOpposite.op (h a ha)
+  exact congrArg MulOpposite.unop (DFunLike.congr_fun hF a)
 
 end Square
 

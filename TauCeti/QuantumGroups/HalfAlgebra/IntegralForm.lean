@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
+import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -157,20 +158,14 @@ variable {D K} in
 @[simp]
 theorem halfReverse_mem_halfDividedForm_iff {x : Half χD hD} :
     halfReverse χD hD x ∈ halfDividedForm D K ↔ x ∈ halfDividedForm D K := by
+  have hle : halfDividedForm D K ≤ (halfDividedForm D K).op.comap
+      ((halfReverseOpHom χD hD).restrictScalars ℤ[T;T⁻¹]) := by
+    refine (halfDividedForm_def D K).trans_le (Algebra.adjoin_le ?_)
+    rintro _ ⟨p, rfl⟩
+    simpa using quantumDividedPower_halfGenerator_mem_halfDividedForm D K p.1 p.2
   have h {x : Half χD hD} (hx : x ∈ halfDividedForm D K) :
       halfReverse χD hD x ∈ halfDividedForm D K := by
-    rw [halfDividedForm_def] at hx
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx =>
-      obtain ⟨p, rfl⟩ := hx
-      rw [halfReverse_quantumDividedPower, halfReverse_generator]
-      exact quantumDividedPower_halfGenerator_mem_halfDividedForm D K p.1 p.2
-    | algebraMap r =>
-      rw [Algebra.algebraMap_eq_smul_one, ← algebraMap_smul K, map_smul, halfReverse_one,
-        algebraMap_smul]
-      exact Subalgebra.smul_mem _ (one_mem _) r
-    | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-    | mul x y _ _ hx hy => simpa only [halfReverse_mul] using mul_mem hy hx
+    simpa using hle hx
   exact ⟨fun hx ↦ by simpa using h hx, h⟩
 
 /-- The word reversal of the integral half: the restriction of `TauCeti.halfReverse`, as a linear
