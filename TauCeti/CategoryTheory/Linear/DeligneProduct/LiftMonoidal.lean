@@ -51,15 +51,6 @@ open CategoryTheory Limits MonoidalCategory Preadditive
 
 universe w v₁ v₂ v₃ u₁ u₂ u₃
 
-private theorem isMonoidal_comp_explicit {A B : Type*} [Category A] [Category B]
-    [MonoidalCategory A] [MonoidalCategory B] {F G H : A ⥤ B}
-    [F.LaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (α : F ⟶ G) (β : G ⟶ H)
-    (hα : NatTrans.IsMonoidal α) (hβ : NatTrans.IsMonoidal β) :
-    NatTrans.IsMonoidal (α ≫ β) := by
-  let _ : NatTrans.IsMonoidal α := hα
-  let _ : NatTrans.IsMonoidal β := hβ
-  infer_instance
-
 namespace TauCeti.LinearTensor
 
 variable {k : Type w} [CommSemiring k]
@@ -345,8 +336,12 @@ instance isMonoidal_uncurryBifunctorCompLiftIso_hom
         (Functor.isoWhiskerLeft (Functor.uncurry.obj (LinearTensor.bifunctor k C D))
           (Functor.embeddingLiftToBiproductsIso (LinearTensor.lift k F))).hom ≫
         (LinearTensor.uncurryBifunctorCompLiftIso F).hom) := by infer_instance
-  exact isMonoidal_comp_explicit _ _
-    (NatTrans.IsMonoidal.whiskerLeft (liftComparison F).hom) h
+  have hw : NatTrans.IsMonoidal
+      (Functor.isoWhiskerLeft (Functor.uncurry.obj (bifunctor k C D)) (liftComparison F)).hom :=
+    NatTrans.IsMonoidal.whiskerLeft (liftComparison F).hom
+  -- The middle functor's lax structure matches across `hw` and `h` only up to the identification
+  -- above, so instance search cannot combine them; pass both proofs to `IsMonoidal.comp`.
+  exact @NatTrans.IsMonoidal.comp _ _ _ _ _ _ _ _ _ _ _ _ _ _ hw h
 
 /-- The original finite Deligne restriction isomorphism is monoidal after uncurrying. -/
 instance isMonoidal_originalBifunctorCompLiftIso_hom

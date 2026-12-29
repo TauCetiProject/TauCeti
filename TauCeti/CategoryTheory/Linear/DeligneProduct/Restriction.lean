@@ -124,12 +124,6 @@ abbrev liftπ (M : DeligneProduct k C D) (i : M.ι) :
     (lift k F).obj M ⟶ (LinearTensor.lift k F).obj (M.X i) :=
   Mat_.liftπ (LinearTensor.lift k F) M i
 
-/-- The Deligne-lift projection is the actual projection from its defining biproduct. Not a
-`simp` lemma: `liftπ` is reducible, so `Mat_.liftπ_eq_biproduct_π` already applies. -/
-theorem liftπ_eq_biproduct_π (M : DeligneProduct k C D) (i : M.ι) :
-    liftπ F M i = biproduct.π _ i :=
-  Mat_.liftπ_eq_biproduct_π (LinearTensor.lift k F) M i
-
 /-- Uncurrying the Deligne restriction identifies it with the composite through the additive
 comparison, one-term-family restriction, and linear-tensor restriction. -/
 @[expose] def uncurryBifunctorCompLiftIso :
@@ -167,29 +161,14 @@ theorem uncurryBifunctorCompLiftIso_eq :
   -- only up to the same identification, hence `erw` for the unit laws here and below.
   erw [Category.id_comp, Category.comp_id]
   rw [Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom,
-    Functor.uncurryObjCompIso_inv_app]
-  erw [Category.id_comp, Category.id_comp]
-  simp only [Functor.embeddingLiftToBiproductsIso_hom_app,
-    Functor.liftToBiproductsObjIso, Iso.refl_hom]
-  rw [Functor.uncurry_mapIso_hom_app,
-    bifunctorCompLiftIso_hom_app_app (k := k) F P.1 P.2]
-  apply biproduct.hom_ext'
-  rintro ⟨⟩
-  have h : (PUnit.unit : ((Mat_.embedding (LinearTensor k C D)).obj
-      (⟨P.1, P.2⟩ : LinearTensor k C D)).ι) = default := Subsingleton.elim _ _
-  rw [h]
-  let A := fun i : ((Mat_.embedding (LinearTensor k C D)).obj
-      (⟨P.1, P.2⟩ : LinearTensor k C D)).ι ↦
-    (LinearTensor.lift k F).obj
-      (((Mat_.embedding (LinearTensor k C D)).obj
-        (⟨P.1, P.2⟩ : LinearTensor k C D)).X i)
-  -- The remaining wrappers are the chosen one-term biproduct and its identity comparison.
-  change biproduct.ι A default ≫ 𝟙 _ ≫ biproduct.π A default =
-    biproduct.ι A default ≫ biproduct.desc fun _ ↦ 𝟙 ((F.obj P.1).obj P.2)
-  erw [Category.id_comp, biproduct.ι_π, biproduct.ι_desc]
-  simp only [↓reduceDIte, eqToHom_refl]
-  -- Both sides are the identity of `F P.1 P.2`, written through the one-term family's entry.
-  rfl
+    Functor.uncurryObjCompIso_inv_app, Category.id_comp, Functor.mapIso_hom,
+    Functor.uncurry_map_app, bifunctorCompLiftIso_hom_app_app (k := k) F P.1 P.2]
+  -- The remaining two factors are the generic one-term restriction of the matrix comparison.
+  have h := congrArg (fun e ↦ e.hom.app (⟨P.1, P.2⟩ : LinearTensor k C D))
+    (Mat_.liftComparison_restrict (LinearTensor.lift k F))
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Mat_.embeddingLiftIso_hom_app] at h
+  exact h
 
 /-- The forward Deligne restriction comparison on a pure pair is the one-term biproduct desc
 map. -/

@@ -153,16 +153,6 @@ universe v u
 variable {C E : Type u} [Category.{v} C] [Preadditive C]
   [Category.{v} E] [Preadditive E] [HasFiniteBiproducts E] (F : C ⥤ E) [F.Additive]
 
-/-- The value of the original matrix lift is its defining biproduct. -/
-@[expose] def liftObjIso (X : Mat_ C) : (Mat_.lift F).obj X ≅ ⨁ fun i ↦ F.obj (X.X i) :=
-  Iso.refl _
-
-@[simp]
-theorem liftObjIso_hom (X : Mat_ C) : (liftObjIso F X).hom = 𝟙 _ := rfl
-
-@[simp]
-theorem liftObjIso_inv (X : Mat_ C) : (liftObjIso F X).inv = 𝟙 _ := rfl
-
 /-- Projection from the original matrix lift to a summand, through the canonical comparison with
 the universe-polymorphic biproduct lift. -/
 @[expose] def liftπ (X : Mat_ C) (i : X.ι) :

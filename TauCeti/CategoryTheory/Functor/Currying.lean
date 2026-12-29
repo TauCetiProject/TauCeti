@@ -47,18 +47,6 @@ lemma uncurryObjCompIso_hom_app (H : B ⥤ C ⥤ D) (F : D ⥤ E) (X : B × C) :
 lemma uncurryObjCompIso_inv_app (H : B ⥤ C ⥤ D) (F : D ⥤ E) (X : B × C) :
     (uncurryObjCompIso H F).inv.app X = 𝟙 _ := (rfl)
 
-/-- The forward component of an uncurried natural isomorphism is the corresponding bifunctor
-component. -/
-@[simp]
-lemma uncurry_mapIso_hom_app {H K : B ⥤ C ⥤ D} (α : H ≅ K) (X : B × C) :
-    (uncurry.mapIso α).hom.app X = (α.hom.app X.1).app X.2 := rfl
-
-/-- The inverse component of an uncurried natural isomorphism is the corresponding bifunctor
-component. -/
-@[simp]
-lemma uncurry_mapIso_inv_app {H K : B ⥤ C ⥤ D} (α : H ≅ K) (X : B × C) :
-    (uncurry.mapIso α).inv.app X = (α.inv.app X.1).app X.2 := rfl
-
 
 variable {A : Type*} [Category* A] (T : A ⥤ A ⥤ A) {G : A ⥤ A} (e : G ≅ 𝟭 A)
 
