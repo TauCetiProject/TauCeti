@@ -13,17 +13,17 @@ public import TauCeti.Algebra.Homology.Adjunction
 /-!
 # Sheafified relative de Rham complexes
 
-For a map from a presheaf of commutative rings to a sheaf of commutative rings on a
-topological space, the sectionwise relative de Rham complex sheafifies to a complex
-linear over the sheafification of the source. Its terms identify with exterior powers of
-the sheafified relative differentials, with scalars restricted to the sheafified source.
+For a map from a presheaf of commutative rings to a sheaf of commutative rings on a site,
+the sectionwise relative de Rham complex sheafifies to a complex linear over the sheafification
+of the source. On a topological space, its terms identify with exterior powers of the sheafified
+relative differentials, with scalars restricted to the sheafified source.
 -/
 
 public section
 
 open CategoryTheory Opposite TopologicalSpace
 
-universe u
+universe u v w
 
 noncomputable section
 
@@ -31,18 +31,20 @@ open PresheafOfModulesOfCommRing
 
 namespace CategoryTheory.Sheaf
 
-variable {X : TopCat.{u}} (B : TopCat.Sheaf CommRingCat.{u} X)
-  {A : X.Presheaf CommRingCat.{u}} (φ : A ⟶ B.obj)
+section Site
 
-local notation "J" => Opens.grothendieckTopology X
+variable {C : Type v} [Category.{w} C] {J : GrothendieckTopology C}
+  (B : Sheaf J CommRingCat.{u}) {A : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : A ⟶ B.obj)
+  [HasWeakSheafify J CommRingCat.{u}] [J.WEqualsLocallyBijective CommRingCat.{u}]
+  [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+
 local notation "Rₐ" => TauCeti.SheafOfModules.ringCatSheaf
   (Functor.obj (presheafToSheaf J CommRingCat) A)
-local notation "Rᵦ" => TauCeti.SheafOfModules.ringCatSheaf B
 local notation "η" => (Functor.whiskerRight (toSheafify J A) (forget₂ CommRingCat RingCat) :
   A ⋙ forget₂ CommRingCat RingCat ⟶ ObjectProperty.FullSubcategory.obj Rₐ)
 
 /-- The relative de Rham complex for a map of presheaves into a sheaf of
-commutative rings on a topological space, linear over the sheafification of the source presheaf. -/
+commutative rings on a site, linear over the sheafification of the source presheaf. -/
 -- Expose degree evaluation for the dependent types of the differential and unit formulas.
 @[expose]
 def sheafifiedDeRhamComplex : CochainComplex (SheafOfModules.{u} Rₐ) ℕ :=
@@ -64,20 +66,6 @@ theorem sheafifiedDeRhamComplex_d (n : ℕ) :
   simp only [sheafifiedDeRhamComplex, Functor.mapHomologicalComplex_obj_d, deRhamComplex_d]
   -- Both maps use the same sectionwise differential after restricting the degree objects.
   rfl
-
-local notation "F" => PresheafOfModules.sheafification (𝟙 (ObjectProperty.FullSubcategory.obj Rᵦ))
-local notation "resSheaf" => SheafOfModules.restrictScalars (B.sheafifyLiftToRingCat φ)
-
-/-- Degree `n` is the sheaf of relative exterior `n`-forms with scalars restricted to the
-sheafification of the base presheaf. -/
-def sheafifiedDeRhamComplexXIso (n : ℕ) :
-    (B.sheafifiedDeRhamComplex φ).X n ≅
-      (resSheaf).obj ((SheafOfModules.exteriorPower B n).obj
-        ((F).obj (DifferentialsConstruction.relativeDifferentials' φ))) :=
-  PresheafOfModules.sheafificationRestrictScalarsIso B φ (deRhamForms φ n) ≪≫
-    (resSheaf).mapIso
-      (PresheafOfModules.sheafificationExteriorPowerIso B
-        (DifferentialsConstruction.relativeDifferentials' φ) n)
 
 /-- The unit of sheafification on the relative presheaf de Rham complex. -/
 def sheafifiedDeRhamComplexUnit :
@@ -101,13 +89,16 @@ theorem sheafifiedDeRhamComplexUnit_f (n : ℕ) :
 
 /-- Exterior differentiation on the image of a presheaf section is induced by the
 ordinary exterior differential of the map on sections. -/
-theorem sheafifiedDeRhamComplex_d_unit (n : ℕ) (U : (Opens X)ᵒᵖ)
-    (ω : (deRhamForms φ n).obj U) :
+@[simp↓]
+theorem sheafifiedDeRhamComplex_d_unit (n : ℕ) (U : Cᵒᵖ) :
     let : Algebra (A.obj U) (B.obj.obj U) := (φ.app U).hom.toAlgebra
-    ((B.sheafifiedDeRhamComplex φ).d n (n + 1)).val.app U
-        (((B.sheafifiedDeRhamComplexUnit φ).f n).app U ω) =
-      ((B.sheafifiedDeRhamComplexUnit φ).f (n + 1)).app U
-        (TauCeti.DeRham.d (A.obj U) (B.obj.obj U) n ω) := by
+    ∀ ω : TauCeti.DeRham.Forms (A.obj U) (B.obj.obj U) n,
+      ((B.sheafifiedDeRhamComplex φ).d n (n + 1)).val.app U
+          (((B.sheafifiedDeRhamComplexUnit φ).f n).app U ω) =
+        ((B.sheafifiedDeRhamComplexUnit φ).f (n + 1)).app U
+          (TauCeti.DeRham.d (A.obj U) (B.obj.obj U) n ω) := by
+  dsimp only
+  intro ω
   let : Algebra (A.obj U) (B.obj.obj U) := (φ.app U).hom.toAlgebra
   have h := (B.sheafifiedDeRhamComplexUnit φ).comm n (n + 1)
   rw [Functor.mapHomologicalComplex_obj_d, deRhamComplex_d] at h
@@ -117,8 +108,29 @@ theorem sheafifiedDeRhamComplex_d_unit (n : ℕ) (U : (Opens X)ᵒᵖ)
   exact hU.trans (congrArg (fun v ↦ ((B.sheafifiedDeRhamComplexUnit φ).f (n + 1)).app U v)
     (deRhamD_app_apply φ n U ω))
 
+end Site
+
+variable {X : TopCat.{u}} (B : TopCat.Sheaf CommRingCat.{u} X)
+  {A : X.Presheaf CommRingCat.{u}} (φ : A ⟶ B.obj)
+
+local notation "Rᵦ" => TauCeti.SheafOfModules.ringCatSheaf B
+local notation "F" => PresheafOfModules.sheafification (𝟙 (ObjectProperty.FullSubcategory.obj Rᵦ))
+local notation "resSheaf" => SheafOfModules.restrictScalars (B.sheafifyLiftToRingCat φ)
+
+/-- Degree `n` is the sheaf of relative exterior `n`-forms with scalars restricted to the
+sheafification of the base presheaf. -/
+def sheafifiedDeRhamComplexXIso (n : ℕ) :
+    (B.sheafifiedDeRhamComplex φ).X n ≅
+      (resSheaf).obj ((SheafOfModules.exteriorPower B n).obj
+        ((F).obj (DifferentialsConstruction.relativeDifferentials' φ))) :=
+  PresheafOfModules.sheafificationRestrictScalarsIso B φ (deRhamForms φ n) ≪≫
+    (resSheaf).mapIso
+      (PresheafOfModules.sheafificationExteriorPowerIso B
+        (DifferentialsConstruction.relativeDifferentials' φ) n)
+
 /-- The comparison sends an elementary presheaf form to the coefficient times the local
 wedge of the sheafified differentials of its factors. -/
+@[simp↓]
 theorem sheafifiedDeRhamComplexXIso_hom_val_app_unit_elementary (n : ℕ) (U : (Opens X)ᵒᵖ)
     (c : B.obj.obj U) (b : Fin n → B.obj.obj U) :
     let : Algebra (A.obj U) (B.obj.obj U) := (φ.app U).hom.toAlgebra

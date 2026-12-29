@@ -73,6 +73,7 @@ lemma sheafificationExteriorPowerIso_hom (n : ℕ) :
   (rfl)
 
 /-- The comparison sends a sheafified local wedge to the wedge of the sheafified factors. -/
+@[simp↓]
 theorem sheafificationExteriorPowerIso_hom_val_app_unit_mk (n : ℕ) (U : (Opens X)ᵒᵖ)
     (m : Fin n → P.obj U) :
     let adj := sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)

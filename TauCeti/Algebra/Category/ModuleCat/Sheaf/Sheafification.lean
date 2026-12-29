@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.CategoryTheory.Sites.CommRingCat
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Sheafification and restriction of scalars
@@ -34,22 +35,6 @@ local notation "Rₐ" => TauCeti.SheafOfModules.ringCatSheaf
 local notation "Rᵦ" => TauCeti.SheafOfModules.ringCatSheaf B
 local notation "η" => (Functor.whiskerRight (toSheafify J A) (forget₂ CommRingCat RingCat) :
   A ⋙ forget₂ CommRingCat RingCat ⟶ ObjectProperty.FullSubcategory.obj Rₐ)
-
-namespace CategoryTheory.Sheaf
-
-/-- The extension of a presheaf ring map to the sheafification of its source, viewed as a
-morphism of sheaves of rings. -/
-def sheafifyLiftToRingCat : Rₐ ⟶ Rᵦ :=
-  ⟨Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat.{u} RingCat.{u})⟩
-
-/-- The extended ring map agrees with the original on images of presheaf sections. -/
-@[simp]
-theorem sheafifyLiftToRingCat_hom_app_toSheafify_apply (U : Cᵒᵖ) (r : A.obj U) :
-    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
-      ((B.sheafifyLiftToRingCat φ).hom.app U ((toSheafify J A).app U r) = φ.app U r) :=
-  congrArg (fun (g : A ⟶ B.obj) ↦ g.app U r) (toSheafify_sheafifyLift J φ B.property)
-
-end CategoryTheory.Sheaf
 
 namespace PresheafOfModules
 

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Adjunctions
 public import Mathlib.Algebra.Category.Ring.Limits
-public import Mathlib.CategoryTheory.Sites.LocallyInjective
-public import Mathlib.CategoryTheory.Sites.LocallySurjective
+public import Mathlib.CategoryTheory.Sites.Sheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 
 /-!
@@ -17,7 +16,8 @@ public import Mathlib.CategoryTheory.Sites.Whiskering
 On any site, composing a sheaf of commutative rings with `forget₂ CommRingCat RingCat` gives a sheaf
 of rings (`CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat`). This includes
 large sites such as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known
-to preserve the limits that the sheaf condition involves.
+to preserve the limits that the sheaf condition involves. The sheafification lift of a map
+to a sheaf of commutative rings also induces a map of the underlying ring sheaves.
 -/
 
 public section
@@ -45,38 +45,25 @@ instance CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingC
       forget RingCat).sections := this
     exact isLimitOfPreserves (forget₂ CommRingCat RingCat) hc
 
-namespace CategoryTheory.Presheaf
+namespace CategoryTheory.Sheaf
 
-variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
-  {P Q : Cᵒᵖ ⥤ CommRingCat.{u}} (φ : P ⟶ Q)
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {A : Cᵒᵖ ⥤ CommRingCat.{u}} (B : Sheaf J CommRingCat.{u}) (φ : A ⟶ B.obj)
+  [HasWeakSheafify J CommRingCat.{u}]
 
-/-- A morphism of presheaves of commutative rings is locally injective exactly when it is
-locally injective after forgetting commutativity. -/
-theorem isLocallyInjective_forget₂_commRingCat_iff :
-    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ CommRingCat RingCat)) ↔
-      IsLocallyInjective J φ := by
-  constructor <;> intro h
-  · exact ⟨fun x y hxy ↦ equalizerSieve_mem J (Functor.whiskerRight φ
-      (forget₂ CommRingCat RingCat)) x y hxy⟩
-  · exact ⟨fun x y hxy ↦ equalizerSieve_mem J φ x y hxy⟩
+/-- The extension of a presheaf ring map to the sheafification of its source, viewed as a
+morphism of sheaves of rings. -/
+noncomputable def sheafifyLiftToRingCat :
+    (sheafCompose J (forget₂ CommRingCat.{u} RingCat.{u})).obj
+      ((presheafToSheaf J CommRingCat.{u}).obj A) ⟶
+      (sheafCompose J (forget₂ CommRingCat.{u} RingCat.{u})).obj B :=
+  ⟨Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat.{u} RingCat.{u})⟩
 
-/-- Forgetting commutativity preserves local injectivity. -/
-instance isLocallyInjective_forget₂_commRingCat [IsLocallyInjective J φ] :
-    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ CommRingCat RingCat)) :=
-  (isLocallyInjective_forget₂_commRingCat_iff J φ).2 inferInstance
+/-- The extended ring map agrees with the original on images of presheaf sections. -/
+@[simp]
+theorem sheafifyLiftToRingCat_hom_app_toSheafify_apply (U : Cᵒᵖ) (r : A.obj U) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((B.sheafifyLiftToRingCat φ).hom.app U ((toSheafify J A).app U r) = φ.app U r) :=
+  congrArg (fun (g : A ⟶ B.obj) ↦ g.app U r) (toSheafify_sheafifyLift J φ B.property)
 
-/-- A morphism of presheaves of commutative rings is locally surjective exactly when it is
-locally surjective after forgetting commutativity. -/
-theorem isLocallySurjective_forget₂_commRingCat_iff :
-    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ CommRingCat RingCat)) ↔
-      IsLocallySurjective J φ := by
-  constructor <;> intro h
-  · exact ⟨fun s ↦ imageSieve_mem J (Functor.whiskerRight φ (forget₂ CommRingCat RingCat)) s⟩
-  · exact ⟨fun s ↦ imageSieve_mem J φ s⟩
-
-/-- Forgetting commutativity preserves local surjectivity. -/
-instance isLocallySurjective_forget₂_commRingCat [IsLocallySurjective J φ] :
-    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ CommRingCat RingCat)) :=
-  (isLocallySurjective_forget₂_commRingCat_iff J φ).2 inferInstance
-
-end CategoryTheory.Presheaf
+end CategoryTheory.Sheaf

@@ -111,10 +111,12 @@ def deRhamD (n : ℕ) :
     exact (deRhamD_naturality φ n i x).symm
 
 /-- On sections, the differential is the algebraic exterior differential. -/
-theorem deRhamD_app_apply (n : ℕ) (U : Cᵒᵖ) (ω : (deRhamForms φ n).obj U) :
+@[simp↓]
+theorem deRhamD_app_apply (n : ℕ) (U : Cᵒᵖ) :
     let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
-    (deRhamD φ n).app U ω = TauCeti.DeRham.d (A.obj U) (B.obj U) n ω :=
-  (rfl)
+    ∀ ω : TauCeti.DeRham.Forms (A.obj U) (B.obj U) n,
+      (deRhamD φ n).app U ω = TauCeti.DeRham.d (A.obj U) (B.obj U) n ω :=
+  fun _ ↦ (rfl)
 
 /-- Successive sectionwise exterior differentials compose to zero. -/
 @[simp, reassoc (attr := simp)]

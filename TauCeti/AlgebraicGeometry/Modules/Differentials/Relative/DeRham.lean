@@ -59,6 +59,7 @@ abbrev relativeDeRhamComplexUnit :=
 /-- Under the comparison with the exterior power of the relative differential sheaf,
 elementary forms map to the corresponding coefficient times the wedge of universal
 differentials. -/
+@[simp↓]
 theorem relativeDeRhamComplexXIso_hom_val_app_unit_elementary (n : ℕ) (U : X.Opensᵒᵖ)
     (c : X.presheaf.obj U) (b : Fin n → X.presheaf.obj U) :
     let : Algebra (f.inverseImageStructurePresheaf.obj U) (X.presheaf.obj U) :=
