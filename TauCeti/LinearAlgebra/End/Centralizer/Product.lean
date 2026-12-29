@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.Torsion.CyclicPower.AutCount
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RingTheory.AdjoinRoot.Card
 
 /-!
@@ -59,8 +60,7 @@ theorem centralizerCount_eq_prod [Finite F] (f : MonicIrreducible F)
             f.val.natDegree)) := by
   have : (Ideal.span {f.val}).IsMaximal :=
     PrincipalIdealRing.isMaximal_of_irreducible f.property.2
-  have := f.property.1.finite_quotient
-  have : Finite (F[X] ⧸ Ideal.span {f.val}) := Module.finite_of_finite F
+  have : Finite (F[X] ⧸ Ideal.span {f.val}) := AdjoinRoot.finite_of_ne_zero f.property.1.ne_zero
   have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
     AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1
   have hcol := fun k : ℕ ↦ μ.2.parts.card_filter_univ_coe (k < ·)
