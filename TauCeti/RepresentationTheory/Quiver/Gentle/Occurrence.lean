@@ -77,10 +77,10 @@ variable (h : IsQuadraticMonomial I)
 include h hb hc
 
 /-- An incoming arrow ends a unique maximal path if it has no permitted successor. -/
-theorem existsUnique_ending
+theorem existsUnique_isMaximalPath_append_singleton
     {a : Σ j : Q, j ⟶ i} (ha : ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) :
     ∃! l, IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩]) := by
-  obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_maximalPath h hb hc ⟨a.1, i, a.2⟩
+  obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_isMaximalPath_append_cons h hb hc ⟨a.1, i, a.2⟩
   cases r with
   | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
   | cons b r =>
@@ -95,9 +95,9 @@ noncomputable def beforeEquiv (i : Q) :
   · rintro ⟨b, p⟩ ⟨c, q⟩ (he : b = c)
     subst c
     exact congrArg (Sigma.mk b) (Subtype.ext
-      ((existsUnique_maximalPath h hb hc ⟨i, b.1, b.2⟩).unique p.property q.property))
+      ((existsUnique_isMaximalPath_append_cons h hb hc ⟨i, b.1, b.2⟩).unique p.property q.property))
   · intro b
-    obtain ⟨p, hp, _⟩ := existsUnique_maximalPath h hb hc ⟨i, b.1, b.2⟩
+    obtain ⟨p, hp, _⟩ := existsUnique_isMaximalPath_append_cons h hb hc ⟨i, b.1, b.2⟩
     exact ⟨⟨b, p, hp⟩, rfl⟩
 
 @[simp]
@@ -120,10 +120,10 @@ noncomputable def endingEquiv (i : Q) :
     obtain rfl : a = c := congrArg Subtype.val he
     have ha := forall_not_permitted_iff.mpr
       ((isMaximalPath_iff_isMaximalChain h).mp p.property).not_rel_of_append_singleton
-    exact congrArg (Sigma.mk a) (Subtype.ext ((existsUnique_ending h hb hc ha).unique
-      p.property q.property))
+    exact congrArg (Sigma.mk a) (Subtype.ext
+      ((existsUnique_isMaximalPath_append_singleton h hb hc ha).unique p.property q.property))
   · rintro ⟨a, ha⟩
-    obtain ⟨l, hl, _⟩ := existsUnique_ending h hb hc ha
+    obtain ⟨l, hl, _⟩ := existsUnique_isMaximalPath_append_singleton h hb hc ha
     exact ⟨⟨a, l, hl⟩, rfl⟩
 
 @[simp]
@@ -177,7 +177,7 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
         (h.forbiddenPredecessor b.2)
 
 /-- The perfect matching that pairs the two half-edges over each vertex of the quiver. -/
-noncomputable def HalfEdge.flip (h : IsGentlePresentation I) : PerfectMatching (HalfEdge I) := by
+noncomputable def HalfEdge.rev (h : IsGentlePresentation I) : PerfectMatching (HalfEdge I) := by
   refine PerfectMatching.ofInvolutive
     (f := fun x => ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩) ?_ ?_
   · rintro ⟨i, x⟩
@@ -187,14 +187,14 @@ noncomputable def HalfEdge.flip (h : IsGentlePresentation I) : PerfectMatching (
       (eq_of_heq (Sigma.mk.inj he).2)
 
 /-- The partner over a vertex is the other element of its padded fibre. -/
-theorem HalfEdge.flip_apply (h : IsGentlePresentation I) (x : HalfEdge I) :
-    (HalfEdge.flip h).val x =
+@[simp]
+theorem HalfEdge.rev_apply (h : IsGentlePresentation I) (x : HalfEdge I) :
+    (HalfEdge.rev h).val x =
       ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩ := by
-  unfold HalfEdge.flip
+  unfold HalfEdge.rev
   exact PerfectMatching.ofInvolutive_apply _ _ x
 
-@[simp]
-theorem HalfEdge.flip_fst (h : IsGentlePresentation I) (x : HalfEdge I) :
-    ((HalfEdge.flip h).val x).1 = x.1 := by rw [HalfEdge.flip_apply]
+theorem HalfEdge.rev_fst (h : IsGentlePresentation I) (x : HalfEdge I) :
+    ((HalfEdge.rev h).val x).1 = x.1 := by simp
 
 end TauCeti.PathAlgebra.Gentle

@@ -136,7 +136,7 @@ theorem notMem_of_isChain [Nontrivial k] (hI : IsQuadraticMonomial I)
         exact hc.rel.notMem hmem
 
 /-- Admissibility precludes arbitrarily long permitted chains, including repeated cycles. -/
-theorem chain_bounded (hI : IsQuadraticMonomial I)
+theorem exists_length_le_of_isChain_permitted (hI : IsQuadraticMonomial I)
     (had : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I) :
     ∃ n : ℕ, ∀ l : List (Σ x y : Q, x ⟶ y), l.IsChain (Permitted I) → l.length ≤ n := by
   rcases subsingleton_or_nontrivial k with h | h

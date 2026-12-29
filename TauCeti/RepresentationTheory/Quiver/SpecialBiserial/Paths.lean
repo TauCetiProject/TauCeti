@@ -53,13 +53,13 @@ variable [Ring k] {I : Ideal (pathAlgebra k Q)}
 
 /-- Every arrow occurs exactly once among maximal surviving paths. The two parts of
 the split specify the position, so even repetition on a single path is excluded. -/
-theorem existsUnique_maximalPath [Nontrivial k] (h : IsQuadraticMonomial I)
+theorem existsUnique_isMaximalPath_append_cons [Nontrivial k] (h : IsQuadraticMonomial I)
     (hb : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I)
     (hc : HasUniqueContinuation I) (a : Σ x y : Q, x ⟶ y) :
     ∃! p : List (Σ x y : Q, x ⟶ y) × List (Σ x y : Q, x ⟶ y),
       IsMaximalPath I (p.1 ++ a :: p.2) := by
   simp only [isMaximalPath_iff_isMaximalChain h]
-  exact existsUnique_isMaximalChain_append_cons (chain_bounded h hb)
+  exact existsUnique_isMaximalChain_append_cons (exists_length_le_of_isChain_permitted h hb)
     (permitted_right_unique hc.successor) (permitted_left_unique hc.predecessor) a
 
 end
