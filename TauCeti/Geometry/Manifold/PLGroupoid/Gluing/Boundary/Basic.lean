@@ -83,11 +83,11 @@ variable {n : ℕ} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
 
 /-- A PL collar read using the topological interval coordinate. -/
-def intervalMap (c : PLCollar n M) : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M :=
+public def intervalMap (c : PLCollar n M) : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M :=
   fun p => c.homeomorph (p.1, (homeomorphNormalIioOpens 1).symm p.2)
 
 /-- Forgetting the charts of a PL collar gives a topological collar. -/
-theorem isCollar (c : PLCollar n M) : IsCollar Subtype.val c.intervalMap := by
+public theorem isCollar (c : PLCollar n M) : IsCollar Subtype.val c.intervalMap := by
   refine ⟨c.image.isOpen.isOpenEmbedding_subtypeVal.comp (c.homeomorph.isOpenEmbedding.comp
     (IsOpenEmbedding.id.prodMap (homeomorphNormalIioOpens 1).symm.isOpenEmbedding)), ?_⟩
   intro x
@@ -119,7 +119,7 @@ public def glueHomeomorph : ((𝓡∂ (n + 1)).boundary M × Ioo (-1 : ℝ) 1) �
     (isCollar_left c) (isCollar_right d e)
 
 /-- Nonnegative seam depth reads in the first collar. -/
-theorem glueHomeomorph_signedInl (p : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1) :
+public theorem glueHomeomorph_signedInl (p : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1) :
     (glueHomeomorph c d e (IsCollar.signedInl p) : BoundaryPushout e) =
       pushout.inl (seamInl M) (seamInr e) (c.intervalMap p) := by
   let sq := IsPushout.of_hasPushout (seamInl M) (seamInr e)
@@ -129,7 +129,7 @@ theorem glueHomeomorph_signedInl (p : (𝓡∂ (n + 1)).boundary M × Ico (0 : �
     (IsCollar.glue_signedInl sq hc hd p)
 
 /-- Nonpositive seam depth reads in the second collar after applying the attaching map. -/
-theorem glueHomeomorph_signedInr (p : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1) :
+public theorem glueHomeomorph_signedInr (p : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1) :
     (glueHomeomorph c d e (IsCollar.signedInr p) : BoundaryPushout e) =
       pushout.inr (seamInl M) (seamInr e) (d.intervalMap (e p.1, p.2)) := by
   let sq := IsPushout.of_hasPushout (seamInl M) (seamInr e)
@@ -359,7 +359,8 @@ private theorem isPLMap_negDepthOfNormal :
   · simp [A, coe_negDepthOfNormal]
 
 private def normalFromSignedDepth (t : signedDepth) : normalIioOpens 1 :=
-  (homeomorphNormalIioOpens 1).symm ⟨|(t : ℝ)|, abs_nonneg _, abs_lt.2 (mem_signedDepth.1 t.property)⟩
+  (homeomorphNormalIioOpens 1).symm
+    ⟨|(t : ℝ)|, abs_nonneg _, abs_lt.2 (mem_signedDepth.1 t.property)⟩
 
 private theorem isPLMap_normalFromSignedDepth :
     IsPLMap 𝓘(ℝ) (𝓡∂ 1) normalFromSignedDepth := by
