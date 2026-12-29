@@ -122,19 +122,22 @@ theorem tendsto_average_op_starProjection (ρ : ContRepresentation 𝕜 Mᵐᵒ�
       zero_mem' := by simpa using tendsto_const_nhds
       add_mem' := fun {a b} ha hb ↦ by simpa using ha.add hb
       smul_mem' := fun c w hw ↦ by simpa using hw.const_smul c }
+  have hmem (w : H) : w ∈ N ↔ Tendsto (A · w) l (𝓝 0) := by simp [N]
   have hNc : IsClosed (N : Set H) := by
     have hequi : Equicontinuous fun i ↦ (A i : H → H) :=
       (LipschitzWith.uniformEquicontinuous (fun i ↦ (A i : H → H)) 1 fun i ↦
         (A i).lipschitzWith.weaken (hA1 i)).equicontinuous
+    have hcoe : (N : Set H) = {w | Tendsto (A · w) l (𝓝 0)} := by simp [N]
+    rw [hcoe]
     exact hequi.isClosed_setOfPred_tendsto continuous_const
   -- It contains the orthogonal complement of the invariant vectors.
   have hN : ρ.invariantsᗮ ≤ N := by
     rw [ρ.orthogonal_invariants_eq_topologicalClosure hρ]
     refine Submodule.topologicalClosure_minimal _ (iSup_le fun m ↦ ?_) hNc
     rintro _ ⟨w, rfl⟩
-    simpa [N, hAv] using ρ.tendsto_average_op_apply_sub hρ hF m.unop w
+    simpa [hmem, hAv] using ρ.tendsto_average_op_apply_sub hρ hF m.unop w
   have h0 : Tendsto (A · (v - ρ.invariants.starProjection v)) l (𝓝 0) :=
-    hN (Submodule.sub_starProjection_mem_orthogonal v)
+    (hmem _).1 (hN (Submodule.sub_starProjection_mem_orthogonal v))
   -- On an invariant vector the averages are eventually constant.
   have h1 : Tendsto (A · (ρ.invariants.starProjection v)) l
       (𝓝 (ρ.invariants.starProjection v)) := by
@@ -180,7 +183,7 @@ theorem IsUnitary.tendsto_foelner_average_starProjection [MeasurableSpace G] (h�
       (𝓝 (π.invariants.starProjection v)) := by
   classical
   have hinv := π.invariants_restrict_of_surjective (f := (MulEquiv.inv' G).symm.toMonoidHom)
-    (MulEquiv.inv' G).symm.surjective
+    (by simpa only [MulEquiv.coe_toMonoidHom] using (MulEquiv.inv' G).symm.surjective)
   simpa [← hinv, restrict_apply] using
     (π.restrict (MulEquiv.inv' G).symm.toMonoidHom).tendsto_average_op_starProjection
       (fun m ↦ (hπ.restrict _).norm_le_one m) (by simpa using hF.eventually_nonempty)
@@ -199,7 +202,8 @@ theorem IsUnitary.tendsto_addFoelner_average_starProjection {A : Type*} [AddGrou
   classical
   have hinv := π.invariants_restrict_of_surjective
     (f := (MulEquiv.inv' (Multiplicative A)).symm.toMonoidHom)
-    (MulEquiv.inv' (Multiplicative A)).symm.surjective
+    (by simpa only [MulEquiv.coe_toMonoidHom] using
+      (MulEquiv.inv' (Multiplicative A)).symm.surjective)
   simpa [← hinv, restrict_apply] using
     (π.restrict (MulEquiv.inv' _).symm.toMonoidHom).tendsto_average_op_ofAdd_starProjection
       (fun m ↦ (hπ.restrict _).norm_le_one m) (by simpa using hF.eventually_nonempty)
@@ -224,16 +228,17 @@ theorem ContinuousLinearMap.tendsto_average_pow_starProjection {ι : Type*} {l :
     simp [ρ, ← ContRepresentation.toMonoidHom_apply]
   have hinv : ρ.invariants = T.eqLocus (1 : H →L[𝕜] H) := by
     ext w
-    rw [ContRepresentation.mem_invariants, LinearMap.mem_eqLocus]
+    rw [ContRepresentation.mem_invariants, LinearMap.mem_eqLocus, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_coe, one_apply_eq_self]
     refine ⟨fun h ↦ by simpa [hρ] using h (op (.ofAdd 1)), fun h m ↦ ?_⟩
     rw [hρ]
     induction m.unop.toAdd with
     | zero => simp
-    | succ n ih => rwa [pow_succ, mul_apply_eq_comp, show T w = w from h]
+    | succ n ih => rwa [pow_succ, mul_apply_eq_comp, h]
   have hnorm (m) : ‖ρ m‖ ≤ 1 := by
     rw [hρ]
     rcases Nat.eq_zero_or_pos m.unop.toAdd with h | h
-    · rw [h, pow_zero]
+    · rw [h, pow_zero, ContinuousLinearMap.one_def]
       exact ContinuousLinearMap.norm_id_le
     · exact (norm_pow_le' T h).trans (pow_le_one₀ (norm_nonneg _) hT)
   simpa only [hinv, hρ, unop_op, toAdd_ofAdd] using

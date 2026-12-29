@@ -80,7 +80,8 @@ theorem isAddFoelner_int_Icc :
 of whose side lengths tend to infinity form an additive Følner family for counting measure. -/
 theorem isAddFoelner_pi_int_Icc {κ : Type*} [Fintype κ] [DecidableEq κ] {a b : ι → κ → ℤ}
     (h : ∀ j, Tendsto (fun i => b i j - a i j) l atTop) :
-    IsAddFoelner (κ → ℤ) Measure.count l (fun i => (Icc (a i) (b i) : Set (κ → ℤ))) :=
-  IsAddFoelner.piFinset fun j => isAddFoelner_int_Icc_of_tendsto (h j)
+    IsAddFoelner (κ → ℤ) Measure.count l (fun i => (Icc (a i) (b i) : Set (κ → ℤ))) := by
+  simp only [Pi.Icc_eq]
+  exact IsAddFoelner.piFinset fun j => isAddFoelner_int_Icc_of_tendsto (h j)
 
 end TauCeti

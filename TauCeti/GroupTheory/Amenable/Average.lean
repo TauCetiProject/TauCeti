@@ -99,7 +99,8 @@ theorem abs_average_leftTranslation_sub_le [DecidableEq G] (g : G) (f : UCB G) :
   simp only [average_apply_eq_sum_div_card, UCB.leftTranslation_apply]
   rw [← sub_div, abs_div, Nat.abs_cast, mul_comm ‖f‖, ← Real.norm_eq_abs]
   gcongr
-  exact norm_sum_mul_left_sub_sum_le (fun x ↦ UCB.abs_apply_le_norm f x) F g⁻¹
+  exact norm_sum_mul_left_sub_sum_le
+    (fun x ↦ (Real.norm_eq_abs _).trans_le (UCB.abs_apply_le_norm f x)) F g⁻¹
 
 end Mean
 

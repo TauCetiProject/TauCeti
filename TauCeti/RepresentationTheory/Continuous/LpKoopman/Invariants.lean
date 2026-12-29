@@ -76,8 +76,8 @@ theorem starProjection_invariants_lpPullback [InnerProductSpace 𝕜 E] [Complet
     (lpPullback 𝕜 E 2 μ hμ).invariants.starProjection f =
       (condExpL2 E 𝕜 (aeSMulInvariants_le (M := M) (μ := μ)) f : Lp E 2 μ) := by
   have : Fact (aeSMulInvariants M μ ≤ ‹MeasurableSpace X›) := ⟨aeSMulInvariants_le⟩
-  simp only [invariants_lpPullback_eq_lpMeas]
-  exact (Submodule.coe_orthogonalProjectionOnto_apply _ f).symm
+  simp only [invariants_lpPullback_eq_lpMeas, condExpL2,
+    Submodule.coe_orthogonalProjectionOnto_apply]
 
 end RCLike
 

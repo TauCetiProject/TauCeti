@@ -45,7 +45,7 @@ theorem orthogonal_range_sub_one {T : E →L[𝕜] E} (hT : ‖T‖ ≤ 1) :
     rw [orthogonal_range, LinearMap.mem_ker]
     simp [sub_eq_zero]
   ext x
-  rw [key, LinearMap.mem_eqLocus]
+  rw [key, LinearMap.mem_eqLocus, coe_coe, coe_coe, one_apply_eq_self]
   refine ⟨fun h ↦ ?_, adjoint_apply_eq_self_of_apply_eq_self hT⟩
   simpa using adjoint_apply_eq_self_of_apply_eq_self ((adjoint.norm_map T).trans_le hT) h
 

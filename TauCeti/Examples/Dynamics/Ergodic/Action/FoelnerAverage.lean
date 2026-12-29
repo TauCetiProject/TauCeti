@@ -75,7 +75,7 @@ theorem average_trivial {F : Finset G} (hF : F.Nonempty) (v : H) :
 /-- The projection onto the invariant vectors of the trivial representation is the identity. -/
 theorem starProjection_invariants_trivial [CompleteSpace H] (v : H) :
     (ContRepresentation.trivial 𝕜 G H).invariants.starProjection v = v :=
-  Submodule.starProjection_eq_self_iff.2 fun _ ↦ by simp
+  Submodule.starProjection_eq_self_iff.2 ((ContRepresentation.mem_invariants _).2 fun _ ↦ by simp)
 
 end Trivial
 

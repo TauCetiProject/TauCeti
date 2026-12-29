@@ -138,8 +138,10 @@ theorem tendsto_eLpNorm_average_smul_sub_condExp {M : Type*} [Monoid M] [IsLeftC
   have h := tendsto_average_lpPullback_condExpL2 (𝕜 := ℝ) (hμ := hμ) hne hF (hf.toLp f)
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at h
   refine h.congr fun i ↦ eLpNorm_congr_ae ?_
-  have hterm (m : M) : lpPullback ℝ E 2 μ hμ (op m) (hf.toLp f) =ᵐ[μ] fun x ↦ f (m • x) :=
-    (coeFn_lpPullback _ _).trans ((hμ m).quasiMeasurePreserving.ae_eq_comp hf.coeFn_toLp)
+  have hterm (m : M) : lpPullback ℝ E 2 μ hμ (op m) (hf.toLp f) =ᵐ[μ] fun x ↦ f (m • x) := by
+    have h₁ := coeFn_lpPullback (𝕜 := ℝ) (hμ := hμ) (op m) (hf.toLp f)
+    rw [unop_op] at h₁
+    exact h₁.trans ((hμ m).quasiMeasurePreserving.ae_eq_comp hf.coeFn_toLp)
   have hsum : ⇑(∑ m ∈ F i, lpPullback ℝ E 2 μ hμ (op m) (hf.toLp f)) =ᵐ[μ]
       ∑ m ∈ F i, fun x ↦ f (m • x) :=
     (Lp.coeFn_finsetSum _ _).trans (eventuallyEq_sum fun m _ ↦ hterm m)
@@ -167,9 +169,11 @@ theorem tendsto_eLpNorm_average_vadd_sub_condExp {A : Type*} [AddMonoid A] [IsLe
   have hinv : aeSMulInvariants (Multiplicative A) μ = aeVAddInvariants A μ := by
     ext s
     simp [measurableSet_aeSMulInvariants, measurableSet_aeVAddInvariants, Multiplicative.forall]
-  have : MeasurableConstSMul (Multiplicative A) X := ⟨fun a ↦ measurable_const_vadd a.toAdd⟩
+  have : MeasurableConstSMul (Multiplicative A) X :=
+    ⟨fun a ↦ by simpa only [toAdd_vadd] using measurable_const_vadd (α := X) a.toAdd⟩
   have : SMulInvariantMeasure (Multiplicative A) X μ :=
-    ⟨fun a _ hs ↦ VAddInvariantMeasure.measure_preimage_vadd a.toAdd hs⟩
+    ⟨fun a _ hs ↦ by
+      simpa only [toAdd_vadd] using VAddInvariantMeasure.measure_preimage_vadd (μ := μ) a.toAdd hs⟩
   have : SigmaFinite (μ.trim (aeSMulInvariants_le (M := Multiplicative A) (μ := μ))) :=
     sigmaFiniteTrim_mono _ hinv.ge
   have h := tendsto_eLpNorm_average_smul_sub_condExp (M := Multiplicative A)
@@ -252,13 +256,13 @@ theorem tendsto_eLpNorm_average_iterate_sub_condExp (hT : MeasurePreserving T μ
   have : IsLeftCancelMul (IterateMulAct T) :=
     ⟨fun a b c h ↦ IterateMulAct.ext <| Nat.add_left_cancel (n := a.val) <| by
       rw [← hval, ← hval]
-      exact congrArg _ h⟩
+      exact congrArg IterateMulAct.val h⟩
   have := hT.measurable.measurableSMul₂_iterateMulAct
   have := hT.smulInvariantMeasure_iterateMulAct
   have : SigmaFinite (μ.trim (TauCeti.aeSMulInvariants_le (M := IterateMulAct T) (μ := μ))) :=
     sigmaFiniteTrim_mono _ (TauCeti.invariants_le_aeSMulInvariants_iterateMulAct T)
   let e : ℕ ↪ IterateMulAct T := ⟨.mk, fun _ _ h ↦ congrArg IterateMulAct.val h⟩
-  have he (n : ℕ) : e n = .mk n := rfl
+  have he (n : ℕ) : e n = .mk n := congrFun (Function.Embedding.coeFn_mk _ _) n
   have h := TauCeti.tendsto_eLpNorm_average_smul_sub_condExp (F := fun i ↦ (F i).map e)
     (by simpa using hne) (fun m ↦ (hF m.val).congr fun i ↦ by
       rw [card_map, card_smul_finset_map_symmDiff e (a := m.val) fun n ↦ IterateMulAct.ext ?_]
