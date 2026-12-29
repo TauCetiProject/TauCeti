@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain
+import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # The Witt vector affine flag variety of `GL_n`
@@ -34,6 +37,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
 
 * `TauCeti.AffineGrassmannian.mem_wittFlags_field_iff`: over a perfect field, the points are the
   translates of the standard chain.
+* `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittFlags_ι`: a tuple of lattices over a perfect
+  field is a point if this holds over some perfect extension field.
 * `TauCeti.AffineGrassmannian.mem_wittFlags_of_isStandardChain`: over every `S`, the translates of
   the standard chain are points.
 * `TauCeti.AffineGrassmannian.preimage_wittFlags_piMap_wittTranslateHom`: invariance under the
@@ -49,7 +54,7 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
 
 public section
 
-open CategoryTheory
+open CategoryTheory CommAlgCat TauCeti.CommAlgCat TauCeti.FunctorOfPoints.Perfect
 
 namespace TauCeti.AffineGrassmannian
 
@@ -122,5 +127,17 @@ theorem mem_wittFlags_field_iff {K : Type w} [Field K] [Algebra k K]
     simpa only [WittVector.map_id, awayNatCastBaseChange_id] using
       mem_wittFlags.mp h (RingHom.id K),
     fun h ↦ mem_wittFlags.mpr fun _ _ _ _ _ ↦ h.awayNatCastBaseChange _ _⟩
+
+variable (p k n) in
+/-- A tuple of lattices over a perfect field is a point of the affine flag variety if this holds
+over some perfect extension field. -/
+theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} p k n).ι :=
+  isFieldwiseEmbedding_ι_iff.2 fun {K L} hK hL φ Λ hΛ ↦ by
+    obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+    obtain ⟨L, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hL
+    refine mem_wittFlags_field_iff.2 <| (isStandardChain_awayNatCastBaseChange_iff
+      (WittVector.map φ.hom.hom.toRingHom) (fun a ↦ ?_) _).1 (mem_wittFlags_field_iff.1 hΛ)
+    exact (WittVector.natCast_dvd_map_iff (CharP.cast_eq_zero K p)
+      φ.hom.hom.toRingHom.injective).1
 
 end TauCeti.AffineGrassmannian

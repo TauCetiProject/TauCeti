@@ -80,16 +80,6 @@ theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
     obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
     exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
 
-/-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
-over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/
-theorem isFieldwiseEmbedding_wittSphericalLocus_ι
-    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
-    IsFieldwiseEmbedding (wittSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittSphericalLocus_iff r b μ Λ
-    exact ⟨I, J, fun φ ↦ by rw [hJ φ, hI φ]⟩
-
 /-- The inclusion of the stratum of the extended semi-module `E` in degree `d` into the lattice
 functor is a fieldwise embedding. -/
 theorem isFieldwiseEmbedding_superbasicStratum_ι {h m : ℕ} [NeZero h] {μ : Fin h → ℕ} (d : ℤ)

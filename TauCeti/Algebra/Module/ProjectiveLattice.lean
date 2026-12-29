@@ -193,6 +193,15 @@ instance (Λ : ProjectiveLattice B K V) : Module.Projective B Λ.toSubmodule :=
 theorem span_coe_eq_top (Λ : ProjectiveLattice B K V) : Submodule.span K (Λ : Set V) = ⊤ :=
   Λ.span_eq_top
 
+/-- If `B → K` is surjective, then the only lattice in `V` is `V` itself. In particular all lattices
+are equal. -/
+theorem eq_of_surjective_algebraMap (h : Function.Surjective (algebraMap B K))
+    (Λ Λ' : ProjectiveLattice B K V) : Λ = Λ' := by
+  have key (Λ : ProjectiveLattice B K V) : Λ.toSubmodule = ⊤ := by
+    rw [← Submodule.span_eq Λ.toSubmodule, ← Submodule.restrictScalars_span B K h, Λ.span_eq_top,
+      Submodule.restrictScalars_top]
+  exact toSubmodule_injective ((key Λ).trans (key Λ').symm)
+
 end Basic
 
 section RankZero
