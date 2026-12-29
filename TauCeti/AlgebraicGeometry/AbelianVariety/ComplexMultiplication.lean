@@ -7,10 +7,10 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 
 /-!
 # Abelian varieties with complex multiplication
@@ -29,7 +29,8 @@ multiplication *geometrically* means having it after extension to an algebraic c
 * `AbelianVariety.HasGeometricCM`: `HasCM` of the base change of `A` to `AlgebraicClosure K`.
 
 Both are characterised by `AbelianVariety.hasCM_iff` and `AbelianVariety.hasGeometricCM_iff`,
-and `AbelianVariety.HasCM.intro` builds `HasCM` from an embedding.
+and `AbelianVariety.HasCM.intro` builds `HasCM` from an embedding. `HasGeometricCM` can be tested
+over any algebraic closure of `K` (`AbelianVariety.hasGeometricCM_iff_of_isAlgClosure`).
 
 ## Main results
 
@@ -91,9 +92,7 @@ theorem hasCM_iff {A : AbelianVariety K} :
 endomorphism algebra is the zero ring, which is a commutative semisimple `ℚ`-algebra of
 dimension `0 = 2 * 0`. -/
 theorem hasCM_of_dim_eq_zero {A : AbelianVariety K} (hA : A.dim = 0) : HasCM A := by
-  have hz := (isZero_iff_dim_eq_zero (A := A)).mpr hA
-  have : Subsingleton (End A) := ⟨fun x y ↦ End.toHom_injective (hz.eq_of_src _ _)⟩
-  have : Subsingleton (End0 A) := inferInstance
+  have := subsingleton_end0_of_dim_eq_zero hA
   refine ⟨PUnit, inferInstance, inferInstance, default, Function.injective_of_subsingleton _,
     inferInstance, inferInstance, ?_⟩
   rw [Module.finrank_zero_of_subsingleton, hA]
@@ -154,6 +153,24 @@ dimension does not change. -/
 theorem HasCM.baseChange {A : AbelianVariety K} (hA : HasCM A) (L : Type u) [Field L]
     [Algebra K L] : HasCM (A.baseChange L) :=
   hA.of_injective (End0.baseChange A L) End0.baseChange_injective (A.dim_baseChange L).symm
+
+/-- **Complex multiplication over one extension passes to every extension it embeds in.** If `A`
+has complex multiplication over `L` and `L` embeds in `M` over `K`, then `A` has complex
+multiplication over `M`, since `A_M` is the base change of `A_L` along the embedding. -/
+theorem HasCM.baseChange_of_algHom {A : AbelianVariety K} {L M : Type u} [Field L] [Algebra K L]
+    [Field M] [Algebra K M] (h : HasCM (A.baseChange L)) (i : L →ₐ[K] M) :
+    HasCM (A.baseChange M) := by
+  let := i.toAlgebra
+  have : IsScalarTower K L M := .of_algHom i
+  exact (isIsogeny_of_isIso (A.baseChangeTowerIso L M).hom).hasCM_iff.mp (h.baseChange M)
+
+/-- **Geometric complex multiplication does not depend on the algebraic closure**: it can be
+tested over any algebraic closure `L` of `K`. -/
+theorem hasGeometricCM_iff_of_isAlgClosure (A : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] [IsAlgClosure K L] : HasGeometricCM A ↔ HasCM (A.baseChange L) :=
+  let e : AlgebraicClosure K ≃ₐ[K] L := IsAlgClosure.equiv K _ L
+  hasGeometricCM_iff.trans
+    ⟨fun h ↦ h.baseChange_of_algHom e.toAlgHom, fun h ↦ h.baseChange_of_algHom e.symm.toAlgHom⟩
 
 /-- An abelian variety with complex multiplication over `K` has geometric complex
 multiplication. -/

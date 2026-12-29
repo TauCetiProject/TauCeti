@@ -368,10 +368,11 @@ coefficient ring is flat over `ℤ`: it is the scalar extension of the injective
 theorem baseChange_injective [Module.Flat ℤ R] :
     Function.Injective (baseChange (R := R) (A := A) (B := B) L) := by
   rw [baseChange, LinearMap.baseChange_eq_lTensor]
-  refine Module.Flat.lTensor_preserves_injective_linearMap _ fun x y h ↦ ?_
-  simp only [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Function.comp_apply,
-    EmbeddingLike.apply_eq_iff_eq, Hom.baseChangeMonoidHom_apply] at h
-  exact Additive.toMul.injective (Hom.baseChange_injective A B L h)
+  apply Module.Flat.lTensor_preserves_injective_linearMap
+  rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
+    Equiv.injective_comp]
+  simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
+    Hom.baseChange_injective A B L
 
 /-- Extension of the ground field cancels from an equation of coefficient homomorphisms when the
 coefficient ring is flat over `ℤ` (`AbelianVariety.CoefficientHom.baseChange_injective`). -/
@@ -465,12 +466,10 @@ lemma baseChange_endEquiv (f : CoefficientHom ℚ A A) :
 `ℚ` is flat over `ℤ` (`AbelianVariety.CoefficientHom.baseChange_injective`). -/
 theorem baseChange_injective : Function.Injective (baseChange A L) := by
   have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ ℤ⁰
-  intro x y h
-  obtain ⟨x, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
-  obtain ⟨y, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective y
-  rw [baseChange_endEquiv, baseChange_endEquiv, (CoefficientHom.endEquiv ℚ _).injective.eq_iff,
-    CoefficientHom.baseChange_inj] at h
-  rw [h]
+  refine Function.Injective.of_comp_right ?_ (CoefficientHom.endEquiv ℚ A).surjective
+  simpa only [Function.comp_def, baseChange_endEquiv] using
+    (CoefficientHom.endEquiv ℚ (A.baseChange L)).injective.comp
+      (CoefficientHom.baseChange_injective L)
 
 /-- Extension of the ground field cancels from an equation in the rational endomorphism
 algebra. -/
