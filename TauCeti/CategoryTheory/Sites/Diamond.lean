@@ -179,23 +179,9 @@ noncomputable def Presentation.isColimitAtlas :
 /-- The specified relation is the kernel pair of the atlas. -/
 theorem Presentation.isKernelPair [HasSheafify J (Type (max v w))] :
     IsKernelPair P.atlas (J.uliftYoneda.{w}.map P.s) (J.uliftYoneda.{w}.map P.t) := by
-  rw [P.atlas_def, quotientSheaf.π_def]
-  apply IsKernelPair.comp_of_mono
-  apply IsKernelPair.comp_sheafificationIso_hom
-  suffices h : IsKernelPair (quotientPresheaf.uliftπ.{w} P.t P.s)
-      (CategoryTheory.uliftYoneda.{w}.map P.s) (CategoryTheory.uliftYoneda.{w}.map P.t) from
-    h.map (presheafToSheaf J _)
+  rw [P.atlas_def]
   obtain ⟨hm, he, _⟩ := (isProEtaleEquivRel_iff proet P.s P.t).mp P.relation
-  refine IsPullback.of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
-    ⟨NatTrans.congr_app (quotientPresheaf.uliftπ_condition P.t P.s) T, ?_, ?_⟩
-  · rintro a b ⟨hs, ht⟩
-    exact ULift.ext (hm.right_cancellation a.down b.down
-      (congrArg ULift.down hs) (congrArg ULift.down ht))
-  · intro a b hab
-    rw [quotientPresheaf.uliftπ_app, quotientPresheaf.uliftπ_app] at hab
-    obtain ⟨r, hs, ht⟩ := (quotientPresheaf.π_app_eq_iff (he T.unop) a.down b.down).mp
-      (congrArg ULift.down hab)
-    exact ⟨ULift.up r, ULift.ext hs, ULift.ext ht⟩
+  exact (quotientSheaf.kernelPair_of_equivalence he).comp_of_mono
 
 /-- The map from the relation to the self-intersection of the atlas is an isomorphism. -/
 theorem Presentation.isIso_pullbackLift [HasSheafify J (Type (max v w))] :
