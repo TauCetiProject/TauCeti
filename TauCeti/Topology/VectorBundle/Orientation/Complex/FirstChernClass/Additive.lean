@@ -132,12 +132,12 @@ private lemma firstChernClass_tensorProduct_pullback_zeroSectionComplProj_eq_add
   -- Their zero sets are closed, since the zero sections are, and disjoint, since `(v, w) ≠ 0`.
   have hZ₁ : IsClosed {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |
       (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)).snd.1 = 0} := by
-    convert (isOpen_zeroSectionCompl F₁ E₁).isClosed_compl.preimage hc₁ using 1
+    convert (isOpen_zeroSectionCompl ℝ F₁ E₁).isClosed_compl.preimage hc₁ using 1
     ext v
     simp
   have hZ₂ : IsClosed {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |
       (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)).snd.2 = 0} := by
-    convert (isOpen_zeroSectionCompl F₂ E₂).isClosed_compl.preimage hc₂ using 1
+    convert (isOpen_zeroSectionCompl ℝ F₂ E₂).isClosed_compl.preimage hc₂ using 1
     ext v
     simp
   have hZ : Disjoint {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |
@@ -208,12 +208,9 @@ theorem firstChernClass_hermitianSum :
     firstChernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) =
       firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
   -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
-  let φ (x : B) : HermitianSum ℂ E₁ E₂ x ≃L[ℂ] (E₁ ×ᵇ E₂) x :=
-    { HermitianSum.toProd x with
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
   rw [← firstChernClass_prod_eq_add]
-  exact firstChernClass_eq_of_fiberwise (φ := φ) continuous_id
+  exact firstChernClass_eq_of_fiberwise (φ := HermitianSum.toProdL)
+    HermitianSum.continuous_totalSpaceMk_toProdL
 
 end HermitianSum
 

@@ -27,6 +27,11 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
   Berkovich's spectral formula for `TauCeti.Spectrum A`.
 * `TauCeti.Spectrum.apply_eq_smoothingFun_of_mul_inv_le_one`: a unit `u` on which the spectral
   seminorm `ρ` satisfies `ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point.
+* `RingHom.IsBounded.gelfandRadius_map_eq_iff`: a bounded homomorphism preserves the
+  Gelfand radius of an element if and only if its supremum over the spectrum of the target
+  equals its supremum over the spectrum of the source.
+* `RingHom.IsBounded.gelfandRadius_map_eq_of_comap_surjective`: if the induced map of Berkovich
+  spectra is surjective, then the Gelfand radii are preserved.
 * `TauCeti.Spectrum.smoothingFun_eq_zero_of_isNilpotent`,
   `TauCeti.Spectrum.sSup_range_eval_eq_zero_of_isNilpotent`: vanishing on nilpotents.
 * `TauCeti.Spectrum.instNonempty`, `TauCeti.Spectrum.nonempty_iff_norm_one_ne_zero`,
@@ -38,7 +43,8 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
 * V. G. Berkovich, *Spectral Theory and Analytic Geometry over Non-Archimedean Fields*,
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2 (Theorem 1.2.1) and §1.3 (Theorem 1.3.1).
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §2.3 (Definition 2.3.2, Theorem 2.3.4, Remark 2.3.9, Theorem 2.3.10, Remark 2.3.11(b)).
+  §2.3 (Definition 2.3.2, Theorem 2.3.4, Remark 2.3.9, Theorem 2.3.10, Remark 2.3.11(b)) and
+  §2.8 (Remark 2.8.3(a)).
 * S. Bosch, U. Güntzer, R. Remmert, *Non-Archimedean Analysis*, §1.3.2, Theorem 3 (and
   Proposition 2 for `seminormFromConst`).
 -/
@@ -160,3 +166,31 @@ theorem nonempty_iff_nontrivial : Nonempty (Spectrum A) ↔ Nontrivial A :=
 end NormedCommRing
 
 end TauCeti.Spectrum
+
+namespace RingHom.IsBounded
+
+open TauCeti Spectrum
+
+variable {A B : Type*} [SeminormedCommRing A] [SeminormedCommRing B] {φ : A →+* B}
+
+/-- A bounded ring homomorphism `φ : A →+* B` preserves all Gelfand radii if and only if the points
+coming from `B` compute the same suprema as all points of the spectrum of `A`: for each `a`, the
+supremum of `y (φ a)` over `y : Spectrum B` is the supremum of `x a` over `x : Spectrum A`.
+
+Kedlaya–Liu, Remark 2.8.3(a), asserts that isometry is equivalent to surjectivity on spectra.
+Only the implication from surjectivity holds in general. The criterion here compares suprema. -/
+theorem gelfandRadius_map_eq_iff (hφ : φ.IsBounded) (a : A) :
+    gelfandRadius (φ a) = gelfandRadius a ↔
+      sSup (Set.range fun y : Spectrum B => comap φ hφ y a) =
+        sSup (Set.range fun x : Spectrum A => x a) := by
+  simp only [comap_apply, ← smoothingFun_eq_sSup, smoothingFun_normRingSeminorm]
+
+/-- If the map of Berkovich spectra induced by a bounded ring homomorphism `φ` is surjective, then
+`φ` preserves Gelfand radii. This is the surjectivity-to-isometry implication of Kedlaya–Liu,
+Remark 2.8.3(a). The converse fails in general. -/
+theorem gelfandRadius_map_eq_of_comap_surjective (hφ : φ.IsBounded)
+    (h : Function.Surjective (comap φ hφ)) (a : A) : gelfandRadius (φ a) = gelfandRadius a :=
+  (hφ.gelfandRadius_map_eq_iff a).2 (congrArg sSup (h.range_comp fun x : Spectrum A => x a))
+
+end RingHom.IsBounded
+

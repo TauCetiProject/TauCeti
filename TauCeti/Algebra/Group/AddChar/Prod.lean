@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Group.Equiv.TypeTags
+public import Mathlib.Algebra.Ring.Prod
 public import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -24,6 +25,12 @@ transported along Mathlib's `AddChar.toMonoidHomMulEquiv`, with Mathlib's
 
 * `AddChar.coprodEquiv`: the multiplicative equivalence
   `AddChar A M × AddChar B M ≃* AddChar (A × B) M`.
+
+## Main results
+
+* `AddChar.mulShift_compAddMonoidHom_inl`, `AddChar.mulShift_compAddMonoidHom_inr`: restricting a
+  multiplicative shift on `A × B` to either factor shifts the restricted character by the
+  corresponding component.
 -/
 
 public section
@@ -56,5 +63,29 @@ theorem coprodEquiv_symm_apply_fst (ψ : AddChar (A × B) M) (a : A) :
 theorem coprodEquiv_symm_apply_snd (ψ : AddChar (A × B) M) (b : B) :
     (coprodEquiv.symm ψ).2 b = ψ (0, b) := by
   simp [coprodEquiv, toMonoidHomMulEquiv]
+
+section Ring
+
+variable {A B M : Type*} [Ring A] [Ring B] [CommMonoid M]
+
+/-- Restricting a multiplicative shift of `ψ : AddChar (A × B) M` to the first factor shifts the
+first-factor restriction by `r.1`. -/
+@[simp]
+theorem mulShift_compAddMonoidHom_inl (ψ : AddChar (A × B) M) (r : A × B) :
+    (ψ.mulShift r).compAddMonoidHom (AddMonoidHom.inl A B) =
+      (ψ.compAddMonoidHom (AddMonoidHom.inl A B)).mulShift r.1 := by
+  ext a
+  simp [Prod.mul_def]
+
+/-- Restricting a multiplicative shift of `ψ : AddChar (A × B) M` to the second factor shifts the
+second-factor restriction by `r.2`. -/
+@[simp]
+theorem mulShift_compAddMonoidHom_inr (ψ : AddChar (A × B) M) (r : A × B) :
+    (ψ.mulShift r).compAddMonoidHom (AddMonoidHom.inr A B) =
+      (ψ.compAddMonoidHom (AddMonoidHom.inr A B)).mulShift r.2 := by
+  ext b
+  simp [Prod.mul_def]
+
+end Ring
 
 end AddChar

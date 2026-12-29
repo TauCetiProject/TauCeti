@@ -264,7 +264,8 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimension
 /-- **Smooth bundle maps do not enlarge wave front sets** of distributional sections: for a smooth
 section `A` of the hom bundle `Hom(V₁, W)` and a distributional section `T` of `V₁`,
 `WF(A T) ⊆ WF(T)`. -/
-theorem waveFrontSet_mapCLM_subset (T : BundleDistribution I M F₁ V₁) :
+theorem waveFrontSet_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (T : BundleDistribution I M F₁ V₁ 𝕜) :
     waveFrontSet I (mapCLM hA T) ⊆ waveFrontSet I T := by
   rw [mapCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T

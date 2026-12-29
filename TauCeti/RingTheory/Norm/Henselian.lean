@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.RingTheory.MatrixPolynomialAlgebra
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Norm.Charpoly.Rev
+import TauCeti.RingTheory.Norm.Congruence
 
 /-!
 # Hensel's lemma for the norm
@@ -26,10 +31,15 @@ extension of local fields, where the residue norm is surjective and the residue 
 At a power `𝔪 ^ i` of the maximal ideal of a complete local ring, applied to the approximate
 solution `a = 1`, it makes the norm surjective on the depth-`i` step of the unit filtration.
 
+In a ramified extension there may be no such `w`. Over a complete local ring one can still solve a
+norm equation by successive approximation, once approximate solutions can be improved.
+
 ## Main results
 
 * `TauCeti.Algebra.exists_norm_eq_of_norm_sub_mem`: a unit that is a norm modulo `I` is the norm
   of an element congruent to the approximate solution modulo `IS`.
+* `TauCeti.Algebra.exists_norm_eq_of_forall_exists_sub_mem`: over a complete local ring, an
+  element is a norm if its approximations by norms can be improved step by step.
 
 ## References
 
@@ -111,5 +121,47 @@ theorem Algebra.exists_norm_eq_of_norm_sub_mem {I : Ideal R} [HenselianRing R I]
   · have ht' : t ∈ I := by simpa using htI
     rw [mul_sub, mul_one, sub_sub_cancel_left, Algebra.smul_def]
     exact neg_mem (Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ht')))
+
+omit [Module.Free R S] [Module.Finite R S] in
+/-- **Successive approximation for the norm.** Let `S` be a local algebra over a complete local ring
+`R`. Suppose that `a` is a norm modulo `𝔪_R`, and that each `b` whose norm is `a` modulo
+`𝔪_R ^ (n + 1)` is congruent, modulo `𝔪_S ^ (n + 1)`, to some `b'` whose norm is `a` modulo
+`𝔪_R ^ (n + 2)`. Then `a` is a norm. The norm is constant unless `S` is finite over `R`. -/
+theorem Algebra.exists_norm_eq_of_forall_exists_sub_mem [IsLocalRing R]
+    [IsAdicComplete (maximalIdeal R) R] [IsLocalRing S] {a : R}
+    (h₀ : ∃ b : S, Algebra.norm R b - a ∈ maximalIdeal R)
+    (step : ∀ (n : ℕ) (b : S), Algebra.norm R b - a ∈ maximalIdeal R ^ (n + 1) →
+      ∃ b' : S, Algebra.norm R b' - a ∈ maximalIdeal R ^ (n + 2) ∧
+        b' - b ∈ maximalIdeal S ^ (n + 1)) :
+    ∃ b : S, Algebra.norm R b = a := by
+  obtain ⟨b₀, hb₀⟩ := h₀
+  choose! next hnext hdiff using step
+  let b : ℕ → S := fun n ↦ Nat.rec b₀ next n
+  have hb (n : ℕ) : Algebra.norm R (b n) - a ∈ maximalIdeal R ^ (n + 1) := by
+    induction n with
+    | zero => rw [zero_add, pow_one]; exact hb₀
+    | succ n ih => exact hnext n _ ih
+  by_cases hfin : Module.Finite R S
+  swap
+  · refine ⟨1, sub_eq_zero.1 (IsHausdorff.haus' (I := maximalIdeal R) _ fun n ↦ ?_)⟩
+    rw [SModEq.sub_mem, sub_zero, smul_eq_mul, Ideal.mul_top]
+    simpa [Algebra.norm_eq_one_of_not_module_finite hfin] using
+      Ideal.pow_le_pow_right n.le_succ (hb n)
+  have : IsPrecomplete (maximalIdeal S) S := .of_finite_of_isLocalRing R S
+  obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
+    (I := maximalIdeal S) (u := b) fun n ↦ by
+      simpa using Ideal.pow_le_pow_right n.le_succ (hdiff n _ (hb n))
+  -- The norm is continuous, so the norm of the limit is `a`.
+  refine ⟨l, sub_eq_zero.1 (IsHausdorff.haus' (I := maximalIdeal R) _ fun n ↦ ?_)⟩
+  rw [SModEq.sub_mem, sub_zero, smul_eq_mul, Ideal.mul_top]
+  obtain ⟨k, -, hk⟩ := IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := S)
+  have h₁ : Algebra.norm R (b (n + k * n)) - Algebra.norm R l ∈ maximalIdeal R ^ n := by
+    apply Algebra.norm_sub_norm_mem_of_sub_mem_map
+    rw [Ideal.map_pow]
+    refine Ideal.pow_right_mono hk n ?_
+    rw [← pow_mul]
+    exact Ideal.pow_le_pow_right (Nat.le_add_left _ _) (by simpa using hl (n + k * n))
+  have h₂ := Ideal.pow_le_pow_right (by omega : n ≤ n + k * n + 1) (hb (n + k * n))
+  simpa using sub_mem h₂ h₁
 
 end TauCeti

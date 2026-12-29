@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 
@@ -36,6 +37,8 @@ When `C` is the coordinate bialgebra of an affine group `G`, `π` exhibits a hom
   projections.**
 * `TauCeti.DiagonalizableGroup.weightSpace_baseChange`: **the weight spaces of the base-changed
   comodule are the base changes of the weight spaces.**
+* `TauCeti.DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange`: the case of the base change
+  `BialgHom.monoidAlgebraBaseChange` of a homomorphism `D(X) → G`.
 * `TauCeti.DiagonalizableGroup.injective_baseChange_subtype_weightSpace`: a weight space is a
   direct summand, so its inclusion stays injective after base change.
 
@@ -110,5 +113,17 @@ theorem weightSpace_baseChange :
     range_convolutionAction_convPrecomp_monoidCoeff]
 
 end Projection
+
+/-- **Weight spaces of the base change of a homomorphism `D(X) → G`.** For the coordinate map
+`π : C → R[X]` of the homomorphism, the `x`-weight space of `S ⊗[R] V` for the base change of `π` is
+the base change of the `x`-weight space of `V` for `π`. -/
+@[simp]
+theorem weightSpace_monoidAlgebraBaseChange {R S C X : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Semiring C] [Bialgebra R C] [CommMonoid X] (V : Type*) [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (π : C →ₐc[R] MonoidAlgebra R X) (x : X) :
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) S
+    weightSpace (S ⊗[R] V) (π.monoidAlgebraBaseChange S).toCoalgHom x =
+      (weightSpace V π.toCoalgHom x).baseChange S :=
+  weightSpace_baseChange V π.toCoalgHom _ (by simp) x
 
 end TauCeti.DiagonalizableGroup

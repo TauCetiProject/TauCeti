@@ -148,21 +148,13 @@ private theorem lpToComplexMethod_eq_ofInter {f : Lp ℝ p μ} {x : (lebesgue �
 
 include hθ hp in
 /-- The real functions of `L^p(μ; ℝ)` that lie in `L^{p₀}(μ; ℝ) ∩ L^{p₁}(μ; ℝ)` are dense in
-`L^p(μ; ℝ)`: for `p < ∞` they contain the simple functions, and for `p = ∞` they are everything,
-since then `p₀ = p₁ = ∞`. -/
+`L^p(μ; ℝ)`, since `p < ∞` or `p₀ = p₁ = ∞` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). -/
 private theorem dense_setOf_ae_eq_interFst :
     Dense {f : Lp ℝ p μ | ∃ x : (lebesgue ℝ ℝ μ p₀ p₁).inter,
       ⇑f =ᵐ[μ] (lebesgue ℝ ℝ μ p₀ p₁).interFst x} := by
-  by_cases hp_top : p = ∞
-  · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hp_top
-    subst hp_top
-    refine dense_univ.mono fun f _ ↦ ⟨⟨(f, f), mem_lebesgue_inter_iff.2 .rfl⟩, ?_⟩
-    rw [interFst_apply]
-  refine (Lp.simpleFunc.denseRange hp_top).mono ?_
-  rintro _ ⟨g, rfl⟩
-  have h₀ := Lp.simpleFunc.memLp_of_ne_top hp_top p₀ g
-  have h₁ := Lp.simpleFunc.memLp_of_ne_top hp_top p₁ g
-  refine ⟨⟨(h₀.toLp _, h₁.toLp _),
+  refine (Lp.dense_setOf_memLp_and_memLp (ne_top_or_eq_top_of_inv_eq hθ hp)).mono ?_
+  rintro f ⟨h₀, h₁⟩
+  refine ⟨⟨(h₀.toLp f, h₁.toLp f),
     mem_lebesgue_inter_iff.2 (h₀.coeFn_toLp.trans h₁.coeFn_toLp.symm)⟩, ?_⟩
   rw [interFst_apply]
   exact h₀.coeFn_toLp.symm

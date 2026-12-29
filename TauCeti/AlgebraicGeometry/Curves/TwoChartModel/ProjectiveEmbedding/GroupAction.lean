@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding.Automorphism
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveAction.BasePoint
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveAction.BasePoints
 
 /-!
 # Algebraic group actions on the projective two-chart model

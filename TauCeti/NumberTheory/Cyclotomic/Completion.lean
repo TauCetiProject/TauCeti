@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.RootsOfUnity.Henselian
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
+import TauCeti.NumberTheory.NumberField.FinitePlace.IntoComplete
 
 /-!
 # Completions of a cyclotomic field at a place over `p`
@@ -63,6 +65,10 @@ degree is that order. In particular, when `p ≡ 1 mod e` the local degree is `1
 completion of `ℚ` to `K` is bijective (`TauCeti.Cyclotomic.adicCompletionExtension_bijective`), and
 so `K ≃A[ℚ] ℚ_[p]` by `IsDedekindDomain.HeightOneSpectrum.adicCompletionEquivPadic`, which applies
 to every number field of local degree `1`.
+
+Conversely, a primitive `e`-th root in the characteristic-zero fraction field of a complete DVR
+with positive residue characteristic `p` determines compatible maps from the cyclotomic completion
+at a place above `p` and its valuation ring (`IsPrimitiveRoot.exists_modularSystemEmbedding`).
 
 ## References
 
@@ -340,3 +346,32 @@ theorem residueRootsOfUnityEquivComplex_symm_apply (hm : m ∣ e) (hmv : (m : �
 end RootsOfUnity
 
 end TauCeti.Cyclotomic
+
+namespace IsPrimitiveRoot
+
+open TauCeti.Cyclotomic
+
+variable {e : ℕ} [NeZero e] {O K : Type*} [CommRing O] [IsDomain O]
+  [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O]
+  [Field K] [CharZero K] [Algebra O K] [IsFractionRing O K]
+
+local notation "F" => complexField e
+
+/-- A primitive `e`-th root in the characteristic-zero fraction field of a complete DVR of residue
+characteristic `p` determines a place of the `e`-th cyclotomic field above `p` and compatible maps
+on the completed fields and their valuation rings. The integral map is local, so the induced
+map on residue fields is injective. -/
+theorem exists_modularSystemEmbedding {p : ℕ} [Fact p.Prime] [CharP (ResidueField O) p]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ e) :
+    ∃ v : HeightOneSpectrum (𝓞 F), (p : 𝓞 F) ∈ v.asIdeal ∧
+      ∃ (f : v.adicCompletion F →+* K) (fO : v.adicCompletionIntegers F →+* O),
+        IsLocalHom fO ∧ f (algebraMap F (v.adicCompletion F) (complexField.zeta e)) = ζ ∧
+        (algebraMap O K).comp fO = f.comp (algebraMap (v.adicCompletionIntegers F) _) := by
+  let : Algebra ℚ K := DivisionRing.toRatAlgebra
+  obtain ⟨j, hj, -⟩ := (complexField.isPrimitiveRoot_zeta e).existsUnique_algHom_apply_eq ℚ
+    (Polynomial.cyclotomic.irreducible_rat (NeZero.pos e)) hζ
+  obtain ⟨v, hv, f, fO, hlocal, hf, hcompat⟩ :=
+    j.toRingHom.exists_adicCompletionHom_of_residueChar (O := O) (p := p)
+  exact ⟨v, hv, f, fO, hlocal, (DFunLike.congr_fun hf (complexField.zeta e)).trans hj, hcompat⟩
+
+end IsPrimitiveRoot

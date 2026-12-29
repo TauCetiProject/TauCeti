@@ -23,9 +23,12 @@ Inverse pullback then gives translation by the original representation on `V`.
 No flatness, finite-type, smoothness, or characteristic assumption is imposed.
 
 The construction uses `Comodule.pointsAction` and
-`Proj.symmetricAlgebraFamilyAut`. It supplies the universal family of translations;
-compatibility with change of parameter algebra and the scheme action diagrams are
-separate from the fixed-parameter group laws proved by the bundled homomorphism here.
+`Proj.symmetricAlgebraFamilyAut`. A base-valued point acts over every parameter algebra by the
+constant family of its projective linear automorphism
+(`Comodule.projectivePointsAction_mapValue_algebraOfId_hom_fst`). The module supplies the
+universal family of translations; compatibility with change of parameter algebra and the
+scheme action diagrams are separate from the fixed-parameter group laws proved by the bundled
+homomorphism here.
 
 ## References
 
@@ -72,6 +75,22 @@ theorem projectivePointsAction_apply (g : WithConv (H →ₐ[R] S)) :
 theorem projectivePointsAction_hom_snd (g : WithConv (H →ₐ[R] S)) :
     (projectivePointsAction R H M S g).asIso.hom ≫ pullback.snd _ _ = pullback.snd _ _ := by
   exact Proj.symmetricAlgebraFamilyAut_hom_snd R S M (pointsAction M g)
+
+/-- A base-valued point, viewed over any parameter algebra, acts projectively by the constant
+family of its ordinary projective linear automorphism. -/
+@[reassoc]
+theorem projectivePointsAction_mapValue_algebraOfId_hom_fst (g : WithConv (H →ₐ[R] R)) :
+    (projectivePointsAction R H M S (AlgHom.mapValue (Algebra.ofId R S) g)).asIso.hom ≫
+        pullback.fst _ _ =
+      pullback.fst _ _ ≫ (Proj.symmetricAlgebraAut R
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+          (Representation.asGroupHom
+            (basePointsRepresentation (R := R) (H := H) M) g))).asIso.hom := by
+  rw [projectivePointsAction_apply, pointsAction_mapValue_algebraOfId M g]
+  simpa only [Proj.symmetricAlgebraFamilyAut_apply] using
+    Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst R S M
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+        (Representation.asGroupHom (basePointsRepresentation (R := R) (H := H) M) g))
 
 end Parameter
 

@@ -87,6 +87,8 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
+* `IsBaseChange.injective_of_flat`: a base change map out of a flat module is injective when
+  `algebraMap R S` is injective.
 * `IsBaseChange.injective_of_exact_of_flat`: an injection with flat cokernel stays injective after
   base change to an arbitrary `R`-algebra `S`.
 * `IsBaseChange.exists_surjective_ker_equiv`: the base change of a surjection `Aᵏ → M` onto an
@@ -195,6 +197,16 @@ theorem IsBaseChange.injective_of_exact_of_flat [Module.Flat R M₃]
     (LinearMap.lTensor_injective_of_exact_of_flat g surj f inj exact S)
 
 end LeftExact
+
+/-- A base change map `f : M → N` out of a flat module is injective when `algebraMap R S` is
+injective. -/
+theorem IsBaseChange.injective_of_flat {R S M N : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S]
+    [FaithfulSMul R S] [AddCommMonoid M] [Module R M] [Module.Flat R M] [AddCommMonoid N]
+    [Module R N] [Module S N] [IsScalarTower R S N] {f : M →ₗ[R] N} (hf : IsBaseChange S f) :
+    Function.Injective f :=
+  (LinearMap.injective_iff_tensorProduct_mk_injective hf.liftBaseChange_injective).2
+    (Module.Flat.tensorProduct_mk_injective R M S)
 
 /-- An injective homomorphism `σ : A → B` of `R`-algebras induces an injection
 `A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`. This holds if `V` is flat over `R`, and also
