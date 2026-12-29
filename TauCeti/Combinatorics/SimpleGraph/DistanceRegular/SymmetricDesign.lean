@@ -245,38 +245,20 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- In a distance-regular graph with a colouring by `Bool`, a vertex has `b_0` neighbours of the
-other colour. -/
-private theorem IsDistanceRegular.natCard_adj_coloring (hG : G.IsDistanceRegular)
-    (c : G.Coloring Bool) {b : Bool} {x : V} (hx : c x ≠ b) :
-    Nat.card {y : {y // c y = b} // G.Adj x y} = G.intersectionB 0 := by
-  have hb {y : V} (hy : G.Adj x y) : c y = b := by
-    have h : c x ≠ c y := c.valid hy
-    exact (Bool.eq_not.2 h.symm).trans (Bool.eq_not.2 hx.symm).symm
-  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← hG.isRegularOfDegree x,
-    ← G.ncard_neighborSet x, ← Nat.card_coe_set_eq]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ (G.mem_neighborSet x y).symm)
-
 /-- In a distance-regular graph of diameter `3` with a colouring by `Bool`, two distinct vertices
-`x` and `y` of the same colour have `c_2` common neighbours, all of the other colour. -/
-private theorem IsDistanceRegular.natCard_adj_adj_coloring (hG : G.IsDistanceRegular)
-    (hd : G.diam = 3) (c : G.Coloring Bool) {b : Bool} {x y : V} (hx : c x ≠ b) (hy : c y ≠ b)
-    (hxy : x ≠ y) :
-    Nat.card {z : {z // c z = b} // G.Adj x z ∧ G.Adj y z} = G.intersectionC 2 := by
+of the same colour have `c_2` common neighbours. -/
+private theorem IsDistanceRegular.ncard_commonNeighbors_of_coloring (hG : G.IsDistanceRegular)
+    (hd : G.diam = 3) (c : G.Coloring Bool) {x y : V} (hc : c x = c y) (hxy : x ≠ y) :
+    (G.commonNeighbors x y).ncard = G.intersectionC 2 := by
   have hr := hG.connected.preconnected x y
-  have hb {z : V} (hz : G.Adj x z ∧ G.Adj y z) : c z = b := by
-    have h : c x ≠ c z := c.valid hz.1
-    exact (Bool.eq_not.2 h.symm).trans (Bool.eq_not.2 hx.symm).symm
   -- the distance is even, positive and at most `3`
   have hdist : G.dist x y = 2 := by
     have h0 : G.dist x y ≠ 0 := fun h ↦ hxy (hr.dist_eq_zero_iff.1 h)
     have hle := dist_le_diam hG.ediam_ne_top (u := x) (v := y)
-    obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by grind)
+    obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by rw [hc])
     omega
-  have hc := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
-  rw [hdist, card_adj_dist_eq_one_eq_card_commonNeighbors] at hc
-  rw [← hc, Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ G.mem_commonNeighbors.symm)
+  have h := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
+  rwa [hdist, card_adj_dist_eq_one_eq_card_commonNeighbors, Set.fintypeCard_eq_ncard] at h
 
 /-- **Bipartite distance-regular graphs of diameter three are symmetric designs.** For a colouring
 by `Bool` of a distance-regular graph of diameter `3`, the vertices of colour `false` as points and
@@ -298,14 +280,15 @@ theorem IsDistanceRegular.isSymmetricDesign (hG : G.IsDistanceRegular) (hd : G.d
     · exact ⟨⟨y, hy⟩, ⟨x, hx⟩, dist_comm.trans hxy⟩
   have hblock (m : {x // c x = true}) :
       Nat.card {q : {x // c x = false} // G.Adj q m} = G.intersectionB 0 := by
-    simpa only [G.adj_comm] using
-      hG.natCard_adj_coloring c (b := false) (x := m) (by simp [m.property])
+    simpa only [G.adj_comm, hG.isRegularOfDegree.degree_eq] using
+      c.natCard_adj_eq_degree (b := false) (x := m) (by simp [m.property])
   have h2 : TauCeti.Design.IsTwoDesign
       (fun (p : {x // c x = false}) (l : {x // c x = true}) ↦ G.Adj p l)
       (Fintype.card {x // c x = false}) (G.intersectionB 0) (G.intersectionC 2) := by
-    refine ⟨Nat.card_eq_fintype_card, hblock, fun q r hqr ↦ hG.natCard_adj_adj_coloring hd c
-      (by simp [q.property]) (by simp [r.property]) (Subtype.coe_ne_coe.2 hqr), ?_, ?_,
-      intersectionC_pos two_ne_zero (by omega)⟩
+    refine ⟨Nat.card_eq_fintype_card, hblock, fun q r hqr ↦
+      (c.natCard_adj_adj_eq_ncard_commonNeighbors (by simp [q.property]) r).trans
+        (hG.ncard_commonNeighbors_of_coloring hd c (q.property.trans r.property.symm)
+          (Subtype.coe_ne_coe.2 hqr)), ?_, ?_, intersectionC_pos two_ne_zero (by omega)⟩
     · -- a vertex next to `p` on a geodesic from `p` to `l` has two neighbours on it
       obtain ⟨u, hpu, hul⟩ := exists_adj_dist_eq hpl
       obtain ⟨w, huw, hwl⟩ := exists_adj_dist_eq hul
@@ -319,7 +302,7 @@ theorem IsDistanceRegular.isSymmetricDesign (hG : G.IsDistanceRegular) (hd : G.d
         rw [dist_eq_one_iff_adj.2 h] at hpl
         omega
   exact h2.isSymmetricDesign_iff.2 <| (h2.card_blocks_through_eq_replication p).symm.trans <|
-    hG.natCard_adj_coloring c (by simp [p.property])
+    (c.natCard_adj_eq_degree (by simp [p.property])).trans (hG.isRegularOfDegree p)
 
 end SimpleGraph
 
