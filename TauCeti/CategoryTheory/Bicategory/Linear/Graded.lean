@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Linear.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
 public import TauCeti.CategoryTheory.Bicategory.Linear.Basic
-public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor
+public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor.Basic
 public import TauCeti.CategoryTheory.Enriched.Linear
 public import TauCeti.CategoryTheory.Enriched.TensorProduct.Basic
 

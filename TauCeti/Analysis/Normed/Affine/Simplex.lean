@@ -14,8 +14,9 @@ import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Sets.Opens
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.Tactic.FinCases
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
 # Metric and topological facts about simplices
@@ -55,6 +56,15 @@ cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convex
   interior.
 * `Affine.Simplex.finite_of_affineSpan_eq_top`: a coordinate space spanned by a simplex has finitely
   many coordinates.
+* `Affine.Simplex.closedInterior_faceOpposite_subset_closure_setOf_coord_pos`: the relative
+  interior of a facet of such a simplex, described by barycentric coordinates, is dense in the
+  closed facet.
+
+## References
+
+* [Tau Ceti PR #66631](https://github.com/TauCetiProject/TauCeti/pull/66631), which proves the
+  density of the relative interior of a facet for the cells of a simplicial mesh; the proof here
+  follows that argument.
 -/
 
 public section
@@ -84,7 +94,7 @@ end Affine.Triangle
 
 namespace Affine.Simplex
 
-open Set
+open Set Filter Topology
 
 /-- A coordinate space `PiLp p (fun _ : ι ↦ k)`, such as `EuclideanSpace ℝ ι`, spanned by a simplex
 has finitely many coordinates. -/
@@ -175,6 +185,31 @@ theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n :
     (K.faceOpposite i).closedInterior ⊆ frontier (interior K.closedInterior) := by
   rw [K.frontier_interior_closedInterior hK]
   exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
+
+/-- The relative interior of a facet of a simplex spanning the ambient affine space is dense in the
+closed facet. It consists of the points whose barycentric coordinate at the opposite vertex
+vanishes and whose other coordinates are positive. This form also covers the facets of a segment,
+which are single vertices and have empty `Affine.Simplex.interior`. -/
+theorem closedInterior_faceOpposite_subset_closure_setOf_coord_pos {n : ℕ} [NeZero n]
+    (K : Simplex ℝ P n) (hK : affineSpan ℝ (range K.points) = ⊤) (i : Fin (n + 1)) :
+    (K.faceOpposite i).closedInterior ⊆ closure {x | (K.affineBasis hK).coord i x = 0 ∧
+      ∀ j, j ≠ i → 0 < (K.affineBasis hK).coord j x} := by
+  intro x hx
+  obtain ⟨hx0, hxi⟩ := (K.mem_closedInterior_faceOpposite_iff_coord hK i).mp hx
+  have hc := K.coord_affineBasis_faceOppositeCentroid hK i
+  -- The points of the segment from `x` to the centroid of the facet other than `x` lie in the
+  -- relative interior, and they tend to `x`.
+  have hlim : Tendsto (fun ε : ℝ ↦ AffineMap.lineMap x (K.faceOppositeCentroid i) ε) (𝓝[>] 0)
+      (𝓝 x) := (AffineMap.tendsto_lineMap_zero x _).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (NeZero.pos n)
+  refine ⟨?_, fun j hj ↦ ?_⟩
+  · rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring, hxi, hc]
+    simp
+  · rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring, hc, ite_eq_right hj]
+    exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr hε.2.le) (hx0 j))
+      (mul_pos hε.1 (inv_pos.mpr hn))
 
 end Affine.Simplex
 

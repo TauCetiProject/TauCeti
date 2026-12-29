@@ -86,6 +86,8 @@ steps form a path of length `n`.
   to at most the extended distance between their centres.
 * `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
   `v` lies at extended distance at most `p.length / 2` from `v`.
+* `SimpleGraph.le_edist_iff_forall_walk`: lower bounds of the extended distance are the lower bounds
+  of the lengths of the walks.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -268,6 +270,12 @@ theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
   rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
   have hn : n ≤ G.dist x v := by exact_mod_cast hvb
   exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+/-- An extended number is at most the extended distance between two vertices iff it is at most the
+length of every walk between them. -/
+theorem le_edist_iff_forall_walk {u v : V} {n : ℕ∞} :
+    n ≤ G.edist u v ↔ ∀ p : G.Walk u v, n ≤ p.length := by
+  rw [edist_eq_sInf, le_sInf_iff, Set.forall_mem_range]
 
 /-- Open balls whose radii sum to at most one more than the extended distance between their
 centres are disjoint. Infinite radii and centres in different components are allowed. -/
