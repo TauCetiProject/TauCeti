@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GradedMonoid
+public import TauCeti.Algebra.GradedMonoid
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
@@ -192,7 +193,7 @@ theorem toSubmodule_equalizer_id (f : A →ₐ[R] A) (a : R) :
     (equalizer f (AlgHom.id R A)).toSubmodule = f.powEigenspace a 0 := by
   ext; simp
 
-/-- The product of eigenvectors has the product eigenvalue. -/
+/-- Products of elements in the `a`- and `b`-eigenspaces lie in the `a * b`-eigenspace. -/
 theorem mul_mem_eigenspace (f : A →ₐ[R] A) {a b : R} {x y : A}
     (hx : x ∈ Module.End.eigenspace f.toLinearMap a)
     (hy : y ∈ Module.End.eigenspace f.toLinearMap b) :
@@ -212,11 +213,9 @@ instance gradedMonoid_eigenspace (f : A →ₐ[R] A) :
 
 /-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
 instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
-    SetLike.GradedMonoid (f.powEigenspace a) where
-  one_mem := by simp
-  mul_mem m n _ _ hx hy := by
-    rw [powEigenspace, pow_add]
-    exact f.mul_mem_eigenspace hx hy
+    SetLike.GradedMonoid (f.powEigenspace a) :=
+  SetLike.GradedMonoid.comp (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul)
+    (multiplesHom (Additive R) (.ofMul a))
 
 /-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
 by `a ^ d` for every integer `d`. -/
@@ -260,6 +259,44 @@ theorem coe_mulUnitEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {a : R} {u : A
   rw [mulUnitEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofSubmodule'_symm_apply,
     Units.symm_mulLeftLinearEquiv_apply]
+
+/-- If every fixed element is scalar, the one-eigenspace is the image of the scalars. -/
+theorem eigenspace_one_eq_bot_toSubmodule (f : A →ₐ[R] A)
+    (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap 1 = (⊥ : Subalgebra R A).toSubmodule := by
+  ext x
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, one_smul, Subalgebra.mem_toSubmodule,
+    Algebra.mem_bot]
+  exact ⟨h x, by rintro ⟨r, rfl⟩; exact f.commutes r⟩
+
+/-- Division by the eigenunit identifies its eigenspace with the image of the scalars. -/
+def fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A) := by
+  exact ((mulUnitEigenspaceEquiv f hu 1).trans
+    (LinearEquiv.ofEq _ _ (by rw [mul_one]))).symm.trans (
+      (LinearEquiv.ofEq _ _ (eigenspace_one_eq_bot_toSubmodule f h)).trans
+        (Subalgebra.toSubmoduleEquiv ⊥))
+
+/-- The scalar identification divides on the left by the chosen unit. -/
+@[simp]
+theorem coe_fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : Module.End.eigenspace f.toLinearMap a) : (fixedScalarEquiv f hu h x : A) = ↑u⁻¹ * x := by
+  rw [fixedScalarEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Subalgebra.coe_toSubmoduleEquiv_apply, LinearEquiv.coe_ofEq_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_symm_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
+/-- The inverse scalar identification multiplies on the left by the chosen unit. -/
+@[simp]
+theorem coe_fixedScalarEquiv_symm (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : (⊥ : Subalgebra R A)) : ((fixedScalarEquiv f hu h).symm x : A) = u * x := by
+  rw [fixedScalarEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, coe_mulUnitEigenspaceEquiv_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply]
 
 /-- Change of the scalar `π` in the eigenspaces of an algebra endomorphism `f`: if `f` scales the
 unit `v` by `π' / π`, then multiplication by `v ^ d` is a linear equivalence from the

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
-an isomorphism with rational coefficients.
+an isomorphism with rational coefficients. Conversely, a homomorphism that becomes an isomorphism
+with rational coefficients is an isogeny
+(`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`).
 
 Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
 nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
@@ -69,6 +72,17 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
+
+/-- An integral homomorphism becomes an isomorphism with rational coefficients exactly when it is
+an isogeny. -/
+theorem isIso_rat_coefficientFunctor_map_iff_isIsogeny (f : A ⟶ B) :
+    IsIso ((coefficientFunctor ℚ).map f) ↔ IsIsogeny f := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ hf.isIso_coefficientFunctor_map ℚ⟩
+  obtain ⟨n, g, hn, hA, hB⟩ := (isIso_rat_coefficientFunctor_map_iff f).mp h
+  -- One of the two composites `f ≫ g = [n]` and `g ≫ f = [n]` passes through the smaller variety.
+  rcases le_total B.dim A.dim with hdim | hdim
+  · exact ((isIsogeny_comp_iff f g hdim).mp (by rw [hA]; exact isIsogeny_mulBy A hn)).1
+  · exact ((isIsogeny_comp_iff g f hdim).mp (by rw [hB]; exact isIsogeny_mulBy B hn)).2
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/

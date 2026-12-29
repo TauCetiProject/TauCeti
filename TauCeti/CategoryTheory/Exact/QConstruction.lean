@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
 public import Mathlib.CategoryTheory.Bicategory.Span.Basic
+public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
@@ -40,6 +41,8 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   deflation `X ↞ Y`.
 * `TauCeti.ExactStructure.QConstruction.ofIso`: the isomorphism of the Q-construction attached to
   an isomorphism of `C`.
+* `TauCeti.ExactStructure.QConstruction.coreFunctor`: the faithful functor `e ↦ ofIso e` from the
+  groupoid of isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.homFromZeroEquiv`: Q-morphisms out of the zero object
   are the admissible subobjects of the target.
 
@@ -517,6 +520,24 @@ theorem isIso_iff_exists_iso {X Y : C} (f : mk E X ⟶ mk E Y) :
   refine ⟨asIso (inv p ≫ i), ?_⟩
   rw [ofIso_hom, ofInflation, homMk_eq_homMk_iff]
   exact ⟨asIso p, by simp, by simp⟩
+
+variable (E) in
+/-- The functor from the groupoid of isomorphisms of `C` to the Q-construction which is the identity
+on objects and sends an isomorphism `e` to the Q-isomorphism `ofIso e`. By `isIso_iff_exists_iso`,
+its morphisms are all the isomorphisms of the Q-construction. -/
+@[expose, simps]
+-- Exposed since the type of `coreFunctor_map` is only correct up to unfolding objects.
+noncomputable def coreFunctor : Core C ⥤ E.QConstruction where
+  obj X := mk E X.of
+  map f := (ofIso f.iso).hom
+  map_id X := by simp
+  map_comp f g := by simp
+
+/-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/
+instance : (coreFunctor E).Faithful where
+  map_injective h := by
+    rw [coreFunctor_map, coreFunctor_map, ofIso_hom, ofIso_hom] at h
+    exact Core.hom_ext (ofInflation_inj.1 h)
 
 open ZeroObject
 

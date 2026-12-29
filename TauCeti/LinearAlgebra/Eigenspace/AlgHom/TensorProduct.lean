@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 public import TauCeti.LinearAlgebra.Eigenspace.Transport
 public import TauCeti.RingTheory.GradedAlgebra.MulEquiv
-public import Mathlib.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Multiplication of eigenspaces of an algebra endomorphism
@@ -49,24 +48,6 @@ theorem eigenspaceMulTensorMap_naturality [Ring B] [Algebra R B] (g : A →ₐ[R
   simp only [LinearMap.comp_apply, map_tmul, LinearMap.coe_eigenspaceMapOfCommute_apply,
     coe_gradedMulMap_tmul, toLinearMap_apply, map_mul]
 
-private def fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
-    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
-    eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A).toSubmodule := by
-  have fixed : eigenspace f.toLinearMap 1 = (⊥ : Subalgebra R A).toSubmodule := by
-    ext x
-    rw [mem_eigenspace_iff, toLinearMap_apply, one_smul, Subalgebra.mem_toSubmodule,
-      Algebra.mem_bot]
-    exact ⟨h x, by rintro ⟨r, rfl⟩; exact f.commutes r⟩
-  exact ((mulUnitEigenspaceEquiv f hu 1).trans
-    (LinearEquiv.ofEq _ _ (by rw [mul_one]))).symm.trans (LinearEquiv.ofEq _ _ fixed)
-
-private theorem coe_fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
-    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
-    (x : eigenspace f.toLinearMap a) : (fixedScalarEquiv f hu h x : A) = ↑u⁻¹ * x := by
-  rw [fixedScalarEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.trans_symm, LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_symm_apply]
-  rw [LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
-
 /-- Multiplication is an equivalence if the first eigenspace contains a unit
 and every fixed element is a scalar. -/
 def eigenspaceMulTensorEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
@@ -76,24 +57,33 @@ def eigenspaceMulTensorEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
   exact (TensorProduct.congr (fixedScalarEquiv f hu h) (LinearEquiv.refl R _)).trans
     ((eigenspace f.toLinearMap b).lTensorOne.trans (mulUnitEigenspaceEquiv f hu b))
 
-private theorem scalar_mul (N : Submodule R A) (t : (⊥ : Subalgebra R A)) (y : N) :
-    (N.lTensorOne (t ⊗ₜ y) : A) = t * y := by
-  obtain ⟨r, hr⟩ := Algebra.mem_bot.mp t.property
-  have ht : algebraMap R (⊥ : Subalgebra R A) r = t := Subtype.ext hr
-  rw [← ht, Submodule.lTensorOne_tmul, Submodule.coe_smul, Algebra.smul_def]
-  rfl
-
 /-- The tensor equivalence acts by multiplication on pure tensors. -/
 @[simp]
 theorem coe_eigenspaceMulTensorEquiv_tmul (f : A →ₐ[R] A) {a : R} {u : Aˣ}
     (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
     (b : R) (x : eigenspace f.toLinearMap a) (y : eigenspace f.toLinearMap b) :
     (eigenspaceMulTensorEquiv f hu h b (x ⊗ₜ y) : A) = x * y := by
-  rw [eigenspaceMulTensorEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_apply]
-  rw [LinearEquiv.refl_apply, scalar_mul]
-  rw [coe_fixedScalarEquiv]
-  rw [← mul_assoc, ← mul_assoc, Units.mul_inv, one_mul]
+  -- mulMap uses the underlying submodule, whose elements are definitionally the same.
+  have hm := LinearMap.congr_fun
+    (Submodule.mulMap_one_left_eq (eigenspace f.toLinearMap b)).symm
+    (fixedScalarEquiv f hu h x ⊗ₜ[R] y)
+  rw [Submodule.mulMap_tmul] at hm
+  simp only [eigenspaceMulTensorEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+    LinearEquiv.refl_apply, coe_mulUnitEigenspaceEquiv_apply]
+  refine (congrArg (fun z : A ↦ ↑u * z) hm).trans ?_
+  simp [← mul_assoc]
+
+/-- The linear map underlying tensor multiplication is the graded multiplication map. -/
+@[simp]
+theorem eigenspaceMulTensorEquiv_toLinearMap (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (b : R) : (eigenspaceMulTensorEquiv f hu h b).toLinearMap =
+      gradedMulMap (fun r : Additive R ↦ eigenspace f.toLinearMap r.toMul)
+        (.ofMul a) (.ofMul b) := by
+  apply TensorProduct.ext'
+  intro x y
+  apply Subtype.ext
+  simp only [LinearEquiv.coe_toLinearMap, coe_eigenspaceMulTensorEquiv_tmul, coe_gradedMulMap_tmul]
 
 /-- The inverse places the given unit in the first factor and divides the second by it. -/
 @[simp]

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Real powers of positive semidefinite matrices
@@ -22,6 +23,10 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
 
 ## Main results
 
+* `Matrix.posSemidef_rpow`, `Matrix.PosSemidef.rpow_mul_mul_rpow`: the matrices `X ^ s` and, for
+  positive semidefinite `X`, the products `Y ^ s * X * Y ^ s` are positive semidefinite.
+* `Matrix.PosSemidef.trace_rpow_half_mul_mul_rpow_half_pow`: for positive semidefinite `Y`, the
+  powers of `Y^(1/2) X Y^(1/2)` and of `X Y` have the same traces.
 * `Matrix.PosSemidef.det_rpow`: the determinant of a real power `X ^ s` of a positive
   semidefinite matrix is `(det X) ^ s`.
 * `Matrix.PosDef.cfc_rpow`: a real power of a positive definite matrix is positive definite.
@@ -47,6 +52,26 @@ theorem toEuclideanLin_rpow_apply_of_apply_eq_smul {X : Matrix n n 𝕜} (hX : 0
     toEuclideanLin (X ^ t) v = ((μ ^ t : ℝ) : 𝕜) • v := by
   rw [CFC.rpow_eq_cfc_real hX]
   exact (nonneg_iff_posSemidef.mp hX).isHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul _ hv
+
+/-- Every real power `X ^ s` of a matrix is positive semidefinite. When `X` itself is not, this
+holds because `X ^ s = 0` by convention. -/
+theorem posSemidef_rpow (X : Matrix n n 𝕜) (s : ℝ) : (X ^ s).PosSemidef :=
+  nonneg_iff_posSemidef.1 CFC.rpow_nonneg
+
+/-- The product `Y ^ s * X * Y ^ s` is positive semidefinite when `X` is, for every real `s`. -/
+theorem PosSemidef.rpow_mul_mul_rpow {X : Matrix n n 𝕜} (hX : X.PosSemidef) (Y : Matrix n n 𝕜)
+    (s : ℝ) : (Y ^ s * X * Y ^ s).PosSemidef := by
+  simpa only [(posSemidef_rpow Y s).isHermitian.eq] using hX.conjTranspose_mul_mul_same (Y ^ s)
+
+/-- For positive semidefinite `Y` and every matrix `X`, the traces of the `m`-th powers of
+`Y^(1/2) X Y^(1/2)` and of `X Y` agree. -/
+theorem PosSemidef.trace_rpow_half_mul_mul_rpow_half_pow {Y : Matrix n n 𝕜} (hY : Y.PosSemidef)
+    (X : Matrix n n 𝕜) (m : ℕ) :
+    ((Y ^ (1 / 2 : ℝ) * X * Y ^ (1 / 2 : ℝ)) ^ m).trace = ((X * Y) ^ m).trace := by
+  have h : Y ^ (1 / 2 : ℝ) * Y ^ (1 / 2 : ℝ) = Y := by
+    rw [← CFC.rpow_add_of_nonneg Y (by positivity) (by positivity), add_halves,
+      CFC.rpow_one Y hY.nonneg]
+  rw [Matrix.mul_assoc, trace_mul_pow_comm, Matrix.mul_assoc, h]
 
 /-- The determinant of a real power `X ^ s` of a positive semidefinite matrix is the real power
 `(det X) ^ s` of its determinant, which is a nonnegative real number. -/
