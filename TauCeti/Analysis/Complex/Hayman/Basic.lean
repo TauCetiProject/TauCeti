@@ -149,14 +149,19 @@ theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} 
   simp only [(hasBasis_leftNhdsRadius hρ).mem_iff, Set.subset_def, Set.mem_ofPred_eq,
     and_imp, and_assoc]
 
+/-- For `0 ≤ R < ρ`, eventually `R < r < ρ` as `r → ρ⁻`. -/
+theorem eventually_lt_and_ofReal_lt_leftNhdsRadius {ρ : ℝ≥0∞} {R : ℝ} (hR : 0 ≤ R)
+    (hRρ : ENNReal.ofReal R < ρ) : ∀ᶠ r in leftNhdsRadius ρ, R < r ∧ ENNReal.ofReal r < ρ :=
+  (hasBasis_leftNhdsRadius (zero_le.trans_lt hRρ).ne').mem_of_mem ⟨hR, hRρ⟩
+
 /-- Eventually, as `r → ρ⁻`, the real argument is positive and inside the disc of radius `ρ`. At
 `ρ = 0` the filter is trivial and the statement is vacuous. -/
 theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
   rcases eq_or_ne ρ 0 with rfl | hρ
   · simp
-  · exact (hasBasis_leftNhdsRadius hρ).mem_of_mem
-      ⟨le_rfl, ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ)⟩
+  · exact eventually_lt_and_ofReal_lt_leftNhdsRadius le_rfl
+      (ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ))
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
 
