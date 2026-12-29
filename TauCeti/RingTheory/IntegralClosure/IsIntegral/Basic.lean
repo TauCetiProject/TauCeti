@@ -137,18 +137,6 @@ Karatarakis's formalization of Baker's theorem (`mkaratarakis/mathlib4`, branch 
 `1d51891b5be7ceeca95b4583cad39e0681c5e453`,
 `Mathlib/NumberTheory/Transcendental/Baker/AlgSize.lean`, Apache 2.0). -/
 
-/-- Integrality descends through a ring map with nil kernel. A monic equation for the
-image has nilpotent value at the original element, so a power of the polynomial vanishes. -/
-theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
-    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
-    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
-    f.IsIntegralElem x := by
-  obtain ⟨p, hp, hx⟩ := hx
-  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
-    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
-  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
-  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
-
 section Denominators
 
 variable {R A : Type*} [CommRing R]
@@ -267,6 +255,18 @@ theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRin
   obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic (f := g) (p := p.map f)
     ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
   exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
+
+/-- Integrality descends through a ring map with nil kernel. A monic equation for the
+image has nilpotent value at the original element, so a power of the polynomial vanishes. -/
+theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
+    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
+    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
+    f.IsIntegralElem x := by
+  obtain ⟨p, hp, hx⟩ := hx
+  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
+    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
+  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
 
 /-- If a finite set `s ⊆ A` generates `A` as an `R`-algebra and every element of `s` is integral
 over `B` along `f : B →ₐ[R] A`, then `f` is module-finite. -/
