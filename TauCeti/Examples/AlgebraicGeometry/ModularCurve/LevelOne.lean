@@ -66,7 +66,8 @@ example (h6 : (6 : K) ≠ 0) {K' : Type u} [Field K'] [Algebra K K'] {k : ℤ}
       ∀ n, (canonicalTateExpansion K' 1 k
         ⟨g.val, arithmeticForms_le_weakArithmeticForms g.property⟩).coeff n ∈
           Set.range (algebraMap K K') :=
-  arithmeticForms.mem_range_extendScalars_iff_coeff (canonicalTateExpansion_one_injective h6) g
+  arithmeticForms.mem_range_extendScalars_iff_coeff
+    (canonicalTateExpansion_levelOne_injective h6) g
 
 end Field
 

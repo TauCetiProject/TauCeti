@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CInvari
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CanonicalTateExpansion
 public import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.PNat.Basic
 import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
@@ -45,8 +46,8 @@ The results on weak forms hold over commutative rings `K`, with a condition on `
   only if the coefficients of its value at the Tate curve over `K'⸨q⸩` do. For this `6` needs an
   inverse in `K'` coming from `K`, and `K → K'` is not assumed to be flat or injective, so reduction
   `ℤ → 𝔽_p` for a prime `p ≥ 5` is allowed. Over a field, the value at the Tate curve is the
-  canonical Tate expansion (`TauCeti.canonicalTateExpansion_one_apply`), which is therefore
-  injective if `6` is invertible (`TauCeti.canonicalTateExpansion_one_injective`).
+  canonical Tate expansion (`TauCeti.canonicalTateExpansion_levelOne_apply`), which is therefore
+  injective if `6` is invertible (`TauCeti.canonicalTateExpansion_levelOne_injective`).
 
 ## Proof
 
@@ -329,6 +330,7 @@ section Field
 variable {K : Type u} [Field K] {k : ℤ}
 
 /-- In level one the marked Tate curves at the cusps are all the Tate curve over `K⸨q⸩`. -/
+@[simp]
 theorem cuspTateMarkedCurve_one_eq_ofCurve {ζ : K} (hζ : IsPrimitiveRoot ζ 1) (γ : SL(2, ℤ)) :
     cuspTateMarkedCurve hζ γ = ofCurve (tateCurveLaurent K) := eq_of_curve_eq <| by
   rw [cuspTateMarkedCurve_curve, Nat.toPNat'_one, _root_.LaurentSeries.expand_one,
@@ -459,10 +461,10 @@ theorem coe_arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0)
 
 /-- There are finitely many pairs of natural numbers `(a, b)` with `4a + 6b = k`. -/
 private theorem finite_weightPairs (k : ℤ) : Finite {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} :=
-  .of_injective (β := Set.Iic k.toNat × Set.Iic k.toNat)
-    (fun x ↦ (⟨x.val.1, by have := x.property; simp only [Set.mem_Iic]; omega⟩,
-      ⟨x.val.2, by have := x.property; simp only [Set.mem_Iic]; omega⟩))
-    fun x y h ↦ by simpa [Subtype.ext_iff, Prod.ext_iff] using h
+  have := Finsupp.finite_natCast_weight_eq ![4, 6] (by simp [Fin.forall_fin_two]) k
+  .of_equiv {d : Fin 2 →₀ ℕ // ((Finsupp.weight ![4, 6] d : ℕ) : ℤ) = k} <|
+    (Finsupp.equivFunOnFinite.trans (finTwoArrowEquiv ℕ)).subtypeEquiv fun d ↦ by
+      simp [Finsupp.weight_apply, Finsupp.sum_fintype, mul_comm]
 
 /-- The space of arithmetic modular forms of level one of a given weight is finite dimensional,
 over a field in which `6` is invertible. -/
@@ -550,7 +552,7 @@ theorem coe_arithmeticCuspFormsOneEquiv (g : arithmeticForms K 1 (k - 12)) :
 
 /-- In level one the canonical Tate expansion of a weak form is its value at the Tate curve over
 `K⸨q⸩`. -/
-theorem canonicalTateExpansion_one_apply (f : weakArithmeticForms K 1 k) :
+theorem canonicalTateExpansion_levelOne_apply (f : weakArithmeticForms K 1 k) :
     canonicalTateExpansion K 1 k f = (ofCurve (tateCurveLaurent K)).eval K k f := by
   have h := mapRingHom_canonicalTateExpansion (L := K) IsPrimitiveRoot.one f
   rw [Algebra.algebraMap_self, HahnSeries.mapRingHom_id, RingHom.id_apply] at h
@@ -561,10 +563,10 @@ theorem canonicalTateExpansion_one_apply (f : weakArithmeticForms K 1 k) :
 `6` is invertible. This is the hypothesis of the descent of coefficients in
 `TauCeti.arithmeticForms.mem_range_extendScalars_iff_coeff` and
 `TauCeti.arithmeticCuspForms.mem_range_extendScalars_iff_coeff`. -/
-theorem canonicalTateExpansion_one_injective (h6 : (6 : K) ≠ 0) :
+theorem canonicalTateExpansion_levelOne_injective (h6 : (6 : K) ≠ 0) :
     Function.Injective (canonicalTateExpansion K 1 k) := by
   intro f g h
-  rw [canonicalTateExpansion_one_apply, canonicalTateExpansion_one_apply] at h
+  rw [canonicalTateExpansion_levelOne_apply, canonicalTateExpansion_levelOne_apply] at h
   exact eval_ofCurve_tateCurveLaurent_injective (isUnit_iff_ne_zero.mpr h6).isRegular h
 
 end Field
