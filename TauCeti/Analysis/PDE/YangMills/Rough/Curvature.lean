@@ -21,7 +21,9 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -170,7 +172,43 @@ theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
 
 section LpSpaces
 
+/-- The bracket term `(b, c) ↦ [b ·, c ·]` of the curvature as a continuous bilinear map. -/
+private def bracketL : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ]
+    E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
+  ContinuousLinearMap.precompL E
+    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
+
+private theorem bracketL_apply (b c : E →L[ℝ] S.NormedLieAlgebra) :
+    S.bracketL b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
+  ext1 v; ext1 w
+  simp [bracketL, ContinuousLinearMap.precompR]
+
+/-- The difference of two curvatures is the antisymmetrization of the difference of the derivatives
+plus the difference of the bracket terms. -/
+private theorem curvatureOfFDeriv_sub (a a' : E →L[ℝ] S.NormedLieAlgebra)
+    (D D' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
+    S.curvatureOfFDeriv a D - S.curvatureOfFDeriv a' D' =
+      ((D - D') - (D - D').flip) + (S.bracketL a a - S.bracketL a' a') := by
+  ext1 v; ext1 w
+  simp only [_root_.sub_apply, _root_.add_apply, curvatureOfFDeriv_apply, bracketL_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearComp_apply, lieL_apply]
+  abel
+
 variable {S} [MeasurableSpace E] {μ : Measure E}
+
+/-- Antisymmetrization at most doubles the `Lʳ` norm. No measurability is needed, since the norm of
+a function that is not almost everywhere strongly measurable is infinite. -/
+private theorem eLpNorm_sub_flip_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (r : ℝ≥0∞) (T : E → E →L[ℝ] E →L[ℝ] V) :
+    eLpNorm (fun x => T x - (T x).flip) r μ ≤ 2 * eLpNorm T r μ := by
+  by_cases hT : AEStronglyMeasurable T μ
+  · have hflip : AEStronglyMeasurable (fun x => (T x).flip) μ :=
+      (ContinuousLinearMap.flipₗᵢ ℝ E E V).continuous.comp_aestronglyMeasurable hT
+    simpa only [ENNReal.ofReal_ofNat, Pi.sub_def] using eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+      (F := E →L[ℝ] E →L[ℝ] V) (G := E →L[ℝ] E →L[ℝ] V) (c := 2) (g := T)
+      (hT.sub hflip) (.of_forall fun x => (T x).norm_sub_flip_le) r
+  · rw [eLpNorm_of_not_aestronglyMeasurable hT, ENNReal.mul_top two_ne_zero]
+    exact le_top
 
 /-- The curvature of a measurable potential with a measurable derivative is measurable. -/
 theorem aestronglyMeasurable_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
@@ -187,13 +225,6 @@ variable {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
 theorem memLp_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
     {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : MemLp a p μ) (hD : MemLp D r μ) :
     MemLp (fun x => S.curvatureOfFDeriv (a x) (D x)) r μ := by
-  -- The bracket term `[a, a]` is the bilinear map `(b, c) ↦ [b ·, c ·]` applied to `(a, a)`.
-  let B := ContinuousLinearMap.precompL E
-    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
-  have hB (b c : E →L[ℝ] S.NormedLieAlgebra) :
-      B b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
-    ext1 v; ext1 w
-    simp [B, ContinuousLinearMap.precompR]
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
   have hDf := ContinuousLinearMap.comp_memLp' (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
@@ -202,8 +233,8 @@ theorem memLp_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
       |>.toContinuousLinearMap) hD
   have haa := ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
     (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
-    r B ha ha
-  simp only [hB, ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearEquiv.coe_coe,
+    r S.bracketL ha ha
+  simp only [bracketL_apply, ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_def] at hDf haa
   simp only [curvatureOfFDeriv]
   exact (hD.sub hDf).add haa
@@ -250,39 +281,25 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ
 
 /-- **The curvature is continuous from `Lᵖ × L^{p/2}` to `L^{p/2}`**: if `bᵢ → a` in `Lᵖ` and
 `Gᵢ → D` in `Lʳ`, where `1/r = 1/p + 1/p`, then the curvatures converge in `Lʳ`. -/
-theorem tendsto_eLpNorm_curvatureOfFDeriv_sub {ι : Type*} {l : Filter ι} (hr : 1 ≤ r)
+theorem tendsto_eLpNorm_curvatureOfFDeriv_sub {ι : Type*} {l : Filter ι}
     {a : E → E →L[ℝ] S.NormedLieAlgebra} {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     {b : ι → E → E →L[ℝ] S.NormedLieAlgebra} {G : ι → E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
-    (ha : MemLp a p μ) (hD : AEStronglyMeasurable D μ) (hb : ∀ i, AEStronglyMeasurable (b i) μ)
-    (hG : ∀ i, AEStronglyMeasurable (G i) μ)
-    (hba : Tendsto (fun i => eLpNorm (b i - a) p μ) l (𝓝 0))
+    (ha : MemLp a p μ) (hba : Tendsto (fun i => eLpNorm (b i - a) p μ) l (𝓝 0))
     (hGD : Tendsto (fun i => eLpNorm (G i - D) r μ) l (𝓝 0)) :
     Tendsto (fun i => eLpNorm (fun x =>
       S.curvatureOfFDeriv (b i x) (G i x) - S.curvatureOfFDeriv (a x) (D x)) r μ) l (𝓝 0) := by
-  have hp : 1 ≤ p := hr.trans (ENNReal.HolderTriple.le p p r)
-  set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
-  have hC : (C : ℝ≥0∞) ≠ ∞ := ENNReal.coe_ne_top
-  have ha' : eLpNorm a p μ ≠ ∞ := ha.eLpNorm_ne_top
-  have hle (i : ι) : eLpNorm (b i) p μ ≤ eLpNorm (b i - a) p μ + eLpNorm a p μ := by
-    simpa only [sub_add_cancel] using eLpNorm_add_le (f := b i - a) (g := a) (p := p) (μ := μ) hp
-  have hsum : Tendsto (fun i => eLpNorm (b i - a) p μ + eLpNorm a p μ) l
-      (𝓝 (eLpNorm a p μ)) := by
-    simpa only [zero_add] using hba.add_const (eLpNorm a p μ)
-  have h₁ : Tendsto (fun i => 2 * eLpNorm (G i - D) r μ) l (𝓝 0) := by
+  -- The bracket term converges as a Hölder product. The type arguments are explicit because
+  -- unifying them through the norms on spaces of continuous linear maps is slow.
+  have hbracket := ContinuousLinearMap.tendsto_eLpNorm_bilin_sub (𝕜 := ℝ)
+    (E := E →L[ℝ] S.NormedLieAlgebra) (F := E →L[ℝ] S.NormedLieAlgebra)
+    (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (r := r) S.bracketL ha ha hba hba
+  have hlinear : Tendsto (fun i => eLpNorm (fun x => (G i - D) x - ((G i - D) x).flip) r μ) l
+      (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
+      fun i => eLpNorm_sub_flip_le r (G i - D)
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul hGD (.inr ENNReal.ofNat_ne_top)
-  have h₂ : Tendsto (fun i => C * (eLpNorm (b i - a) p μ *
-      (eLpNorm (b i - a) p μ + eLpNorm a p μ))) l (𝓝 0) := by
-    simpa only [zero_mul, mul_zero] using ENNReal.Tendsto.const_mul
-      (ENNReal.Tendsto.mul hba (.inr ha') hsum (.inr ENNReal.zero_ne_top)) (.inr hC)
-  have h₃ : Tendsto (fun i => C * (eLpNorm a p μ * eLpNorm (b i - a) p μ)) l (𝓝 0) := by
-    simpa only [mul_zero] using
-      ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hba (.inr ha')) (.inr hC)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [add_zero] using (h₁.add h₂).add h₃) (fun _ => bot_le) fun i => ?_
-  refine (eLpNorm_curvatureOfFDeriv_sub_le (p := p) hr (hb i) ha.aestronglyMeasurable (hG i)
-    hD).trans ?_
-  gcongr
-  exact hle i
+  simp only [curvatureOfFDeriv_sub]
+  exact tendsto_eLpNorm_add_of_tendsto (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hlinear hbracket
 
 end LpSpaces
 
@@ -386,6 +403,7 @@ theorem ae_apply_swap (h : S.HasCurvatureOn Ω A F μ) :
   let ⟨_, _, hFD⟩ := h
   hFD.mono fun x hx v w => by rw [hx, curvatureOfFDeriv_apply_swap]
 
+open TauCeti.ContinuousAlternatingMap in
 /-- **The curvature as a linear map on bivectors**: there is a family `F'` of linear maps on `⋀² E`
 with `F' x (v ∧ w) = F x v w` for all `v` and `w`, for almost every `x ∈ Ω`. It supplies the
 curvature in the form used by the statements about self-dual parts. -/
@@ -393,7 +411,7 @@ theorem exists_ae_apply_ιMulti (h : S.HasCurvatureOn Ω A F μ) :
     ∃ F' : E → ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra,
       ∀ᵐ x ∂μ.restrict Ω, ∀ v w, F' x (exteriorPower.ιMulti ℝ 2 ![v, w]) = F x v w :=
   ⟨_, h.ae_apply_swap.mono fun _ hx =>
-    ContinuousAlternatingMap.alternatingMapLinearEquiv_alternatizeBilinCLM_apply_ιMulti hx⟩
+    alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew hx⟩
 
 /-- The curvature of `Ad(g) A` is `Ad(g) F`, for a constant gauge transformation `g`. -/
 theorem Ad [OpensMeasurableSpace E] (h : S.HasCurvatureOn Ω A F μ) (g : S.group) :

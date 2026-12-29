@@ -160,9 +160,7 @@ theorem exists_seq_tendsto_characteristicNumber_of_memD1p (hA : MemD1p (2 * k) k
     (ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.natCast_ne_top k))
     (by rw [hE]; push_cast; exact hexp) hD
   have hφ1 (j : ℕ) : ContDiff ℝ 1 (φ j) := (φ j).contDiff.of_le (by simp)
-  have hlim := tendsto_eLpNorm_curvatureOfFDeriv_sub (S := S) hk1 hA' hDk.aestronglyMeasurable
-    (fun j => (hφ1 j).continuous.aestronglyMeasurable)
-    (fun j => ((hφ1 j).continuous_fderiv one_ne_zero).aestronglyMeasurable) hφ hφD
+  have hlim := tendsto_eLpNorm_curvatureOfFDeriv_sub (S := S) (r := k) hA' hφ hφD
   refine ⟨φ, fun f => hD.hasCurvatureOn.tendsto_characteristicNumber
     (G := fun j x => S.curvatureOfFDeriv (φ j x) (fderiv ℝ (φ j) x))
     (.of_forall fun j => ContDiffOn.hasCurvatureOn (hφ1 j).contDiffOn) ?_ ?_⟩

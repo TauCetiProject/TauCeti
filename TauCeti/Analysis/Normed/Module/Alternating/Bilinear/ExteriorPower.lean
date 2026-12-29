@@ -21,8 +21,8 @@ that file do not import the exterior power.
 
 ## Main results
 
-* `TauCeti.ContinuousAlternatingMap.alternatingMapLinearEquiv_alternatizeBilinCLM_apply_ιMulti`: a
-  skew `B`, read as a linear map on bivectors, sends `v ∧ w` to `B v w`.
+* `alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew`:
+  a skew `B`, read as a linear map on bivectors, sends `v ∧ w` to `B v w`.
 -/
 
 public section
@@ -34,8 +34,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 
 /-- A skew bilinear map `B`, read as a linear map on bivectors through half its alternatization,
 sends `v ∧ w` to `B v w`. -/
-lemma alternatingMapLinearEquiv_alternatizeBilinCLM_apply_ιMulti [NeZero (2 : 𝕜)]
-    {B : E →L[𝕜] E →L[𝕜] F} (hB : ∀ v w, B w v = -B v w) (v w : E) :
+lemma alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew
+    [NeZero (2 : 𝕜)] {B : E →L[𝕜] E →L[𝕜] F} (hB : ∀ v w, B w v = -B v w) (v w : E) :
     exteriorPower.alternatingMapLinearEquiv
         ((2⁻¹ : 𝕜) • alternatizeBilinCLM 𝕜 E F B).toAlternatingMap
         (exteriorPower.ιMulti 𝕜 2 ![v, w]) = B v w := by

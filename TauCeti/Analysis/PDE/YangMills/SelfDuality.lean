@@ -328,12 +328,14 @@ theorem bilinearWedgePow_negInner_eq_neg_wedgeDensity
     ContinuousMultilinearMap.bilinearWedgePow_eq_wedgeDensity neg_negInner_apply
       ⟨fun X Y ↦ real_inner_comm Y X⟩ hT]
 
+open TauCeti.ContinuousAlternatingMap in
 /-- **The pointwise Bogomol'nyi inequality for `-⟨T ∧ T⟩`**: in an orthonormal frame,
 `|⟨T ∧ T⟩| ≤ |T|²`, where `|T|² = ½ ∑_{i,j} |T(eᵢ, eⱼ)|²`. -/
 theorem abs_bilinearWedgePow_negInner_le {T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     (hT : ∀ v w, T w v = -T v w) (e : OrthonormalBasis (Fin 4) ℝ E) :
     |S.negInner.bilinearWedgePow T e| ≤ 2⁻¹ * T.bilinearHilbertSchmidtEnergy := by
-  have hT' := ContinuousAlternatingMap.alternatingMapLinearEquiv_alternatizeBilinCLM_apply_ιMulti hT
+  have hT' :=
+    alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew hT
   rw [← neg_neg S.negInner, ContinuousMultilinearMap.neg_bilinearWedgePow, _root_.neg_apply,
     abs_neg, ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT',
     inv_mul_cancel_left₀ two_ne_zero]
