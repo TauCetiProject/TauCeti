@@ -27,12 +27,12 @@ transition is an edge of the source chain (`isPathFlow_directPaths`), and their 
 distinct states is its target conductance (`edgeLoad_directPaths`). In these terms the comparison
 of conductances `dirichletForm_le_of_conductance_le` is the case of direct paths.
 
-The comparison holds for a general cost `F` on pairs of states, zero on the diagonal, in place of
-the squared increment of a real function
-(`IsPathFlow.sum_conductance_mul_le_of_weightedEdgeLoad_le`). If `F` between the ends of a path
-with `n` transitions is at most `c n` times the sum of `F` along them, the relevant load is
-`weightedEdgeLoad c`, in which a traversal by a path with `n` transitions counts with the weight
-`c n`; `edgeLoad` is the case `c n = n`.
+The comparison holds for a nonnegative cost `F` on pairs of states in place of the squared
+increment of a real function (`IsPathFlow.sum_conductance_mul_le_of_weightedEdgeLoad_le`). If `F`
+between the ends of a path with `n` transitions is at most `c n` times the sum of `F` along them
+(so that `F` vanishes on the diagonal), the relevant load is `weightedEdgeLoad c`, in which a
+traversal by a path with `n` transitions counts with the weight `c n`; `edgeLoad` is the case
+`c n = n`.
 
 On a finite space with measurable singletons, suppose a probability measure `π` charges
 two distinct states. When both measures are `π` and the target kernel redraws from `π`,
