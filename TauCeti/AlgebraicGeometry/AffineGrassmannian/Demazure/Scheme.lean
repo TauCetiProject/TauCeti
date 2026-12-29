@@ -444,9 +444,19 @@ theorem demazureSchemeEquiv_comp_demazureSchemeToLatticeChart {A : Type u} [Comm
   have hx : (demazureResolutionToBounded R n μ).app (.of R A) x =
       ⟨x.lattice, x.isBounded_lattice fun j ↦ le_sup (mem_univ j)⟩ :=
     Subtype.ext (coe_demazureResolutionToBounded_app_apply (A := .of R A) x)
-  exact (congrArg (· ≫ _) (demazureResolutionIso_hom_app_left (A := .of R A) x).symm).trans <|
-    h.trans <| (boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _).trans <|
-      congrArg (fun Λ ↦ (latticeChartEquiv R n (univ.sup μ) A Λ).val) hx
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, hx] at h
+  -- By definition `algebraPointsFunctor` is the restriction of `pointsFunctor` along `opOp`, and
+  -- its values are types of morphisms over `Spec R`. Rewriting does not see through this, so the
+  -- point `y` of `x` is given its type as a morphism, and `h` is chained as a term.
+  let y : (algSpec (.of R)).obj (.op (.of R A)) ⟶ demazureScheme R n μ :=
+    (demazureResolutionIso R n μ).hom.app (.of R A) x
+  have hy : y.left = (demazureSchemeEquiv R A x).val :=
+    demazureResolutionIso_hom_app_left (A := .of R A) x
+  have hcomp := congrArg Over.Hom.left (CommAlgCat.pointsFunctor_map_app_apply
+    (demazureSchemeToLatticeChart R n μ) (.op (.op (.of R A))) y)
+  rw [Over.comp_left, hy] at hcomp
+  exact hcomp.symm.trans <| h.trans <| boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _
 
 /-- The morphism from the Demazure resolution to the chart of lattices is proper. -/
 instance isProper_demazureSchemeToLatticeChart_left :
