@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Basic
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
@@ -148,6 +150,13 @@ theorem closedInterior_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.num
     ((M.cell j).faceOpposite b).closedInterior = ((M.cell i).faceOpposite a).closedInterior := by
   rw [← convexHull_eq_closedInterior, ← convexHull_eq_closedInterior,
     ((M.neighborFacet_eq_some_iff).1 h).2]
+
+/-- The two orientations of a shared facet give the same intrinsic volume. -/
+theorem volume_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    ((M.cell j).faceOpposite b).volume = ((M.cell i).faceOpposite a).volume := by
+  simp_rw [Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+    M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
 
 /-- **Opposite normals across an interior facet.** The outward unit normals of the two cells
 sharing an interior facet are opposite. -/
@@ -399,14 +408,15 @@ theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight 
   rw [faceWeight_def]
   cases M.neighbor i a <;> norm_num
 
-/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
-No connectivity assumption on the mesh or its vertex stars is needed. -/
-theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
-    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
-      M.IsBoundaryFacet j a := by
+/-- A point on the frontier of a union of closed cells lies on a facet of one of them.
+If there is a neighbour across this facet, it is outside the selected family. -/
+theorem exists_facet_of_mem_frontier_iUnion {s : Set (Fin M.numCells)}
+    {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ frontier (⋃ i : s, (M.cell i).closedInterior)) :
+    ∃ i ∈ s, ∃ a, x ∈ ((M.cell i).faceOpposite a).closedInterior ∧
+      ∀ j, M.neighbor i a = some j → j ∉ s := by
   classical
-  -- Restrict the mesh to the cells reachable from i, reindexing them by a finite ordinal.
-  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  -- Reindex the selected cells to apply the mesh frontier theorem.
   let e := (Fintype.equivFin s).symm
   let N : SimplicialMesh d := {
     numCells := Fintype.card s
@@ -414,17 +424,13 @@ theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
     disjoint_interior := fun _ _ h => M.disjoint_interior
       ((Subtype.val_injective.comp e.injective).ne h)
     conforming := fun k l => M.conforming (e k) (e l) }
-  have hne : N.domain.Nonempty := by
-    let k := e.symm ⟨i, Relation.ReflTransGen.refl⟩
-    exact ⟨_, N.closedInterior_subset_domain k ((N.cell k).point_mem_closedInterior 0)⟩
-  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
-  obtain ⟨k, a, ha, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
-  -- Any cell across this facet would itself be reachable, contradicting boundary in N.
-  refine ⟨e k, a, (e k).property, ?_⟩
-  rw [isBoundaryFacet_iff]
-  intro j hj hsub
-  have hstep := M.neighbor_eq_some_iff.2 ⟨hj, hsub⟩
-  have hj' : j ∈ s := Relation.ReflTransGen.tail (e k).property ⟨a, hstep⟩
+  have hN : N.domain = ⋃ i : s, (M.cell i).closedInterior :=
+    N.domain_eq_iUnion.trans (e.surjective.iUnion_comp fun i : s => (M.cell i).closedInterior)
+  rw [← hN] at hx
+  obtain ⟨k, a, ha, hxk⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  refine ⟨e k, (e k).property, a, hxk, ?_⟩
+  intro j hstep hj'
+  obtain ⟨hj, hsub⟩ := M.neighbor_eq_some_iff.1 hstep
   obtain ⟨l, hl⟩ := e.surjective ⟨j, hj'⟩
   have he : (e l).val = j := congrArg Subtype.val hl
   apply (N.isBoundaryFacet_iff.1 ha) l
@@ -432,6 +438,21 @@ theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
     exact hj he.symm
   · rw [← he] at hsub
     exact hsub
+
+/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
+No connectivity assumption on the mesh or its vertex stars is needed. -/
+theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
+    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
+      M.IsBoundaryFacet j a := by
+  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  have hne : (⋃ j : s, (M.cell j).closedInterior).Nonempty :=
+    (M.cell i).nonempty_closedInterior.mono (subset_iUnion _ (⟨i, .refl⟩ : s))
+  have hc := isCompact_iUnion fun j : s => (M.cell j).isCompact_closedInterior
+  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, hc.ne_univ⟩
+  obtain ⟨j, hj, a, -, ha⟩ := M.exists_facet_of_mem_frontier_iUnion hx
+  refine ⟨j, a, hj, M.neighbor_eq_none_iff.1 ?_⟩
+  exact Option.eq_none_iff_forall_ne_some.2 fun l hl =>
+    ha l hl (Relation.ReflTransGen.tail hj ⟨a, hl⟩)
 
 end SimplicialMesh
 

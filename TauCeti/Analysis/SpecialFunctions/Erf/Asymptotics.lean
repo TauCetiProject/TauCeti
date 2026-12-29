@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import TauCeti.Analysis.SpecialFunctions.Dawson
+public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.RCLike.AtInfinity

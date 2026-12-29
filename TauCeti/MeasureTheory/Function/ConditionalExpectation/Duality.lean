@@ -17,7 +17,9 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 
 Conditional expectation is its own transpose under integral pairings: `∫ B f μ[g | m]` equals
 `∫ B μ[f | m] g` for every continuous bilinear map `B` and integrable `f` and `g`, whenever both
-pairings are integrable (`TauCeti.integral_bilin_condExp_right_eq_left`).
+pairings are integrable (`TauCeti.integral_bilin_condExp_right_eq_left`). For an integrable and
+essentially bounded scalar function `φ` this gives `∫ φ • μ[g | m] = ∫ μ[φ | m] • g` for every
+integrable `g` (`TauCeti.integral_smul_condExp`).
 
 On a finite measure space this gives the transpose identity for the operators on Bochner spaces at
 conjugate exponents (`TauCeti.integral_bilin_condExpLpCLM`). Scalar multiplication gives
@@ -50,6 +52,19 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Ω : Type*} {m m0 : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **Scalar pairing of functions.** For an integrable function `g` and a scalar function `φ` which
+is integrable and essentially bounded, `∫ φ • μ[g | m] = ∫ μ[φ | m] • g`. -/
+theorem integral_smul_condExp {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedSpace 𝕜 F] {φ : Ω → 𝕜} {g : Ω → F} (hφ : Integrable φ μ)
+    (hφ' : MemLp φ ∞ μ) (hg : Integrable g μ) :
+    ∫ x, φ x • μ[g | m] x ∂μ = ∫ x, μ[φ | m] x • g x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [integral_of_not_completeSpace hF]
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExp_right_eq_left (ContinuousLinearMap.lsmul ℝ 𝕜) (m := m) hφ hg
+      (integrable_condExp.smul_of_top_right hφ') (hg.smul_of_top_right (hφ'.condExp le_top))
 
 section Bilinear
 

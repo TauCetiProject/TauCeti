@@ -461,6 +461,16 @@ theorem coe_adTensorialFormsEquivAdjointBundleForms (η : adTensorialForms G P I
       adjointBundleForm IB (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) :=
   (rfl)
 
+/-- The section of `Λ^k T*B ⊗ ad(P)` of a difference of tensorial forms is the difference of their
+sections. -/
+theorem toContMDiffSection_adTensorialFormsEquivAdjointBundleForms_sub
+    (η η' : adTensorialForms G P IB IG k) :
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG k (η - η')).toContMDiffSection =
+      (adTensorialFormsEquivAdjointBundleForms G P IB IG k η).toContMDiffSection -
+        (adTensorialFormsEquivAdjointBundleForms G P IB IG k η').toContMDiffSection := by
+  -- Instance search for the generic `map_sub` times out here, so use that of linear maps.
+  rw [← LinearEquiv.coe_toLinearMap, LinearMap.map_sub, SmoothBundleForm.sub_toContMDiffSection]
+
 /-- The inverse equivalence sends an `ad(P)`-valued form `α` to `ofAdjointBundleForm IB α`. -/
 @[simp]
 theorem coe_adTensorialFormsEquivAdjointBundleForms_symm

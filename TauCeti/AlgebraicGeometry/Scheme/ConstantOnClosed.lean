@@ -244,12 +244,9 @@ theorem _root_.CategoryTheory.IsPullback.existsUnique_preimage_of_isClosed_singl
   have hp : p ≫ (X ↘ Spec (.of K)) = 𝟙 _ := pointOfClosedPoint_comp ..
   let q := H.lift (a ≫ p) (𝟙 _) (by rw [Category.assoc, hp, Category.comp_id, Category.id_comp])
   have hq : q ≫ g = a ≫ p := H.lift_fst ..
-  have h : IsPullback q a g p := by
-    apply IsPullback.flip
-    apply IsPullback.of_bot _ hq.symm H
-    simpa only [q, H.lift_snd, hp] using IsPullback.id_vert a
   have hr : Set.range q = g ⁻¹' {x} := by
-    rw [Pullback.range_fst_of_isPullback h, Set.range_unique, pointOfClosedPoint_apply]
+    rw [Pullback.range_section_of_isPullback H hp (H.lift_snd _ _ _) hq, Set.range_unique,
+      pointOfClosedPoint_apply]
   refine ⟨q default, ?_, fun y hy ↦ ?_⟩
   · exact Set.mem_preimage.mp (hr ▸ Set.mem_range_self default)
   · obtain ⟨t, rfl⟩ := hr.ge (Set.mem_preimage.mpr hy)

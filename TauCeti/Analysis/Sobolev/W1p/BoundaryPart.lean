@@ -475,13 +475,8 @@ theorem W1p.restrictL_contDiffSMul_mem_w1pVanishingOnSubmodule (hp : p ≠ (∞ 
     W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.contDiffSMul psi hpsi hpsiM hgradM w) ∈
       w1pVanishingOnSubmodule mu Omega p Γ := by
   -- The restriction of `w` lies in `W^{1,p}_∅(Ω)`, and the cutoff adds `Γ` to the empty set.
-  have hw : W1p.restrictL (le_top : Omega ≤ ⊤) w ∈ w1pVanishingOnSubmodule mu Omega p ∅ := by
-    have hclosed : IsClosed {v : W1p mu ⊤ p | W1p.restrictL (le_top : Omega ≤ ⊤) v ∈
-        w1pVanishingOnSubmodule mu Omega p ∅} :=
-      (w1pVanishingOnSubmodule mu Omega p ∅).isClosed.preimage (W1p.restrictL le_top).continuous
-    exact w1p0Submodule_subset_of_isClosed hclosed
-      (fun _ => W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule (by simp))
-      (W1p.mem_w1p0Submodule_top hp w)
+  have hw : W1p.restrictL (le_top : Omega ≤ ⊤) w ∈ w1pVanishingOnSubmodule mu Omega p ∅ :=
+    W1p.restrictL_mem_w1pVanishingOnSubmodule le_top (by simp) (W1p.mem_w1p0Submodule_top hp w)
   rw [W1p.restrictL_contDiffSMul le_top hpsi hpsiM hgradM]
   simpa only [empty_union] using
     W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hpsi _ _ hts hw
