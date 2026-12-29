@@ -12,7 +12,6 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Connection
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Transformed
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Generalized Airy functions: the normalizations of Olver and Smirnov
@@ -349,18 +348,6 @@ theorem smirnovAiryU2_def (α x : ℝ) :
         besselJ (((α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ) :=
   (rfl)
 
-private theorem smirnov_normalized_besselJ {m x : ℝ} (hm : 0 < m) (hx : 0 < x) (ν K : ℝ) :
-    ((m ^ ν * K * √x : ℝ) : ℂ) * besselJ ν ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
-      (K : ℂ) * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
-        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ))) := by
-  rw [ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx, ofReal_mul,
-    ofReal_cpow hm.le]
-  calc
-    _ = ((m : ℂ) ^ (ν : ℂ) * ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ)) *
-        (K * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
-          regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)))) := by ring
-    _ = _ := by rw [ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul]
-
 /-- **Series form of Smirnov's `U₁`**: for `α > −2` and `x > 0`,
 `U₁(x, α) = Γ(1 − 1/(α + 2)) 𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
 theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 < x) :
@@ -368,7 +355,7 @@ theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 <
       regularizedHGFun 0 {1 - (((α + 2)⁻¹ : ℝ) : ℂ)}
         (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ)) := by
   have hm : 0 < α + 2 := by linarith
-  rw [smirnovAiryU1_def, smirnov_normalized_besselJ hm hx,
+  rw [smirnovAiryU1_def, rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow hm hx,
     show (1 + ((α + 2 : ℝ) : ℂ) * ((-(α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 0 by
       norm_cast
       field_simp
@@ -386,7 +373,7 @@ theorem smirnovAiryU2_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 �
   have hm : 0 < α + 2 := by linarith
   rcases hx.eq_or_lt with rfl | hx
   · simp [smirnovAiryU2_def]
-  rw [smirnovAiryU2_def, smirnov_normalized_besselJ hm hx,
+  rw [smirnovAiryU2_def, rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow hm hx,
     show (1 + ((α + 2 : ℝ) : ℂ) * (((α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 1 by
       norm_cast
       field_simp
