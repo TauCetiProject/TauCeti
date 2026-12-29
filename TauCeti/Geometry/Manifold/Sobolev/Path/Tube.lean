@@ -146,8 +146,9 @@ private theorem target_and_symm (h : IsPathTube J x y Θ) {a b : ℝ}
   exact ⟨⟨fun hn ↦ (key hidem hn).1, fun hn ↦ (key hidem.symm hn).1⟩,
     fun hn ↦ (key hidem hn).2.symm⟩
 
-/-- The times past which a tube is stationary can be taken as large as wished. -/
-private theorem exists_forall_isStationaryAtEnds (h : IsPathTube J x y Θ) :
+/-- The times past which a tube is stationary can be taken as large as wished, and at these times
+the tube sends the origin to its two ends. -/
+theorem exists_forall_isStationaryAtEnds (h : IsPathTube J x y Θ) :
     ∃ a b : ℝ, ∀ a' ≤ a, ∀ b', b ≤ b' → IsStationaryAtEnds a' b' Θ.source (fun z ↦ (Θ z).2) ∧
       Θ (a', 0) = (a', x) ∧ Θ (b', 0) = (b', y) := by
   obtain ⟨a, b, hs, hx, hy⟩ := h.exists_isStationaryAtEnds
