@@ -29,7 +29,7 @@ and `R` is discrete, then every continuous functional has this form for exactly 
 dual. The topology of `R` matters here: for `V = R` the ring of `p`-adic integers with its `p`-adic
 topology, the functional `∑ aₙ tⁿ ↦ ∑_(n ≥ 0) pⁿ aₙ` is continuous and is not of this form.
 
-This is the form on currents of the duality `TauCeti.HahnModule.residueDualEquiv` between
+This is the form on currents of the duality `HahnModule.residueDualEquiv` between
 `V((t))` and `V*((t))`. The two are compared in
 `TauCeti.CurrentAlgebra.residueDual_tensorProductToHahnModule_baseChange`, which needs no
 hypothesis on `Φ`.
