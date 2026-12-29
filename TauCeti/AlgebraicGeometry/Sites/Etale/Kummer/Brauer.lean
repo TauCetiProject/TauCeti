@@ -14,7 +14,7 @@ import TauCeti.CategoryTheory.Sites.SheafCohomology.Kummer
 Let `X` be a scheme on which `n` is invertible. The boundary map of the Kummer sequence
 `0 → μ_n → 𝔾_m → 𝔾_m → 0` on the small étale site, in degree one, composed with étale Hilbert 90
 `Pic(X) ≃ H¹(X_ét, 𝔾_m)`, is the *first Chern class*
-`c₁ : Pic(X) → H²(X_ét, μ_n)` (`AlgebraicGeometry.Scheme.etaleChernClass`). The long exact
+`c₁ : Pic(X) → H²(X_ét, μ_n)` (`AlgebraicGeometry.Scheme.etaleFirstChernClass`). The long exact
 cohomology sequence gives the second Kummer sequence
 
 `1 → Pic(X)/n → H²(X_ét, μ_n) → H²(X_ét, 𝔾_m)[n] → 1`
@@ -24,9 +24,9 @@ second by the inclusion `μ_n ⊂ 𝔾_m`. The `n`-torsion of `H²(X_ét, 𝔾_m
 subgroup `Br′(X)`, so the last term is the `n`-torsion of the cohomological Brauer group.
 
 Read elementwise: `c₁(L)` vanishes exactly when `L` is an `n`-th power
-(`AlgebraicGeometry.Scheme.etaleChernClass_eq_one_iff`), a class of `H²(X_ét, μ_n)` maps to zero
-in `H²(X_ét, 𝔾_m)` exactly when it is a Chern class
-(`AlgebraicGeometry.Scheme.exists_etaleChernClass_eq_iff`), and every `n`-torsion class of
+(`AlgebraicGeometry.Scheme.etaleFirstChernClass_eq_one_iff`), a class of `H²(X_ét, μ_n)` maps to
+zero in `H²(X_ét, 𝔾_m)` exactly when it is a Chern class
+(`AlgebraicGeometry.Scheme.exists_etaleFirstChernClass_eq_iff`), and every `n`-torsion class of
 `H²(X_ét, 𝔾_m)` comes from `H²(X_ét, μ_n)`
 (`AlgebraicGeometry.Scheme.exists_map_muToGmEtale_eq`).
 
@@ -61,21 +61,21 @@ def etalePicKummerBoundary :
 /-- The first Chern class `c₁ : Pic(X) → H²(X_ét, μ_n)` for an invertible exponent `n`: the
 connecting map of the étale Kummer sequence `0 → μ_n → 𝔾_m → 𝔾_m → 0` applied to the class of a
 line bundle in `H¹(X_ét, 𝔾_m)` given by Hilbert 90. -/
-def etaleChernClass : LineBundleClass X →* Multiplicative ((muEtale X n).H 2) :=
+def etaleFirstChernClass : LineBundleClass X →* Multiplicative ((muEtale X n).H 2) :=
   (etalePicKummerBoundary X hn).comp (TauCeti.powerClassHom (LineBundleClass X) n)
 
 /-- The Chern class is the Kummer connecting map applied to the Hilbert 90 class. -/
-lemma etaleChernClass_apply (L : LineBundleClass X) :
-    etaleChernClass X hn L = .ofAdd
+lemma etaleFirstChernClass_apply (L : LineBundleClass X) :
+    etaleFirstChernClass X hn L = .ofAdd
       (H.δ (shortExact_muToGmEtale_powHomEtale X hn) 1 2 rfl (X.hilbert90 L).toAdd) := by
-  rw [etaleChernClass, MonoidHom.comp_apply, TauCeti.powerClassHom_apply,
+  rw [etaleFirstChernClass, MonoidHom.comp_apply, TauCeti.powerClassHom_apply,
     etalePicKummerBoundary, H.kummerBoundary_mk]
 
 /-- On the class of a line bundle, the Kummer boundary is its Chern class. -/
 @[simp]
 lemma etalePicKummerBoundary_mk (L : LineBundleClass X) :
-    etalePicKummerBoundary X hn (QuotientGroup.mk L) = etaleChernClass X hn L := by
-  rw [etaleChernClass, MonoidHom.comp_apply, TauCeti.powerClassHom_apply]
+    etalePicKummerBoundary X hn (QuotientGroup.mk L) = etaleFirstChernClass X hn L := by
+  rw [etaleFirstChernClass, MonoidHom.comp_apply, TauCeti.powerClassHom_apply]
 
 end Boundary
 
@@ -105,16 +105,16 @@ theorem etale_brauer_kummer_sequence :
 
 /-- The Chern class of a line bundle vanishes in `H²(X_ét, μ_n)` exactly when the bundle is an
 `n`-th power in `Pic(X)`. -/
-theorem etaleChernClass_eq_one_iff {L : LineBundleClass X} :
-    etaleChernClass X hn L = 1 ↔ ∃ M : LineBundleClass X, M ^ n = L := by
+theorem etaleFirstChernClass_eq_one_iff {L : LineBundleClass X} :
+    etaleFirstChernClass X hn L = 1 ↔ ∃ M : LineBundleClass X, M ^ n = L := by
   rw [← etalePicKummerBoundary_mk, ← map_one (etalePicKummerBoundary X hn),
     (etale_brauer_kummer_sequence X hn).1.eq_iff, QuotientGroup.eq_one_iff,
     TauCeti.mem_powerSubgroup_iff]
 
 /-- A class of `H²(X_ét, μ_n)` maps to zero in `H²(X_ét, 𝔾_m)` exactly when it is the Chern class
 of a line bundle. -/
-theorem exists_etaleChernClass_eq_iff {y : (muEtale X n).H 2} :
-    (∃ L : LineBundleClass X, etaleChernClass X hn L = .ofAdd y) ↔
+theorem exists_etaleFirstChernClass_eq_iff {y : (muEtale X n).H 2} :
+    (∃ L : LineBundleClass X, etaleFirstChernClass X hn L = .ofAdd y) ↔
       H.map (muToGmEtale X n) 2 y = 0 := by
   have h := (etale_brauer_kummer_sequence X hn).2.1 (.ofAdd y)
   rw [← Subtype.coe_inj, coe_etaleBrauerKummerProj, OneMemClass.coe_one, toAdd_ofAdd,
