@@ -159,7 +159,7 @@ lemma lt_renewalExcess_iff {ω : Ω} (hω : Tendsto (fun n ↦ arrival T n ω) a
 variable (T) in
 /-- The events `{arrival T n ≤ t, t + x < arrival T (n + 1)}` are pairwise disjoint, on every
 path: if the event for `m` holds, then every arrival with index greater than `m` is after `t`. -/
-private lemma pairwise_disjoint_setOf_arrival (t x : ℝ≥0) :
+lemma pairwise_disjoint_setOf_arrival (t x : ℝ≥0) :
     Pairwise (Disjoint on fun n ↦ {ω | arrival T n ω ≤ t ∧ t + x < arrival T (n + 1) ω}) := by
   refine (pairwise_disjoint_on _).2 fun m n hmn ↦ disjoint_left.2 fun ω hm hn ↦ ?_
   have hle := monotone_arrival T ω (Nat.succ_le_of_lt hmn)

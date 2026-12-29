@@ -26,12 +26,16 @@ law of the excess: if `U = ∑ n, F^{∗n}` is the renewal measure, then
 P(G t ≤ y, x < E t) = ∫_{[0, y]} F((t - s + x, ∞)) U(ds),   y ≤ t.
 ```
 
+When `F({0}) < 1`, almost every path is nonexplosive, and the point masses of the law of `G t` are
+`P(G t = s) = U({s}) F((t - s, ∞))` for `s ≤ t`.
+
 ## Main results
 
 * `TauCeti.Probability.arrival_renewalCountNat_le_and_lt_renewalExcess_iff`: the event
   `{G t ≤ y, x < E t}` in terms of the excess at `y`.
 * `TauCeti.Probability.measureReal_lastRenewal_le_lt_renewalExcess`: the joint law of the last
   renewal and the excess.
+* `TauCeti.Probability.measureReal_lastRenewal_eq`: the point masses of the law of the last renewal.
 
 ## References
 
@@ -80,5 +84,52 @@ theorem measureReal_lastRenewal_le_lt_renewalExcess (hindep : iIndepFun T P)
   rw [measureReal_lt_renewalExcess hindep hid, renewalConv_def]
   refine setIntegral_congr_fun measurableSet_Iic fun s hs ↦ ?_
   rw [← add_assoc, add_comm (y - s), tsub_add_tsub_cancel hy hs]
+
+/-- **The point masses of the law of the last renewal.** For independent increments with common law
+`F` that are not almost surely zero, renewal measure `U` and `s ≤ t`, the last renewal at or before
+`t` is `s` with probability `U({s}) F((t - s, ∞))`. -/
+theorem measureReal_lastRenewal_eq (hindep : iIndepFun T P)
+    (hid : ∀ n, IdentDistrib (T n) (T 0) P P) (hzero : P {ω | T 0 ω = 0} < 1) {t s : ℝ≥0}
+    (hs : s ≤ t) :
+    P.real {ω | arrival T (renewalCountNat T t ω) ω = s} =
+      (P.map (T 0)).renewalMeasure.real {s} * (P.map (T 0)).real (Ioi (t - s)) := by
+  have := hindep.isProbabilityMeasure
+  have hT (i : ℕ) : AEMeasurable (T i) P := (hid i).aemeasurable_fst
+  have hA (n : ℕ) : NullMeasurableSet (arrival T n ⁻¹' {s} ∩ T n ⁻¹' Ioi (t - s)) P :=
+    ((aemeasurable_arrival hT n).nullMeasurableSet_preimage (measurableSet_singleton s)).inter
+      ((hT n).nullMeasurableSet_preimage measurableSet_Ioi)
+  have hsub (n : ℕ) : arrival T n ⁻¹' {s} ∩ T n ⁻¹' Ioi (t - s) ⊆
+      {ω | arrival T n ω ≤ t ∧ t + 0 < arrival T (n + 1) ω} := by
+    rintro ω ⟨rfl, hω⟩
+    exact ⟨hs, by simpa [arrival_succ] using (tsub_lt_iff_left hs).1 hω⟩
+  -- On nonexplosive paths, `{G t = s}` is the disjoint union over the value `n` of the count.
+  have hae : {ω | arrival T (renewalCountNat T t ω) ω = s} =ᵐ[P]
+      ⋃ n, arrival T n ⁻¹' {s} ∩ T n ⁻¹' Ioi (t - s) := by
+    refine eventuallyEqSet_iff.2 ?_
+    filter_upwards [ae_tendsto_arrival_atTop hindep hid hzero] with ω hω
+    simp only [mem_iUnion]
+    constructor
+    · rintro rfl
+      refine ⟨_, rfl, (tsub_lt_iff_left hs).2 ?_⟩
+      simpa [arrival_succ] using lt_arrival_renewalCountNat_succ hω t
+    · rintro ⟨n, hn⟩
+      obtain ⟨h₁, h₂⟩ := hsub n hn
+      rw [(renewalCountNat_eq_iff hω).2 ⟨h₁, by simpa using h₂⟩]
+      exact hn.1
+  -- The `n`-th arrival is independent of the increment which follows it.
+  have hterm (n : ℕ) : P (arrival T n ⁻¹' {s} ∩ T n ⁻¹' Ioi (t - s)) =
+      (P.map (T 0)).convolutionPower n {s} * P.map (T 0) (Ioi (t - s)) := by
+    have hS : arrival T n = ∑ j ∈ Finset.range n, T j := by
+      ext ω
+      simp [arrival_def]
+    have hind : IndepFun (arrival T n) (T n) P := hS ▸ hindep.indepFun_sum_range_succ₀ hT n
+    rw [hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton s) measurableSet_Ioi,
+      ← (hasLaw_arrival hindep hid n).map_eq, ← (hid n).map_eq,
+      Measure.map_apply_of_aemeasurable (aemeasurable_arrival hT n) (measurableSet_singleton s),
+      Measure.map_apply_of_aemeasurable (hT n) measurableSet_Ioi]
+  rw [measureReal_def, measureReal_def, measureReal_def, ← ENNReal.toReal_mul, measure_congr hae,
+    measure_iUnion₀ (fun m n hmn ↦ ((pairwise_disjoint_setOf_arrival T t 0 hmn).mono (hsub m)
+      (hsub n)).aedisjoint) hA, Measure.renewalMeasure_apply, ← ENNReal.tsum_mul_right]
+  simp only [hterm]
 
 end TauCeti.Probability

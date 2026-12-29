@@ -153,9 +153,10 @@ theorem IsRegularlyVarying.tendsto_setIntegral_comp_div_div_massFunction
     congrArg Subtype.val (projIcc_of_mem hs ⟨by positivity, (div_le_iff₀' ht).2 hp⟩)
   have hset (t : ℝ) : MeasurableSet {p : ℝ≥0 | (p : ℝ) ≤ t * s} :=
     measurableSet_le measurable_coe_nnreal_real measurable_const
-  have hemb {t : ℝ} (ht : 0 < t) : MeasurableEmbedding fun p : ℝ≥0 ↦ (p : ℝ) / t :=
-    (measurableEmbedding_mulRight₀ (inv_ne_zero ht.ne')).comp
-      NNReal.isClosedEmbedding_coe.measurableEmbedding
+  have hemb {t : ℝ} (ht : 0 < t) : MeasurableEmbedding fun p : ℝ≥0 ↦ (p : ℝ) / t := by
+    simpa only [Function.comp_def, div_eq_mul_inv] using
+      (measurableEmbedding_mulRight₀ (inv_ne_zero ht.ne')).comp
+        NNReal.isClosedEmbedding_coe.measurableEmbedding
   have key := FiniteMeasure.tendsto_integral_of_tendstoUniformly
     (h.tendsto_finiteMeasure_map_div hfin hρ hs (ν := ν) (ν₀ := ν₀) (fun _ ↦ rfl) rfl) hunif (by
       filter_upwards [hf, eventually_gt_atTop 0] with t hft ht
