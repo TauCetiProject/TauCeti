@@ -28,7 +28,8 @@ into the value.
 * `Function.occurrenceCount_eq_visitCount`: the count is the number of visits of the sequence of
   factors of length `w.length` to `w`, `TauCeti.visitCount`.
 * `Function.occurrenceCount_pos_iff`: the count is positive once `w` has occurred.
-* `Function.tendsto_frequency`: if the proportions converge, they converge to the frequency.
+* `Function.tendsto_occurrenceCount_div_nhds_frequency`: if the proportions converge, they
+  converge to the frequency.
 * `Function.frequency_nil`: the empty word has frequency `1`.
 * `Function.frequency_eq_zero_of_notMem_range`: a word that is not a factor of `u` has frequency
   `0`.
@@ -122,7 +123,7 @@ theorem frequency_eq_of_tendsto {x : ℝ}
 
 /-- If the proportion of the positions at which `w` occurs converges, it converges to the frequency
 of `w`. -/
-theorem tendsto_frequency
+theorem tendsto_occurrenceCount_div_nhds_frequency
     (h : ∃ x, Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 x)) :
     Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 (frequency u w)) :=
   tendsto_nhds_limUnder h
@@ -131,13 +132,13 @@ theorem tendsto_frequency
 theorem frequency_nonneg
     (h : ∃ x, Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 x)) :
     0 ≤ frequency u w :=
-  ge_of_tendsto' (tendsto_frequency h) fun _ ↦ by positivity
+  ge_of_tendsto' (tendsto_occurrenceCount_div_nhds_frequency h) fun _ ↦ by positivity
 
 /-- A frequency that exists is at most `1`. -/
 theorem frequency_le_one
     (h : ∃ x, Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 x)) :
     frequency u w ≤ 1 :=
-  le_of_tendsto' (tendsto_frequency h) fun N ↦
+  le_of_tendsto' (tendsto_occurrenceCount_div_nhds_frequency h) fun N ↦
     div_le_one_of_le₀ (by exact_mod_cast occurrenceCount_le u w N) (by positivity)
 
 /-- The empty word has frequency `1`. -/

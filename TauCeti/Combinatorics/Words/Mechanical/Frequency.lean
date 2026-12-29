@@ -324,8 +324,10 @@ theorem tendsto_occurrenceCount_div_nhds_frequency
   · rw [range_factor_eq_image_orbitFract hu] at h
     obtain ⟨t, ht, hw⟩ := h
     obtain ⟨g, -, hg⟩ := exists_mem_gaps_of_mem_orbitFract (mem_coe.1 ht)
-    exact tendsto_frequency ⟨g, hw ▸ tendsto_occurrenceCount_div hu ht hg⟩
-  · exact tendsto_frequency ⟨0, by simp [occurrenceCount_eq_zero_of_notMem_range h]⟩
+    exact Function.tendsto_occurrenceCount_div_nhds_frequency
+      ⟨g, hw ▸ tendsto_occurrenceCount_div hu ht hg⟩
+  · exact Function.tendsto_occurrenceCount_div_nhds_frequency
+      ⟨0, by simp [occurrenceCount_eq_zero_of_notMem_range h]⟩
 
 /-- **The frequencies of the factors are the gaps.** Let `u` be the lower or the upper mechanical
 word of slope `α` and any intercept. The frequencies in `u` of the first `n` letters of the lower
