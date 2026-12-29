@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
+public import TauCeti.AlgebraicGeometry.LineBundle.SymmetricPower
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne

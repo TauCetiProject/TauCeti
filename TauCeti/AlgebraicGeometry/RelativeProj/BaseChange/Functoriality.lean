@@ -88,7 +88,7 @@ theorem relativeProjMap_pullback_map_comp_relativeProjPullbackHom
     (hD.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hφU))).symm)))
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _))
   exact (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr
-    (gradedSectionsGradedHom_comp_pullbackGradedSectionsGradedHom g hV φ) _ _).trans
+    (gradedSectionsGradedHom_pullback_map_comp_pullbackGradedSectionsGradedHom g hV φ) _ _).trans
       (Proj.map_comp _ _ _ _))
 
 /-- **Base change of relative `Proj` through an identification of the pulled-back algebra.** For

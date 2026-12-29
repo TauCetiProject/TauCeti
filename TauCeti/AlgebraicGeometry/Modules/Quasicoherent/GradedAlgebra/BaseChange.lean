@@ -376,7 +376,7 @@ theorem pullbackGradedSectionsGradedHom_apply (x : ⨁ n, Γ(A.obj.X n, U)) :
 of graded quasicoherent algebras on `X`, pulling back graded sections of `B` to `V` and applying
 `f^* φ` is applying `φ` and pulling back the graded sections of `C`. -/
 @[simp]
-theorem gradedSectionsGradedHom_comp_pullbackGradedSectionsGradedHom
+theorem gradedSectionsGradedHom_pullback_map_comp_pullbackGradedSectionsGradedHom
     {B C : GradedQuasicoherentAlgebra X} (φ : B ⟶ C) :
     (CommMon.gradedSectionsGradedHom ((pullback f).map φ).hom V).comp
         (pullbackGradedSectionsGradedHom f B hVU) =
