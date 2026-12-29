@@ -22,7 +22,7 @@ on sheaves for the rational topology. The pair need not be sheafy.
   `homSpaYEquiv_id` computes the section corresponding to the identity map.
 
 * For a rational covering, `spaY_rationalCover_existsUnique` glues compatible maps into any
-  rational sheaf. Thus the spectrum maps are jointly epimorphic (`spaY_rationalCover_jointlyEpi`).
+  rational sheaf. `homSpaYEquiv_naturality` computes restriction along a spectrum map.
 
 ## References
 
@@ -89,13 +89,19 @@ theorem homSpaYEquiv_spaYFunctor_map (f : A ⟶ B) :
     homSpaYEquiv (spaYFunctor.map f.op) = spaYSection f :=
   sheafifyULiftYonedaEquiv_map_uliftYoneda_map.{u + 1} (J := rationalTopology) f.op
 
+/-- Precomposition by a spectrum map corresponds to restriction of sections. -/
+@[simp]
+theorem homSpaYEquiv_naturality (g : A ⟶ B) (f : spaY A ⟶ G) :
+    homSpaYEquiv (spaYFunctor.map g.op ≫ f) = G.obj.map g.op.op (homSpaYEquiv f) :=
+  sheafifyULiftYonedaEquiv_naturality.{u + 1} (J := rationalTopology) g.op f
+
 /-- Evaluating a map on the section of a morphism restricts the corresponding section. -/
 @[simp]
 theorem app_spaYSection (f : spaY A ⟶ G) (g : A ⟶ B) :
     f.hom.app (op (op B)) (spaYSection g) = G.obj.map g.op.op (homSpaYEquiv f) := by
-  conv_lhs => rw [← homSpaYEquiv.symm_apply_apply f]
-  exact sheafifyULiftYonedaEquiv_symm_app_apply.{u + 1} (J := rationalTopology)
-    (U := op A) (F := G) (homSpaYEquiv f) g.op
+  rw [← homSpaYEquiv_naturality, ← homSpaYEquiv_spaYFunctor_map]
+  exact (sheafifyULiftYonedaEquiv_comp.{u + 1} (J := rationalTopology)
+    (U := op B) (spaYFunctor.map g.op) f).symm
 
 variable {ι : Type*} {Y : ι → CompleteSeparatedHuberPairCat.{u}} {φ : ∀ i, A ⟶ Y i}
 
@@ -106,33 +112,7 @@ theorem spaY_rationalCover_existsUnique (hφ : IsRationalCovering φ)
     (hf : ∀ i j (Z : CompleteSeparatedHuberPairCat.{u}) (g : Y i ⟶ Z) (k : Y j ⟶ Z),
       φ i ≫ g = φ j ≫ k → spaYFunctor.map g.op ≫ f i = spaYFunctor.map k.op ≫ f j) :
     ∃! t : spaY A ⟶ G, ∀ i, spaYFunctor.map (φ i).op ≫ t = f i := by
-  have nat {X Z : CompleteSeparatedHuberPairCat.{u}} (g : X ⟶ Z) (t : spaY X ⟶ G) :
-      homSpaYEquiv (spaYFunctor.map g.op ≫ t) = G.obj.map g.op.op (homSpaYEquiv t) :=
-    sheafifyULiftYonedaEquiv_naturality.{u + 1} (J := rationalTopology) g.op t
-  have hs := (isSheaf_iff_isSheaf_of_type _ _).mp G.property
-  have h := hs _ hφ.generate_mem_rationalTopology
-  rw [← Presieve.isSheafFor_iff_generate, Presieve.isSheafFor_arrows_iff] at h
-  have hc : Presieve.Arrows.Compatible G.obj (fun i ↦ (φ i).op)
-      (fun i ↦ homSpaYEquiv (f i)) := by
-    intro i j Z g k e
-    have he := congrArg (homSpaYEquiv (A := Z.unop))
-      (hf i j Z.unop g.unop k.unop (congrArg Quiver.Hom.unop e))
-    rw [nat, nat] at he
-    exact he
-  obtain ⟨x, hx, hu⟩ := h _ hc
-  refine ⟨homSpaYEquiv.symm x, fun i ↦ homSpaYEquiv.injective ?_, fun y hy ↦ ?_⟩
-  · rw [nat, Equiv.apply_symm_apply, hx]
-  · apply homSpaYEquiv.injective
-    rw [Equiv.apply_symm_apply]
-    exact hu _ fun i ↦ by rw [← nat, hy]
-
-/-- A rational covering induces a jointly epimorphic family of maps of sheafified spectra. -/
-theorem spaY_rationalCover_jointlyEpi (hφ : IsRationalCovering φ) {f g : spaY A ⟶ G}
-    (h : ∀ i, spaYFunctor.map (φ i).op ≫ f = spaYFunctor.map (φ i).op ≫ g) : f = g := by
-  refine (spaY_rationalCover_existsUnique hφ (fun i ↦ spaYFunctor.map (φ i).op ≫ g)
-    ?_).unique h (fun _ ↦ rfl)
-  intro i j Z a b e
-  rw [← Category.assoc, ← Category.assoc, ← Functor.map_comp, ← Functor.map_comp,
-    ← op_comp, ← op_comp, e]
+  apply existsUnique_sheafifyULiftYoneda.{u + 1} hφ.generate_mem_rationalTopology f
+  exact fun i j Z g k e ↦ hf i j Z.unop g.unop k.unop (congrArg Quiver.Hom.unop e)
 
 end TauCeti.YonedaAdicSpace
