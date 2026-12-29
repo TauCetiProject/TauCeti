@@ -42,12 +42,17 @@ This file defines the system, computes the predecessors of each kind of code, an
   `2 ^ a` and of `3 * 5 ^ e`.
 * `TauCeti.OrdinalNotation.denotes_one_iff`, `TauCeti.OrdinalNotation.denotes_two_pow_iff`,
   `TauCeti.OrdinalNotation.denotes_three_mul_five_pow_iff`: what each kind of code denotes.
+* `TauCeti.OrdinalNotation.kleeneO_two_pow_iff`,
+  `TauCeti.OrdinalNotation.kleeneO_three_mul_five_pow_iff`: when a successor or limit code is a
+  notation.
 * `TauCeti.OrdinalNotation.KleeneO.of_starLT`: the `<*`-predecessors of a notation are notations.
 
 ## References
 
 * G. E. Sacks, *Higher Recursion Theory*, Perspectives in Mathematical Logic, Springer, 1990,
   Section I.2.
+* E. P. Astor, D. D. Dzhafarov, A. Montalbán, R. Solomon and L. B. Westrick, *The determined
+  property of Baire in reverse math*, Section 2.3, for the relation `<*` given by its generators.
 -/
 
 public section
@@ -114,6 +119,7 @@ theorem StarLT.two_le_right (h : StarLT Y b a) : 2 ≤ a := by
   exact h.two_le_right
 
 /-- Nothing lies `<*`-below the notation `1` for zero. -/
+@[simp]
 theorem not_starLT_one : ¬ StarLT Y b 1 := fun h => absurd h.two_le_right (by decide)
 
 /-- The numbers `<*`-above `1` are those at least `2`. -/
@@ -276,8 +282,23 @@ theorem kleeneO_one : KleeneO Y 1 :=
   Denotes.one.kleeneO
 
 /-- For `a ≠ 0`, the successor code `2 ^ a` is a notation exactly when `a` is. -/
+@[simp]
 theorem kleeneO_two_pow_iff (ha : a ≠ 0) : KleeneO Y (2 ^ a) ↔ KleeneO Y a := by
   simp [kleeneO_iff, denotes_two_pow_iff ha]
+
+/-- A limit code `3 * 5 ^ e` is a notation exactly when the program numbered `e` is total and its
+values are notations that increase in `<*`. -/
+theorem kleeneO_three_mul_five_pow_iff :
+    KleeneO Y (3 * 5 ^ e) ↔ ∃ f : ℕ → ℕ,
+      (∀ n, f n ∈ Code.eval Y.oracle (ofNat Code e) n) ∧ (∀ n, KleeneO Y (f n)) ∧
+      ∀ n, StarLT Y (f n) (f (n + 1)) := by
+  constructor
+  · rintro ⟨α, h⟩
+    obtain ⟨f, β, hf, hd, hlt, -⟩ := denotes_three_mul_five_pow_iff.1 h
+    exact ⟨f, hf, fun n => (hd n).kleeneO, hlt⟩
+  · rintro ⟨f, hf, hO, hlt⟩
+    choose β hd using hO
+    exact (Denotes.three_mul_five_pow hf hd hlt).kleeneO
 
 /-- If `a` is a notation, so is its successor code `2 ^ a`. -/
 theorem KleeneO.two_pow (h : KleeneO Y a) : KleeneO Y (2 ^ a) :=
@@ -289,15 +310,12 @@ theorem KleeneO.of_starGen (ha : KleeneO Y a) (h : StarGen Y b a) : KleeneO Y b 
   | one _ => exact kleeneO_one
   | two_pow hb => exact (kleeneO_two_pow_iff (Nat.one_le_iff_ne_zero.1 hb)).1 ha
   | three_mul_five_pow hm _ =>
-    obtain ⟨α, hα⟩ := ha
-    obtain ⟨f, β, hf, hd, -, -⟩ := denotes_three_mul_five_pow_iff.1 hα
-    exact Part.mem_unique hm (hf _) ▸ (hd _).kleeneO
+    obtain ⟨f, hf, hO, -⟩ := kleeneO_three_mul_five_pow_iff.1 ha
+    exact Part.mem_unique hm (hf _) ▸ hO _
 
 /-- **The `<*`-predecessors of a notation are notations.** -/
-theorem KleeneO.of_starLT (ha : KleeneO Y a) (h : StarLT Y b a) : KleeneO Y b := by
-  induction h using Relation.TransGen.head_induction_on with
-  | single h => exact ha.of_starGen h
-  | head h _ ih => exact ih.of_starGen h
+theorem KleeneO.of_starLT (ha : KleeneO Y a) (h : StarLT Y b a) : KleeneO Y b :=
+  Relation.TransGen.closed' (P := KleeneO Y) (fun hg hk => hk.of_starGen hg) h ha
 
 /-- The right side of `<_O` is a notation. -/
 theorem LtO.kleeneO_right (h : LtO Y b a) : KleeneO Y a :=

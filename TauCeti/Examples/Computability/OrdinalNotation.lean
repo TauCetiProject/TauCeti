@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.OrdinalNotation.Basic
+import TauCeti.Computability.Primrec.Bitwise
 
 /-!
 # Examples of Kleene's ordinal notations
@@ -54,7 +55,7 @@ example : ∃ e, ∀ Y, Denotes Y (3 * 5 ^ e) Ordinal.omega0 := by
   let f : ℕ → ℕ := fun n => (2 ^ ·)^[n + 1] 1
   have hf : Computable f := by
     refine (Primrec.nat_iterate Primrec.succ (.const 1) ?_).to_comp
-    exact ((Primrec₂.unpaired'.1 Nat.Primrec.pow).comp (.const 2) .snd).to₂
+    exact (Primrec.nat_pow.comp (.const 2) .snd).to₂
   obtain ⟨c, hc⟩ := Code.exists_code_of_computable hf
   have hsucc (n : ℕ) : f (n + 1) = 2 ^ f n := Function.iterate_succ_apply' ..
   refine ⟨encode c, fun Y => ?_⟩
@@ -67,8 +68,7 @@ example : ∃ e, ∀ Y, Denotes Y (3 * 5 ^ e) Ordinal.omega0 := by
   · simp [hc]
   · rw [hsucc]
     exact (StarGen.two_pow (hd n).one_le).starLT
-  · refine le_antisymm (ciSup_le' fun n => (Ordinal.natCast_lt_omega0 _).le) ?_
-    refine Ordinal.omega0_le.2 fun n => ?_
-    exact (Nat.cast_le.2 n.le_succ).trans (Ordinal.le_iSup (fun n : ℕ => ((n + 1 : ℕ) : Ordinal)) n)
+  · simp only [Nat.add_comm _ 1, Nat.cast_add, Nat.cast_one, Ordinal.iSup_add_natCast,
+      Ordinal.one_add_omega0]
 
 end TauCeti.OrdinalNotation
