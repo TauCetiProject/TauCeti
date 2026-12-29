@@ -114,13 +114,22 @@ private theorem logarithmicMode_unit (h : ℕ+) (r : ℂ) (n : ℤ) (v : Unit �
   push_cast
   ring
 
-private theorem serreLaurentCoeff_congr_above (h : ℕ+) (k r : ℂ) (n₀ n : ℤ)
+/-- At an index `n ≥ n₀`, the Serre coefficient depends only on the input coefficients at
+indices `≥ n₀`. -/
+theorem serreLaurentCoeff_congr_above (h : ℕ+) (k r : ℂ) (n₀ n : ℤ)
     (a b : ℤ → ℂ) (hab : ∀ j, n₀ ≤ j → a j = b j) (hn : n₀ ≤ n) :
     serreLaurentCoeff h k r n₀ a n = serreLaurentCoeff h k r n₀ b n := by
   rw [serreLaurentCoeff_def, serreLaurentCoeff_def, hab n hn]
   congr 2
   exact Finset.sum_congr rfl fun m hm ↦ by
     rw [hab _ ((mem_convolutionIndices _ _ _ _).mp hm).2.2]
+
+/-- Lowering the cutoff below the support of the input does not change the Serre coefficient. -/
+theorem serreLaurentCoeff_eq_of_cutoff_le (h : ℕ+) (k r : ℂ) {n₀' n₀ : ℤ} (a : ℤ → ℂ)
+    (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) (n : ℤ) :
+    serreLaurentCoeff h k r n₀' a n = serreLaurentCoeff h k r n₀ a n :=
+  serreCoefficient_diagonal_apply_congr_of_cutoff_le (h : ℕ) (fun _ : Unit ↦ r) k
+    (fun j _ ↦ a j) (fun j _ ↦ a j) () h.pos hn₀ (fun _ ↦ rfl) ha
 
 private theorem logarithmicSeries_unit (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
     (a₀ : ℤ → Unit → ℂ) (ha₀ : ∀ n < n₀, a₀ n = 0)
