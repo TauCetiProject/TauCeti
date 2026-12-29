@@ -25,8 +25,9 @@ For almost everywhere measurable variables this is
 the laws `P.map X` and `P.map Y`. Here the variables are only null-measurable. This covers the path
 `ω ↦ (Z t ω)ₜ` of a process over an uncountable index set with each `Z t` almost everywhere
 measurable: the path is null-measurable (`MeasureTheory.nullMeasurable_pi_iff`), but it need not be
-almost everywhere equal to a measurable map, and `Measure.map` is then the zero measure. The two
-sides above do not mention the laws.
+almost everywhere equal to a measurable map. In that case `P ≠ 0` and `P.map` of the path is, by
+convention, an arbitrary Dirac mass that carries no information about the path. The two sides above
+do not mention the laws.
 
 Independence of null-measurable variables is also equivalent to the factorization
 `∫⁻ ω, G (X ω) * G' (Y ω) ∂P = (∫⁻ ω, G (X ω) ∂P) * ∫⁻ ω, G' (Y ω) ∂P` for all measurable
