@@ -49,7 +49,7 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -105,6 +105,19 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
   obtain ⟨C, N, hC⟩ := H.exists_inv_le'
   exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
+
+/-- Right translation by a fixed element changes every real power of a height, also a negative one,
+by at most a constant factor: the translate is `O` of that power, on the whole group. -/
+theorem isBigO_rpow_comp_mul_right (N : ℝ) (y : G) :
+    (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
+  obtain ⟨C, -, h⟩ := H.exists_mul_le
+  have hle (z : G) : (fun x ↦ H (x * z)) =O[⊤] H := isBigO_of_le' ⊤ (c := C * H z) fun x ↦ by
+    rw [Real.norm_of_nonneg (H.nonneg _), Real.norm_of_nonneg (H.nonneg _)]
+    exact (h x z).trans_eq (by ring)
+  have hge : H =O[⊤] fun x ↦ H (x * y) := by
+    simpa [Function.comp_def] using
+      (hle y⁻¹).comp_tendsto (tendsto_top (f := fun x ↦ x * y) (l := ⊤))
+  exact (IsTheta.rpow (.of_forall fun x ↦ H.nonneg _) (.of_forall H.nonneg) ⟨hle y, hge⟩).isBigO
 
 /-! ### Examples -/
 
