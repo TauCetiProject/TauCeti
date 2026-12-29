@@ -7,19 +7,25 @@ module
 
 public import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Continuation
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Analytic.IteratedDeriv
 
 /-!
 # Derivatives of the Hurwitz zeta function in its complex parameter
 
-The parameter `c` lies in the right half-plane `0 < re c`.
+Write `ζ_H(s, c)` for the continued function `TauCeti.complexHurwitzZeta`, with the
+parameter `c` in the right half-plane `0 < re c`. Differentiating in `c` raises the order.
+The derivative is entire in `s` because the polar part is independent of `c`, so the
+identities from the convergent series extend by analytic continuation. Together these
+facts are used in Lerch's formula, which compares `∂_s ζ_H(0, c)` with `log Γ(c)`.
 
 ## Main results
 
 * `TauCeti.analyticAt_deriv_complexHurwitzZeta_right`: the parameter derivative is entire in `s`.
-* `TauCeti.hasDerivAt_complexHurwitzZeta_right`: the first parameter derivative for `s ≠ 0`.
-* `TauCeti.hasDerivAt_deriv_complexHurwitzZeta_right`: the second parameter derivative for `s ≠ -1`.
+* `TauCeti.hasDerivAt_complexHurwitzZeta_right`: `∂_c ζ_H(s, c) = -s ζ_H(s + 1, c)` for `s ≠ 0`.
+* `TauCeti.hasDerivAt_deriv_complexHurwitzZeta_right`:
+  `∂_c² ζ_H(s, c) = s (s + 1) ζ_H(s + 2, c)` for `s ≠ -1`.
 
 ## References
 
@@ -32,26 +38,13 @@ open Complex Filter Set Topology
 
 namespace TauCeti
 
-/-- The parameter derivative is the partial differential of the part with the pole removed. -/
-private theorem hasDerivAt_complexHurwitzZeta_right_fderiv (s : ℂ) {c : ℂ} (hc : 0 < c.re) :
-    HasDerivAt (complexHurwitzZeta s)
-      (fderiv ℂ (fun p : ℂ × ℂ ↦ complexHurwitzZeta p.1 p.2 - (Gamma p.1)⁻¹ / (p.1 - 1))
-        (s, c) (0, 1)) c := by
-  have hd := (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c) hc).differentiableAt
-  have hline := (hasDerivAt_const c s).prodMk (hasDerivAt_id c)
-  simpa only [Function.comp_def, sub_add_cancel] using
-    (hd.hasFDerivAt.comp_hasDerivAt c hline).add_const ((Gamma s)⁻¹ / (s - 1))
-
 /-- For `0 < re c`, the derivative in `c` of the continued Hurwitz zeta function is entire in
 `s`, because its polar part is independent of `c`. -/
 theorem analyticAt_deriv_complexHurwitzZeta_right (s : ℂ) {c : ℂ} (hc : 0 < c.re) :
     AnalyticAt ℂ (fun w : ℂ ↦ deriv (complexHurwitzZeta w) c) s := by
-  have h := (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c) hc).fderiv
-  have hpartial := h.comp (f := fun w : ℂ ↦ (w, c)) (x := s)
-    (analyticAt_id.prod analyticAt_const)
-  simpa only [Function.comp_def, ContinuousLinearMap.apply_apply,
-    ← (hasDerivAt_complexHurwitzZeta_right_fderiv _ hc).deriv] using
-    ((ContinuousLinearMap.apply ℂ ℂ ((0, 1) : ℂ × ℂ)).analyticAt _).comp hpartial
+  have h := (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c) hc).deriv_snd
+  simpa only [Function.comp_def, deriv_sub_const] using
+    h.comp (f := fun w : ℂ ↦ (w, c)) (x := s) (analyticAt_id.prod analyticAt_const)
 
 /-- For `s ≠ 0` and `0 < re c`, the derivative in `c` is `-s * ζ_H(s + 1, c)`. At `s = 1` this
 differentiates the regularized value in the parameter. -/
@@ -79,7 +72,9 @@ theorem hasDerivAt_complexHurwitzZeta_right {s c : ℂ} (hs : s ≠ 0) (hc : 0 <
       (show c ∈ {z : ℂ | 0 < z.re} from hc)] with z hz
     exact complexHurwitzZeta_eq_complexHurwitzSeries hw hz
   rw [← heq]
-  exact (hasDerivAt_complexHurwitzZeta_right_fderiv s hc).differentiableAt.hasDerivAt
+  have hd := (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c) hc).curry_right
+  simpa only [sub_add_cancel, deriv_sub_const] using
+    hd.differentiableAt.hasDerivAt.add_const ((Gamma s)⁻¹ / (s - 1))
 
 /-- For `s ≠ -1` and `0 < re c`, the second derivative in the parameter is
 `s * (s + 1) * ζ_H(s + 2, c)`. -/

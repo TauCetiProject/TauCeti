@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -137,8 +138,7 @@ theorem hasDerivAt_complexHurwitzSeries_right {s c : ℂ} (hs : 1 < s.re) (hc : 
   have hcr : c ∈ Metric.ball c r := Metric.mem_ball_self hr
   have hp : (-(s + 1)).re < -1 := by simp only [neg_re, add_re, one_re]; linarith
   have hsum : Summable fun n : ℕ ↦ (1 + (n : ℝ)) ^ (-(s + 1)).re := by
-    refine ((summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ) ^ (-(s + 1)).re) 1).2
-      (Real.summable_nat_rpow.mpr hp)).congr fun n ↦ ?_
+    refine ((Real.summable_nat_add_rpow_iff (a := 1)).mpr hp).congr fun n ↦ ?_
     rw [Nat.cast_add, Nat.cast_one, add_comm (n : ℝ) 1]
   have hd := hasDerivAt_tsum_of_isPreconnected
     (g := fun n : ℕ ↦ fun w : ℂ ↦ ((n : ℂ) + w) ^ (-s))
