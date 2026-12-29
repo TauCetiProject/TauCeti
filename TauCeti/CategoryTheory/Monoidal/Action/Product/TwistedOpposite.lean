@@ -491,6 +491,9 @@ private theorem twistedOpposite_mixed_unop (c : C) (d : D) (m : M) :
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
   dsimp only
   rw [productActionCommute_hom_app]
+  -- `productActionCommute_hom_app` writes the unit of `Dᴹᵒᵖ` as `𝟙_ Dᴹᵒᵖ`; `change` writes it
+  -- as the definitionally equal `mop (𝟙_ D)`, the form used by
+  -- `twistedOpposite_actionAssocIso_inv` and `twistedOpposite_actionAssocIso_hom`.
   change (((αₗ (𝟙_ C, mop d) (c, mop (𝟙_ D)) (op m)).inv) ≫
     (Prod.productActorExchange c (mop d)).hom ⊵ₗ op m ≫
     (αₗ (c, mop (𝟙_ D)) (𝟙_ C, mop d) (op m)).hom).unop = _
@@ -508,6 +511,7 @@ private theorem twistedOpposite_mixed_unop (c : C) (d : D) (m : M) :
   let e := (F.map (Prod.productActorExchange c (mop d)).hom).unop
   let k := (μ (twistedOppositeActor C D) q p).unop
   let z := (αₗ (F.obj q).unop (F.obj p).unop m).hom
+  -- `change` only folds the local abbreviations `a`, `b`, `e`, `k` and `z`.
   change ((a ≫ b ⊵ₗ m) ≫ e ⊵ₗ m) ≫ (k ⊵ₗ m ≫ z) =
     a ≫ (b ≫ e ≫ k) ⊵ₗ m ≫ z
   simp only [comp_actionHomLeft, Category.assoc]
@@ -532,6 +536,9 @@ theorem twistedOpposite_mixed_normalized (c : C) (d : D) (m : M) :
   have h₁ := actionAssocIso_inv_naturality f g (𝟙 m)
   have h₂ := actionAssocIso_hom_naturality g f (𝟙 m)
   simp only [actionHom_id] at h₁ h₂
+  -- `change` restates the goal with the local `f` and `g`, whose codomains are written as
+  -- `unop (F.obj p)` and `unop (F.obj q)`, definitionally the same objects by
+  -- `twistedOppositeActor_obj`, so that `h₁` and `h₂` match syntactically.
   change (f ⊙ₗₘ g ⊙ₗₘ 𝟙 m) ≫ _ = _ ≫ (g ⊙ₗₘ f ⊙ₗₘ 𝟙 m)
   rw [twistedOpposite_mixed_unop C D, productActionCommute_hom_app]
   simp only [Category.assoc, actionHom_id]
@@ -566,6 +573,9 @@ private theorem twiceTwistedActor_δ_unop (X Y : D × Cᴹᵒᵖ) :
       ((twistedOppositeActor C D).map (δ (twistedOppositeActor D C) X Y).unop).unop ≫
       (μ (twistedOppositeActor C D) (unop ((twistedOppositeActor D C).obj X))
         (unop ((twistedOppositeActor D C).obj Y))).unop := by
+  -- `twiceTwistedActor` is by definition this composite; as for `twistedOppositeActor_μ`,
+  -- `change` is needed because no rewrite can replace a functor by a definitionally equal one
+  -- under the `Functor.Monoidal` instance argument.
   change δ (twistedOppositeActor D C ⋙ (twistedOppositeActor C D).op ⋙
     unopUnop (D × Cᴹᵒᵖ)) X Y = _
   rw [comp_δ, comp_δ]
@@ -584,8 +594,11 @@ theorem twiceTwisted_actionAssocIso_hom (X Y : D × Cᴹᵒᵖ) (m : M) :
   let a := (μ (twistedOppositeActor C D) (G.obj X).unop (G.obj Y).unop).unop
   let b := (F.map (δ (twistedOppositeActor D C) X Y).unop).unop
   let z := (αₗ ((twiceTwistedActor C D).obj X) ((twiceTwistedActor C D).obj Y) m).hom
+  -- `twiceTwisted` nests two `twistedOpposite` constructors; unfolding them, each contributes
+  -- one whiskered comparison (`b` and `a`) in front of the original associator `z`.
   change ((b ⊵ₗ m) ≫ (a ⊵ₗ m) ≫ z).op.op = _
   rw [twiceTwistedActor_δ_unop C D]
+  -- Only the local abbreviations are folded on the right-hand side.
   change (b ⊵ₗ m ≫ a ⊵ₗ m ≫ z).op.op = ((b ≫ a) ⊵ₗ m ≫ z).op.op
   exact congrArg (fun f => f.op.op) (comp_actionHomLeft_assoc b a m z).symm
 
@@ -593,6 +606,7 @@ private theorem twiceTwistedActor_η_unop :
     η (twiceTwistedActor C D) =
       ((twistedOppositeActor C D).map (η (twistedOppositeActor D C)).unop).unop ≫
       (ε (twistedOppositeActor C D)).unop := by
+  -- As for `twiceTwistedActor_δ_unop`, `change` exposes the defining composite.
   change η (twistedOppositeActor D C ⋙ (twistedOppositeActor C D).op ⋙
     unopUnop (D × Cᴹᵒᵖ)) = _
   rw [comp_η, comp_η]
@@ -607,8 +621,11 @@ theorem twiceTwisted_actionUnitIso_hom (m : M) :
   let : MonoidalLeftAction (D × Cᴹᵒᵖ) Mᵒᵖᵒᵖ := twiceTwisted C D M
   let a := (ε (twistedOppositeActor C D)).unop
   let b := ((twistedOppositeActor C D).map (η (twistedOppositeActor D C)).unop).unop
+  -- As for the associator, unfolding the two nested `twistedOpposite` constructors gives one
+  -- whiskered comparison from each (`b` and `a`) in front of the original unitor.
   change ((b ⊵ₗ m) ≫ (a ⊵ₗ m) ≫ (λₗ[D × Cᴹᵒᵖ] m).hom).op.op = _
   rw [twiceTwistedActor_η_unop C D]
+  -- Only the local abbreviations are folded on the right-hand side.
   change (b ⊵ₗ m ≫ a ⊵ₗ m ≫ (λₗ[D × Cᴹᵒᵖ] m).hom).op.op =
     ((b ≫ a) ⊵ₗ m ≫ (λₗ[D × Cᴹᵒᵖ] m).hom).op.op
   rw [comp_actionHomLeft_assoc]
