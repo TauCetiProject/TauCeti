@@ -237,6 +237,30 @@ theorem finrank_tensorProduct_left [Nontrivial k] (hs : IsLeftRegular (ι k X (P
   rw [finrank_baseChange, P.finrank_invariants hs hδ]
 
 variable (P) in
+/-- If `R = Sym_k(X)` is free over `R^s`, then `R ⊗_{R^s} R` is free as a right module over `R`,
+and of the same rank when `k` is nontrivial: the left inclusion makes it the base change of the
+`R^s`-module `R` to `R`. -/
+private theorem free_and_finrank_eq_tensorProduct_right (s : B)
+    [Module.Free (P.invariants s) (SymmetricAlgebra k X)] :
+    letI : Module (SymmetricAlgebra k X)
+        (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
+      Algebra.TensorProduct.rightAlgebra.toModule
+    Module.Free (SymmetricAlgebra k X)
+        (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) ∧
+      ∀ [Nontrivial k], finrank (SymmetricAlgebra k X)
+          (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) =
+        finrank (P.invariants s) (SymmetricAlgebra k X) := by
+  -- Both actions of `R` on `R ⊗ R` are candidate instances, so fix the ones of the pushout square.
+  let : Module (P.invariants s)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := Algebra.toModule
+  let : Module (SymmetricAlgebra k X)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
+    Algebra.TensorProduct.rightAlgebra.toModule
+  have h := (TensorProduct.isPushout' (R := P.invariants s) (S := SymmetricAlgebra k X)
+    (T := SymmetricAlgebra k X)).out
+  exact ⟨h.free, h.finrank_eq_of_free⟩
+
+variable (P) in
 /-- For a root `α_s` that is a nonzerodivisor and `δ ∈ X` with `α_s^∨(δ) = 1`, `R ⊗_{R^s} R` is
 free as a right module over `R = Sym_k(X)`. A basis is `{1 ⊗ 1, δ ⊗ 1}`, the base change
 `IsBaseChange.basis` of `P.invariantsBasis hs hδ` along the left inclusion. -/
@@ -248,14 +272,7 @@ theorem free_tensorProduct_right (hs : IsLeftRegular (ι k X (P.root s)))
     Module.Free (SymmetricAlgebra k X)
       (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := by
   have := P.free_invariants hs hδ
-  -- Both actions of `R` on `R ⊗ R` are candidate instances, so fix the ones of the pushout square.
-  let : Module (P.invariants s)
-      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := Algebra.toModule
-  let : Module (SymmetricAlgebra k X)
-      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
-    Algebra.TensorProduct.rightAlgebra.toModule
-  exact (TensorProduct.isPushout' (R := P.invariants s) (S := SymmetricAlgebra k X)
-    (T := SymmetricAlgebra k X)).out.free
+  exact (P.free_and_finrank_eq_tensorProduct_right s).1
 
 variable (P) in
 /-- For a root `α_s` that is a nonzerodivisor and `δ ∈ X` with `α_s^∨(δ) = 1`, `R ⊗_{R^s} R` has
@@ -268,14 +285,7 @@ theorem finrank_tensorProduct_right [Nontrivial k] (hs : IsLeftRegular (ι k X (
     finrank (SymmetricAlgebra k X)
       (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) = 2 := by
   have := P.free_invariants hs hδ
-  -- Both actions of `R` on `R ⊗ R` are candidate instances, so fix the ones of the pushout square.
-  let : Module (P.invariants s)
-      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := Algebra.toModule
-  let : Module (SymmetricAlgebra k X)
-      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
-    Algebra.TensorProduct.rightAlgebra.toModule
-  exact (TensorProduct.isPushout' (R := P.invariants s) (S := SymmetricAlgebra k X)
-    (T := SymmetricAlgebra k X)).out.finrank_eq_of_free.trans (P.finrank_invariants hs hδ)
+  exact (P.free_and_finrank_eq_tensorProduct_right s).2.trans (P.finrank_invariants hs hδ)
 
 /-- Under Demazure surjectivity, `R ⊗_{R^s} R` is free as a left module over `R = Sym_k(X)`. -/
 theorem DemazureSurjective.free_tensorProduct_left (h : P.DemazureSurjective) (s : B) :
