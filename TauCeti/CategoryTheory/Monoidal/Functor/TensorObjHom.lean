@@ -63,6 +63,12 @@ theorem tensorObjHom_comp_comp {C' D' : Type*} [Category* C'] [Category* D'] [Mo
       F.map (δ P K A) ≫ tensorObjHom F G s f ≫ G.map (μ Q K' A') := by
   simp [tensorObjHom]
 
+/-- `tensorObjHom` is compatible with monoidal functors. -/
+theorem map_tensorObjHom {E' : Type*} [Category* E'] [MonoidalCategory E'] (H : E ⥤ E')
+    [H.Monoidal] {K A : C} {K' A' : D} (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') :
+    H.map (tensorObjHom F G s f) = tensorObjHom (F ⋙ H) (G ⋙ H) (H.map s) (H.map f) := by
+  simp [tensorObjHom]
+
 /-- `tensorObjHom` is natural in the source. -/
 @[reassoc]
 theorem map_tensorHom_comp_tensorObjHom {K L A B : C} {K' A' : D} (u : K ⟶ L) (a : A ⟶ B)
@@ -138,7 +144,7 @@ section Comp
 variable {F : C ⥤ E} {G : D ⥤ E} [F.OplaxMonoidal] [G.Monoidal]
 
 /-- `tensorObjHom` is compatible with composition. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem tensorObjHom_comp_tensorObjHom {C' : Type*} [Category* C'] [MonoidalCategory C']
     {H : C' ⥤ E} [H.LaxMonoidal] {K A : C} {K' A' : D} {K'' A'' : C'}
     (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A')
@@ -155,12 +161,6 @@ theorem tensorObjHom_map_map {K L A B : D} (u : K ⟶ L) (a : A ⟶ B) :
 /-- The tensor product of two identity morphisms is the identity. -/
 @[simp]
 theorem tensorObjHom_id_id (K A : D) : tensorObjHom G G (𝟙 (G.obj K)) (𝟙 (G.obj A)) = 𝟙 _ := by
-  simp [tensorObjHom]
-
-/-- `tensorObjHom` is compatible with monoidal functors. -/
-theorem map_tensorObjHom {E' : Type*} [Category* E'] [MonoidalCategory E'] (H : E ⥤ E')
-    [H.Monoidal] {K A : C} {K' A' : D} (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') :
-    H.map (tensorObjHom F G s f) = tensorObjHom (F ⋙ H) (G ⋙ H) (H.map s) (H.map f) := by
   simp [tensorObjHom]
 
 /-- `tensorObjHom` is compatible with monoidal natural transformations. -/

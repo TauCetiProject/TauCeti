@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
-import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
+public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Line bundles act on vector bundles by tensoring
@@ -27,9 +27,9 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
   compatibly with tensor products and the unit
   (`FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_tensor`,
   `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_unit`).
-* `FiniteLocallyFreeSheaf.FixedRank.actionObjIsoTwist`: `L ⊙ₗ E` is the twist `E.twist L`.
-* `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`: on a proper scheme of dimension
-  at most one, acting by `L` changes the degree of a bundle of rank `r` by `r · deg L`.
+* `FiniteLocallyFreeSheaf.FixedRank.actionObjIsoTwist`: `L ⊙ₗ E` is the twist `E.twist L`. The
+  change of the degree is computed in `TauCeti/AlgebraicGeometry/VectorBundle/Degree.lean`
+  (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`).
 * `InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfEq`: the isomorphism `g^* L_Q ≅ L_P` for a
   morphism `g : P ⟶ Q` over `X`, an isomorphism of monoidal functors in `L`.
 * `InvertibleSheaf.tensorPullbackIsoOfEq`: the tensor product of an isomorphism `g^* A ≅ B` with
@@ -262,17 +262,6 @@ theorem actionObjIsoTwist_inv_hom_hom (L : InvertibleSheaf X) (E : FixedRank X r
       eqToHom (twist_obj_obj E L) ≫ (β_ L.obj E.obj.obj).inv :=
   (rfl)
 
-/-- On a scheme `X` proper over a field `k` and of dimension at most one, tensoring a vector bundle
-of rank `r` with a line bundle `L` changes its degree by `r · deg L`, where `deg L` is
-`L.eulerDegree k`. -/
-theorem vectorBundleDegree_actionObj (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (L : InvertibleSheaf X)
-    (E : FixedRank X r) :
-    vectorBundleDegree k (L ⊙ₗ E) = vectorBundleDegree k E + r * L.eulerDegree k := by
-  rw [← vectorBundleDegree_twist k hX]
-  exact vectorBundleDegree_congr k
-    ((ObjectProperty.ι _).mapIso ((ObjectProperty.ι _).mapIso (actionObjIsoTwist L E)))
-
 end FixedRank
 
 end FiniteLocallyFreeSheaf
@@ -334,21 +323,23 @@ def tensorPullbackIsoOfEq (L : InvertibleSheaf X)
 variable (φ : (FiniteLocallyFreeSheaf.pullback g).obj A ≅ B)
   (ψ : (FiniteLocallyFreeSheaf.pullback g).obj A' ≅ B')
 
-/-- The isomorphism `tensorPullbackIsoOfEq w L φ` is the tensor comparison of `g^*`, followed by the
-tensor product of `g^* L_Q ≅ L_P` with `φ`. -/
+/-- The isomorphism `tensorPullbackIsoOfEq w L φ` is the tensor product of `g^* L_Q ≅ L_P` with `φ`,
+in the sense of `Functor.tensorObjHom`. By `Functor.tensorObjHom_id_right` it is the tensor
+comparison of `g^*`, followed by the tensor product of the two morphisms. -/
 @[simp]
 theorem tensorPullbackIsoOfEq_hom (L : InvertibleSheaf X) :
-    (tensorPullbackIsoOfEq w L φ).hom = δ (FiniteLocallyFreeSheaf.pullback g) _ A ≫
-      ((pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app L ⊗ₘ φ.hom) := by
-  rw [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Functor.tensorObjHom_id_right, Iso.app_hom]
+    (tensorPullbackIsoOfEq w L φ).hom = Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g)
+      (𝟭 _) ((pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app L) φ.hom := by
+  rw [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Iso.app_hom]
 
-/-- The inverse of `tensorPullbackIsoOfEq w L φ` in terms of the tensor comparison of `g^*`. -/
+/-- The inverse of `tensorPullbackIsoOfEq w L φ` is the tensor product of the inverses. By
+`Functor.tensorObjHom_id_left` it is their tensor product, followed by that of `g^*`. -/
 @[simp]
 theorem tensorPullbackIsoOfEq_inv (L : InvertibleSheaf X) :
-    (tensorPullbackIsoOfEq w L φ).inv =
-      ((pullbackToFiniteLocallyFreeCompIsoOfEq w).inv.app L ⊗ₘ φ.inv) ≫
-        μ (FiniteLocallyFreeSheaf.pullback g) _ A := by
-  rw [tensorPullbackIsoOfEq, Functor.tensorObjIso_inv, Functor.tensorObjHom_id_left, Iso.app_inv]
+    (tensorPullbackIsoOfEq w L φ).inv = Functor.tensorObjHom (𝟭 _)
+      (FiniteLocallyFreeSheaf.pullback g)
+        ((pullbackToFiniteLocallyFreeCompIsoOfEq w).inv.app L) φ.inv := by
+  rw [tensorPullbackIsoOfEq, Functor.tensorObjIso_inv, Iso.app_inv]
 
 /-- The isomorphism `tensorPullbackIsoOfEq` is natural in the line bundle. -/
 @[reassoc]
@@ -356,7 +347,7 @@ theorem tensorPullbackIsoOfEq_hom_naturality_left {L M : InvertibleSheaf X} (u :
     (tensorPullbackIsoOfEq w L φ).hom ≫ (pullbackToFiniteLocallyFree p).map u ▷ B =
       (FiniteLocallyFreeSheaf.pullback g).map ((pullbackToFiniteLocallyFree q).map u ▷ A) ≫
         (tensorPullbackIsoOfEq w M φ).hom := by
-  simp only [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Iso.app_hom]
+  simp only [tensorPullbackIsoOfEq_hom]
   exact Functor.tensorObjHom_id_app_comp_whiskerRight
     (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom φ.hom u
 
@@ -367,7 +358,7 @@ theorem tensorPullbackIsoOfEq_hom_naturality_right (L : InvertibleSheaf X) (a : 
     (tensorPullbackIsoOfEq w L φ).hom ≫ (pullbackToFiniteLocallyFree p).obj L ◁ b =
       (FiniteLocallyFreeSheaf.pullback g).map ((pullbackToFiniteLocallyFree q).obj L ◁ a) ≫
         (tensorPullbackIsoOfEq w L ψ).hom := by
-  simp only [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Iso.app_hom]
+  simp only [tensorPullbackIsoOfEq_hom]
   -- The lemma has `(𝟭 _).map b` in place of `b`; the two agree by definition (`Functor.id_map`).
   exact Functor.tensorObjHom_comp_map_whiskerLeft (G := 𝟭 _) _ h
 
@@ -378,7 +369,7 @@ theorem tensorPullbackIsoOfEq_tensor (L M : InvertibleSheaf X) :
       (FiniteLocallyFreeSheaf.pullback g).map
           (δ (pullbackToFiniteLocallyFree q) L M ▷ A ≫ (α_ _ _ A).hom) ≫
         (tensorPullbackIsoOfEq w L (tensorPullbackIsoOfEq w M φ)).hom := by
-  simp only [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Iso.app_hom]
+  simp only [tensorPullbackIsoOfEq_hom]
   exact Functor.tensorObjHom_id_app_tensor (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom φ.hom L M
 
 /-- Tensoring `φ` with the trivial line bundle does nothing. -/
@@ -387,7 +378,7 @@ theorem tensorPullbackIsoOfEq_unit :
         η (pullbackToFiniteLocallyFree p) ▷ B ≫ (λ_ B).hom =
       (FiniteLocallyFreeSheaf.pullback g).map (η (pullbackToFiniteLocallyFree q) ▷ A ≫ (λ_ A).hom) ≫
         φ.hom := by
-  simp only [tensorPullbackIsoOfEq, Functor.tensorObjIso_hom, Iso.app_hom]
+  simp only [tensorPullbackIsoOfEq_hom]
   exact Functor.tensorObjHom_id_app_unit (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom φ.hom
 
 /-- For a finite locally free sheaf `V` on `X`, tensoring the canonical isomorphism `g^* V_Q ≅ V_P`
@@ -400,18 +391,24 @@ theorem pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom (L : In
       (FiniteLocallyFreeSheaf.pullback g).map
           (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso q L V).hom ≫
         (tensorPullbackIsoOfEq w L ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq w).app V)).hom := by
+  -- The isomorphism `g^* q^* ≅ p^*` is monoidal.
   have h := NatTrans.IsMonoidal.δ_comp_tensorHom_app
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq w).hom ((toFiniteLocallyFree X).obj L) V
   rw [comp_δ, Category.assoc] at h
+  -- The tensor comparison of `g^*` is natural along the identification `q^* L ≅ L_Q`.
+  have hδ := δ_natural_left (FiniteLocallyFreeSheaf.pullback g)
+    (Y := (pullbackToFiniteLocallyFree q).obj L)
+    (pullbackToFiniteLocallyFreeIso q L).hom ((FiniteLocallyFreeSheaf.pullback q).obj V)
+  -- On `L`, the isomorphism `g^* q^* ≅ p^*` is the one of line bundles.
+  have hL := pullbackCompIsoOfEq_hom_app_comp_pullbackToFiniteLocallyFreeIso_hom w L
+  -- By `h` and `hδ` both sides are the tensor comparisons of `q^*` and `g^*`, followed by a tensor
+  -- product of two morphisms. The morphisms on the first factor agree by `hL`.
   rw [FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom,
     FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom, ← reassoc_of% h,
-    tensorPullbackIsoOfEq_hom, pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Functor.map_comp,
-    Category.assoc]
-  refine congrArg (_ ≫ ·) (Eq.trans (congrArg (_ ≫ ·) ?_) (δ_natural_left_assoc
-    (FiniteLocallyFreeSheaf.pullback g) (pullbackToFiniteLocallyFreeIso _ L).hom _ _))
-  rw [← tensorHom_id, ← tensorHom_id, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom,
-    pullbackCompIsoOfEq_hom_app_comp_pullbackToFiniteLocallyFreeIso_hom, Category.comp_id,
-    Category.id_comp, Iso.app_hom]
+    tensorPullbackIsoOfEq_hom, Functor.tensorObjHom_id_right, Functor.map_comp, Category.assoc,
+    ← Category.assoc ((FiniteLocallyFreeSheaf.pullback g).map (_ ▷ _)), ← hδ, Category.assoc,
+    ← tensorHom_id, ← tensorHom_id, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, hL,
+    pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Category.comp_id, Category.id_comp, Iso.app_hom]
 
 end InvertibleSheaf
 
