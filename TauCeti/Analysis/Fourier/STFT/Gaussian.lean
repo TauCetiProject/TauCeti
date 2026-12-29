@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Basic
+public import TauCeti.Analysis.Fourier.STFT.Covariance
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 public import Mathlib.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -25,6 +27,11 @@ Completing the square computes its short-time Fourier transform with itself:
 reference window defining Feichtinger's algebra, and this computation shows that the Gaussian
 itself belongs to that algebra.
 
+The Gaussian window is even, real and its own Fourier transform. Combined with the covariance of
+the short-time Fourier transform, this shows that reflection, conjugation and the Fourier
+transform of the signal act on its Gaussian coefficient by volume-preserving changes of variables
+of phase space, so they preserve its integrability and its `L¹` norm.
+
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Chapter 3, and Jakobsen,
 *On a (no longer) new Segal algebra*, §4.
 -/
@@ -34,7 +41,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Module
-open scoped InnerProductSpace FourierTransform ComplexConjugate Real SchwartzMap
+open scoped InnerProductSpace FourierTransform ComplexConjugate Real SchwartzMap ENNReal
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -210,5 +217,137 @@ theorem integral_norm_stft_unitGaussian : ∫ z, ‖stft γ γ z‖ = 2 ^ finran
     GaussianFourier.integral_rexp_neg_mul_sq_norm (by positivity),
     show π / (π / 2) = 2 by field_simp,
     ← Real.rpow_add (by norm_num), add_halves, Real.rpow_natCast]
+
+/-! ### Symmetries of the unit Gaussian window -/
+
+section Symmetry
+
+variable {p : ℝ≥0∞}
+
+/-- The unit Gaussian window is even. -/
+@[simp]
+theorem negLpₗᵢ_toLp_unitGaussian [Fact (1 ≤ p)] :
+    negLpₗᵢ ℂ ((unitGaussian E).toLp p (volume : Measure E)) = (unitGaussian E).toLp p := by
+  have hneg : QuasiMeasurePreserving (Neg.neg : E → E) volume volume :=
+    (Measure.measurePreserving_neg volume).quasiMeasurePreserving
+  have hγ := (unitGaussian E).coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
+  refine Lp.ext ?_
+  filter_upwards [coeFn_negLpₗᵢ (𝕜 := ℂ) ((unitGaussian E).toLp p), hneg.ae_eq_comp hγ, hγ]
+    with t h₁ h₂ h₃
+  simp only [Function.comp_apply] at h₂
+  rw [h₁, h₂, h₃, unitGaussian_apply, unitGaussian_apply, norm_neg]
+
+/-- The unit Gaussian window is real. -/
+@[simp]
+theorem star_toLp_unitGaussian :
+    star ((unitGaussian E).toLp p (volume : Measure E)) = (unitGaussian E).toLp p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · rw [SchwartzMap.toLp_zero, star_zero]
+  exact Lp.star_eq_self_of_ae_eq_ofReal
+    (u := fun t : E ↦ 2 ^ ((finrank ℝ E : ℝ) / 4) * Real.exp (-π * ‖t‖ ^ 2))
+    (((unitGaussian E).coeFn_toLp hp volume).trans (.of_forall fun t ↦ unitGaussian_apply t))
+
+end Symmetry
+
+/-- Reflection of the signal reflects its Gaussian coefficient. -/
+theorem stft_unitGaussian_negLpₗᵢ (f : Lp ℂ 2 (volume : Measure E)) (z : E × E) :
+    stft γ (negLpₗᵢ ℂ f) z = stft γ f (-z) := by
+  rw [stft_negLpₗᵢ, negLpₗᵢ_toLp_unitGaussian]
+
+/-- Conjugating the signal conjugates its Gaussian coefficient and reflects the frequency. -/
+theorem stft_unitGaussian_star (f : Lp ℂ 2 (volume : Measure E)) (z : E × E) :
+    stft γ (star f) z = conj (stft γ f (z.1, -z.2)) := by
+  rw [stft_star, star_toLp_unitGaussian]
+
+/-- The Fourier transform of the signal rotates its Gaussian coefficient in modulus:
+`|V_γ f̂(x, ω)| = |V_γ f(-ω, x)|`. -/
+theorem norm_stft_unitGaussian_fourier (f : Lp ℂ 2 (volume : Measure E)) (z : E × E) :
+    ‖stft γ (𝓕 f) z‖ = ‖stft γ f (-z.2, z.1)‖ := by
+  rw [← fourier_toLp_unitGaussian, stft_fourier, norm_mul, Circle.norm_coe, one_mul,
+    fourier_toLp_unitGaussian]
+
+/-- If `|V_γ f'|` is `|V_γ f|` composed with a volume-preserving map of phase space, then `V_γ f'`
+is integrable if and only if `V_γ f` is. -/
+private theorem integrable_stft_iff_of_norm_eq {e : E × E → E × E}
+    (he : MeasurePreserving e volume volume) {f' f : Lp ℂ 2 (volume : Measure E)}
+    (h : ∀ z, ‖stft γ f' z‖ = ‖stft γ f (e z)‖) :
+    Integrable (stft γ f') ↔ Integrable (stft γ f) := by
+  rw [← integrable_norm_iff (continuous_stft _ _).aestronglyMeasurable,
+    ← integrable_norm_iff (continuous_stft _ _).aestronglyMeasurable]
+  exact (integrable_congr (.of_forall h)).trans
+    (he.integrable_comp (continuous_stft γ f).norm.aestronglyMeasurable)
+
+/-- If `|V_γ f'|` is `|V_γ f|` composed with a volume-preserving map of phase space, then the two
+coefficients have the same `L¹` norm. -/
+private theorem integral_norm_stft_eq_of_norm_eq {e : E × E → E × E}
+    (he : MeasurePreserving e volume volume) {f' f : Lp ℂ 2 (volume : Measure E)}
+    (h : ∀ z, ‖stft γ f' z‖ = ‖stft γ f (e z)‖) :
+    ∫ z, ‖stft γ f' z‖ = ∫ z, ‖stft γ f z‖ := by
+  simp only [h]
+  have hm : AEStronglyMeasurable (fun z ↦ ‖stft γ f z‖) (volume.map e) := by
+    rw [he.map_eq]
+    exact (continuous_stft γ f).norm.aestronglyMeasurable
+  rw [← integral_map he.aemeasurable hm, he.map_eq]
+
+/-- The reflection `(x, ω) ↦ (x, -ω)` of the frequency variable preserves volume. -/
+private theorem measurePreserving_map_id_neg :
+    MeasurePreserving (Prod.map id Neg.neg : E × E → E × E) volume volume := by
+  rw [Measure.volume_eq_prod]
+  exact (MeasurePreserving.id volume).prod (Measure.measurePreserving_neg volume)
+
+/-- The quarter turn `(x, ω) ↦ (-ω, x)` of phase space preserves volume. -/
+private theorem measurePreserving_quarterTurn :
+    MeasurePreserving (fun z : E × E ↦ (-z.2, z.1)) volume volume := by
+  rw [Measure.volume_eq_prod]
+  exact ((Measure.measurePreserving_neg volume).prod (MeasurePreserving.id volume)).comp
+    Measure.measurePreserving_swap
+
+/-- Reflecting the signal preserves integrability of its Gaussian coefficient. -/
+@[simp]
+theorem integrable_stft_unitGaussian_negLpₗᵢ_iff {f : Lp ℂ 2 (volume : Measure E)} :
+    Integrable (stft γ (negLpₗᵢ ℂ f)) ↔ Integrable (stft γ f) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  exact integrable_stft_iff_of_norm_eq (Measure.measurePreserving_neg volume) fun z ↦ by
+    rw [stft_unitGaussian_negLpₗᵢ]
+
+/-- Conjugating the signal preserves integrability of its Gaussian coefficient. -/
+@[simp]
+theorem integrable_stft_unitGaussian_star_iff {f : Lp ℂ 2 (volume : Measure E)} :
+    Integrable (stft γ (star f)) ↔ Integrable (stft γ f) :=
+  integrable_stft_iff_of_norm_eq measurePreserving_map_id_neg fun z ↦ by
+    rw [stft_unitGaussian_star, Complex.norm_conj, Prod.map_apply, id]
+
+/-- Taking the Fourier transform of the signal preserves integrability of its Gaussian
+coefficient. -/
+@[simp]
+theorem integrable_stft_unitGaussian_fourier_iff {f : Lp ℂ 2 (volume : Measure E)} :
+    Integrable (stft γ (𝓕 f)) ↔ Integrable (stft γ f) :=
+  integrable_stft_iff_of_norm_eq measurePreserving_quarterTurn (norm_stft_unitGaussian_fourier f)
+
+/-- Taking the inverse Fourier transform of the signal preserves integrability of its Gaussian
+coefficient. -/
+@[simp]
+theorem integrable_stft_unitGaussian_fourierInv_iff {f : Lp ℂ 2 (volume : Measure E)} :
+    Integrable (stft γ (𝓕⁻ f)) ↔ Integrable (stft γ f) := by
+  rw [← integrable_stft_unitGaussian_fourier_iff, FourierTransform.fourier_fourierInv_eq]
+
+/-- Reflecting the signal preserves the `L¹` norm of its Gaussian coefficient. -/
+theorem integral_norm_stft_unitGaussian_negLpₗᵢ (f : Lp ℂ 2 (volume : Measure E)) :
+    ∫ z, ‖stft γ (negLpₗᵢ ℂ f) z‖ = ∫ z, ‖stft γ f z‖ := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  exact integral_norm_stft_eq_of_norm_eq (Measure.measurePreserving_neg volume) fun z ↦ by
+    rw [stft_unitGaussian_negLpₗᵢ]
+
+/-- Conjugating the signal preserves the `L¹` norm of its Gaussian coefficient. -/
+theorem integral_norm_stft_unitGaussian_star (f : Lp ℂ 2 (volume : Measure E)) :
+    ∫ z, ‖stft γ (star f) z‖ = ∫ z, ‖stft γ f z‖ :=
+  integral_norm_stft_eq_of_norm_eq measurePreserving_map_id_neg fun z ↦ by
+    rw [stft_unitGaussian_star, Complex.norm_conj, Prod.map_apply, id]
+
+/-- Taking the Fourier transform of the signal preserves the `L¹` norm of its Gaussian
+coefficient. -/
+theorem integral_norm_stft_unitGaussian_fourier (f : Lp ℂ 2 (volume : Measure E)) :
+    ∫ z, ‖stft γ (𝓕 f) z‖ = ∫ z, ‖stft γ f z‖ :=
+  integral_norm_stft_eq_of_norm_eq measurePreserving_quarterTurn (norm_stft_unitGaussian_fourier f)
 
 end TauCeti.TimeFrequencyAnalysis
