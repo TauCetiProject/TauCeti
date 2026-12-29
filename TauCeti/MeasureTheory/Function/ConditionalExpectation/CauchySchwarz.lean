@@ -279,14 +279,18 @@ private theorem tendsto_slope_sqrt_quadratic {a b c : ℝ} (ha : 0 ≤ a) (hb : 
 
 /-- **Differentiability of the conditional `L²` seminorm along a line.** For square-integrable
 `s` and `h`, with `h` vanishing where `s` does, the difference quotients at `0` of
-`t ↦ √E[(s + t h)² | m]`, written through the quadratic
-`E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`, converge in `L²(P)` from the right to
-`E[s h | m] / √E[s² | m]`. -/
+`t ↦ √E[(s + t h)² | m]` converge in `L²(P)` from the right to `E[s h | m] / √E[s² | m]`. -/
 theorem tendsto_eLpNorm_slope_sqrt_condExp_sq {s h : Ω → ℝ} (hs : MemLp s 2 P)
     (hh : MemLp h 2 P) (hsh : ∀ᵐ z ∂P, s z = 0 → h z = 0) :
-    Tendsto (fun t : ℝ ↦ eLpNorm (fun z ↦ t⁻¹ * (√(P[s ^ 2 | m] z + 2 * t * P[s * h | m] z +
-      t ^ 2 * P[h ^ 2 | m] z) - √(P[s ^ 2 | m] z)) - P[s * h | m] z / √(P[s ^ 2 | m] z))
-      2 P) (𝓝[>] 0) (𝓝 0) := by
+    Tendsto (fun t : ℝ ↦ eLpNorm (fun z ↦ t⁻¹ * (√(P[(s + t • h) ^ 2 | m] z) -
+      √(P[s ^ 2 | m] z)) - P[s * h | m] z / √(P[s ^ 2 | m] z)) 2 P) (𝓝[>] 0) (𝓝 0) := by
+  -- for each `t`, the conditional second moment is a.e. the quadratic `A + 2 t B + t² C`
+  suffices H : Tendsto (fun t : ℝ ↦ eLpNorm (fun z ↦ t⁻¹ * (√(P[s ^ 2 | m] z +
+      2 * t * P[s * h | m] z + t ^ 2 * P[h ^ 2 | m] z) - √(P[s ^ 2 | m] z)) -
+      P[s * h | m] z / √(P[s ^ 2 | m] z)) 2 P) (𝓝[>] 0) (𝓝 0) by
+    refine H.congr fun t ↦ eLpNorm_congr_ae ?_
+    filter_upwards [hs.condExp_add_smul_sq_ae_eq (m := m) hh t] with z hz
+    rw [hz]
   by_cases hm : m ≤ mΩ
   swap
   · simp [condExp_of_not_le hm]

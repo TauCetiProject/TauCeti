@@ -18,7 +18,8 @@ import TauCeti.MeasureTheory.Measure.WithDensity.Trim.Bochner
 For a finite measure `Q = μ.withDensity w`, conditional expectation under `Q` is
 conditional expectation of the density-weighted variable under `μ`, divided by the
 conditional density. The multiplication identity holds `μ`-almost everywhere, even
-where the density vanishes, and for every version of the conditional expectation under `Q`
+where the density vanishes, and for every `m`-measurable version (a.e. under `μ`) of the
+conditional expectation under `Q`
 (`MeasureTheory.condExp_toReal_smul_of_ae_eq_condExp_withDensity`), although such a version is
 determined only up to `Q`-null sets. The division identity holds `Q`-almost everywhere; no
 strict positivity or equivalence assumption is needed.

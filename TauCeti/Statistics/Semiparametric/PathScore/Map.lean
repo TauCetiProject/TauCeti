@@ -95,8 +95,8 @@ private theorem tendsto_eLpNorm_sqrt_condExp_remainder [∀ t, IsFiniteMeasure (
     ring
   set A := ν[s 0 ^ 2 | 𝓜]
   set B := ν[s 0 * h | 𝓜]
-  set C := ν[h ^ 2 | 𝓜]
-  set f : ℝ → Y → ℝ := fun t z ↦ t⁻¹ * (√(A z + 2 * t * B z + t ^ 2 * C z) - √(A z)) - B z / √(A z)
+  set f : ℝ → Y → ℝ := fun t z ↦
+    t⁻¹ * (√(ν[(s 0 + t • h) ^ 2 | 𝓜] z) - √(A z)) - B z / √(A z)
   have hdct : Tendsto (fun t ↦ eLpNorm (f t) 2 ν) (𝓝[>] 0) (𝓝 0) :=
     (hs 0).tendsto_eLpNorm_slope_sqrt_condExp_sq (m := 𝓜) hh
       (ae_of_all _ fun z hz ↦ by simp [h, hz])
@@ -109,9 +109,8 @@ private theorem tendsto_eLpNorm_sqrt_condExp_remainder [∀ t, IsFiniteMeasure (
     have hsplit : t⁻¹ • (fun y ↦ √(ν[q t | 𝓜] y) - √(ν[q 0 | 𝓜] y) -
         t * (ν[fun z ↦ q 0 z * b z | 𝓜] y / 2 / √(ν[q 0 | 𝓜] y))) =ᵐ[ν]
         t⁻¹ • (fun z ↦ √(ν[s t ^ 2 | 𝓜] z) - √(ν[(s 0 + t • h) ^ 2 | 𝓜] z)) + f t := by
-      filter_upwards [condExp_smul (μ := ν) (m := 𝓜) (2 : ℝ)⁻¹ (fun z ↦ q 0 z * b z),
-        (hs 0).condExp_add_smul_sq_ae_eq (m := 𝓜) hh t] with z hz hqz
-      simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, f, B, A, hsh, hz, hsq, hqz]
+      filter_upwards [condExp_smul (μ := ν) (m := 𝓜) (2 : ℝ)⁻¹ (fun z ↦ q 0 z * b z)] with z hz
+      simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, f, B, A, hsh, hz, hsq]
       field_simp
       ring
     rw [← Real.eNorm_eq_ofReal (inv_nonneg.2 ht.le), ← eLpNorm_const_smul, eLpNorm_congr_ae hsplit]
@@ -201,9 +200,10 @@ theorem HasPathScore.map [SigmaFinite ν] [∀ t, IsFiniteMeasure (Q t)]
     (hb'.map_of_isFiniteMeasure hm hG.stronglyMeasurable_mk hGmk)).congr_ae hG.ae_eq_mk.symm
 
 /-- **The information-loss lemma** (van der Vaart, Lemma 25.34), with the conditional expectation
-operator: if a path of finite measures through `η` has path score `b ∈ L²(η)`, then its image
-under a measurable `m` has path score `condExpOperator η ℝ m hm b ∈ L²(η.map m)`, relative to any
-σ-finite measure dominating the image laws. -/
+operator: if a path of finite measures through `η` has path score `b ∈ L²(η)` relative to a
+σ-finite `ν`, then its image under a measurable `m` has path score
+`condExpOperator η ℝ m hm b ∈ L²(η.map m)`, relative to any σ-finite measure dominating the image
+laws. -/
 theorem hasPathScore_map {η : Measure Y} [∀ t, IsFiniteMeasure (Q t)] (hQ0 : Q 0 = η)
     [SigmaFinite ν] {b : Lp ℝ 2 η} (hb : HasPathScore ν Q b) (hm : Measurable m)
     {ν' : Measure X} [SigmaFinite ν'] (hν' : ∀ t, (Q t).map m ≪ ν') :
