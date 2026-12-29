@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Prod
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -175,10 +176,10 @@ theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass �
 /-- **A uniformly chosen summand.** Choose one of finitely many integrable variables `X i`
 uniformly at random and independently of them. Given the sum `∑ i, X i`, the chosen variable has
 conditional expectation the average `n⁻¹ • ∑ i, X i`. The variables need not be exchangeable or
-independent. -/
+independent, and only their sum has to be measurable. -/
 theorem condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum {ι : Type*} [Fintype ι]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] [MeasurableSpace E] [BorelSpace E]
-    {X : ι → Ω → E} (hX : ∀ i, StronglyMeasurable (X i)) (hint : ∀ i, Integrable (X i) μ) :
+    {X : ι → Ω → E} (hX : Measurable fun ω ↦ ∑ i, X i ω) (hint : ∀ i, Integrable (X i) μ) :
     (μ.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance]
       =ᵐ[μ.prod (uniformOn (Set.univ : Set ι))]
@@ -193,20 +194,15 @@ theorem condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum {ι : Type*} [Fintyp
     simpa only [integral_uniformOn_univ] using
       condExp_comap_fst_prod_ae_eq_integral (integrable_eval_prod_uniformOn_univ hint)
   -- the average is already a function of the sum
-  have hS : StronglyMeasurable fun ω ↦ ∑ i, X i ω :=
-    Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ hX i
   have hle : MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance ≤
       MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance :=
-    (hS.measurable.comp (comap_measurable Prod.fst)).comap_le
-  have hSm : StronglyMeasurable[MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance]
-      fun z : Ω × ι ↦ ∑ i, X i z.1 :=
-    stronglyMeasurable_iff_measurable_separable.2
-      ⟨comap_measurable _, hS.isSeparable_range.mono
-        (Set.range_comp_subset_range Prod.fst fun ω ↦ ∑ i, X i ω)⟩
-  refine (condExp_condExp_of_le hle measurable_fst.comap_le).symm.trans
-    ((condExp_congr_ae hfst).trans (.of_eq ?_))
-  exact condExp_of_stronglyMeasurable (hle.trans measurable_fst.comap_le) (hSm.const_smul _)
-    (((integrable_finsetSum _ fun i _ ↦ hint i).smul (Fintype.card ι : ℝ)⁻¹).comp_fst _)
+    (hX.comp (comap_measurable Prod.fst)).comap_le
+  have hS : Integrable (fun z : Ω × ι ↦ ∑ i, X i z.1) (μ.prod (uniformOn (Set.univ : Set ι))) :=
+    (integrable_finsetSum _ fun i _ ↦ hint i).comp_fst _
+  exact (condExp_condExp_of_le hle measurable_fst.comap_le).symm.trans
+    ((condExp_congr_ae hfst).trans (condExp_of_aestronglyMeasurable'
+      (hle.trans measurable_fst.comap_le) (hS.aestronglyMeasurable.comap_self.const_smul _)
+      (hS.smul _)))
 
 end TauCeti.Probability
 

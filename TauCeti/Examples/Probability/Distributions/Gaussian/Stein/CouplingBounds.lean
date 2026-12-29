@@ -367,7 +367,7 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
       (MeasurableEquiv.neg ℝ).measurableEmbedding.comap_comp _
     rw [hdiff, hcomap, variance_congr (condExp_neg _ _), variance_neg,
       variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
-        (fun _ _ h ↦ hindep'.indepFun h) hBm' hB']
+        (fun _ _ h ↦ hindep'.indepFun h) (Finset.measurable_fun_sum _ fun i _ ↦ hBm' i) hB']
     norm_num
   have hM : ∫ z, (Xs z - X z) ^ 2 ∂Q = 1 / 2 := by
     simp only [congrFun hdiff, Pi.neg_apply, neg_sq]

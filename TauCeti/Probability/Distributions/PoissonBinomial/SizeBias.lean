@@ -171,7 +171,7 @@ probability `p`, and let `I` be a uniform index independent of them. Given `S`, 
 `p (1 - p) / n`. If the `Bᵢ` are mutually independent and `n p > 0`, then `1 - B_I` is the increment
 of the size-bias coupling of `S`. -/
 theorem variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
-    (hindep : Pairwise fun i j => IndepFun (B i) (B j) P) (hBm : ∀ i, Measurable (B i))
+    (hindep : Pairwise fun i j => IndepFun (B i) (B j) P) (hS : Measurable fun ω => ∑ i, B i ω)
     (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
     Var[(P.prod (uniformOn (Set.univ : Set ι)))[fun z => 1 - B z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance];
@@ -183,13 +183,12 @@ theorem variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMea
   have hint (i : ι) : Integrable (B i) P := (hL i).integrable one_le_two
   have hle : MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance ≤
       (inferInstance : MeasurableSpace (Ω × ι)) :=
-    ((Finset.measurable_fun_sum _ fun i _ => hBm i).comp measurable_fst).comap_le
+    (hS.comp measurable_fst).comap_le
   have hcond : (P.prod (uniformOn (Set.univ : Set ι)))[fun z => 1 - B z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance]
       =ᵐ[P.prod (uniformOn Set.univ)] fun z => 1 - ∑ i, (Fintype.card ι : ℝ)⁻¹ * B i z.1 := by
     refine (condExp_sub (integrable_const 1) (integrable_eval_prod_uniformOn_univ hint) _).trans ?_
-    filter_upwards [condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum
-      (fun i => (hBm i).stronglyMeasurable) hint] with z hz
+    filter_upwards [condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum hS hint] with z hz
     rw [Pi.sub_apply, hz, condExp_const hle, ← Finset.mul_sum, smul_eq_mul]
   rw [variance_congr hcond, variance_const_sub
       ((Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
