@@ -139,6 +139,43 @@ theorem IsInducedPath.adj_iff_length_eq_one {p : G.Walk u v} (hp : p.IsInducedPa
   ⟨fun h ↦ hp.isPath.length_eq_one_of_mem_edges
     (hp.isChordless.mem_edges p.start_mem_support p.end_mem_support h), adj_of_length_eq_one⟩
 
+/-- Two vertices of an induced path are adjacent exactly at consecutive positions. -/
+theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPath)
+    {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
+    G.Adj (p.getVert i) (p.getVert j) ↔ i + 1 = j ∨ j + 1 = i := by
+  constructor
+  · intro h
+    obtain ⟨k, hk, he⟩ := p.mk_mem_edges_iff_exists.mp
+      (hp.isChordless.mem_edges (p.getVert_mem_support _) (p.getVert_mem_support _) h)
+    have hinj := hp.isPath.getVert_injOn
+    rcases Sym2.eq_iff.mp he with h | h
+    · exact Or.inl ((congrArg Nat.succ (hinj hk.le hi h.1)).symm.trans (hinj hk hj h.2))
+    · exact Or.inr ((congrArg Nat.succ (hinj hk.le hj h.1)).symm.trans (hinj hk hi h.2))
+  · rintro (rfl | rfl)
+    · exact p.adj_getVert_succ hj
+    · exact (p.adj_getVert_succ hi).symm
+
+/-- The interior of a path of length at least two is the support of the subpath
+from its second vertex to its penultimate vertex. -/
+theorem IsPath.exists_isSubwalk_interior {p : G.Walk u v} (hp : p.IsPath)
+    (hl : 2 ≤ p.length) :
+    ∃ q : G.Walk p.snd p.penultimate, q.IsSubwalk p ∧ p.length = q.length + 2 ∧
+      p.interior = {w | w ∈ q.support} := by
+  match p with
+  | .nil => simp at hl
+  | .cons _ .nil => simp at hl
+  | cons h (cons h' r) =>
+    obtain ⟨t, q, ht, he⟩ := exists_cons_eq_concat h' r
+    rw [he, ← concat_cons] at hp ⊢
+    obtain ⟨hp, hv⟩ := (isPath_concat _).mp hp
+    have hu := ((cons_isPath_iff _ _).mp hp).2
+    rw [penultimate_concat, concat_cons, snd_cons]
+    refine ⟨q, (q.isSubwalk_concat ht).cons h, by simp [Nat.add_assoc], ?_⟩
+    ext w
+    simp only [mem_interior, support_cons, support_concat, List.mem_cons, List.mem_append,
+      Set.mem_ofPred_eq] at *
+    grind
+
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
 to a new vertex `w` with no other neighbour on the path gives an induced path. -/
 theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj v w)
