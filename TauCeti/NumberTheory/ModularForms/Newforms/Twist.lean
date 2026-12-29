@@ -72,6 +72,8 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   good-prime coefficients of the primitive twist.
 * `HeckeRing.GL2.Newform.ofUnitHom_primitiveTwist_χ_natCast`: the nebentypus of the primitive
   twist at an integer `n` coprime to `N` and `M` is `χ(n) ψ(n)²`.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist_of_coprime`: at every index coprime
+  to `N M`, the primitive twist has the same coefficient as the direct twist.
 * `HeckeRing.GL2.Newform.primitiveTwistLevel_dvd_lcm`: the level of the primitive twist divides
   the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_one`,
@@ -320,6 +322,51 @@ theorem ofUnitHom_primitiveTwist_χ_natCast [NeZero M] (f : Newform N k)
     Units.val_mul, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom] at h
   rw [hcast (f.primitiveTwistLevel_dvd_mul_mul ψ), hcast (dvd_mul_mul_self N M),
     hcast (dvd_mul_mul_self' N M), MulChar.ofUnitHom_coe, MulChar.ofUnitHom_coe, h]
+
+/-- At indices coprime to the level and the twisting modulus, the primitive associate
+retains the Fourier coefficients of the direct character twist. -/
+theorem qExpansion_coeff_primitiveTwist_of_coprime [NeZero M] (f : Newform N k)
+    (ψ : DirichletCharacter ℂ M) {n : ℕ} (hn : n.Coprime (N * M)) :
+    (qExpansion 1 (f.primitiveTwist ψ).toCuspForm).coeff n =
+      (qExpansion 1 f.toCuspForm).coeff n * ψ n := by
+  let g := f.primitiveTwist ψ
+  have good {a : ℕ} (ha : a.Coprime (N * M)) : a.Coprime (f.primitiveTwistLevel ψ) :=
+    (ha.mul_right (Nat.coprime_mul_iff_right.mp ha).2).of_dvd_right
+      (f.primitiveTwistLevel_dvd_mul_mul ψ)
+  induction n using Nat.recOnPosPrimePosCoprime with
+  | zero => simp
+  | one => simp
+  | prime_pow p e hp he =>
+    have h := (Nat.coprime_pow_left_iff he _ _).mp hn
+    obtain ⟨hpN, hpM⟩ := Nat.coprime_mul_iff_right.mp h
+    have hprime := f.qExpansion_coeff_primitiveTwist ψ hp hpN hpM
+    suffices ∀ r : ℕ, (qExpansion 1 g.toCuspForm).coeff (p ^ r) =
+        (qExpansion 1 f.toCuspForm).coeff (p ^ r) * ψ p ^ r by
+      simpa only [Nat.cast_pow, map_pow] using this e
+    intro r
+    induction r using Nat.twoStepInduction with
+    | zero => simp
+    | one => simpa only [pow_one] using hprime.trans (mul_comm _ _)
+    | more r ih₀ ih₁ =>
+      have hχ := f.ofUnitHom_primitiveTwist_χ_natCast ψ hpN hpM
+      rw [← g.dirichletLift_def, ← f.dirichletLift_def, g.dirichletLift_apply_of_coprime (good h),
+        f.dirichletLift_apply_of_coprime hpN] at hχ
+      have hg := g.toEigenformAwayFromLevel.qExpansion_coeff_prime_pow_add_two g.isNorm
+        (p := ⟨p, hp.pos⟩) hp (good h) r
+      have hf := f.toEigenformAwayFromLevel.qExpansion_coeff_prime_pow_add_two f.isNorm
+        (p := ⟨p, hp.pos⟩) hp hpN r
+      simp only [PNat.mk_coe] at hg hf
+      rw [hg, hf, ih₀, ih₁, hχ, hprime]
+      ring
+  | coprime a b ha hb hab iha ihb =>
+    obtain ⟨ha', hb'⟩ := Nat.coprime_mul_iff_left.mp hn
+    have hg := g.toEigenformAwayFromLevel.qExpansion_coeff_mul g.isNorm
+      (m := ⟨a, by omega⟩) (n := ⟨b, by omega⟩) hab (good ha') (good hb')
+    have hf := f.toEigenformAwayFromLevel.qExpansion_coeff_mul f.isNorm
+      (m := ⟨a, by omega⟩) (n := ⟨b, by omega⟩) hab
+      (Nat.coprime_mul_iff_right.mp ha').1 (Nat.coprime_mul_iff_right.mp hb').1
+    simp only [PNat.mk_coe] at hg hf
+    rw [hg, hf, iha ha', ihb hb', Nat.cast_mul, map_mul, mul_mul_mul_comm]
 
 private theorem level_eq_and_coe_eq_primitiveTwist_one [NeZero M] (f : Newform N k) :
     N = f.primitiveTwistLevel (1 : DirichletCharacter ℂ M) ∧

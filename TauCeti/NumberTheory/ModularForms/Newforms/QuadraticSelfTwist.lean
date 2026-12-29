@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 import TauCeti.NumberTheory.ModularForms.Twist.LevelOne
 
@@ -82,51 +81,6 @@ theorem changeLevel [NeZero L] (hML : M ∣ L) (hψ : f.IsQuadraticSelfTwist ψ)
     rw [DirichletCharacter.changeLevel_natCast_of_coprime hML ψ hpL]
     exact hψ.coeff_mul_eq p hp hpNM
 
-/-- **The self-twist condition at every good index.** If `ψ` is a quadratic self-twist of `f`,
-then `aₙ(f) ψ(n) = aₙ(f)` for every `n` coprime to `N M`, not only for the primes. -/
-theorem coeff_mul_eq_of_coprime (hψ : f.IsQuadraticSelfTwist ψ) {n : ℕ}
-    (hn : n.Coprime (N * M)) :
-    (qExpansion 1 f.toCuspForm).coeff n * ψ n = (qExpansion 1 f.toCuspForm).coeff n := by
-  induction n using Nat.recOnPosPrimePosCoprime with
-  | zero => simp [f.qExpansion_coeff_zero]
-  | one => simp
-  | prime_pow p e hp he =>
-    have hpNM : p.Coprime (N * M) := (Nat.coprime_pow_left_iff he _ _).1 hn
-    have hψp : ψ p ^ 2 = 1 := by
-      have hu : IsUnit (p : ZMod M) :=
-        (ZMod.isUnit_iff_coprime p M).2 (hpNM.coprime_dvd_right (dvd_mul_left M N))
-      rw [← MulChar.pow_apply' ψ two_ne_zero, hψ.sq_eq_one, MulChar.one_apply hu]
-    suffices ∀ r, (qExpansion 1 f.toCuspForm).coeff (p ^ r) * ψ p ^ r =
-        (qExpansion 1 f.toCuspForm).coeff (p ^ r) by
-      simpa [Nat.cast_pow, map_pow] using this e
-    -- the recurrence `a_{p^{r+2}} = a_p a_{p^{r+1}} - χ(p) p^{k-1} a_{p^r}` preserves the
-    -- condition, since `ψ(p)² = 1`
-    intro r
-    induction r using Nat.twoStepInduction with
-    | zero => simp
-    | one => simpa using hψ.coeff_mul_eq p hp hpNM
-    | more r ih0 ih1 =>
-      have hrec := f.toEigenformAwayFromLevel.qExpansion_coeff_prime_pow_add_two f.isNorm
-        (p := ⟨p, hp.pos⟩) hp (hpNM.coprime_dvd_right (dvd_mul_right N M)) r
-      simp only [PNat.mk_coe] at hrec
-      obtain ⟨c, hc⟩ : ∃ c, (qExpansion 1 f.toCuspForm).coeff (p ^ (r + 2)) =
-          (qExpansion 1 f.toCuspForm).coeff p * (qExpansion 1 f.toCuspForm).coeff (p ^ (r + 1)) -
-            c * (qExpansion 1 f.toCuspForm).coeff (p ^ r) := ⟨_, hrec⟩
-      rw [hc]
-      linear_combination ((qExpansion 1 f.toCuspForm).coeff (p ^ (r + 1)) * ψ p ^ (r + 1)) *
-          hψ.coeff_mul_eq p hp hpNM +
-        (qExpansion 1 f.toCuspForm).coeff p * ih1 - c * ψ p ^ 2 * ih0 -
-        c * (qExpansion 1 f.toCuspForm).coeff (p ^ r) * hψp
-  | coprime a b ha hb hab iha ihb =>
-    obtain ⟨haNM, hbNM⟩ := Nat.coprime_mul_iff_left.1 hn
-    have hmul := f.toEigenformAwayFromLevel.qExpansion_coeff_mul f.isNorm
-      (m := ⟨a, by omega⟩) (n := ⟨b, by omega⟩) hab
-      (haNM.coprime_dvd_right (dvd_mul_right N M)) (hbNM.coprime_dvd_right (dvd_mul_right N M))
-    simp only [PNat.mk_coe] at hmul
-    rw [hmul, Nat.cast_mul, map_mul]
-    linear_combination ((qExpansion 1 f.toCuspForm).coeff b * ψ b) * iha haNM +
-      (qExpansion 1 f.toCuspForm).coeff a * ihb hbNM
-
 /-- The coefficient condition yields a quadratic self-twist at any positive witness modulus. -/
 theorem hasQuadraticSelfTwist (hψ : f.IsQuadraticSelfTwist ψ) (hM : 0 < M) :
     f.HasQuadraticSelfTwist :=
@@ -160,6 +114,17 @@ theorem primitiveTwistLevel_eq [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
 theorem coe_primitiveTwist [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
     ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm :=
   (primitiveTwistLevel_eq_and_coe_primitiveTwist hψ).2
+
+/-- **The self-twist condition at every good index.** If `ψ` is a quadratic self-twist of `f`,
+then `aₙ(f) ψ(n) = aₙ(f)` for every `n` coprime to `N M`, not only for the primes. -/
+theorem coeff_mul_eq_of_coprime (hψ : f.IsQuadraticSelfTwist ψ) {n : ℕ}
+    (hn : n.Coprime (N * M)) :
+    (qExpansion 1 f.toCuspForm).coeff n * ψ n = (qExpansion 1 f.toCuspForm).coeff n := by
+  by_cases hM : M = 0
+  · simp [hM] at hn
+    simp [hn]
+  let : NeZero M := ⟨hM⟩
+  rw [← f.qExpansion_coeff_primitiveTwist_of_coprime ψ hn, hψ.coe_primitiveTwist]
 
 end IsQuadraticSelfTwist
 
