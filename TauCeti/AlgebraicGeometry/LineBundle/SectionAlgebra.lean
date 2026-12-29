@@ -244,10 +244,8 @@ theorem sectionAlgebraBaseChangeIso_hom (H : IsPullback g' f' f g) [Flat g]
     (sectionAlgebraBaseChangeIso H L).hom =
       (GradedQuasicoherentAlgebra.pushforwardBaseChange H.toCommSq).app _ ≫
         (GradedQuasicoherentAlgebra.pushforward f').map
-          ((pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
-            (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L)) := by
-  rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
-    ← pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom]
+          (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom := by
+  rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
   -- The remaining steps unfold `Iso.trans`, `Iso.app` and `Functor.mapIso`.
   rfl
 
@@ -273,8 +271,8 @@ theorem sectionAlgebraBaseChangeNatIso_hom_app (H : IsPullback g' f' f g) [Flat 
   dsimp only [sectionAlgebra, sectionAlgebraBaseChangeNatIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
     Functor.whiskerRight_app, Functor.comp_obj, Iso.symm_hom]
-  rw [sectionAlgebraBaseChangeIso_hom, Functor.map_comp,
-    GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
+  rw [sectionAlgebraBaseChangeIso_hom, pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    Functor.map_comp, GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
     pullbackGradedSymmetricAlgebraNatIso_hom_app]
 
 /-- The inverse components of the natural flat base change comparison are the inverses of the

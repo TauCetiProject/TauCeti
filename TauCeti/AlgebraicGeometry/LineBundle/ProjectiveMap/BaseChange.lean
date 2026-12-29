@@ -85,11 +85,7 @@ theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit
       (pullbackCompIsoOfCommSq H.toCommSq).inv.app ((sectionAlgebra f).obj L) ≫
         (GradedQuasicoherentAlgebra.pullback g').map (sectionAlgebraCounit L f) ≫
           (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom := by
-  have e : (sectionAlgebraBaseChangeIso H L).hom =
-      (pushforwardBaseChange H.toCommSq).app _ ≫
-        (pushforward f').map (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom := by
-    rw [sectionAlgebraBaseChangeIso_hom, pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom]
-  rw [e, sectionAlgebraCounit_def, sectionAlgebraCounit_def]
+  rw [sectionAlgebraBaseChangeIso_hom, sectionAlgebraCounit_def, sectionAlgebraCounit_def]
   -- The section algebra is the pushforward of `Sym L` only after unfolding `sectionAlgebra`, so
   -- the factors are rewritten up to that unfolding.
   erw [Functor.map_comp, Category.assoc, Adjunction.counit_naturality,

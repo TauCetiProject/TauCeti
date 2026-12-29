@@ -317,16 +317,6 @@ theorem pullbackGradedSections_restrictGradedSections {U' : X.Opens} (j : U' ⟶
       pullbackGradedSections f A (hVU'.trans (f.preimage_mono (leOfHom j))) x :=
   DFunLike.congr_fun (pullbackGradedSections_comp_restrictGradedSections f A j hVU') x
 
-/-- Transporting a section along `eqToHom`, applying `eqToHom ≫ k ≫ eqToHom` and transporting
-back is applying `k`. -/
-lemma _root_.AlgebraicGeometry.Scheme.Modules.eqToHom_comp_comp_eqToHom_app {Z : Scheme.{u}}
-    {M M' N N' : Z.Modules} (h₁ : M' = M) (k : M ⟶ N) (h₂ : N = N') (W : Z.Opens)
-    (y : Γ(M, W)) :
-    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app W ((eqToHom h₁.symm).app W y) =
-      (eqToHom h₂).app W (k.app W y) := by
-  subst h₁ h₂
-  simp
-
 /-- Pulling back a degree-`n` section to `V` is natural in the graded algebra: for a morphism
 `φ : B ⟶ C` of graded quasicoherent algebras on `X`, applying `f^* φ` to the pullback of a section
 of `Bₙ` is pulling back its image under `φ`. -/
