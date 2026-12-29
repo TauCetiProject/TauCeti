@@ -71,7 +71,7 @@ theorem intersectionForm_apply (o : T.secondHomology ≃ₗ[ℤ] ℤ) (a b : T.f
     T.nonempty_firstHomology_basis
   rw [intersectionForm_def, (T.firstHomologyOrientation o).intersectionForm_apply_eq_det he]
   rw [firstHomologyOrientation_def] at he
-  exact (exteriorPower.apply_ιMulti_eq_det_of_orientation_eq vol he ![a, b]).symm
+  exact (vol.apply_ιMulti_eq_det_of_orientation_eq he ![a, b]).symm
 
 /-- Reversing the orientation negates the intersection form. -/
 @[simp]

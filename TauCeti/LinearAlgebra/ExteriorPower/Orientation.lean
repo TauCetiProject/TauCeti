@@ -19,7 +19,9 @@ public section
 
 open Module
 
-namespace exteriorPower
+namespace LinearEquiv
+
+open exteriorPower
 
 /-- In a positively oriented integral basis, a volume equivalence evaluates a wedge as
 the determinant of its vectors in that basis. -/
@@ -42,4 +44,4 @@ theorem apply_ιMulti_eq_det_of_orientation_eq {M : Type*} [AddCommGroup M] [Mod
   have hdet : f = e.det := by simpa only [hone, one_smul] using f.eq_smul_basis_det e
   rw [hdet]
 
-end exteriorPower
+end LinearEquiv

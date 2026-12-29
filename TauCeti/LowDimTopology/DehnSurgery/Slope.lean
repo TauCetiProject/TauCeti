@@ -54,8 +54,8 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 * `TauCeti.BoundaryTorus`: a topological space homeomorphic to the standard two-torus.
 * `TauCeti.BoundaryTorus.firstHomology`: its degree-one singular homology with integer coefficients.
 * `TauCeti.BoundaryTorus.secondHomology`: its integral second singular homology.
-* `TauCeti.FramedBoundaryTorus`: a boundary torus with an ordered meridian-longitude basis of that
-  homology group.
+* `TauCeti.FramedBoundaryTorus`: a boundary torus with an ordered meridian-longitude basis of its
+  first integral homology group.
 * `TauCeti.FramedBoundaryTorus.meridian` / `.longitude`: the slopes `(1, 0)` and `(0, 1)` of the
   framing.
 * `TauCeti.FramedBoundaryTorus.value`: the framing-dependent `ℚ ∪ {∞}` value of a slope.
