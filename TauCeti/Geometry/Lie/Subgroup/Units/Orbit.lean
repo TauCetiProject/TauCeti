@@ -5,16 +5,16 @@ Authors: Bryan Ehrlich
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
-public import TauCeti.Geometry.Lie.Tangent.LieEquiv
+public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sard.Meagre
 
 /-!
-# Tangent coordinates and orbits of linear groups
+# Orbit maps of linear groups
 
-Inclusion gives tangent coordinates. The range formula for the inclusion and the Sard
-category theorem give surjective evaluation for a nonmeagre orbit.
+The differential of an orbit map has constant rank. The range formula for the inclusion
+and the Sard category theorem give surjective evaluation for a nonmeagre orbit of a closed
+linear group.
 -/
 
 public section
@@ -26,41 +26,8 @@ open Manifold MulAction NormedSpace TauCeti
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
-attribute [local instance] ContMDiffMul.boundarylessManifold
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace Subgroup
-
-section Tangent
-
-variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (G : Subgroup Rˣ) [ChartedSpace H G] [LieGroup I ∞ G]
-
-/-- The tangent Lie algebra at the identity of a linear Lie group in algebra coordinates. -/
-def groupLieAlgebraEquivLinearLieSubalgebra :
-    GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ G.linearLieSubalgebra :=
-  (leftInvariantDerivationLieEquivGroupLieAlgebra
-    (I := I) (G := G) BoundarylessManifold.isInteriorPoint).symm.trans
-      (G.linearLieEquiv I)
-
-@[simp]
-theorem coe_groupLieAlgebraEquivLinearLieSubalgebra_apply (v : GroupLieAlgebra I G) :
-    (G.groupLieAlgebraEquivLinearLieSubalgebra I v : R) =
-      G.lieInclusion I (tangentToLeftInvariantDerivation v) := by
-  rw [groupLieAlgebraEquivLinearLieSubalgebra, LieEquiv.trans_apply, coe_linearLieEquiv_apply,
-    leftInvariantDerivationLieEquivGroupLieAlgebra_symm_apply]
-
-/-- In algebra coordinates the exponential line in the subgroup has initial velocity `X`. -/
-theorem hasDerivAt_coe_lieExp_smul_linearLieEquiv_symm (X : G.linearLieSubalgebra) :
-    HasDerivAt (fun t : ℝ ↦
-      (((lieExp (t • (G.linearLieEquiv I).symm X) : G) : Rˣ) : R)) (X : R) 0 := by
-  have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
-  simp only [coe_lieExp, map_smul, lieInclusion_linearLieEquiv_symm]
-  simpa only [expUnitHom_apply, expUnit_coe] using hasDerivAt_expUnitHom_val_zero (X : R)
-
-end Tangent
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {G : Subgroup (V →L[ℝ] V)ˣ}
@@ -85,7 +52,10 @@ theorem _root_.TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_orbitMap_units
   change (mvfderiv 𝓘(ℝ, E) (ev ∘ φ) g).range = _
   rw [ev.mvfderiv_comp hφ, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
     d.range_mvfderiv_unitsVal_subtypeVal g, ← Submodule.map_comp, ← Submodule.map_comp]
-  congr 1
+  apply congrArg (fun f : (V →L[ℝ] V) →ₗ[ℝ] V ↦ G.linearLieSubalgebra.toSubmodule.map f)
+  ext X
+  simp only [ev, LinearMap.comp_apply, LinearMap.mulLeft_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
 
 /-- A nonmeagre orbit of a closed linear group has surjective infinitesimal evaluation. -/
 theorem surjective_domRestrict_apply_of_not_isMeagre_orbit
