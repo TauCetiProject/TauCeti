@@ -235,8 +235,8 @@ private theorem dissipation_ge_of_mem [CompleteSpace H]
     rw [_root_.map_neg, inner_re_symm (x : H) z] at h
     linarith
   have hs : Λm * ‖(x : H) - K.starProjection x‖ ^ 2 ≤ -RCLike.re ⟪L x, (x : H)⟫_𝕜 := by
-    rw [hL, inner_sub_left, _root_.map_sub, hAx, sub_zero]
-    exact hyp.microscopic x hx y hy
+    rw [hL, inner_sub_left, _root_.map_sub]
+    linarith [hyp.microscopic x hx y hy]
   -- If `x ≠ P x`, then the bounds on `B S` and `B A (1 - P)` force `0 ≤ c₁` and `0 ≤ c₂`.
   have hc : 0 < ‖(x : H) - K.starProjection x‖ → 0 ≤ c₁ + c₂ := fun hX ↦ by
     obtain ⟨v, hv, -⟩ := hyp.exists_starProjection_eq_zero x hx

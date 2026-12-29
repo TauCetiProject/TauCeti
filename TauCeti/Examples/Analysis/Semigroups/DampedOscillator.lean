@@ -64,7 +64,7 @@ theorem hypocoercivityHypotheses_oscillator :
   have hsub (z : ℂ) : z - z.re = z.im * Complex.I := by
     linear_combination -(Complex.re_add_im z)
   exact
-    { hasCore := LinearPMap.hasCore_toPMap_top_of_dense oscillator dense_univ
+    { hasCore := LinearPMap.hasCore_toPMap_top_of_dense oscillator (by simp)
       le_domain_sym := le_rfl
       le_domain_anti := quarterTurn_domain.ge
       sub_mem_graph := fun x _ y z hy hz ↦ by
@@ -85,12 +85,10 @@ theorem hypocoercivityHypotheses_oscillator :
       dense_sub_starProjection := dense_quarterTurn
       isAuxiliaryOperator := isAuxiliaryOperator_quarterTurn
       norm_apply_sym_le := fun x _ y hy ↦ by
-        rw [hS.1 hy, starProjection_span_one, hsub, halfIm_apply, Complex.norm_real]
-        simp
-        linarith
+        rw [hS.1 hy, starProjection_span_one, hsub]
+        simp [div_eq_inv_mul]
       norm_apply_anti_le := fun x _ y z hy hz ↦ by
-        rw [mem_graph_quarterTurn.1 hy, mem_graph_quarterTurn.1 hz, starProjection_span_one,
-          ← mul_sub, hsub]
+        rw [mem_graph_quarterTurn.1 hy, mem_graph_quarterTurn.1 hz, starProjection_span_one]
         simp }
 
 /-- For `Λm = ΛM = 1` and vanishing auxiliary bounds the admissible weight is `1 / 4`. -/

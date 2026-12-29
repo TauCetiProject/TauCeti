@@ -69,9 +69,11 @@ theorem inner_apply_realOperator_le
   · simpa only [T.realOperator_zero_apply, sub_zero] using h
   · have hc := T.continuous_realOperator_apply x
     exact ((M.continuous.comp hc).inner hc).continuousOn
-  · have := hdiss ⟨T.realOperator s x, by
-      rw [T.generator_domain]; exact T.realOperator_mem_domain hx⟩
-    exact (add_comm _ _).trans_le (this.trans_eq (by ring))
+  · have hs : T.realOperator s x ∈ T.generator.domain := by
+      rw [T.generator_domain]
+      exact T.realOperator_mem_domain hx
+    rw [Function.comp_apply]
+    linarith [hdiss ⟨T.realOperator s x, hs⟩]
 
 /-- **Growth bound from a quadratic Lyapunov functional.** Let `M` be a bounded operator whose
 quadratic form is comparable to the square of the norm, `a ‖x‖ ^ 2 ≤ ⟪M x, x⟫ ≤ b ‖x‖ ^ 2` with
@@ -92,12 +94,15 @@ theorem hasGrowthBound_of_form_dissipation {a b : ℝ} (ha : 0 < a) (hab : a ≤
     congr 1
     push_cast
     ring
+  have hform : a * ‖T.realOperator t x‖ ^ 2 ≤ b * ‖x‖ ^ 2 * Real.exp (-(2 * lam * t)) :=
+    calc a * ‖T.realOperator t x‖ ^ 2 ≤ ⟪M (T.realOperator t x), T.realOperator t x⟫_ℝ := hlow _
+      _ ≤ ⟪M x, x⟫_ℝ * Real.exp (-(2 * lam * t)) := inner_apply_realOperator_le hdiss x ht
+      _ ≤ b * ‖x‖ ^ 2 * Real.exp (-(2 * lam * t)) := by gcongr; exact hup x
+  have hsqrt : √(b / a) ^ 2 = b / a := Real.sq_sqrt (div_nonneg (ha.le.trans hab) ha.le)
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg (ha.le.trans hab) ha.le), hexp, div_mul_eq_mul_div,
-    div_mul_eq_mul_div, le_div_iff₀ ha, mul_comm _ a]
-  calc a * ‖T.realOperator t x‖ ^ 2 ≤ ⟪M (T.realOperator t x), T.realOperator t x⟫_ℝ := hlow _
-    _ ≤ ⟪M x, x⟫_ℝ * Real.exp (-(2 * lam * t)) := inner_apply_realOperator_le hdiss x ht
-    _ ≤ b * ‖x‖ ^ 2 * Real.exp (-(2 * lam * t)) := by gcongr; exact hup x
-    _ = b * Real.exp (-(2 * lam * t)) * ‖x‖ ^ 2 := by ring
+  calc ‖T.realOperator t x‖ ^ 2 ≤ b * ‖x‖ ^ 2 * Real.exp (-(2 * lam * t)) / a :=
+        (le_div_iff₀' ha).2 hform
+    _ = √(b / a) ^ 2 * Real.exp (-lam * t) ^ 2 * ‖x‖ ^ 2 := by rw [hsqrt, hexp]; ring
+    _ = (√(b / a) * Real.exp (-lam * t) * ‖x‖) ^ 2 := by ring
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
