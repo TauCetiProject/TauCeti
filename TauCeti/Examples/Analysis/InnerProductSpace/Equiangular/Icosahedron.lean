@@ -199,7 +199,7 @@ theorem isRegularTwoGraph_oddTripleSet_signGraph_icosahedronDiagonal :
 /-! ### The pentagon with an isolated vertex -/
 
 /-- The Seidel matrix `S` of the pentagon with an isolated vertex satisfies `S² = 5 I`. -/
-example [DecidableRel ((cycleGraph 5).map (Fin.succEmb 5)).Adj] :
+example :
     ((cycleGraph 5).map (Fin.succEmb 5)).seidelMatrix ℝ *
       ((cycleGraph 5).map (Fin.succEmb 5)).seidelMatrix ℝ = (5 : ℝ) • 1 := by
   convert seidelMatrix_mul_self_signGraph_icosahedronDiagonal <;>
