@@ -38,9 +38,12 @@ consists of the diagonal, the reversed side pairs, and all pairs of vertices.
   contributors and lists Ryan McCorvie and Jack McCarthy as authors. The equivalence
   calculation follows lean-low-dimensional-topology.
   [HandleModels] · [CanonicalHandleSeparation] · [Apache License 2.0]
+* The forward implication of `mk_eq_mk_sidePoint_iff` follows `quotient_core_side_fiber`.
+  [CanonicalHandleCW]
 
 [HandleModels]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/HandleModels.lean
 [CanonicalHandleSeparation]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/CanonicalHandleSeparation.lean
+[CanonicalHandleCW]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/CanonicalHandleCW.lean#L242
 [Apache License 2.0]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 

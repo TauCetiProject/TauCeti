@@ -35,9 +35,13 @@ The unit circle bounding the closed complex disk is divided into `m` arcs using 
 * The oriented side parametrization generalizes the circular handle model, which credits the
   ClassificationOfSurfaces contributors and lists Ryan McCorvie and Jack McCarthy as authors.
   [HandleModels] · [CanonicalHandleSeparation] · [Apache License 2.0]
+* The boundary coverage theorem `exists_schemaPoint_eq_of_norm_eq_one` generalizes
+  `sidePoint_boundary_cover` from `4 * g` sides to any positive number of arcs.
+  [CanonicalHandleCW]
 
 [HandleModels]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/HandleModels.lean
 [CanonicalHandleSeparation]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/CanonicalHandleSeparation.lean
+[CanonicalHandleCW]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/CanonicalHandleCW.lean#L393
 [Apache License 2.0]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 
