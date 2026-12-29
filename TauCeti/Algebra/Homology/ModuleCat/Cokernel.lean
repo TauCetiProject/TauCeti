@@ -18,10 +18,6 @@ computed degreewise, so the projection `π : A ⟶ cokernel φ` is surjective in
 `φ.f i` (`HomologicalComplex.cokernel_π_f_apply_eq_zero_iff`). This file records the resulting
 description of the cycles and homology classes of `cokernel φ` through representatives in `A`.
 
-* In any complex of modules, two cycles have the same homology class exactly when they differ by a
-  boundary (`HomologicalComplex.moduleCatKerHomologyClass_eq_iff`,
-  `HomologicalComplex.moduleCatKerHomologyClass_eq_zero_iff`,
-  `HomologicalComplex.moduleCatKerHomologyClass_sub_d`).
 * The map `cokernel φ ⟶ cokernel ψ` induced by a commutative square sends the image of a
   representative to the image of its image, on elements and on homology classes
   (`HomologicalComplex.cokernel_map_f_cokernel_π_f_apply`,
@@ -50,35 +46,7 @@ namespace HomologicalComplex
 universe v
 
 variable {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
-
-section Boundary
-
-variable (K : HomologicalComplex (ModuleCat.{v} R) c) {n m p : ι} (hm : c.next n = m)
-  (hp : c.prev n = p)
-
-include hp
-
-/-- The homology class of a cycle vanishes if and only if the cycle is a boundary. -/
-lemma moduleCatKerHomologyClass_eq_zero_iff (z : LinearMap.ker (K.d n m).hom) :
-    K.moduleCatKerHomologyClass hm z = 0 ↔ ∃ y : K.X p, K.d p n y = z := by
-  rw [moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
-  exact K.moduleCatHomologyClass_eq_zero_iff hm _ _ hp z
-
-/-- Two cycles have the same homology class if and only if their difference is a boundary. -/
-lemma moduleCatKerHomologyClass_eq_iff (z z' : LinearMap.ker (K.d n m).hom) :
-    K.moduleCatKerHomologyClass hm z = K.moduleCatKerHomologyClass hm z' ↔
-      ∃ y : K.X p, K.d p n y = (z : K.X n) - z' := by
-  rw [← sub_eq_zero, ← map_sub, K.moduleCatKerHomologyClass_eq_zero_iff hm hp, Submodule.coe_sub]
-
-/-- Changing a cycle by a boundary does not change its homology class. -/
-lemma moduleCatKerHomologyClass_sub_d (x : K.X n) (y : K.X p)
-    (h₁ : K.d n m (x - K.d p n y) = 0) (h₂ : K.d n m x = 0) :
-    K.moduleCatKerHomologyClass hm ⟨x - K.d p n y, h₁⟩ = K.moduleCatKerHomologyClass hm ⟨x, h₂⟩ :=
-  (K.moduleCatKerHomologyClass_eq_iff hm hp _ _).2 ⟨-y, by rw [map_neg, sub_sub_cancel_left]⟩
-
-end Boundary
-
-variable {A B : HomologicalComplex (ModuleCat.{v} R) c} (φ : B ⟶ A)
+  {A B : HomologicalComplex (ModuleCat.{v} R) c} (φ : B ⟶ A)
 
 /-- An element of `A_i` vanishes in the cokernel of `φ` exactly when it lies in the range of
 `φ.f i`. -/

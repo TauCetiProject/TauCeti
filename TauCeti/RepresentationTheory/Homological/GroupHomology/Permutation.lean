@@ -62,6 +62,8 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
 * `TauCeti.groupHomology.epi_fixedPointMap_iff`: for a transitive action, the map of a fixed point
   is onto exactly when `f` is so on the homology of the stabilizer.
   `TauCeti.groupHomology.isIso_fixedPointMap_iff`: the same for isomorphisms.
+  `TauCeti.groupHomology.isIso_fixedPointMap_of_isIso_map`: the isomorphism may be checked on any
+  homomorphism into the stabilizer which agrees with `f`.
 * `TauCeti.groupHomology.fixedPointMap_comp_map`: the naturality of the map of a fixed point with
   respect to morphisms sending `[x]` to `[g • y]`.
 * `TauCeti.groupHomology.fixedPointMap_comp_map_res`: its naturality with respect to morphisms along
@@ -295,6 +297,16 @@ theorem isIso_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
         (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
   rw [fixedPointMap_def]
   exact isIso_comp_right_iff _ _
+
+/-- For a transitive action, `fixedPointMap k f x` is an isomorphism as soon as `f`, regarded as a
+homomorphism `φ` into the stabilizer of `x`, induces an isomorphism on homology. -/
+theorem isIso_fixedPointMap_of_isIso_map [IsPretransitive G X] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (φ : H →* stabilizer G x) (h : ∀ t, (φ t : G) = f t) (n : ℕ)
+    [hφ : IsIso (map φ (isIntertwiningMap_trivial (R := k) k φ).toRes n)] :
+    IsIso (fixedPointMap k f x hx n) := by
+  have h' : φ = f.codRestrict (stabilizer G x) fun t ↦ hx ⟨t, rfl⟩ :=
+    MonoidHom.ext fun t ↦ Subtype.ext (by simp [h])
+  rwa [isIso_fixedPointMap_iff, ← map_trivial_congr k h']
 
 /-- **Naturality in the group and the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a
 morphism of permutation representations along a homomorphism `g : G →* K`, sending `[x]` to

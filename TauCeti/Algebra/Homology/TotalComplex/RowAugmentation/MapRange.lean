@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation.ModuleCat
-import TauCeti.Algebra.Homology.ModuleCat.Cokernel
 import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
