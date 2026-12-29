@@ -24,8 +24,9 @@ public import TauCeti.LinearAlgebra.Vandermonde
 # Adapted analytic bases and Wronskian factorization
 
 This file defines `IsAdaptedBasisOnDisc` and `AdaptedBasis`. It extracts the leading powers
-in the entries of `regularizedWronskianMatrix` and in `AdaptedBasis.regularizedCramerNumerator`,
-proves the Wronskian is nonzero near but off the centre, and constructs `monomialAdaptedBasis`.
+in the entries of `AdaptedBasis.regularizedWronskianMatrix` and in
+`AdaptedBasis.regularizedCramerNumerator`, proves the Wronskian is nonzero near but off the centre
+(`AdaptedBasis.eventually_derivWronskian_ne_zero`), and constructs `monomialAdaptedBasis`.
 The monic equation is constructed in `TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian`.
 The punctured-disc solution space and removability criterion are in
 `TauCeti.Analysis.ODE.Complex.ApparentSingularity.Analytic`.
@@ -36,8 +37,10 @@ The punctured-disc solution space and removability criterion are in
   Lemma 2.2(b), pp. 7–8, equation (16), for the analogous modular-derivative cofactor equation.
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
   Soc. 38 (2025), 627–702, proof of Theorem 7.3.3, pp. 690–691, for the modular-form/linear-ODE
-context. The local exact-jet criterion in
-`TauCeti.Analysis.ODE.Complex.ApparentSingularity.Analytic` is proved independently.
+  context.
+
+Neither source states the local removability criterion of
+`TauCeti.Analysis.ODE.Complex.ApparentSingularity.Analytic`; it is proved independently.
 -/
 
 open scoped BigOperators
@@ -90,12 +93,12 @@ theorem order_eq (i : Fin s) : analyticOrderAt (B.basis i) B.center = B.order i 
 theorem analyticAt_center (i : Fin s) : AnalyticAt ℂ (B.basis i) B.center :=
   B.analyticOnNhd_ball i B.center (Metric.mem_ball_self B.radius_pos)
 
-theorem iteratedDeriv_eq_zero_of_lt_order (i : Fin s) {k : ℕ} (hk : k < B.order i) :
+theorem iteratedDeriv_center_eq_zero_of_lt_order (i : Fin s) {k : ℕ} (hk : k < B.order i) :
     iteratedDeriv k (B.basis i) B.center = 0 :=
   ((analyticOrderAt_eq_nat_iff_iteratedDeriv_eq_zero (B.analyticAt_center i)).mp
     (B.order_eq i)).1 k hk
 
-theorem iteratedDeriv_order_ne_zero (i : Fin s) :
+theorem iteratedDeriv_order_center_ne_zero (i : Fin s) :
     iteratedDeriv (B.order i) (B.basis i) B.center ≠ 0 :=
   ((analyticOrderAt_eq_nat_iff_iteratedDeriv_eq_zero (B.analyticAt_center i)).mp
     (B.order_eq i)).2
@@ -111,7 +114,7 @@ theorem leadingCoefficient_def (i : Fin s) :
 
 @[simp] theorem leadingCoefficient_ne_zero (i : Fin s) : B.leadingCoefficient i ≠ 0 := by
   rw [leadingCoefficient_def]
-  exact div_ne_zero (B.iteratedDeriv_order_ne_zero i)
+  exact div_ne_zero (B.iteratedDeriv_order_center_ne_zero i)
     (by exact_mod_cast Nat.factorial_ne_zero (B.order i))
 
 /-- The analytic unit left after removing the exact leading power of a basis vector. -/
@@ -191,7 +194,7 @@ noncomputable def regularizedDerivative {s : ℕ} (B : AdaptedBasis s)
 
 theorem regularizedDerivative_apply {s : ℕ} (B : AdaptedBasis s)
     (i : Fin s) (n : ℕ) (z : ℂ) :
-    regularizedDerivative B i n z =
+    B.regularizedDerivative i n z =
       ∑ k ∈ Finset.range (n + 1),
         (n.choose k : ℂ) * ((B.order i).descFactorial k : ℂ) *
           (z - B.center) ^ (n - k) * iteratedDeriv (n - k) (B.leadingFactor i) z :=
@@ -199,7 +202,7 @@ theorem regularizedDerivative_apply {s : ℕ} (B : AdaptedBasis s)
 
 theorem analyticAt_regularizedDerivative {s : ℕ} (B : AdaptedBasis s)
     (i : Fin s) (n : ℕ) :
-    AnalyticAt ℂ (fun z ↦ regularizedDerivative B i n z) B.center := by
+    AnalyticAt ℂ (fun z ↦ B.regularizedDerivative i n z) B.center := by
   have h : AnalyticAt ℂ (∑ k ∈ Finset.range (n + 1), fun z : ℂ ↦
       (n.choose k : ℂ) * ((B.order i).descFactorial k : ℂ) *
         (z - B.center) ^ (n - k) *
@@ -219,7 +222,7 @@ theorem analyticAt_regularizedDerivative {s : ℕ} (B : AdaptedBasis s)
 survives. -/
 @[simp] theorem regularizedDerivative_apply_center {s : ℕ} (B : AdaptedBasis s)
     (i : Fin s) (n : ℕ) :
-    regularizedDerivative B i n B.center =
+    B.regularizedDerivative i n B.center =
       (B.order i).descFactorial n * B.leadingCoefficient i := by
   classical
   rw [regularizedDerivative, Finset.sum_eq_single n]
@@ -231,29 +234,29 @@ survives. -/
   · simp
 
 /-- The analytic matrix whose `(i, j)` entry is the regularized derivative
-`regularizedDerivative B i j z`. By `eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative`,
+`B.regularizedDerivative i j z`. By `eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative`,
 near `B.center` the entry multiplied by `(z - B.center) ^ (B.order i)` equals
 `(z - B.center) ^ (j : ℕ) * iteratedDeriv j (B.basis i) z`. -/
 noncomputable def regularizedWronskianMatrix {s : ℕ} (B : AdaptedBasis s) (z : ℂ) :
-    Matrix (Fin s) (Fin s) ℂ := fun i j ↦ regularizedDerivative B i (j : ℕ) z
+    Matrix (Fin s) (Fin s) ℂ := fun i j ↦ B.regularizedDerivative i (j : ℕ) z
 
 theorem regularizedWronskianMatrix_apply {s : ℕ} (B : AdaptedBasis s) (z : ℂ)
     (i j : Fin s) :
-    regularizedWronskianMatrix B z i j = regularizedDerivative B i (j : ℕ) z :=
+    B.regularizedWronskianMatrix z i j = B.regularizedDerivative i (j : ℕ) z :=
   by rw [regularizedWronskianMatrix]
 
 /-- At the centre, only the top Leibniz summand survives. -/
 @[simp] theorem regularizedWronskianMatrix_apply_center {s : ℕ} (B : AdaptedBasis s)
     (i j : Fin s) :
-    regularizedWronskianMatrix B B.center i j =
+    B.regularizedWronskianMatrix B.center i j =
       fallingFactorialMatrix ℂ B.order i j * B.leadingCoefficient i := by
   rw [regularizedWronskianMatrix_apply, fallingFactorialMatrix_apply]
-  exact regularizedDerivative_apply_center B i (j : ℕ)
+  exact B.regularizedDerivative_apply_center i (j : ℕ)
 
 private theorem det_regularizedWronskianMatrix_center {s : ℕ} (B : AdaptedBasis s) :
-    (regularizedWronskianMatrix B B.center).det =
+    (B.regularizedWronskianMatrix B.center).det =
       (∏ i, B.leadingCoefficient i) * (fallingFactorialMatrix ℂ B.order).det := by
-  rw [show regularizedWronskianMatrix B B.center =
+  rw [show B.regularizedWronskianMatrix B.center =
       Matrix.of (fun i j ↦ B.leadingCoefficient i * fallingFactorialMatrix ℂ B.order i j) by
     ext i j
     rw [regularizedWronskianMatrix_apply_center, Matrix.of_apply, mul_comm]]
@@ -262,20 +265,20 @@ private theorem det_regularizedWronskianMatrix_center {s : ℕ} (B : AdaptedBasi
 
 /-- The regularized Wronskian matrix of an adapted basis is nonsingular at the centre. -/
 theorem det_regularizedWronskianMatrix_center_ne_zero {s : ℕ} (B : AdaptedBasis s) :
-    (regularizedWronskianMatrix B B.center).det ≠ 0 := by
+    (B.regularizedWronskianMatrix B.center).det ≠ 0 := by
   rw [det_regularizedWronskianMatrix_center]
   exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦ B.leadingCoefficient_ne_zero i)
     (det_fallingFactorialMatrix_ne_zero_of_strictMono ℂ B.order B.order_strictMono)
 
 theorem analyticAt_regularizedWronskianMatrix {s : ℕ} (B : AdaptedBasis s)
     (i j : Fin s) :
-    AnalyticAt ℂ (fun z ↦ regularizedWronskianMatrix B z i j) B.center := by
+    AnalyticAt ℂ (fun z ↦ B.regularizedWronskianMatrix z i j) B.center := by
   simpa only [regularizedWronskianMatrix_apply] using
-    analyticAt_regularizedDerivative B i (j : ℕ)
+    B.analyticAt_regularizedDerivative i (j : ℕ)
 
 theorem analyticAt_det_regularizedWronskianMatrix {s : ℕ} (B : AdaptedBasis s) :
-    AnalyticAt ℂ (fun z ↦ (regularizedWronskianMatrix B z).det) B.center :=
-  AnalyticAt.matrix_det (analyticAt_regularizedWronskianMatrix B)
+    AnalyticAt ℂ (fun z ↦ (B.regularizedWronskianMatrix z).det) B.center :=
+  AnalyticAt.matrix_det B.analyticAt_regularizedWronskianMatrix
 
 /-- Local factorization after differentiating an adapted basis vector an arbitrary number of
 times. -/
@@ -283,7 +286,7 @@ theorem eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative {s : ℕ}
     (B : AdaptedBasis s) (i : Fin s) (n : ℕ) :
     ∀ᶠ z in nhds B.center,
       (z - B.center) ^ n * iteratedDeriv n (B.basis i) z =
-        (z - B.center) ^ B.order i * regularizedDerivative B i n z := by
+        (z - B.center) ^ B.order i * B.regularizedDerivative i n z := by
   filter_upwards [(B.eventuallyEq_pow_mul_leadingFactor i).iteratedDeriv n,
     (B.analyticAt_leadingFactor i).eventually_analyticAt] with z hz hgz
   rw [hz]
@@ -323,9 +326,9 @@ private theorem eventually_pow_mul_iteratedDeriv_eq_regularized {s : ℕ} (B : A
     (i j : Fin s) :
     ∀ᶠ z in nhds B.center,
       (z - B.center) ^ (j : ℕ) * iteratedDeriv (j : ℕ) (B.basis i) z =
-        (z - B.center) ^ B.order i * regularizedWronskianMatrix B z i j :=
+        (z - B.center) ^ B.order i * B.regularizedWronskianMatrix z i j :=
   by simpa only [regularizedWronskianMatrix_apply] using
-    eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative B i (j : ℕ)
+    B.eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative i (j : ℕ)
 
 theorem analyticAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
     AnalyticAt ℂ (derivWronskian B.basis) B.center :=
@@ -335,18 +338,18 @@ theorem analyticAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
 theorem eventually_pow_mul_derivWronskian_eq_pow_mul_det {s : ℕ} (B : AdaptedBasis s) :
     ∀ᶠ z in nhds B.center,
       (z - B.center) ^ (∑ j : Fin s, (j : ℕ)) * derivWronskian B.basis z =
-        (z - B.center) ^ (∑ i, B.order i) * (regularizedWronskianMatrix B z).det := by
+        (z - B.center) ^ (∑ i, B.order i) * (B.regularizedWronskianMatrix z).det := by
   have hentries : ∀ᶠ z in nhds B.center, ∀ i j : Fin s,
       (z - B.center) ^ (j : ℕ) * wronskianMatrix B.basis z i j =
-        (z - B.center) ^ B.order i * regularizedWronskianMatrix B z i j := by
+        (z - B.center) ^ B.order i * B.regularizedWronskianMatrix z i j := by
     exact Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
-      (eventually_pow_mul_iteratedDeriv_eq_regularized B i j).mono fun z hz ↦ by
+      (B.eventually_pow_mul_iteratedDeriv_eq_regularized i j).mono fun z hz ↦ by
         simpa only [wronskianMatrix_apply] using hz
   filter_upwards [hentries] with z hz
   rw [← det_wronskianMatrix]
   exact Matrix.pow_sum_mul_det_eq_pow_sum_mul_det (z - B.center)
     (fun j : Fin s ↦ (j : ℕ)) B.order
-    (wronskianMatrix B.basis z) (regularizedWronskianMatrix B z) hz
+    (wronskianMatrix B.basis z) (B.regularizedWronskianMatrix z) hz
 
 /-- The Wronskian order plus the universal derivative-column contribution is the sum of the
 adapted orders. -/
@@ -354,8 +357,8 @@ theorem sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis
     (∑ j : Fin s, (j : ℕ)) + analyticOrderAt
         (derivWronskian B.basis) B.center =
       (∑ i, B.order i : ℕ) := by
-  have hreg0 : analyticOrderAt (fun z ↦ (regularizedWronskianMatrix B z).det) B.center = 0 :=
-    analyticOrderAt_eq_zero.mpr (.inr (det_regularizedWronskianMatrix_center_ne_zero B))
+  have hreg0 : analyticOrderAt (fun z ↦ (B.regularizedWronskianMatrix z).det) B.center = 0 :=
+    analyticOrderAt_eq_zero.mpr (.inr B.det_regularizedWronskianMatrix_center_ne_zero)
   calc
     (∑ j : Fin s, (j : ℕ)) + analyticOrderAt
           (derivWronskian B.basis) B.center =
@@ -367,24 +370,24 @@ theorem sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis
           B.analyticAt_derivWronskian).symm
     _ = analyticOrderAt (fun z ↦
           (z - B.center) ^ (∑ i, B.order i) *
-            (regularizedWronskianMatrix B z).det) B.center :=
-      analyticOrderAt_congr (eventually_pow_mul_derivWronskian_eq_pow_mul_det B)
+            (B.regularizedWronskianMatrix z).det) B.center :=
+      analyticOrderAt_congr B.eventually_pow_mul_derivWronskian_eq_pow_mul_det
     _ = (∑ i, B.order i : ℕ) := by
       simpa [Pi.pow_def, Pi.mul_def, smul_eq_mul, hreg0] using
         TauCeti.analyticOrderAt_sub_pow_smul (∑ i, B.order i)
-          (analyticAt_det_regularizedWronskianMatrix B)
+          B.analyticAt_det_regularizedWronskianMatrix
 
 /-- The analytic Cramer numerator after all adapted row powers have been extracted. -/
 noncomputable def regularizedCramerNumerator {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) (z : ℂ) : ℂ :=
-  (regularizedWronskianMatrix B z).updateCol j
-    (fun i ↦ -regularizedDerivative B i s z) |>.det
+  (B.regularizedWronskianMatrix z).updateCol j
+    (fun i ↦ -B.regularizedDerivative i s z) |>.det
 
 theorem regularizedCramerNumerator_apply {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) (z : ℂ) :
-    regularizedCramerNumerator B j z =
-      ((regularizedWronskianMatrix B z).updateCol j
-        (fun i ↦ -regularizedDerivative B i s z)).det :=
+    B.regularizedCramerNumerator j z =
+      ((B.regularizedWronskianMatrix z).updateCol j
+        (fun i ↦ -B.regularizedDerivative i s z)).det :=
   by rw [regularizedCramerNumerator]
 
 /-- Sum of derivative orders in a Cramer matrix whose `j`th column has been replaced by the
@@ -407,21 +410,21 @@ private theorem cramerColumnOrder_eq {s : ℕ} (j : Fin s) :
 
 private theorem analyticAt_regularizedCramerMatrix {s : ℕ} (B : AdaptedBasis s)
     (j i k : Fin s) :
-    AnalyticAt ℂ (fun z ↦ (regularizedWronskianMatrix B z).updateCol j
-      (fun r ↦ -regularizedDerivative B r s z) i k) B.center := by
+    AnalyticAt ℂ (fun z ↦ (B.regularizedWronskianMatrix z).updateCol j
+      (fun r ↦ -B.regularizedDerivative r s z) i k) B.center := by
   by_cases hkj : k = j
   · subst k
     simp only [Matrix.updateCol_self]
-    exact (analyticAt_regularizedDerivative B i s).fun_neg
+    exact (B.analyticAt_regularizedDerivative i s).fun_neg
   · simpa [Matrix.updateCol_apply, hkj] using
-      analyticAt_regularizedWronskianMatrix B i k
+      B.analyticAt_regularizedWronskianMatrix i k
 
 theorem analyticAt_regularizedCramerNumerator {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) :
-    AnalyticAt ℂ (regularizedCramerNumerator B j) B.center := by
-  rw [show regularizedCramerNumerator B j = _ from
-    funext (regularizedCramerNumerator_apply B j)]
-  exact AnalyticAt.matrix_det (analyticAt_regularizedCramerMatrix B j)
+    AnalyticAt ℂ (B.regularizedCramerNumerator j) B.center := by
+  rw [show B.regularizedCramerNumerator j = _ from
+    funext (B.regularizedCramerNumerator_apply j)]
+  exact AnalyticAt.matrix_det (B.analyticAt_regularizedCramerMatrix j)
 
 /-- Determinant factorization for the Cramer numerator. -/
 theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator
@@ -430,24 +433,24 @@ theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramer
     ∀ᶠ z in nhds B.center,
       (z - B.center) ^ ((∑ k : Fin s, (k : ℕ)) + (s - (j : ℕ))) *
           wronskianCramerNumerator B.basis j z =
-        (z - B.center) ^ (∑ i, B.order i) * regularizedCramerNumerator B j z := by
+        (z - B.center) ^ (∑ i, B.order i) * B.regularizedCramerNumerator j z := by
   have hentries : ∀ᶠ z in nhds B.center, ∀ i k : Fin s,
       (z - B.center) ^ (if k = j then s else (k : ℕ)) *
           (wronskianMatrix B.basis z).updateCol j
             (fun r ↦ -iteratedDeriv s (B.basis r) z) i k =
         (z - B.center) ^ B.order i *
-          (regularizedWronskianMatrix B z).updateCol j
-            (fun r ↦ -regularizedDerivative B r s z) i k := by
+          (B.regularizedWronskianMatrix z).updateCol j
+            (fun r ↦ -B.regularizedDerivative r s z) i k := by
     apply Filter.eventually_all.2
     intro i
     apply Filter.eventually_all.2
     intro k
     by_cases hkj : k = j
     · subst k
-      filter_upwards [eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative B i s] with z hz
+      filter_upwards [B.eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative i s] with z hz
       simp only [Matrix.updateCol_self, eq_self, reduceIte]
       simpa only [mul_neg] using congrArg Neg.neg hz
-    · filter_upwards [eventually_pow_mul_iteratedDeriv_eq_regularized B i k] with z hz
+    · filter_upwards [B.eventually_pow_mul_iteratedDeriv_eq_regularized i k] with z hz
       simpa only [hkj, ite_false, Matrix.updateCol_ne hkj, wronskianMatrix_apply] using hz
   filter_upwards [hentries] with z hz
   rw [← cramerColumnOrder_eq j]
@@ -457,23 +460,23 @@ theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramer
       (fun k ↦ if k = j then s else (k : ℕ)) B.order
       ((wronskianMatrix B.basis z).updateCol j
         (fun r ↦ -iteratedDeriv s (B.basis r) z))
-      ((regularizedWronskianMatrix B z).updateCol j
-        (fun r ↦ -regularizedDerivative B r s z)) hz
+      ((B.regularizedWronskianMatrix z).updateCol j
+        (fun r ↦ -B.regularizedDerivative r s z)) hz
 
 /-- The Wronskian is nonzero throughout a sufficiently small punctured neighbourhood. -/
 theorem eventually_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis s) :
     ∀ᶠ z in nhdsWithin B.center {B.center}ᶜ,
       derivWronskian B.basis z ≠ 0 := by
-  have hR : ∀ᶠ z in nhds B.center, (regularizedWronskianMatrix B z).det ≠ 0 :=
-    (analyticAt_det_regularizedWronskianMatrix B).continuousAt.eventually_ne
-      (det_regularizedWronskianMatrix_center_ne_zero B)
+  have hR : ∀ᶠ z in nhds B.center, (B.regularizedWronskianMatrix z).det ≠ 0 :=
+    B.analyticAt_det_regularizedWronskianMatrix.continuousAt.eventually_ne
+      B.det_regularizedWronskianMatrix_center_ne_zero
   filter_upwards [
-    (eventually_pow_mul_derivWronskian_eq_pow_mul_det B).filter_mono nhdsWithin_le_nhds,
+    B.eventually_pow_mul_derivWronskian_eq_pow_mul_det.filter_mono nhdsWithin_le_nhds,
     hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hfactor hRz hz
   intro hzero
   have ht : z - B.center ≠ 0 := sub_ne_zero.mpr hz
   have hright :
-      (z - B.center) ^ (∑ i, B.order i) * (regularizedWronskianMatrix B z).det ≠ 0 :=
+      (z - B.center) ^ (∑ i, B.order i) * (B.regularizedWronskianMatrix z).det ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ ht) hRz
   apply hright
   rw [← hfactor, hzero, mul_zero]
@@ -486,7 +489,7 @@ theorem exists_puncturedDisc_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis 
         derivWronskian B.basis z ≠ 0 := by
   have hnhds : ∀ᶠ z in nhds B.center, z ≠ B.center →
       derivWronskian B.basis z ≠ 0 :=
-    eventually_nhdsWithin_iff.mp (eventually_derivWronskian_ne_zero B)
+    eventually_nhdsWithin_iff.mp B.eventually_derivWronskian_ne_zero
   obtain ⟨eta, heta, hball⟩ := Metric.eventually_nhds_iff_ball.mp hnhds
   refine ⟨min eta B.radius, lt_min heta B.radius_pos, min_le_right _ _, ?_⟩
   intro z hz hzc

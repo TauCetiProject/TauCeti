@@ -66,6 +66,8 @@ of analytic functions to a family with one member fewer; see
   `W' = -c_n W` at a point where every member satisfies a linear equation of order `n + 1`.
 * `TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero`: every member satisfies
   the monic equation obtained from the Cramer coefficients at a nonsingular point.
+* `TauCeti.iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero`: so does every
+  constant combination of the family, when each member is `n` times differentiable there.
 * `TauCeti.wronskianMonicCoefficient_eq_of_iteratedDeriv_add_sum_eq_zero`: those coefficients are
   the unique coefficients of a monic equation satisfied by the family at a nonsingular point.
 * `TauCeti.analyticAt_wronskianMatrix`, `TauCeti.analyticAt_derivWronskian`,
