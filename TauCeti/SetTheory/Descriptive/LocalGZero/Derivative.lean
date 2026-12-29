@@ -126,11 +126,15 @@ theorem analyticSet_sndPoints (hpoint : Continuous S.point) (hedge : ∀ k, Cont
 
 end Analytic
 
-/-! ### Refutable approximations -/
+end Data
 
-section Refutable
+variable {E F : Setoid X} {Y : Set X} {G : SetRel X X}
 
-variable [MeasurableSpace X] {E F : Setoid X} {G : SetRel X X} {Y : Set X}
+/-! ### Stages of the derivative -/
+
+section Stages
+
+variable [MeasurableSpace X]
 
 /-- The pairs `(F, Y)` of Miller's recursion, called *stages* here: `F` is a smooth equivalence
 relation above `E`, and `Y` is a Borel set whose complement is covered by countably many Borel sets
@@ -146,20 +150,25 @@ structure IsStage (E : Setoid X) (G : SetRel X X) (F : Setoid X) (Y : Set X) : P
   exists_cover : ∃ 𝓑 : Set (Set X), 𝓑.Countable ∧
     (∀ B ∈ 𝓑, MeasurableSet B ∧ SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) ∧ Yᶜ ⊆ ⋃₀ 𝓑
 
+/-- Miller's initial stage uses the universal relation and retains every point. -/
+@[simp]
+theorem isStage_top_univ : IsStage E G ⊤ univ :=
+  ⟨le_top, Setoid.isSmooth_top, .univ, ∅, countable_empty, by simp, by simp⟩
+
 omit [MeasurableSpace X] in
 private theorem sep_subset_sep {F' : Setoid X} (hF : F' ≤ F) :
     {q ∈ G | F' q.1 q.2} ⊆ {q ∈ G | F q.1 q.2} :=
   fun _ hq => ⟨hq.1, hF hq.2⟩
 
 /-- Shrinking `F` to a smooth equivalence relation above `E` keeps a stage. -/
-private theorem IsStage.mono_left {F' : Setoid X} (h : IsStage E G F Y) (hE : E ≤ F')
+theorem IsStage.mono_left {F' : Setoid X} (h : IsStage E G F Y) (hE : E ≤ F')
     (hF : F' ≤ F) (hs : F'.IsSmooth) : IsStage E G F' Y := by
   obtain ⟨𝓑, hc, hB, hcov⟩ := h.exists_cover
   exact ⟨hE, hs, h.measurableSet, 𝓑, hc,
     fun B hB' => ⟨(hB B hB').1, (hB B hB').2.mono_left (sep_subset_sep hF)⟩, hcov⟩
 
 /-- Stages are closed under countable intersections. -/
-private theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {Y : ι → Set X}
+theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {Y : ι → Set X}
     (h : ∀ i, IsStage E G (F i) (Y i)) : IsStage E G (⨅ i, F i) (⋂ i, Y i) := by
   choose 𝓑 hc hB hcov using fun i => (h i).exists_cover
   refine ⟨le_iInf fun i => (h i).le, Setoid.isSmooth_iInf fun i => (h i).isSmooth,
@@ -170,7 +179,7 @@ private theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {
     exact iUnion_mono hcov
 
 /-- Removing from `Y` a Borel set independent for `F ∩ G` keeps a stage. -/
-private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
+theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
     (hBi : SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) : IsStage E G F (Y \ B) := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
   refine ⟨h.le, h.isSmooth, h.measurableSet.diff hB, insert B 𝓑, hc.insert B, ?_, ?_⟩
@@ -180,15 +189,43 @@ private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableS
     exact union_subset_union_right B hcov
 
 /-- A stage `(F, ∅)` gives a countable Borel coloring of `F ∩ G`. -/
-private theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
+theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
     SetRel.HasCountableBorelColoring {q ∈ G | F q.1 q.2} := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
   rw [compl_empty, univ_subset_iff] at hcov
   exact SetRel.hasCountableBorelColoring_iff_exists_countable.2 ⟨𝓑, hc, h𝓑, hcov⟩
 
+end Stages
+
+/-- A stage of the derivative for the equivalence relation `E` and graph `G`. -/
+@[ext]
+structure Stage [MeasurableSpace X] (E : Setoid X) (G : SetRel X X) where
+  /-- The current smooth equivalence relation. -/
+  F : Setoid X
+  /-- The remaining points. -/
+  Y : Set X
+  /-- The relation and remaining set satisfy the stage conditions. -/
+  isStage : IsStage E G F Y
+
+/-- At a countable limit take both intersections. The empty intersection gives the
+initial stage `(⊤, univ)`. -/
+private noncomputable def Stage.intersect [MeasurableSpace X] {ι : Type*} [Countable ι]
+    (s : ι → Stage E G) : Stage E G where
+  F := ⨅ i, (s i).F
+  Y := ⋂ i, (s i).Y
+  isStage := isStage_iInf fun i => (s i).isStage
+
+/-! ### Refutable approximations -/
+
+section Refutable
+
+open Data
+
+variable [MeasurableSpace X]
+
 /-- A global approximation is *refutable* when some stage leaves it without a compatible local
 approximation. -/
-private def IsRefutable (S : Data X) (E : Setoid X) (G : SetRel X X)
+private def Data.IsRefutable (S : Data X) (E : Setoid X) (G : SetRel X X)
     (p : GlobalApproximation n) : Prop :=
   ∃ F Y, IsStage E G F Y ∧ S.localApproximations p F Y = ∅
 
@@ -236,28 +273,6 @@ private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
     (mem_sndPoints_iff.2 ⟨l, hl', rfl⟩)
 
 end Refutable
-
-end Data
-
-variable {E F : Setoid X} {Y : Set X} {G : SetRel X X}
-
-/-- A stage of the derivative for the equivalence relation `E` and graph `G`. -/
-@[ext]
-structure Stage [MeasurableSpace X] (E : Setoid X) (G : SetRel X X) where
-  /-- The current smooth equivalence relation. -/
-  F : Setoid X
-  /-- The remaining points. -/
-  Y : Set X
-  /-- The relation and remaining set satisfy the stage conditions. -/
-  isStage : Data.IsStage E G F Y
-
-/-- At a countable limit take both intersections. The empty intersection gives the
-initial stage `(⊤, univ)`. -/
-private noncomputable def Stage.intersect [MeasurableSpace X] {ι : Type*} [Countable ι]
-    (s : ι → Stage E G) : Stage E G where
-  F := ⨅ i, (s i).F
-  Y := ⋂ i, (s i).Y
-  isStage := Data.isStage_iInf fun i => (s i).isStage
 
 namespace Data
 
@@ -326,7 +341,7 @@ variable (d : Stage E G → Stage E G)
 /-- Transfinite iteration of a choice of derivative below the first uncountable ordinal. -/
 private noncomputable def stages (a : Ordinal.{0}) : a < ω₁ → Stage E G :=
   limitRecOn (motive := fun a => a < ω₁ → Stage E G) a
-    (fun _ => intersect (fun i : Empty => isEmptyElim i))
+    (fun _ => ⟨⊤, univ, isStage_top_univ⟩)
     (fun _ prev ha => d (prev (lt_trans (lt_add_one _) ha)))
     (fun a _ prev ha =>
       have : Countable (Iio a) := (countable_Iio_of_lt_omega_one ha).to_subtype
