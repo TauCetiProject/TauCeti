@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Hypergraph.PairColor.Const
 public import TauCeti.Combinatorics.Hypergraph.Triadic.RegularApproximation
+public import TauCeti.Combinatorics.Hypergraph.Triadic.TripleCounting
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 
 /-!
@@ -17,7 +18,8 @@ its pair palette has a single color, which every ordered distinct pair receives
 (`PairColorSystem.const`), and it selects all its polyads. With `t` vertex cells it has exactly
 `t³` polyads, one for each choice of three cells, so its complexity is `t + 1 + t³`.
 
-These complexes calibrate the strong regular approximation `IsStrongRegularApproximation3`.
+These complexes calibrate the strong regular approximation `IsStrongRegularApproximation3` and
+the prediction of the induced counting lemma.
 
 * Its lower skeleton is regular at the value `f > 0` of the schedule at `t + 1` exactly when
   every cell has one vertex or more than `1 / f` vertices
@@ -32,6 +34,13 @@ These complexes calibrate the strong regular approximation `IsStrongRegularAppro
   `t₀³ + t₀ + 1` (`Colored3Graph.exists_strong_regular_approximation3_of_one_le`). The bound
   obtained this way is cubic in the number of cells, because the complexity of
   `ofFinpartition P` counts its `t³` polyads.
+* For the pattern consisting of a single triple of a color `c`, the prediction of the induced
+  counting lemma over `ofFinpartition P` is exact, for every coloring and every partition
+  (`Colored3Graph.expectedInducedCount_ofFinpartition_const_three`). Each polyad contributes the
+  injective triples in its three cells, times three pair densities equal to one, times the
+  relative density of `c`; summed over the polyads, this is the number of injective triples of
+  color `c`. With one cell of `n ≥ 3` vertices this reads `(n)_3 · 6 N_c / (n)_3 = 6 N_c`, where
+  `N_c` is the number of triples of color `c`.
 
 ## Main definitions
 
@@ -57,6 +66,8 @@ These complexes calibrate the strong regular approximation `IsStrongRegularAppro
 * `TauCeti.Colored3Graph.exists_strong_regular_approximation3_of_one_le`: the strong regular
   approximation at schedule values at least one, with `t₀` equitable cells and complexity bound
   `t₀³ + t₀ + 1`.
+* `TauCeti.Colored3Graph.expectedInducedCount_ofFinpartition_const_three`: the prediction of a
+  single colored triple is its induced count.
 
 ## References
 
@@ -218,6 +229,38 @@ theorem exists_strong_regular_approximation3_of_one_le (H : Colored3Graph κ V) 
     ht₀.ne' (by rwa [card_univ])
   exact ⟨ofFinpartition P, (vertexCellsControlled_ofFinpartition_iff P).2 ⟨hP, le_rfl⟩,
     H.isStrongRegularApproximation3_ofFinpartition_of_one_le hε hF hFc R (by omega)⟩
+
+/-- **The prediction of a single colored triple is exact over one pair color.** Over the complex
+with cells `P` and one pair color, the predicted number of induced copies of the single triple of
+color `c` equals its labelled induced copy count in `H`. -/
+@[simp]
+theorem expectedInducedCount_ofFinpartition_const_three (H : Colored3Graph κ V) (c : κ) :
+    H.expectedInducedCount (ofFinpartition P) (FiniteColored3Pattern.const 3 c) =
+      H.inducedCopyCount (FiniteColored3Pattern.const 3 c) := by
+  rw [expectedInducedCount_const_three, inducedCopyCount_const_three,
+    card_filter_color_eq_sum_card_support_mul_relativeDensity
+      (isPolyadDecomposition_ofFinpartition P)]
+  refine sum_congr rfl fun Q _ ↦ ?_
+  -- The support of `Q` consists of the injective triples in its three cells.
+  have hsupp : ({x : {x : Fin 3 → V // Function.Injective x} |
+      x.val 0 ∈ Q.c₀ ∧ x.val 1 ∈ Q.c₁ ∧ x.val 2 ∈ Q.c₂} : Finset _) = Q.support := by
+    ext x
+    simp
+  rw [hsupp]
+  obtain hQ | ⟨x, hx⟩ := Q.support.eq_empty_or_nonempty
+  · simp [hQ]
+  -- A supported triple provides a distinct pair in each pair of cells of `Q`, over which the
+  -- single pair color has density one.
+  rw [mem_support_ofFinpartition_iff] at hx
+  have hone {A B : Finset V} (k : Fin (ofFinpartition P).pairColorCount) {u v : V} (hu : u ∈ A)
+      (hv : v ∈ B) (huv : u ≠ v) :
+      pairColorDensity (ofFinpartition P).skeleton.pairColors k A B = 1 := by
+    obtain rfl : k = ⟨0, by simp⟩ := Fin.ext (by have := k.isLt; simp at this; omega)
+    exact PairColorSystem.pairColorDensity_const_self ⟨(u, v), by simp [hu, hv, huv]⟩
+  have h := x.property
+  rw [hone _ hx.1 hx.2.1 (h.ne (by decide)), hone _ hx.1 hx.2.2 (h.ne (by decide)),
+    hone _ hx.2.1 hx.2.2 (h.ne (by decide))]
+  simp
 
 end Colored3Graph
 
