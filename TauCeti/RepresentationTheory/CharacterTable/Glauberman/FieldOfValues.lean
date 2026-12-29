@@ -65,7 +65,8 @@ theorem apply_pow_mem_invariantIrreducibleCharacters
     (fun g ↦ χ (g ^ j)) ∈ invariantIrreducibleCharacters k S Γ := by
   obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
   exact mem_invariantIrreducibleCharacters_iff.2
-    ⟨apply_pow_mem_irreducibleCharacters hχirr hj, fun s g ↦ by rw [← smul_pow', hχinv]⟩
+    ⟨apply_pow_mem_irreducibleCharacters hχirr (hj.coprime_dvd_right Group.exponent_dvd_nat_card),
+      fun s g ↦ by rw [← smul_pow', hχinv]⟩
 
 variable [Finite S]
 
@@ -89,10 +90,11 @@ theorem cyclicCorrespondent_apply_pow [IsCyclic S] (hcop : (Nat.card Γ).Coprime
   obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := S)
   have ha' : zpowers a = ⊤ := eq_top_iff.2 fun x _ ↦ ha x
   obtain ⟨ε, hε⟩ := hψ.exists_sign_mul_cyclicCorrespondent hcop hχirr
-  refine (hψ'.cyclicCorrespondent_eq_iff hcop (apply_pow_mem_irreducibleCharacters hχirr hj)
-    ha').2 ⟨apply_pow_mem_irreducibleCharacters
+  refine (hψ'.cyclicCorrespondent_eq_iff hcop (apply_pow_mem_irreducibleCharacters hχirr
+    (hj.coprime_dvd_right Group.exponent_dvd_nat_card)) ha').2 ⟨apply_pow_mem_irreducibleCharacters
       (cyclicCorrespondent_mem_irreducibleCharacters hcop hχ)
-      (hj.coprime_dvd_right (FixedPoints.subgroup S Γ).card_subgroup_dvd_card), ε, fun t ↦ ?_⟩
+      (hj.coprime_dvd_right (Group.exponent_dvd_nat_card.trans
+        (FixedPoints.subgroup S Γ).card_subgroup_dvd_card)), ε, fun t ↦ ?_⟩
   have ht : MulDistribMulAction.toMulAut S Γ a t = t :=
     (FixedPoints.mem_subgroup S Γ t).1 t.property a
   rw [inr_mul_inl_pow ht, hS, hΓ, ← hε a ha' (t ^ j), SubgroupClass.coe_pow]

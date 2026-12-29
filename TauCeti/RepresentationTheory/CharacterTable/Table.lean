@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 -- `FDRep.character_mem_irreducibleCharacters` is stated for a simple object of `FDRep k G`.
 public import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.AsModule
+-- Non-public: independence of characters without an assumption on the characteristic.
+import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
@@ -53,8 +55,9 @@ take their familiar Hermitian form, because inversion conjugates character value
 * `TauCeti.irreducibleCharactersOver`: the irreducible characters `Irr(G | θ)` of `G` lying over a
   function `θ` on a subgroup `N`.
 * `TauCeti.characterTable`: the character table of `G`.
-* `TauCeti.basisIrreducibleCharacter`: its rows, as a basis of the class functions, so that
-  `TauCeti.linearIndependent_irreducibleCharacter` holds in `G → k`.
+* `TauCeti.basisIrreducibleCharacter`: its rows, as a basis of the class functions, so that every
+  class function is a unique combination of the irreducible characters
+  (`TauCeti.ClassFunction.existsUnique_eq_sum_mul_irreducibleCharacters`).
 
 ## Main results
 
@@ -66,6 +69,10 @@ take their familiar Hermitian form, because inversion conjugates character value
   puts every linear character `G →* kˣ` in it;
   `TauCeti.exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative` is the converse
   for a commutative group.
+* `TauCeti.linearIndependent_coe_irreducibleCharacters`: the irreducible characters are linearly
+  independent over an algebraically closed field of any characteristic, for finite and infinite
+  groups; `TauCeti.linearIndependent_irreducibleCharacter` is the statement for the rows of the
+  table.
 * `TauCeti.characterTable_apply`: the entries of the table are the irreducible character values.
 * `TauCeti.card_inv_mul_sum_characterTable_mul_characterTable_inv` and
   `TauCeti.card_inv_mul_sum_characterTable_mul_conj`: **first (row) orthogonality**, over `k` and in
@@ -231,6 +238,19 @@ instance finite_irreducibleCharacters [IsSemisimpleRing (MonoidAlgebra k G)] :
   obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr h
   rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
 
+/-- **The irreducible characters are linearly independent** as functions `G → k`, over an
+algebraically closed field of any characteristic. The family is indexed by the set of irreducible
+characters; the group may be infinite. -/
+theorem linearIndependent_coe_irreducibleCharacters [IsAlgClosed k] :
+    LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) := by
+  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.mp χ.property
+  have := hρ
+  -- Equivalent representations have the same character.
+  have hind : Pairwise fun χ ψ ↦ IsEmpty ((ρ χ).Equiv (ρ ψ)) := fun χ ψ h ↦
+    ⟨fun e ↦ h (Subtype.ext ((hχ χ).symm.trans ((_root_.Representation.char_iso e).trans (hχ ψ))))⟩
+  simpa only [hχ] using linearIndependent_character ρ hind
+
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 
 variable (k G)
@@ -282,6 +302,13 @@ noncomputable def irreducibleCharacter (i : Fin (Nat.card (ConjClasses G))) : G 
 theorem coe_finEquivIrreducibleCharacters_apply (i : Fin (Nat.card (ConjClasses G))) :
     (finEquivIrreducibleCharacters k G i : G → k) = irreducibleCharacter k i :=
   (rfl)
+
+/-- The irreducible character at the position of `χ` in the chosen enumeration is `χ`. -/
+@[simp]
+theorem irreducibleCharacter_finEquivIrreducibleCharacters_symm_apply
+    (χ : irreducibleCharacters k G) :
+    irreducibleCharacter k ((finEquivIrreducibleCharacters k G).symm χ) = χ :=
+  congrArg Subtype.val ((finEquivIrreducibleCharacters k G).apply_symm_apply χ)
 
 /-- Every enumerated character is an irreducible character. -/
 @[simp]
@@ -530,16 +557,29 @@ theorem basisIrreducibleCharacter_apply (i : Fin (Nat.card (ConjClasses G))) (g 
   rw [basisIrreducibleCharacter, ClassFunction.basisOfIrreducibleCharacters_apply,
     ClassFunction.ofCharacter_apply, character_irreducibleRepresentation]
 
-/-- **The irreducible characters are linearly independent** as functions `G → k`: they are the
-basis `TauCeti.basisIrreducibleCharacter` of the class functions, read in the ambient space. -/
+/-- **The rows of the character table are linearly independent** as functions `G → k`: they
+enumerate the irreducible characters. -/
 theorem linearIndependent_irreducibleCharacter :
     LinearIndependent k (irreducibleCharacter (G := G) k) := by
-  have h : irreducibleCharacter (G := G) k =
-      (ClassFunction k G).subtype ∘ basisIrreducibleCharacter k G := by
-    ext i g
-    simp
-  rw [h]
-  exact (basisIrreducibleCharacter k G).linearIndependent.map' _ (Submodule.ker_subtype _)
+  simpa only [Function.comp_def, coe_finEquivIrreducibleCharacters_apply] using
+    (linearIndependent_coe_irreducibleCharacters (k := k) (G := G)).comp _
+      (finEquivIrreducibleCharacters k G).injective
+
+/-- **Every class function is a unique combination of the irreducible characters.** This is the
+basis `TauCeti.basisIrreducibleCharacter`, indexed by the set of irreducible characters instead of
+an enumeration of it. -/
+theorem ClassFunction.existsUnique_eq_sum_mul_irreducibleCharacters
+    [Fintype (irreducibleCharacters k G)] (f : ClassFunction k G) :
+    ∃! a : irreducibleCharacters k G → k,
+      ∀ g, f.val g = ∑ χ : irreducibleCharacters k G, a χ * (χ : G → k) g := by
+  let b := (basisIrreducibleCharacter k G).reindex (finEquivIrreducibleCharacters k G)
+  -- The condition on `a` says that `a` is the coordinate vector of `f` in the basis `b`.
+  have key (a : irreducibleCharacters k G → k) :
+      (∀ g, f.val g = ∑ χ : irreducibleCharacters k G, a χ * (χ : G → k) g) ↔
+        a = b.equivFun f := by
+    rw [← LinearEquiv.symm_apply_eq, Basis.equivFun_symm_apply, Subtype.ext_iff, funext_iff]
+    simp [b, eq_comm]
+  simp only [key, existsUnique_eq]
 
 end Table
 
