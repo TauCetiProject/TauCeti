@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm.Bar
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
+import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivative
@@ -142,16 +143,19 @@ theorem exists_eq_mul_pow_of_mem_halfStringIdeal {n : ℕ} {x : halfDividedForm 
   rw [smul_mul_assoc, ← pow_add, Nat.sub_add_cancel hm, ← quantumDividedPower_def]
   exact (coe_halfDividedGenerator D K i m).symm
 
+/-- An element of `f θᵢⁿ`, for `n ≠ 0`, is zero if it is in the kernel of `Rᵢ`. -/
+private theorem mul_pow_eq_zero_of_halfRemoveRight_eq_zero {n : ℕ} (hn : n ≠ 0) {u : H}
+    (h : Rem i (u * θ i ^ n) = 0) : u * θ i ^ n = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [pow_succ, ← mul_assoc] at h ⊢
+  exact mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 h)
+
 /-- An element of `∑_{m ≥ n} f_A θᵢ^(m)`, for `n ≠ 0`, is zero if it is in the kernel of the right
 skew derivative `Rᵢ`. -/
 theorem eq_zero_of_mem_halfStringIdeal {n : ℕ} (hn : n ≠ 0) {x : halfDividedForm D K}
     (hx : x ∈ halfStringIdeal D K i n) (h : halfRemoveRight _ _ i (x : H) = 0) : x = 0 := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   obtain ⟨u, hu⟩ := exists_eq_mul_pow_of_mem_halfStringIdeal hx
-  rw [pow_succ, ← mul_assoc] at hu
-  rw [hu] at h
-  exact Subtype.ext (hu.trans
-    (mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 h)))
+  exact Subtype.ext (hu.trans (mul_pow_eq_zero_of_halfRemoveRight_eq_zero hn (hu ▸ h)))
 
 /-- If `vᵢ = vᵢ⁻¹`, then `Rᵢ` is zero on the integral half. -/
 private theorem halfRemoveRight_eq_zero_of_sub_inv_eq_zero
@@ -170,8 +174,7 @@ private theorem halfRemoveRight_eq_zero_of_sub_inv_eq_zero
     · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero
         (by_contra fun h ↦ sub_inv_ne_zero_of_quantumFactorial_ne_zero hn h hi)]
       exact zero_mem _
-  · rw [quantumDividedPower_def]
-    exact Subalgebra.smul_mem _ (pow_mem (mem_halfRemoveRightKer.2 (by simp [hij])) n) _
+  · exact mem_halfRemoveRightKer.2 (halfRemoveRight_quantumDividedPower_of_ne χ hχ hij _ n)
 
 /-- An element `u θᵢⁿ` of the integral half is a sum `∑ cₖ θᵢ^(k)` over the `k` in `[n, M]`, with
 `cₖ` in the kernel of `Rᵢ` and `[M]! ≠ 0`, if `vᵢ ≠ vᵢ⁻¹`. -/
@@ -232,10 +235,8 @@ theorem exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow {n : ℕ} {x : half
       · simpa using hx
       · simp [hm]
     | succ n =>
-      rw [pow_succ, ← mul_assoc] at hu
-      rw [hu] at hx
       refine ⟨0, by simp, by simp, Subtype.ext ?_⟩
-      rw [hu, mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 hx)]
+      rw [hu, mul_pow_eq_zero_of_halfRemoveRight_eq_zero n.succ_ne_zero (hu ▸ hx)]
       simp
   · obtain ⟨M, c, hM, hc, hlt, hgt, hsum⟩ := exists_sum_range_eq_mul_pow ht u n
     have hcA (k : ℕ) : c k ∈ halfDividedForm D K := by

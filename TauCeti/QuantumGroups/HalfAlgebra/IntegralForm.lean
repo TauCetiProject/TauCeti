@@ -227,10 +227,9 @@ variable {D K} in
 theorem positiveHalf_mem_integralFormPositive_iff_mem_halfDividedForm {x : Half χD hD} :
     QuantizedEnvelopingAlgebra.positiveHalf D v x ∈
         QuantizedEnvelopingAlgebra.integralFormPositive D K ↔ x ∈ halfDividedForm D K := by
-  rw [← map_positiveHalf_halfDividedForm, Subalgebra.mem_map]
-  refine ⟨?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-  rintro ⟨y, hy, h⟩
-  rwa [← QuantizedEnvelopingAlgebra.positiveHalf_injective (laurentParameter_ne_zero K) h]
+  rw [← map_positiveHalf_halfDividedForm]
+  exact (QuantizedEnvelopingAlgebra.positiveHalf_injective (D := D)
+    (laurentParameter_ne_zero K)).mem_set_image (s := (halfDividedForm D K : Set (Half χD hD)))
 
 /-- The integral half is the positive part `U_A⁺` of Lusztig's integral form. -/
 def halfDividedFormEquiv :
