@@ -14,15 +14,13 @@ import TauCeti.Topology.Sheaves.Stalks.Support
 
 Let `R` be a sheaf of commutative rings on a topological space `X`. Sheaves of modules over `R` are
 sheaves of modules over the sheaf of rings `TauCeti.SheafOfModules.ringCatSheaf R` that forgets
-commutativity. This file records the sections over an open `U` and the stalk at a point `x` as
-functors to modules over the commutative rings `R(U)` and `R_x`, with the germ and restriction maps
-between them. Statements about sections and stalks can then be made without referring to the
-underlying presheaf of abelian groups.
+commutativity. This file defines the functor of sections over an open `U` with values in
+`R(U)`-modules. It uses `SheafOfModules.stalkFunctor R x` from `Stalk` to define germ maps
+into the stalk at `x`. The restriction maps compare sections on different opens.
 
 ## Main definitions
 
 * `SheafOfModules.openSectionsFunctor R U`: the sections over `U`, as a functor to `R(U)`-modules.
-* `SheafOfModules.stalkFunctor R x`: the stalk at `x`, as a functor to `R_x`-modules.
 * `SheafOfModules.germ`, `SheafOfModules.res`: the germ and restriction maps, semilinear along those
   of `R`.
 
@@ -54,18 +52,6 @@ ring `R(U)`. -/
       ModuleCat.{u} (R.obj.obj (op U)) :=
   SheafOfModules.evaluation (TauCeti.SheafOfModules.ringCatSheaf R) (op U)
 
-/-- The stalk at a point `x`, as a functor from `R`-modules to modules over the commutative ring
-`R_x`. -/
-@[expose] noncomputable def stalkFunctor (x : X) :
-    SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R) ⥤
-      ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) where
-  obj M := ModuleCat.of (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)
-    ↑(TopCat.Presheaf.stalk M.val.presheaf x)
-  map φ := ModuleCat.ofHom (PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val)
-  map_id _ := ModuleCat.hom_ext (PresheafOfModules.stalkMapCommRing_id (S := R.obj) x)
-  map_comp φ ψ :=
-    ModuleCat.hom_ext (PresheafOfModules.stalkMapCommRing_comp (S := R.obj) x φ.val ψ.val)
-
 /-- Taking sections over an open is additive. -/
 instance additive_openSectionsFunctor (U : Opens X) : (openSectionsFunctor R U).Additive where
 
@@ -84,13 +70,6 @@ theorem openSectionsFunctor_map_apply
     {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G)
     (s : (openSectionsFunctor R U).obj F) :
     (openSectionsFunctor R U).map φ s = φ.val.app (op U) s := (rfl)
-
-/-- On stalks at `x`, `SheafOfModules.stalkFunctor` is given by the `R_x`-linear stalk map
-`PresheafOfModules.stalkMapCommRing` of a morphism of sheaves of modules. -/
-theorem stalkFunctor_map_apply
-    {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G)
-    (t : (stalkFunctor R x).obj F) :
-    (stalkFunctor R x).map φ t = PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val t := (rfl)
 
 /-- The germ at `x` of a section of an `R`-module over an open neighbourhood `U` of `x`, as a map
 into `SheafOfModules.stalkFunctor R x` that is semilinear along `R(U) → R_x`. -/

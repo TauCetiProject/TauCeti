@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
@@ -187,8 +188,7 @@ private theorem continuous_of_dim_eq_zero (hn : n = 0)
     (L : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Bundle.Trivial M ℂ) →ₗ[ℝ]
       BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Bundle.Trivial M ℂ)) : Continuous L := by
   subst hn
-  have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
-  have : Finite M := finite_of_compact_of_discrete
+  have : Finite M := ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M
   -- A test function is determined by its values at the finitely many points of `M`.
   let ev : BundleTest 𝓘(ℝ, CoordinateSpace 0) ℂ (Bundle.Trivial M ℂ) →ₗ[ℝ] M → ℂ :=
     { toFun u x := u x

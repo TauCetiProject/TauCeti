@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
+public import TauCeti.Algebra.Homology.Embedding.Neg
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
+import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
 # Regrading a chain complex as a cochain complex
@@ -40,8 +42,9 @@ of `K` in degree `n - k`.
 
 ## Main definitions and results
 
-* `ComplexShape.embeddingUpIntDownIntSub`, `ComplexShape.embeddingDownIntUpIntSub`: the
-  embeddings `k ↦ n - k` between the complex shapes `up ℤ` and `down ℤ`.
+* `ComplexShape.embeddingUpIntDownIntSub`: the embedding `k ↦ n - k` of the complex shape `up ℤ`
+  in `down ℤ`; the embedding in the other direction is the case `α = ℤ` of
+  `ComplexShape.embeddingDownUpSub`.
 * `ChainComplex.regradeEquivalence`: the equivalence of categories
   `ChainComplex C ℤ ≌ CochainComplex C ℤ` given by `C^k = K_(n-k)` and `d_C = d_K`.
 * `ChainComplex.regradeIsoOfEq`: the regradings by two equal integers `n = n'` are isomorphic,
@@ -97,19 +100,15 @@ instance (n : ℤ) : (embeddingUpIntDownIntSub n).IsTruncGE where
 instance (n : ℤ) : (embeddingUpIntDownIntSub n).IsTruncLE where
   mem_prev {i' _} _ := ⟨n - i', by simp⟩
 
-/-- The embedding of the complex shape `down ℤ` in `up ℤ` given by `k ↦ n - k`. Its body is
-exposed so that the inverse regrading has `K_k = C^(n-k)` definitionally. -/
-@[expose, simps]
-def embeddingDownIntUpIntSub (n : ℤ) : (down ℤ).Embedding (up ℤ) where
-  f k := n - k
-  injective_f _ _ h := by simpa using h
-  rel {i j} h := by simp only [up_Rel, down_Rel] at h ⊢; omega
+/-! The embedding of `down ℤ` in `up ℤ` given by `k ↦ n - k` is the case `α = ℤ` of
+`ComplexShape.embeddingDownUpSub`, whose body is exposed so that the inverse regrading has
+`K_k = C^(n-k)` definitionally. -/
 
-instance (n : ℤ) : (embeddingDownIntUpIntSub n).IsTruncGE where
-  rel' {i j} h := by simp only [up_Rel, down_Rel, embeddingDownIntUpIntSub_f] at h ⊢; omega
+instance (n : ℤ) : (embeddingDownUpSub ℤ n).IsTruncGE where
+  rel' {i j} h := by simp only [up_Rel, down_Rel, embeddingDownUpSub_f] at h ⊢; omega
   mem_next {_ k'} _ := ⟨n - k', by simp⟩
 
-instance (n : ℤ) : (embeddingDownIntUpIntSub n).IsTruncLE where
+instance (n : ℤ) : (embeddingDownUpSub ℤ n).IsTruncLE where
   mem_prev {i' _} _ := ⟨n - i', by simp⟩
 
 /-! Mathlib's embeddings `k ↦ -k` are bijective on degrees too, so homotopies restrict along them
@@ -145,7 +144,7 @@ definitionally. -/
 @[expose]
 noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C ℤ where
   functor := (embeddingUpIntDownIntSub n).restrictionFunctor C
-  inverse := (embeddingDownIntUpIntSub n).restrictionFunctor C
+  inverse := (embeddingDownUpSub ℤ n).restrictionFunctor C
   unitIso := NatIso.ofComponents (fun K ↦ Hom.isoOfComponents (fun k ↦ K.XIsoOfEq (by simp))
     (fun _ _ _ ↦ (K.XIsoOfEq_hom_comp_d _ _).trans (K.d_comp_XIsoOfEq_hom _ _).symm))
     (fun φ ↦ by ext k; exact XIsoOfEq_hom_naturality φ (by simp))
@@ -164,7 +163,7 @@ noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C �
 
 /-- The inverse of the regrading functor is the restriction along `k ↦ n - k`. -/
 @[simp] theorem regradeEquivalence_inverse :
-    (regradeEquivalence C n).inverse = (embeddingDownIntUpIntSub n).restrictionFunctor C :=
+    (regradeEquivalence C n).inverse = (embeddingDownUpSub ℤ n).restrictionFunctor C :=
   (rfl)
 
 /-- The regrading functor sends `K` to its restriction along `k ↦ n - k`. Unlike
@@ -529,20 +528,16 @@ include h in
 `i`. -/
 lemma isSplitMono_restrictionDownIntUpInt_iCycles [IsSplitMono (K.iCycles j)] :
     IsSplitMono ((K.restriction embeddingDownIntUpInt).iCycles i) :=
-  IsSplitMono.mk'
-    { retraction := (K.restrictionXIso embeddingDownIntUpInt
-        (show embeddingDownIntUpInt.f i = j by simp; omega)).hom ≫
-          retraction (K.iCycles j) ≫ (K.restrictionDownIntUpIntCyclesIso i j h).inv
-      id := by
-        rw [← restrictionDownIntUpIntCyclesIso_hom_iCycles_assoc K i j h, IsSplitMono.id_assoc,
-          Iso.hom_inv_id] }
+  K.isSplitMono_restriction_iCycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the cycles of `K` are projective in degree `j = -i`, then so are those of `K⁻` in degree
 `i`. -/
 lemma projective_restrictionDownIntUpInt_cycles [Projective (K.cycles j)] :
     Projective ((K.restriction embeddingDownIntUpInt).cycles i) :=
-  Projective.of_iso (K.restrictionDownIntUpIntCyclesIso i j h).symm inferInstance
+  K.projective_restriction_cycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the quotient of `K` by its cycles is projective in degree `j = -i`, then so is that of `K⁻`

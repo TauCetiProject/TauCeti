@@ -115,16 +115,7 @@ private lemma modulesPullHom_modulesPullHom_eq [Category* 𝒰.I₀] [𝒰.Local
     {j k : 𝒰.I₀} (h : k ⟶ j) {Y : Scheme.{u}} (a : Y ⟶ 𝒰.X j) (b : 𝒰.X k ⟶ Y) (q : Y ⟶ X)
     (ha : a ≫ 𝒰.f j = q) (hb : b ≫ q = 𝒰.f k) (hab : b ≫ a = 𝒰.trans h) :
     modulesPullHom (modulesPullHom (φ j) a q q ha ha) b (𝒰.f k) (𝒰.f k) hb hb = φ k := by
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom,
-    Pseudofunctor.LocallyDiscreteOpToCat.pullHom_pullHom (F := modulesPseudofunctor) (φ j) a q q b
-      (𝒰.f k) (𝒰.f k) ha ha hb hb]
-  have key (c : 𝒰.X k ⟶ 𝒰.X j) (hc : c = 𝒰.trans h) (h₁ h₂ : c ≫ 𝒰.f j = 𝒰.f k) :
-      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) (φ j) c (𝒰.f k)
-        (𝒰.f k) h₁ h₂ = φ k := by
-    subst hc
-    rw [← modulesPullHom_eq_pullHom]
-    exact hφ h
-  exact key _ hab _ _
+  simp only [modulesPullHom_modulesPullHom, hab, hφ h]
 
 /-- **Morphisms of quasi-coherent modules glue along a locally directed open cover.** Let `𝒰` be
 a locally directed open cover of `X` and `M`, `N` quasi-coherent modules on `X`. Morphisms
