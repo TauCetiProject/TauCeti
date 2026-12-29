@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.ChangeSource
 import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.RingTheory.FormalGlueing.Detection
 import TauCeti.RingTheory.FormalGlueing.Injectivity
 import TauCeti.RingTheory.FormalGlueing.Modules
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -168,24 +169,20 @@ private theorem surjective_of_extension [Module.Flat R S]
   have hji (p : D.sections) : j (i p) = p :=
     sections_ext congr($hφi p) fun k ↦ congr($(hL k) p).trans (sectionsChart_apply D k p)
   -- `j` is injective: an element of its kernel vanishes in the charts, which are localizations of
-  -- `E`, so it is `I`-power torsion, and `φ` is injective on `I`-power torsion as its base change
-  -- to `S` is bijective.
+  -- `E`, and in `S ⊗[R] E`, as its base change `S ⊗[R] E → M'` is injective.
   let G := (Set.finite_range f).toFinset
   have hG : Ideal.span (G : Set R) = Ideal.span (Set.range f) := by simp [G]
   rw [← hG] at hI
-  have hφtors := ((LinearMap.injective_liftBaseChange_iff_primaryComponent_and_localized φ G
-    hI).mp hφ.liftBaseChange_injective).1
   have hj : Function.Injective j := by
     refine (injective_iff_map_eq_zero _).mpr fun e he ↦ ?_
-    have htor : e ∈ (Ideal.span (G : Set R)).primaryComponent E := by
-      refine (Ideal.mem_primaryComponent_span_iff G).mpr fun g hg ↦ ?_
-      obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
-      have : IsLocalizedModule.Away (f k) (L k) :=
-        (IsLocalizedModule.comp_iff_of_bijective_localizedMap _ i (L k) (hb k)).mp
-          (by rw [hL k]; infer_instance)
-      exact (IsLocalizedModule.Away.eq_zero_iff (L k)).mp congr(($he).val.2 k)
-    have := hφtors (a₁ := ⟨e, htor⟩) (a₂ := 0) (by simpa using (congr(($he).val.1) : φ e = 0))
-    simpa using congr(($this).val)
+    refine TauCeti.eq_zero_of_one_tmul_eq_zero_of_localized hI e
+      (hφ.liftBaseChange_injective (by simpa using (congr(($he).val.1) : φ e = 0))) fun g hg ↦ ?_
+    obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
+    have : IsLocalizedModule.Away (f k) (L k) :=
+      (IsLocalizedModule.comp_iff_of_bijective_localizedMap _ i (L k) (hb k)).mp
+        (by rw [hL k]; infer_instance)
+    exact (IsLocalizedModule.eq_zero_iff (.powers (f k)) _).mpr
+      ((IsLocalizedModule.eq_zero_iff (.powers (f k)) (L k)).mp congr(($he).val.2 k))
   exact fun e ↦ ⟨j e, hj (hji (j e))⟩
 
 include hI in
