@@ -203,7 +203,7 @@ theorem ofReal_lt_of_lt_controlTime (ht : (t : WithTop ι) < controlTime A V k �
 theorem setLIntegral_controlTime_le (A : ι → Ω → ℝ) (V : ι → Ω → E) (k : ℕ) (ω : Ω) :
     ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < controlTime A V k ω}, ‖V s ω‖ₑ ^ 2
       ∂(stieltjesMeasureOfMono (A · ω)) ≤ k := by
-  rw [setLIntegral_setOf_lt_coe_lt_eq_iSup]
+  rw [Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup]
   exact iSup₂_le fun t ht ↦
     (setLIntegral_le_controlBound A V t ω).trans (controlBound_lt_of_lt_controlTime ht).le
 

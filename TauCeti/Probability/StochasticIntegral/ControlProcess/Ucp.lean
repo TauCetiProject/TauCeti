@@ -101,7 +101,7 @@ theorem MeasureTheory.Measure.controlNormSq_hittingAfter_le [ENorm E] (V : ι �
   by_cases hω : Monotone (A · ω)
   swap
   · simp [stieltjesMeasureOfMono_of_not (hω ·.1)]
-  rw [setLIntegral_setOf_lt_coe_lt_eq_iSup, leftValue_def, iSup_subtype', iSup_subtype']
+  rw [Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup, leftValue_def, iSup_subtype', iSup_subtype']
   refine (ENNReal.iSup_mul_iSup_of_monotone ?_ ?_).trans_le (iSup_le fun t ↦ ?_)
   · exact fun _ _ hst ↦ ENNReal.ofReal_le_ofReal (hω hst)
   · exact fun _ _ hst ↦ monotone_setLIntegral_Ioc _ ⊥ hst

@@ -31,7 +31,8 @@ right-continuous in `s` wherever they are finite somewhere to the right of `s`
 (`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`). The lower integral over the points of a lower set `S`
 after `a`, for instance those strictly before a given time, is the supremum over `t ∈ S` of the
 lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`). The case of the points
-strictly between `a` and a possibly infinite time is `TauCeti.setLIntegral_setOf_lt_coe_lt_eq_iSup`.
+strictly between `a` and a possibly infinite time is
+`MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup`.
 -/
 
 public section
@@ -157,9 +158,9 @@ theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrd
 /-- The lower integral over the points strictly between `a` and `u`, where `u` may be `⊤`, is the
 supremum of the lower integrals over the intervals `(a, t]`, `t < u`. Neither measurability of the
 integrand nor finiteness is required. -/
-theorem setLIntegral_setOf_lt_coe_lt_eq_iSup {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] (μ : Measure ι)
-    (f : ι → ℝ≥0∞) (a : ι) (u : WithTop ι) :
+theorem _root_.MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup {ι : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) (u : WithTop ι) :
     ∫⁻ x in {x | a < x ∧ (x : WithTop ι) < u}, f x ∂μ =
       ⨆ (t : ι) (_ : (t : WithTop ι) < u), ∫⁻ x in Ioc a t, f x ∂μ := by
   have hS : IsLowerSet {x : ι | (x : WithTop ι) < u} :=
