@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.CharP.Quotient
+import TauCeti.Algebra.Algebra.Hom.ZMod
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -108,13 +110,15 @@ private theorem IsCohenApprox.exists_section (hp : (p : R) ∈ maximalIdeal R) {
   have : CharP (S ⧸ I) p := CharP.quotient S p fun hu ↦ hp (by simpa using hu.map S.subtype)
   let : Algebra (ZMod p) (ResidueField R) := ZMod.algebra _ p
   let : Algebra (ZMod p) (S ⧸ I) := ZMod.algebra _ p
-  let g' : S ⧸ I →ₐ[ZMod p] ResidueField R :=
-    { g with
-      commutes' := fun r ↦ RingHom.congr_fun (Subsingleton.elim (g.comp (algebraMap _ _)) _) r }
-  let s := Algebra.FormallySmooth.liftOfSurjective (AlgHom.id (ZMod p) _) g' hg hker
+  let g' : S ⧸ I →ₐ[ZMod p] ResidueField R := RingHom.equivZModAlgHom p _ _ g
+  have hg' (y : S ⧸ I) : g' y = g y := RingHom.equivZModAlgHom_apply_apply p g y
+  have hsurj : Function.Surjective g' := fun a ↦ (hg a).imp fun y hy ↦ (hg' y).trans hy
+  have hker' : IsNilpotent (RingHom.ker (g' : S ⧸ I →+* ResidueField R)) := by
+    rwa [RingHom.coe_equivZModAlgHom_apply]
+  let s := Algebra.FormallySmooth.liftOfSurjective (AlgHom.id (ZMod p) _) g' hsurj hker'
   refine ⟨s.toRingHom, fun a x hx ↦ ?_⟩
-  have hs : g (s a) = a :=
-    Algebra.FormallySmooth.liftOfSurjective_apply (AlgHom.id _ _) g' hg hker a
+  have hs : g (s a) = a := by
+    rw [← hg', Algebra.FormallySmooth.liftOfSurjective_apply, AlgHom.id_apply]
   rw [← hg_mk, ← hx, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hs]
 
 /-- An approximation to a Cohen ring modulo `pⁿ⁺¹` contains one modulo `pⁿ⁺²`, with the same image
@@ -138,7 +142,8 @@ private theorem IsCohenApprox.exists_succ (hp : (p : R) ∈ maximalIdeal R) {n :
   have mul_mem_T {y : R} (hy : y ∈ S) : (p : R) * y ∈ T :=
     (mem_T (S.mul_mem (natCast_mem S p) hy)).mpr ⟨0, by
       rw [map_zero, eq_comm, Ideal.Quotient.eq_zero_iff_mem]
-      exact mem_span_singleton.mpr ⟨⟨y, hy⟩, rfl⟩⟩
+      exact mem_span_singleton.mpr ⟨⟨y, hy⟩, Subtype.ext <| by
+        rw [Subring.coe_mul, Subring.coe_natCast]⟩⟩
   have hTres (a : ResidueField R) : ∃ x ∈ T, residue R x = a := by
     obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (s a)
     exact ⟨x, (mem_T x.property).mpr ⟨a, hx.symm⟩, hs a x hx.symm⟩
@@ -155,9 +160,9 @@ private theorem IsCohenApprox.exists_succ (hp : (p : R) ∈ maximalIdeal R) {n :
     rw [ha0, map_zero, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at ha
     obtain ⟨y, hy⟩ := mem_span_singleton.mp ha
     obtain ⟨z, hz, r, hr⟩ := hST y y.property
-    exact ⟨z, hz, r, by
-      rw [show x = p * y from congrArg Subtype.val hy, hr]
-      ring⟩
+    have hxy : x = p * (y : R) := by
+      simpa only [Subring.coe_mul, Subring.coe_natCast] using congrArg Subtype.val hy
+    exact ⟨z, hz, r, by rw [hxy, hr]; ring⟩
 
 /-- The preimage in `R` of a coefficient field of `R ⧸ p R` is an approximation to a Cohen ring
 modulo `p`. -/
@@ -179,11 +184,8 @@ private theorem exists_isCohenApprox_one [IsNoetherianRing R] [IsAdicComplete (m
     exact mem_span_singleton.mpr (dvd_mul_right _ r)
   · obtain ⟨r, rfl⟩ := residue_surjective a
     obtain ⟨x, hx⟩ := hmk (s (residue _ (Ideal.Quotient.mk I r)))
-    refine ⟨x, ⟨_, hx.symm⟩, ?_⟩
-    have h := hs (residue _ (Ideal.Quotient.mk I r))
-    rw [← hx, ← sub_eq_zero, ← map_sub, ← map_sub, residue_eq_zero_iff,
-      ← mem_comap, maximalIdeal_comap] at h
-    rwa [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
+    exact ⟨x, ⟨_, hx.symm⟩, (ResidueField.map (Ideal.Quotient.mk I)).injective <| by
+      rw [ResidueField.map_residue, ResidueField.map_residue, hx, hs]⟩
   · obtain ⟨a, ha⟩ := hx
     have ha0 : a = 0 := by
       rw [← hs a, ha, residue_eq_zero_iff]
@@ -237,7 +239,8 @@ private theorem dvd_of_mem_maximalIdeal (h : IsCohenTower p S) (hreg : IsRegular
     (h.approx n).exists_eq_add (Subring.mem_iInf.mp x.property n) hx
   obtain ⟨y, -, s, hs⟩ := hx' 0
   have hy : (x : R) = p * (y + s) := by rw [hs]; ring
-  refine ⟨⟨y + s, Subring.mem_iInf.mpr fun n ↦ ?_⟩, Subtype.ext hy⟩
+  refine ⟨⟨y + s, Subring.mem_iInf.mpr fun n ↦ ?_⟩, Subtype.ext <| by
+    rwa [Subring.coe_mul, Subring.coe_natCast]⟩
   obtain ⟨z, hz, r, hr⟩ := hx' (n + 1)
   have : y + s = z + (p : R) ^ (n + 1) * r := hreg.left <| by
     beta_reduce
@@ -249,23 +252,17 @@ omit [Fact p.Prime] in
 /-- The intersection of the tower is `p`-saturated in `R`. -/
 private theorem pow_dvd_of_pow_dvd_coe (h : IsCohenTower p S) (hp : (p : R) ∈ maximalIdeal R)
     (hreg : IsRegular (p : R)) (n : ℕ) (x : (⨅ n, S n : Subring R))
-    (hx : (p : R) ^ n ∣ x) : (p : (⨅ n, S n : Subring R)) ^ n ∣ x := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    obtain ⟨r, hr⟩ := hx
-    obtain ⟨y, rfl⟩ := h.dvd_of_mem_maximalIdeal hreg x <| by
-      rw [hr, pow_succ', mul_assoc]
-      exact mul_mem_right _ _ hp
-    rw [pow_succ']
-    exact mul_dvd_mul_left _ (ih y ⟨r, hreg.left (by simpa [pow_succ', mul_assoc] using hr)⟩)
+    (hx : (p : R) ^ n ∣ x) : (p : (⨅ n, S n : Subring R)) ^ n ∣ x :=
+  pow_dvd_of_map_pow_dvd (Subring.subtype _) (by simpa using hreg)
+    (fun a ha ↦ h.dvd_of_mem_maximalIdeal hreg a (mem_of_dvd _ (by simpa using ha) hp))
+    (by simpa using hx)
 
 omit [Fact p.Prime] in
 /-- The intersection of the tower is `p`-adically complete. -/
 private theorem isAdicComplete_iInf [IsAdicComplete (maximalIdeal R) R]
     (h : IsCohenTower p S) (hp : (p : R) ∈ maximalIdeal R) (hreg : IsRegular (p : R)) :
     IsAdicComplete (span {(p : (⨅ n, S n : Subring R))}) (⨅ n, S n : Subring R) := by
-  have hcomp : IsAdicComplete (span {(p : R)}) R := .span_singleton_of_pow_mem (k := 1) (by simpa)
+  have hcomp : IsAdicComplete (span {(p : R)}) R := .span_singleton_of_mem hp
   refine { toIsHausdorff := ?_, prec' := fun f hf ↦ ?_ }
   · exact IsHausdorff.span_singleton_iff_forall_pow_dvd.mpr fun x hx ↦ Subtype.ext <|
       IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun n ↦ by
@@ -282,7 +279,7 @@ omit [Fact p.Prime] in
 private theorem exists_residue_eq [IsAdicComplete (maximalIdeal R) R]
     (h : IsCohenTower p S) (hp : (p : R) ∈ maximalIdeal R) (a : ResidueField R) :
     ∃ x : (⨅ n, S n : Subring R), residue R x = a := by
-  have hcomp : IsAdicComplete (span {(p : R)}) R := .span_singleton_of_pow_mem (k := 1) (by simpa)
+  have hcomp : IsAdicComplete (span {(p : R)}) R := .span_singleton_of_mem hp
   obtain ⟨x, hx, rfl⟩ := (h.approx 0).exists_residue_eq a
   -- Correct `x` successively to a sequence `F n ∈ S n`, which converges `p`-adically.
   choose next hnext r hr using h.exists_eq_add
