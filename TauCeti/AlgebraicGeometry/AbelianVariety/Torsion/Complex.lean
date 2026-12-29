@@ -24,10 +24,12 @@ killed by a nonzero integer `n` are `(1/n)Λ / Λ ≅ (ℤ/n)^{2g}`
 (`TauCeti.SchemePointTopology.IsUniformization.natCard_torsionBy`). Hence `A(ℂ)[n]` has `|n|^{2g}`
 elements.
 
-This is the transcendental count of the torsion points; the multiplication formula
-`deg [n] = |n|^{2g}` and the structure `A(Ω)[n] ≅ (ℤ/n)^{2g}` hold over every field
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq` and
-`TauCeti.AlgebraicGeometry.AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`).
+This is the transcendental count of the torsion points. The multiplication formula
+`deg [n] = |n|^{2g}` holds over every field
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), and the structure
+`A(Ω)[n] ≅ (ℤ/n)^{2g}` holds for every separably closed extension `Ω` of `K` when `n` is nonzero
+in `K`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`).
 
 ## Main results
 
