@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Endomorphism
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Tangent.Space
+import TauCeti.RingTheory.Algebraic.IntegerDivisors
 
 /-!
 # Ring actions on the tangent space of a complex abelian scheme
@@ -30,6 +31,8 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 * `tangentExp_tangentEnd`: the exponential map intertwines the two actions.
 * `tangentEnd_mem_tangentPeriodLattice`: the period lattice is stable.
 * `tangentEnd_injective`: the action of the endomorphism ring on `T₀A` is faithful.
+* `action_injective`: an action on `A` of a domain algebraic over `ℤ` is faithful, if `A` has
+  positive relative dimension.
 -/
 
 public section
@@ -104,5 +107,18 @@ theorem tangentAction_mem_tangentPeriodLattice
     tangentAction ρ a v ∈ A.tangentPeriodLattice := by
   rw [tangentAction_apply]
   exact A.tangentEnd_mem_tangentPeriodLattice (ρ a) hv
+
+/-- **An action of a domain algebraic over `ℤ`**, for instance of an order in a number field, **on
+a complex abelian scheme of positive relative dimension is faithful.** -/
+theorem action_injective {S : Type*} [CommRing S] [IsDomain S] [Algebra.IsAlgebraic ℤ S]
+    (ρ : S →+* CategoryTheory.End (CommGrp.mk A.toOver))
+    (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ 0) : Function.Injective ρ := by
+  have : Nontrivial A.toAbelianVariety.TangentSpace :=
+    Module.nontrivial_of_finrank_pos (R := ℂ) <| by
+      rw [finrank_tangentSpace_toAbelianVariety]
+      exact Nat.pos_of_ne_zero hA
+  have : HasUniqueDiv A.toAbelianVariety.TangentSpace := .of_isTorsionFree ℂ _
+  exact fun a b h ↦ (tangentAction ρ).action_injective <| by
+    rw [tangentAction_apply, tangentAction_apply, h]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

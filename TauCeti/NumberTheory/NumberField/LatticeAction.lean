@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.NumberTheory.NumberField.FractionalIdeal
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Module.Torsion.GenericRankOne
+import TauCeti.RingTheory.Algebraic.IntegerDivisors
 import TauCeti.RingTheory.FractionalIdeal.Section
 
 /-!
@@ -24,11 +25,10 @@ it is isomorphic to a nonzero fractional ideal of `L`.
 
 Let `𝓞 L` act linearly on a module `V` over a semiring `K`, and suppose that `V` is torsion-free
 over `ℤ`; for instance `V` is a vector space over a field of characteristic zero, or a lattice, with
-`K = ℤ`. A nonzero algebraic integer acts without kernel. If the action preserves a subgroup `Λ` of
-`V` of rank `[L : ℚ]`, then the orbit of any nonzero vector of `Λ` has the same rank as `Λ`. If `V`
-is also a vector space over a field `k` of characteristic zero, the orbit therefore spans `V` over
-`k` as soon as `Λ` does; for instance `k = ℝ` for a lattice in a complex vector space. For this, `Λ`
-need not be finitely generated.
+`K = ℤ`. If the action preserves a subgroup `Λ` of `V` of rank `[L : ℚ]`, then the orbit of any
+nonzero vector of `Λ` has the same rank as `Λ`. If `V` is also a vector space over a field `k` of
+characteristic zero, the orbit therefore spans `V` over `k` as soon as `Λ` does; for instance
+`k = ℝ` for a lattice in a complex vector space. For this, `Λ` need not be finitely generated.
 
 ## Main results
 
@@ -41,10 +41,6 @@ need not be finitely generated.
   stable under an action of `𝓞 L`.
 * `TauCeti.NumberField.exists_zsmul_eq_smul`: every element of a torsion-free `𝓞 L`-module of rank
   `[L : ℚ]` over `ℤ` has a nonzero integer multiple in the orbit of a given nonzero element.
-* `TauCeti.NumberField.eq_zero_of_action_apply_eq_zero`: a nonzero algebraic integer acts
-  without kernel.
-* `RingHom.action_injective`: an action of `𝓞 L` on a nonzero module that is torsion-free over
-  `ℤ` is faithful.
 * `TauCeti.NumberField.exists_zsmul_eq_action`: every vector of `Λ` has a nonzero integer multiple
   in the orbit of a given nonzero vector of `Λ`.
 * `TauCeti.NumberField.span_range_action_eq_top`: the orbit of a nonzero vector of `Λ` spans `V`
@@ -129,27 +125,6 @@ section Action
 
 variable {K V : Type*} [Semiring K] [AddCommGroup V] [Module K V]
 
-omit [NumberField L] in
-/-- **A nonzero algebraic integer acts without kernel** on a module that is torsion-free over `ℤ`,
-as it divides a nonzero integer. -/
-theorem TauCeti.NumberField.eq_zero_of_action_apply_eq_zero [IsTorsionFree ℤ V]
-    {ρ : 𝓞 L →+* Module.End K V} {a : 𝓞 L} {v : V} (hv : v ≠ 0) (ha : ρ a v = 0) : a = 0 := by
-  by_contra h0
-  obtain ⟨r, hr, b, hb⟩ := (RingOfIntegers.isIntegral a).isAlgebraic.exists_ne_zero_dvd
-    (mem_nonZeroDivisors_of_ne_zero h0)
-  have h : ρ (algebraMap ℤ (𝓞 L) r) v = 0 := by
-    rw [hb, mul_comm, map_mul, mul_apply_eq_comp, ha, map_zero]
-  rw [eq_intCast, map_intCast, intCast_apply_eq_smul] at h
-  exact (smul_eq_zero.1 h).elim hr hv
-
-omit [NumberField L] in
-/-- An action of `𝓞 L` on a nonzero module that is torsion-free over `ℤ` is faithful. -/
-theorem RingHom.action_injective [IsTorsionFree ℤ V] [Nontrivial V] (ρ : 𝓞 L →+* Module.End K V) :
-    Function.Injective ρ := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  exact (injective_iff_map_eq_zero ρ).2 fun a ha ↦
-    TauCeti.NumberField.eq_zero_of_action_apply_eq_zero hv (by rw [ha, LinearMap.zero_apply])
-
 namespace TauCeti.NumberField
 
 variable {ρ : 𝓞 L →+* Module.End K V} {Λ : Submodule ℤ V}
@@ -178,8 +153,10 @@ theorem exists_zsmul_eq_action [IsTorsionFree ℤ V] (hΛ : ∀ a, ∀ v ∈ Λ,
     (hrank : finrank ℤ Λ = finrank ℚ L) {v₀ : V} (hv₀ : v₀ ∈ Λ) (h0 : v₀ ≠ 0) {v : V}
     (hv : v ∈ Λ) : ∃ n : ℤ, n ≠ 0 ∧ ∃ a : 𝓞 L, n • v = ρ a v₀ := by
   let _ := moduleOfAction hΛ
-  have : IsTorsionFree (𝓞 L) Λ := .of_smul_eq_zero fun a x h ↦ or_iff_not_imp_right.2 fun hx ↦
-    eq_zero_of_action_apply_eq_zero (Subtype.coe_ne_coe.2 hx) (congrArg Subtype.val h)
+  have : HasUniqueDiv V := isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
+  have : IsTorsionFree (𝓞 L) Λ := .of_smul_eq_zero fun a x h ↦ or_iff_not_imp_left.2 fun ha ↦
+    Subtype.ext <| ρ.injective_apply_of_mem_nonZeroDivisors (Algebra.IsAlgebraic.isAlgebraic a)
+      (mem_nonZeroDivisors_of_ne_zero ha) ((congrArg Subtype.val h).trans (map_zero (ρ a)).symm)
   obtain ⟨n, hn, a, ha⟩ := exists_zsmul_eq_smul hrank (x₀ := (⟨v₀, hv₀⟩ : Λ))
     (Subtype.coe_ne_coe.1 h0) ⟨v, hv⟩
   exact ⟨n, hn, a, congrArg Subtype.val ha⟩

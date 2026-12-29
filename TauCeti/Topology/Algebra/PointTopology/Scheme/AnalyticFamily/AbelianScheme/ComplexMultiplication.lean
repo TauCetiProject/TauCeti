@@ -67,19 +67,6 @@ open TauCeti.SchemePointTopology
 variable {A : AbelianScheme (Spec (.of ℂ))} [IsCommMonObj A.toOver] {L : Type*} [Field L]
   [NumberField L] (ρ : 𝓞 L →+* CategoryTheory.End (CommGrp.mk A.toOver))
 
-omit [NumberField L] in
-/-- An action of the ring of integers of a number field on a complex abelian scheme of positive
-relative dimension is injective. -/
-theorem action_injective (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ 0) :
-    Function.Injective ρ := by
-  have : Nontrivial A.toAbelianVariety.TangentSpace :=
-    Module.nontrivial_of_finrank_pos (R := ℂ) <| by
-      rw [finrank_tangentSpace_toAbelianVariety]
-      exact Nat.pos_of_ne_zero hA
-  have : IsTorsionFree ℤ A.toAbelianVariety.TangentSpace := .trans_faithfulSMul ℤ ℂ _
-  exact fun a b h ↦ (tangentAction ρ).action_injective <| by
-    rw [tangentAction_apply, tangentAction_apply, h]
-
 variable (hL : finrank ℚ L = 2 * A.relativeDimension (IsLocalRing.closedPoint ℂ))
 
 omit [IsCommMonObj A.toOver] in
