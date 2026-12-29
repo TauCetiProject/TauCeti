@@ -16,7 +16,10 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 Let `N ≥ 1`. Over `ℂ`, taking analytic avatars is an isomorphism from the arithmetic modular forms
 of weight `k` on `Γ₁(N)` to the modular forms (`TauCeti.arithmeticFormsEquivModularForm`), and from
 the arithmetic cusp forms to the cusp forms (`TauCeti.arithmeticCuspFormsEquivCuspForm`). The
-canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`).
+canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`), also
+for forms over a field `K` with an embedding into `ℂ`
+(`TauCeti.arithmeticForms.mapRingHom_canonicalTateExpansion_eq_qExpansion`,
+`TauCeti.arithmeticCuspForms.mapRingHom_canonicalTateExpansion_eq_qExpansion`).
 
 The spaces of arithmetic forms commute with extension of the base field
 (`TauCeti.arithmeticForms.baseChangeEquiv`), and every field of characteristic zero contains `ℚ`,
@@ -202,6 +205,40 @@ theorem analyticAvatar_arithmeticCuspFormsEquivCuspForm_symm
     (F : CuspForm (Gamma1 N) k) :
     analyticAvatar k ((arithmeticCuspFormsEquivCuspForm N k).symm F).val = F := by
   rw [← coe_arithmeticCuspFormsEquivCuspForm_apply, LinearEquiv.apply_symm_apply]
+
+/-! ### The canonical Tate expansion and the `q`-expansion -/
+
+section QExpansion
+
+variable {K : Type} [Field K] [NeZero (N : K)] [Algebra K ℂ]
+
+/-- **The canonical Tate expansion of an arithmetic modular form is a `q`-expansion**: for a field
+`K` with an embedding into `ℂ`, the canonical Tate expansion of an arithmetic modular form over `K`
+maps to the `q`-expansion of the attached modular form. -/
+theorem arithmeticForms.mapRingHom_canonicalTateExpansion_eq_qExpansion
+    (f : arithmeticForms K N k) :
+    HahnSeries.mapRingHom (algebraMap K ℂ) (canonicalTateExpansion K N k
+      (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)) =
+        (qExpansion 1 (arithmeticFormsEquivModularForm N k (extendScalars ℂ k f)) : ℂ⸨X⸩) := by
+  rw [← laurentQExpansion_of_analyticAt (ModularFormClass.analyticAt_cuspFunction_zero _ one_pos
+    (one_mem_strictPeriods_Gamma1_map N)), ← canonicalTateExpansion_extendScalars,
+    canonicalTateExpansion_complex]
+  simp
+
+/-- **The canonical Tate expansion of an arithmetic cusp form is a `q`-expansion**: for a field `K`
+with an embedding into `ℂ`, the canonical Tate expansion of an arithmetic cusp form over `K` maps to
+the `q`-expansion of the attached cusp form. -/
+theorem arithmeticCuspForms.mapRingHom_canonicalTateExpansion_eq_qExpansion
+    (f : arithmeticCuspForms K N k) :
+    HahnSeries.mapRingHom (algebraMap K ℂ) (canonicalTateExpansion K N k
+      (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f)) =
+        (qExpansion 1 (arithmeticCuspFormsEquivCuspForm N k (extendScalars ℂ k f)) : ℂ⸨X⸩) := by
+  rw [← laurentQExpansion_of_analyticAt (ModularFormClass.analyticAt_cuspFunction_zero _ one_pos
+    (one_mem_strictPeriods_Gamma1_map N)), ← canonicalTateExpansion_extendScalars,
+    canonicalTateExpansion_complex]
+  simp
+
+end QExpansion
 
 /-! ### Dimensions -/
 
