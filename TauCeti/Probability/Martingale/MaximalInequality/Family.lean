@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.MaximalInequality.Lp
 public import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+public import TauCeti.Probability.Martingale.OnCover.Submartingale
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 
 /-!
@@ -53,6 +54,9 @@ again with constant one for `p = ∞`.
   of a countable family of nonnegative processes dominated by their values at `n` in set
   integrals, on a σ-finite filtration.
 * `TauCeti.eLpNorm_top_iSup_biSup_le`: the same estimate with constant one at `p = ∞`.
+* `TauCeti.eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover`,
+  `TauCeti.eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover`: the same for the positive
+  parts of a countable family of real submartingales on a cover.
 * `TauCeti.eLpNorm_iSup_biSup_eNorm_le`, `TauCeti.eLpNorm_top_iSup_biSup_eNorm_le`: the same for
   the norms of a countable family of Banach-valued martingales on a cover.
 
@@ -296,6 +300,32 @@ theorem eLpNorm_top_iSup_biSup_le [Countable ι] {X : κ → ι → Ω → ℝ�
     (fun _ _ ↦ measurable_const) (fun _ _ _ _ ↦ le_rfl)
   rw [withDensity_one, withDensity_biSup_one] at h
   simpa only [iSup_comm (ι := κ)] using h
+
+/-- **Doob's `Lᵖ` inequality for a countable family of submartingales on a cover.** On a σ-finite
+filtration indexed by a countable linear order, for `1 < p < ∞`, the supremum over a countable
+family of real submartingales on a cover of the running maxima of their positive parts up to `n` has
+`Lᵖ` norm at most `p / (p - 1)` times that of the supremum of the positive parts at `n`. Neither the
+measure nor the integrals of the levels need be finite. -/
+theorem eLpNorm_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
+    (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {p : ℝ} (hp : 1 < p) :
+    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ENNReal.ofReal (u i j ω)) (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (p / (p - 1)) *
+        eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i n ω)) (ENNReal.ofReal p) μ :=
+  eLpNorm_iSup_biSup_le (X := fun i j ω ↦ ENNReal.ofReal (u i j ω))
+    (fun i j _ ↦ ((hu i).stronglyAdapted j).measurable.ennreal_ofReal)
+    (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hp
+
+/-- **Doob's `L∞` inequality for a countable family of submartingales on a cover.** On a σ-finite
+filtration indexed by a countable linear order, the supremum over a countable family of real
+submartingales on a cover of the running maxima of their positive parts up to `n` has essential
+bound at most that of the supremum of the positive parts at `n`. -/
+theorem eLpNorm_top_iSup_biSup_ofReal_le_of_submartingaleOnCover [Countable ι]
+    (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) :
+    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ∞ μ ≤
+      eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i n ω)) ∞ μ :=
+  eLpNorm_top_iSup_biSup_le (X := fun i j ω ↦ ENNReal.ofReal (u i j ω))
+    (fun i j _ ↦ ((hu i).stronglyAdapted j).measurable.ennreal_ofReal)
+    (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs)
 
 /-- **Doob's `Lᵖ` inequality for a countable family of Banach-valued martingales on a cover.** On
 a σ-finite filtration indexed by a countable linear order, for `1 < p < ∞`, the supremum over a
