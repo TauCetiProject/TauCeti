@@ -22,9 +22,9 @@ import TauCeti.Topology.UnitInterval.Half
   than every function.
 * A Markov kernel does not increase the supremum of the expected logarithms of the measurable
   functions with integral at most `1` for a set of measures. The inequality can be strict. On two
-  points, the greatest expected logarithm under a fair coin, for the functions of mean at most `1`
-  under a coin of parameter `1 / 4`, is `log (4 / 3) / 2`. It becomes `0` when the two points are
-  merged.
+  points, the supremum of the expected logarithms under a fair coin, for the functions of mean at
+  most `1` under a coin of parameter `1 / 4`, is `log (4 / 3) / 2`. It becomes `0` when the two
+  points are merged.
 -/
 
 public section
@@ -66,7 +66,9 @@ theorem iSup_erealIntegral_sq_lt_kernel :
       erealIntegral (Measure.dirac ()) (fun a ↦ ((X a ^ 2 : ℝ≥0∞) : EReal)) ≤ 1 := by
     refine iSup₂_le fun X hX ↦ ?_
     have h1 : ((X () ^ 2 : ℝ≥0∞) : EReal) ≤ 1 := mod_cast pow_le_one₀ zero_le (hX ())
-    refine (erealIntegral_const (μ := Measure.dirac ()) ((X () ^ 2 : ℝ≥0∞) : EReal)).trans_le ?_
+    rw [erealIntegral_congr_ae (ae_eq_dirac _)]
+    unfold Function.const
+    rw [erealIntegral_const]
     simpa using h1
   -- The fair coin with values `2` and `0` has mean `1`, and its square has mean `2`.
   set κ : Kernel Unit ℝ≥0∞ := Kernel.const Unit Ber(2, 0, unitInterval.half)
@@ -94,15 +96,15 @@ theorem iSup_erealIntegral_log_comp_le {α β : Type*} {mα : MeasurableSpace α
         erealIntegral (κ ∘ₘ P) (fun b ↦ ENNReal.log (Y b)) ≤
       ⨆ X ∈ {X : α → ℝ≥0∞ | Measurable X ∧ ∀ μ ∈ S, ∫⁻ a, X a ∂μ ≤ 1},
         erealIntegral P (fun a ↦ ENNReal.log (X a)) := by
-  refine strictConcaveOn_log_Ioi.concaveOn.iSup_erealIntegral_comp_le ENNReal.continuous_log
+  refine strictConcaveOn_log_Ioi.concaveOn.iSup_erealIntegral_comp_le
+    ENNReal.continuous_log.lowerSemicontinuous ENNReal.continuous_log.continuousAt
     (fun _ hx ↦ ENNReal.log_ofReal_of_pos hx) (fun Y hY ↦ hY.1.aemeasurable)
     fun Y hY ↦ ⟨hY.1.lintegral_kernel, fun μ hμ ↦ ?_⟩
   rw [← Measure.lintegral_bind κ.aemeasurable hY.1.aemeasurable]
   exact hY.2 μ hμ
 
-/-- For the logarithm and the functions of mean at most `1` under a coin of parameter `1 / 4`, the
-greatest expected value under a fair coin is `log (4 / 3) / 2`. It is attained by the function
-equal to `2` at `true` and to `2 / 3` at `false`. -/
+/-- The supremum of the expected logarithms under a fair coin, for the functions of mean at most `1`
+under a coin of parameter `1 / 4`, is `log (4 / 3) / 2`. -/
 theorem iSup_erealIntegral_log_coin :
     ⨆ X ∈ {X : Bool → ℝ≥0∞ |
         ∫⁻ b, X b ∂((4⁻¹ : ℝ≥0∞) • Measure.dirac true + (3 / 4 : ℝ≥0∞) • Measure.dirac false) ≤ 1},
@@ -137,7 +139,8 @@ theorem iSup_erealIntegral_log_coin :
     refine ENNReal.ofReal_le_ofReal ?_
     push_cast
     nlinarith [sq_nonneg ((x : ℝ) - 3 * y), x.coe_nonneg, y.coe_nonneg]
-  · refine le_iSup₂_of_le (fun b ↦ if b then 2 else ENNReal.ofReal (2 / 3)) ?_ ?_
+  · -- The value is reached at the function equal to `2` at `true` and to `2 / 3` at `false`.
+    refine le_iSup₂_of_le (fun b ↦ if b then 2 else ENNReal.ofReal (2 / 3)) ?_ ?_
     · have h23 : (3 / 4 : ℝ≥0∞) * ENNReal.ofReal (2 / 3) = 2⁻¹ := by
         rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by simp)]
         norm_num
@@ -150,7 +153,7 @@ theorem iSup_erealIntegral_log_coin :
       rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by simp)]
       norm_num
 
-/-- After the two points are merged, the greatest expected logarithm is `0`. -/
+/-- After the two points are merged, the supremum of the expected logarithms is `0`. -/
 theorem iSup_erealIntegral_log_merged (P Q : Measure Bool) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] :
     ⨆ X ∈ {X : Unit → ℝ≥0∞ | ∫⁻ a, X a ∂Q.map (fun _ ↦ ()) ≤ 1},
@@ -158,7 +161,9 @@ theorem iSup_erealIntegral_log_merged (P Q : Measure Bool) [IsProbabilityMeasure
   simp only [Measure.map_const, measure_univ, one_smul, lintegral_dirac, Set.mem_ofPred_eq]
   have h (X : Unit → ℝ≥0∞) :
       erealIntegral (Measure.dirac ()) (fun a ↦ ENNReal.log (X a)) = ENNReal.log (X ()) := by
-    rw [show X = fun _ ↦ X () from funext fun _ ↦ rfl, erealIntegral_const]
+    rw [erealIntegral_congr_ae (ae_eq_dirac _)]
+    unfold Function.const
+    rw [erealIntegral_const]
     simp
   simp only [h]
   refine le_antisymm (iSup₂_le fun X hX ↦ by simpa using hX) ?_

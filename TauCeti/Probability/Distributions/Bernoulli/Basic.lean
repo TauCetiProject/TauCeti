@@ -454,12 +454,10 @@ theorem erealIntegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [Measur
   have hpart (r : NNReal) (u : EReal) :
       ((r • u.toENNReal : ENNReal) : EReal) - ((r • (-u).toENNReal : ENNReal) : EReal) =
         ((r : ℝ) : EReal) * u := by
-    have hu : (u.toENNReal : EReal) - ((-u).toENNReal : EReal) = u := by
-      rcases le_total u 0 with h | h <;> simp [h]
-    rw [ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, EReal.coe_ennreal_mul,
-      EReal.coe_ennreal_mul, EReal.coe_nnreal_eq_coe_real,
-      ← EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 r.coe_nonneg)
-        (EReal.coe_ne_top _), hu]
+    -- Both sides are the integral of the constant `u` against a measure of mass `r`.
+    have h := erealIntegral_const (μ := r • Measure.dirac x) u
+    simp only [erealIntegral_def, lintegral_smul_measure, lintegral_dirac] at h
+    simp [h, measureReal_nnreal_smul_apply]
   rw [erealIntegral_def, lintegral_bernoulliMeasure, lintegral_bernoulliMeasure,
     EReal.coe_ennreal_add, EReal.coe_ennreal_add,
     EReal.add_sub_add_comm (.inl (EReal.coe_ennreal_ne_bot _))
