@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.KrullDimension.Zero
 import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
@@ -50,9 +51,7 @@ instance isLocalRing_localization_atPrime_quotient_map (q : Ideal B) [q.IsPrime]
       IsLocalization.AtPrime.to_map_mem_maximal_iff _ q]
     rw [q.over_def p] at ha
     exact ha
-  have : Nontrivial (Localization.AtPrime q ⧸ p.map (algebraMap A (Localization.AtPrime q))) :=
-    Quotient.nontrivial_iff.mpr (ne_top_of_le_ne_top (maximalIdeal.isMaximal _).ne_top hle)
-  .of_surjective' _ Quotient.mk_surjective
+  TauCeti.isLocalRing_quotient (ne_top_of_le_ne_top (maximalIdeal.isMaximal _).ne_top hle)
 
 /-- The local ring `B_q ⧸ p B_q` of the fibre of a finite type algebra is Noetherian: it is a
 localization of the fibre ring `κ(p) ⊗[A] B` (`Ideal.Fiber.algEquivAux₂`). -/
@@ -65,15 +64,19 @@ instance isNoetherianRing_localization_atPrime_quotient_map [Algebra.FiniteType 
   exact isNoetherianRing_of_ringEquiv _ ((Fiber.algEquivAux₂ p Q).toRingEquiv.trans
     (quotEquivOfEq (by rw [map_map, ← IsScalarTower.algebraMap_eq])))
 
-/-- If the local ring `B_Q ⧸ p B_Q` of the fibre at `Q` has dimension zero, then `Q` is a generic
-point of its fibre: no smaller prime lies over the same prime `p` of `A`. -/
-theorem eq_of_le_of_under_eq_of_ringKrullDim_eq_zero (Q : Ideal B) [Q.IsPrime]
-    (hQ : ringKrullDim
-      (Localization.AtPrime Q ⧸ (Q.under A).map (algebraMap A (Localization.AtPrime Q))) = 0)
-    {Q' : Ideal B} [Q'.IsPrime] (hle : Q' ≤ Q) (h : Q'.under A = Q.under A) : Q' = Q := by
-  set P := (Q.under A).map (algebraMap A (Localization.AtPrime Q))
+/-- If `B_Q ⧸ p B_Q` has dimension zero, then no prime `Q' < Q` lies over `p`. For `Q` over `p`
+this ring is the local ring of the fibre at `Q`, and `Q` is then a generic point of its fibre. -/
+theorem eq_of_le_of_under_eq_of_ringKrullDim_eq_zero (Q : Ideal B) [Q.IsPrime] (p : Ideal A)
+    (hQ : ringKrullDim (Localization.AtPrime Q ⧸ p.map (algebraMap A (Localization.AtPrime Q))) = 0)
+    {Q' : Ideal B} [Q'.IsPrime] (hle : Q' ≤ Q) (h : Q'.under A = p) : Q' = Q := by
+  set P := p.map (algebraMap A (Localization.AtPrime Q))
+  -- The quotient is not the zero ring, as its dimension is not `⊥`.
+  have : IsLocalRing (Localization.AtPrime Q ⧸ P) := TauCeti.isLocalRing_quotient fun hP ↦ by
+    have : Subsingleton (Localization.AtPrime Q ⧸ P) := Quotient.subsingleton_iff.mpr hP
+    rw [ringKrullDim_eq_bot_of_subsingleton] at hQ
+    exact WithBot.bot_ne_zero hQ
   have : Ring.KrullDimLE 0 (Localization.AtPrime Q ⧸ P) := Ring.krullDimLE_iff.mpr hQ.le
-  set J := Q'.map (algebraMap B (Localization.AtPrime Q))
+  set J := Q'.map (algebraMap B (Localization.AtPrime Q)) with hJdef
   have : J.IsPrime := isPrime_map_of_isLocalizationAtPrime Q hle
   have hPJ : P ≤ J := map_le_iff_le_comap.mpr fun a ha ↦ by
     rw [mem_comap, IsScalarTower.algebraMap_apply A B (Localization.AtPrime Q)]
@@ -88,9 +91,7 @@ theorem eq_of_le_of_under_eq_of_ringKrullDim_eq_zero (Q : Ideal B) [Q.IsPrime]
     rw [hJ', Ring.KrullDimLE.eq_maximalIdeal_of_isPrime (J.map (Quotient.mk P))]
     exact eq_maximalIdeal (comap_isMaximal_of_surjective (Quotient.mk P)
       (K := maximalIdeal (Localization.AtPrime Q ⧸ P)) Quotient.mk_surjective)
-  rw [← under_map_of_isLocalizationAtPrime (S := Localization.AtPrime Q) Q hle]
-  change J.under B = Q
-  rw [hJ]
+  rw [← under_map_of_isLocalizationAtPrime (S := Localization.AtPrime Q) Q hle, ← hJdef, hJ]
   exact Localization.AtPrime.under_maximalIdeal
 
 end Ideal

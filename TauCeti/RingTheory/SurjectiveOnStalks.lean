@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.SurjectiveOnStalks
 
 A ring homomorphism `f : R → S` is surjective on stalks when every localization map
 `R_{f⁻¹ P} → S_P` is surjective, as for localizations, quotients and their composites
-(Mathlib's `RingHom.SurjectiveOnStalks`). Geometrically `Spec S → Spec R` is then locally an
-immersion. This file records that such an `f` cannot identify two comparable primes: if `P ≤ P'`
+(Mathlib's `RingHom.SurjectiveOnStalks`), so that each local ring `S_P` is a quotient of
+`R_{f⁻¹ P}`. This file records that such an `f` cannot identify two comparable primes: if `P ≤ P'`
 have the same contraction to `R`, then `P = P'`
 (`RingHom.SurjectiveOnStalks.eq_of_le_of_comap_eq`). Comparability is needed: `R → R × R` is
 surjective on stalks and identifies the two primes `p × R` and `R × p`.
