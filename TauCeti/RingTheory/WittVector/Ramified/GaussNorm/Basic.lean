@@ -660,24 +660,6 @@ theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller [ZeroHomClass F A ℝ] (h
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 hk)
     rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n, gaussTerm_def]
 
-/-- The coordinates of the inverse `y` of `1 - z`, for `z₀ = 0`, are eventually those of the partial
-sums of `∑ zⁿ`: the coordinates of `y - ∑_{i < n + 2} zⁱ = z ^ (n + 2) y` of index at most `n`
-vanish. -/
-private theorem coeff_eq_coeff_geom_sum (hπ : algebraMap O A π = 0) {z : W A}
-    (hz0 : z.coeff 0 = 0) (h : (1 - z) * y = 1) (n : ℕ) :
-    y.coeff n = (∑ i ∈ Finset.range (n + 2), z ^ i).coeff n := by
-  have hy : y - ∑ i ∈ Finset.range (n + 2), z ^ i = z ^ (n + 2) * y := by
-    linear_combination (∑ i ∈ Finset.range (n + 2), z ^ i) * h - y * mul_neg_geom_sum z (n + 2)
-  have hzn : z ^ (n + 2) ∈ RingHom.ker (truncate (π := π) (A := A) (n + 1) :
-      W A →+* TruncatedRamifiedWittVector π (n + 1) A) := by
-    rw [← verschiebung_mk_coeff_succ hz0]
-    refine (mem_ker_truncate _).2 fun i hi ↦ ?_
-    have := verschiebung_pow_pow_succ 1 (n + 1) (mk fun n ↦ z.coeff (n + 1) : W A)
-    rw [pow_one, one_mul] at this
-    rw [this, coeff_algebraMap_pow_mul hπ, ite_eq_left hi]
-  have := (RingHom.sub_mem_ker_iff _).1 (hy ▸ Ideal.mul_mem_right y _ hzn)
-  simpa [-map_sum] using congrArg (fun w ↦ w.coeff (Fin.last n)) this
-
 /-! ### Submultiplicativity -/
 
 /-- **Submultiplicativity for terms**, by induction on the index `n` for all exponents at once:
@@ -753,7 +735,7 @@ theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
           ((gaussNorm_mul_le hf hO hπ hc hc1 hρ hz ih.1).trans
             ((mul_le_of_le_one_left (gaussNorm_nonneg (apply_nonneg f) _) hz1).trans ih.2)) h1⟩
   have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
-    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h, ← gaussTerm_def]
+    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h n.lt_succ_self, ← gaussTerm_def]
     exact ((hS _).1.gaussTerm_le n).trans (hS _).2
   exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
 

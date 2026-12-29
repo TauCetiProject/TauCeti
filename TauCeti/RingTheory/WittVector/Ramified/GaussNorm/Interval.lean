@@ -158,7 +158,7 @@ theorem HasGaussNorm.gaussTerm_mul_le {σ : ℝ} (h : HasGaussNorm f c σ x) (hf
     (sub_add_cancel 1 t) x n
   rw [mul_zero, zero_add] at key
   have h0 : gaussTerm f c 0 x n = c ^ n := by simp [gaussTerm_def]
-  rw [key, h0, ← Real.rpow_natCast_mul hc, mul_comm (n : ℝ), Real.rpow_mul_natCast hc, mul_comm]
+  rw [key, h0, ← Real.rpow_pow_comm hc, mul_comm]
   have := gaussTerm_nonneg hf hc x (ρ := σ) n
   gcongr
   exacts [ht.1, h.gaussTerm_le n]

@@ -409,12 +409,13 @@ theorem boundedVerschiebung_boundedFrobenius
 vectors. -/
 theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
     Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
-  have h := (frobenius_bijective (A := A) hπ).bijOn_preimage
-    (t := (boundedSubalgebra (π := π) (f := f) hf hO hπ : Set (W A)))
-  rw [show frobenius ⁻¹' (boundedSubalgebra (π := π) (f := f) hf hO hπ : Set (W A)) =
-    boundedSubalgebra hf hO hπ from
-      Set.ext fun _ ↦ frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow] at h
-  exact h.bijective
+  let e : boundedSubalgebra (π := π) (f := f) hf hO hπ ≃ boundedSubalgebra hf hO hπ :=
+    (Equiv.ofBijective _ (frobenius_bijective hπ)).subtypeEquiv fun _ ↦
+      (frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).symm
+  have he : ⇑(boundedFrobenius (π := π) (f := f) hf hO hπ) = e :=
+    funext fun x ↦ Subtype.ext <| by
+      simp only [coe_boundedFrobenius, e, Equiv.subtypeEquiv_apply, Equiv.ofBijective_apply]
+  exact he ▸ e.bijective
 
 end Subalgebra
 

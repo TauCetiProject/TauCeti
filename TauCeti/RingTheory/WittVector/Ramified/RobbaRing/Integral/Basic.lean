@@ -133,8 +133,7 @@ theorem mem_integralRobbaSubalgebra_iff_exists (hc1 : c < 1) :
     have h0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
     have hle := (hM n).trans (pow_le_pow_left₀ h0 (le_max_left M 2) _)
     have h : c⁻¹ / c ^ n = (N ^ (n + 1)) ^ Real.logb N c⁻¹ := by
-      rw [← Real.rpow_natCast_mul hN0.le, mul_comm, Real.rpow_mul_natCast hN0.le, hc', pow_succ',
-        inv_pow, div_eq_mul_inv]
+      rw [← Real.rpow_pow_comm hN0.le, hc', pow_succ', inv_pow, div_eq_mul_inv]
     rwa [h, Real.rpow_rpow_inv (by positivity) hρ.ne', ← pow_mul]
 
 /-! ### The zeroth coordinate and units -/
@@ -221,10 +220,11 @@ theorem frobenius_mem_integralRobbaSubalgebra_iff (hpow : IsPowMul f) :
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius of `ℛ^int` is bijective. -/
 theorem integralRobbaFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
     Function.Bijective (integralRobbaFrobenius (π := π) (f := f) hf hO hπ hc hc1) := by
-  have h := (frobenius_bijective (A := A) hπ).bijOn_preimage (t := (Rⁱ : Set (W A)))
-  rw [show frobenius ⁻¹' (Rⁱ : Set (W A)) = Rⁱ from
-    Set.ext fun _ ↦ frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow] at h
-  exact h.bijective
+  let e : Rⁱ ≃ Rⁱ := (Equiv.ofBijective _ (frobenius_bijective hπ)).subtypeEquiv fun _ ↦
+    (frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow).symm
+  have he : ⇑(integralRobbaFrobenius hf hO hπ hc hc1) = e := funext fun x ↦ Subtype.ext <| by
+    simp only [coe_integralRobbaFrobenius, e, Equiv.subtypeEquiv_apply, Equiv.ofBijective_apply]
+  exact he ▸ e.bijective
 
 /-- **The Frobenius automorphism of `ℛ^int`** for perfect `A` and power-multiplicative `f`. -/
 noncomputable def integralRobbaFrobeniusEquiv [PerfectRing A q] (hpow : IsPowMul f) :
@@ -240,15 +240,15 @@ theorem integralRobbaFrobeniusEquiv_apply [PerfectRing A q] (hpow : IsPowMul f) 
 theorem integralRobbaFrobenius_integralRobbaFrobeniusEquiv_symm [PerfectRing A q]
     (hpow : IsPowMul f) (x : Rⁱ) :
     integralRobbaFrobenius hf hO hπ hc hc1
-      ((integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm x) = x :=
-  (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).apply_symm_apply x
+      ((integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm x) = x := by
+  rw [← integralRobbaFrobeniusEquiv_apply hf hO hπ hc hc1 hpow, AlgEquiv.apply_symm_apply]
 
 @[simp]
 theorem integralRobbaFrobeniusEquiv_symm_integralRobbaFrobenius [PerfectRing A q]
     (hpow : IsPowMul f) (x : Rⁱ) :
     (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm
-      (integralRobbaFrobenius hf hO hπ hc hc1 x) = x :=
-  (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm_apply_apply x
+      (integralRobbaFrobenius hf hO hπ hc hc1 x) = x := by
+  rw [← integralRobbaFrobeniusEquiv_apply hf hO hπ hc hc1 hpow, AlgEquiv.symm_apply_apply]
 
 /-! ### Functoriality in the coefficient algebra -/
 

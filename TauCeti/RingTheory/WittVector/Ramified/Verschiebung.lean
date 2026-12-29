@@ -69,6 +69,8 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
   `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
   coordinates of `π ^ n * x`.
+* `TauCeti.RamifiedWittVector.coeff_eq_coeff_geom_sum`: if `π` maps to `0` in `A` and `z_0 = 0`, the
+  coordinates of the inverse of `1 - z` are those of the partial sums of `∑ z ^ i`.
 * `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff` and
   `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_sub_iff`: divisibility by `π ^ n` and congruence
   modulo `π ^ n` in coordinates, for a perfect `𝔽_q`-algebra `A`.
@@ -470,6 +472,27 @@ theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W 
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
     rw [verschiebung_pow_coeff_add, coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
       Nat.add_sub_cancel]
+
+/-- **The inverse of `1 - z` in coordinates.** Suppose that `π = 0` in `A` and `z_0 = 0`. If `y` is
+the inverse of `1 - z`, its first `k` coordinates are those of the partial sum `∑_{i < k} z ^ i` of
+the geometric series, because the first `k` coordinates of the difference `z ^ k * y` vanish. -/
+theorem coeff_eq_coeff_geom_sum (hπ : algebraMap O A π = 0) {y z : W A} (hz : z.coeff 0 = 0)
+    (h : (1 - z) * y = 1) {n k : ℕ} (hnk : n < k) :
+    y.coeff n = (∑ i ∈ Finset.range k, z ^ i).coeff n := by
+  have hy : y - ∑ i ∈ Finset.range k, z ^ i = z ^ k * y := by
+    linear_combination (∑ i ∈ Finset.range k, z ^ i) * h - y * mul_neg_geom_sum z k
+  -- For `z = V u` and `k = m + 1`, the power `z ^ k` is `π ^ m * V (u ^ k)`.
+  have hzk : truncate k (z ^ k) = 0 := (mem_ker_truncate _).mpr fun i hi ↦ by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hnk.ne_bot
+    have hV := verschiebung_pow_pow_succ 1 m (mk fun i ↦ z.coeff (i + 1) : W A)
+    rw [pow_one, one_mul, verschiebung_mk_coeff_succ hz] at hV
+    rw [hV, coeff_algebraMap_pow_mul hπ]
+    split_ifs with him
+    · rfl
+    · simp [show i - m = 0 by lia, (Nat.card_pos (α := ResidueField O)).ne']
+  have hyk : truncate k y = truncate k (∑ i ∈ Finset.range k, z ^ i) := by
+    rw [← sub_eq_zero, ← map_sub, hy, map_mul, hzk, zero_mul]
+  simpa only [coeff_truncate] using congrArg (fun w ↦ w.coeff ⟨n, hnk⟩) hyk
 
 /-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
 vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
