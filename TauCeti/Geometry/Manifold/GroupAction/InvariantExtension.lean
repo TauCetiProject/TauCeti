@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
 import TauCeti.MeasureTheory.Group.OrbitAverage
@@ -93,14 +94,13 @@ theorem _root_.ContMDiffOn.exists_contMDiff_smul_invariant_eventuallyEq {C U : S
     ∃ F : M → V, ContMDiff J 𝓘(ℝ, V) k F ∧ (∀ (a : G) x, F (a • x) = F x) ∧ F =ᶠ[𝓝ˢ C] f := by
   obtain ⟨χ, hχ, hχ1, hχU, -, hχG⟩ :=
     hC.exists_contMDiff_one_nhds_tsupport_subset_of_properSMul J IG hU hCU hUG
-  refine ⟨fun x ↦ χ x • f x, contMDiff_of_tsupport fun x hx ↦ ?_, fun a x ↦ ?_,
-    hχ1.mono fun x hx ↦ by simp [hx]⟩
-  · exact (hχ.of_le (mod_cast le_top)).contMDiffAt.smul
-      (hf.contMDiffAt (hU.mem_nhds (hχU (tsupport_smul_subset_left _ _ hx))))
-  · by_cases hx : x ∈ U
-    · simp only [hχG, hfG a x hx]
-    · have hx0 : χ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχU h)
-      simp only [hχG, hx0, zero_smul]
+  refine ⟨fun x ↦ χ x • f x,
+    hf.contMDiff_smul_of_tsupport_subset hU (hχ.of_le (mod_cast le_top)).contMDiffOn hχU,
+    fun a x ↦ ?_, hχ1.mono fun x hx ↦ by simp [hx]⟩
+  by_cases hx : x ∈ U
+  · simp only [hχG, hfG a x hx]
+  · have hx0 : χ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχU h)
+    simp only [hχG, hx0, zero_smul]
 
 end TauCeti
 

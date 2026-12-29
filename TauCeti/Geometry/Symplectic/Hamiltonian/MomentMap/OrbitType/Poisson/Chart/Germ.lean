@@ -118,11 +118,6 @@ variable {h : σ.IsEquivariantMomentMap μ} {hN : τ.IsEquivariantMomentMap μN}
   {U : Set M} {S : Set N} {ψ : N → M}
   {q : orbitRel.Quotient G (h.orbitPreimageSubMulAction c)}
 
-/-- The restriction along the slice map of an invariant smooth function is smooth. -/
-private theorem contMDiffOn_comp (hS : IsInducedBySliceMap χ U S ψ) {f : M → ℝ}
-    (hf : ContMDiff IM 𝓘(ℝ) ∞ f) : ContMDiffOn IN 𝓘(ℝ) ∞ (f ∘ ψ) S :=
-  hf.comp_contMDiffOn hS.contMDiffOn
-
 /-- The restriction along the slice map of an invariant function is invariant. -/
 private theorem comp_smul (hS : IsInducedBySliceMap χ U S ψ) {f : M → ℝ}
     (hfG : ∀ (g : G) x, f (g • x) = f x) (k : L) (v : N) (hv : v ∈ S) :
@@ -168,7 +163,7 @@ private theorem coe_comp_symm_mem (hS : IsInducedBySliceMap χ U S ψ) [ProperSM
   obtain ⟨_, hχv⟩ := hS.exists_apply_mk_eq v hv
   rw [hχv]
   refine (hN.coe_mem_reducedSmoothGerms_iff_exists_contMDiffOn v).2 ⟨S, f ∘ ψ, hS.isOpen_S,
-    hS.smul_mem_S, hv, hS.contMDiffOn_comp hf, hS.comp_smul hfG, fun u hu ↦ ?_⟩
+    hS.smul_mem_S, hv, hf.comp_contMDiffOn hS.contMDiffOn, hS.comp_smul hfG, fun u hu ↦ ?_⟩
   obtain ⟨hψu, -⟩ := hS.exists_apply_mk_eq u hu
   rw [comp_apply, hS.symm_mk hu hψu, hF, comp_apply]
 
@@ -210,8 +205,9 @@ private theorem reducedPoissonBracket_eventuallyEq (hS : IsInducedBySliceMap χ 
     exact hu.symm.trans ((congrArg F (hS.symm_mk huS hψu)).trans (hFf _))
   rw [comp_apply, hχv, h.reducedPoissonBracket_mk hσ hσG hf₁ hf₁G hFf₁ hf₂ hf₂G hFf₂,
     hN.reducedPoissonBracket_mk_of_contMDiffOn hτ hτL hF₁' hF₂' hS.isOpen_S hS.smul_mem_S
-      (hS.contMDiffOn_comp hf₁) (hS.comp_smul hf₁G) (hS.contMDiffOn_comp hf₂) (hS.comp_smul hf₂G)
-      v hv (hlift hFf₁ h₁') (hlift hFf₂ h₂')]
+      (hf₁.comp_contMDiffOn hS.contMDiffOn) (hS.comp_smul hf₁G)
+      (hf₂.comp_contMDiffOn hS.contMDiffOn) (hS.comp_smul hf₂G) v hv
+      (hlift hFf₁ h₁') (hlift hFf₂ h₂')]
   exact hS.poissonBracket_eq f₁ f₂ hf₁ hf₂ hf₁G hf₂G v hv
 
 /-- Composition with `χ`, as a homomorphism of algebras of germs of smooth functions. -/
