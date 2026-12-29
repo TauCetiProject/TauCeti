@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.MeanValue
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.NumberTheory.ZetaValues
@@ -49,6 +50,7 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
   also viewed in `ℂ`, hence `O(1)` along every filter.
 * `TauCeti.exists_norm_bernoulliFun_fract_le`: every periodic Bernoulli function `Bₖ({x})` is
   bounded.
+* `TauCeti.continuous_bernoulliFun_fract`: for `k ≠ 1`, `Bₖ({x})` is continuous.
 * `IntervalIntegrable.bernoulliFun_fract_smul`: the remainder integrands
   `Bₖ({x}) g(x)` are interval integrable whenever `g` is.
 * `TauCeti.intervalIntegrable_bernoulliFun_fract`: `Bₖ({x})` is interval integrable.
@@ -190,6 +192,13 @@ theorem abs_bernoulliFun_fract_le_iSup (k : ℕ) (x : ℝ) :
   le_ciSup (f := fun v : Set.Icc (0 : ℝ) 1 ↦ |bernoulliFun k v|)
     (isCompact_range (by fun_prop)).bddAbove
     ⟨Int.fract x, Int.fract_nonneg x, (Int.fract_lt_one x).le⟩
+
+/-- For `k ≠ 1`, the periodic Bernoulli function `Bₖ({x})` is continuous, since `Bₖ(0) = Bₖ(1)`;
+the sawtooth `B₁({x})` jumps at the integers. -/
+theorem continuous_bernoulliFun_fract {k : ℕ} (hk : k ≠ 1) :
+    Continuous fun x : ℝ ↦ bernoulliFun k (Int.fract x) :=
+  ContinuousOn.comp_fract'' (continuous_bernoulliFun k).continuousOn
+    (bernoulliFun_endpoints_eq_of_ne_one hk).symm
 
 /-- One integration by parts against a shifted Bernoulli polynomial on `[c, d]`. -/
 private theorem integral_bernoulliFun_sub_smul {u u' : ℝ → E} {c d : ℝ} (hcd : c ≤ d) (t : ℝ)
