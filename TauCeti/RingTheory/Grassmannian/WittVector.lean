@@ -33,8 +33,9 @@ it goes to the kernel of the base change of `g`
 * `TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`: base change of the kernels.
 * `TauCeti.Grassmannian.wittReductionPiEquiv`: for a perfect ring `S` with `p = 0`, points of the
   Grassmannian of `(W(S) ⧸ p)ᶥ` over `W(S) ⧸ p` as points of the Grassmannian of `Sᶥ` over `S`.
-* `TauCeti.Grassmannian.mem_wittReductionPiEquiv_iff`: its description by the coordinatewise
-  reduction `W(S) → S`.
+* `TauCeti.Grassmannian.mem_wittReductionPiEquiv_iff`,
+  `TauCeti.Grassmannian.mem_wittReductionPiEquiv_symm_iff`: its description, and that of its
+  inverse, by the coordinatewise reduction `W(S) → S`.
 -/
 
 public section
@@ -160,6 +161,13 @@ theorem mem_wittReductionPiEquiv_iff
       (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
   simp_rw [wittReductionPiEquiv, ← WittVector.quotientPEquivOfNatCastEqZero_mk hS,
     mem_piMapEquiv_iff]
+
+/-- The inverse of `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
+@[simp]
+theorem mem_wittReductionPiEquiv_symm_iff {N : G(k, ι → S; S)} {x : ι → 𝕎 S} :
+    (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ ((wittReductionPiEquiv hS).symm N).toSubmodule ↔
+      (fun i ↦ (x i).coeff 0) ∈ N.toSubmodule := by
+  rw [← mem_wittReductionPiEquiv_iff hS, Equiv.apply_symm_apply]
 
 end Pi
 

@@ -101,15 +101,23 @@ theorem toSubmodule_wittBialynickiBirulaEquiv_of_awayNatCastBaseChange_eq {T : T
     (wittBialynickiBirulaEquiv k ι hT Λ').toSubmodule =
       Submodule.span T ((f ∘ ·) '' (wittBialynickiBirulaEquiv k ι hS Λ).toSubmodule) := by
   let := f.toAlgebra
+  have hφ : ⇑((Algebra.linearMap S T).compLeft ι) = (f ∘ ·) := by
+    ext
+    simp [RingHom.algebraMap_toAlgebra]
+  rw [← hφ]
   -- Both points have quotients of rank `k`, so it suffices to compare the generators.
-  refine Grassmannian.toSubmodule_eq_span_of_span_le (f := (Algebra.linearMap S T).compLeft ι)
+  refine Grassmannian.toSubmodule_eq_span_of_span_le
     (IsBaseChange.finitePow ι (.linearMap S T)).liftBaseChange_bijective.2 (Submodule.span_le.2 ?_)
   rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨w, rfl⟩ := (constantCoeff_surjective p).comp_left u
+  obtain ⟨w, rfl : constantCoeff ∘ w = u⟩ := (constantCoeff_surjective p).comp_left u
   have hw := compLeft_mem_awayNatCastBaseChange (WittVector.map f)
     (coeff_zero_mem_wittBialynickiBirulaEquiv_iff.1 hu)
   rw [h] at hw
-  refine (coeff_zero_mem_wittBialynickiBirulaEquiv_iff (w := fun i ↦ WittVector.map f (w i))).2 ?_
+  have hwf : f ∘ constantCoeff ∘ w = fun i ↦ (WittVector.map f (w i)).coeff 0 := by
+    ext i
+    rw [map_coeff, Function.comp_apply, Function.comp_apply, constantCoeff_apply]
+  simp only [hφ, SetLike.mem_coe]
+  rw [hwf, coeff_zero_mem_wittBialynickiBirulaEquiv_iff]
   convert hw using 1
   ext i
   simp

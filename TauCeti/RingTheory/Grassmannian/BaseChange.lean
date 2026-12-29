@@ -137,9 +137,9 @@ section Pi
 
 variable {ι : Type*} [Finite ι] {S T : Type w} [CommRing S] [CommRing T]
 
-/-- **Points along an isomorphism of rings.** An isomorphism `e : S ≃+* T` identifies the points over
-`S` of the Grassmannian of `Sᶥ` with the points over `T` of the Grassmannian of `Tᶥ`, by applying `e`
-to the coordinates (`mem_piMapEquiv_iff`). -/
+/-- **Points along an isomorphism of rings.** An isomorphism `e : S ≃+* T` identifies the points
+over `S` of the Grassmannian of `Sᶥ` with the points over `T` of the Grassmannian of `Tᶥ`, by
+applying `e` to the coordinates (`mem_piMapEquiv_iff`). -/
 noncomputable def piMapEquiv (e : S ≃+* T) : G(k, ι → S; S) ≃ G(k, ι → T; T) :=
   letI := Fintype.ofFinite ι
   letI := Classical.decEq ι

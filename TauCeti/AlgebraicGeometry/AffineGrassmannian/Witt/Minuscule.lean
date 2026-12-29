@@ -33,8 +33,6 @@ the test algebras are perfect of characteristic `p`.
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.perfectAlgebraSchubertCellWittLattice p n μ k`: the functor of
-  points of the Schubert cell of type `μ` on perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.schubertCellIsoGrassmannian`: the isomorphism from the cell to a
   Grassmannian, for `μ` with entries `0` and `1`.
 
@@ -42,8 +40,9 @@ the test algebras are perfect of characteristic `p`.
 
 * `TauCeti.AffineGrassmannian.schubertCellWittLatticeSubfunctor_eq_of_forall_le_one`: a minuscule
   cell is equal to the bounded piece `Gr_{≤μ}`.
-* `TauCeti.AffineGrassmannian.mem_schubertCellIsoGrassmannian_hom_app_iff`: the isomorphism sends a
-  lattice to its reduction modulo `p`.
+* `TauCeti.AffineGrassmannian.mem_schubertCellIsoGrassmannian_hom_app_iff`,
+  `TauCeti.AffineGrassmannian.mem_schubertCellIsoGrassmannian_inv_app_iff`: the isomorphism sends a
+  lattice to its reduction modulo `p`, and its inverse sends a point to its preimage in `W(S)ⁿ`.
 * `TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraSchubertCellWittLattice`:
   a minuscule cell is a perfect scheme.
 
@@ -98,21 +97,9 @@ section Grassmannian
 
 open _root_.CommAlgCat _root_.TauCeti.CommAlgCat FunctorOfPoints.Perfect
 
-variable (k : Type u) [CommRing k]
+variable {k : Type u} [CommRing k]
 
-variable (p n μ) in
-/-- **The Schubert cell on perfect `k`-algebras.** A perfect `k`-algebra `S` in which `p = 0` goes
-to the points over `S` of the Schubert cell of type `μ` in the Witt vector affine Grassmannian, and
-a map of `k`-algebras to base change of lattices. -/
-noncomputable abbrev perfectAlgebraSchubertCellWittLattice :
-    PerfectFpAlgCat.{u} p k ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
-        (schubertCellWittLatticeSubfunctor p n μ).toFunctor
-
-variable {k} (S : PerfectFpAlgCat.{u} p k)
+variable (S : PerfectFpAlgCat.{u} p k)
 
 variable (hμ : ∀ i, μ i ≤ 1)
 
@@ -124,6 +111,8 @@ private noncomputable def cellEquiv :
   let A : (isReducedFpAlgebra.{u} p).FullSubcategory :=
     ⟨.of S.obj, isPerfectFpAlgebra_le_isReducedFpAlgebra _ (isPerfectFpAlgebra_iff.mpr hS)⟩
   have : PerfectRing A.obj p := hS.1
+  -- The value of the functor at `S` is, by definition, the subtype of the lattices over `A` which
+  -- lie in the Schubert cell.
   ((Equiv.subtypeEquivRight fun _ ↦
     mem_schubertCellWittLatticeSubfunctor_iff_isMinusculeModification (A := A) hμ).trans
       (wittBialynickiBirulaEquiv _ (Fin n) S.property.natCast_eq_zero)).trans
@@ -144,14 +133,6 @@ private theorem mem_cellEquiv_iff
   -- Both sides are membership in the lattice underlying `Λ`: `Equiv.subtypeEquivRight` keeps it.
   exact Iff.rfl
 
-/-- The functor of points of the cell sends a morphism to base change of lattices along the induced
-map of Witt vectors. -/
-theorem coe_perfectAlgebraSchubertCellWittLattice_map {S T : PerfectFpAlgCat.{u} p k}
-    (f : S ⟶ T) (Λ : (perfectAlgebraSchubertCellWittLattice p n μ k).obj S) :
-    ((perfectAlgebraSchubertCellWittLattice p n μ k).map f Λ).val =
-      awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) Λ.val :=
-  (rfl)
-
 /-- `cellEquiv` commutes with base change along a map of perfect `k`-algebras. -/
 private theorem map_cellEquiv {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
     (Λ : (perfectAlgebraSchubertCellWittLattice p n μ k).obj S) :
@@ -166,6 +147,8 @@ private theorem map_cellEquiv {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
     LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
     LinearEquiv.symm_symm] at hz ⊢
   rw [TensorProduct.piScalarRight_rTensor S.obj]
+  -- `Equiv.subtypeEquivRight` keeps the lattice underlying a point of the cell. As in `cellEquiv`,
+  -- the values of the functor are subtypes of lattices, by definition.
   exact (toSubmodule_wittBialynickiBirulaEquiv_of_awayNatCastBaseChange_eq
     (f.hom.hom : S.obj →+* T.obj) ((Equiv.subtypeEquivRight_apply_coe ..).trans
       (coe_perfectAlgebraSchubertCellWittLattice_map f Λ)).symm).ge
@@ -199,6 +182,19 @@ theorem mem_schubertCellIsoGrassmannian_hom_app_iff
   -- The component at `S` of `NatIso.ofComponents` is `cellEquiv S hμ`, and the value at `S` of the
   -- Grassmannian functor is the set of points over `S`, both by definition.
   mem_cellEquiv_iff S hμ hz
+
+/-- The lattice attached to a point `N` of the Grassmannian over `S` is the preimage of `N`: a
+vector of `W(S)ⁿ` lies in it exactly when its reduction modulo `p` lies in `N`. -/
+theorem mem_schubertCellIsoGrassmannian_inv_app_iff
+    {N : (Grassmannian.perfectFunctor p (Fin n → k) #{i | 0 < μ i}).obj S}
+    {z : S.obj ⊗[k] (Fin n → k)} {x : Fin n → 𝕎 S.obj}
+    (hz : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (x i).coeff 0) :
+    (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (x i)) ∈
+        (((schubertCellIsoGrassmannian p n μ k hμ).inv.app S N).val :
+          ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+            (Fin n → Localization.Away (p : 𝕎 S.obj))) ↔
+      z ∈ N.toSubmodule := by
+  rw [← mem_schubertCellIsoGrassmannian_hom_app_iff k S hμ hz, Iso.inv_hom_id_app_apply]
 
 variable (k) in
 include hμ in

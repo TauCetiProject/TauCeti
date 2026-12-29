@@ -123,6 +123,15 @@ theorem toSubmodule_bialynickiBirulaEquiv
   · rintro ⟨x, hx, rfl⟩
     exact (mk_mem_bialynickiBirulaEquiv_iff hξ).2 hx
 
+/-- A vector `x` of `Bⁿ` lies in the lattice attached to a point `N` of the Grassmannian exactly
+when its reduction modulo `ξ` lies in `N`. -/
+@[simp]
+theorem algebraMap_mem_bialynickiBirulaEquiv_symm_iff
+    {N : G(k, n → B ⧸ Ideal.span {ξ}; B ⧸ Ideal.span {ξ})} {x : n → B} :
+    (fun i ↦ algebraMap B K (x i)) ∈ ((bialynickiBirulaEquiv (K := K) k hξ).symm N).val ↔
+      (fun i ↦ Ideal.Quotient.mk (Ideal.span {ξ}) (x i)) ∈ N.toSubmodule := by
+  rw [← mk_mem_bialynickiBirulaEquiv_iff hξ, Equiv.apply_symm_apply]
+
 /-- The lattice attached to a point `N` of the Grassmannian consists of the vectors of `Bⁿ` whose
 reduction modulo `ξ` lies in `N`. -/
 theorem mem_bialynickiBirulaEquiv_symm_iff {N : G(k, n → B ⧸ Ideal.span {ξ}; B ⧸ Ideal.span {ξ})}
@@ -217,15 +226,21 @@ theorem toSubmodule_bialynickiBirulaEquiv_baseChange (hξ : IsUnit (algebraMap B
   let : Algebra (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ}) :=
     Ideal.Quotient.algebraQuotientOfLEComap
       ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.mem_span_singleton_self _))
+  let φ := (Algebra.linearMap (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ})).compLeft n
+  -- The `algebraMap` of this algebra is `Ideal.quotientMap`, by definition.
+  have hφ : ⇑φ = fun y i ↦ Ideal.quotientMap _ (algebraMap B B')
+      ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.mem_span_singleton_self _)) (y i) := rfl
+  rw [← hφ]
   -- Both points have quotients of rank `k`, so it suffices to compare the generators.
   refine Grassmannian.toSubmodule_eq_span_of_span_le
-    (f := (Algebra.linearMap (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ})).compLeft n)
     (IsBaseChange.finitePow n (.linearMap _ _)).liftBaseChange_bijective.2 (Submodule.span_le.2 ?_)
   rintro _ ⟨y, hy, rfl⟩
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
   have hx := apply_mem_baseChange (B' := B') S (.finitePow n (.linearMap K K'))
     ((mk_mem_bialynickiBirulaEquiv_iff hξ).1 hy)
-  refine (mk_mem_bialynickiBirulaEquiv_iff _ (x := fun i ↦ algebraMap B B' (x i))).2 ?_
+  have hxφ : φ (Ideal.Quotient.mk _ ∘ x) = fun i ↦ Ideal.Quotient.mk _ (algebraMap B B' (x i)) := by
+    simp only [hφ, Function.comp_apply, Ideal.quotientMap_mk]
+  rw [SetLike.mem_coe, hxφ, mk_mem_bialynickiBirulaEquiv_iff]
   convert hx using 1
   ext i
   simp [← IsScalarTower.algebraMap_apply]
