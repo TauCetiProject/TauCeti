@@ -30,8 +30,8 @@ over `ULift S` if it is so over `S`. A linear map over `S` is linear over `ULift
 
 ## Main results
 
-* `TauCeti.Module.finite_ulift`, `TauCeti.Module.isTorsionFree_ulift`: a finite or torsion-free
-  `S`-module is finite or torsion-free over `ULift S`.
+* `TauCeti.Module.finite_ulift_left`, `TauCeti.Module.isTorsionFree_ulift_left`: a finite or
+  torsion-free `S`-module is finite or torsion-free over `ULift S`.
 -/
 
 public section
@@ -61,11 +61,12 @@ namespace TauCeti.Module
 variable {S : Type uS} {M : Type uM} [Semiring S] [AddCommMonoid M] [Module S M]
 
 /-- A finite `S`-module is finite over the lift of `S` to a higher universe. -/
-instance finite_ulift [Module.Finite S M] : Module.Finite (ULift.{w} S) M :=
+instance finite_ulift_left [Module.Finite S M] : Module.Finite (ULift.{w} S) M :=
   .of_restrictScalars_finite S _ _
 
 /-- A torsion-free `S`-module is torsion-free over the lift of `S` to a higher universe. -/
-instance isTorsionFree_ulift [Module.IsTorsionFree S M] : Module.IsTorsionFree (ULift.{w} S) M :=
+instance isTorsionFree_ulift_left [Module.IsTorsionFree S M] :
+    Module.IsTorsionFree (ULift.{w} S) M :=
   .comap ULift.ringEquiv (fun r ↦ (isRegular_map_iff ULift.ringEquiv r).2)
     fun r x ↦ (ULift.smul_def r x).symm
 
