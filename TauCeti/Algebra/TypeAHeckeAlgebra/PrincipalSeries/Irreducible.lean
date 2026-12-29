@@ -37,8 +37,6 @@ principal series onto the quotient, and both have dimension `n!`.
 
 * `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.isSimpleModule`: the principal series is simple on
   the regular locus.
-* `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_smul_eq_iff`: on the regular locus, the joint
-  weights of the lattice on the principal series are exactly the reorderings of `ξ`.
 
 ## References
 
@@ -80,12 +78,8 @@ private theorem sub_mul_orbitEval_adjDemazureLusztig (t : K) (ξ : Fin n → Kˣ
       (1 - t) * ξ (w (strandSucc i)) * orbitEval ξ f w +
         (t * ξ (w (strand i)) - ξ (w (strandSucc i))) *
           orbitEval ξ f (w * (permCoxeterSystem n).simple i) := by
-  have h : LaurentRing.adjDemazureLusztig t n i =
-      LaurentRing.demazureLusztig t (strand_ne_strandSucc i) := by
-    rw [LaurentRing.adjDemazureLusztig_def]
-    exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand i).symm)
-      (Fin.ext (val_strandSucc i).symm) _ _
-  rw [permCoxeterSystem_simple, transposition_eq_swap, h]
+  rw [permCoxeterSystem_simple, transposition_eq_swap,
+    LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]
   simpa only [orbitEval_apply, Equiv.Perm.coe_mul, Function.comp_assoc, Function.comp_apply,
     Algebra.algebraMap_self, RingHom.id_apply] using
     sub_mul_aeval_demazureLusztig t (strand_ne_strandSucc i) (ξ ∘ w) f
@@ -182,63 +176,35 @@ private theorem finrank_quotient_orbitKer (hξ : Function.Injective ξ) :
       (orbitEval_surjective hξ)).finrank_eq, finrank_eq_factorial,
     Module.finrank_fintype_fun_eq_card, Fintype.card_perm, Fintype.card_fin]
 
-/-- On the regular locus, the principal series is the space of functions on the orbit of `ξ`, as a
-quotient of the polynomial representation. Hence it is simple, and every point of the orbit is the
-weight of some vector. -/
-private theorem isSimpleModule_and_exists_smul_eq (hξ : Function.Injective ξ)
-    (ht : ∀ i j, i ≠ j → (ξ i : K) ≠ (q : K) ^ 2 * ξ j) :
-    IsSimpleModule (demazureLusztigSubalgebra ((q : K) ^ 2) n) (PrincipalSeries ((q : K) ^ 2) ξ) ∧
-      ∀ w : Equiv.Perm (Fin n), ∃ v : PrincipalSeries ((q : K) ^ 2) ξ, v ≠ 0 ∧ ∀ p,
-        LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • v = aeval (ξ ∘ w) p • v := by
-  choose e he using fun w : Equiv.Perm (Fin n) ↦ orbitEval_surjective hξ (Pi.single w 1)
-  have hne (w : Equiv.Perm (Fin n)) : e w ∉ orbitKer ((q : K) ^ 2) hξ := by
-    rw [mem_orbitKer, he]
-    exact Pi.single_ne_zero_iff.mpr one_ne_zero
-  -- The indicator function of a point has the point as its weight.
-  have hw (w : Equiv.Perm (Fin n)) (p : LaurentRing K (Fin n)) :
-      LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • e w - aeval (ξ ∘ w) p • e w ∈
-        orbitKer ((q : K) ^ 2) hξ := by
-    rw [mem_orbitKer, LaurentRing.toDemazureLusztigSubalgebra_smul, map_sub, map_mul, map_smul, he]
-    funext v
-    obtain rfl | hv := eq_or_ne v w
-    · simp [orbitEval_apply]
-    · simp [hv]
-  -- Both statements are proved for the module induced from the character, which the series is.
-  let i := inducedCharacterModuleEquiv ((q : K) ^ 2) ξ
-  have : FiniteDimensional K (InducedCharacterModule
-      (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
-      (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n) (aeval ξ)) :=
-    Module.Finite.equiv (i.restrictScalars K).symm
-  have hdim := (i.restrictScalars K).finrank_eq.trans (finrank_quotient_orbitKer hξ).symm
-  have := InducedCharacterModule.isSimpleModule_of_isCoatom (isCoatom_orbitKer hξ ht) hdim (hne 1)
-    (hw 1)
-  refine ⟨IsSimpleModule.congr i.symm, fun w ↦ ?_⟩
-  obtain ⟨x, hx0, hx⟩ := InducedCharacterModule.exists_smul_eq_of_isCoatom (isCoatom_orbitKer hξ ht)
-    hdim (hne 1) (hw 1) (hne w) (hw w)
-  exact ⟨i x, i.map_ne_zero_iff.mpr hx0, fun p ↦ by
-    rw [← map_smul, hx, ← algebraMap_smul (demazureLusztigSubalgebra ((q : K) ^ 2) n), map_smul,
-      algebraMap_smul]⟩
-
 /-- **The regular principal series is irreducible.** Let `K` be a field and `t = q²`. If the units
 `ξ_i` are distinct and `ξ_i ≠ t ξ_j` for `i ≠ j`, that is if no ratio `ξ_i / ξ_j` with `i ≠ j` is
 `1`, `t` or `t⁻¹`, then the principal series of `ξ` is a simple module. -/
 theorem isSimpleModule (hξ : Function.Injective ξ)
     (ht : ∀ i j, i ≠ j → (ξ i : K) ≠ (q : K) ^ 2 * ξ j) :
     IsSimpleModule (demazureLusztigSubalgebra ((q : K) ^ 2) n)
-      (PrincipalSeries ((q : K) ^ 2) ξ) :=
-  (isSimpleModule_and_exists_smul_eq hξ ht).1
-
-/-- On the regular locus, the joint weights of the lattice on the principal series of `ξ` are
-exactly the reorderings of `ξ`. -/
-theorem exists_smul_eq_iff (hξ : Function.Injective ξ)
-    (ht : ∀ i j, i ≠ j → (ξ i : K) ≠ (q : K) ^ 2 * ξ j) {χ : Fin n → Kˣ} :
-    (∃ v : PrincipalSeries ((q : K) ^ 2) ξ, v ≠ 0 ∧
-      ∀ i, LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n (X i) • v = (χ i : K) • v) ↔
-      ∃ w : Equiv.Perm (Fin n), χ = ξ ∘ w := by
-  refine ⟨fun ⟨v, hv0, hv⟩ ↦ exists_perm_of_smul_eq hv0 hv, ?_⟩
-  rintro ⟨w, rfl⟩
-  obtain ⟨v, hv0, hv⟩ := (isSimpleModule_and_exists_smul_eq hξ ht).2 w
-  exact ⟨v, hv0, fun i ↦ by rw [hv, aeval_X]⟩
+      (PrincipalSeries ((q : K) ^ 2) ξ) := by
+  -- The indicator function of `ξ` in the space of functions on the orbit has weight `ξ`.
+  obtain ⟨e, he⟩ := orbitEval_surjective hξ (Pi.single 1 1)
+  have hne : e ∉ orbitKer ((q : K) ^ 2) hξ := by
+    rw [mem_orbitKer, he]
+    exact Pi.single_ne_zero_iff.mpr one_ne_zero
+  have hw (p : LaurentRing K (Fin n)) :
+      LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • e - aeval ξ p • e ∈
+        orbitKer ((q : K) ^ 2) hξ := by
+    rw [mem_orbitKer, LaurentRing.toDemazureLusztigSubalgebra_smul, map_sub, map_mul, map_smul, he]
+    funext v
+    obtain rfl | hv := eq_or_ne v 1
+    · simp [orbitEval_apply]
+    · simp [hv]
+  -- The simplicity criterion is stated for the module induced from the character.
+  let i := inducedCharacterModuleEquiv ((q : K) ^ 2) ξ
+  have : FiniteDimensional K (InducedCharacterModule
+      (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
+      (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n) (aeval ξ)) :=
+    Module.Finite.equiv (i.restrictScalars K).symm
+  have := InducedCharacterModule.isSimpleModule_of_isCoatom (isCoatom_orbitKer hξ ht)
+    ((i.restrictScalars K).finrank_eq.trans (finrank_quotient_orbitKer hξ).symm) hne hw
+  exact IsSimpleModule.congr i.symm
 
 end TypeAHeckeAlgebra.PrincipalSeries
 

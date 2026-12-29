@@ -47,6 +47,8 @@ these multiples are independent over the Laurent ring acting on the right.
   the triangular rule for moving Laurent polynomials past `T_w`.
 * `TauCeti.TypeAHeckeAlgebra.bernsteinEquiv_symm_mul`: the Bernstein coefficients are linear for
   right multiplication by Laurent polynomials.
+* `TauCeti.TypeAHeckeAlgebra.mem_lengthSpan_iff`: an operator is a combination of the `T_v p` with
+  `v` of length less than `k` if and only if its Bernstein coefficients vanish from length `k` on.
 
 ## References
 
@@ -196,6 +198,12 @@ private theorem sumTwMul_apply (c : Equiv.Perm (Fin n) → LaurentRing R (Fin n)
       LaurentRing.toDemazureLusztigSubalgebra _ n (c w) := by
   simp [sumTwMul]
 
+private theorem sumTwMul_single (w : Equiv.Perm (Fin n)) (p : LaurentRing R (Fin n)) :
+    sumTwMul q n (Pi.single w p) = toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w) *
+      LaurentRing.toDemazureLusztigSubalgebra _ n p := by
+  rw [sumTwMul_apply, Finset.sum_eq_single w (fun v _ hv ↦ by simp [hv]) (by simp),
+    Pi.single_eq_same]
+
 private theorem mul_mem_range_sumTwMul (h : TypeAHeckeAlgebra R q n)
     (p : LaurentRing R (Fin n)) :
     toDemazureLusztigSubalgebra q n h * LaurentRing.toDemazureLusztigSubalgebra _ n p ∈
@@ -205,9 +213,7 @@ private theorem mul_mem_range_sumTwMul (h : TypeAHeckeAlgebra R q n)
   induction hh using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨w, rfl⟩ := hx
-    refine ⟨Pi.single w p, ?_⟩
-    rw [sumTwMul_apply, Finset.sum_eq_single w (fun v _ hv ↦ by simp [hv]) (by simp)]
-    simp
+    exact ⟨Pi.single w p, sumTwMul_single w p⟩
   | zero => simp
   | add x y _ _ hx hy => rw [map_add, add_mul]; exact add_mem hx hy
   | smul r x _ hx => rw [map_smul, smul_mul_assoc]; exact Submodule.smul_mem _ _ hx
@@ -376,9 +382,8 @@ theorem bernsteinEquiv_apply (c : Equiv.Perm (Fin n) → LaurentRing R (Fin n)) 
 theorem bernsteinEquiv_single (w : Equiv.Perm (Fin n)) (p : LaurentRing R (Fin n)) :
     bernsteinEquiv q n (Pi.single w p) =
       toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w) *
-        LaurentRing.toDemazureLusztigSubalgebra _ n p := by
-  rw [bernsteinEquiv_apply, Finset.sum_eq_single w (fun v _ hv ↦ by simp [hv]) (by simp),
-    Pi.single_eq_same]
+        LaurentRing.toDemazureLusztigSubalgebra _ n p :=
+  sumTwMul_single w p
 
 /-- The only nonzero Bernstein coefficient of `T_w p` is `p`, at `w`. -/
 @[simp]
@@ -395,6 +400,7 @@ theorem bernsteinEquiv_symm_Tw (w : Equiv.Perm (Fin n)) :
   simpa only [map_one, mul_one] using bernsteinEquiv_symm_Tw_mul (q := q) w 1
 
 /-- The Bernstein coefficients are the coordinates in the Bernstein basis. -/
+@[simp]
 theorem bernsteinBasis_repr_of (a : demazureLusztigSubalgebra ((q : R) ^ 2) n)
     (w : Equiv.Perm (Fin n)) :
     (bernsteinBasis q n).repr (.of _ a) w = op ((bernsteinEquiv q n).symm a w) := by
@@ -412,18 +418,32 @@ theorem bernsteinEquiv_symm_mul (a : demazureLusztigSubalgebra ((q : R) ^ 2) n)
   rw [← bernsteinBasis_repr_of, ← AlgHom.coe_toRingHom, ← BalancedExtension.Scalars.op_smul_of,
     map_smul, smul_apply, bernsteinBasis_repr_of, smul_eq_mul, op_mul]
 
-/-- A combination of operators `T_v p` with `v` of length less than `k` has no Bernstein
-coefficient at the permutations of length at least `k`. -/
-theorem bernsteinEquiv_symm_apply_eq_zero_of_mem_lengthSpan {k : ℕ}
+/-- An operator is a combination of the `T_v p` with `v` of length less than `k` if and only if its
+Bernstein coefficients at the permutations of length at least `k` vanish. -/
+theorem mem_lengthSpan_iff {k : ℕ} {a : demazureLusztigSubalgebra ((q : R) ^ 2) n} :
+    a ∈ lengthSpan q n k ↔ ∀ w : Equiv.Perm (Fin n), k ≤ (permCoxeterSystem n).length w →
+      (bernsteinEquiv q n).symm a w = 0 := by
+  refine ⟨fun ha w hw ↦ ?_, fun h ↦ ?_⟩
+  · have hle : lengthSpan q n k ≤
+        LinearMap.ker (LinearMap.proj w ∘ₗ (bernsteinEquiv q n).symm.toLinearMap) := by
+      refine lengthSpan_le.mpr fun v p hv ↦ ?_
+      have hvw : w ≠ v := by rintro rfl; omega
+      simp [hvw]
+    simpa using hle ha
+  · rw [← (bernsteinEquiv q n).apply_symm_apply a, bernsteinEquiv_apply]
+    refine Submodule.sum_mem _ fun w _ ↦ ?_
+    obtain hw | hw := lt_or_ge ((permCoxeterSystem n).length w) k
+    · exact Tw_mul_mem_lengthSpan hw _
+    · simp [h w hw]
+
+/-- The combinations of the `T_v p` with `v` of length less than `k` are stable under right
+multiplication by Laurent polynomials. -/
+theorem mul_laurentRing_toDemazureLusztigSubalgebra_mem_lengthSpan {k : ℕ}
     {a : demazureLusztigSubalgebra ((q : R) ^ 2) n} (ha : a ∈ lengthSpan q n k)
-    {w : Equiv.Perm (Fin n)} (hw : k ≤ (permCoxeterSystem n).length w) :
-    (bernsteinEquiv q n).symm a w = 0 := by
-  have h : lengthSpan q n k ≤
-      LinearMap.ker (LinearMap.proj w ∘ₗ (bernsteinEquiv q n).symm.toLinearMap) := by
-    refine lengthSpan_le.mpr fun v p hv ↦ ?_
-    have hvw : w ≠ v := by rintro rfl; omega
-    simp [hvw]
-  simpa using h ha
+    (p : LaurentRing R (Fin n)) :
+    a * LaurentRing.toDemazureLusztigSubalgebra _ n p ∈ lengthSpan q n k :=
+  mem_lengthSpan_iff.mpr fun w hw ↦ by
+    rw [bernsteinEquiv_symm_mul, mem_lengthSpan_iff.mp ha w hw, zero_mul]
 
 end TypeAHeckeAlgebra
 

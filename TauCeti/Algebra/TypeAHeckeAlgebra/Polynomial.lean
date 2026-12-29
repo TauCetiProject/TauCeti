@@ -49,7 +49,18 @@ public section
 
 noncomputable section
 
-namespace TauCeti.TypeAHeckeAlgebra
+namespace TauCeti
+
+open BraidGroup in
+/-- The adjacent Laurent Demazure–Lusztig operator is the operator for the two strands `i` and
+`i + 1`. -/
+theorem LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand {R : Type*} [CommRing R] (t : R)
+    {n : ℕ} (i : Fin (n - 1)) :
+    adjDemazureLusztig t n i = demazureLusztig t (strand_ne_strandSucc i) := by
+  rw [adjDemazureLusztig_def]
+  exact demazureLusztig_congr _ (Fin.ext (val_strand i).symm) (Fin.ext (val_strandSucc i).symm) _ _
+
+namespace TypeAHeckeAlgebra
 
 open MvPolynomial BraidGroup
 
@@ -120,10 +131,7 @@ Demazure–Lusztig operator with parameter `q ^ 2` on the strands `i` and `i + 1
 theorem laurentRepresentation_T (r : Fin (n - 1)) :
     laurentRepresentation R q n (T q r) =
       (↑q⁻¹ : R) • LaurentRing.demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc r) := by
-  rw [laurentRepresentation, lift_T, LaurentRing.adjDemazureLusztig_def]
-  congr 1
-  exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand r).symm)
-    (Fin.ext (val_strandSucc r).symm) _ _
+  rw [laurentRepresentation, lift_T, LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]
 
 /-- The Laurent representation extends the polynomial representation along the inclusion of
 polynomials in Laurent polynomials. -/
@@ -196,10 +204,7 @@ theorem range_laurentRepresentation_sup_range_lmul :
       LaurentRing.demazureLusztigSubalgebra ((q : R) ^ 2) n := by
   have hT (i : Fin (n - 1)) : laurentRepresentation R q n (T q i) =
       (↑q⁻¹ : R) • LaurentRing.adjDemazureLusztig ((q : R) ^ 2) n i := by
-    rw [laurentRepresentation_T, LaurentRing.adjDemazureLusztig_def]
-    congr 1
-    exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand i))
-      (Fin.ext (val_strandSucc i)) _ _
+    rw [laurentRepresentation_T, LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]
   refine le_antisymm (sup_le ?_ ?_) (LaurentRing.demazureLusztigSubalgebra_le_iff.mpr
     ⟨fun i ↦ Algebra.mem_sup_left ⟨(q : R) • T q i, ?_⟩, fun p ↦
       Algebra.mem_sup_right ⟨p, by
@@ -256,4 +261,6 @@ theorem toDemazureLusztigSubalgebra_smul (a : TypeAHeckeAlgebra R q n)
     toDemazureLusztigSubalgebra q n a • f = laurentRepresentation R q n a f := by
   rw [Subalgebra.smul_def, coe_toDemazureLusztigSubalgebra, Module.End.smul_def]
 
-end TauCeti.TypeAHeckeAlgebra
+end TypeAHeckeAlgebra
+
+end TauCeti

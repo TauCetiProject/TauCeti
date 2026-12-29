@@ -11,7 +11,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Character
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The principal series of the affine Hecke algebra of `GL_n`
@@ -31,10 +33,10 @@ At `t = q²` the Bernstein basis shows that the module is free over `R` with bas
 `T_w · v`, where `v` is the generator and `w` runs over the permutations. So its rank is `n!`. In
 this basis, ordered by length, every Laurent polynomial `p` acts by a triangular matrix with
 diagonal entries the values of `p` at the reorderings of `ξ`. So each Laurent polynomial `p` has
-characteristic polynomial `∏_w (X - p(ξ ∘ w))`, and over a field every joint weight of the lattice
-on the principal series is a reordering of `ξ`. On the regular locus every reordering occurs; this
-is `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_smul_eq_iff`, proved in
-`TauCeti.Algebra.TypeAHeckeAlgebra.PrincipalSeries.Irreducible`.
+characteristic polynomial `∏_w (X - p(ξ ∘ w))`, and over a field the joint weights of the lattice
+on the principal series are exactly the reorderings of `ξ`. This holds for every `ξ`: a Laurent
+polynomial which acts by zero has characteristic polynomial a power of `X`, so it vanishes at all
+the reorderings of `ξ`, and hence each of them occurs.
 
 ## Main definitions
 
@@ -51,6 +53,8 @@ is `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_smul_eq_iff`, proved in
   Laurent polynomial `p` on the principal series is `∏_w (X - p(ξ ∘ w))`.
 * `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_perm_of_smul_eq`: over a field, a joint
   weight of the lattice on the principal series is a reordering of `ξ`.
+* `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_smul_eq_iff`: over a field, the joint weights
+  of the lattice on the principal series are exactly the reorderings of `ξ`.
 
 ## References
 
@@ -119,6 +123,11 @@ noncomputable def gen : PrincipalSeries t ξ :=
 @[simp]
 theorem inducedCharacterModuleEquiv_gen :
     inducedCharacterModuleEquiv t ξ (InducedCharacterModule.gen _ _) = gen t ξ :=
+  (rfl)
+
+@[simp]
+theorem inducedCharacterModuleEquiv_symm_gen :
+    (inducedCharacterModuleEquiv t ξ).symm (gen t ξ) = InducedCharacterModule.gen _ _ :=
   (rfl)
 
 end PrincipalSeries
@@ -214,8 +223,8 @@ theorem basis_repr_smul_basis (p : LaurentRing R (Fin n)) {v w : Equiv.Perm (Fin
     (basis q ξ).repr (LaurentRing.toDemazureLusztigSubalgebra ((q : R) ^ 2) n p • basis q ξ w) v =
       if v = w then aeval (ξ ∘ ⇑w⁻¹) p else 0 := by
   have h0 := (congrFun (map_sub (bernsteinEquiv q n).symm _ _) v).symm.trans <|
-    bernsteinEquiv_symm_apply_eq_zero_of_mem_lengthSpan
-      (laurentRing_toDemazureLusztigSubalgebra_mul_Tw_sub_mem_lengthSpan w p) h
+    mem_lengthSpan_iff.mp
+      (laurentRing_toDemazureLusztigSubalgebra_mul_Tw_sub_mem_lengthSpan w p) v h
   rw [Pi.sub_apply, sub_eq_zero, bernsteinEquiv_symm_Tw_mul] at h0
   rw [basis_apply, ← mul_smul, basis_repr_smul_gen, h0, Pi.single_apply, apply_ite (aeval ξ),
     aeval_rename, map_zero]
@@ -274,6 +283,48 @@ theorem exists_perm_of_smul_eq {K : Type*} [Field K] {q : Kˣ} {ξ χ : Fin n �
     Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨Module.End.mem_eigenspace_iff.mpr <| by
       rw [Algebra.lsmul_apply, algHom_smul_eq_aeval_smul _ hv, hχ], hv0⟩
   simp [charpoly_lsmul, hξ, Polynomial.IsRoot.def] at hroot
+
+/-- A Laurent polynomial which acts by zero on the principal series of `ξ` vanishes at every
+reordering of `ξ`. -/
+private theorem aeval_comp_eq_zero_of_forall_smul_eq_zero {K : Type*} [Field K] {q : Kˣ}
+    {ξ : Fin n → Kˣ} {p : LaurentRing K (Fin n)}
+    (hp : ∀ v : PrincipalSeries ((q : K) ^ 2) ξ,
+      LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • v = 0)
+    (w : Equiv.Perm (Fin n)) : aeval (ξ ∘ w) p = 0 := by
+  have h0 : Algebra.lsmul K K (PrincipalSeries ((q : K) ^ 2) ξ)
+      (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p) = 0 := LinearMap.ext hp
+  -- Evaluate `X ^ n! = ∏ v, (X - p(ξ ∘ v))` at `p(ξ ∘ w)`, a root of the right-hand side.
+  have h := congrArg (Polynomial.eval (aeval (ξ ∘ w) p)) (charpoly_lsmul q ξ p)
+  rw [h0, LinearMap.charpoly_zero, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_prod,
+    Finset.prod_eq_zero (Finset.mem_univ w) (by simp)] at h
+  exact eq_zero_of_pow_eq_zero h
+
+/-- **The joint weights of the principal series.** Over a field, the joint weights of the lattice
+on the principal series of `ξ` are exactly the reorderings of `ξ`. -/
+theorem exists_smul_eq_iff {K : Type*} [Field K] {q : Kˣ} {ξ χ : Fin n → Kˣ} :
+    (∃ v : PrincipalSeries ((q : K) ^ 2) ξ, v ≠ 0 ∧
+      ∀ i, LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n (LaurentRing.X i) • v =
+        (χ i : K) • v) ↔
+      ∃ w : Equiv.Perm (Fin n), χ = ξ ∘ w := by
+  refine ⟨fun ⟨v, hv0, hv⟩ ↦ exists_perm_of_smul_eq hv0 hv, ?_⟩
+  rintro ⟨w, rfl⟩
+  -- Let the Laurent ring act through the algebra of operators.
+  let _ : Module (LaurentRing K (Fin n)) (PrincipalSeries ((q : K) ^ 2) ξ) :=
+    Module.compHom _ (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n).toRingHom
+  have hsmul (p : LaurentRing K (Fin n)) (v : PrincipalSeries ((q : K) ^ 2) ξ) :
+      p • v = LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • v := rfl
+  have : IsScalarTower K (LaurentRing K (Fin n)) (PrincipalSeries ((q : K) ^ 2) ξ) :=
+    ⟨fun r p v ↦ by rw [hsmul, hsmul, map_smul, smul_assoc]⟩
+  -- Evaluation at `ξ ∘ w` vanishes on the annihilator, so it occurs.
+  obtain ⟨v, hv0, hv⟩ := (aeval (ξ ∘ w) : LaurentRing K (Fin n) →ₐ[K] K)
+    |>.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian
+      (L := PrincipalSeries ((q : K) ^ 2) ξ) fun p hp ↦
+        aeval_comp_eq_zero_of_forall_smul_eq_zero (Module.mem_annihilator.mp hp) w
+  let e := TensorProduct.lid K (PrincipalSeries ((q : K) ^ 2) ξ)
+  refine ⟨e v, e.map_ne_zero_iff.mpr hv0, fun i ↦ ?_⟩
+  have h := congrArg e (hv (LaurentRing.X i))
+  rwa [LinearMap.baseChange_eq_lTensor, LinearMap.lid_lTensor_apply,
+    Algebra.lsmul_apply, hsmul, map_smul, LaurentRing.aeval_X] at h
 
 end PrincipalSeries
 

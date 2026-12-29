@@ -39,10 +39,8 @@ induced module over `R`: this is the basis theorem for balanced tensor products,
 * `TauCeti.InducedCharacterModule.lift_bijective_of_finrank_eq`: over a field, a simple module of
   the same finite dimension with a nonzero vector on which `L` acts through `χ` is isomorphic to
   the induced module.
-* `TauCeti.InducedCharacterModule.isSimpleModule_of_isCoatom`,
-  `TauCeti.InducedCharacterModule.exists_smul_eq_of_isCoatom`: the resulting criterion for
-  simplicity, and the characters occurring in the induced module, when the simple module is a
-  quotient `M ⧸ N`.
+* `TauCeti.InducedCharacterModule.isSimpleModule_of_isCoatom`: the resulting criterion for
+  simplicity, when the simple module is a quotient `M ⧸ N`.
 -/
 
 public section
@@ -106,6 +104,12 @@ def balancedExtensionEquiv :
 private theorem balancedExtensionEquiv_one_tmul_one :
     letI := moduleOfCharacter χ
     balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 1) = gen φ χ :=
+  (rfl)
+
+@[simp]
+theorem balancedExtensionEquiv_symm_gen :
+    letI := moduleOfCharacter χ
+    (balancedExtensionEquiv φ χ).symm (gen φ χ) = BalancedExtension.tmul (φ : L →+* B) 1 1 :=
   (rfl)
 
 private theorem map_smul_gen_eq_tmul (p : L) :
@@ -181,9 +185,8 @@ def lift (v : M) (hv : ∀ p, φ p • v = χ p • v) : InducedCharacterModule 
 @[simp]
 theorem lift_gen (v : M) (hv : ∀ p, φ p • v = χ p • v) : lift v hv (gen φ χ) = v := by
   let _ := moduleOfCharacter χ
-  rw [lift, ← balancedExtensionEquiv_one_tmul_one, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, BalancedExtension.lift_tmul,
-    one_smul]
+  rw [lift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, balancedExtensionEquiv_symm_gen,
+    BalancedExtension.lift_tmul, one_smul]
   exact one_smul R v
 
 end Lift
@@ -278,9 +281,10 @@ theorem lift_bijective_of_finrank_eq [IsSimpleModule B M]
 
 variable {N : Submodule B M} {v : M}
 
-private theorem smul_mkQ_eq {χ' : L →ₐ[K] K} {u : M} (hu : ∀ p, φ p • u - χ' p • u ∈ N) (p : L) :
-    φ p • N.mkQ u = χ' p • N.mkQ u :=
-  (Submodule.Quotient.eq N).mpr (hu p)
+omit [FiniteDimensional K (InducedCharacterModule φ χ)] in
+private theorem smul_mkQ_eq (hv : ∀ p, φ p • v - χ p • v ∈ N) (p : L) :
+    φ p • N.mkQ v = χ p • N.mkQ v :=
+  (Submodule.Quotient.eq N).mpr (hv p)
 
 /-- Let `N` be a maximal submodule of `M` such that `M ⧸ N` has the same finite dimension as the
 module induced from `χ`, and let `v ∉ N` be a vector on which `L` acts through `χ` modulo `N`. Then
@@ -311,20 +315,6 @@ theorem isSimpleModule_of_isCoatom (hN : IsCoatom N)
     (hv : ∀ p, φ p • v - χ p • v ∈ N) : IsSimpleModule B (InducedCharacterModule φ χ) :=
   have : IsSimpleModule B (M ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
   IsSimpleModule.congr (equivQuotientOfIsCoatom hN hdim hv0 hv)
-
-/-- If `L` acts through `χ` on some nonzero vector of a simple quotient `M ⧸ N` of the same finite
-dimension as the module induced from `χ`, then every character `χ'` through which `L` acts on a
-nonzero vector of `M ⧸ N` also occurs in the induced module. -/
-theorem exists_smul_eq_of_isCoatom (hN : IsCoatom N)
-    (hdim : Module.finrank K (InducedCharacterModule φ χ) =
-      Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
-    (hv : ∀ p, φ p • v - χ p • v ∈ N) {χ' : L →ₐ[K] K} {u : M} (hu0 : u ∉ N)
-    (hu : ∀ p, φ p • u - χ' p • u ∈ N) :
-    ∃ x : InducedCharacterModule φ χ, x ≠ 0 ∧ ∀ p, φ p • x = χ' p • x := by
-  let e := equivQuotientOfIsCoatom hN hdim hv0 hv
-  refine ⟨e.symm (N.mkQ u), ?_, fun p ↦ ?_⟩
-  · simpa using hu0
-  · rw [← map_smul, smul_mkQ_eq hu, ← algebraMap_smul B, map_smul, algebraMap_smul]
 
 end Field
 
