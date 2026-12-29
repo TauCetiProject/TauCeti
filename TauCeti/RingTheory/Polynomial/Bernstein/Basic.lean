@@ -42,6 +42,7 @@ moments of the Bernstein basis.
 * `bernsteinPolynomial.iterate_derivative_sum_smul`: the iterated derivatives of a Bernstein sum.
 * `bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`: the monomial coefficients of a Bernstein sum.
 * `bernsteinPolynomial.eval_nonneg`: the Bernstein basis is nonnegative on `[0, 1]`.
+* `bernsteinPolynomial.eval_pos`: the Bernstein basis is positive on `(0, 1)`.
 -/
 
 public section
@@ -152,6 +153,15 @@ theorem sum_smul_eq_sum_fwdDiff (n : ℕ) (c : ℕ → R) :
 theorem eval_nonneg {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] (n ν : ℕ) {x : R}
     (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) : 0 ≤ (bernsteinPolynomial R n ν).eval x := by
   have : 0 ≤ 1 - x := sub_nonneg.2 hx₁
+  simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
+  positivity
+
+/-- The Bernstein basis polynomials `bₙ,ᵥ`, `ν ≤ n`, are positive on `(0, 1)`. -/
+theorem eval_pos {R : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] {n ν : ℕ}
+    (hν : ν ≤ n) {x : R} (hx₀ : 0 < x) (hx₁ : x < 1) :
+    0 < (bernsteinPolynomial R n ν).eval x := by
+  have : 0 < 1 - x := sub_pos.2 hx₁
+  have := Nat.choose_pos hν
   simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
   positivity
 

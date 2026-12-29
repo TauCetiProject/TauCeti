@@ -33,6 +33,7 @@ arbitrary coefficients, applied to the samples `c ν = f(ν/n)` with the change 
 
 ## Main statements
 
+* `TauCeti.eval_bernsteinPoly`: the values of `Bₙ f`.
 * `TauCeti.iterate_derivative_bernsteinPoly`: the derivatives of `Bₙ f`, with forward differences
   of step `1/n`.
 * `TauCeti.bernsteinPoly_eq_sum_fwdDiff`, `TauCeti.coeff_bernsteinPoly`: the expansion
@@ -78,6 +79,12 @@ theorem bernsteinPoly_def (n : ℕ) (f : K → K) :
 theorem bernsteinPoly_eq_sum_smul (n : ℕ) (f : K → K) :
     bernsteinPoly n f = ∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial K n k := by
   simp only [bernsteinPoly_def, smul_eq_C_mul]
+
+/-- The value of `Bₙ f` at `x` is `∑_{k ≤ n} f(k/n) bₙ,ₖ(x)`. -/
+theorem eval_bernsteinPoly (n : ℕ) (f : K → K) (x : K) :
+    (bernsteinPoly n f).eval x =
+      ∑ k ∈ range (n + 1), f (k / n) * (bernsteinPolynomial K n k).eval x := by
+  simp only [bernsteinPoly_def, eval_finsetSum, eval_mul, eval_C]
 
 /-- `Bₙ f` depends only on the values of `f` at the nodes `k/n`, `k ≤ n`. -/
 theorem bernsteinPoly_congr {n : ℕ} {f g : K → K} (h : ∀ k ≤ n, f (k / n) = g (k / n)) :
