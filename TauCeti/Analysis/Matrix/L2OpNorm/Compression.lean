@@ -20,8 +20,8 @@ matrices `V` and `W` with a fixed number of columns of bounded length.
   `‖W‖ ≤ d'`.
 * `Matrix.l2_opNorm_le_sqrt_card_mul`: a matrix with `m` columns of squared length at most `C` has
   norm at most `√(m C)`.
-* `Matrix.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending to `0` by
-  bounded matrices tend to `0`.
+* `Filter.Eventually.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending
+  to `0` by bounded matrices tend to `0`.
 -/
 
 public section
@@ -53,9 +53,9 @@ theorem l2_opNorm_le_sqrt_card_mul {U : Matrix n m 𝕜} {C : ℝ}
 
 /-- Let matrices `U k` with a fixed column type be bounded in norm. If the norms of the matrices
 `X k` tend to `0`, then the compressions `(U k)ᴴ (X k) (U k)` tend to `0`. -/
-theorem tendsto_conjTranspose_mul_mul_zero {κ : Type*} {l : Filter κ} {ι : κ → Type*}
-    [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {U : ∀ k, Matrix (ι k) m 𝕜} {D : ℝ}
-    (hU : ∀ᶠ k in l, ‖U k‖ ≤ D) {X : ∀ k, Matrix (ι k) (ι k) 𝕜}
+theorem _root_.Filter.Eventually.tendsto_conjTranspose_mul_mul_zero {κ : Type*} {l : Filter κ}
+    {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {U : ∀ k, Matrix (ι k) m 𝕜}
+    {D : ℝ} (hU : ∀ᶠ k in l, ‖U k‖ ≤ D) {X : ∀ k, Matrix (ι k) (ι k) 𝕜}
     (hX : Tendsto (fun k ↦ ‖X k‖) l (𝓝 0)) : Tendsto (fun k ↦ (U k)ᴴ * X k * U k) l (𝓝 0) := by
   exact squeeze_zero_norm' (hU.mono fun k hk ↦ l2_opNorm_conjTranspose_mul_mul_le hk le_rfl hk)
     (by simpa using (hX.const_mul D).mul_const D)

@@ -37,8 +37,9 @@ every real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. I
 `vⱼ` are the entries of further rows of the data array, and the limit of the corresponding matrix of
 sesquilinear forms is `m(t) • 1`.
 
-## Main results
+## Main definitions and results
 
+* `TauCeti.Probability.companion`: the companion `Xᴴ X / n` of an `r × n` corner `X` of an array.
 * `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_companion`: the largest eigenvalue of the
   companion tends to `(1 + √y)²`.
 * `TauCeti.Probability.ae_tendsto_normalizedResolventTrace_companion`: the normalized resolvent
@@ -65,12 +66,16 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
-/-- The companion `Xᴴ X / n` of the top-left `r × n` corner `X` of the array `a`. -/
-private abbrev companion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The companion `Xᴴ X / n` of the sample covariance `X Xᴴ / n` of the top-left `r × n` corner `X`
+of the array `a`. Its size does not depend on the number `r` of rows. -/
+abbrev companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
   (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ *
     Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))
 
-private lemma isHermitian_companion (a : ℕ × ℕ → ℂ) (r n : ℕ) : (companion a r n).IsHermitian :=
+/-- The companion of a corner of an array is Hermitian. -/
+theorem isHermitian_companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : (companion a r n).IsHermitian :=
   (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
 
 /-! ### Almost-sure limits -/
@@ -83,21 +88,19 @@ independent complex variables with a common centred law `ν` of unit second abso
 finite fourth moment. Let `q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then
 almost surely the largest eigenvalue of the companion `Xₙᴴ Xₙ / n` of the sample covariance tends to
 the Marchenko–Pastur edge `(1 + √y)²`. -/
-theorem ae_tendsto_iSup_eigenvalues_companion
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν) (hy : 0 < y)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, ∀ hC : ∀ n, ((1 / (Fintype.card (Fin n) : ℝ)) •
-        ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)ᴴ *
-          Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)).IsHermitian,
-      Tendsto (fun n ↦ ⨆ j, (hC n).eigenvalues j) atTop (𝓝 ((1 + √y) ^ 2)) := by
+theorem ae_tendsto_iSup_eigenvalues_companion (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    (h4 : MemLp id 4 ν) (hy : 0 < y) (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦
+      ⨆ j, (isHermitian_companion (fun ij ↦ x ij ω) (q n) n).eigenvalues j) atTop
+        (𝓝 ((1 + √y) ^ 2)) := by
   have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
     hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
   have hq' : Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
     hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0
   have (n : ℕ) : NeZero (max (q n) 1) := ⟨by omega⟩
   filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance hx hindep hmean hvar h4 hy hq']
-    with ω hω hC
+    with ω hω
   refine hω.congr' (hev.mono fun n hn ↦ ?_)
   rw [eigenvalues₀_zero_sampleCovariance, ← iSup_eigenvalues_smul_conjTranspose_mul_self _
     (isHermitian_companion (fun ij ↦ x ij ω) (max (q n) 1) n)]
@@ -108,14 +111,11 @@ independent complex variables with a common centred law `ν` of unit second abso
 `q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then almost surely the
 normalized trace of `(Xₙᴴ Xₙ / n - z)⁻¹` tends to the companion transform of `MP_y` at every
 non-real point `z`. -/
-theorem ae_tendsto_normalizedResolventTrace_companion
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
+theorem ae_tendsto_normalizedResolventTrace_companion (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦ normalizedResolventTrace
-      ((1 / (Fintype.card (Fin n) : ℝ)) •
-        ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)ᴴ *
-          Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)) z) atTop
+    ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦
+      (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop
         (𝓝 (marchenkoPasturCompanion y z)) := by
   have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
     hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
@@ -146,16 +146,13 @@ every real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. -
 theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
     (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν) (hy : 0 < y)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y))
-    (hv : ∀ j, HasLaw (v j) ν₀ P) (hvind : iIndepFun v P)
-    (hvsub : ∀ j, IsSubgaussianVector (v j) K P)
+    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) (hv : ∀ j, HasLaw (v j) ν₀ P)
+    (hvind : iIndepFun v P) (hvsub : ∀ j, IsSubgaussianVector (v j) K P)
     (hxv : ∀ n, IndepFun (fun ω ↦ Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)
       (fun ω (j : Fin n) ↦ v j ω) P) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
       star (fun j : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j ω) ⬝ᵥ
-        ((1 / (Fintype.card (Fin n) : ℝ)) •
-          ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)ᴴ *
-            Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω) - (t : ℂ) • 1)⁻¹ *ᵥ
+        (companion (fun ij ↦ x ij ω) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
           fun j : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j ω) atTop
         (𝓝 (((∫ z, ‖z‖ ^ 2 ∂ν₀) * marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
   have : IsProbabilityMeasure P := hvind.isProbabilityMeasure
@@ -172,8 +169,9 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
     have hm (n : ℕ) : Measurable fun X : Matrix (Fin (q n)) (Fin n) ℂ ↦
         (1 / (Fintype.card (Fin n) : ℝ)) • (Xᴴ * X) := Continuous.measurable (by fun_prop)
     refine (ae_ball_iff hDc).2 fun z _ ↦ eventually_imp_distrib_left.2 fun hz ↦ ?_
-    exact hvind.ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace
-      hvsub (fun j ↦ (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
+    exact ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace
+      (fun n ↦ hvind.precomp Fin.val_injective) (fun _ j ↦ hvsub j)
+      (fun _ j ↦ (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
       (fun n ↦ (hm n).comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2
         fun j ↦ (hx (i, j)).aemeasurable))
       (fun n ↦ .of_forall fun ω ↦ isHermitian_companion (fun ij ↦ x ij ω) (q n) n)
@@ -197,7 +195,7 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
   refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
     (fun n ↦ isHermitian_companion (fun ij ↦ x ij ω) (q n) n) (l' := 𝓝[U ∩ D] (t : ℂ))
     (hnorm.eventually (ge_mem_nhds (lt_add_one _)))
-    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup (hedge _)) ht nhdsWithin_le_nhds
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     ((hcont.tendsto.const_mul _).mono_left nhdsWithin_le_nhds)
   have h := (hωD z hz.2 (ne_of_gt hz.1)).add
@@ -258,9 +256,7 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
       (Matrix.of fun (j : Fin n) (i : Fin r) ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω))ᴴ *
-        ((1 / (Fintype.card (Fin n) : ℝ)) •
-          ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i + r, j) ω)ᴴ *
-            Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i + r, j) ω) - (t : ℂ) • 1)⁻¹ *
+        (companion (fun ij ↦ x (ij.1 + r, ij.2) ω) (q n) n - (t : ℂ) • 1)⁻¹ *
           Matrix.of fun (j : Fin n) (i : Fin r) ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω)) atTop
         (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure

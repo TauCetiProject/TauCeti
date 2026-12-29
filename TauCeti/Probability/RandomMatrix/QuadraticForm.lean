@@ -15,14 +15,15 @@ import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 /-!
 # Concentration of independent resolvent quadratic forms
 
-For independent centered directionally sub-Gaussian complex coordinates of unit second moment,
-the quadratic form of an independent Hermitian resolvent concentrates about its trace.
+For independent centered complex coordinates of unit second moment that are sub-Gaussian in every
+direction with a common variance proxy `K`, the quadratic form of an independent Hermitian resolvent
+concentrates about its trace.
 
 This estimate controls the replacement of quadratic forms by normalized traces in resolvent
 self-consistency arguments. For the vector of the coordinates divided by the square root of their
-number `n`, the deviation from the normalized trace has probability exponentially small in `n`, so
-it tends to zero almost surely along any sequence of Hermitian matrices independent of the vectors.
-The case of the columns of a sample covariance matrix is in
+number `n`, the deviation from the normalized trace has probability exponentially small in `n`. If
+`K` does not depend on `n`, the deviation thus tends to zero almost surely along any sequence of
+such vectors and independent Hermitian matrices. For the columns of a sample covariance matrix see
 `TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Concentration`. The
 spectral parameter can be in either open half-plane; no independence of real and imaginary parts
 within a complex coordinate is assumed.
@@ -109,14 +110,14 @@ private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
   congr 1 <;> field_simp
 
 /-- **Resolvent quadratic forms in a normalized direction.** Let `u` be the vector of `n`
-independent sub-Gaussian complex variables with common second absolute moment `v`, divided by `√n`,
-and let the Hermitian matrix `A` be independent of `u`. Then `uᴴ (A - z)⁻¹ u` deviates from `v`
-times the normalized trace of `(A - z)⁻¹` by more than `t` with probability at most
-`2 exp (-c n)`. For fixed non-real `z`, positive `t` and positive `K`, one has `c > 0`. -/
+independent complex variables with common second absolute moment `v`, divided by `√n`. Let the
+variables be sub-Gaussian in every direction with the common variance proxy `K`, and let the
+Hermitian matrix `A` be independent of `u`. Then `uᴴ (A - z)⁻¹ u` deviates from `v` times the
+normalized trace of `(A - z)⁻¹` by more than `t` with probability at most `2 exp (-c n)`. For
+fixed non-real `z`, positive `t` and positive `K`, one has `c > 0`. -/
 theorem measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace_gt_le
-    (hind : iIndepFun Z P) (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) K P)
-    {v : ℝ} (hv : ∀ i, ∫ ω, ‖Z i ω‖ ^ 2 ∂P = v)
-    {A : Ω → Matrix ι ι ℂ} (hA : AEMeasurable A P)
+    (hind : iIndepFun Z P) (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) K P) {v : ℝ}
+    (hv : ∀ i, ∫ ω, ‖Z i ω‖ ^ 2 ∂P = v) {A : Ω → Matrix ι ι ℂ} (hA : AEMeasurable A P)
     (hherm : ∀ᵐ ω ∂P, (A ω).IsHermitian) (hAZ : IndepFun A (fun ω i ↦ Z i ω) P) (z : ℂ) (t : ℝ) :
     P.real {ω | t < ‖star (fun i ↦ (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) * Z i ω) ⬝ᵥ
         (A ω - z • 1)⁻¹ *ᵥ (fun i ↦ (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) * Z i ω) -
@@ -143,36 +144,41 @@ theorem measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedR
   simp only [hform]
   exact h.trans_eq (congrArg (2 * exp ·) (by ring))
 
-/-- **Almost-sure concentration in a normalized direction.** Let `Z₀, Z₁, …` be independent
-sub-Gaussian complex variables with common second absolute moment `v`, and let `uₙ` be the vector
-`(Z₀, …, Z_{n - 1}) / √n`. If the Hermitian `n × n` matrix `Aₙ` is independent of
-`(Z₀, …, Z_{n - 1})` for every `n`, with any coupling across `n`, then for non-real `z` almost
-surely `uₙᴴ (Aₙ - z)⁻¹ uₙ` minus `v` times the normalized trace of `(Aₙ - z)⁻¹` tends to `0`. -/
-theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace
-    {Z : ℕ → Ω → ℂ} (hind : iIndepFun Z P) (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) K P)
-    {v : ℝ} (hv : ∀ i, ∫ ω, ‖Z i ω‖ ^ 2 ∂P = v)
-    {A : ∀ n, Ω → Matrix (Fin n) (Fin n) ℂ} (hA : ∀ n, AEMeasurable (A n) P)
-    (hherm : ∀ n, ∀ᵐ ω ∂P, (A n ω).IsHermitian)
-    (hAZ : ∀ n, IndepFun (A n) (fun ω (i : Fin n) ↦ Z i ω) P) {z : ℂ} (hz : z.im ≠ 0) :
-    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ star (fun i : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z i ω) ⬝ᵥ
-        (A n ω - z • 1)⁻¹ *ᵥ (fun i : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z i ω) -
+end ProbabilityTheory.iIndepFun
+
+namespace TauCeti.Probability
+
+/-- **Almost-sure concentration in a normalized direction.** For every `n` let
+`Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v`,
+sub-Gaussian in every direction with a variance proxy `K` that does not depend on `n`, and let `uₙ`
+be the vector `(Z n 0, …, Z n (n - 1)) / √n`. If the Hermitian `n × n` matrix `Aₙ` is independent of
+`uₙ` for every `n`, with any coupling across `n`, then for non-real `z` almost surely
+`uₙᴴ (Aₙ - z)⁻¹ uₙ` minus `v` times the normalized trace of `(Aₙ - z)⁻¹` tends to `0`. -/
+theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
+    (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℝ}
+    (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v) {A : ∀ n, Ω → Matrix (Fin n) (Fin n) ℂ}
+    (hA : ∀ n, AEMeasurable (A n) P) (hherm : ∀ n, ∀ᵐ ω ∂P, (A n ω).IsHermitian)
+    (hAZ : ∀ n, IndepFun (A n) (fun ω i ↦ Z n i ω) P) {z : ℂ} (hz : z.im ≠ 0) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ star (fun i ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z n i ω) ⬝ᵥ
+        (A n ω - z • 1)⁻¹ *ᵥ (fun i ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z n i ω) -
           (v : ℂ) * (A n ω).normalizedResolventTrace z) atTop (𝓝 0) := by
-  have : IsProbabilityMeasure P := hind.isProbabilityMeasure
+  have : IsProbabilityMeasure P := (hind 0).isProbabilityMeasure
   let L : ℝ≥0 := max K 1
   have : 0 < (L : ℝ) := by exact_mod_cast one_pos.trans_le (le_max_right K 1)
   have : 0 < |z.im| := abs_pos.2 hz
-  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦ ?_
+  refine MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦ ?_
   -- The exceptional probabilities are at most `2 exp (-c n)` with `c > 0`.
   set c : ℝ := 1 / 150528 * min ((ε / 2) ^ 2 * |z.im| ^ 2 / (L : ℝ) ^ 2) (ε / 2 * |z.im| / L)
   have hc : 0 < c := by positivity
   refine ne_top_of_le_ne_top (Summable.tsum_ofReal_ne_top
     ((summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)).mul_left 2)) (tsum_le_tsum fun n ↦ ?_)
-  have h := (hind.precomp Fin.val_injective)
+  have h := (hind n)
     |>.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace_gt_le
-      (fun i ↦ (hZ i).mono (le_max_left K 1)) (fun i ↦ hv i) (hA n) (hherm n) (hAZ n) z (ε / 2)
+      (fun i ↦ (hZ n i).mono (le_max_left K 1)) (hv n) (hA n) (hherm n) (hAZ n) z (ε / 2)
   rw [Fintype.card_fin] at h
   rw [← ofReal_measureReal]
   refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun ω hω ↦ ?_).trans h)
   exact (half_lt_self hε).trans_le (by simpa only [Set.mem_ofPred_eq, dist_zero_right] using hω)
 
-end ProbabilityTheory.iIndepFun
+end TauCeti.Probability

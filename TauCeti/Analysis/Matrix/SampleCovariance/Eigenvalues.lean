@@ -19,12 +19,13 @@ The square roots of the ordered eigenvalues of the sample covariance of a data m
 are its ordered singular values divided by the square root of the sample size. This
 gives a perturbation bound directly in the Euclidean operator norm of the data, including
 near a zero eigenvalue. Applying the same identity to the adjoint compares the two
-covariance matrices with their distinct normalizations.
+covariance matrices with their distinct normalizations. The ordered eigenvalues of the sample
+covariance `X Xᴴ / N` and of its companion `Xᴴ X / N` agree at every index below both sizes.
 -/
 
 public section
 
-open Filter
+open Filter Finset
 open scoped Matrix.Norms.L2Operator NNReal Topology
 
 namespace Matrix
@@ -89,6 +90,33 @@ theorem eigenvalues₀_sampleCovariance_eq_div_mul_eigenvalues₀_sampleCovarian
   rw [eigenvalues₀_sampleCovariance, eigenvalues₀_sampleCovariance,
     toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint, hij]
   field_simp
+
+/-- The `i`-th largest eigenvalue of the sample covariance `X Xᴴ / N` is the `i`-th largest
+eigenvalue of its companion `Xᴴ X / N` if `i` is less than the sample size `N`, and `0`
+otherwise. -/
+theorem eigenvalues₀_sampleCovariance_eq_dite (X : Matrix m n 𝕜)
+    (hC : ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)).IsHermitian) (i : Fin (Fintype.card m)) :
+    (isHermitian_sampleCovariance X).eigenvalues₀ i =
+      if hi : (i : ℕ) < Fintype.card n then hC.eigenvalues₀ ⟨i, hi⟩ else 0 := by
+  rw [congrFun (IsHermitian.eigenvalues₀_congr
+    (sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul X) (isHermitian_sampleCovariance X)
+    (isHermitian_mul_conjTranspose_self _)) i, eigenvalues₀_mul_conjTranspose_self_eq_dite,
+    IsHermitian.eigenvalues₀_congr
+      (smul_conjTranspose_mul_self_eq_conjTranspose_mul_self_inv_sqrt_smul X) hC
+      (isHermitian_conjTranspose_mul_self _)]
+
+/-- The sample covariance has at most as many eigenvalues above a nonnegative level as its
+companion. -/
+theorem card_lt_eigenvalues₀_sampleCovariance_le (X : Matrix m n 𝕜)
+    (hC : ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)).IsHermitian) {t : ℝ} (ht : 0 ≤ t) :
+    #{i | t < (isHermitian_sampleCovariance X).eigenvalues₀ i} ≤ #{j | t < hC.eigenvalues₀ j} := by
+  rw [← card_map Fin.valEmbedding, ← card_map (s := {j | t < hC.eigenvalues₀ j}) Fin.valEmbedding]
+  refine card_le_card fun k hk ↦ ?_
+  obtain ⟨i, hi, rfl⟩ := mem_map.1 hk
+  rw [mem_filter_univ, eigenvalues₀_sampleCovariance_eq_dite X hC] at hi
+  split_ifs at hi with hin
+  · exact mem_map.2 ⟨⟨i, hin⟩, mem_filter_univ _ |>.2 hi, rfl⟩
+  · exact absurd hi ht.not_gt
 
 omit [DecidableEq n] in
 /-- Every ordered covariance eigenvalue at or beyond the number of samples is zero. -/

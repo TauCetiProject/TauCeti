@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Concentration
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary

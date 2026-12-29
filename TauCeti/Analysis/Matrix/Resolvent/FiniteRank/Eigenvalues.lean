@@ -33,9 +33,11 @@ the edge is `Matrix.eventually_lt_eigenvalues₀_of_rank_sub_le`, a consequence 
 
 ## Main results
 
-* `TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`: if `x > b` is none of the
-  points `ρ i`, then the number of eigenvalues above `x` is eventually the number of `i` with
-  `ρ i > x`.
+* `Matrix.IsHermitian.card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose` and
+  `Matrix.IsHermitian.card_le_eigenvalues₀_add_mul_mul_conjTranspose_le`: bounds for the number of
+  eigenvalues of `A + U Θ Uᴴ` beyond a point above the spectrum of `A`, for any `U` and `Θ`.
+* `TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`: eventually as many eigenvalues
+  as points `ρ i` exceed `x`, under hypotheses at the single point `x`, which is none of the `ρ i`.
 * `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a compact set above `b`
   without points `ρ i` eventually contains no eigenvalue.
 * `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, at the
@@ -63,7 +65,7 @@ variable {𝕜 n m : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m
 /-- **Many eigenvalues beyond a point.** Let `x` exceed every eigenvalue of the Hermitian matrix
 `A`, and let `M = Uᴴ (A - x)⁻¹ U`. If the Hermitian form of `M + M Θ M` is positive at every nonzero
 vector supported on `I`, then `A + U Θ Uᴴ` has at least `#I` eigenvalues greater than `x`. -/
-private theorem card_le_card_lt_eigenvalues₀ (hA : A.IsHermitian) {x : ℝ}
+theorem card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose (hA : A.IsHermitian) {x : ℝ}
     (hx : ∀ j, hA.eigenvalues j < x) (U : Matrix n m 𝕜) (Θ : Matrix m m 𝕜) (I : Finset m)
     (h : ∀ a : m → 𝕜, (∀ i ∉ I, a i = 0) → a ≠ 0 →
       0 < RCLike.re (star a ⬝ᵥ (Uᴴ * (A - (x : 𝕜) • 1)⁻¹ * U + Uᴴ * (A - (x : 𝕜) • 1)⁻¹ * U *
@@ -129,9 +131,9 @@ private theorem conjTranspose_mul_mul_one_add_smul [DecidableEq m] {D R : Matrix
 and let `M = Uᴴ (A - x)⁻¹ U`. If for some real `t` the Hermitian form of `2 t + t ^ 2 M - Θ` is
 positive at every nonzero vector that vanishes on `I`, then `A + U Θ Uᴴ` has at most `#I`
 eigenvalues that are at least `x`. -/
-private theorem card_le_eigenvalues₀_le [DecidableEq m] (hA : A.IsHermitian) {x : ℝ}
-    (hx : ∀ j, hA.eigenvalues j < x) (U : Matrix n m 𝕜) (Θ : Matrix m m 𝕜) (I : Finset m) (t : ℝ)
-    (h : ∀ c : m → 𝕜, (∀ i ∈ I, c i = 0) → c ≠ 0 →
+theorem card_le_eigenvalues₀_add_mul_mul_conjTranspose_le [DecidableEq m] (hA : A.IsHermitian)
+    {x : ℝ} (hx : ∀ j, hA.eigenvalues j < x) (U : Matrix n m 𝕜) (Θ : Matrix m m 𝕜) (I : Finset m)
+    (t : ℝ) (h : ∀ c : m → 𝕜, (∀ i ∈ I, c i = 0) → c ≠ 0 →
       0 < RCLike.re (star c ⬝ᵥ (((2 * t : ℝ) : 𝕜) • 1 + ((t ^ 2 : ℝ) : 𝕜) •
         (Uᴴ * (A - (x : 𝕜) • 1)⁻¹ * U) - Θ) *ᵥ c))
     (hB : (A + U * Θ * Uᴴ).IsHermitian) :
@@ -226,7 +228,7 @@ theorem eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent
       ring
     filter_upwards [hx, hlim.eventually_forall_re_dotProduct_pos_of_diagonal
       (S := {i | 1 + θ i * σ < 0}) fun i hi ↦ mul_pos_of_neg_of_neg hσ hi] with k hk hpos
-    exact (hH k).card_le_card_lt_eigenvalues₀ hk (U k) _ _
+    exact (hH k).card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose hk (U k) _ _
       (fun a ha ↦ hpos a fun i hi ↦ ha i (by simpa using hi)) (hB k)
   · -- The diagonal entries of the isotropic resolvent are nonpositive, so `σ > 0` is impossible.
     have hσ' : 0 < σ := hσ.lt_of_ne (by rintro rfl; norm_num at hi)
@@ -277,8 +279,29 @@ theorem eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent
     ring
   filter_upwards [hx, hlim.eventually_forall_re_dotProduct_pos_of_diagonal
     (S := {i | 0 < 1 + θ i * σ}) fun i hi ↦ sub_pos.2 (ht i hi)] with k hk hpos
-  exact (hH k).card_le_eigenvalues₀_le hk (U k) _ _ t
+  exact (hH k).card_le_eigenvalues₀_add_mul_mul_conjTranspose_le hk (U k) _ _ t
     (fun c hc ↦ hpos c fun i hi ↦ hc i (by simpa using hi)) (hB k)
+
+include hH in
+/-- **The number of outliers beyond a point.** Let the eigenvalues of the Hermitian matrices `H k`
+eventually lie below `x`, let `Uᴴ (H k - x)⁻¹ U` tend to `σ • 1`, and let `1 + θ i * σ` be negative
+if `ρ i > x` and positive if `ρ i < x`. If `x` is none of the points `ρ i`, then eventually
+`H k + U Θ Uᴴ`, `Θ = diagonal θ`, has exactly as many eigenvalues greater than `x` as there are
+indices `i` with `ρ i > x`. -/
+theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent {ρ : m → ℝ}
+    (hx : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < x)
+    (hiso : Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((σ : 𝕜) • 1)))
+    (hneg : ∀ i, x < ρ i → 1 + θ i * σ < 0) (hpos : ∀ i, ρ i < x → 0 < 1 + θ i * σ)
+    (hρ : ∀ i, ρ i ≠ x) :
+    ∀ᶠ k in l, #{j | x < (hB k).eigenvalues₀ j} = #{i | x < ρ i} := by
+  have hle (i : m) (h : 1 + θ i * σ ≤ 0) : x < ρ i :=
+    lt_of_not_ge fun hle ↦ (hpos i (hle.lt_of_ne (hρ i))).not_ge h
+  filter_upwards [eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent hH hB hx hiso,
+    eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent hH hB hx hiso] with k hk₁ hk₂
+  exact le_antisymm
+    ((card_le_card (monotone_filter_right _ fun _ _ h ↦ le_of_lt h)).trans
+      (hk₂.trans (card_le_card (monotone_filter_right _ fun i _ ↦ hle i))))
+    ((card_le_card (monotone_filter_right _ fun i _ ↦ hneg i)).trans hk₁)
 
 /-! ### Locating the outliers
 
@@ -297,31 +320,11 @@ variable {ρ : m → ℝ}
 
 include hH hb hiso hneg hpos
 
-/-- **The number of outliers beyond a point.** Let the eigenvalues of the Hermitian matrices `H k`
+/-- **No eigenvalues between the outliers.** Let the eigenvalues of the Hermitian matrices `H k`
 eventually lie below every `y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`,
-and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. If
-`x > b` is none of the points `ρ i`, then eventually `H k + U Θ Uᴴ`, `Θ = diagonal θ`, has exactly
-as many eigenvalues greater than `x` as there are indices `i` with `ρ i > x`. -/
-theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent (hx : b < x) (hρ : ∀ i, ρ i ≠ x) :
-    ∀ᶠ k in l, #{j | x < (hB k).eigenvalues₀ j} = #{i | x < ρ i} := by
-  have h₁ : ({i | 1 + θ i * s x < 0} : Finset m) = ({i | x < ρ i} : Finset m) :=
-    filter_congr fun i _ ↦
-    ⟨fun h ↦ lt_of_not_ge fun hle ↦ (hpos i x hx (hle.lt_of_ne (hρ i))).not_gt h, hneg i x hx⟩
-  have h₂ : ({i | 1 + θ i * s x ≤ 0} : Finset m) = ({i | x < ρ i} : Finset m) :=
-    filter_congr fun i _ ↦
-    ⟨fun h ↦ lt_of_not_ge fun hle ↦ (hpos i x hx (hle.lt_of_ne (hρ i))).not_ge h,
-      fun h ↦ (hneg i x hx h).le⟩
-  filter_upwards [
-    eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent hH hB (hb x hx) (hiso x hx),
-    eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent hH hB (hb x hx) (hiso x hx)]
-    with k hk₁ hk₂
-  rw [h₁] at hk₁
-  rw [h₂] at hk₂
-  exact le_antisymm ((card_le_card (monotone_filter_right _ fun _ _ h ↦ le_of_lt h)).trans hk₂) hk₁
-
-/-- **No eigenvalues between the outliers.** Under the hypotheses of
-`TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`, a compact subset of `(b, ∞)` that
-contains none of the points `ρ i` eventually contains no eigenvalue of `H k + U Θ Uᴴ`. -/
+and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. Then a
+compact subset of `(b, ∞)` that contains none of the points `ρ i` eventually contains no eigenvalue
+of `H k + U Θ Uᴴ`, `Θ = diagonal θ`. -/
 theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} (hK : IsCompact K)
     (hKb : ∀ x ∈ K, b < x) (hKρ : ∀ i, ρ i ∉ K) :
     ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∉ K := by
@@ -333,32 +336,32 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
     (.of_forall fun _ _ ↦ Set.notMem_empty _)
     (fun K K' hKK' h ↦ h.mono fun k hk j hj ↦ hk j (hKK' hj))
     (fun K K' h h' ↦ (h.and h').mono fun k hk j hj ↦ hj.elim (hk.1 j) (hk.2 j)) fun x hx ↦ ?_
-  -- Around `x` there are `y₁ < x < y₂` with equally many outliers beyond `y₁` and `y₂`.
+  -- For small `ε` there are equally many outliers beyond `x - ε` and `x + ε`.
   have hnhds : {y | b < y ∧ ∀ i, ρ i ≠ y} ∈ 𝓝 x :=
     (eventually_gt_nhds (hKb x hx)).and
       (eventually_all.2 fun i ↦
         (eventually_ne_nhds (ne_of_mem_of_not_mem hx (hKρ i))).mono fun _ ↦ Ne.symm)
-  obtain ⟨u, v, ⟨hux, hxv⟩, huv⟩ := mem_nhds_iff_exists_Ioo_subset.1 hnhds
-  obtain ⟨y₁, huy₁, hy₁x⟩ := exists_between hux
-  obtain ⟨y₂, hxy₂, hy₂v⟩ := exists_between hxv
-  obtain ⟨hby₁, hρy₁⟩ := huv ⟨huy₁, hy₁x.trans hxv⟩
-  obtain ⟨hby₂, hρy₂⟩ := huv ⟨hux.trans hxy₂, hy₂v⟩
-  refine ⟨Set.Ioo y₁ y₂, mem_nhdsWithin_of_mem_nhds (Ioo_mem_nhds hy₁x hxy₂), ?_⟩
-  have hρ : ({i | y₂ < ρ i} : Finset m) = ({i | y₁ < ρ i} : Finset m) :=
+  obtain ⟨ε, hε, hsub⟩ := (nhds_basis_Icc_pos x).mem_iff.1 hnhds
+  have hlt : x - ε < x + ε := by linarith
+  obtain ⟨hby₁, hρy₁⟩ := hsub (Set.left_mem_Icc.2 hlt.le)
+  obtain ⟨hby₂, hρy₂⟩ := hsub (Set.right_mem_Icc.2 hlt.le)
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds ((nhds_basis_Ioo_pos x).mem_of_mem hε), ?_⟩
+  have hρ : ({i | x + ε < ρ i} : Finset m) = ({i | x - ε < ρ i} : Finset m) :=
     filter_congr fun i _ ↦
-    ⟨(hy₁x.trans hxy₂).trans, fun h ↦ lt_of_not_ge fun hle ↦
-      (huv ⟨huy₁.trans h, hle.trans_lt hy₂v⟩).2 i rfl⟩
+      ⟨hlt.trans, fun h ↦ lt_of_not_ge fun hle ↦ (hsub ⟨h.le, hle⟩).2 i rfl⟩
   filter_upwards [
-    eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg hpos hby₁ hρy₁,
-    eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg hpos hby₂ hρy₂]
+    eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₁) (hiso _ hby₁)
+      (hneg · _ hby₁) (hpos · _ hby₁) hρy₁,
+    eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₂) (hiso _ hby₂)
+      (hneg · _ hby₂) (hpos · _ hby₂) hρy₂]
     with k hk₁ hk₂ j hj
   have heq := eq_of_subset_of_card_le (monotone_filter_right univ
-    fun j _ (h : y₂ < (hB k).eigenvalues₀ j) ↦ (hy₁x.trans hxy₂).trans h) (by rw [hk₁, hk₂, hρ])
+    fun j _ (h : x + ε < (hB k).eigenvalues₀ j) ↦ hlt.trans h) (by rw [hk₁, hk₂, hρ])
   exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
 
 /-- **The ordered eigenvalues of a finite-rank perturbation** (Benaych-Georges–Nadakuditi,
-Theorem 2.1). Under the hypotheses of
-`TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`, let `c ≥ b` and let `r` be an
+Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of
+`TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`, let `c ≥ b` and let `r` be an
 index such that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them
 are at least `c`. In other words, `c` has index `r` in the decreasing sequence of the points
 `ρ i > b`, continued by `b, b, …`. In the case `c = b` suppose also that for every `y < b` the
@@ -374,8 +377,9 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c)
   have hcount {a a' : ℝ} (h : a < a') (hba : b ≤ a) : ∃ x, a < x ∧ x < a' ∧
       ∀ᶠ k in l, #{j | x < (hB k).eigenvalues₀ j} = #{i | x < ρ i} := by
     obtain ⟨x, ⟨hax, hxa⟩, hxρ⟩ := ((Set.Ioo_infinite h).sdiff (Set.finite_range ρ)).nonempty
-    exact ⟨x, hax, hxa, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
-      hpos (hba.trans_lt hax) fun i hi ↦ hxρ ⟨i, hi⟩⟩
+    have hbx := hba.trans_lt hax
+    exact ⟨x, hax, hxa, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb x hbx)
+      (hiso x hbx) (hneg · x hbx) (hpos · x hbx) fun i hi ↦ hxρ ⟨i, hi⟩⟩
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
   · rcases hc.eq_or_lt' with rfl | hbc
     · refine eventually_lt_eigenvalues₀_of_rank_sub_le hH hB hμ (d := Fintype.card m)

@@ -32,7 +32,7 @@ limiting equations.
 ## Main results
 
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`: the limit when
-  the eigenvalues in a neighbourhood of `ρ₀` tend to `ρ₀`.
+  the eigenvalues near `ρ₀` tend to `ρ₀` and the compressed resolvents converge near `ρ₀`.
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a compact
   neighbourhood isolating `ρ₀` from the other outliers.
 
@@ -58,10 +58,9 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
 
 /-- The two projector equations. Let `R` be the inverse of `A - ρ` and `B = A + U Θ Uᴴ`, and let
 `P` commute with `B - ρ` and `1 - P = G (B - ρ)`. -/
-private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n 𝕜} {ρ : 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜}
-    {R P G : Matrix n n 𝕜} (h₁ : (A - ρ • 1) * R = 1) (h₂ : R * (A - ρ • 1) = 1)
-    (hG : 1 - P = G * (A + U * Θ * Uᴴ - ρ • 1)) :
+private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
+    {ρ : 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} {R P G : Matrix n n 𝕜} (h₁ : (A - ρ • 1) * R = 1)
+    (h₂ : R * (A - ρ • 1) = 1) (hG : 1 - P = G * (A + U * Θ * Uᴴ - ρ • 1)) :
     (1 + Uᴴ * R * U * Θ) * (Uᴴ * P * U) = Uᴴ * R * ((A + U * Θ * Uᴴ - ρ • 1) * P) * U ∧
     Uᴴ * P * U * Θ * (Uᴴ * (R * R) * U) + Uᴴ * R * U - Uᴴ * G * U * (1 + Θ * (Uᴴ * R * U)) =
       Uᴴ * (P * (A + U * Θ * Uᴴ - ρ • 1)) * (R * R) * U := by
@@ -148,15 +147,14 @@ private theorem tendsto_of_projector_equations {Q M M₂ T E₁ E₂ : κ → Ma
 
 variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
   (hU : ∀ᶠ k in l, ∀ i, ∑ a, ‖U k a i‖ ^ 2 ≤ C)
-  (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-  (hiso : ∀ x : ℝ, b < x →
-    Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
 
-include hH hU hb hiso
+include hH hU
 
 /-- The compressed spectral projector at an outlier: the case `f = 1` of
 `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. -/
-private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hρ : b < ρ₀)
+private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul
+    (hb : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j ≤ b) (hρ : b < ρ₀) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
     (hev : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∈ Ω →
       |(hB k).eigenvalues j - ρ₀| ≤ ε) :
@@ -167,12 +165,11 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hρ : b < ρ₀
   set D := √(Fintype.card m * C)
   have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
   obtain ⟨g, hg, hgΩ⟩ := Metric.mem_nhds_iff.1 hΩ
-  set δ := (ρ₀ - b) / 2
-  have hδ : 0 < δ := by simp only [δ]; linarith
+  set δ := ρ₀ - b with hδb
+  have hδ : 0 < δ := sub_pos.2 hρ
   -- The resolvents of `H k` at `ρ₀` are bounded by `δ⁻¹`.
   have hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖ :=
-    (hb (ρ₀ - δ) (by simp only [δ]; linarith)).mono fun k hk ↦
-      (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j]
+    hb.mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j, hδb]
   have hR : ∀ᶠ k in l, ‖(H k - (ρ₀ : 𝕜) • 1)⁻¹‖ ≤ δ⁻¹ :=
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
   -- The product of the projector and `B k - ρ₀` tends to `0` in norm.
@@ -183,13 +180,13 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hρ : b < ρ₀
   refine tendsto_of_projector_equations (M := fun k ↦ (U k)ᴴ * (H k - (ρ₀ : 𝕜) • 1)⁻¹ * U k)
     (T := fun k ↦ (U k)ᴴ * cfc (Ωᶜ.indicator fun x ↦ (x - ρ₀)⁻¹)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k)
-    (D := D * 1 * D) (D' := D * g⁻¹ * D) ?_ ?_ (fun k ↦ ?_) (hiso ρ₀ hρ)
+    (D := D * 1 * D) (D' := D * g⁻¹ * D) ?_ ?_ (fun k ↦ ?_) hiso.self_of_nhds
     (tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hUD hb hiso hρ hs₁)
-    (tendsto_conjTranspose_mul_mul_zero hUD (X := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹ *
+    (hUD.tendsto_conjTranspose_mul_mul_zero (X := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹ *
       cfc (Ω.indicator fun x ↦ x - ρ₀) (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ))
       (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
         (hR.mono fun k hk ↦ norm_mul_le_of_le hk le_rfl) (by simpa using hΔ.const_mul δ⁻¹)))
-    (tendsto_conjTranspose_mul_mul_zero hUD (X := fun k ↦ cfc (Ω.indicator fun x ↦ x - ρ₀)
+    (hUD.tendsto_conjTranspose_mul_mul_zero (X := fun k ↦ cfc (Ω.indicator fun x ↦ x - ρ₀)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) *
         ((H k - (ρ₀ : 𝕜) • 1)⁻¹ * (H k - (ρ₀ : 𝕜) • 1)⁻¹))
       (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
@@ -214,14 +211,16 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hρ : b < ρ₀
   · simpa only [Matrix.mul_assoc] using heq.2
 
 /-- **The compressed spectral projector at an outlier** (Benaych-Georges–Nadakuditi, Theorem 2.2).
-Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every `y > b`, let the
-columns of `U k` be bounded, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let
-`s` have derivative `s'` at `ρ₀ > b`. If the eigenvalues of `B k = H k + U Θ Uᴴ`, `Θ = diagonal θ`,
-in the neighbourhood `Ω` of `ρ₀` tend to `ρ₀`, and `f` is continuous at `ρ₀`, then
+Let the eigenvalues of the Hermitian matrices `H k` eventually be at most `b < ρ₀`, let the columns
+of `U k` be bounded, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x` in a neighbourhood
+of `ρ₀`, and let `s` have derivative `s'` at `ρ₀`. If the eigenvalues of `B k = H k + U Θ Uᴴ`,
+`Θ = diagonal θ`, in the neighbourhood `Ω` of `ρ₀` tend to `ρ₀`, and `f` is continuous at `ρ₀`, then
 `Uᴴ (1_Ω f)(B k) U` tends to the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices
 `i` with `1 + θ i * s ρ₀ = 0`, and `0` at the others. For `f = 1` the middle factor is the spectral
 projector of `B k` on `Ω`. -/
-theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le (hρ : b < ρ₀)
+theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le
+    (hb : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j ≤ b) (hρ : b < ρ₀) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
     (hev : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∈ Ω →
       |(hB k).eigenvalues j - ρ₀| ≤ ε) {f : ℝ → ℝ} (hf : ContinuousAt f ρ₀) :
@@ -232,12 +231,13 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le 
   set D := √(Fintype.card m * C)
   have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
   -- Reduce to the projector: on the eigenvalues in `Ω`, `f` differs little from `f ρ₀`.
-  have hP := tendsto_conjTranspose_mul_cfc_indicator_one_mul hH hB hU hb hiso hρ hs hΩ hev
+  have hP := tendsto_conjTranspose_mul_cfc_indicator_one_mul hH hB hU hb hρ hiso hs hΩ hev
   have hdiff : Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator fun x ↦ f x - f ρ₀)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l (𝓝 0) := by
-    refine tendsto_conjTranspose_mul_mul_zero hUD
+    refine hUD.tendsto_conjTranspose_mul_mul_zero
       (tendsto_l2_opNorm_cfc_indicator hB fun ε hε ↦ ?_)
     obtain ⟨η, hη, hfη⟩ := Metric.continuousAt_iff.1 hf ε hε
+    simp only [Real.dist_eq] at hfη
     filter_upwards [hev (η / 2) (half_pos hη)] with k hk j hj
     exact (hfη ((hk j hj).trans_lt (half_lt_self hη))).le
   convert (hP.const_smul (f ρ₀ : 𝕜)).add hdiff using 2 with k
@@ -264,6 +264,9 @@ Let `s` have derivative `s'` at `ρ₀ > b`, and let `Ω` be a compact neighbour
 `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the
 middle factor is the spectral projector on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
+    (hiso : ∀ x : ℝ, b < x →
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ}
     (hΩ : Ω ∈ 𝓝 ρ₀) (hΩc : IsCompact Ω) (hΩb : ∀ x ∈ Ω, b < x) (hΩρ : ∀ i, ρ i ∈ Ω → ρ i = ρ₀)
@@ -282,16 +285,16 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
       · exact absurd h (hneg i ρ₀ hρ₀ hlt).ne
     · have hc : ContinuousAt (fun x ↦ 1 + θ i * s x) ρ₀ :=
         (hs.continuousAt.const_mul (θ i)).const_add 1
-      refine le_antisymm ?_ ?_
-      · refine le_of_tendsto (hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio ρ₀))) ?_
-        filter_upwards [Ioo_mem_nhdsLT hρ₀] with x hx
-        exact (hneg i x hx.1 (hx.2.trans_eq h.symm)).le
-      · refine ge_of_tendsto (hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi ρ₀))) ?_
-        filter_upwards [self_mem_nhdsWithin] with x hx
-        exact (hpos i x (hρ₀.trans hx) (h.trans_lt hx)).le
+      exact le_antisymm
+        (le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset
+          (Ioo_mem_nhdsLT hρ₀) fun x hx ↦ (hneg i x hx.1 (hx.2.trans_eq h.symm)).le))
+        (ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset (Ioo_mem_nhdsGT
+          (lt_add_one ρ₀)) fun x hx ↦ (hpos i x (hρ₀.trans hx.1) (h.trans_lt hx.1)).le))
   simp_rw [← hiff]
-  refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hU hb hiso
-    hρ₀ hs hΩ (fun ε hε ↦ ?_) hf
+  obtain ⟨b', hbb', hb'⟩ := exists_between hρ₀
+  refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hU
+    ((hb b' hbb').mono fun k hk j ↦ (hk j).le) hb' ((eventually_gt_nhds hρ₀).mono hiso) hs hΩ
+    (fun ε hε ↦ ?_) hf
   -- The part of `Ω` away from `ρ₀` is a compact set without outliers.
   filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg hpos
     (hΩc.diff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦

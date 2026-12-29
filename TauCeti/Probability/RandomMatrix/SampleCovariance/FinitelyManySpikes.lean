@@ -11,11 +11,10 @@ public import TauCeti.Analysis.Matrix.SampleSecondMoment
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
-import TauCeti.Analysis.Matrix.SampleCovariance.Companion
+import TauCeti.Analysis.Matrix.SampleCovariance.Eigenvalues
 import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
 import TauCeti.Analysis.SpecificLimits.NatSub
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Moments.SubGaussian.ToComplex
@@ -142,30 +141,21 @@ private abbrev spikedCorner {𝕜 : Type*} [RCLike 𝕜] (τ : ℕ → ℝ) (a :
     Matrix (Fin p) (Fin n) 𝕜 :=
   diagonal (fun i : Fin p ↦ ((√(τ i) : ℝ) : 𝕜)) * Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)
 
-/-- The companion `Xᴴ X / n` of the `s × n` array formed by the rows `r, …, r + s - 1` of `a`. -/
-private abbrev bulkCompanion (a : ℕ × ℕ → ℂ) (r s n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
-  (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j))ᴴ *
-    Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j))
-
 /-- The matrix whose columns are the conjugates of the rows `0, …, r - 1` of `a`, divided by
 `√n`. -/
 private abbrev spikeRows (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin r) ℂ :=
   Matrix.of fun (j : Fin n) (i : Fin r) ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (a (i, j))
 
-private lemma isHermitian_bulkCompanion (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
-    (bulkCompanion a r s n).IsHermitian :=
-  (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
-
 /-- The companion of the rows `r, …, r + s - 1` plus the finite-rank term of the rows
 `0, …, r - 1`, scaled by their population variances `max (τ i) 0`. -/
 private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
     Matrix (Fin n) (Fin n) ℂ :=
-  bulkCompanion a r s n +
+  companion (fun ij ↦ a (ij.1 + r, ij.2)) s n +
     spikeRows a r n * diagonal (fun i : Fin r ↦ ((max (τ i) 0 : ℝ) : ℂ)) * (spikeRows a r n)ᴴ
 
 private lemma isHermitian_spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
     (spikedCompanion τ a r s n).IsHermitian :=
-  (isHermitian_bulkCompanion a r s n).add
+  (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) s n).add
     (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
 
 private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) :
@@ -204,11 +194,9 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
     (fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k))
     (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j))
   have hXl : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inl) id =
-      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) :=
-    Matrix.ext fun i j ↦ by simp only [submatrix_apply, Function.comp_apply, of_apply, hl, id_eq]
+      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) := by ext; simp [hl]
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
-      Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) :=
-    Matrix.ext fun i j ↦ by simp only [submatrix_apply, Function.comp_apply, of_apply, hr, id_eq]
+      Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) := by ext; simp [hr]
   simp only [hXl, hXr, hl] at h
   rw [spikedCorner, h, smul_add, spikedCompanion, spikeRows_mul_mul_conjTranspose]
   simp only [RCLike.ofReal_eq_complex_ofReal]
@@ -237,12 +225,13 @@ directions of the rows `0, …, r - 1`. -/
 private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ → ℂ) : Prop where
   size (r : ℕ) : ∀ᶠ n in atTop, max (p n - r) 1 + r = p n
   edge (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : ∀ᶠ n in atTop, ∀ j,
-    (isHermitian_bulkCompanion a r (max (p n - r) 1) n).eigenvalues j < t
-  bulk (r : ℕ) (t : ℝ) (ht : t < (1 + √(y : ℝ)) ^ 2) : Tendsto (fun n ↦
-    #{j | t < (isHermitian_bulkCompanion a r (max (p n - r) 1) n).eigenvalues₀ j}) atTop atTop
+    (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n).eigenvalues j < t
+  bulk (r : ℕ) (t : ℝ) (ht : t < (1 + √(y : ℝ)) ^ 2) : Tendsto (fun n ↦ #{j | t <
+    (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n).eigenvalues₀ j})
+      atTop atTop
   iso (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : Tendsto (fun n ↦ (spikeRows a r n)ᴴ *
-    (bulkCompanion a r (max (p n - r) 1) n - (t : ℂ) • 1)⁻¹ * spikeRows a r n) atTop
-      (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1))
+    (companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n - (t : ℂ) • 1)⁻¹ *
+      spikeRows a r n) atTop (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1))
   norm (r : ℕ) : ∀ᶠ n in atTop, ∀ i, ∑ j, ‖spikeRows a r n j i‖ ^ 2 ≤ 2
 
 /-- The eigenvalues of the companions converge. -/
@@ -293,8 +282,7 @@ private lemma sqrt_mul_self_mul_inv_div_eq {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) 
 /-- The entries of the spectral projectors of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     (hτ : ∀ i, r ≤ i → τ i = 1) {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) {O : Set ℝ}
-    (hO : O ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1)))) (hOc : IsCompact O)
-    (hOb : ∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t)
+    (hO : O ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1)))) (hOc : IsCompact O) (hOb : ∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t)
     (hOτ : ∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = ℓ) (i j : ℕ) :
     Tendsto (fun n ↦ if h : i < p n ∧ j < p n then cfc (O.indicator 1)
       (sampleCovariance (spikedCorner τ a (p n) n)) ⟨i, h.1⟩ ⟨j, h.2⟩ else 0) atTop
@@ -315,7 +303,7 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     have hτi : 1 + √(y : ℝ) < τ i := edge_lt_spikeLimit_iff.1 (hOb _ hi)
     exact (hlim _).2 (hOτ i hτi (by simpa only [spikeLimit, hτi, ↓reduceIte] using hi))
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
-    (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_bulkCompanion a R _ n) (ha.norm R)
+    (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_companion _ _ n) (ha.norm R)
     (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
     (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
     (hasDerivAt_marchenkoPasturCompanion_of_lt hψ).differentiableAt.hasDerivAt hO hOc hOb hOρ
@@ -370,17 +358,15 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
     hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
-  · exact eventually_forall_lt_of_tendsto_ciSup
-      (hedge r fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) ht
+  · exact eventually_forall_lt_of_tendsto_ciSup (hedge r) ht
   · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
     refine tendsto_atTop_mono (fun n ↦ ?_)
-      (tendsto_card_lt_eigenvalues₀_atTop_of_tendsto_spectralMeasure (hbulk r)
+      ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
         (one_add_sqrt_sq_mem_support_marchenkoPastur y) (hptop r)
         (max_lt ht (by positivity : (0 : ℝ) < (1 + √(y : ℝ)) ^ 2)))
-    refine (card_lt_eigenvalues₀_sampleCovariance_le
-      (Matrix.of fun (i : Fin (max (p n - r) 1)) (j : Fin n) ↦ x (i + r, j) ω)
-      (isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) (le_max_right t 0)).trans
-        (Finset.card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
+    exact (card_lt_eigenvalues₀_sampleCovariance_le _ (isHermitian_companion
+      (fun ij ↦ x (ij.1 + r, ij.2) ω) _ n) (le_max_right t 0)).trans
+        (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
   · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
       (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
 
@@ -456,8 +442,7 @@ finitely many `n` with `p(n) ≤ i` or `p(n) ≤ j`. -/
 theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
-    (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
-    (hτ : ∀ i, r ≤ i → τ i = 1) :
+    (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) (hτ : ∀ i, r ≤ i → τ i = 1) :
     ∀ᵐ ω ∂P, ∀ ℓ : ℝ, 1 + √(y : ℝ) < ℓ → ∀ O ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1))), IsCompact O →
       (∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t) →
       (∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = ℓ) →

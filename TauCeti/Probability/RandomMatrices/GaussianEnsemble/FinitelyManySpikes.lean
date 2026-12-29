@@ -35,14 +35,13 @@ The proof combines the isotropic law for `H_N` in the directions `U`
 (`TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`)
 with the deterministic theorems on finite-rank perturbations.
 
-## Main results
+## Main results in the namespace `TauCeti.Probability`
 
-* `TauCeti.Probability.ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul`: the
-  almost-sure limits of the `r` largest eigenvalues, with the version `_of_le` for the next ones,
-  which holds for arbitrary deterministic `U`.
-* `TauCeti.Probability.ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul`: the
+* `ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul`: the almost-sure limits of the `r`
+  largest eigenvalues, with the version `_of_le` for the next ones and arbitrary deterministic `U`.
+* `ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_add_mul_diagonal_mul_mul`: the
   almost-sure limits of the spectral projectors at the outliers.
-* `TauCeti.Probability.ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble`: the almost-sure
+* `ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble_add_mul_diagonal_mul`: the almost-sure
   limits of the squared overlaps of the eigenvectors of a simple spike.
 
 ## References
@@ -123,7 +122,7 @@ private lemma ae_edge_and_bulk_gaussianEnsemble
   filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hG,
     ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (β := β) hG] with ω h2 hsc
   refine ⟨fun x hx ↦ eventually_forall_lt_of_tendsto_ciSup h2 hx, fun x hx ↦
-    tendsto_card_lt_eigenvalues₀_atTop_of_tendsto_spectralMeasure hsc ?_ ?_ hx⟩
+    hsc.card_lt_eigenvalues₀_atTop_of_spectralMeasure ?_ ?_ hx⟩
   · rw [Measure.coe_toProbabilityMeasure, support_semicircleReal]
     simp
   · simpa only [Fintype.card_fin] using tendsto_add_atTop_nat 1
@@ -169,8 +168,7 @@ theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul_of_le
   exact (rank_mul_le_left _ _).trans
     ((rank_le_card_width _).trans ((Fintype.card_fin r).trans_le hi))
 
-private lemma eventually_forall_sum_norm_sq_col_le_one
-    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) :
+private lemma eventually_forall_sum_norm_sq_col_le_one (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) :
     ∀ᶠ n in atTop, ∀ i, ∑ a, ‖U n a i‖ ^ 2 ≤ 1 := by
   refine hU.mono fun n hn i ↦ ?_
   have h := conjTranspose_mul_self_apply_self (U n) i
@@ -184,7 +182,7 @@ real `θ₀, …, θ_{r - 1}`, the following holds almost surely. Let `t > 1` an
 neighbourhood of the outlier `t + t⁻¹` above the edge `2` that contains the outlier of no other
 spike. Then the compression by `U` of the spectral projector of `H_N + U diag(θ) Uᴴ` on `O` tends to
 `1 - 1 / t ^ 2` times the projector on the coordinates `i` with `θᵢ = t`. -/
-theorem ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul
+theorem ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_add_mul_diagonal_mul_mul
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (θ : Fin r → ℝ) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, 1 < t → ∀ O ∈ 𝓝 (t + t⁻¹), IsCompact O → (∀ x ∈ O, 2 < x) →
@@ -222,7 +220,7 @@ Theorem 2.2). Under the hypotheses of
 holds almost surely. Let `θᵢ > 1` be a spike different from all the others. For every choice of unit
 eigenvectors `e n` of `H_N + U diag(θ) Uᴴ` for its `i`-th largest eigenvalue, the squared overlap
 of `e n` with the column `k` of `U` tends to `1 - 1 / θᵢ ^ 2` if `k = i` and to `0` if `k ≠ i`. -/
-theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble
+theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble_add_mul_diagonal_mul
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (hθ : Antitone θ) :
     ∀ᵐ ω ∂P, ∀ i : Fin r, 1 < θ i → (∀ k, θ k = θ i → k = i) →
@@ -238,8 +236,8 @@ theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble
           (𝓝 (if k = i then 1 - 1 / θ i ^ 2 else 0)) := by
   filter_upwards [ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul (β := β) hG hU hθ,
     ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul_of_le (β := β) hG U θ,
-    ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul (β := β) hG hU θ]
-    with ω hlam hedge hproj i hi hsimple j e hj he he₁ k
+    ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_add_mul_diagonal_mul_mul (β := β) hG
+      hU θ] with ω hlam hedge hproj i hi hsimple j e hj he he₁ k
   have hB (n : ℕ) : (gaussianEnsemble β (n + 1) (G n ω) +
       U n * diagonal (fun i ↦ (θ i : ℂ)) * (U n)ᴴ).IsHermitian :=
     (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add

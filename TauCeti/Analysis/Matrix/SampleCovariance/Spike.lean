@@ -172,8 +172,7 @@ the entries of the spectral projector on `Ω` of the sample covariance of `T^{1/
 `T = diagonal τ`, are those of `X g(C) Xᴴ / N` times `√τᵢ √τⱼ`. Here `C` is the companion of
 `T^{1/2} X`, `g(x) = x⁻¹` on `Ω`, and `g = 0` outside `Ω`. -/
 theorem cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply [Fintype p] [DecidableEq p]
-    [Fintype n] [DecidableEq n] (τ : p → ℝ) (X : Matrix p n 𝕜) {Ω : Set ℝ} (hΩ : 0 ∉ Ω)
-    (i j : p) :
+    [Fintype n] [DecidableEq n] (τ : p → ℝ) (X : Matrix p n 𝕜) {Ω : Set ℝ} (hΩ : 0 ∉ Ω) (i j : p) :
     cfc (Ω.indicator 1) (sampleCovariance (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) i j =
       ((√(τ i) * √(τ j) : ℝ) : 𝕜) * ((1 / (Fintype.card n : ℝ)) •
         (X * cfc (Ω.indicator (·⁻¹)) ((1 / (Fintype.card n : ℝ)) •
