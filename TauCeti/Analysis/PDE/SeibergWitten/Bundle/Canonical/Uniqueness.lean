@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
