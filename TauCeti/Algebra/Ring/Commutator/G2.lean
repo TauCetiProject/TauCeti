@@ -147,9 +147,10 @@ theorem pow_eq_zero_of_g2_short_pair {A : Type*} [Ring A] {x y z w s : A}
     rw [smul_mul_assoc, hzy, smul_add, mul_smul_comm]
   apply h2.pow (i * (k + 1))
   simp only [smul_zero, ← smul_pow]
-  exact pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
-    ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hk
-    (by rw [smul_pow, smul_pow, hs, smul_zero, smul_zero]) hk'
+  exact pow_eq_zero_of_le (Nat.sub_le _ _)
+    (pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
+      ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hk
+      (by rw [smul_pow, smul_pow, hs, smul_zero, smul_zero]) hk')
 
 /-- In the full G₂ string, if `x ^ k = 0`, then the same power kills `z`, `v` and `s`,
 and the power `k * (k + 1)` kills `w`, provided two, three and `k!` act injectively. -/
