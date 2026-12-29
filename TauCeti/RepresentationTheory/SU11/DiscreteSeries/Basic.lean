@@ -30,6 +30,9 @@ with the conjugate factor. Both preserve the square norm for the weighted Bergma
 * `TauCeti.SU11.discreteAction_isometry`: the disc is preserved, and the holomorphic action is
   multiplicative on it and preserves holomorphy and the square norm.
 * `TauCeti.SU11.antiDiscreteAction_spec`: the same for the antiholomorphic action.
+* `TauCeti.SU11.eLpNorm_discreteAction`, `TauCeti.SU11.memLp_discreteAction_iff`: the holomorphic
+  action preserves the `L²` seminorm and square integrability for the weighted Bergman measure.
+* `TauCeti.SU11.discreteAction_pow`: the holomorphic action on the monomials.
 * `TauCeti.SU11.discreteAction_rotation`: the monomials `z ^ j` have weight `k / 2 + j`, the
   monomials `conj z ^ j` have weight `-(k / 2 + j)`.
 
@@ -83,6 +86,25 @@ theorem discreteAction_smul (k : ℕ) (g : SU11) (c : ℂ) (h : ℂ → ℂ) :
     discreteAction k g (c • h) = c • discreteAction k g h := by
   funext z
   simp only [discreteAction_def, Pi.smul_apply, smul_eq_mul, mul_left_comm]
+
+/-- The holomorphic action on the monomial `z ^ j` is
+`(a z + conj b) ^ j (b z + conj a) ^ (-(k + j))`. -/
+theorem discreteAction_pow (k j : ℕ) (g : SU11) (z : ℂ) :
+    discreteAction k g (fun w ↦ w ^ j) z =
+      (entryA g * z + conj (entryB g)) ^ j * circleDenominator g z ^ (-((k + j : ℕ) : ℤ)) := by
+  rw [discreteAction_def, diskAct_def, div_pow, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast,
+    pow_add, mul_inv]
+  ring
+
+/-- The rotation `k_α` acts on functions by `h ↦ e ^ {i k α / 2} h(e ^ {i α} z)` in the holomorphic
+discrete series of weight `k`. -/
+theorem discreteAction_rotation_apply (k : ℕ) (α : ℝ) (h : ℂ → ℂ) (z : ℂ) :
+    discreteAction k (rotation α) h z =
+      Complex.exp ((k / 2 * α : ℝ) * I) * h (Complex.exp (α * I) * z) := by
+  rw [discreteAction_def, circleDenominator_rotation, diskAct_rotation, ← Complex.exp_intCast_mul]
+  congr 2
+  push_cast
+  ring
 
 /-- The antiholomorphic action preserves addition. -/
 theorem antiDiscreteAction_add (k : ℕ) (g : SU11) (f h : ℂ → ℂ) :
@@ -200,6 +222,53 @@ theorem lintegral_enorm_discreteAction_sq (k : ℕ) (g : SU11) (h : ℂ → ℂ)
   rw [discreteAction_def, eNorm_mul, mul_pow, zpow_neg, zpow_natCast, ← inv_pow, eNorm_pow,
     ← pow_mul']
 
+/-- The holomorphic action preserves almost everywhere strong measurability for the weighted Bergman
+measure. -/
+private theorem aestronglyMeasurable_discreteAction {k : ℕ} {h : ℂ → ℂ} (g : SU11)
+    (hh : AEStronglyMeasurable h (bergmanMeasure k)) :
+    AEStronglyMeasurable (discreteAction k g h) (bergmanMeasure k) := by
+  have hac : bergmanMeasure k ≪
+      (bergmanMeasure k).withDensity fun z ↦ ‖(circleDenominator g z)⁻¹‖ₑ ^ (2 * k) := by
+    refine withDensity_absolutelyContinuous' (by fun_prop) ?_
+    filter_upwards [ae_mem_bergmanMeasure k] with z hz
+    simp [circleDenominator_ne_zero g (mem_ball_zero_iff.1 hz).le]
+  rw [funext (discreteAction_def k g h)]
+  exact AEStronglyMeasurable.mul (Measurable.aestronglyMeasurable (by fun_prop))
+    (hh.comp_quasiMeasurePreserving
+      ((measurePreserving_diskAct k g).quasiMeasurePreserving.mono_left hac))
+
+/-- The holomorphic action preserves and reflects almost everywhere strong measurability for the
+weighted Bergman measure. -/
+@[simp]
+theorem aestronglyMeasurable_discreteAction_iff {k : ℕ} {g : SU11} {h : ℂ → ℂ} :
+    AEStronglyMeasurable (discreteAction k g h) (bergmanMeasure k) ↔
+      AEStronglyMeasurable h (bergmanMeasure k) := by
+  refine ⟨fun hh ↦ (aestronglyMeasurable_discreteAction g⁻¹ hh).congr ?_,
+    aestronglyMeasurable_discreteAction g⟩
+  filter_upwards [ae_mem_bergmanMeasure k] with z hz
+  rw [← discreteAction_mul k g⁻¹ g h (circleDenominator_ne_zero _ (mem_ball_zero_iff.1 hz).le),
+    inv_mul_cancel, discreteAction_one]
+
+/-- The holomorphic action preserves the `L²` seminorm of every function for the weighted Bergman
+measure. -/
+@[simp]
+theorem eLpNorm_discreteAction (k : ℕ) (g : SU11) (h : ℂ → ℂ) :
+    eLpNorm (discreteAction k g h) 2 (bergmanMeasure k) = eLpNorm h 2 (bergmanMeasure k) := by
+  by_cases hh : AEStronglyMeasurable h (bergmanMeasure k)
+  · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hh,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+        (aestronglyMeasurable_discreteAction_iff.2 hh)]
+    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, lintegral_enorm_discreteAction_sq]
+  · rw [eLpNorm_of_not_aestronglyMeasurable hh, eLpNorm_of_not_aestronglyMeasurable
+      (aestronglyMeasurable_discreteAction_iff.not.2 hh)]
+
+/-- A function is square integrable for the weighted Bergman measure if and only if its image under
+the holomorphic action is. -/
+@[simp]
+theorem memLp_discreteAction_iff {k : ℕ} {g : SU11} {h : ℂ → ℂ} :
+    MemLp (discreteAction k g h) 2 (bergmanMeasure k) ↔ MemLp h 2 (bergmanMeasure k) := by
+  simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_discreteAction]
+
 /-- The antiholomorphic action preserves the square norm of every function for the weighted Bergman
 measure, also when it is infinite. -/
 theorem lintegral_enorm_antiDiscreteAction_sq (k : ℕ) (g : SU11) (h : ℂ → ℂ) :
@@ -250,8 +319,8 @@ theorem discreteAction_rotation (k j : ℕ) (α : ℝ) :
       (fun z ↦ Complex.exp (-(((k : ℂ) / 2 + j) * α * I)) * conj z ^ j) := by
   have key (z : ℂ) : discreteAction k (rotation α) (fun z ↦ z ^ j) z =
       Complex.exp (((k : ℂ) / 2 + j) * α * I) * z ^ j := by
-    rw [discreteAction_def, circleDenominator_rotation, diskAct_rotation, mul_pow,
-      ← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
+    rw [discreteAction_rotation_apply, mul_pow, ← Complex.exp_natCast_mul, ← mul_assoc,
+      ← Complex.exp_add]
     congr 2
     push_cast
     ring

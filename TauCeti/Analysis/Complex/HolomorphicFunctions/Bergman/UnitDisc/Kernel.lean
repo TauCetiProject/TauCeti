@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Basic
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.RepresentationTheory.SU11.DiscreteSeries
+import TauCeti.RepresentationTheory.SU11.DiscreteSeries.Basic
 
 /-!
 # The Bergman kernel of the unit disc
