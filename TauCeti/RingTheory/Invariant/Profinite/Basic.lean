@@ -208,8 +208,9 @@ theorem exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace (f₁ f₂ : B →+
     · obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_algebraMap_eq A (G ⧸ N)
         (f₁.comp (algebraMap (FixedPoints.subalgebra A B N) B))
         (f₂.comp (algebraMap (FixedPoints.subalgebra A B N) B))
-        (RingHom.ext fun a ↦ congr($h a))
+        (by rw [RingHom.comp_assoc, RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, h])
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+      -- the class of `g` acts on the invariants of `N` by the action of `g`, by definition
       exact ⟨g, fun b hb ↦ congr($hg ⟨b, hb⟩)⟩
     all_goals
       simp only [X, Set.ofPred_forall]

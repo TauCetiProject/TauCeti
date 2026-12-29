@@ -172,6 +172,7 @@ theorem forall_specialLinearGroup_of_algHom [W.IsElliptic] [Normal F K]
   have he : e (W.torsionGaloisRepresentation K n (τ.restrictNormal K) P) =
       W.torsionGaloisRepresentation L n τ (e P) := by
     rw [torsionGaloisRepresentation_apply, torsionGaloisRepresentation_apply]
+    -- the map underlying `e` is by definition `W.torsionBaseChange φ n`
     exact W.torsionBaseChange_torsionGaloisAction φ
       (fun x ↦ (τ.restrictNormal_commutes K x).symm) n P
   simpa [← he] using hτ (e P)

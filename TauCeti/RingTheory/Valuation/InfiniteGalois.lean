@@ -199,7 +199,10 @@ theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : T
       (⟨b, (IntermediateField.mem_fixedField_iff _ _).mpr fun σ _ ↦ by
         rw [← AlgEquiv.smul_def, ← integralClosure.coe_smul, FixedPoints.mem_subalgebra.mp hb]⟩ :
         IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
-    have hy' : algebraMap K L y = (ι b ^ q ^ n : A) := congrArg Subtype.val hy
+    have hy' : algebraMap K L y = (ι b ^ q ^ n : A) := by
+      have hιb : (ι b : L) = algebraMap B L b := RingHom.codRestrict_apply _ _ _ _
+      rw [SubmonoidClass.coe_pow, hιb]
+      simpa using congrArg Subtype.val hy
     have : ExpChar L q := expChar_of_injective_algebraMap (algebraMap K L).injective q
     have : ExpChar A q := A.subtype.expChar Subtype.val_injective q
     have key := h y (hy' ▸ (ι b ^ q ^ n).property)

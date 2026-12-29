@@ -159,9 +159,12 @@ theorem coe_weilPairing_torsionBaseChange [C.IsElliptic] (N : ℕ) [NeZero N] (h
     (hK : (N : K) ≠ 0) (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
     ((weilPairing (C⁄K) N hK (C.torsionBaseChange ψ N P) (C.torsionBaseChange ψ N Q)).toMul :
       Kˣ) = ψ ((weilPairing (C⁄F) N hF P Q).toMul : Fˣ) := by
-  rw [torsionBaseChange_apply, torsionBaseChange_apply]
-  exact congr((($((weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK _ _).trans
-    (weilPairing_torsionMapAlong (C⁄F) (ψ : F →+* K) N hF P Q))).toMul : Kˣ))
+  -- the lemmas on the Weil pairing are on `Submodule.torsionBy ℤ`, which is read as
+  -- `AddSubgroup.torsionBy` as in the definition of `torsionBaseChange`
+  rw [torsionBaseChange_apply, torsionBaseChange_apply,
+    weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK,
+    weilPairing_torsionMapAlong (C⁄F) (ψ : F →+* K) N hF P Q, toMul_ofMul,
+    restrictRootsOfUnity_coe_apply, RingHom.coe_coe]
 
 end AlgHom
 

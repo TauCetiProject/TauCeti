@@ -102,6 +102,7 @@ theorem SymplecticTorsionEquiv.nonempty_of_forall_exists_residue_eq [IsSepClosed
     (isElliptic_map_iff (residue v.valuationSubring)).mp <| by rw [h₁]; infer_instance
   have : (integralModel v.valuationSubring (W₂⁄L)).IsElliptic :=
     (isElliptic_map_iff (residue v.valuationSubring)).mp <| by rw [h₂]; infer_instance
+  -- the maps underlying `s₁` and `s₂` are by definition the specialization maps
   let s₁ := AddEquiv.ofBijective _ ((W₁⁄L).torsionSpecialization_bijective v h₁ ψ hN)
   let s₂ := AddEquiv.ofBijective _ ((W₂⁄L).torsionSpecialization_bijective v h₂ ψ hN)
   refine ⟨α.transport hΩ s₁ s₂ (fun σ ↦ (hlift σ).imp fun g hg ↦
@@ -130,6 +131,7 @@ theorem SymplecticTorsionEquiv.nonempty_of_algHom {k Ω Ω' : Type*} [Field k] [
     {hΩ' : (N : Ω') ≠ 0} (hΩ : (N : Ω) ≠ 0) (α : SymplecticTorsionEquiv C₁ C₂ N hΩ') :
     Nonempty (SymplecticTorsionEquiv C₁ C₂ N hΩ) := by
   have hN : ((N : ℤ) : Ω) ≠ 0 := by rwa [Int.cast_natCast]
+  -- the map underlying `s C` is by definition `C.torsionBaseChange φ N`
   let s (C : WeierstrassCurve k) [C.IsElliptic] :=
     AddEquiv.ofBijective _ (C.torsionBaseChange_bijective φ hN)
   have hs (C : WeierstrassCurve k) [C.IsElliptic] {σ : Ω ≃ₐ[k] Ω} {τ : Ω' ≃ₐ[k] Ω'}

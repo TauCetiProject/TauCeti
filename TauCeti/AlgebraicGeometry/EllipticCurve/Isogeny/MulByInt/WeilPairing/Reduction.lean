@@ -165,8 +165,10 @@ theorem coe_weilPairing_torsionSpecialization {k Ω : Type*} [CommRing k] [Field
     ψ (residue O ⟨((weilPairing W N hF P Q).toMul : Fˣ),
       coe_weilPairing_mem_valuationSubring v W N hF P Q⟩) := by
   have hN : (N : κ) ≠ 0 := by rwa [← map_natCast ψ, _root_.map_ne_zero] at hΩ
+  -- the first two lemmas are on `Submodule.torsionBy ℤ`, which is read as `AddSubgroup.torsionBy`
+  -- as in the definition of `torsionSpecialization`
   rw [residue_weilPairing v W N hN, ← weilPairing_torsionByCongr_cast hC N hN,
-    torsionSpecialization_apply, torsionSpecialization_apply]
-  exact C.coe_weilPairing_torsionBaseChange ψ N hN hΩ _ _
+    torsionSpecialization_apply, torsionSpecialization_apply,
+    C.coe_weilPairing_torsionBaseChange ψ N hN hΩ]
 
 end WeierstrassCurve
