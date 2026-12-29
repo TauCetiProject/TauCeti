@@ -53,4 +53,15 @@ theorem pathELength_maximalIntegralCurve_eq_setLIntegral
     rw [indicator_of_notMem ht, ← ofReal_norm, heq.norm_curveVelocity_eq]
     simp
 
+/-- Once a maximal curve misses a nonnegative time, every sufficiently late segment
+has zero length. No regularity of the field is needed. -/
+theorem eventually_pathELength_maximalIntegralCurve_eq_zero
+    {v : (x : M) → TangentSpace I x} {z : M}
+    (h : ¬ Ici 0 ⊆ maximalIntegralCurveInterval v z) :
+    ∀ᶠ t in atTop, ∀ s, Manifold.pathELength I (maximalIntegralCurve v z) t s = 0 := by
+  obtain ⟨u, hu⟩ := eventually_atTop.1 (maximalIntegralCurve_eventuallyEq_of_not_Ici_subset h)
+  filter_upwards [eventually_ge_atTop u] with t ht s
+  rw [Manifold.pathELength_congr (γ' := fun _ ↦ z) fun r hr ↦ hu r (ht.trans hr.1)]
+  simp [Manifold.pathELength_eq_lintegral_mfderiv_Icc, mfderiv_const]
+
 end TauCeti.Manifold

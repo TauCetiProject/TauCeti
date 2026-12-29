@@ -312,6 +312,17 @@ theorem zero_mem_maximalIntegralCurveInterval_of_mem
   obtain ⟨γ, a, b, hγ, hγx, hγ0, -, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
   exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx hγ0
 
+/-- If the interval of existence misses a nonnegative time, the maximal curve is eventually
+constant at its initial point by the convention outside its domain. -/
+theorem maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
+    (h : ¬ Ici 0 ⊆ maximalIntegralCurveInterval v x) :
+    maximalIntegralCurve v x =ᶠ[atTop] fun _ ↦ x := by
+  obtain ⟨t, ht, htn⟩ := not_subset.1 h
+  filter_upwards [eventually_ge_atTop t] with s hs
+  exact maximalIntegralCurve_eq_of_not_mem fun hsm ↦
+    htn (ordConnected_maximalIntegralCurveInterval.out
+      (zero_mem_maximalIntegralCurveInterval_of_mem hsm) hsm ⟨ht, hs⟩)
+
 /-- At the initial time, the maximal integral curve takes its prescribed initial value. -/
 @[simp]
 theorem maximalIntegralCurve_zero : maximalIntegralCurve v x 0 = x := by
@@ -627,19 +638,12 @@ theorem Ici_subset_maximalIntegralCurveInterval_of_tendsto {p : M} (hvp : v p = 
     Ici 0 ⊆ maximalIntegralCurveInterval v x := by
   have : T1Space M := I.t1Space M
   by_contra hsub
-  obtain ⟨t, ht, htn⟩ := not_subset.1 hsub
-  -- If the maximal interval is bounded above, the maximal integral curve is constantly `x` after
-  -- that time, so its limit `p` is `x`.
-  have hxp : x = p := by
-    refine tendsto_const_nhds_iff.mp (hconv.congr' ?_)
-    filter_upwards [eventually_ge_atTop t] with s hs
-    exact maximalIntegralCurve_eq_of_not_mem fun hsm ↦
-      htn (ordConnected_maximalIntegralCurveInterval.out
-        (zero_mem_maximalIntegralCurveInterval_of_mem hsm) hsm ⟨ht, hs⟩)
+  have hxp : x = p := tendsto_const_nhds_iff.mp
+    (hconv.congr' (maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hsub))
   subst hxp
   -- The constant curve at the zero `x` of `v` is a global integral curve, so the maximal interval
   -- is all of `ℝ`, a contradiction.
-  exact htn ((isMIntegralCurve_const hvp).maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t)
+  exact hsub ((isMIntegralCurve_const hvp).maximalIntegralCurveInterval_eq_univ rfl ▸ subset_univ _)
 
 end TauCeti
 

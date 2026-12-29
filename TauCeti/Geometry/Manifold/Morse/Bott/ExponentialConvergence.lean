@@ -157,7 +157,7 @@ theorem exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient [T2
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   exact TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
-    (hi.mem_criticalPoints s) (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s) hconv hf
+    (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s) hconv hf
 
 end SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 

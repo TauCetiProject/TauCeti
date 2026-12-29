@@ -139,7 +139,7 @@ private theorem eventually_riemannianEDist_neg_mgradient
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   obtain ⟨c, hc, C, hC, hbound⟩ :=
-    exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hp.mem_criticalPoints
+    exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
       hp.exists_mul_abs_sub_le_norm_mgradient_sq hlim hf
   refine ⟨c, hc, C * Real.exp c, by positivity, ?_⟩
   filter_upwards [(tendsto_atTop_add_const_right atTop (-1 : ℝ) tendsto_id).eventually hbound,

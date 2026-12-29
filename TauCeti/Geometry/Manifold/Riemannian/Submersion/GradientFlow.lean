@@ -448,14 +448,8 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
   -- If the lift misses a positive time, all later intervals contribute zero length.
   by_cases hIci : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z
   case neg =>
-    obtain ⟨u, hu, hmiss⟩ := not_subset.mp hIci
-    filter_upwards [eventually_ge_atTop u] with t ht s
-    have hempty : maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ioo t s = ∅ := by
-      refine eq_empty_iff_forall_notMem.mpr fun v hv ↦ hmiss ?_
-      exact ordConnected_maximalIntegralCurveInterval.out
-        (zero_mem_maximalIntegralCurveInterval_of_mem hv.1) hv.1 ⟨hu, ht.trans hv.2.1.le⟩
-    rw [Manifold.pathELength_maximalIntegralCurve_eq_setLIntegral, hempty]
-    simp
+    filter_upwards [eventually_pathELength_maximalIntegralCurve_eq_zero hIci] with t ht s
+    simp [ht s]
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   have hgf := h.contMDiff_comp hg
   let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
@@ -562,10 +556,8 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
     hg hconv hK hmem ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
       hU.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy⟩
   have hgf := h.contMDiff_comp hg
-  have hcrit := mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient
-    hK hmem hgf hp.mapClusterPt
   refine ⟨p, hpK, hfp, hp,
-    exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hcrit
+    exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
       ⟨lam, hlam, ?_⟩ hp hgf⟩
   rw [← hfp] at hU
   filter_upwards [(h.isSubmersion.contMDiff.continuous.tendsto p).eventually hU] with y hy

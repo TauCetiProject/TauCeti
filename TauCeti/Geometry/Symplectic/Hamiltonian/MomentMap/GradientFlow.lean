@@ -250,10 +250,6 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T
     ((isClosed_singleton.preimage hf.continuous).isCompact) (b := b) fun _ hx ↦ hx
   refine ⟨c, hc, fun x p hp hconv ↦ ?_⟩
-  -- The limit is critical, as a cluster point of a trajectory in the compact manifold `M`.
-  have hpc : p ∈ criticalPoints I' f :=
-    mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient isCompact_univ
-      (mapsTo_univ _ _) hf hconv.mapClusterPt
   have hfp : f p = b := hp
   have hlojp : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' f y‖ := by
     rw [hfp]
@@ -262,9 +258,9 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
     field_simp
-  filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hpc
+  filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf
     (by norm_num) hc hlojp hconv,
-    eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf hpc
+    eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf
     (by norm_num) hc hlojp hconv] with t hlen hdist
   rw [hbound, hfp] at hlen hdist
   exact ⟨hlen, hdist⟩
