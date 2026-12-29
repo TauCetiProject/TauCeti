@@ -20,7 +20,7 @@ geometric simplicial complex there. For `k ≠ 0` it is a subdivision of the coo
 homeomorphism onto `|K|` is the edgewise realization map, read through the relabelling of each
 vertex `u` by its point
 (`AbstractSimplicialComplex.imageComplexVertexEmbedding`,
-`AbstractSimplicialComplex.coordinateRealizationHomeomorph_comp_imageComplexVertexEmbedding`).
+`coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding`).
 
 Combined with the relative subdivision theorem
 `Geometry.SimplicialComplex.IsSubdivision.exists_comp_realizationMap_ofMapLE_eq`, this subdivides a
@@ -47,7 +47,7 @@ chart.
   complex in the coordinate space.
 * `AbstractSimplicialComplex.isSubdivision_imageComplex_edgewisePoint`: for `k ≠ 0` that geometric
   complex subdivides the coordinate complex of `K`.
-* `AbstractSimplicialComplex.coordinateRealizationHomeomorph_comp_imageComplexVertexEmbedding`: its
+* `coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding`: its
   refinement homeomorphism is the edgewise realization map.
 * `AbstractSimplicialComplex.exists_comp_realizationMap_edgewiseSubdivision_eq`: the edgewise
   subdivision of a relabelled subcomplex extends to a finite subdivision of the coordinate complex
@@ -87,8 +87,7 @@ theorem linearExtension_edgewisePoint_apply (x : Realization (K.edgewiseSubdivis
 
 variable (K k) in
 /-- The edgewise points of the vertices of the edgewise subdivision, read in the coordinate space
-`ι → ℝ`, have injective linear extension over the realization of the subdivision, since the
-edgewise realization map is injective. -/
+`ι → ℝ`, have injective linear extension over the realization of the subdivision. -/
 theorem injective_linearExtension_edgewisePoint :
     Injective ((K.edgewiseSubdivision k).linearExtension
       fun u => (edgewisePoint u.val : ι → ℝ)) := by
@@ -99,7 +98,7 @@ theorem injective_linearExtension_edgewisePoint :
 /-- **The edgewise subdivision is a geometric subdivision.** For `k ≠ 0`, the geometric complex
 in `ι → ℝ` spanned by the edgewise points of the vertices of the `k`-th edgewise subdivision of
 `K` subdivides the coordinate complex of `K`: it has the same polyhedron, and each of its simplices
-lies in the closed simplex on the face of `K` spanned by the entries of its vertices. -/
+lies in a simplex of the coordinate complex. -/
 theorem isSubdivision_imageComplex_edgewisePoint (hk : k ≠ 0) :
     ((K.edgewiseSubdivision k).imageComplex _
         (injective_linearExtension_edgewisePoint K k)).IsSubdivision
@@ -129,19 +128,19 @@ theorem isSubdivision_imageComplex_edgewisePoint (hk : k ≠ 0) :
       Finset.mem_biUnion.mpr ⟨u, hu, Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩
     have himage := mem_image_of_mem (Finsupp.lcoeFun (α := ι) (M := ℝ) (R := ℝ)) hmem
     rw [LinearMap.image_convexHull, image_image] at himage
-    -- The coordinate functions of the vertices `Finsupp.single v 1` are `Pi.single v 1`; the two
-    -- images of entries differ only in their decidable equality instances.
-    convert himage using 6
-    · exact (Finsupp.coe_single _ _).symm
-    · ext
-      simp
-    · exact (Finsupp.lcoeFun_apply _).symm
+    -- The coordinate functions of the vertices `Finsupp.single v 1` are `Pi.single v 1`. The two
+    -- sets of entries are built with different decidable equality instances on `ι`, which their
+    -- coercions to sets forget.
+    simp only [Finsupp.lcoeFun_apply, Finsupp.coe_single, Finset.coe_biUnion,
+      Finset.coe_image] at himage ⊢
+    exact himage
 
 /-- **The refinement homeomorphism of the geometric edgewise subdivision is the edgewise
 realization map.** Read through the relabelling of each vertex `u` of the edgewise subdivision by
 its edgewise point, the refinement homeomorphism of the geometric edgewise subdivision onto `|K|`
 is the canonical edgewise realization map. -/
-theorem coordinateRealizationHomeomorph_comp_imageComplexVertexEmbedding (hk : k ≠ 0)
+theorem coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding
+    (hk : k ≠ 0)
     (hf : ((K.edgewiseSubdivision k).imageComplex _
       (injective_linearExtension_edgewisePoint K k)).faces.Finite) :
     (isSubdivision_imageComplex_edgewisePoint hk).coordinateRealizationHomeomorph hf ∘
@@ -201,27 +200,26 @@ theorem exists_comp_realizationMap_edgewiseSubdivision_eq [Finite ι]
     finite_faces_imageComplex_iff.2 (toFinite _)
   obtain ⟨J, hJ, hJf, g₀, hg₀, hsq, hv, hface⟩ :=
     hJL.exists_comp_realizationMap_ofMapLE_eq hL hJLf
+  -- Relabelling along `q.trans g₀` is relabelling along `q` and then along `g₀`.
+  set φ := (SimplicialMap.ofMapLE g₀ hg₀).comp (SimplicialMap.ofMapLE q hq)
+  have hφ : ⇑φ = ⇑(q.trans g₀) := by
+    rw [SimplicialMap.coe_comp, SimplicialMap.coe_ofMapLE, SimplicialMap.coe_ofMapLE,
+      Embedding.coe_trans]
   have hg : (L.edgewiseSubdivision k).toPreAbstractSimplicialComplex.map (q.trans g₀) ≤
       J.vertexScheme.toPreAbstractSimplicialComplex := by
-    intro τ hτ
-    obtain ⟨ρ, hρ, rfl⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hτ
-    rw [Embedding.coe_trans, ← Finset.image_image]
-    exact hg₀ (PreAbstractSimplicialComplex.mem_map_iff.mpr
-      ⟨_, hq (PreAbstractSimplicialComplex.mem_map_iff.mpr ⟨ρ, hρ, rfl⟩), rfl⟩)
-  -- Relabelling along `q.trans g₀` is relabelling along `q` and then along `g₀`.
+    rw [← hφ]
+    exact φ.map_le
   have hcomp : (SimplicialMap.ofMapLE (q.trans g₀) hg).realizationMap =
       (SimplicialMap.ofMapLE g₀ hg₀).realizationMap ∘
         (SimplicialMap.ofMapLE q hq).realizationMap := by
-    funext x
-    refine Subtype.ext ?_
-    simp only [comp_apply, SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
-      Embedding.coe_trans]
-    exact Finsupp.mapDomain_comp
+    rw [show SimplicialMap.ofMapLE (q.trans g₀) hg = φ from
+      DFunLike.coe_injective (by rw [SimplicialMap.coe_ofMapLE, hφ]),
+      SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp]
   have hrange : range (q.trans g₀) = range g₀ := by
     rw [Embedding.coe_trans, surjective_imageComplexVertexEmbedding.range_comp]
   refine ⟨J, hJ, hJf, q.trans g₀, hg, ?_, fun v => ?_, fun ρ hρ hρg => ?_⟩
   · rw [hcomp, ← comp_assoc, hsq, comp_assoc,
-      coordinateRealizationHomeomorph_comp_imageComplexVertexEmbedding hk]
+      coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk]
   · rw [hrange, hv v]
   · obtain ⟨τ, hτ, rfl⟩ := hface ρ hρ (hrange ▸ hρg)
     obtain ⟨ρ', hρ', rfl⟩ := mem_vertexScheme_imageComplex_iff.mp hτ

@@ -45,9 +45,8 @@ theorem mem_vertices_imageComplex (v : ι) : p v ∈ (K.imageComplex p hp).verti
   exact ⟨v, rfl⟩
 
 variable (K hp) in
-/-- The relabelling of the vertices of `K` by their points `p v`, onto the vertices of the image
-complex. It is injective because the linear extension of `p` is injective on the vertices of
-`|K|`. -/
+/-- The relabelling of the vertices of `K` by their points `p v`, as an injective map onto the
+vertices of the image complex. -/
 def imageComplexVertexEmbedding : ι ↪ (K.imageComplex p hp).vertices where
   toFun v := ⟨p v, mem_vertices_imageComplex v⟩
   inj' v w hvw := vertex_injective K (hp (by
@@ -66,7 +65,7 @@ theorem surjective_imageComplexVertexEmbedding :
   rintro ⟨w, hw⟩
   rw [vertices_imageComplex] at hw
   obtain ⟨v, rfl⟩ := hw
-  exact ⟨v, rfl⟩
+  exact ⟨v, Subtype.ext (coe_imageComplexVertexEmbedding_apply v)⟩
 
 /-- The faces of the vertex scheme of the image complex are exactly the faces of `K`, relabelled
 by their points. -/
@@ -95,8 +94,10 @@ theorem realizationToAmbient_realizationMap_imageComplexVertexEmbedding (x : Rea
     (K.imageComplex p hp).realizationToAmbient
         ((SimplicialMap.ofMapLE _ map_imageComplexVertexEmbedding_le).realizationMap x) =
       K.linearExtension p x := by
-  rw [Geometry.SimplicialComplex.realizationToAmbient_apply, SimplicialMap.realizationMap_val,
-    Finsupp.linearCombination_mapDomain, linearExtension_apply, SimplicialMap.coe_ofMapLE]
+  rw [Geometry.SimplicialComplex.realizationToAmbient_apply, ← linearExtension_apply,
+    linearExtension_realizationMap]
   congr 1
+  funext v
+  rw [comp_apply, SimplicialMap.coe_ofMapLE, coe_imageComplexVertexEmbedding_apply]
 
 end AbstractSimplicialComplex
