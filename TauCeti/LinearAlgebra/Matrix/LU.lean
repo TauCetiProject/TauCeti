@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Triangular.Factor
 
 /-!
@@ -377,27 +379,23 @@ theorem IsLU.right_eq_diagonal_mul_transpose {m : Type*} [Fintype m] [DecidableE
   have hLt : IsUnit Lᵀ.det := by
     rw [det_transpose]
     exact hL.isUnit_det
-  -- `Y = L⁻¹ * Uᵀ` is lower triangular, and `Y = U * (Lᵀ)⁻¹ = Yᵀ` by the symmetry of `L * U`.
-  have hY : L⁻¹ * Uᵀ = U * Lᵀ⁻¹ := by
-    calc L⁻¹ * Uᵀ = L⁻¹ * (Uᵀ * Lᵀ) * Lᵀ⁻¹ := by
-          rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hLt]
-      _ = U * Lᵀ⁻¹ := by
-          rw [← transpose_mul, h.mul_eq, hA.eq, ← h.mul_eq,
-            nonsing_inv_mul_cancel_left _ _ hL.isUnit_det]
-  have hYt : (L⁻¹ * Uᵀ)ᵀ = L⁻¹ * Uᵀ := by
-    rw [transpose_mul, transpose_transpose, transpose_nonsing_inv, hY]
-  have hlower : (L⁻¹ * Uᵀ).BlockTriangular toDual :=
-    hL.inv.blockTriangular.mul h.isUpperTriangular.transpose
-  -- So `Y` is diagonal, with the diagonal of `Uᵀ`.
-  have hdiag : L⁻¹ * Uᵀ = diagonal U.diag := by
-    ext i j
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · rw [hlower (toDual_lt_toDual.mpr hij), diagonal_apply_ne _ hij.ne]
-    · rw [hL.inv.mul_apply_of_eq h.isUpperTriangular.transpose rfl, transpose_apply,
-        diagonal_apply_eq, diag_apply]
-    · rw [← hYt, transpose_apply, hlower (toDual_lt_toDual.mpr hij),
-        diagonal_apply_ne _ hij.ne']
-  rw [← hdiag, hY, nonsing_inv_mul_cancel_right _ _ hLt]
+  -- `Y = U * (Lᵀ)⁻¹` is upper triangular and, by the symmetry of `L * U`, symmetric.
+  have hY : (U * Lᵀ⁻¹).IsSymm := isSymm_mul_nonsing_inv_of_transpose_mul_eq <| by
+    rw [transpose_transpose, ← transpose_mul, h.mul_eq, hA.eq]
+  have hYt : (U * Lᵀ⁻¹)ᵀ = L⁻¹ * Uᵀ := by
+    rw [transpose_mul, transpose_nonsing_inv, transpose_transpose]
+  have hupper : (U * Lᵀ⁻¹).BlockTriangular id := h.isUpperTriangular.mul <| by
+    rw [← transpose_nonsing_inv]
+    exact hL.inv.blockTriangular.transpose
+  have hlower : (U * Lᵀ⁻¹).BlockTriangular toDual := by
+    rw [← hY.eq, hYt]
+    exact hL.inv.blockTriangular.mul h.isUpperTriangular.transpose
+  -- So `Y` is diagonal, with the diagonal of `U`.
+  have hdiag : (U * Lᵀ⁻¹).diag = U.diag := funext fun i ↦ by
+    rw [diag_apply, ← hY.eq, hYt, hL.inv.mul_apply_of_eq h.isUpperTriangular.transpose rfl,
+      transpose_apply, diag_apply]
+  rw [← hdiag, ← eq_diagonal_of_blockTriangular Function.injective_id hupper hlower,
+    nonsing_inv_mul_cancel_right _ _ hLt]
 
 section Field
 

@@ -127,8 +127,8 @@ theorem posDef_iff_forall_gaussPivot_pos {𝕜 : Type*} [Field 𝕜] [PartialOrd
   refine ⟨PosDef.gaussPivot_pos, fun h ↦ (posDef_iff_forall_det_leadingMinor_pos hM).2
     fun k hk ↦ ?_⟩
   rw [det_leadingBlock_eq_prod_gaussPivot M k hk fun i _ ↦ (h i).ne']
-  exact (Finset.prod_nonneg fun i _ ↦ (h _).le).lt_of_ne
-    (Finset.prod_ne_zero_iff.2 fun i _ ↦ (h _).ne').symm
+  have := PosMulMono.toPosMulStrictMono (α := 𝕜)
+  exact Finset.prod_pos fun _ _ ↦ h _
 
 /-- Over a star-ordered field, a Hermitian matrix is positive definite if and only if its
 principal minor on every finite set of indices is positive. -/

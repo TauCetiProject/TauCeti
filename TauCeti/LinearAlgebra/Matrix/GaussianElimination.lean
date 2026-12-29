@@ -12,6 +12,7 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Fin.Basic
 
@@ -68,9 +69,9 @@ the Schur complement form of the reduced matrix.
   `j < k`).
 * `Matrix.det_gaussReduced`: while the earlier pivots are nonzero, elimination preserves the
   determinant.
-* `Matrix.gaussLower_mul_diagonal_gaussPivot_mul_transpose`: if `A` is symmetric and the first
-  `n - 1` pivots are nonzero, then `A = L D Lᵀ` for `L = gaussLower A` and the diagonal matrix
-  `D` of the pivots.
+* `Matrix.gaussLower_mul_diagonal_gaussPivot_mul_transpose`: if `A` is symmetric and
+  `gaussReduced A n` is upper triangular (for instance, if the first `n - 1` pivots are nonzero),
+  then `A = L D Lᵀ` for `L = gaussLower A` and the diagonal matrix `D` of the pivots.
 * `Matrix.dotProduct_mulVec_eq_sum_gaussPivot_mul_sq`: under the same hypotheses, completing the
   square writes `xᵀ A x` as `∑ᵢ pᵢ (xᵢ + ∑_{j > i} lⱼᵢ xⱼ)²`, with the pivots `pᵢ` as weights.
 
@@ -576,23 +577,27 @@ theorem det_gaussReduced (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
 
 /-! ### Symmetric matrices: the `LDLᵀ` factorization and completing the square -/
 
-/-- **The `LDLᵀ` factorization.** If `A` is symmetric and elimination without pivoting meets no
-zero pivot in its first `n - 1` stages, then `A = L * D * Lᵀ` for the multipliers
-`L = gaussLower A` and the diagonal matrix `D` of the pivots. The last pivot may vanish. -/
+/-- **The `LDLᵀ` factorization.** If `A` is symmetric and elimination without pivoting leaves
+an upper triangular matrix `gaussReduced A n`, then `A = L * D * Lᵀ` for the multipliers
+`L = gaussLower A` and the diagonal matrix `D` of the pivots. Zero pivots are allowed; the
+hypothesis holds in particular when the first `n - 1` pivots are nonzero, see
+`Matrix.isLU_gaussLower_gaussReduced`. -/
 theorem gaussLower_mul_diagonal_gaussPivot_mul_transpose (A : Matrix (Fin n) (Fin n) K)
-    (hA : A.IsSymm) (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) :
+    (hA : A.IsSymm) (hU : (gaussReduced A n).IsUpperTriangular) :
     gaussLower A * diagonal (gaussPivot A) * (gaussLower A)ᵀ = A := by
-  have hLU := isLU_gaussLower_gaussReduced A h
+  have hLU := (isLU_gaussLower_gaussReduced_iff A).2 hU
   have hdiag : (gaussReduced A n).diag = gaussPivot A :=
     funext fun i ↦ gaussReduced_apply_self A i.isLt.le
   rw [Matrix.mul_assoc, ← hdiag, ← hLU.right_eq_diagonal_mul_transpose hA, hLU.mul_eq]
 
-/-- **Completing the square.** If `A` is symmetric and elimination without pivoting meets no zero
-pivot in its first `n - 1` stages, then the quadratic form of `A` is a weighted sum of squares,
-`xᵀ A x = ∑ᵢ pᵢ (xᵢ + ∑_{j > i} lⱼᵢ xⱼ)²`, with the pivots `pᵢ = gaussPivot A i` as weights and
-the multipliers `lⱼᵢ = gaussLower A j i`. The last pivot may vanish. -/
+/-- **Completing the square.** If `A` is symmetric and elimination without pivoting leaves an
+upper triangular matrix `gaussReduced A n`, then the quadratic form of `A` is a weighted sum of
+squares, `xᵀ A x = ∑ᵢ pᵢ (xᵢ + ∑_{j > i} lⱼᵢ xⱼ)²`, with the pivots `pᵢ = gaussPivot A i` as
+weights and the multipliers `lⱼᵢ = gaussLower A j i`. Zero pivots are allowed; the hypothesis
+holds in particular when the first `n - 1` pivots are nonzero, see
+`Matrix.isLU_gaussLower_gaussReduced`. -/
 theorem dotProduct_mulVec_eq_sum_gaussPivot_mul_sq (A : Matrix (Fin n) (Fin n) K)
-    (hA : A.IsSymm) (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) (x : Fin n → K) :
+    (hA : A.IsSymm) (hU : (gaussReduced A n).IsUpperTriangular) (x : Fin n → K) :
     x ⬝ᵥ A *ᵥ x =
       ∑ i, gaussPivot A i * (x i + ∑ j ∈ Finset.Ioi i, gaussLower A j i * x j) ^ 2 := by
   -- The vector `Lᵀ x` has the entries `xᵢ + ∑_{j > i} lⱼᵢ xⱼ`, since `L` is unit lower triangular.
@@ -603,8 +608,10 @@ theorem dotProduct_mulVec_eq_sum_gaussPivot_mul_sq (A : Matrix (Fin n) (Fin n) K
     · simp only [transpose_apply, gaussLower_apply_self, one_mul]
     · rw [transpose_apply, isLowerTriangular_gaussLower A
         (toDual_lt_toDual.mpr (not_le.mp (Finset.mem_Ici.not.mp hj))), zero_mul]
-  conv_lhs => rw [← gaussLower_mul_diagonal_gaussPivot_mul_transpose A hA h]
-  rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose, dotProduct]
+  have h := dotProduct_transpose_mul_mul_mulVec (gaussLower A)ᵀ (diagonal (gaussPivot A))
+    (gaussLower A)ᵀ x x
+  rw [transpose_transpose, gaussLower_mul_diagonal_gaussPivot_mul_transpose A hA hU] at h
+  rw [h, dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mulVec_diagonal, hw]
   ring
