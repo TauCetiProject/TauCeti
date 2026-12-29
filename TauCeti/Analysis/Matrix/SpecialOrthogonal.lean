@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -268,18 +269,21 @@ theorem exists_mul_mul_eq_iff_inner (hι : 3 ≤ Fintype.card ι) (η : Euclidea
     (∃ k₁ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η,
       ∃ k₂ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, h = k₁ * g * k₂) ↔
       ⟪η, g • η⟫_ℝ = ⟪η, h • η⟫_ℝ := by
+  -- `h ∈ K_η g K_η` exactly when `h η` and `g η` lie in one `K_η`-orbit
+  have hdc := orbitRel_smul_iff_mem_doubleCoset_stabilizer
+    (MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η) η h g
+  simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe] at hdc
+  rw [← hdc]
   constructor
-  · rintro ⟨k₁, hk₁, k₂, hk₂, rfl⟩
-    rw [mul_smul, mul_smul, MulAction.mem_stabilizer_iff.mp hk₂,
-      ← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) k₁ η (g • η),
-      MulAction.mem_stabilizer_iff.mp hk₁]
+  · rintro ⟨⟨k, hk⟩, hkg⟩
+    -- the action of `K_η` is the restriction of the action of `SO(ι)`
+    change k • g • η = h • η at hkg
+    rw [← hkg, ← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) k η,
+      MulAction.mem_stabilizer_iff.mp hk]
   · intro hinner
-    -- `g η` and `h η` have the same inner product with `η` and the same norm, so a rotation
-    -- `k` fixing `η` takes one to the other, and then `g⁻¹ k⁻¹ h` fixes `η`
     obtain ⟨k, hk, hkg⟩ := exists_mem_stabilizer_smul_eq hι hinner
       (by rw [IsIsometricSMul.norm_smul, IsIsometricSMul.norm_smul])
-    refine ⟨k, hk, g⁻¹ * k⁻¹ * h, ?_, by group⟩
-    rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, ← hkg, inv_smul_smul, inv_smul_smul]
+    exact ⟨⟨k, hk⟩, hkg⟩
 
 /-- **Gel'fand's criterion for `(SO(ι), K_η)`.** In dimension at least three, every `g⁻¹` lies in
 the double coset `K_η g K_η` of the stabilizer `K_η` of `η`, since
