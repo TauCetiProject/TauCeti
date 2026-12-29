@@ -169,6 +169,11 @@ matrix `intersectionMatrix`. -/
 noncomputable def intersectionForm : LinearMap.BilinForm ℤ (V → ℤ) :=
   Matrix.toBilin' P.intersectionMatrix
 
+/-- The intersection form is the bilinear form of the intersection matrix in the standard
+coordinates. -/
+theorem intersectionForm_eq_toBilin' : P.intersectionForm = Matrix.toBilin' P.intersectionMatrix :=
+  (rfl)
+
 /-- The intersection form expanded as a double sum over the intersection matrix entries. -/
 theorem intersectionForm_apply (x y : V → ℤ) :
     P.intersectionForm x y = ∑ i, ∑ j, x i * P.intersectionMatrix i j * y j :=

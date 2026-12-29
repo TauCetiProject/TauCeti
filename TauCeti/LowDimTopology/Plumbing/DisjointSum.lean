@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.LowDimTopology.Plumbing.SpinC
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -119,25 +120,17 @@ theorem IsNegativeDefinite.disjointSum (hP : P.IsNegativeDefinite) (hQ : Q.IsNeg
 
 variable [Fintype V] [Fintype W]
 
-/-- The pairing splits on the two marked restrictions, even for degenerate inputs. -/
+/-- The pairing splits on the two marked restrictions, even for degenerate inputs. In particular
+the inclusion of either marked family is isometric. -/
+@[simp]
 theorem intersectionForm_disjointSum (x y : (V ⊕ W) → ℤ) :
     (P.disjointSum Q).intersectionForm x y =
       P.intersectionForm (x ∘ Sum.inl) (y ∘ Sum.inl) +
         Q.intersectionForm (x ∘ Sum.inr) (y ∘ Sum.inr) := by
-  simp only [intersectionForm_apply, intersectionMatrix_disjointSum, Fintype.sum_sum_type]
-  simp [Matrix.fromBlocks]
-
-/-- Inclusion of the first marked family is isometric for the integral pairing. -/
-theorem intersectionForm_disjointSum_inl (x y : V → ℤ) :
-    (P.disjointSum Q).intersectionForm (Sum.elim x 0) (Sum.elim y 0) =
-      P.intersectionForm x y := by
-  simp [intersectionForm_disjointSum, Sum.elim_comp_inl, Sum.elim_comp_inr]
-
-/-- Inclusion of the second marked family is isometric for the integral pairing. -/
-theorem intersectionForm_disjointSum_inr (x y : W → ℤ) :
-    (P.disjointSum Q).intersectionForm (Sum.elim 0 x) (Sum.elim 0 y) =
-      Q.intersectionForm x y := by
-  simp [intersectionForm_disjointSum, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  rw [← Sum.elim_comp_inl_inr x, ← Sum.elim_comp_inl_inr y]
+  simp only [intersectionForm_eq_toBilin', Matrix.toBilin'_apply', intersectionMatrix_disjointSum,
+    Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec, Sum.elim_comp_inl,
+    Sum.elim_comp_inr]
 
 /-- Multiplication by the actual boundary-relation matrix respects the marked blocks. -/
 theorem mulVec_disjointSum (x : (V ⊕ W) → ℤ) :
@@ -168,7 +161,7 @@ private theorem disjointSum_mulVecLin_comp :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply,
     mulVec_disjointSum, LinearEquiv.sumArrowLequivProdArrow_apply_sumElim]
   rw [LinearEquiv.sumArrowLequivProdArrow_apply]
-  rfl
+  simp only [LinearMap.prodMap_apply, Matrix.mulVecLin_apply]
 
 /-- The actual integer boundary-relation cokernel splits on the two marked vertex families. -/
 noncomputable def intersectionCokernelDisjointSumEquiv :
@@ -185,16 +178,13 @@ theorem intersectionCokernelDisjointSumEquiv_mk (x : (V ⊕ W) → ℤ) :
       (Submodule.Quotient.mk (x ∘ Sum.inl), Submodule.Quotient.mk (x ∘ Sum.inr)) := by
   simp [intersectionCokernelDisjointSumEquiv, LinearEquiv.sumArrowLequivProdArrow_apply]
 
-/-- The first summand's representative remains the first boundary class. -/
-theorem intersectionCokernelDisjointSumEquiv_inl (x : V → ℤ) :
-    P.intersectionCokernelDisjointSumEquiv Q (Submodule.Quotient.mk (Sum.elim x 0)) =
-      (Submodule.Quotient.mk x, 0) := by
-  simp [Sum.elim_comp_inl, Sum.elim_comp_inr, Submodule.Quotient.mk_zero]
-
-/-- The second summand's representative remains the second boundary class. -/
-theorem intersectionCokernelDisjointSumEquiv_inr (x : W → ℤ) :
-    P.intersectionCokernelDisjointSumEquiv Q (Submodule.Quotient.mk (Sum.elim 0 x)) =
-      (0, Submodule.Quotient.mk x) := by
-  simp [Sum.elim_comp_inl, Sum.elim_comp_inr, Submodule.Quotient.mk_zero]
+/-- The inverse cokernel equivalence reassembles two boundary classes on the marked labels. -/
+@[simp]
+theorem intersectionCokernelDisjointSumEquiv_symm_mk (x : V → ℤ) (y : W → ℤ) :
+    (P.intersectionCokernelDisjointSumEquiv Q).symm
+        (Submodule.Quotient.mk x, Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (Sum.elim x y) := by
+  rw [LinearEquiv.symm_apply_eq, intersectionCokernelDisjointSumEquiv_mk, Sum.elim_comp_inl,
+    Sum.elim_comp_inr]
 
 end TauCeti.PlumbingGraph

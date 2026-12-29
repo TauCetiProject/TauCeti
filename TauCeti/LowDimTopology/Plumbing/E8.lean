@@ -12,6 +12,7 @@ public import TauCeti.LowDimTopology.Plumbing.Covector.Square
 public import TauCeti.LowDimTopology.Plumbing.NegativeDefinite
 public import TauCeti.LowDimTopology.Plumbing.Tower
 import TauCeti.LowDimTopology.Plumbing.Weight.MinusTwo
+public import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
 
 /-!
 # The negative-definite E₈ plumbing
@@ -33,6 +34,8 @@ for checking computations on this example.
 * `TauCeti.e8Plumbing_adj`: the seven edges of the plumbing.
 * `TauCeti.e8Plumbing_neg_intersectionForm`: the completed-square identity for the negative
   intersection form.
+* `TauCeti.e8Plumbing_neg_intersectionMatrix_eq_submatrix`: the negative of its intersection
+  matrix is the `E₈` Cartan matrix, relabelled from Bourbaki order to the marked chain order.
 * `TauCeti.e8Plumbing_isNegativeDefinite`: the `E₈` plumbing is negative definite.
 * `TauCeti.e8Plumbing_sInfCharacteristicWeight_canonical_eq_zero`: the canonical characteristic
   weight has minimum zero, attained only at the zero lattice point.
@@ -102,6 +105,24 @@ theorem e8Plumbing_intersectionForm_self (x : Fin 8 → ℤ) :
   simp only [Fin.sum_univ_eight]
   simp [e8Plumbing, e8Edge]
   ring
+
+/-- The negative of the intersection matrix is the `E₈` Cartan matrix in chain order: the marked
+vertices `0, ..., 6` form the chain and vertex `7` is attached to vertex `2`. -/
+theorem e8Plumbing_neg_intersectionMatrix_eq_eChain :
+    -e8Plumbing.intersectionMatrix = CartanMatrix.eChain 8 := by
+  ext i j
+  rw [CartanMatrix.eChain_eight_eq]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [PlumbingGraph.intersectionMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
+
+/-- The negative of the intersection matrix is the Bourbaki-numbered `E₈` Cartan matrix,
+relabelled by `CartanMatrix.eChainEquiv`. -/
+theorem e8Plumbing_neg_intersectionMatrix_eq_submatrix :
+    -e8Plumbing.intersectionMatrix =
+      (CartanMatrix.E 8).submatrix (CartanMatrix.eChainEquiv 8) (CartanMatrix.eChainEquiv 8) := by
+  ext i j
+  rw [Matrix.submatrix_apply, CartanMatrix.E_eChainEquiv_apply,
+    e8Plumbing_neg_intersectionMatrix_eq_eChain]
 
 /-- Every integral self-intersection of the `E₈` plumbing is even. -/
 theorem e8Plumbing_intersectionForm_even (x : Fin 8 → ℤ) :

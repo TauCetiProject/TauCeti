@@ -10,9 +10,7 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 public import TauCeti.LowDimTopology.Plumbing.DisjointSum
 public import TauCeti.LowDimTopology.Plumbing.E8
 import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
-import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
@@ -95,31 +93,19 @@ theorem positiveDoubleE8Matrix_posDef : positiveDoubleE8Matrix.PosDef := by
 
 /-- The marked double positive matrix has determinant one. -/
 theorem positiveDoubleE8Matrix_det : positiveDoubleE8Matrix.det = 1 := by
-  have h : -e8Plumbing.intersectionMatrix =
-      (CartanMatrix.E 8).submatrix (CartanMatrix.eChainEquiv 8) (CartanMatrix.eChainEquiv 8) := by
-    ext i j
-    rw [Matrix.submatrix_apply, CartanMatrix.E_eChainEquiv_apply]
-    fin_cases i <;> fin_cases j <;>
-      norm_num [CartanMatrix.eChain_apply, intersectionMatrix_apply,
-        e8Plumbing_weight, e8Plumbing_adj]
-  rw [positiveDoubleE8Matrix_eq_fromBlocks, Matrix.det_fromBlocks_zero₂₁, h,
-    Matrix.det_submatrix_equiv_self, CartanMatrix.E₈_det, one_mul]
+  rw [positiveDoubleE8Matrix_eq_fromBlocks, Matrix.det_fromBlocks_zero₂₁,
+    e8Plumbing_neg_intersectionMatrix_eq_submatrix, Matrix.det_submatrix_equiv_self,
+    CartanMatrix.E₈_det, one_mul]
 
 /-- The positive integral form is precisely the bilinear form of its marked matrix. -/
-theorem positiveDoubleE8Form_eq_toBilin :
+theorem positiveDoubleE8Form_eq_toBilin' :
     positiveDoubleE8Form = Matrix.toBilin' positiveDoubleE8Matrix := by
-  apply LinearMap.ext
-  intro x
-  apply LinearMap.ext
-  intro y
-  simp only [positiveDoubleE8Form_eq_neg_intersectionForm, LinearMap.neg_apply]
-  rw [intersectionForm_apply, Matrix.toBilin'_apply]
-  simp only [positiveDoubleE8Matrix_eq_neg_intersectionMatrix, Matrix.neg_apply, mul_neg, neg_mul,
-    Finset.sum_neg_distrib]
+  rw [positiveDoubleE8Form_eq_neg_intersectionForm, intersectionForm_eq_toBilin',
+    positiveDoubleE8Matrix_eq_neg_intersectionMatrix, map_neg]
 
 /-- Unimodularity as a perfect pairing on the integral coordinate module. -/
 theorem positiveDoubleE8Form_isPerfPair : positiveDoubleE8Form.IsPerfPair := by
-  rw [positiveDoubleE8Form_eq_toBilin, Matrix.isPerfPair_toBilin'_iff,
+  rw [positiveDoubleE8Form_eq_toBilin', Matrix.isPerfPair_toBilin'_iff,
     Matrix.isUnit_iff_isUnit_det, positiveDoubleE8Matrix_det]
   exact isUnit_one
 
@@ -130,8 +116,10 @@ theorem positiveDoubleE8Form_even (x : (Fin 8 ⊕ Fin 8) → ℤ) :
   exact dvd_sub (dvd_neg.mpr (e8Plumbing_intersectionForm_even _))
     (e8Plumbing_intersectionForm_even _)
 
-/-- The underlying integral module has rank sixteen. -/
-theorem positiveDoubleE8Form_finrank_domain : Module.finrank ℤ ((Fin 8 ⊕ Fin 8) → ℤ) = 16 := by
+/-- The marked positive matrix has full rank sixteen. -/
+theorem positiveDoubleE8Matrix_rank : positiveDoubleE8Matrix.rank = 16 := by
+  rw [Matrix.rank_of_isUnit _ ((Matrix.isUnit_iff_isUnit_det _).mpr
+    (positiveDoubleE8Matrix_det ▸ isUnit_one))]
   simp
 
 /-- The rational scalar extension of the marked positive form, written as a quadratic form. -/
@@ -139,7 +127,7 @@ noncomputable def positiveDoubleE8QuadraticForm : QuadraticForm ℚ ((Fin 8 ⊕ 
   (positiveDoubleE8Matrix.map (Int.cast : ℤ → ℚ)).toQuadraticForm'
 
 /-- The rational form is obtained by casting the entries of the marked integral matrix. -/
-theorem positiveDoubleE8QuadraticForm_eq_toQuadraticForm :
+theorem positiveDoubleE8QuadraticForm_eq_toQuadraticForm' :
     positiveDoubleE8QuadraticForm =
       (positiveDoubleE8Matrix.map (Int.cast : ℤ → ℚ)).toQuadraticForm' := by
   unfold positiveDoubleE8QuadraticForm
@@ -147,7 +135,7 @@ theorem positiveDoubleE8QuadraticForm_eq_toQuadraticForm :
 
 /-- Positivity persists on the actual rational scalar extension of the marked matrix. -/
 theorem positiveDoubleE8QuadraticForm_posDef : positiveDoubleE8QuadraticForm.PosDef := by
-  rw [positiveDoubleE8QuadraticForm_eq_toQuadraticForm]
+  rw [positiveDoubleE8QuadraticForm_eq_toQuadraticForm']
   apply Matrix.PosDef.toQuadraticForm'
   exact (Matrix.posDef_map_intCast_iff (K := ℚ)).mpr positiveDoubleE8Matrix_posDef
 
