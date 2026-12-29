@@ -146,14 +146,16 @@ theorem relativeInvariant_eq_mk (hx : IsConj (mapValue (Algebra.ofId R A) g) x)
     {y : WithConv (H →ₐ[R] A)} (hy : y * mapValue (Algebra.ofId R A) g * y⁻¹ = x)
     {t : WithConv (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g}) →ₐ[R] A)}
     (ht : BialgHom.mapDomain (mkPointCentralizer {g}) t = y⁻¹ * b * mapValue σ y) :
-    relativeInvariant x hx = .mk (mapValue σ) t :=
-  coe_relativeInvariantEquiv_mk hy ht _
+    relativeInvariant x hx = .mk (mapValue σ) t := by
+  rw [relativeInvariant, coe_relativeInvariantEquiv_mk hy ht]
 
+-- Not a `simp` lemma: `simp` unfolds the abbreviation `mkPointCentralizer` in the left-hand side.
 /-- The relative invariant maps to the class of `b`. -/
 theorem mapDomain_relativeInvariant (hx : IsConj (mapValue (Algebra.ofId R A) g) x) :
     TwistedConjClasses.mapDomain σ (mkPointCentralizer {g}) (relativeInvariant x hx) =
-      .mk (mapValue σ) b :=
-  (relativeInvariantEquiv σ g b _).property
+      .mk (mapValue σ) b := by
+  rw [relativeInvariant]
+  exact (relativeInvariantEquiv σ g b _).property
 
 /-- **Relative invariants separate conjugacy classes.** Two elements have the same relative
 invariant exactly when they are conjugate in the twisted centralizer of `b`. -/
@@ -172,7 +174,9 @@ theorem exists_relativeInvariant_eq
       relativeInvariant x hx = c := by
   obtain ⟨⟨q, hq⟩, h⟩ := (relativeInvariantEquiv σ g b).surjective ⟨c, hc⟩
   obtain ⟨x, rfl⟩ := ConjClasses.exists_rep q
-  exact ⟨x, (ConjClasses.mk_eq_mk_iff_isConj.1 hq).symm, congrArg Subtype.val h⟩
+  have hx := hq
+  rw [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm] at hx
+  exact ⟨x, hx, (relativeInvariant_def hx hq).trans (congrArg Subtype.val h)⟩
 
 /-- **Change of `b`.** If `b' = h * b * σ(h)⁻¹`, conjugation by `h` carries the twisted centralizer
 of `b` to that of `b'` and preserves relative invariants. -/
@@ -187,8 +191,8 @@ theorem relativeInvariant_twistedCentralizerCongr {b' : WithConv (H →ₐ[R] A)
   refine relativeInvariant_eq_mk hx' (y := h * y) ?_ (ht.trans ?_)
   · rw [coe_twistedCentralizerCongr_apply, ← hy]
     group
-  · rw [← hb, map_mul]
-    group
+  · simpa only [← hb, MonoidHom.twistedConjugate_apply] using
+      ((mapValue σ).twistedConjugate_mul_left b h y).symm
 
 /-- For `b = 1`, the relative invariant of `g` itself is the trivial class. -/
 theorem relativeInvariant_eq_mk_one {x : twistedCentralizer σ (1 : WithConv (H →ₐ[R] A))}

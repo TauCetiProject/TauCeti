@@ -62,8 +62,8 @@ theorem pointCentralizer_diagonal {R : Type u} [CommRing R] {t : Fin n → Rˣ}
 /-- **A diagonal matrix with pairwise distinct entries is a strongly regular element of `GL_n`.** -/
 theorem isStronglyRegular_diagonal {K : Type u} [Field K] {t : Fin n → Kˣ}
     (ht : Function.Injective t) :
-    AlgHom.IsStronglyRegular ((pointsMulEquiv n).symm (GeneralLinearGroup.diagonal t)) := by
-  rw [AlgHom.isStronglyRegular_def, pointCentralizer_diagonal fun i j hij ↦
+    WithConv.IsStronglyRegular ((pointsMulEquiv n).symm (GeneralLinearGroup.diagonal t)) := by
+  rw [WithConv.isStronglyRegular_def, pointCentralizer_diagonal fun i j hij ↦
     (sub_ne_zero.2 fun h ↦ hij (ht (Units.ext h))).isUnit]
   exact torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal K n
 

@@ -53,7 +53,8 @@ type.
   `S` is contained in the centralizer.
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_pointCentralizer`: the centralizer commutes with base
   change.
-* `TauCeti.HopfIdeal.pointCentralizer_conj`: the centralizer of a conjugate is a conjugate.
+* `TauCeti.HopfIdeal.pointCentralizer_image_conj`: the centralizer of a conjugate of `S` is the
+  conjugate of the centralizer.
 * `TauCeti.HopfIdeal.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff`: the
   points of the centralizer in `G_K` of an element of `G(K)`, described in `G`.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer`: the `R`-points of the centralizer
@@ -221,15 +222,21 @@ theorem baseChangeHopfIdeal_pointCentralizer {K : Type w} [CommRing K] [Algebra 
   rw [h]
   exact (commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective).symm
 
-/-- **The centralizer of a conjugate.** The centralizer of `y * g * y⁻¹` is the conjugate by `y` of
-the centralizer of `g`. -/
-theorem pointCentralizer_conj (y g : WithConv (H →ₐ[R] R)) :
-    pointCentralizer {y * g * y⁻¹} = (pointCentralizer {g}).conjugate y := by
+/-- **The centralizer of a conjugate.** The centralizer of `y * S * y⁻¹` is the conjugate by `y` of
+the centralizer of `S`. -/
+theorem pointCentralizer_image_conj (y : WithConv (H →ₐ[R] R)) (S : Set (WithConv (H →ₐ[R] R))) :
+    pointCentralizer (MulAut.conj y '' S) = (pointCentralizer S).conjugate y := by
   refine eq_conjugate_of_forall_mem_iff y fun A x ↦ ?_
   rw [mem_quotientPointsSubgroup_pointCentralizer_iff,
-    mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_singleton,
-    Set.forall_mem_singleton, map_mul, map_mul, map_inv]
+    mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_image]
+  refine forall₂_congr fun s _ ↦ ?_
+  rw [MulAut.conj_apply, map_mul, map_mul, map_inv]
   exact commute_map_iff (MulAut.conj (AlgHom.mapValue (Algebra.ofId R A) y)).injective
+
+/-- The centralizer of `y * g * y⁻¹` is the conjugate by `y` of the centralizer of `g`. -/
+theorem pointCentralizer_conj (y g : WithConv (H →ₐ[R] R)) :
+    pointCentralizer {y * g * y⁻¹} = (pointCentralizer {g}).conjugate y := by
+  rw [← pointCentralizer_image_conj, Set.image_singleton, MulAut.conj_apply]
 
 /-- Let `N` be the closed subgroup defined by `I`. The base-valued points of the centralizer of `S`
 in `N` are the elements of `N(R)` that centralize `S`. -/

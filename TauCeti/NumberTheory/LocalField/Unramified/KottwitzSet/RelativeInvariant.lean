@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.RelativeInvariant
 public import TauCeti.Algebra.AlgebraicGroup.Torus.StronglyRegular
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
+import TauCeti.Algebra.Group.Conj
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
 /-!
@@ -32,14 +33,15 @@ or that `G` is reductive, and `Ω` can be any nonzero `Breve E`-algebra.
 
 ## Main definitions
 
-* `AlgHom.IsStronglyRegular.relativeInvariantEquiv`: the bijection from the classes of `J_b(E)` that
-  are stably conjugate to `g` to the fibre of `B(T) → B(G)` over the class of `b`.
+* `WithConv.IsStronglyRegular.relativeInvariantEquiv`: the bijection from the classes of `J_b(E)`
+  that are stably conjugate to `g` to the fibre of `B(T) → B(G)` over the class of `b`.
 
 ## Main results
 
-* `AlgHom.IsStronglyRegular.isConj_mapValue_breve_iff`: an element of `G(Breve E)` that is conjugate
-  to `g` over `Ω` is conjugate to `g` over `Breve E`.
-* `AlgHom.IsStronglyRegular.coe_relativeInvariantEquiv_mk`: the bijection is the relative invariant.
+* `WithConv.IsStronglyRegular.isConj_mapValue_breve_iff`: an element of `G(Breve E)` that is
+  conjugate to `g` over `Ω` is conjugate to `g` over `Breve E`.
+* `WithConv.IsStronglyRegular.coe_relativeInvariantEquiv_mk`: the bijection is the relative
+  invariant.
 
 ## References
 
@@ -50,9 +52,9 @@ or that `G` is reductive, and `Ω` can be any nonzero `Breve E`-algebra.
 
 public section
 
-open TauCeti TauCeti.HopfIdeal TauCeti.MaxUnramifiedCompletion ValuativeRel WithConv
+open AlgHom TauCeti TauCeti.HopfIdeal TauCeti.MaxUnramifiedCompletion ValuativeRel WithConv
 
-namespace AlgHom.IsStronglyRegular
+namespace WithConv.IsStronglyRegular
 
 universe u v
 
@@ -85,9 +87,9 @@ noncomputable def relativeInvariantEquiv (b : WithConv (H →ₐ[E] Breve E)) :
       TwistedConjClasses.mapDomain _ (mkPointCentralizer {g}) c = .mk _ b} :=
   (Equiv.subtypeEquivRight fun q ↦ by
     obtain ⟨x, rfl⟩ := ConjClasses.exists_rep q
-    refine ConjClasses.mk_eq_mk_iff_isConj.trans (isConj_comm.trans ?_)
-    refine (hg.isConj_mapValue_breve_iff Ω).trans (isConj_comm.trans ?_)
-    exact ConjClasses.mk_eq_mk_iff_isConj.symm).trans
+    rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj,
+      ConjClasses.mk_eq_mk_iff_isConj, MonoidHom.comp_apply, Subgroup.subtype_apply, isConj_comm,
+      hg.isConj_mapValue_breve_iff Ω, isConj_comm]).trans
   (AlgHom.relativeInvariantEquiv _ g b)
 
 /-- The bijection `relativeInvariantEquiv` sends the class of an element to its relative
@@ -98,7 +100,8 @@ theorem coe_relativeInvariantEquiv_mk {b : WithConv (H →ₐ[E] Breve E)}
         (AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E) b).subtype) (.mk x) =
           ConjClasses.mk (mapValue (Algebra.ofId E Ω) g))
     (hx : IsConj (mapValue (Algebra.ofId E (Breve E)) g) x) :
-    (hg.relativeInvariantEquiv Ω b ⟨.mk x, h⟩).val = relativeInvariant x hx :=
-  (relativeInvariant_def hx _).symm
+    (hg.relativeInvariantEquiv Ω b ⟨.mk x, h⟩).val = relativeInvariant x hx := by
+  rw [relativeInvariantEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
+    ← relativeInvariant_def hx]
 
-end AlgHom.IsStronglyRegular
+end WithConv.IsStronglyRegular

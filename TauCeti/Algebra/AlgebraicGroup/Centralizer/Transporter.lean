@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
-import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -30,26 +30,27 @@ nonzero `K`-algebra, the transporter is nonempty. A nonempty smooth scheme over 
 a finite separable extension. Hence `g` and `g'` are already conjugate over a finite Galois
 extension of `K`.
 
-The scheme `TauCeti.SchemeAction.transporterIdeal` is the transporter of a closed subscheme for the
-action of a monoid scheme over a field. The present file is about the coordinate ring, over any
-commutative base ring.
+The ideal sheaf `TauCeti.SchemeAction.transporterIdeal` defines the transporter of a closed
+subscheme for the action of a monoid scheme over a field. The present file is about the coordinate
+ring, over any commutative base ring.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.transporterIdeal`: the ideal of the transporter from `g` to `g'`.
-* `TauCeti.HopfAlgebra.quotientTransporterIdealEquiv`: the isomorphism of the transporter with the
+* `WithConv.transporterIdeal`: the ideal of the transporter from `g` to `g'`.
+* `WithConv.quotientTransporterIdealEquiv`: the isomorphism of the transporter with the
   centralizer of `g` given by a conjugator.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.transporterIdeal_le_ker_iff_mul_mul_inv_eq`: the points of the transporter.
-* `TauCeti.HopfAlgebra.map_includeRight_transporterIdeal`: it commutes with base change.
-* `TauCeti.HopfAlgebra.smooth_quotient_transporterIdeal`: it is smooth over a field if the
+* `WithConv.transporterIdeal_le_ker_iff_mul_mul_inv_eq`: the points of the transporter.
+* `WithConv.map_includeRight_transporterIdeal`: it commutes with base change.
+* `WithConv.smooth_quotient_transporterIdeal`: it is smooth over a field if the
   centralizer of `g` is.
 * `TauCeti.HopfAlgebra.exists_isGalois_isConj`: if the centralizer of `g` is smooth, elements that
   are conjugate over some nonzero algebra are conjugate over a finite Galois extension.
 * `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: elements that are conjugate
-  over a Galois extension are conjugate if the `1`-cocycles in the centralizer are coboundaries.
+  over an extension with invariant ring `R` are conjugate if the `1`-cocycles in the centralizer are
+  coboundaries.
 
 ## References
 
@@ -60,12 +61,12 @@ commutative base ring.
 
 public section
 
-open WithConv
+open TauCeti TauCeti.HopfAlgebra WithConv
 open scoped TensorProduct
 
-namespace TauCeti.HopfAlgebra
-
 universe u v w
+
+namespace WithConv
 
 section CommRing
 
@@ -166,7 +167,7 @@ theorem quotientTransporterIdealEquiv_mk {g g' y : WithConv (H →ₐ[R] R)}
     (hy : y * g * y⁻¹ = g') (h : H) :
     quotientTransporterIdealEquiv hy (Ideal.Quotient.mk _ h) =
       Ideal.Quotient.mk _ (leftTranslationAlgEquiv y h) :=
-  (rfl)
+  Ideal.quotientEquivAlg_mk _ _ _ h
 
 end CommRing
 
@@ -212,10 +213,17 @@ theorem transporterIdeal_ne_top {A : Type w} [CommRing A] [Nontrivial A] [Algebr
   exact fun ht ↦ RingHom.ker_ne_top (x.ofConv : H →+* A)
     (top_le_iff.1 (ht ▸ transporterIdeal_le_ker_iff_mul_mul_inv_eq.2 hx))
 
+end Field
+
+end WithConv
+
+namespace TauCeti.HopfAlgebra
+
 /-- **Conjugacy over a finite Galois extension.** Let the centralizer of `g` be smooth over the
 field `K`. If `g` and `g'` are conjugate over some nonzero `K`-algebra, for instance an algebraic
 closure of `K`, they are conjugate over a finite Galois extension of `K`. -/
-theorem exists_isGalois_isConj
+theorem exists_isGalois_isConj {K : Type u} {H : Type v} [Field K] [CommRing H]
+    [_root_.HopfAlgebra K H] {g g' : WithConv (H →ₐ[K] K)}
     [Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {g}).toIdeal)]
     (A : Type w) [CommRing A] [Nontrivial A] [Algebra K A]
     (h : IsConj (AlgHom.mapValue (Algebra.ofId K A) g) (AlgHom.mapValue (Algebra.ofId K A) g')) :
@@ -236,57 +244,67 @@ theorem exists_isGalois_isConj
   intro t ht
   simp [x, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 ht]
 
-/-- **Galois descent of a conjugator.** Let `L` be a Galois extension of `K` such that every
-`1`-cocycle of `Gal(L/K)` in the `L`-points of the centralizer of `g` is a coboundary. If `g` and
-`g'` are conjugate over `L`, they are conjugate over `K`. If `x` conjugates `g` to `g'`, the cocycle
-is `γ ↦ x⁻¹ * γ(x)`. -/
-theorem isConj_of_forall_exists_eq_inv_mul_mapValue {L : Type*} [Field L] [Algebra K L]
-    [IsGalois K L]
-    (hH : ∀ c : Gal(L/K) →
-        WithConv (CommHopfAlgCat.quotient (.of K H) (HopfIdeal.pointCentralizer {g}) →ₐ[K] L),
-      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) →
-        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) b)
-    (h : IsConj (AlgHom.mapValue (Algebra.ofId K L) g) (AlgHom.mapValue (Algebra.ofId K L) g')) :
+/-- **Descent of a conjugator.** Let `L` be an extension of `R` such that `R` is the ring of
+invariants of `Gal(L/R)`, for instance a Galois extension of fields. Suppose that every `1`-cocycle
+of `Gal(L/R)` in the `L`-points of the centralizer of `g` is a coboundary. If `g` and `g'` are
+conjugate over `L`, they are conjugate over `R`. If `x` conjugates `g` to `g'`, the cocycle is
+`γ ↦ x⁻¹ * γ(x)`. -/
+theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [CommRing R]
+    [CommRing H] [_root_.HopfAlgebra R H] {g g' : WithConv (H →ₐ[R] R)} {L : Type*} [CommRing L]
+    [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
+    (hH : ∀ c : Gal(L/R) →
+        WithConv (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g}) →ₐ[R] L),
+      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
+        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
+    (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
     IsConj g g' := by
-  obtain ⟨x, hx⟩ := isConj_iff.1 h
-  have hfix (γ : Gal(L/K)) (a : WithConv (H →ₐ[K] K)) :
-      AlgHom.mapValue (γ : L →ₐ[K] L) (AlgHom.mapValue (Algebra.ofId K L) a) =
-        AlgHom.mapValue (Algebra.ofId K L) a :=
-    AlgHom.mapValue_mapValue_ofId _ _
-  let κ := BialgHom.mapDomain (A := L) (HopfIdeal.mkPointCentralizer {g})
-  have hκ : Function.Injective κ := HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L
-  have hκγ (γ : Gal(L/K)) (t) :
-      κ (AlgHom.mapValue (γ : L →ₐ[K] L) t) = AlgHom.mapValue (γ : L →ₐ[K] L) (κ t) :=
-    BialgHom.mapDomain_mapValue_apply _ _ t
-  have hκg := HopfIdeal.range_mapDomain_mkPointCentralizer_singleton g L
-  -- The cocycle `γ ↦ x⁻¹ * γ x` has values in the centralizer of `g`.
-  have hc (γ : Gal(L/K)) : ∃ t, κ t = x⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) x := by
-    have hγ := congrArg (AlgHom.mapValue (γ : L →ₐ[K] L)) hx
-    rw [map_mul, map_mul, map_inv, hfix, hfix] at hγ
-    rw [← MonoidHom.mem_range, hκg, Subgroup.mul_mem_centralizer_singleton_iff, inv_inv, hx, hγ]
-  choose c hc using hc
-  obtain ⟨b, hb⟩ := hH c fun γ δ ↦ hκ <| by
-    rw [map_mul, hκγ, hc, hc, hc, map_mul, map_inv, mul_assoc, mul_inv_cancel_left,
-      AlgHom.mapValue_mapValue]
-    -- The product of `Gal(L/K)` is composition by definition.
-    rfl
-  -- Hence `x * b⁻¹` is fixed by the Galois group, and it still conjugates `g` to `g'`.
-  obtain ⟨y, hy⟩ : GaloisPoints.equiv K H L (x * (κ b)⁻¹) ∈
-      (GaloisPoints.ofRational K H L).range := by
-    have := (IsGaloisGroup.of_isGalois K L).isInvariant
-    refine GaloisPoints.mem_range_ofRational_iff.2 fun γ ↦ ?_
-    have h := (hc γ).symm.trans (congrArg κ (hb γ))
-    rw [map_mul, map_inv, hκγ] at h
-    refine (GaloisPoints.smul_equiv γ _).trans (congrArg _ ?_)
-    rw [map_mul, map_inv, mul_inv_eq_iff_eq_mul, mul_assoc, ← h, mul_inv_cancel_left]
-  rw [GaloisPoints.ofRational_apply, (GaloisPoints.equiv K H L).apply_eq_iff_eq] at hy
-  refine isConj_iff.2 ⟨y, AlgHom.mapValue_injective (Algebra.ofId K L).injective ?_⟩
-  have hbg : κ b ∈ Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId K L) g} :=
-    hκg ▸ ⟨b, rfl⟩
-  rw [map_mul, map_mul, map_inv, hy, ← hx, mul_assoc x,
-    (Subgroup.mem_centralizer_singleton_iff.1 hbg).inv_left.eq]
-  group
-
-end Field
+  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
+  let : TopologicalSpace Gal(L/R) := ⊥
+  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
+  let i := GaloisPoints.map L (HopfIdeal.mkPointCentralizer {g})
+  have hi : Function.Injective i := by
+    refine fun x y hxy ↦ (GaloisPoints.equiv _ _ L).symm.injective <|
+      HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L <|
+        (GaloisPoints.equiv R H L).injective ?_
+    rw [← GaloisPoints.map_equiv, ← GaloisPoints.map_equiv, MulEquiv.apply_symm_apply,
+      MulEquiv.apply_symm_apply, hxy]
+  have hrange : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
+      (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).range =
+      Subgroup.centralizer {GaloisPoints.ofRational R H L g} := by
+    ext z
+    obtain ⟨z, rfl⟩ := (GaloisPoints.equiv R H L).surjective z
+    rw [Subgroup.mem_centralizer_singleton_iff, GaloisPoints.ofRational_apply,
+      commute_map_iff (GaloisPoints.equiv R H L).injective,
+      ← Subgroup.mem_centralizer_singleton_iff,
+      ← HopfIdeal.range_mapDomain_mkPointCentralizer_singleton]
+    constructor
+    · rintro ⟨t, ht⟩
+      obtain ⟨t, rfl⟩ := (GaloisPoints.equiv _ _ L).surjective t
+      exact ⟨t, (GaloisPoints.equiv R H L).injective ((GaloisPoints.map_equiv _ _).symm.trans ht)⟩
+    · rintro ⟨t, rfl⟩
+      exact ⟨GaloisPoints.equiv _ _ L t, GaloisPoints.map_equiv _ _⟩
+  have hone (z : NonabelianH1 Gal(L/R) (GaloisPoints R
+      (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L)) : z = 1 := by
+    induction z using NonabelianH1.induction_on with | mk c =>
+    obtain ⟨b, hb⟩ := hH (fun γ ↦ (GaloisPoints.equiv _ _ L).symm (c γ)) fun γ δ ↦ by
+      rw [c.apply_mul, map_mul, GaloisPoints.equiv_symm_smul]
+    refine NonabelianH1.mk_eq_one_iff.2 ⟨GaloisPoints.equiv _ _ L b, fun γ ↦ ?_⟩
+    rw [GaloisPoints.smul_equiv, ← map_inv, ← map_mul, ← hb, MulEquiv.apply_symm_apply]
+  have hg' : GaloisPoints.ofRational R H L g' ∈
+      fixedConjClass Gal(L/R) (GaloisPoints.ofRational R H L g) := by
+    refine mem_fixedConjClass_iff.2 ⟨?_, fun γ ↦ GaloisPoints.smul_ofRational γ g'⟩
+    rw [GaloisPoints.ofRational_apply, GaloisPoints.ofRational_apply]
+    exact MonoidHom.map_isConj (GaloisPoints.equiv R H L).toMonoidHom h
+  obtain ⟨t, ht⟩ := (NonabelianH1.conjInvariant_eq_one_iff
+    (fun γ ↦ GaloisPoints.smul_ofRational γ g) hrange (fun γ ↦ GaloisPoints.map_smul _ γ)
+    (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
+      continuous_of_discreteTopology hi fun _ _ ↦ isOpen_discrete _).isEmbedding
+    (δ' := ⟨_, hg'⟩)).1 (hone _)
+  refine isConj_iff.2 ⟨(GaloisPoints.fixedPointsEquiv R H L).symm t,
+    GaloisPoints.ofRational_injective R H L ?_⟩
+  have ht := congrArg Subtype.val ht
+  rw [coe_smul_fixedConjClass] at ht
+  rw [map_mul, map_mul, map_inv, GaloisPoints.ofRational_fixedPointsEquiv_symm, ht]
 
 end TauCeti.HopfAlgebra

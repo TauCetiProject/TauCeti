@@ -11,8 +11,8 @@ import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.RelativeInvariant
 /-!
 # Examples of relative invariants
 
-These examples check `AlgHom.IsStronglyRegular` and
-`AlgHom.IsStronglyRegular.relativeInvariantEquiv`:
+These examples check `WithConv.IsStronglyRegular` and
+`WithConv.IsStronglyRegular.relativeInvariantEquiv`:
 
 * the bijection applies with stable conjugacy over an algebraic closure of `Breve E`, and it is
   surjective onto the fibre;
@@ -32,7 +32,7 @@ variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 -- Every class of `B(T)` over the class of `b` is the relative invariant of an element that is
 -- conjugate to `g` over the algebraic closure of `Breve E`.
-example (hg : AlgHom.IsStronglyRegular g) (b : WithConv (H →ₐ[E] Breve E))
+example (hg : WithConv.IsStronglyRegular g) (b : WithConv (H →ₐ[E] Breve E))
     (c : KottwitzSet E (CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g})))
     (hc : AlgHom.TwistedConjClasses.mapDomain _ (mkPointCentralizer {g}) c = .mk _ b) :
     ∃ q, (hg.relativeInvariantEquiv (AlgebraicClosure (Breve E)) b q).val = c :=

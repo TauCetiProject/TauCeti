@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgClosedResidue
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Group.Conj
 
@@ -19,9 +22,9 @@ import TauCeti.Algebra.Group.Conj
 # Strongly regular elements
 
 Let `G = Spec H` be an affine group of finite type over a field `K`. An element `g` of `G(K)` is
-*strongly regular* if its scheme-theoretic centralizer is a torus. Such an element is semisimple,
-because it lies in its centralizer, and the centralizer is then a maximal torus of `G`. In a torus
-every element is strongly regular.
+*strongly regular* if its scheme-theoretic centralizer is a torus. Such an element is semisimple
+over an algebraic closure of `K`, because it lies in its centralizer, and the centralizer is then a
+maximal torus of `G`. In a torus every element is strongly regular.
 
 Two elements of `G(K)` that are conjugate over an extension of `K` need not be conjugate over `K`.
 For a strongly regular `g` the obstruction is a class in the Galois cohomology of the torus
@@ -34,19 +37,21 @@ trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any c
 
 ## Main definitions
 
-* `AlgHom.IsStronglyRegular`: strongly regular elements.
+* `WithConv.IsStronglyRegular`: strongly regular elements.
 
 ## Main results
 
-* `AlgHom.isStronglyRegular_iff_isMaximalTorus`: the centralizer of a strongly regular element is a
-  maximal torus.
-* `AlgHom.IsStronglyRegular.pointsBaseChange`: strongly regular elements stay strongly regular over
-  an extension of the base field.
-* `AlgHom.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a complete
+* `WithConv.isStronglyRegular_iff_isMaximalTorus`: the centralizer of a strongly regular element is
+  a maximal torus.
+* `WithConv.IsStronglyRegular.isSemisimplePoint_mapValue`: strongly regular elements are semisimple
+  over an algebraic closure.
+* `WithConv.IsStronglyRegular.pointsBaseChange`: strongly regular elements stay strongly regular
+  over an extension of the base field.
+* `WithConv.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a complete
   discrete valuation ring with algebraically closed residue field, an element that becomes conjugate
   to a strongly regular one over some extension is conjugate to it.
-* `AlgHom.IsStronglyRegular.isConj_mapValue_iff`: the same statement for a strongly regular element
-  defined over a subfield.
+* `WithConv.IsStronglyRegular.isConj_mapValue_iff`: the same statement for a strongly regular
+  element defined over a subfield.
 
 ## References
 
@@ -59,11 +64,11 @@ trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any c
 
 public section
 
-open IsLocalRing TauCeti WithConv
+open AlgHom IsLocalRing TauCeti WithConv
 
 universe u v
 
-namespace AlgHom
+namespace WithConv
 
 variable {K H : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
   {g g' : WithConv (H →ₐ[K] K)}
@@ -87,6 +92,7 @@ contains the centralizer of `g` contains `g`, so it centralizes `g`. -/
 theorem isStronglyRegular_iff_isMaximalTorus :
     IsStronglyRegular g ↔
       HopfIdeal.IsMaximalTorus K (.of K H) (HopfIdeal.pointCentralizer {g}) := by
+  rw [isStronglyRegular_def]
   refine ⟨fun hg ↦ (HopfIdeal.isMaximalTorus_iff ..).2 ⟨hg, fun J hJ hJg ↦ ?_⟩, fun h ↦ h.torus⟩
   have : Coalgebra.IsCocomm K (CommHopfAlgCat.quotient (.of K H) J) := hJ.isCocomm K _
   refine HopfIdeal.pointCentralizer_le_of_isCocomm (Set.forall_mem_singleton.2 ?_)
@@ -133,6 +139,17 @@ theorem smooth_quotient_pointCentralizer :
     Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {g}).toIdeal) :=
   (smoothCommHopfAlgProperty_iff _).1 (hg.smooth K _)
 
+/-- **A strongly regular element is semisimple** over an algebraic closure of the base field: it is
+a point of its centralizer, which is a torus. -/
+theorem isSemisimplePoint_mapValue :
+    HopfAlgebra.IsSemisimplePoint (mapValue (Algebra.ofId K (AlgebraicClosure K)) g) := by
+  have := hg.geometricallyReduced.isGeometricallyReduced
+  have hss := ((torusCommHopfAlgProperty_iff_isCocomm_and_geometricallySemisimplePoints _
+    hg.geometricallyConnected).1 hg).2
+  obtain ⟨t, ht⟩ := (HopfIdeal.range_mapDomain_mkPointCentralizer_singleton g
+    (AlgebraicClosure K)).ge (Subgroup.mem_centralizer_singleton_iff.2 rfl)
+  exact ht ▸ ((geometricallySemisimplePointsCommHopfAlgProperty_iff K _).1 hss t).mapDomain _
+
 /-- **Conjugacy over an extension implies conjugacy.** Let `K` be the fraction field of a complete
 discrete valuation ring `R` with algebraically closed residue field. If `g` is strongly regular and
 is conjugate to `g'` over some nonzero `K`-algebra `A`, for instance an algebraic closure of `K`,
@@ -144,6 +161,7 @@ theorem isConj_of_isConj_mapValue (R : Type*) [CommRing R] [IsDomain R] [IsDiscr
     IsConj g g' := by
   have := hg.smooth_quotient_pointCentralizer
   obtain ⟨L, _, _, _, _, h⟩ := HopfAlgebra.exists_isGalois_isConj A h
+  have := (IsGaloisGroup.of_isGalois K L).isInvariant
   exact HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue
     (hg.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField R) h
 
@@ -175,4 +193,4 @@ theorem isConj_mapValue_iff {L : Type u} [Field L] [Algebra K L]
 
 end IsStronglyRegular
 
-end AlgHom
+end WithConv
