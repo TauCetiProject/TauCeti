@@ -150,7 +150,7 @@ theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
     {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) :
     f ∈ definedOver L N k :=
-  fun n ↦ h (hf n)
+  mem_definedOver_iff.mpr fun n ↦ h (mem_definedOver_iff.mp hf n)
 
 end ModularForm
 
@@ -167,17 +167,19 @@ noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ
 
 variable {K N k}
 
-/-- Membership in `definedOver`: every coefficient at `∞` lies in `K`. -/
-@[simp]
-theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
-    f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K :=
-  Iff.rfl
-
 /-- A cusp form is defined over `K` if and only if it is so as a modular form. -/
 theorem modularForm_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) ∈ ModularForm.definedOver K N k ↔
       f ∈ definedOver K N k := by
-  rw [ModularForm.mem_definedOver_iff, mem_definedOver_iff, ModularFormClass.coe_modularForm]
+  rw [definedOver, Submodule.mem_comap, LinearMap.restrictScalars_apply,
+    CuspForm.toModularFormₗ_eq_coe]
+
+/-- Membership in `definedOver`: every coefficient at `∞` lies in `K`. -/
+@[simp]
+theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
+    f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K := by
+  rw [← modularForm_mem_definedOver_iff, ModularForm.mem_definedOver_iff,
+    ModularFormClass.coe_modularForm]
 
 /-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the cusp
 forms defined over `K`. -/
@@ -200,7 +202,7 @@ theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) :
     f ∈ definedOver L N k :=
-  fun n ↦ h (hf n)
+  mem_definedOver_iff.mpr fun n ↦ h (mem_definedOver_iff.mp hf n)
 
 /-- **Diamond stability.** The diamond translates of a cusp form defined over `K` are defined over
 `K`. At level `0` the diamond operators are `⟨1⟩ = 1` and `⟨-1⟩ = (-1) ^ k`. -/
@@ -223,7 +225,7 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
     (one_mem_strictPeriods_Gamma1_map N) <| by
       refine (qExpansion_eq_map_of_diamondOpCusp_eq_map hg).trans (PowerSeries.ext fun m ↦ ?_)
       rw [PowerSeries.coeff_map]
-      exact τ.commutes ⟨_, hf m⟩
+      exact τ.commutes ⟨_, mem_definedOver_iff.mp hf m⟩
   simpa using congrArg (PowerSeries.coeff n) (hg d).symm
 
 /-- A cusp form is defined over `K` if and only if all its diamond translates have their
@@ -342,14 +344,14 @@ theorem heckeTCuspNat_mem_definedOver {p : ℕ} (hp : p.Prime)
   refine mem_definedOver_iff.mpr fun n ↦ ?_
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [heckeTCuspNat_def, qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime k hp]
-  refine add_mem (hf _) ?_
+  refine add_mem (mem_definedOver_iff.mp hf _) ?_
   split_ifs
   · refine mul_mem (zpow_mem (natCast_mem K p) _) ?_
     by_cases h : p.Coprime N
     · rw [diamondOpCuspNat_of_coprime k h]
-      exact diamondOpCusp_mem_definedOver _ hf _
+      exact mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver _ hf) _
     · rw [diamondOpCuspNat_of_not_coprime k h, LinearMap.zero_apply]
-      exact (definedOver K N k).zero_mem _
+      exact mem_definedOver_iff.mp (zero_mem _) _
   · exact zero_mem K
 
 variable (N k) in
