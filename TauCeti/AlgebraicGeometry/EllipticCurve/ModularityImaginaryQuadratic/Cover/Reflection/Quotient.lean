@@ -33,15 +33,15 @@ point of `D`, and `D` is geometrically integral.
 * `WeierstrassCurve.Affine.coverReflectionQuotientFunctionFieldEquiv`: its function field is the
   field of invariants of the reflection.
 * `WeierstrassCurve.Affine.coverReflectionQuotientMap`: the quotient morphism `C_m ⟶ D`.
-* `WeierstrassCurve.Affine.coverReflectionQuotientLift`: the morphism `D ⟶ Z` through which a
+* `WeierstrassCurve.Affine.coverReflectionQuotientDesc`: the morphism `D ⟶ Z` through which a
   `w`-invariant morphism `C_m ⟶ Z` factors.
 * `WeierstrassCurve.Affine.coverReflectionQuotientOrigin`: the rational point of `D` below
   `(O, 1)`.
 
 ## Main results
 
-* `WeierstrassCurve.Affine.coverReflectionQuotientMap_coverReflectionQuotientLift` and
-  `WeierstrassCurve.Affine.eq_coverReflectionQuotientLift`: the universal property of `D`.
+* `WeierstrassCurve.Affine.coverReflectionQuotientMap_coverReflectionQuotientDesc` and
+  `WeierstrassCurve.Affine.eq_coverReflectionQuotientDesc`: the universal property of `D`.
 * `WeierstrassCurve.Affine.two_mul_genus_coverReflectionQuotient` and
   `WeierstrassCurve.Affine.genus_coverReflectionQuotient_eq_one`: the genus of `D`.
 
@@ -107,7 +107,7 @@ theorem coverCurveReflection_coverReflectionQuotientMap :
   comp_fixedFieldQuotientMap _ _ (Subgroup.mem_zpowers _)
     (coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection hgen hy hS hR hnegR)
 
-section Lift
+section Desc
 
 variable {Z : RegularProperCurveCat F} (g : coverCurve hgen hy hS hR hnegR ⟶ Z)
   (hg : coverCurveReflection hgen hy hS hR hnegR ≫ g = g)
@@ -129,29 +129,29 @@ private theorem coverCurveFunctionFieldEquiv_functionFieldMap_of_invariant
 
 /-- **The factorization through `C_m / ⟨w⟩`** of a dominant `F`-morphism `g` from `C_m` to a regular
 proper curve that is invariant under the reflection. -/
-noncomputable def coverReflectionQuotientLift : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z :=
-  fixedFieldQuotientLift _ _ g
+noncomputable def coverReflectionQuotientDesc : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z :=
+  fixedFieldQuotientDesc _ _ g
     (coverCurveFunctionFieldEquiv_functionFieldMap_of_invariant hgen hy hS hR hnegR g hg)
 
 /-- **The universal property of `C_m / ⟨w⟩`**, existence: a morphism invariant under the reflection
-is the composite of the quotient morphism and `coverReflectionQuotientLift`. -/
+is the composite of the quotient morphism and `coverReflectionQuotientDesc`. -/
 @[reassoc (attr := simp)]
-theorem coverReflectionQuotientMap_coverReflectionQuotientLift :
+theorem coverReflectionQuotientMap_coverReflectionQuotientDesc :
     coverReflectionQuotientMap hgen hy hS hR hnegR ≫
-      coverReflectionQuotientLift hgen hy hS hR hnegR g hg = g :=
+      coverReflectionQuotientDesc hgen hy hS hR hnegR g hg = g :=
   -- The quotient, its map and the lift are the `fixedFieldQuotient` construction for `⟨w⟩`, by
   -- definition.
-  fixedFieldQuotientMap_fixedFieldQuotientLift ..
+  fixedFieldQuotientMap_fixedFieldQuotientDesc ..
 
-/-- **The universal property of `C_m / ⟨w⟩`**, uniqueness: `coverReflectionQuotientLift` is the only
+/-- **The universal property of `C_m / ⟨w⟩`**, uniqueness: `coverReflectionQuotientDesc` is the only
 dominant `F`-morphism through which a morphism invariant under the reflection factors. -/
-theorem eq_coverReflectionQuotientLift {h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z}
+theorem eq_coverReflectionQuotientDesc {h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z}
     (hh : coverReflectionQuotientMap hgen hy hS hR hnegR ≫ h = g) :
-    h = coverReflectionQuotientLift hgen hy hS hR hnegR g hg :=
+    h = coverReflectionQuotientDesc hgen hy hS hR hnegR g hg :=
   (cancel_epi (coverReflectionQuotientMap hgen hy hS hR hnegR)).1 <|
-    hh.trans (coverReflectionQuotientMap_coverReflectionQuotientLift hgen hy hS hR hnegR g hg).symm
+    hh.trans (coverReflectionQuotientMap_coverReflectionQuotientDesc hgen hy hS hR hnegR g hg).symm
 
-end Lift
+end Desc
 
 section Genus
 

@@ -35,15 +35,15 @@ invariants, is `TauCeti.InvariantQuotient.quotient`; the two are not compared he
   function field is `L ^ H`.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap`: the morphism
   `X ⟶ X / H`.
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientLift`: the morphism
+* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientDesc`: the morphism
   `X / H ⟶ Z` through which an `H`-invariant morphism `X ⟶ Z` factors.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.comp_fixedFieldQuotientMap`: the quotient
   morphism is invariant.
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap_fixedFieldQuotientLift` and
-  `TauCeti.AlgebraicGeometry.RegularProperCurveCat.eq_fixedFieldQuotientLift`: its universal
+* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap_fixedFieldQuotientDesc` and
+  `TauCeti.AlgebraicGeometry.RegularProperCurveCat.eq_fixedFieldQuotientDesc`: its universal
   property.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.genus_fixedFieldQuotient`: the genus of `X / H`
   is the genus of `L ^ H`, if `k` is the exact constant field of `L ^ H`.
@@ -104,38 +104,38 @@ theorem comp_fixedFieldQuotientMap {f : X ⟶ X} {σ : L ≃ₐ[k] L} (hσ : σ 
   have h := (mem_fixedField_iff H _).1 (fixedFieldQuotientFunctionFieldEquiv e H a).property σ hσ
   simpa [Scheme.Hom.functionFieldMap_comp, hf] using h
 
-section Lift
+section Desc
 
 variable {Z : RegularProperCurveCat k} (g : X ⟶ Z)
   (hg : ∀ σ ∈ H, ∀ a, σ (e (g.hom.functionFieldMap a)) = e (g.hom.functionFieldMap a))
 
 /-- **The factorization through `X / H`** of a dominant `k`-morphism `g` from `X` to a regular
 proper curve that pulls functions back to `H`-invariant functions. -/
-noncomputable def fixedFieldQuotientLift : fixedFieldQuotient e H ⟶ Z :=
+noncomputable def fixedFieldQuotientDesc : fixedFieldQuotient e H ⟶ Z :=
   homOfAlgHom <| (fixedFieldQuotientFunctionFieldEquiv e H).symm.toAlgHom.comp <|
     (e.toAlgHom.comp (g.hom.functionFieldAlgHom k)).codRestrict (fixedField H).toSubalgebra
       fun a ↦ (mem_fixedField_iff H _).2 fun σ hσ ↦ by simpa using hg σ hσ a
 
 /-- **The universal property of `X / H`**, existence: an invariant morphism is the composite of the
-quotient morphism and `fixedFieldQuotientLift`. -/
+quotient morphism and `fixedFieldQuotientDesc`. -/
 @[reassoc (attr := simp)]
-theorem fixedFieldQuotientMap_fixedFieldQuotientLift :
-    fixedFieldQuotientMap e H ≫ fixedFieldQuotientLift e H g hg = g := by
+theorem fixedFieldQuotientMap_fixedFieldQuotientDesc :
+    fixedFieldQuotientMap e H ≫ fixedFieldQuotientDesc e H g hg = g := by
   refine functionFieldAlgHom_injective <| AlgHom.ext fun a ↦ e.injective ?_
-  simp only [fixedFieldQuotientLift, comp_hom, Scheme.Hom.functionFieldAlgHom_comp,
+  simp only [fixedFieldQuotientDesc, comp_hom, Scheme.Hom.functionFieldAlgHom_comp,
     functionFieldAlgHom_homOfAlgHom, AlgHom.comp_apply]
   rw [Scheme.Hom.functionFieldAlgHom_apply, apply_functionFieldMap_fixedFieldQuotientMap]
   simpa using AlgHom.coe_codRestrict (e.toAlgHom.comp (g.hom.functionFieldAlgHom k))
     (fixedField H).toSubalgebra _ a
 
-/-- **The universal property of `X / H`**, uniqueness: `fixedFieldQuotientLift` is the only dominant
+/-- **The universal property of `X / H`**, uniqueness: `fixedFieldQuotientDesc` is the only dominant
 `k`-morphism through which an invariant morphism factors. -/
-theorem eq_fixedFieldQuotientLift {h : fixedFieldQuotient e H ⟶ Z}
-    (hh : fixedFieldQuotientMap e H ≫ h = g) : h = fixedFieldQuotientLift e H g hg :=
+theorem eq_fixedFieldQuotientDesc {h : fixedFieldQuotient e H ⟶ Z}
+    (hh : fixedFieldQuotientMap e H ≫ h = g) : h = fixedFieldQuotientDesc e H g hg :=
   (cancel_epi (fixedFieldQuotientMap e H)).1 <|
-    hh.trans (fixedFieldQuotientMap_fixedFieldQuotientLift e H g hg).symm
+    hh.trans (fixedFieldQuotientMap_fixedFieldQuotientDesc e H g hg).symm
 
-end Lift
+end Desc
 
 /-- **The genus of `X / H`** is the genus of the fixed field of `H`, if `k` is the exact constant
 field of that fixed field, for instance if it is that of `X`. -/
