@@ -122,16 +122,39 @@ open _root_.LieModule.Cohomology TauCeti.LieModule.Cohomology
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
+/-- The residue `Res Φ(A, u) dt` of the pairing with a fixed current `A ∈ S((t)) ⊗[R] V` over a
+commutative `R`-algebra `S` is a locally constant function of the current `u` over `R`. -/
+theorem isLocallyConstant_coeff_baseChange_rTensor {R S V : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup V] [Module R V] (Φ : LinearMap.BilinForm R V) (A : S⸨X⸩ ⊗[R] V) :
+    IsLocallyConstant fun u : currentAlgebra R V ↦ (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
+      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor V u)).coeff (-1) := by
+  induction A using TensorProduct.inductionOn with
+  | add A B hA hB => simpa [Pi.add_def] using hA.add hB
+  | tmul f x =>
+    let F : currentAlgebra R V →ₗ[R] S := HahnSeries.coeff.linearMap (-1) ∘ₗ
+      (LinearMap.BilinForm.baseChange S⸨X⸩ Φ (f ⊗ₜ x)).restrictScalars R ∘ₗ
+        (HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor V
+    refine F.toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+      (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
+    filter_upwards [orderSubmodule_mem_nhds_zero R V (-f.order)] with u hu
+    rw [SetLike.mem_coe, orderSubmodule_def] at hu
+    refine LinearMap.mem_ker.1 (Submodule.span_le.2 ?_ hu : u ∈ LinearMap.ker F)
+    rintro _ ⟨g, y, hg, rfl⟩
+    have h := TauCeti.LaurentSeries.residueForm_eq_zero_of_mem_lattice
+      (TauCeti.LaurentSeries.mem_lattice_iff.2 fun _ ↦ HahnSeries.coeff_eq_zero_of_lt_order)
+      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2
+        (hg.trans (HahnSeries.orderTop_le_orderTop_mapRingHom g (algebraMap R S))))
+      (add_neg_cancel f.order).ge
+    rw [TauCeti.LaurentSeries.residueForm_apply] at h
+    simp [F, HahnSeries.mapAlgHom_ofId_apply, h]
+
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` with a fixed current is locally constant: it
 vanishes on the currents of high order. -/
 theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddCommGroup V]
     [Module R V] (Φ : LinearMap.BilinForm R V) (u : currentAlgebra R V) :
     IsLocallyConstant (residueProductPairing R V Φ u) := by
-  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V u
-  refine (residueProductPairing R V Φ u).toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
-    (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
-  filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with w hw
-  exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
+  simpa [funext (residueProductPairing_apply_eq_coeff_baseChange R V Φ u),
+    HahnSeries.mapAlgHom_id] using isLocallyConstant_coeff_baseChange_rTensor Φ u
 
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` is locally constant in its first variable: it
 vanishes on the currents of high order. -/
@@ -143,36 +166,6 @@ theorem isLocallyConstant_residueProductPairing_left (R V : Type*) [CommRing R] 
     (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
   filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with u hu
   exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hu hM (by omega)
-
-/-- The residue `Res Φ(A, u) dt` of the pairing with a fixed current `A ∈ S((t)) ⊗[R] V` over a
-commutative `R`-algebra `S` is a locally constant function of the current `u` over `R`. -/
-theorem isLocallyConstant_coeff_baseChange_rTensor {R S V : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [AddCommGroup V] [Module R V] (Φ : LinearMap.BilinForm R V) (A : S⸨X⸩ ⊗[R] V) :
-    IsLocallyConstant fun u : currentAlgebra R V ↦ (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
-      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor V u)).coeff (-1) := by
-  induction A using TensorProduct.inductionOn with
-  | add A B hA hB => simpa [Pi.add_def] using hA.add hB
-  | tmul f x =>
-    obtain ⟨M, hM⟩ : ∃ M : ℤ, (M : WithTop ℤ) ≤ f.orderTop := by
-      rcases eq_or_ne f 0 with rfl | hf
-      · exact ⟨0, by simp⟩
-      · exact ⟨f.order, (HahnSeries.order_eq_orderTop_of_ne_zero hf).le⟩
-    let F : currentAlgebra R V →ₗ[R] S := HahnSeries.coeff.linearMap (-1) ∘ₗ
-      (LinearMap.BilinForm.baseChange S⸨X⸩ Φ (f ⊗ₜ x)).restrictScalars R ∘ₗ
-        (HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor V
-    refine F.toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
-      (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
-    filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with u hu
-    rw [SetLike.mem_coe, orderSubmodule_def] at hu
-    refine LinearMap.mem_ker.1 (Submodule.span_le.2 ?_ hu : u ∈ LinearMap.ker F)
-    rintro _ ⟨g, y, hg, rfl⟩
-    have h := TauCeti.LaurentSeries.residueForm_eq_zero_of_mem_lattice
-      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hM)
-      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2
-        (hg.trans (HahnSeries.orderTop_le_orderTop_mapRingHom g (algebraMap R S))))
-      (add_neg_cancel M).ge
-    rw [TauCeti.LaurentSeries.residueForm_apply] at h
-    simp [F, HahnSeries.mapAlgHom_ofId_apply, h]
 
 /-- The residue pairing of formal currents is jointly continuous, for any topology on the
 coefficient ring. -/
