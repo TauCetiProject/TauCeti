@@ -123,8 +123,8 @@ theorem exists_cocycleInvariants_forall_val_eq
     subst hc'
     have hf (R : CommAlgCat.{u} k) : ((φ R).comp η').comp f = (φ R).comp η := by
       rw [MonoidHom.comp_assoc, h]
-    exact (smul_mapCocycle_comapOfEq_apply f hf c' _ δ).symm.trans
-      ((DFunLike.congr_fun hg' δ).trans (mapCocycle_comapOfEq_apply f hf c' _ δ))
+    rw [mapCocycle_comapOfEq f hf, ← CrossedCocycle.comapOfEq_smul] at hg'
+    simpa only [CrossedCocycle.comapOfEq_apply] using DFunLike.congr_fun hg' δ
 
 end General
 

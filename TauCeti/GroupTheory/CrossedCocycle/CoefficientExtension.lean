@@ -103,19 +103,6 @@ theorem mapCocycle_comapOfEq (c : CrossedCocycle (φ (.of k k))) (T : CommAlgCat
     mapCocycle N ψ hψ (c.comapOfEq f (hf _)) T = (mapCocycle N φ hφ c T).comapOfEq f (hf T) :=
   (c.comapOfEq_map f (hf _) (hf T) _ (hφ _)).symm
 
-/-- The extension of a restriction to `Δ` has the values of the extension. -/
-theorem mapCocycle_comapOfEq_apply (c : CrossedCocycle (φ (.of k k))) (T : CommAlgCat.{u} k)
-    (δ : Δ) :
-    mapCocycle N ψ hψ (c.comapOfEq f (hf _)) T δ = mapCocycle N φ hφ c T (f δ) := by
-  rw [mapCocycle_comapOfEq (hφ := hφ), CrossedCocycle.comapOfEq_apply]
-
-/-- The gauge transform of a restriction to `Δ` has the values of the gauge transform. -/
-theorem smul_mapCocycle_comapOfEq_apply (c : CrossedCocycle (φ (.of k k))) {T : CommAlgCat.{u} k}
-    (n : N.obj T) (δ : Δ) :
-    (n • mapCocycle N ψ hψ (c.comapOfEq f (hf _)) T) δ = (n • mapCocycle N φ hφ c T) (f δ) := by
-  rw [mapCocycle_comapOfEq (hφ := hφ), ← CrossedCocycle.comapOfEq_smul,
-    CrossedCocycle.comapOfEq_apply]
-
 end Restrict
 
 end TauCeti.crossedCocycleFunctor

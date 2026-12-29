@@ -135,13 +135,10 @@ theorem DeterminesStabilizer.comapOfEq {c : CrossedCocycle (φ (.of k k))} {S : 
     (h : DeterminesStabilizer N φ hφ c S) {S' : Set Δ} (hS : S ⊆ f '' S') :
     DeterminesStabilizer N ψ hψ (c.comapOfEq f (hf _)) S' := by
   intro T n hn
-  have hc : n • mapCocycle N φ hφ c T = mapCocycle N φ hφ c T := h T n fun γ hγ ↦ by
-    obtain ⟨δ, hδ, rfl⟩ := hS hγ
-    rw [← smul_mapCocycle_comapOfEq_apply (hψ := hψ) f hf, hn δ hδ,
-      mapCocycle_comapOfEq_apply (hφ := hφ)]
-  exact CrossedCocycle.ext fun δ ↦ by
-    rw [smul_mapCocycle_comapOfEq_apply (hφ := hφ) f hf, hc,
-      mapCocycle_comapOfEq_apply (hφ := hφ)]
+  rw [mapCocycle_comapOfEq (hφ := hφ) f hf, ← CrossedCocycle.comapOfEq_smul] at hn ⊢
+  rw [h T n fun γ hγ ↦ ?_]
+  obtain ⟨δ, hδ, rfl⟩ := hS hγ
+  simpa only [CrossedCocycle.comapOfEq_apply] using hn δ hδ
 
 end Restrict
 
