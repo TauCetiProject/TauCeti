@@ -190,6 +190,12 @@ theorem degRat_intCast (n : ℤ) : degRat A n = deg (mulBy A n) := by
   rw [← zsmul_one, degRat_apply, map_zsmul, CoefficientHom.degRat_zsmul,
     CoefficientHom.endEquiv_symm_one, CoefficientHom.degRat_id, mul_one]
 
+/-- The degree on `End⁰(A)` of the zero endomorphism is zero in positive dimension and one in
+dimension zero, where zero is also the identity. -/
+@[simp]
+theorem degRat_zero (A : AbelianVariety K) : degRat A 0 = if A.dim = 0 then 1 else 0 := by
+  simp [degRat_apply]
+
 /-- An element of the rational endomorphism algebra is a unit exactly when its degree is
 nonzero. -/
 theorem degRat_ne_zero_iff {x : End0 A} : degRat A x ≠ 0 ↔ IsUnit x := by
