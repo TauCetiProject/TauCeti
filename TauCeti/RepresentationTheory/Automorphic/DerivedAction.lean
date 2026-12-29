@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.LinearAlgebra.End.Restrict
@@ -27,6 +30,12 @@ The action is the Lie module structure on `adelicSmoothFunctions`. Use
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
 archimedean differential operator applied to each slice. The submodule
 `leftInvariantLieSubmodule` is stable under every such operator.
+
+On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
+the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
+the enveloping algebra acts on constants through the augmentation (`representation_algebraMap`), and
+right translation by `y` intertwines the action with its twist by the adjoint action of the
+archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`).
 
 ## References
 
@@ -156,6 +165,24 @@ theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
   rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
   exact slice_onSlices _ _ _
 
+/-- On a slice, the derivative along a monomial of the enveloping algebra in real tangent vectors
+`X j` is the iterated derivative along the corresponding left-invariant vector fields. -/
+theorem slice_representation_pbwMonomial {ι : Type*}
+    (X : ι → GroupLieAlgebra I G) (w : List ι) (f : adelicSmoothFunctions I G D)
+    (t : D) :
+    ⇑(slice I G t (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D)
+      (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+        (fun j ↦ 1 ⊗ₜ[ℝ] X j) w) f)) =
+      frameDerivWord I (fun j ↦ mulInvariantVectorField (X j)) w (slice I G t f) := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    funext x
+    simp only [UniversalEnvelopingAlgebra.pbwMonomial_cons, map_mul, mul_apply_eq_comp,
+      UniversalEnvelopingAlgebra.representation_ι_apply, lie_eq_derivedAction,
+      slice_derivedAction,
+      Lie.complexLeftInvariantDerivation_one_tmul_apply, ih, frameDerivWord_cons, frameDeriv_apply]
+
 /-- The differentiated action satisfies Leibniz's rule for the pointwise product. -/
 theorem derivedAction_mul (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f g : adelicSmoothFunctions I G D) :
@@ -163,6 +190,25 @@ theorem derivedAction_mul (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
       f * derivedAction I G D X g + g * derivedAction I G D X f := by
   refine ext fun t ↦ ?_
   simp only [map_mul, map_add, slice_derivedAction, Derivation.leibniz, smul_eq_mul]
+
+/-- The complexified Lie algebra annihilates the constants. -/
+@[simp]
+theorem derivedAction_algebraMap (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) (c : ℂ) :
+    derivedAction I G D X (algebraMap ℂ (adelicSmoothFunctions I G D) c) = 0 := by
+  refine ext fun t ↦ ?_
+  rw [slice_derivedAction, AlgHom.commutes, Derivation.map_algebraMap, map_zero]
+
+/-- The enveloping algebra acts on constants through the augmentation, which is its counit. -/
+@[simp]
+theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (c : ℂ) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u
+        (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
+      Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
+  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
+  apply LieHom.representation_apply_of_lie_eq_smul
+  intro X
+  rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
 
 /-- At a real tangent vector, the action evaluates to the directional derivative
 along the corresponding left-invariant vector field on the fixed slice. -/
@@ -239,6 +285,18 @@ theorem rightTranslate_representation (y : G × D)
     (fun X a ↦ by
       rw [lie_eq_derivedAction, lie_eq_derivedAction]
       exact rightTranslate_derivedAction y X a) u f
+
+/-- **Derivatives of a right translate**: `R(u) R(y) f = R(y) R(Ad(y∞⁻¹) u) f`. -/
+theorem representation_rightTranslate (y : G × D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u (rightTranslate I G D y f) =
+      rightTranslate I G D y (representation ℂ _ (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.map ℂ
+          ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f) := by
+  have h := rightTranslate_representation y⁻¹ u (rightTranslate I G D y f)
+  rw [Representation.inv_self_apply, Prod.fst_inv] at h
+  rw [← h, Representation.self_inv_apply]
 
 end Translation
 
