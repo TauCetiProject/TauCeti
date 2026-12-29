@@ -141,6 +141,8 @@ theorem freeModuleHomEquiv_finFreeIso_hom_app_apply (F : FintypeCat.{u})
   let y : ULift.{u + 1} F := ULift.up x
   have h₂ := ConcreteCategory.congr_hom
     (unit_app_comp_map_locallyConstantCompFreeIso_hom_app R (ULift.{u + 1} F)) y
+  rw [Adjunction.comp_unit_app, Adjunction.comp_unit_app] at h₂
+  rw [← Adjunction.homEquiv_id (ModuleCat.adj R), ModuleCat.adj_homEquiv] at h₂
   have h₃ : (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv
       ((free R).map (compHausToCondensed.map c) ≫ (finFreeIso R).hom.app F) =
       (LocallyConstant.const _ (Finsupp.single (ULift.up x) 1) :
@@ -155,9 +157,15 @@ theorem freeModuleHomEquiv_finFreeIso_hom_app_apply (F : FintypeCat.{u})
         ((congrArg (· ≫ β) ((free R).map_comp _ _)).trans (Category.assoc _ _ _)).symm
     -- The section over the point corresponding to `α` is the constant function with value `x`.
     have hα : (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1} α =
-        (LocallyConstant.const _ y : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F)) :=
-      LocallyConstant.ext fun t ↦ toProfiniteCompProfiniteToCondensedIso_hom_hom_app_apply F
-        (op (CompHaus.of PUnit.{u + 1})) ⟨𝟙 _ ≫ c⟩ t
+        (LocallyConstant.const _ y : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F)) := by
+      -- Apply the composition rule directly to the lifted Yoneda map.
+      let γ := toProfiniteCompProfiniteToCondensedIso.hom.app F
+      refine ((coherentTopology CompHaus).uliftYonedaEquiv_comp
+        ((coherentTopology CompHaus).uliftYoneda.map c) γ).trans ?_
+      refine (congrArg (γ.hom.app (op (CompHaus.of PUnit.{u + 1})))
+        ((coherentTopology CompHaus).uliftYonedaEquiv_uliftYoneda_map.{u + 1} c)).trans ?_
+      exact LocallyConstant.ext fun t ↦ toProfiniteCompProfiniteToCondensedIso_hom_hom_app_apply F
+        (op (CompHaus.of PUnit.{u + 1})) ⟨c⟩ t
     refine (congrArg (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv h₀).trans ?_
     refine (CompHaus.freeModuleHomEquiv_apply _ _).trans ?_
     refine (congrArg (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}

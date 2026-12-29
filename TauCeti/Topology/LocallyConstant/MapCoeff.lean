@@ -42,8 +42,10 @@ open TensorProduct
 
 namespace TauCeti
 
-variable (A B : Type*) [CommRing A] [Ring B] [Algebra A B]
-  (W : Type*) [AddCommGroup W] (X : Type*) [TopologicalSpace X]
+section MapCoeff
+
+variable (A B : Type*) [CommSemiring A] [Semiring B] [Algebra A B]
+  (W : Type*) [AddMonoid W] (X : Type*) [TopologicalSpace X]
 
 /-- The map `Hom_ℤ(W, C(X, A)) → Hom_ℤ(W, C(X, B))` induced by the structure map of an `A`-algebra
 `B`, as an `A`-linear map. -/
@@ -68,7 +70,12 @@ theorem locallyConstantHomMapCoeff_comapAddMonoidHom_comp {Y : Type*} [Topologic
   ext
   simp
 
+end MapCoeff
+
 section BaseChange
+
+variable (A B : Type*) [CommRing A] [Ring B] [Algebra A B]
+  (W : Type*) [AddCommGroup W] (X : Type*) [TopologicalSpace X]
 
 variable [Module.FinitePresentation A B] [Module.Free ℤ W] [CompactSpace X]
 

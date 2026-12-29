@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Condensed.RestrictScalars
 public import TauCeti.Condensed.Solid
 
@@ -44,7 +45,7 @@ its formal properties:
   (`CondensedMod.IsPolynomialSolid.isSolid`);
 * every discrete condensed module satisfies it (`CondensedMod.isPolynomialSolid_of_isDiscrete`);
 * when `R` is finitely generated as an abelian group, a single test `φ : ℤ[X] →+* R` already
-  detects `CondensedMod.IsSolid R` (`CondensedMod.isSolid_restrictScalars_polynomial_iff`);
+  detects `CondensedMod.IsSolid R` (`RingHom.isSolid_restrictScalars_iff`);
 * it agrees with `CondensedMod.IsSolid R` when `R` is finitely generated as an abelian group, for
   example for `R = ℤ` and `R = ℤ/n` (`CondensedMod.isPolynomialSolid_iff_isSolid`).
 
@@ -176,15 +177,14 @@ instance isPolynomialSolid_of_isDiscrete (A : CondensedMod.{u} R) [A.IsDiscrete]
   ⟨fun _ ↦ inferInstance⟩
 
 attribute [local instance] ULift.algebra' in
-/-- If the ring `R` is finitely generated as an abelian group, then every single polynomial test
-`φ : ℤ[X] →+* R` detects solidity: a condensed `R`-module is solid if and only if its restriction
-of scalars along `φ` is solid. -/
-theorem isSolid_restrictScalars_polynomial_iff [Module.Finite ℤ R]
-    (φ : (ULift.{u + 1} ℤ)[X] →+* R) (A : CondensedMod.{u} R) :
+/-- For a ring `R` finite over the integers, restricting a condensed `R`-module along a
+map from a commutative Noetherian ring detects solidity. -/
+theorem _root_.RingHom.isSolid_restrictScalars_iff {S : Type (u + 1)}
+    [CommRing S] [IsNoetherianRing S] [Module.Finite ℤ R]
+    (φ : S →+* R) (A : CondensedMod.{u} R) :
     ((restrictScalars φ).obj A).IsSolid ↔ A.IsSolid := by
-  -- `φ` factors through the commutative ring `C = ℤ[X] ⧸ ker φ`, which is finite over `ℤ[X]`
-  -- and over `ℤ`. So solidity over `ℤ[X]`, over `C`, over `ℤ` and over `R` are the same.
-  let C := (ULift.{u + 1} ℤ)[X] ⧸ RingHom.ker φ
+  -- The quotient by the kernel is finite over both the coefficient ring and the integers.
+  let C := S ⧸ RingHom.ker φ
   let j : C →+* R := RingHom.kerLift φ
   have : Module.Finite ℤ C := Module.Finite.of_injective j.toIntAlgHom.toLinearMap
     (RingHom.kerLift_injective φ)
@@ -192,12 +192,12 @@ theorem isSolid_restrictScalars_polynomial_iff [Module.Finite ℤ R]
   have : Module.Finite (ULift.{u + 1} ℤ) R := Module.Finite.of_restrictScalars_finite ℤ _ _
   have : Module.FinitePresentation (ULift.{u + 1} ℤ) C := Module.finitePresentation_of_finite _ _
   have : Module.FinitePresentation (ULift.{u + 1} ℤ) R := Module.finitePresentation_of_finite _ _
-  have : Module.FinitePresentation (ULift.{u + 1} ℤ)[X] C :=
+  have : Module.FinitePresentation S C :=
     Module.finitePresentation_of_finite _ _
-  have hφ : φ = j.comp (algebraMap (ULift.{u + 1} ℤ)[X] C) :=
+  have hφ : φ = j.comp (algebraMap S C) :=
     RingHom.ext fun p ↦ (RingHom.kerLift_mk φ p).symm
-  have e₁ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ)[X])
-    ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ)[X] C) j).app A)
+  have e₁ := ObjectProperty.prop_iff_of_iso (IsSolid S)
+    ((restrictScalarsComp (algebraMap S C) j).app A)
   have e₂ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ))
     ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ) C) j).app A)
   have hj : j.comp (algebraMap (ULift.{u + 1} ℤ) C) = algebraMap (ULift.{u + 1} ℤ) R :=
@@ -205,18 +205,16 @@ theorem isSolid_restrictScalars_polynomial_iff [Module.Finite ℤ R]
       rw [RingHom.comp_apply, ULift.algebraMap_int_apply, ULift.algebraMap_int_apply, map_intCast]
   rw [hj] at e₂
   rw [hφ]
-  exact e₁.trans <| (isSolid_restrictScalars_iff ((restrictScalars j).obj A)).trans <|
-    (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) ((restrictScalars j).obj A)).symm.trans <|
-      e₂.symm.trans (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) A)
+  exact e₁.trans <| (CondensedMod.isSolid_restrictScalars_iff ((restrictScalars j).obj A)).trans <|
+    (CondensedMod.isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ)
+      ((restrictScalars j).obj A)).symm.trans <|
+      e₂.symm.trans (CondensedMod.isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) A)
 
 /-- If the ring `R` is finitely generated as an abelian group, then a condensed `R`-module is
 polynomially solid if and only if it is solid. -/
 theorem isPolynomialSolid_iff_isSolid [Module.Finite ℤ R] (A : CondensedMod.{u} R) :
     A.IsPolynomialSolid ↔ A.IsSolid := by
-  rw [isPolynomialSolid_iff]
-  exact ⟨fun h ↦ (isSolid_restrictScalars_polynomial_iff
-    (eval₂RingHom' ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) 0
-      fun a ↦ Int.cast_commute a.down 0) A).1 (h _),
-    fun h φ ↦ (isSolid_restrictScalars_polynomial_iff φ A).2 h⟩
+  simp only [isPolynomialSolid_iff_forall_isSolid, RingHom.isSolid_restrictScalars_iff,
+    forall_const]
 
 end CondensedMod

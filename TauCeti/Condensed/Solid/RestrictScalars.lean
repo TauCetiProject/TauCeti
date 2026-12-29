@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.Condensed.RestrictScalars
 public import TauCeti.Condensed.Solid.Free
 
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.MapCoeff
 
 /-!
@@ -97,6 +98,8 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_id (S : Profinite.{u}) :
   refine ((RingHom.id R).mapLocallyConstantIntDual_hom_app_apply S T μ).trans ?_
   refine Eq.trans ?_ (congrArg (fun k ↦ k.hom μ)
     (CondensedMod.restrictScalarsId_inv_app_hom_app (locallyConstantIntDual R S) T)).symm
+  refine Eq.trans ?_ (ModuleCat.restrictScalarsId'App_inv_apply
+    (RingHom.id R) rfl ((locallyConstantIntDual R S).obj.obj T) μ).symm
   exact AddMonoidHom.ext fun φ ↦ LocallyConstant.ext fun t ↦ rfl
 
 /-- The change of coefficients of measures along a composition is the composition of the changes of
@@ -114,6 +117,10 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_comp {R'' : Type (u + 1)} [Ring
   refine Eq.trans ?_ (congrArg (fun k ↦ k.hom ((LocallyConstant.mapAddMonoidHom
     g.toAddMonoidHom).comp ((LocallyConstant.mapAddMonoidHom f.toAddMonoidHom).comp μ)))
     (CondensedMod.restrictScalarsComp_inv_app_hom_app f g (locallyConstantIntDual R'' S) T)).symm
+  refine Eq.trans ?_ (ModuleCat.restrictScalarsComp'App_inv_apply
+    f g (g.comp f) rfl ((locallyConstantIntDual R'' S).obj.obj T)
+    ((LocallyConstant.mapAddMonoidHom g.toAddMonoidHom).comp
+      ((LocallyConstant.mapAddMonoidHom f.toAddMonoidHom).comp μ))).symm
   exact AddMonoidHom.ext fun φ ↦ LocallyConstant.ext fun t ↦ rfl
 
 end RingHom
@@ -142,7 +149,8 @@ theorem bijective_mapLocallyConstantIntDual_comp (A : Type (u + 1)) {B : Type (u
   have : Module.Free ℤ (LocallyConstant S ℤ) := LocallyConstant.freeOfProfinite S
   -- The sections of `M` as `A`-modules, as in `ModuleCat.restrictScalars`.
   let _ (T : CompHaus.{u}ᵒᵖ) : Module A (M.obj.obj T) := Module.compHom _ (algebraMap A B)
-  have (T : CompHaus.{u}ᵒᵖ) : IsScalarTower A B (M.obj.obj T) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have (T : CompHaus.{u}ᵒᵖ) : IsScalarTower A B (M.obj.obj T) :=
+    IsScalarTower.of_compHom A B (M.obj.obj T)
   refine ⟨fun g g' h ↦ ?_, fun g ↦ ?_⟩
   · refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun T ↦ ModuleCat.hom_ext ?_))
     refine locallyConstantHomMapCoeff_ext A fun μ ↦ ?_
@@ -153,9 +161,7 @@ theorem bijective_mapLocallyConstantIntDual_comp (A : Type (u + 1)) {B : Type (u
   · -- The component of `g` over `T`, and its extension to the `B`-valued measures.
     let φ (T : CompHaus.{u}ᵒᵖ) :
         (LocallyConstant S ℤ →+ LocallyConstant T.unop A) →ₗ[A] M.obj.obj T :=
-      { toFun μ := g.hom.app T μ
-        map_add' μ ν := map_add (g.hom.app T).hom μ ν
-        map_smul' a μ := map_smul (g.hom.app T).hom a μ }
+      (g.hom.app T).hom
     have hψ (T) := locallyConstantHomLift_mapCoeff (B := B) A (φ T)
     refine ⟨ObjectProperty.homMk
       { app T := ModuleCat.ofHom (locallyConstantHomLift A (φ T))
@@ -191,12 +197,7 @@ theorem isSolid_restrictScalars_iff {A B : Type (u + 1)} [CommRing A] [Ring B] [
   refine ((bijective_mapLocallyConstantIntDual_comp A S M).of_comp_iff _).symm.trans <|
     iff_of_eq (congrArg Function.Bijective (funext fun g ↦ ?_))
   -- The change of coefficients sends the Dirac measure to the Dirac measure.
-  have h : (LocallyConstant.mapAddMonoidHom (algebraMap A B).toAddMonoidHom).comp
-      (LocallyConstant.mapAddMonoidHom (Int.castAddHom A)) =
-      (LocallyConstant.mapAddMonoidHom (Int.castAddHom B) :
-        LocallyConstant S ℤ →+ LocallyConstant S B) := by
-    ext φ x
-    simp
+  have h := LocallyConstant.mapAddMonoidHom_comp_intCast (X := S) (algebraMap A B)
   -- The component of the composite is, by definition, the component of `g` applied to the
   -- component of the change of coefficients, since restriction of scalars keeps the underlying map.
   exact congrArg (g.hom.app (op (profiniteToCompHaus.obj S)))
