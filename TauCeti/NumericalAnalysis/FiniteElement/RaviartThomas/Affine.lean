@@ -50,7 +50,7 @@ variable [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ ι) d)
 
 include he hK in
 /-- Equal normal moments on one facet remain equal under contravariant pullback. -/
-theorem integral_facetNormal_mul_pullback_eq {u v : F → F} (i : Fin (d + 1))
+theorem integral_inner_pullback_facetNormal_mul_eq {u v : F → F} (i : Fin (d + 1))
     (h : ∀ q ∈ restrictTotalDegree κ ℝ k,
       (∫ y in (L.faceOpposite i).closedInterior,
         ⟪u y, L.facetNormal i⟫ * polynomialEvalₗ κ q y ∂μHE[d - 1]) =
@@ -87,7 +87,7 @@ theorem integral_facetNormal_mul_pullback_eq {u v : F → F} (i : Fin (d + 1))
 
 include he in
 /-- Equal interior vector moments remain equal under contravariant pullback. -/
-theorem integral_sum_mul_pullback_eq (hE : finrank ℝ E = d)
+theorem integral_sum_pullback_mul_eq (hE : finrank ℝ E = d)
     {u v : F → F}
     (h : ∀ r : κ → MvPolynomial κ ℝ, (∀ j, (r j).totalDegree < k) →
       (∫ y in L.closedInterior, ∑ j, u y j * polynomialEvalₗ κ (r j) y) =
@@ -155,7 +155,7 @@ theorem raviartThomasInterpolant_affine_pullback
   apply (K.raviartThomasInterpolant_eq_iff _ _ _ _ _).mpr
   constructor
   · intro i q hq
-    have hm := K.integral_facetNormal_mul_pullback_eq L e he (K.affineSpan_eq_top hE)
+    have hm := K.integral_inner_pullback_facetNormal_mul_eq L e he (K.affineSpan_eq_top hE)
       (u := V) (v := u) (k := k) i (fun s hs ↦ by
         simpa only [V, normalComp_eq_inner] using
           L.integral_normalComp_raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u i s hs)
@@ -163,7 +163,7 @@ theorem raviartThomasInterpolant_affine_pullback
     simp only [V, ← her] at hm
     simpa only [w, ContinuousMap.coe_mk, normalComp_eq_inner] using hm
   · intro q hq
-    have hm := K.integral_sum_mul_pullback_eq L e he hE (u := V) (v := u) (k := k)
+    have hm := K.integral_sum_pullback_mul_eq L e he hE (u := V) (v := u) (k := k)
       (fun r hr ↦ by
         simpa only [V, v, PiLp.toLp_apply] using
           L.integral_raviartThomasInterpolant_mul volume (L.affineSpan_eq_top hF) k u r hr) q hq

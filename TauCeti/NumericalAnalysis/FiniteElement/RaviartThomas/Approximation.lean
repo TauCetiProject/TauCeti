@@ -143,10 +143,11 @@ variable {n : ℕ}
 local notation "𝔼" => EuclideanSpace ℝ (Fin (n + 1))
 local notation "𝒫" => MvPolynomial (Fin (n + 1)) ℝ
 
-/-- Order-`m + 1` local L² approximation by the Raviart–Thomas field matching the cell
-and facet moments, for `m ≤ k`. Only the top Sobolev seminorms of the components occur
-on the right. The constant is independent of the simplex. -/
-theorem exists_raviartThomas_approximation_le (σ : ℝ) (k m : ℕ) (hm : m ≤ k) :
+/-- On simplices with `h_K ≤ σ ρ_K`, any Raviart–Thomas field of order `k` matching the
+cell and facet moments gives order-`m + 1` local L² approximation for `m ≤ k`. The bound
+uses only the top Sobolev seminorms of the components. The constant depends only on the
+dimension, `σ`, `k` and `m`. -/
+theorem exists_integral_sum_sub_sq_le_of_raviartThomas_moments (σ : ℝ) (k m : ℕ) (hm : m ≤ k) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ 𝔼 (n + 1), K.cellDiam ≤ σ * K.cellInball →
       ∀ (u : Fin (n + 1) → Wkp volume K.cellOpen 2 (m + 1)) (v : Fin (n + 1) → 𝒫),
       v ∈ raviartThomas (Fin (n + 1)) ℝ k →

@@ -520,9 +520,11 @@ variable {d m : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ (Fin d)
 
-/-- Uniform L¹ bound for the contravariant pullback of a vector field to an
-`m`-simplex `S`. The squared L² bound on its image scales with the `m`-th power of
-the cell diameter, so the estimate applies to both cells and facets. -/
+/-- Suppose `h_K ≤ σ ρ_K` and `f` is square integrable on the image of the `m`-simplex
+`S` under the cell map `F_K`, with `∫_{F_K(S)} ‖f‖² ≤ h_K^m B²` for `B ≥ 0`. Then
+`x ↦ J_K⁻¹ f(F_K x)` is integrable on `S` with L¹ norm at most `‖J_K⁻¹‖ C B`, where
+`C` depends only on `S`, `σ` and the dimensions. This pullback omits the determinant
+factor of the Piola transform. -/
 theorem exists_integral_norm_pullback_le (S : Simplex ℝ E m) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ E d, K.cellDiam ≤ σ * K.cellInball →
       ∀ (f : E → E) (B : ℝ), 0 ≤ B →

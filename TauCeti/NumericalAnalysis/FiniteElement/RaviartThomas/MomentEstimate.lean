@@ -99,14 +99,14 @@ private theorem exists_pullback_of_moments :
   simp only [hj, he'] at hw'
   refine ⟨⟨w, hw⟩, hw', ?_, ?_⟩
   · intro i q hq
-    have h := K̂.integral_facetNormal_mul_pullback_eq K e he
+    have h := K̂.integral_inner_pullback_facetNormal_mul_eq K e he
       (K̂.affineSpan_eq_top finrank_euclideanSpace_fin) (u := V(v)) (v := g i) i
       (k := k) (fun r hr ↦ by
         simpa only [normalComp_eq_inner] using hF i r hr) q hq
     simp only [hj, he', ← hw'] at h
     simpa only [normalComp_eq_inner] using h
   · intro r hr
-    have h := K̂.integral_sum_mul_pullback_eq K e he finrank_euclideanSpace_fin
+    have h := K̂.integral_sum_pullback_mul_eq K e he finrank_euclideanSpace_fin
       (u := V(v)) (v := f) hV r hr
     simp only [hj, he', ← hw', PiLp.toLp_apply] at h
     exact h

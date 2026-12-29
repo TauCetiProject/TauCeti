@@ -11,14 +11,20 @@ import TauCeti.Geometry.Euclidean.Volume.Measure
 /-!
 # Stability of Raviart–Thomas interpolation on a fixed simplex
 
-The canonical interpolant is bounded in the supremum norm on a closed simplex. In fact,
-it suffices to control the L¹ norm of the field in the cell and the L¹ norm of its normal
-component on each facet. This distinction matters when interpolating a smoothed discrete
-field. Across a shared facet only the normal component of the original field has to agree.
+The L¹ norms of independent integrable cell and facet data control the supremum norm
+of any Raviart–Thomas field matching their moments on the closed simplex. The cell data
+are vector valued and the facet data prescribe scalar normal fluxes. For a Sobolev
+field, the normal fluxes come from its traces.
 
-Both bounds are local. Their constants may depend on the simplex, the degree and the cell
-measure. Applied on a reference simplex they provide the interpolation estimate for the
-construction of bounded commuting projections by smoothing and interpolation.
+For continuous fields this gives two bounds on the canonical interpolant. One uses the
+L¹ norms of the field in the cell and its normal component on each facet. The other uses
+the supremum norm of the field on the closed cell. The first bound is useful when
+interpolating a smoothed discrete field, since only the normal component of the original
+field has to agree across a shared facet.
+
+All three bounds are local. Their constants may depend on the simplex, the degree and
+the cell measure. On a reference simplex the interpolant bounds are used to construct
+bounded commuting projections by smoothing and interpolation.
 
 ## References
 

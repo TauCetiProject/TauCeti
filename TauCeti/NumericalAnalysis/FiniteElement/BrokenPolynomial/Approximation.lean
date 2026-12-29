@@ -20,9 +20,6 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 /-!
 # Polynomial approximation with facet errors
 
-The cell and facet L² approximation bounds for a single polynomial also apply to
-Raviart–Thomas moment data in every positive dimension.
-
 For the symmetric interior penalty method, a comparison polynomial on each cell must
 approximate both the solution and its normal derivative on the facets. The first trace
 controls jumps between neighbouring polynomials and the second controls the flux error.
@@ -31,6 +28,10 @@ facet diameter. Both have the same order as the squared gradient error in the ce
 
 We use the Sobolev trace for both quantities. Evaluating a representative of the volume
 gradient on a facet would depend on the choice of representative.
+
+In every positive dimension, a single polynomial of degree at most `m` approximates an
+`H^{m+1}` function in L² on the cell and its Sobolev trace in L² on each facet. Applying
+this result componentwise gives the comparison polynomial for Raviart–Thomas approximation.
 
 ## References
 
@@ -120,7 +121,7 @@ private theorem exists_approximation_facetTrace_le (σ : ℝ) (m : ℕ) :
                 ‖tr₂(K) a (Wkp.firstOrder m (Wkp.lineDerivL (K.facetNormal a) (m + 1) w))‖ ^ 2) ≤
               C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 2) (m + 2) le_rfl u) ^ 2 := by
   obtain ⟨B, _, happrox⟩ := exists_bramble_hilbert_of_cellDiam_le (d := n + 2) (p := 2) σ (m + 1)
-  obtain ⟨D, hD, htrace⟩ := exists_sq_facetTrace_le (n := n + 1) σ
+  obtain ⟨D, hD, htrace⟩ := exists_cellDiam_mul_norm_facetTrace_sq_le (n := n + 1) σ
   refine ⟨(1 + (n + 3) * (|σ| + 1) * (2 * D) ^ 2) * B ^ 2, by positivity, fun K hK u ↦ ?_⟩
   have htr := htrace K hK
   obtain ⟨f, hf, w, hw, hsem⟩ := happrox K hK u
@@ -213,7 +214,7 @@ theorem exists_polynomial_approximation_facetTrace (σ : ℝ) (m : ℕ) :
           (tr₂(K) a (Wkp.firstOrder m u) x - polynomialEvalₗ _ q x) ^ 2 ∂μHE[n]) ≤
           C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 1) (m + 1) le_rfl u) ^ 2 := by
   obtain ⟨B, _, happrox⟩ := exists_bramble_hilbert_of_cellDiam_le (d := n + 1) (p := 2) σ m
-  obtain ⟨D, hD, ht⟩ := exists_sq_facetTrace_le (n := n) σ
+  obtain ⟨D, hD, ht⟩ := exists_cellDiam_mul_norm_facetTrace_sq_le (n := n) σ
   refine ⟨max (B ^ 2) ((2 * D * B) ^ 2), by positivity, fun K hK u ↦ ?_⟩
   obtain ⟨f, hf, w, hw, hsem⟩ := happrox K hK u
   obtain ⟨q, hq, rfl⟩ := (mem_polynomialsDegLE_iff _).mp hf

@@ -164,7 +164,7 @@ theorem exists_norm_facetTrace_le (hp : p ≠ ⊤) (σ : ℝ) :
 
 /-- Squared L² trace estimate on a shape-regular simplex. Multiplying the squared
 facet norm by the cell diameter gives a bound uniform in the cell and facet. -/
-theorem exists_sq_facetTrace_le (σ : ℝ) :
+theorem exists_cellDiam_mul_norm_facetTrace_sq_le (σ : ℝ) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ K : Simplex ℝ 𝔼 (n + 1),
       K.cellDiam ≤ σ * K.cellInball → ∀ (a : Fin (n + 2)) (v : W1p volume K.cellOpen 2),
         K.cellDiam * ‖K.facetTrace finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a v‖ ^ 2 ≤
