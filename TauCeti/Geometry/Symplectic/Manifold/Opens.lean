@@ -17,6 +17,8 @@ The tangent-space symplectic form is transported by the canonical tangent-space 
 so linear symplectic calculations on an open submanifold agree with ambient calculations.
 For a local section of a continuous projection, restricting both the section and the form
 preserves the evaluation of the pullback (`SmoothTwoForm.eval₂_mfderiv_restrictSection`).
+A `C¹` atlas on the base suffices for vanishing of the restricted pullback, and a `C²` atlas
+suffices for the comparison with the exterior derivative of a one-form.
 
 ## References
 
@@ -84,10 +86,9 @@ theorem eval₂_mfderiv_of_comp_subtype_val_eq {F HN N : Type*} [NormedAddCommGr
 section
 
 variable {F H' B : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
   (p : C(M, B)) {V : Opens B} {s : B → M}
 
-omit [IsManifold J ∞ B] in
 /-- The restricted section pulls the restriction of `σ` back as `s` pulls back `σ`. -/
 theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, p (s b) = b) (b : V)
     (v w : TangentSpace J b) :
@@ -107,7 +108,8 @@ theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, p (s b) = b) (b : V)
 
 /-- If `s` pulls `σ` back to zero at `b ∈ V`, the restricted section pulls the restriction of
 `σ` back to zero at that point. -/
-theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I ∞ s V)
+theorem mpullback_restrictSection_apply_eq_zero [IsManifold J 1 B]
+    (hsm : ContMDiffOn J I ∞ s V)
     (hs : ∀ b ∈ V, p (s b) = b) {b : B} (hb : b ∈ V)
     (hL : ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0) :
@@ -122,7 +124,8 @@ theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I ∞ s V)
 /-- If `s` pulls `σ` back to zero at `b ∈ V`, then at that point the form `sV^* σ - dγV`, for
 the restricted section `sV` and the restriction `γV` of a one-form `γ` on `B`, evaluates as
 `-dγ`. -/
-theorem eval₂_mpullback_restrictSection_sub_mextDerivₗ (hsm : ContMDiffOn J I ∞ s V)
+theorem eval₂_mpullback_restrictSection_sub_mextDerivₗ [IsManifold J 2 B]
+    (hsm : ContMDiffOn J I ∞ s V)
     (hs : ∀ b ∈ V, p (s b) = b) {b : B} (hb : b ∈ V)
     (hL : ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0)
@@ -137,12 +140,13 @@ theorem eval₂_mpullback_restrictSection_sub_mextDerivₗ (hsm : ContMDiffOn J 
   -- composed as terms rather than rewritten.
   have hP := congrArg (fun φ ↦ φ ![v, w])
     (mpullback_restrictSection_apply_eq_zero p hsm hs hb hL)
-  have hD := (congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ (⟨b, hb⟩ : V) v w)
+  have hD := (congrArg (fun φ ↦ φ.val (⟨b, hb⟩ : V))
     (SmoothForm.mextDerivₗ_mpullback (Subtype.val : V → B) contMDiff_subtypeVal 1 γ)).trans
-    (SmoothTwoForm.eval₂_mpullback_subtype_val (σ := mextDerivₗ J 1 γ) ⟨b, hb⟩ v w)
+    (SmoothForm.coe_mpullback_subtype_val_apply (mextDerivₗ J 1 γ) ⟨b, hb⟩)
   refine (SmoothBundleForm.eval₂_sub _ _ _ _ _).trans ?_
   refine (congrArg (· - _) ((SmoothBundleForm.eval₂_apply _ _ _ _).trans hP)).trans ?_
-  refine (congrArg (_ - ·) hD).trans ?_
+  refine (congrArg (_ - ·) (SmoothBundleForm.eval₂_apply _ _ _ _)).trans ?_
+  rw [hD, SmoothBundleForm.eval₂_apply]
   exact zero_sub _
 
 end

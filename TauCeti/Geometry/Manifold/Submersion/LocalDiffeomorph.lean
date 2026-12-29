@@ -51,9 +51,10 @@ lift of the map to the covering manifold.
 * `Manifold.IsSubmersionAt.exists_contMDiffOn_section_of_isInteriorPoint`: the source chart
   of a positive-order submersion is a local diffeomorphism preserving interior points, so there
   is a local section through each interior point even when the model has boundary.
-* `Manifold.IsSubmersion.isOpenMap_of_ne_zero`,
-  `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero`: a positive-order
-  submersion with boundaryless source is open and, if surjective, has sections on an open cover.
+* `Manifold.IsSubmersion.isOpenMap_of_ne_zero`: a positive-order submersion with boundaryless
+  source is open.
+* `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero`: a positive-order
+  submersion has sections on an open cover if each fibre contains an interior point.
 * `Manifold.IsSubmersion.isLocalDiffeomorph_iff_finrank_eq`: a submersion with boundaryless
   source is a local diffeomorphism exactly when source and target have the same dimension.
 * `IsLocalDiffeomorphAt.isSubmersionAtOfComplement_comp_iff`: precomposing with a local
@@ -306,13 +307,11 @@ theorem IsSubmersionAt.exists_contMDiffOn_section_of_isInteriorPoint {x : M}
     ((TauCeti.ModelWithCorners.isInteriorPoint_iff_mem_interior_range hn
       a.domChart_mem_maximalAtlas a.mem_domChart_source).1 hx)
 
-variable [BoundarylessManifold I M]
-
 /-- A positive-order submersion out of a boundaryless manifold is open, since it has local
 sections through every point. For a boundaryless model, `Manifold.IsSubmersion.isOpenMap`
 also covers order zero. -/
-theorem IsSubmersion.isOpenMap_of_ne_zero (h : IsSubmersion I J n f) (hn : n ≠ 0) :
-    IsOpenMap f := by
+theorem IsSubmersion.isOpenMap_of_ne_zero [BoundarylessManifold I M]
+    (h : IsSubmersion I J n f) (hn : n ≠ 0) : IsOpenMap f := by
   refine .of_local_sections fun x ↦ ?_
   obtain ⟨U, hU, hxU, s, hsx, hs, hfs⟩ :=
     (h.isSubmersionAt x).exists_contMDiffOn_section_of_isInteriorPoint hn
@@ -320,19 +319,19 @@ theorem IsSubmersion.isOpenMap_of_ne_zero (h : IsSubmersion I J n f) (hn : n ≠
   exact ⟨s, hs.continuousOn.continuousAt (hU.mem_nhds hxU), hsx,
     eventually_of_mem (hU.mem_nhds hxU) hfs⟩
 
-/-- A surjective `C^n` submersion with `n ≠ 0` and boundaryless source has local `C^n` sections
-over an open cover of the target. For a boundaryless model,
+/-- A `C^n` submersion with `n ≠ 0` has local `C^n` sections over an open cover of the target
+if each fibre contains an interior point of the source. For a boundaryless model,
 `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section` also covers order zero. -/
 theorem IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero
-    (h : IsSubmersion I J n f) (hn : n ≠ 0) (hsurj : Function.Surjective f) :
+    (h : IsSubmersion I J n f) (hn : n ≠ 0)
+    (hint : ∀ y, ∃ x, I.IsInteriorPoint x ∧ f x = y) :
     ∃ (U : N → Opens N) (s : N → N → M), IsOpenCover U ∧
       (∀ i, ContMDiffOn J I n (s i) (U i)) ∧ ∀ i, ∀ y ∈ U i, f (s i y) = y := by
-  choose U hU hxU s _ hs hfs using fun x ↦
-    (h.isSubmersionAt x).exists_contMDiffOn_section_of_isInteriorPoint hn
-      BoundarylessManifold.isInteriorPoint
-  choose g hg using hsurj
-  exact ⟨fun y ↦ ⟨U (g y), hU _⟩, s ∘ g, IsOpenCover.of_forall_exists_mem
-    fun y ↦ ⟨y, mem_of_eq_of_mem (hg y).symm (hxU (g y))⟩, fun _ ↦ hs _, fun _ ↦ hfs _⟩
+  choose g hg hfg using hint
+  choose U hU hxU s _ hs hfs using fun y ↦
+    (h.isSubmersionAt (g y)).exists_contMDiffOn_section_of_isInteriorPoint hn (hg y)
+  exact ⟨fun y ↦ ⟨U y, hU y⟩, s, IsOpenCover.of_forall_exists_mem
+    fun y ↦ ⟨y, mem_of_eq_of_mem (hfg y).symm (hxU y)⟩, hs, hfs⟩
 
 end LocalSections
 

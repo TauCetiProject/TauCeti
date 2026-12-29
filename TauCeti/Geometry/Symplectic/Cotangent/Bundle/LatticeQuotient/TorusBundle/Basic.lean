@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 
@@ -670,17 +671,17 @@ theorem isSymplectic_symplecticForm (hc : IsClosedLatticeFamily ι Λ) :
     mpullback_mk_symplecticForm]
   exact CotangentBundle.isSymplectic_symplecticForm
 
-/-- The identity on the quotient gives a fibrewise symplectomorphism between the two torus
-bundles of a single closed lattice family, even for different frame index types. The quotient,
-charts and descended form depend only on the family. -/
+/-- For any order `n`, the identity on the quotient gives a fibrewise `C^n` symplectomorphism
+between the torus bundles of one closed lattice family, even for different frame index types.
+The quotient, charts and descended form depend only on the family. -/
 theorem exists_diffeomorph_of_same_lattice {κ : Type*} [Finite κ]
-    (hc : IsClosedLatticeFamily ι Λ) (hc' : IsClosedLatticeFamily κ Λ) :
+    (hc : IsClosedLatticeFamily ι Λ) (hc' : IsClosedLatticeFamily κ Λ) (n : ℕ∞ω) :
     let hΛ := hc.isSmoothLatticeFamily
     let hΛ' := hc'.isSmoothLatticeFamily
-    ∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ TorusBundle Λ hΛ',
+    ∃ Ψ : TorusBundle Λ hΛ ≃ₘ^n⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ TorusBundle Λ hΛ',
       (∀ y, proj hΛ' (Ψ y) = proj hΛ y) ∧
-        SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc :=
-  ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩
+        (symplecticForm hΛ hc).IsSymplectomorphism (symplecticForm hΛ' hc') Ψ :=
+  ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, SmoothTwoForm.isSymplectomorphism_refl _⟩
 
 end Manifold
 

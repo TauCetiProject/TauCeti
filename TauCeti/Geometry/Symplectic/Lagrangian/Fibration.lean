@@ -205,8 +205,8 @@ theorem isLagrangianMap_iff_isIsotropicMap {s : B → M}
       (Filter.Eventually.of_forall hs))).codisjoint
 
 /-- **A smooth section of a Lagrangian fibration is Lagrangian exactly when it pulls the
-symplectic form back to zero.** -/
-theorem isLagrangianMap_iff_mpullback_eq_zero [IsManifold J ∞ B]
+symplectic form back to zero.** A `C¹` atlas on the base suffices. -/
+theorem isLagrangianMap_iff_mpullback_eq_zero [IsManifold J 1 B]
     {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) :
     hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
@@ -215,7 +215,7 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [IsManifold J ∞ B]
 /-- **Existence of a Lagrangian section in terms of the pullback.** A Lagrangian fibration
 admits a smooth Lagrangian section exactly when it admits a smooth section pulling the
 two-form back to zero. -/
-theorem exists_isLagrangianMap_iff_exists_mpullback_eq_zero [IsManifold J ∞ B] :
+theorem exists_isLagrangianMap_iff_exists_mpullback_eq_zero [IsManifold J 1 B] :
     (∃ s : B → M, ContMDiff J I ∞ s ∧ (∀ b, π (s b) = b) ∧ hσ.IsLagrangianMap J s) ↔
       ∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
         SmoothForm.mpullback s hsm σ = 0 :=

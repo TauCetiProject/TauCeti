@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
-public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
@@ -75,8 +74,9 @@ For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, 
   `TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`: the period lattice of `T*B/Λ → B` at `b`
   is `Λ_b`.
 * `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`: the torus bundles of two closed
-  lattice families are symplectomorphic over `B` exactly when the families are equal. Their local
-  frames may have different index types, and the base model may have boundary.
+  lattice families are `C^n` symplectomorphic over `B` for a given `n ≠ 0` exactly when the
+  families are equal. Their local frames may have different index types, and the base model may
+  have boundary.
 
 ## References
 
@@ -323,28 +323,27 @@ variable [T2Space B] {κ : Type*} [Finite κ]
   (hc' : IsClosedLatticeFamily κ Λ')
 
 /-- **Torus bundles classify closed lattice families.** The torus bundles `T*B/Λ` and `T*B/Λ'` of
-two closed lattice families are symplectomorphic over `B` exactly when `Λ = Λ'`: a fibrewise
-symplectomorphism transports the time-one fixed-point criterion for lattice membership. This
-works with different frame index types and with a base model with boundary. -/
-theorem exists_diffeomorph_iff_eq :
+two closed lattice families admit a `C^n` symplectomorphism over `B`, for a given `n ≠ 0`, exactly
+when `Λ = Λ'`. Such a map transports the time-one fixed-point criterion for lattice membership.
+This works with different frame index types and with a base model with boundary. -/
+theorem exists_diffeomorph_iff_eq {n : ℕ∞ω} (hn : n ≠ 0) :
     let hΛ := hc.isSmoothLatticeFamily
     let hΛ' := hc'.isSmoothLatticeFamily
-    (∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
+    (∃ Ψ : TorusBundle Λ hΛ ≃ₘ^n⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
           TorusBundle Λ' hΛ',
         (∀ y, proj hΛ' (Ψ y) = proj hΛ y) ∧
-          SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc) ↔
+          (symplecticForm hΛ hc).IsSymplectomorphism (symplecticForm hΛ' hc') Ψ) ↔
       Λ = Λ' := by
   intro hΛ hΛ'
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ AddSubgroup.ext fun β ↦ ?_, ?_⟩
   · obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
     have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
-    have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc (by simp) hΨπ
-      (SmoothTwoForm.isSymplectomorphism_iff_mpullback_eq.2 hΨσ) g hp 1).symm.trans
-        (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
+    have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc hn hΨπ hΨσ g hp 1).symm.trans
+      (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
     rw [one_smul, hg] at hfix
     exact hfix
   rintro rfl
-  exact exists_diffeomorph_of_same_lattice hc hc'
+  exact exists_diffeomorph_of_same_lattice hc hc' n
 
 end TorusBundle
 
