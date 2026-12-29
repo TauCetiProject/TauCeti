@@ -75,6 +75,8 @@ interpolation matrix are not treated here.
 ## Main definitions
 
 * `TauCeti.waldschmidtWeight`: the bidegree weights on `K[z₀, …, zₙ, Y]`.
+* `TauCeti.optionCompMvPolynomial`: the restriction of polynomials on `K^τ × K` along `A × id` for
+  an affine map `A : K^σ → K^τ`.
 * `Submodule.waldschmidtMultidegree`: the normalized multidegree of `U × μ_N`.
 
 ## Main results
@@ -91,7 +93,11 @@ interpolation matrix are not treated here.
 * `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
   for `T` with positive entries, its factorial normalization is the number of distinct coset
   ideals times their multidegree.
+* `TauCeti.eval_optionCompMvPolynomial`,
+  `TauCeti.optionCompMvPolynomial_mem_multiWeightFiltration`: values and bidegree of the
+  restriction along an affine map.
 * `Submodule.waldschmidtMultidegree_top_zero`: the multidegree of the ambient group.
+* `Submodule.waldschmidtMultidegree_map`: the multidegree is preserved by injective linear maps.
 * `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
   coefficient `𝓗(G; T)`, including zero entries of `T`.
 * `TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
@@ -164,22 +170,28 @@ section Subst
 
 variable {K : Type*} [Field K] {σ τ : Type*} [Fintype σ] [DecidableEq σ]
 
-/-- The substitution `Y ↦ Y`, `zⱼ ↦ (A x)ⱼ` along an affine map `A`. -/
-private noncomputable def optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) :
+/-- **Restriction along an affine map.** The substitution `Y ↦ Y`, `zⱼ ↦ (A x)ⱼ` along an affine
+map `A : K^σ → K^τ`, which pulls polynomials on `K^τ × K` back to `K^σ × K` along `A × id`
+(`TauCeti.eval_optionCompMvPolynomial`). -/
+noncomputable def optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) :
     _root_.MvPolynomial (Option τ) K →ₐ[K] _root_.MvPolynomial (Option σ) K :=
   aeval fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))
 
-private theorem optionCompMvPolynomial_apply (A : (σ → K) →ᵃ[K] (τ → K))
+/-- The restriction along `A` as an evaluation of polynomials. -/
+theorem optionCompMvPolynomial_apply (A : (σ → K) →ᵃ[K] (τ → K))
     (p : _root_.MvPolynomial (Option τ) K) :
     optionCompMvPolynomial A p =
       aeval (fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))) p :=
   (rfl)
 
-private theorem optionCompMvPolynomial_X_none (A : (σ → K) →ᵃ[K] (τ → K)) :
+/-- The restriction keeps the torus coordinate. -/
+@[simp]
+theorem optionCompMvPolynomial_X_none (A : (σ → K) →ᵃ[K] (τ → K)) :
     optionCompMvPolynomial A (X none) = X none := by
   simp [optionCompMvPolynomial]
 
-private theorem optionCompMvPolynomial_rename_some (A : (σ → K) →ᵃ[K] (τ → K))
+/-- On polynomials in the additive coordinates, the restriction is precomposition with `A`. -/
+theorem optionCompMvPolynomial_rename_some (A : (σ → K) →ᵃ[K] (τ → K))
     (p : _root_.MvPolynomial τ K) :
     optionCompMvPolynomial A (rename some p) = rename some (A.compMvPolynomial p) := by
   have : (optionCompMvPolynomial A).comp (rename some) =
@@ -188,7 +200,8 @@ private theorem optionCompMvPolynomial_rename_some (A : (σ → K) →ᵃ[K] (τ
     simp [optionCompMvPolynomial]
   exact congr($this p)
 
-private theorem optionCompMvPolynomial_comp {ρ : Type*} [Fintype τ] [DecidableEq τ]
+/-- Restriction along a composite is the composite of the restrictions. -/
+theorem optionCompMvPolynomial_comp {ρ : Type*} [Fintype τ] [DecidableEq τ]
     (A : (σ → K) →ᵃ[K] (τ → K)) (B : (τ → K) →ᵃ[K] (ρ → K)) (p : _root_.MvPolynomial (Option ρ) K) :
     optionCompMvPolynomial A (optionCompMvPolynomial B p) =
       optionCompMvPolynomial (B.comp A) p := by
@@ -202,7 +215,8 @@ private theorem optionCompMvPolynomial_comp {ρ : Type*} [Fintype τ] [Decidable
         optionCompMvPolynomial_rename_some, AffineMap.compMvPolynomial_comp_apply]
   exact congr($this p)
 
-private theorem optionCompMvPolynomial_id (p : _root_.MvPolynomial (Option σ) K) :
+/-- Restriction along the identity is the identity. -/
+theorem optionCompMvPolynomial_id (p : _root_.MvPolynomial (Option σ) K) :
     optionCompMvPolynomial (AffineMap.id K (σ → K)) p = p := by
   have : optionCompMvPolynomial (AffineMap.id K (σ → K)) = AlgHom.id K _ := by
     ext (_ | j)
@@ -212,7 +226,8 @@ private theorem optionCompMvPolynomial_id (p : _root_.MvPolynomial (Option σ) K
       simp
   exact congr($this p)
 
-private theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K) →ᵃ[K] (τ → K))
+/-- **The restriction does not raise the bidegree.** -/
+theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K) →ᵃ[K] (τ → K))
     {D : Fin 2 → ℕ} {p : _root_.MvPolynomial (Option τ) K}
     (hp : p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight τ) D) :
     optionCompMvPolynomial A p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight σ) D := by
@@ -229,6 +244,22 @@ private theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K)
     refine add_mem (Submodule.sum_mem _ fun l _ ↦ ?_) (MvPolynomial.C_mem_multiWeightFiltration _ _)
     rw [C_mul']
     exact Submodule.smul_mem _ _ (hX l)
+
+/-- The value of the restriction at `(x, Y)` is the value of the polynomial at `(A x, Y)`. -/
+theorem eval_optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) (x : Option σ → K)
+    (p : _root_.MvPolynomial (Option τ) K) :
+    eval x (optionCompMvPolynomial A p) =
+      eval (fun i ↦ i.elim (x none) (A fun k ↦ x (some k))) p := by
+  have h := comp_aeval_apply (f := fun i ↦ i.elim (X none) fun j ↦
+    rename some (A.compMvPolynomial (X j))) (aeval x) p
+  rw [aeval_eq_eval, aeval_eq_eval] at h
+  rw [optionCompMvPolynomial_apply, h]
+  refine congrArg (eval · p) (funext fun i ↦ ?_)
+  cases i with
+  | none => simp
+  | some j =>
+    simp only [Option.elim_some, eval_rename, AffineMap.eval_compMvPolynomial, eval_X,
+      Function.comp_def]
 
 end Subst
 
@@ -657,6 +688,13 @@ theorem waldschmidtMultidegree_top_zero (T : Fin 2 → ℕ) :
     (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 T =
       (n + 2) * T 0 ^ (n + 1) * T 1 := by
   simp only [waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
+
+/-- The normalized multidegree depends only on the dimension of `U`, so it is preserved by
+injective linear maps. -/
+theorem waldschmidtMultidegree_map {n' : ℕ} (U : Submodule K (Fin (n' + 1) → K))
+    {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K} (hψ : Function.Injective ψ) (N : ℕ)
+    (T : Fin 2 → ℕ) : (U.map ψ).waldschmidtMultidegree N T = U.waldschmidtMultidegree N T := by
+  simp only [waldschmidtMultidegree, (Submodule.equivMapOfInjective ψ hψ U).finrank_eq.symm]
 
 /-- **The normalized multidegree of a finite union of cosets.** For a finite family of coset
 ideals `J(u i, a i)` of `U × μ_N`, not necessarily distinct, and a bidegree `T` with positive

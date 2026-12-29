@@ -47,6 +47,8 @@ coefficient vector `b = (β₀, β₁, …, β_{m-1})`, as in `TauCeti.waldschmi
 * `TauCeti.mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual`: for such a minimal
   `V` and every subspace `V' ∋ c` of dimension `d' < d`,
   `(d + 1) T₀^(d-d') < (d' + 1) #π_{V'}((S - S) ∩ V)`.
+* `TauCeti.le_span_sup_of_isWaldschmidtResidual`: such a minimal `V` is spanned by `c` and the
+  differences of elements of `S` lying in `V`.
 * `TauCeti.mul_pow_lt_mul_ncard_image_mkQ_nsmul_of_isWaldschmidtResidual`: the same bound for the
   `k`-fold sums `((S - S) ∩ V)[k]`, `k ≥ 1`, which index the columns of the rank argument for
   `k = m + 1`.
@@ -154,6 +156,39 @@ theorem mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual
   have := Nat.mul_le_mul hV.mul_ncard_image_mkQ_le h
   have := Nat.mul_le_mul_left (d' + 1) hcount
   nlinarith
+
+/-- **A residual subspace is spanned by its grid and the coefficient vector.** Let `V` be a
+residual subspace for a vector `c` (`TauCeti.IsWaldschmidtResidual`), with `S` finite and
+`T₀ > 0`. Then `V` is spanned by `c` and the differences of elements of `S` lying in `V`: their
+span `V'` contains `c`, and if it were smaller than `V`, then
+`(d + 1) T₀^(d-d') < (d' + 1) #π_{V'}((S - S) ∩ V) = d' + 1` by
+`TauCeti.mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual`, which is absurd. -/
+theorem le_span_sup_of_isWaldschmidtResidual {c : Fin (n + 1) → K} {S : Set (Fin (n + 1) → ℤ)}
+    (hS : S.Finite) {T₀ : ℕ} (hT₀ : 0 < T₀) {V : Submodule K (Fin (n + 1) → K)}
+    (hV : IsWaldschmidtResidual c S T₀ V) :
+    V ≤ Submodule.span K ((fun s i ↦ (s i : K)) ''
+      ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V})) ⊔ K ∙ c := by
+  set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
+  set V' := Submodule.span K ((fun s i ↦ (s i : K)) '' A) ⊔ K ∙ c
+  have hV'V : V' ≤ V := sup_le (Submodule.span_le.2 (by rintro _ ⟨s, hs, rfl⟩; exact hs.2))
+    ((Submodule.span_singleton_le_iff_mem _ _).2 hV.mem)
+  by_contra h
+  have hlt : finrank K V' < finrank K V :=
+    Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hV'V fun he ↦ h he.ge)
+  have hcount : (finrank K V + 1) * T₀ ^ (finrank K V - finrank K V') <
+      (finrank K V' + 1) * ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) '' A).ncard :=
+    mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual hS hV
+      (Submodule.mem_sup_right (Submodule.mem_span_singleton_self c)) hlt
+  -- Modulo `V'` the grid has a single class.
+  have h1 : ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) '' A).ncard ≤ 1 := by
+    refine (Set.ncard_le_ncard (t := {0}) ?_).trans (Set.ncard_singleton _).le
+    rintro _ ⟨s, hs, rfl⟩
+    exact (Submodule.Quotient.mk_eq_zero _).2
+      (Submodule.mem_sup_left (Submodule.subset_span ⟨s, hs, rfl⟩))
+  have h2 : finrank K V + 1 ≤ (finrank K V + 1) * T₀ ^ (finrank K V - finrank K V') :=
+    Nat.le_mul_of_pos_right _ (pow_pos hT₀ _)
+  have h3 := Nat.mul_le_mul_left (finrank K V' + 1) h1
+  omega
 
 /-- **Counting on a proper subspace, for the columns of the rank argument.** The bound of
 `TauCeti.mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual` holds for the `k`-fold

@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Component
+public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Coordinates
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer.Dimension
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Nullstellensatz
 
 /-!
-# Philippon's inequality at a component, and the zero estimate on the whole group
+# Philippon's inequality at a component, and the zero estimate of the rank argument
 
 The zero estimate in the rank argument of Waldschmidt's lower bound for linear forms in logarithms
 (W00 §9.2.3, from Theorem 8.1) works on `G = 𝔾ₐ^(n+1) × 𝔾ₘ`, written on the ambient polynomial ring
@@ -61,9 +63,22 @@ whole group, for which the general inequality holds, is excluded separately: as 
 (`TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`). Hence a nonzero `F` of bidegree at most
 `(T₀, 2T₁)` cannot have its first `(n + 2) S₀ + 1` derivatives along `D`
 vanish at all the points `γ(s)`, `s ∈ (n + 2) (S - S)`
-(`TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`). The reduction from a
-proper residual subspace to this case, and the resulting rank of the interpolation matrix, are not
-proved here.
+(`TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`).
+
+**The zero estimate for a residual subspace.** For a residual subspace `V` of dimension `d`, the
+argument runs on `W × 𝔾ₘ`, where `W = V · y + K e₀` has dimension `d`. In the coordinates
+`ψ : K^(n'+1) → W` of `TauCeti.exists_linearMap_waldschmidtPoint_eq`, which cover `W` because `V` is
+spanned by `c` and `(S - S) ∩ V` (`TauCeti.le_span_sup_of_isWaldschmidtResidual`), the grid points
+of `(S - S) ∩ V` and their torus points take the form of this file with `n'` in place of `n`, and
+`n' + 1 ≤ d`. Restricting `F` along `ψ` (`TauCeti.optionCompMvPolynomial`) and running Philippon's
+argument at a component, the stabilizer `U × μ_N` of the component gives a subgroup `ψ U × μ_N`
+of `W × 𝔾ₘ` with the same counts, which violates Philippon's inequality by
+`TauCeti.waldschmidtMultidegree_lt_add_one_mul_ncard_mul_waldschmidtMultidegree` and
+`TauCeti.waldschmidtMultidegree_lt_ncard_mul_waldschmidtMultidegree`, since
+`𝓗(K^(n'+1) × 𝔾ₘ) ≤ 𝓗(W × 𝔾ₘ)`. Hence if the first `(n + 2) S₀ + 1` derivatives of `F` along `D`
+vanish at the points `γ(s)`, `s ∈ (n + 2) ((S - S) ∩ V)`, then `F` vanishes on `W × K`
+(`TauCeti.eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`). The resulting rank
+of the interpolation matrix is not proved here.
 
 ## Main results
 
@@ -78,6 +93,8 @@ proved here.
 * `TauCeti.apply_none_eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal`,
   `TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`: the zero estimate of the
   rank argument when the residual subspace is the whole space.
+* `TauCeti.eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`: the zero estimate of
+  the rank argument for a residual subspace `V`: `F` vanishes on `W × K`.
 
 ## References
 
@@ -420,5 +437,246 @@ theorem eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero (b : Fin (n
   convert h.trans (hvan s hs k hk) using 2
 
 end ZeroEstimate
+
+section Residual
+
+omit [CharZero K] [IsAlgClosed K] in
+/-- Transporting grid points by coordinates `ψ, φ` on `W` (as in
+`TauCeti.exists_linearMap_waldschmidtPoint_eq`) preserves the number of classes modulo a
+subgroup: the classes of the points `(φ(s) · y', α'^φ(s))`, `s ∈ A`, modulo `U × μ_N` correspond to
+the classes of the points `(s · y, α^s)` modulo `ψ U × μ_N`. -/
+private theorem ncard_image_image_waldschmidtPoint {n' : ℕ}
+    {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K} (hψ : Function.Injective ψ)
+    {b : Fin (n + 1) → K} {b' : Fin (n' + 1) → K} {α : Fin (n + 1) → Kˣ}
+    {α' : Fin (n' + 1) → Kˣ} {φ : (Fin (n + 1) → ℤ) →+ Fin (n' + 1) → ℤ}
+    {A : Set (Fin (n + 1) → ℤ)}
+    (hφ : ∀ s ∈ A, ψ (waldschmidtPoint b' (φ s)) = waldschmidtPoint b s ∧
+      ∏ j, α' j ^ φ s j = ∏ j, α j ^ s j)
+    (U : Submodule K (Fin (n' + 1) → K)) (N : ℕ) :
+    ((fun s ↦ (U.mkQ (waldschmidtPoint b' s), (∏ j, α' j ^ s j) ^ N)) '' (φ '' A)).ncard =
+      ((fun s ↦ ((U.map ψ).mkQ (waldschmidtPoint b s), (∏ j, α j ^ s j) ^ N)) '' A).ncard := by
+  rw [Set.image_image, Set.ncard_def, Set.ncard_def,
+    Set.encard_image_eq_encard_image_of_eq_iff fun s hs t ht ↦ ?_]
+  simp only [Prod.mk.injEq, Submodule.mkQ_apply, Submodule.Quotient.eq, (hφ s hs).2, (hφ t ht).2]
+  rw [← (hφ s hs).1, ← (hφ t ht).1, ← map_sub]
+  exact and_congr_left' ⟨fun h ↦ Submodule.mem_map_of_mem h, fun ⟨x, hx, he⟩ ↦ hψ he ▸ hx⟩
+
+omit [IsAlgClosed K] in
+/-- **Coordinates on `W` for a residual subspace.** For a residual subspace `V`, the coordinates
+`ψ : K^(n'+1) → W` of `TauCeti.exists_linearMap_waldschmidtPoint_eq` cover
+`W = V · y + K e₀`, since `V` is spanned by the coefficient vector and the grid
+`(S - S) ∩ V` (`TauCeti.le_span_sup_of_isWaldschmidtResidual`); hence `n' + 1 = dim V`. -/
+private theorem exists_linearMap_waldschmidtPoint_eq_of_isWaldschmidtResidual
+    (b : Fin (n + 1) → K) (α : Fin (n + 1) → Kˣ) {S : Set (Fin (n + 1) → ℤ)} (hS : S.Finite)
+    {T₀ : ℕ} (hT₀ : 0 < T₀) {V : Submodule K (Fin (n + 1) → K)}
+    (hV : IsWaldschmidtResidual (Fin.snoc (fun k : Fin n ↦ b k.succ) (-1)) S T₀ V) :
+    ∃ (n' : ℕ) (ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K) (b' : Fin (n' + 1) → K)
+      (α' : Fin (n' + 1) → Kˣ) (φ : (Fin (n + 1) → ℤ) →+ Fin (n' + 1) → ℤ),
+      Function.Injective ψ ∧ ψ (Pi.single 0 1) = Pi.single 0 1 ∧
+      LinearMap.range ψ = V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1 ∧
+      n' + 1 = finrank K V ∧
+      ∀ s ∈ V.intPoints, ψ (waldschmidtPoint b' (φ s)) = waldschmidtPoint b s ∧
+        ∏ j, α' j ^ φ s j = ∏ j, α j ^ s j := by
+  obtain ⟨n', ψ, b', α', φ, hψ, hψ0, hψW, hφ⟩ := exists_linearMap_waldschmidtPoint_eq b α V
+  have hWψ : V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1 ≤ LinearMap.range ψ := by
+    refine sup_le ?_ ((Submodule.span_singleton_le_iff_mem _ _).2 ⟨_, hψ0⟩)
+    refine (Submodule.map_mono (le_span_sup_of_isWaldschmidtResidual hS hT₀ hV)).trans ?_
+    rw [Submodule.map_le_iff_le_comap]
+    refine sup_le (Submodule.span_le.2 ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
+    · rintro _ ⟨s, hs, rfl⟩
+      rw [SetLike.mem_coe, Submodule.mem_comap, waldschmidtPointMap_intCast,
+        ← (hφ s (Submodule.mem_intPoints.2 hs.2)).1]
+      exact LinearMap.mem_range_self _ _
+    · rw [Submodule.mem_comap, waldschmidtPointMap_snoc]
+      refine ⟨(-b 0) • Pi.single 0 1, ?_⟩
+      rw [map_smul, hψ0]
+      ext i
+      simp [Pi.single_apply]
+  have hrange := le_antisymm hψW hWψ
+  refine ⟨n', ψ, b', α', φ, hψ, hψ0, hrange, ?_, hφ⟩
+  have := congrArg (fun U : Submodule K (Fin (n + 1) → K) ↦ finrank K U) hrange
+  rwa [LinearMap.finrank_range_of_inj hψ, finrank_fin_fun,
+    finrank_map_waldschmidtPointMap_sup b hV.mem] at this
+
+omit [CharZero K] [IsAlgClosed K] in
+/-- **The identity is a zero of the differential-translation ideal of the restriction.** If the
+first `k₀ + 1` derivatives of `F` along `D` vanish at the points `γ(s) = (s · y, α^s)`, `s ∈ B`,
+and coordinates `ψ, φ` with `ψ e₀ = e₀` transport these points to `(φ(s) · y', α'^φ(s))`, then
+`(0, 1)` is a zero of `I(φ(B), k₀)` for the restriction of `F` along `ψ`. -/
+private theorem mem_zeroLocus_waldschmidtDifferentialTranslateIdeal_optionCompMvPolynomial
+    {n' : ℕ} {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K}
+    (hψ0 : ψ (Pi.single 0 1) = Pi.single 0 1) {b : Fin (n + 1) → K} {b' : Fin (n' + 1) → K}
+    {α : Fin (n + 1) → Kˣ} {α' : Fin (n' + 1) → Kˣ} {φ : (Fin (n + 1) → ℤ) →+ Fin (n' + 1) → ℤ}
+    {B : Set (Fin (n + 1) → ℤ)}
+    (hφ : ∀ s ∈ B, ψ (waldschmidtPoint b' (φ s)) = waldschmidtPoint b s ∧
+      ∏ j, α' j ^ φ s j = ∏ j, α j ^ s j)
+    {F : 𝔸} {k₀ : ℕ}
+    (hvan : ∀ s ∈ B, ∀ k ≤ k₀,
+      eval (fun i ↦ i.elim (↑(∏ j, α j ^ s j) : K) (waldschmidtPoint b s))
+        (waldschmidtDerivation^[k] F) = 0) :
+    (fun i ↦ i.elim (1 : K) 0) ∈ zeroLocus K
+      (waldschmidtDifferentialTranslateIdeal α' b' (optionCompMvPolynomial ψ.toAffineMap F) (φ '' B)
+        k₀) := by
+  rw [MvPolynomial.mem_zeroLocus_iff_le_ker_eval, waldschmidtDifferentialTranslateIdeal_le_iff]
+  rintro _ ⟨s, hs, rfl⟩ k hk
+  have h := eval_waldschmidtTranslate α' b' (φ s) 0
+    (waldschmidtDerivation^[k] (optionCompMvPolynomial ψ.toAffineMap F))
+  simp only [Pi.zero_apply, zpow_zero, Finset.prod_const_one, Units.val_one, add_zero,
+    waldschmidtPoint_zero] at h
+  rw [RingHom.mem_ker]
+  convert h.trans ?_ using 2
+  rw [iterate_waldschmidtDerivation_optionCompMvPolynomial (by simpa using hψ0),
+    eval_optionCompMvPolynomial]
+  convert hvan s hs k hk using 3
+  funext i
+  cases i <;> simp [(hφ s hs).1, (hφ s hs).2]
+
+omit [IsAlgClosed K] in
+/-- **Philippon's inequalities fail in coordinates on `W`.** Assume the hypotheses of the rank
+argument, let `V` be a residual subspace and `W = V · y + K e₀`, and let `ψ : K^(n'+1) → W` be
+coordinates onto `W` with `ψ e₀ = e₀`, transporting the grid points and torus points of
+`A = (S - S) ∩ V` to `(φ(s) · y', α'^φ(s))`. Then `𝓗(K^(n'+1) × 𝔾ₘ; T) ≤ 𝓗(W × 𝔾ₘ; T)` for
+`T = (T₀, 2T₁)`, and the subgroups `U × μ_N` of `K^(n'+1) × 𝔾ₘ` violate Philippon's inequalities
+with the bound `𝓗(W × 𝔾ₘ; T)` for the grid `φ(A)`: all of them in the transverse form, and those
+with `U` proper containing `e₀` in the tangent form. -/
+private theorem waldschmidtMultidegree_lt_of_range_eq (b : Fin (n + 1) → K)
+    (α : Fin (n + 1) → Kˣ)
+    (hα : n + 1 ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
+    {S : Set (Fin (n + 1) → ℤ)} {T₀ T₁ S₀ : ℕ} (hS : ∀ s ∈ S, ∀ i, 4 * |s i| < T₀)
+    (hT₁ : 0 < T₁) (hS₀ : 2 * T₀ ≤ S₀ + 1)
+    (hcard : (n + 2) * T₀ ^ (n + 1) * (2 * T₁) < (S₀ + 1) * S.ncard)
+    (hb : b 0 ≠ 0 ∨ ∀ v ∈ 2 • (S - S),
+      (fun i ↦ (v i : K)) ∈ K ∙ Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) → v = 0)
+    {V : Submodule K (Fin (n + 1) → K)}
+    (hV : IsWaldschmidtResidual (Fin.snoc (fun k : Fin n ↦ b k.succ) (-1)) S T₀ V)
+    {n' : ℕ} {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K} (hψ : Function.Injective ψ)
+    (hψ0 : ψ (Pi.single 0 1) = Pi.single 0 1)
+    (hψW : LinearMap.range ψ = V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1)
+    {b' : Fin (n' + 1) → K} {α' : Fin (n' + 1) → Kˣ} {φ : (Fin (n + 1) → ℤ) →+ Fin (n' + 1) → ℤ}
+    (hφ : ∀ s ∈ (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V},
+      ψ (waldschmidtPoint b' (φ s)) = waldschmidtPoint b s ∧ ∏ j, α' j ^ φ s j = ∏ j, α j ^ s j) :
+    (⊤ : Submodule K (Fin (n' + 1) → K)).waldschmidtMultidegree 0 ![T₀, 2 * T₁] ≤
+        (V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1).waldschmidtMultidegree 0
+          ![T₀, 2 * T₁] ∧
+      (∀ (U : Submodule K (Fin (n' + 1) → K)) (N : ℕ),
+        (V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1).waldschmidtMultidegree 0
+          ![T₀, 2 * T₁] <
+        (S₀ + 1) * ((fun s ↦ (U.mkQ (waldschmidtPoint b' s), (∏ j, α' j ^ s j) ^ N)) ''
+          (φ '' ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}))).ncard *
+          U.waldschmidtMultidegree N ![T₀, 2 * T₁]) ∧
+      ∀ U : Submodule K (Fin (n' + 1) → K), Pi.single 0 1 ∈ U → U ≠ ⊤ →
+        (V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1).waldschmidtMultidegree 0
+          ![T₀, 2 * T₁] <
+        ((fun s ↦ U.mkQ (waldschmidtPoint b' s)) ''
+          (φ '' ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}))).ncard *
+          U.waldschmidtMultidegree 0 ![T₀, 2 * T₁] := by
+  obtain ⟨hSfin, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
+  have hcount := ncard_image_image_waldschmidtPoint hψ hφ
+  refine ⟨?_, fun U N ↦ ?_, fun U he₀ hU ↦ ?_⟩
+  · have hdim := congrArg (fun U : Submodule K (Fin (n + 1) → K) ↦ finrank K U) hψW
+    simp only [LinearMap.finrank_range_of_inj hψ, finrank_fin_fun,
+      finrank_map_waldschmidtPointMap_sup b hV.mem] at hdim
+    rw [Submodule.waldschmidtMultidegree_top_zero, Submodule.waldschmidtMultidegree_zero,
+      finrank_map_waldschmidtPointMap_sup b hV.mem, ← hdim]
+  · rw [hcount, ← U.waldschmidtMultidegree_map hψ]
+    exact waldschmidtMultidegree_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
+      hS₀ hcard hb hV _ _
+  · have hc := hcount U 0
+    simp only [pow_zero, ncard_image_prodMk_const] at hc
+    rw [hc, ← U.waldschmidtMultidegree_map hψ]
+    refine waldschmidtMultidegree_lt_ncard_mul_waldschmidtMultidegree b hSfin
+      (T := ![T₀, 2 * T₁]) (by simpa using hT₀) (by simpa using hT₁) (by simpa using hV)
+      (hψ0 ▸ Submodule.mem_map_of_mem he₀) ?_
+    rw [← hψW, ← Submodule.map_top]
+    exact Submodule.map_strictMono_of_injective hψ (lt_top_iff_ne_top.2 hU)
+
+/-- **The zero estimate of the rank argument** (W00, Theorem 8.1, in §9.2.3, Proposition 9.16).
+Let `K` be algebraically closed of characteristic zero, and assume the hypotheses of the rank
+argument, where `m = n + 1` and `b = (β₀, …, β_{m-1})`: the `α_j` have multiplicative rank at least
+`m - 1`, `S ⊆ ℤᵐ` has `‖s‖∞ < T₀ / 4`, `T₁ > 0`, `S₀ + 1 ≥ 2 T₀`,
+`(S₀ + 1) #S > (m + 1) T₀^m (2T₁)`, and either `β₀ ≠ 0` or `(S - S)[2]` meets the line through
+`(β₁, …, β_{m-1}, -1)` only in `0`. Let `V` be a residual subspace
+(`TauCeti.IsWaldschmidtResidual`) and `W = V · y + K e₀`. If `F` has bidegree at most
+`(T₀, 2T₁)` and its derivatives `D^k F`, `k ≤ (n + 2) S₀`, along `D = ∂/∂z₀ + Y ∂/∂Y` vanish at
+all the points `γ(s) = (s · y, α^s)`, `s ∈ (n + 2) ((S - S) ∩ V)`, then `F` vanishes on `W × K`.
+
+The proof restricts `F` to `W × K` in the coordinates of
+`TauCeti.exists_linearMap_waldschmidtPoint_eq`, which cover `W` by
+`TauCeti.le_span_sup_of_isWaldschmidtResidual`, and runs Philippon's argument there: a component
+of largest dimension of the differential-translation ideals of the restriction has a stabilizer
+`U × μ_N` satisfying Philippon's inequality, which fails on `W × 𝔾ₘ` by
+`TauCeti.waldschmidtMultidegree_lt_add_one_mul_ncard_mul_waldschmidtMultidegree` and
+`TauCeti.waldschmidtMultidegree_lt_ncard_mul_waldschmidtMultidegree`. -/
+theorem eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero (b : Fin (n + 1) → K)
+    (α : Fin (n + 1) → Kˣ)
+    (hα : n + 1 ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
+    {S : Set (Fin (n + 1) → ℤ)} {T₀ T₁ S₀ : ℕ} (hS : ∀ s ∈ S, ∀ i, 4 * |s i| < T₀)
+    (hT₁ : 0 < T₁) (hS₀ : 2 * T₀ ≤ S₀ + 1)
+    (hcard : (n + 2) * T₀ ^ (n + 1) * (2 * T₁) < (S₀ + 1) * S.ncard)
+    (hb : b 0 ≠ 0 ∨ ∀ v ∈ 2 • (S - S),
+      (fun i ↦ (v i : K)) ∈ K ∙ Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) → v = 0)
+    {V : Submodule K (Fin (n + 1) → K)}
+    (hV : IsWaldschmidtResidual (Fin.snoc (fun k : Fin n ↦ b k.succ) (-1)) S T₀ V)
+    {F : 𝔸}
+    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1)))
+      ![T₀, 2 * T₁])
+    (hvan : ∀ s ∈ (n + 2) • ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}), ∀ k ≤ (n + 2) * S₀,
+      eval (fun i ↦ i.elim (↑(∏ j, α j ^ s j) : K) (waldschmidtPoint b s))
+        (waldschmidtDerivation^[k] F) = 0)
+    {x : Option (Fin (n + 1)) → K}
+    (hx : (fun i ↦ x (some i)) ∈ V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1) :
+    eval x F = 0 := by
+  obtain ⟨hSfin, ⟨s₀, hs₀⟩, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
+  set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
+  have h0A : (0 : Fin (n + 1) → ℤ) ∈ A :=
+    ⟨by simpa using Set.sub_mem_sub hs₀ hs₀, by
+      simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
+      exact V.zero_mem⟩
+  -- The sums of elements of `A` are integral points of `V`.
+  have hAΛ (k : ℕ) : k • A ⊆ V.intPoints :=
+    AddSubmonoid.nsmul_subset (S := V.intPoints.toAddSubmonoid) fun _ hs ↦
+      Submodule.mem_intPoints.2 hs.2
+  obtain ⟨n', ψ, b', α', φ, hψ, hψ0, hψW, hdim, hφ⟩ :=
+    exists_linearMap_waldschmidtPoint_eq_of_isWaldschmidtResidual b α hSfin hT₀ hV
+  have hn' : n' ≤ n := by
+    have := (Submodule.finrank_le V).trans_eq (finrank_fin_fun K)
+    omega
+  -- It suffices that the restriction of `F` to `W × K` vanishes.
+  set F' := optionCompMvPolynomial ψ.toAffineMap F
+  suffices hF' : F' = 0 by
+    obtain ⟨v, hv⟩ := hψW.ge hx
+    have h := eval_optionCompMvPolynomial ψ.toAffineMap (fun i ↦ i.elim (x none) v) F
+    rw [show optionCompMvPolynomial ψ.toAffineMap F = 0 from hF', map_zero] at h
+    convert h.symm using 3
+    funext i
+    cases i <;> simp [hv]
+  by_contra hF0
+  -- A component `p` of largest dimension of some `Iᵣ` lying in `Z(I_{r+1})`, for the restriction
+  -- and the grid `φ(A)`, and a zero of `p` in the torus.
+  have hx₀ := mem_zeroLocus_waldschmidtDifferentialTranslateIdeal_optionCompMvPolynomial hψ0
+    (B := (n' + 2) • A) (fun s hs ↦ hφ s (hAΛ _ hs)) (k₀ := (n' + 2) * S₀) fun s hs k hk ↦
+      hvan s (Set.nsmul_subset_nsmul_right h0A (by omega) hs) k
+        (hk.trans (Nat.mul_le_mul_right _ (by omega)))
+  rw [Set.image_nsmul] at hx₀
+  obtain ⟨r, -, p, hp, hY, hnext, hmax⟩ :=
+    exists_isPrime_waldschmidtDifferentialTranslateIdeal_le α' b' F' (φ '' A) S₀ hx₀ one_ne_zero
+  obtain ⟨y, hy, hy0⟩ : ∃ y ∈ zeroLocus K p, y none ≠ 0 := by
+    by_contra! h
+    exact hp.ne_top ((Ideal.eq_top_iff_one _).mpr (mem_of_forall_aeval_eq_zero_of_notMem
+      (K := K) hY fun y hy hy0 ↦ absurd (h y hy) (by simpa using hy0)))
+  have hAfin' : (φ '' A).Finite := ((hSfin.sub hSfin).subset inter_subset_left).image _
+  have hF'f := optionCompMvPolynomial_mem_multiWeightFiltration ψ.toAffineMap hF
+  -- Philippon's inequalities on `K^(n'+1) × 𝔾ₘ` are bounded by the degree of `W × 𝔾ₘ`, which
+  -- every subgroup `ψ U × μ_N` of `W × 𝔾ₘ` violates.
+  obtain ⟨htop, hlt₁, hlt₀⟩ := waldschmidtMultidegree_lt_of_range_eq b α hα hS hT₁ hS₀ hcard hb hV
+    hψ hψ0 hψW fun s hs ↦ hφ s (hAΛ 1 (by rwa [one_nsmul]))
+  exact false_of_ncard_mul_waldschmidtMultidegree_le_of_forall_lt (⟨0, h0A, map_zero φ⟩ :
+    (0 : Fin (n' + 1) → ℤ) ∈ φ '' A) hlt₁ hlt₀ hF0 r hnext hy hy0
+    (fun hD ↦ (add_one_mul_ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le
+      α' b' F' r S₀ p hAfin' hY hD hnext hmax hT₀.ne' hT₁.ne' hF'f).trans htop)
+    ((ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le α' b' F' r S₀ p
+      hAfin' hY hnext hmax hT₀.ne' hT₁.ne' hF'f).trans htop)
+
+end Residual
 
 end TauCeti
