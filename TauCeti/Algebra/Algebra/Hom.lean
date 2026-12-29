@@ -84,8 +84,8 @@ scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` 
   `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
 * `RingHom.pow_apply_algebraMap`: if a ring endomorphism `σ` of an algebra restricts to `τ` on
   scalars, then `σ ^ n` restricts to `τ ^ n`.
-* `RingHom.toSemilinearMapOfAlgebra`: views an algebra-compatible ring endomorphism `ψ : K →+* K`
-  as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`.
+* `RingHom.toSemilinearMapOfAlgebra`: views a ring homomorphism `ψ : K →+* K'` compatible with
+  `φ : B →+* B'` on scalars as a `φ`-semilinear map `K →ₛₗ[φ] K'`.
 
 ## Implementation notes
 
@@ -434,20 +434,20 @@ theorem RingHom.pow_apply_algebraMap {F A : Type*} [CommSemiring F] [Semiring A]
   have := Function.Semiconj.iterate_right (f := algebraMap F A) (fun a ↦ (h a).symm) n
   simpa using (this.eq a).symm
 
-/-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
-as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
-def RingHom.toSemilinearMapOfAlgebra {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
-    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) :
-    K →ₛₗ[φ] K where
+/-- View a ring homomorphism `ψ : K →+* K'` from a `B`-algebra to a `B'`-algebra, compatible with
+`φ : B →+* B'` along the structure maps, as a `φ`-semilinear map `K →ₛₗ[φ] K'`. -/
+def RingHom.toSemilinearMapOfAlgebra {B B' K K' : Type*} [CommSemiring B] [CommSemiring B']
+    [Semiring K] [Semiring K'] [Algebra B K] [Algebra B' K'] (ψ : K →+* K') {φ : B →+* B'}
+    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B' K' (φ b)) : K →ₛₗ[φ] K' where
   toFun := ψ
   map_add' := map_add ψ
   map_smul' b y := by rw [Algebra.smul_def, map_mul, hφψ, ← Algebra.smul_def]
 
 /-- `RingHom.toSemilinearMapOfAlgebra` agrees pointwise with the underlying ring homomorphism. -/
 @[simp]
-theorem RingHom.toSemilinearMapOfAlgebra_apply {B K : Type*} [CommSemiring B] [Semiring K]
-    [Algebra B K] (ψ : K →+* K) {φ : B →+* B}
-    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) (x : K) :
+theorem RingHom.toSemilinearMapOfAlgebra_apply {B B' K K' : Type*} [CommSemiring B]
+    [CommSemiring B'] [Semiring K] [Semiring K'] [Algebra B K] [Algebra B' K'] (ψ : K →+* K')
+    {φ : B →+* B'} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B' K' (φ b)) (x : K) :
     ψ.toSemilinearMapOfAlgebra hφψ x = ψ x := (rfl)
 
 end Semilinear

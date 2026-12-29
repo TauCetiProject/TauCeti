@@ -205,11 +205,8 @@ theorem IsSRGWith.isSymmetricDesign_eq_or_adj (h : G.IsSRGWith n k ℓ (ℓ + 2)
         grind [SimpleGraph.adj_comm, SimpleGraph.irrefl]
       rw [hs, ← G.card_commonNeighbors_eq_card_filter, h.of_not_adj hpq hadj]
   have htop : G ≠ ⊤ := by
-    rintro rfl
-    obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; omega
-    have hv := h.regular.degree_eq v
-    have hv' := (degree_eq_card_sub_one (G := (⊤ : SimpleGraph V)) v).2 (by simp)
-    rw [h.card] at hv'
+    intro hG
+    have := h.eq_top_iff.1 hG (by omega)
     omega
   have hk : 1 ≤ k := by
     have := h.lt_of_ne_bot (h.ne_bot (by omega) htop)

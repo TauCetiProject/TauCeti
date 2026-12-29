@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Holder.OpenSet.Comp.Left
+import TauCeti.Analysis.Holder.OpenSet.FDeriv
 
 /-!
 # Hölder spaces of sections of a vector bundle
@@ -67,8 +68,9 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
 * `TauCeti.HolderSection.continuous_totalSpace_toSection`: `(w, x) ↦ toSection w x` is jointly
   continuous into the total space.
-* `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
-  on the element.
+* `TauCeti.HolderSection.continuous_coord_toSection` and
+  `TauCeti.HolderSection.continuous_fderiv_coord_toSection`: the readings at a point, and their
+  derivatives there, depend continuously on the element.
 * `TauCeti.HolderSection.continuous_of_continuous_coord_chart`: a linear map from a Banach space
   into `C^{k,α}(V)` is continuous when its pointwise readings are, by the closed graph theorem.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq`: the sections with
@@ -160,7 +162,8 @@ def holderSections : Submodule ℝ (∀ i : Fin A.n, CkHolderSpaceOn k α (A.ima
       rw [Pi.add_apply, CkHolderSpaceOn.coe_add, Pi.add_apply, hs, ht,
           A.coord_add i s t y.property]⟩
   zero_mem' := ⟨0, fun i y ↦ by
-    rw [Pi.zero_apply, CkHolderSpaceOn.coe_zero, Pi.zero_apply, A.coord_zero i y.property]⟩
+    rw [Pi.zero_apply, CkHolderSpaceOn.coe_zero, Pi.zero_apply,
+      A.coord_eq_zero (s := 0) y.property rfl]⟩
   smul_mem' := by
     rintro c w ⟨s, hs⟩
     exact ⟨c • s, fun i y ↦ by
@@ -393,6 +396,16 @@ theorem continuous_coord_toSection {i : Fin A.n} {y : E} (hy : y ∈ A.image i) 
     ((continuous_apply i).comp continuous_subtypeVal)).congr fun w ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, coord_toSection w i ⟨y, hy⟩,
     ← CkHolderSpaceOn.extend_apply]
+
+/-- The derivative of the reading of the underlying section of an element of `C^{k+1,α}(V)` at a
+point of the image of a chart depends continuously on the element. -/
+theorem continuous_fderiv_coord_toSection {i : Fin A.n} {y : E} (hy : y ∈ A.image i) :
+    Continuous fun w : HolderSection A (k + 1) α ↦ fderiv ℝ (A.coord i (toSection w)) y := by
+  refine ((CkHolderSpaceOn.continuous_extend_apply y).comp
+    ((CkHolderSpaceOn.fderivL k α (A.image i) F).continuous.comp
+      ((continuous_apply i).comp continuous_subtypeVal))).congr fun w ↦ ?_
+  rw [Function.comp_apply, CkHolderSpaceOn.extend_apply_of_mem _ hy]
+  exact CkHolderSpaceOn.fderivL_apply_eq_fderiv _ (coord_toSection w i) ⟨y, hy⟩
 
 /-- **Continuity from pointwise readings.** When the model fibre is complete, a linear map from a
 Banach space into `C^{k,α}(V)` is continuous as soon as the reading of the underlying section at the

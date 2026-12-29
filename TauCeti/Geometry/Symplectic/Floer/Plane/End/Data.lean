@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The data on the end of a PSS plane
@@ -15,7 +18,8 @@ Let `K` be a perturbation and `J` almost complex structures on the plane which, 
 of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive PSS plane, are `H(t) dt` and `J_e(t)`
 for a period-one Hamiltonian `H`. This file derives the properties of the end data `(H, J_e)` from
 those of `K` and `J`: they are as smooth, `J_e` has period one in `t`, and `J_e` is compatible with
-a symplectic form where `J` is.
+a symplectic form where `J` is. Since `J_e` is periodic, `J` is also bounded along a map of the
+plane which stays in a compact set on the end.
 
 ## Main results
 
@@ -24,6 +28,9 @@ a symplectic form where `J` is.
   symplectic form at the points where the structures on the plane are.
 * `TauCeti.Floer.PSSPlane.contDiff_and_periodic_endData`: the regularity and the periodicity of the
   end data.
+* `TauCeti.Floer.PSSPlane.exists_forall_norm_almostComplexStructure_le_of_periodic_end`: structures
+  `J(z, x)` which are periodic on the end are bounded along a map with values in a compact set
+  there.
 
 ## References
 
@@ -34,7 +41,7 @@ a symplectic form where `J` is.
 
 public section
 
-open Function
+open Set Function
 open TauCeti.Complex (realChart)
 
 namespace TauCeti
@@ -72,6 +79,34 @@ theorem contDiff_and_periodic_endData {X : Type*} [NormedAddCommGroup X] [Normed
       (by simpa using hKH) hH hKs hKt,
     contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ,
     periodic_endStructure_of_eq hJeq⟩
+
+/-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
+`‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
+theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {K : Set V} (hK : IsCompact K)
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
+    {u : ℝ × ℝ → V}
+    (hJ : ∀ z, ContinuousAt
+      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : Continuous u)
+    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K) :
+    ∃ B, ∀ z, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B := by
+  obtain ⟨BK, hBK⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    (hJq.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ K))
+  obtain ⟨B₀, hB₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
+    (continuous_comp_prodMk_of_continuousAt hJ hu).continuousOn
+  refine ⟨max B₀ BK, fun z ↦ ?_⟩
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hz | hz
+  · exact (hB₀ z hz).trans (le_max_left _ _)
+  · -- On the end, `J_q(t) = J_q(t - ⌊t⌋)` with `t - ⌊t⌋ ∈ [0, 1]`.
+    set t := (positive.endCoord (Complex.equivRealProdCLM.symm z)).im
+    rw [hJr z hz, ← hJqper.apply_fract t]
+    exact (hBK (Int.fract t, u z) ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
+      huK z hz⟩).trans (le_max_right _ _)
 
 end Floer.PSSPlane
 

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
@@ -107,6 +108,10 @@ height lies strictly between them; this includes the gaps adjacent to either end
 consecutive ones (`Finset.exists_consecutive_of_notMem_Ioo`). For parts `A × T` of an infinite
 strip, a common bound for the integrals over `(A ∩ [-n, n]) × T` bounds the integral over `A × T`
 (`TauCeti.setLIntegral_prod_le_of_forall_inter_Icc_neg`).
+
+If the integrals of `‖g‖²` over the bands `[s - c, s + c] × [0, 1]` of the plane tend to zero as
+`s → ∞`, then so do those of `‖f + g‖²` for `f` tending to zero uniformly in the second variable
+(`TauCeti.tendsto_setLIntegral_enorm_add_sq`).
 -/
 
 public section
@@ -684,5 +689,53 @@ theorem setLIntegral_prod_le_of_forall_inter_Icc_neg {A : Set ℝ} {C : ℝ≥0�
     tendsto_const_nhds (Eventually.of_forall fun n ↦ by rw [prod_inter_prod, inter_self]; exact h n)
 
 end Window
+
+/-- **Adding a uniformly small function to one with small band integrals.** If `f` tends to zero
+along the strip `ℝ × ℝ`, uniformly in the second variable, and the integrals of `‖g‖²` over the
+bands `[s - c, s + c] × [0, 1]` tend to zero as `s → ∞`, then so do those of `‖f + g‖²`. -/
+theorem tendsto_setLIntegral_enorm_add_sq {E : Type*} [SeminormedAddCommGroup E]
+    {f g : ℝ × ℝ → E} {c : ℝ} (hf : TendstoUniformly (fun s t ↦ f (s, t)) (fun _ ↦ 0) atTop)
+    (hg : Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖g z‖ₑ ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖f z + g z‖ₑ ^ 2) atTop (𝓝 0) := by
+  set A : ℝ≥0∞ := ENNReal.ofReal (2 * c)
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  -- Take `f` of norm at most `δ` and the integral of `‖g‖²` at most `δ`, with `2 (δ² A + δ) ≤ ε`.
+  have hlim : Tendsto (fun δ : ℝ ↦ 2 * (ENNReal.ofReal δ ^ 2 * A + ENNReal.ofReal δ)) (𝓝[>] 0)
+      (𝓝 0) := by
+    have h0 := ENNReal.continuous_ofReal.tendsto 0
+    have h := ENNReal.Tendsto.const_mul (a := 2) ((ENNReal.Tendsto.mul_const (b := A)
+      ((ENNReal.continuous_pow 2).tendsto _ |>.comp h0) (.inr ENNReal.ofReal_ne_top)).add h0)
+      (.inr (by norm_num))
+    simp only [ENNReal.ofReal_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      zero_mul, add_zero, mul_zero] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  obtain ⟨δ, hδε, hδ⟩ := ((ENNReal.tendsto_nhds_zero.1 hlim ε hε).and self_mem_nhdsWithin).exists
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hf δ hδ)
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 hg _ (ENNReal.ofReal_pos.2 hδ),
+    eventually_ge_atTop (N + c)] with s hs hsN
+  have hm := (measurableSet_Icc (a := s - c) (b := s + c)).prod (measurableSet_Icc (a := (0 : ℝ))
+    (b := 1))
+  have hpt (z : ℝ × ℝ) (hz : z ∈ Icc (s - c) (s + c) ×ˢ Icc (0 : ℝ) 1) :
+      ‖f z + g z‖ₑ ^ 2 ≤ 2 * (ENNReal.ofReal δ ^ 2 + ‖g z‖ₑ ^ 2) := by
+    have hfz : ‖f z‖ₑ ≤ ENNReal.ofReal δ := by
+      rw [← ofReal_norm]
+      refine ENNReal.ofReal_le_ofReal ?_
+      simpa using (hN z.1 (by linarith [hz.1.1]) z.2).le
+    calc ‖f z + g z‖ₑ ^ 2 ≤ (ENNReal.ofReal δ + ‖g z‖ₑ) ^ 2 := by
+          gcongr
+          exact (eNorm_add_le _ _).trans (by gcongr)
+      _ ≤ _ := by
+          have h := ENNReal.rpow_add_le_mul_rpow_add_rpow (ENNReal.ofReal δ) ‖g z‖ₑ one_le_two
+          norm_num [ENNReal.rpow_two] at h
+          exact h
+  refine le_trans ?_ hδε
+  calc _ ≤ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, 2 * (ENNReal.ofReal δ ^ 2 + ‖g z‖ₑ ^ 2) :=
+        setLIntegral_mono' hm hpt
+    _ = 2 * (ENNReal.ofReal δ ^ 2 * A + ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖g z‖ₑ ^ 2) := by
+        rw [lintegral_const_mul' _ _ (by norm_num), lintegral_add_left measurable_const,
+          setLIntegral_const, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc,
+          Real.volume_Icc, show s + c - (s - c) = 2 * c by ring]
+        simp [A]
+    _ ≤ _ := by gcongr
 
 end TauCeti

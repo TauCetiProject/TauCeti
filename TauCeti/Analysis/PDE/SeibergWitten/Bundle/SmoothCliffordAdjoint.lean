@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 public import TauCeti.Topology.VectorBundle.Associated.LinearMap
 
 /-!

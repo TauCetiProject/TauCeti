@@ -54,6 +54,7 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.derivative_binomialSeries`, `PowerSeries.one_add_X_mul_derivative_binomialSeries`,
   `PowerSeries.subst_binomialSeries_sub_one`, and `PowerSeries.binomialSeries_algebraMap`:
   derivative, logarithmic ODE, composition law, and scalar-tower compatibility of `binomialSeries`.
+* `PowerSeries.binomialSeries_nsmul`: `(1 + X) ^ (n • r) = ((1 + X) ^ r) ^ n`.
 * `PowerSeries.val_inv_invOneSubPow`, `PowerSeries.constantCoeff_invOneSubPow_zpow`, and
   `PowerSeries.coeff_one_invOneSubPow_zpow`: the inverse of `invOneSubPow R d` is `(1 - X) ^ d`,
   and the integer power `(1 - X) ^ (-k)` has constant coefficient `1` and coefficient `k` at `X`.
@@ -177,6 +178,14 @@ theorem binomialSeries_neg_mul (r : R) :
 theorem binomialSeries_mul_neg (r : R) :
     binomialSeries A r * binomialSeries A (-r) = 1 := by
   rw [← binomialSeries_add, add_neg_cancel, binomialSeries_zero]
+
+/-- The binomial series of a natural multiple is the corresponding power:
+`(1 + X) ^ (n • r) = ((1 + X) ^ r) ^ n`. -/
+theorem binomialSeries_nsmul (n : ℕ) (r : R) :
+    binomialSeries A (n • r) = binomialSeries A r ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, binomialSeries_add, ih, pow_succ]
 
 /-- Every binomial series is a unit in `A⟦X⟧`. -/
 theorem isUnit_binomialSeries (r : R) : IsUnit (binomialSeries A r) :=
@@ -504,9 +513,7 @@ theorem binomialPow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r s :
 /-- Raising a formal binomial power `f.binomialPow r` to `n : ℕ` scales the exponent by `n`. -/
 theorem pow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) (n : ℕ) :
     f.binomialPow r ^ n = f.binomialPow (n • r) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, ih, succ_nsmul, binomialPow_add hf]
+  rw [binomialPow_def, binomialPow_def, binomialSeries_nsmul, subst_pow (HasSubst.sub_one hf)]
 
 /-- If `n • r = -1`, then `(f.binomialPow r) ^ n * f = 1`. -/
 theorem pow_binomialPow_mul_eq_one {f : A⟦X⟧} (hf : constantCoeff f = 1)

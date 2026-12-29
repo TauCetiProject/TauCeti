@@ -11,13 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Chain
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family.Index
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOperator
 
 /-!
 # Floer pairs of pants of index one break at most once
@@ -55,6 +51,10 @@ the Leibniz rule for the pair-of-pants product, which has one term for each of t
 converse, that a regular pair `(v, g)` is the end of a one-parameter family of Floer pairs of pants,
 is proved under bounds on the data in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Basic`.
+
+These are the cases of a one-point space of parameters of the theorems for families of data in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family.Index`, from which they are
+deduced.
 
 ## References
 
@@ -153,37 +153,18 @@ theorem exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le
       (Module.finrank ℂ F : ℝ) ≤
         ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
           (continuous_iff_continuousAt.2 fun t ↦ (hy r t).continuousAt) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec (r : Puncture) (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
-    (B := univ) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)
-  have hJet (r : Puncture) (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je r t x) := (hJec r t x).tames
-  obtain ⟨φ, b, hφ, -, v, hv, -, hconv, hdconv⟩ :=
-    exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
-      hKs hKt hJ (fun z hz x _ ↦ (hJc z hz x).tames) (le_max_right E 0)
-      fun n ↦ floerPairsOfPants_max_zero.superset (hw n)
-  rw [floerPairsOfPants_max_zero] at hv
-  choose y _ hy _ hvy hA using fun r ↦
-    (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).1
-  obtain rfl : b = fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (y r) :=
-    funext fun r ↦ (hA r).symm
-  refine ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, fun r ↦ ?_, ?_⟩
-  · exact eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
-      ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
-        (hKH r) (hH r) hKs hKt)).of_le (hle (n := 3))) (periodic_positiveEndHamiltonian (hH r))
-      (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
-        (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
-      (hregEnd r) (hx r) (hy r)
-      (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (Q := Unit)
-        (K := fun _ ↦ K) (J := fun _ ↦ J) (c := fun _ ↦ ()) (c₀ := ()) (fun _ ↦ hKH r) (hH r) hB
-        (hJet r) (fun _ ↦ hJeq r) (hL r) (hnd r) (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ)
-        (fun n ↦ hw (φ n)) hv hconv hdconv (fun n ↦ hwx (φ n) r) (hvy r))
-  · -- The limit is regular, so its index is nonnegative.
-    obtain ⟨-, hind⟩ :=
-      isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
-        hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy
-    rw [ContinuousLinearMap.index_of_surjective _ (hreg _ v hv), Int.cast_natCast] at hind
-    exact sub_nonneg.1 (hind ▸ Nat.cast_nonneg _)
+  -- These are the limits for the constant family of data over a point.
+  obtain ⟨φ, -, v, y, hy, hφ, -, -, hv, hvy, hconv, hdconv, hdrop, hsum⟩ :=
+    exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderIndex_le (P := Unit)
+      (K := fun _ ↦ K) (J := fun _ ↦ J) hω isOpen_univ (fun _ _ ↦ hKH) hH hHs hB (fun _ _ ↦ hJeq) hL
+      hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
+      (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+      (fun _ _ b u hu ↦ by
+        rw [floerPairOfPantsExtendedOperator_const]
+        exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx (p := fun _ ↦ ())
+      (fun _ ↦ mem_univ _) hw hwx
+  rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero] at hsum
+  exact ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, hdrop, hsum⟩
 
 /-- **Floer pairs of pants of index one break at most once.** Let the data on `S = ℂ ∖ {0, 1}`, the
 compact set `B` and the energy bound `E` be as in
@@ -278,50 +259,24 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
         TendstoLocallyUniformly
           (fun n z ↦ fderiv ℝ (w (φ n) ∘ positiveEndChart q) (z + (σ n, 0))) (fderiv ℝ g)
           atTop) := by
-  obtain ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, hdrop, hsum⟩ :=
-    exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le hω hKH hH hHs hB hJeq hL
-      hnd hKs hKt hJ hJc hreg hregEnd hx hw hwx
-  by_cases hyx : y = x
-  · subst hyx
-    exact ⟨φ, v, hφ, hconv, hdconv, .inl ⟨hv, hvy⟩⟩
-  -- Exactly one end breaks, and the index drops there by one.
-  obtain ⟨q, hq⟩ := Function.ne_iff.1 hyx
-  obtain ⟨hCZ, hCZeq, hsum'⟩ := Finset.add_eq_and_forall_eq_and_sum_add_eq_of_sum_le_sum_add
-    (fun r _ ↦ (hdrop r).elim (fun h ↦ by simp only [h, le_refl]) (le_of_add_le_of_nonneg_left ·
-      zero_le_one)) (hindex.trans_le (by gcongr)) (Finset.mem_univ q) ((hdrop q).resolve_left hq)
-  have hother (r : Puncture) (hr : r ≠ q) : y r = x r := (hdrop r).resolve_right fun h ↦
-    (lt_add_one _).not_ge (h.trans_eq (hCZeq r (Finset.mem_univ r) hr).symm)
-  have hupd : update x q (y q) = y := by
-    rw [update_eq_iff]
-    exact ⟨rfl, fun r hr ↦ (hother r hr).symm⟩
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
-    (B := univ) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq q) t x (mem_univ x)
-  have hHe := (contDiff_uncurry_positiveEndHamiltonian
-    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) hKs hKt)).of_le (hle (n := 3))
-  -- The first trajectory broken off at `q` already ends at `x q`, for reasons of index.
-  obtain ⟨ψ, σ, y₁, g, hψ, hσ, hy₁, hg, hA, hgconv, hgdconv, hchain⟩ :=
-    exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne (Q := Unit)
-      (K := fun _ ↦ K) (J := fun _ ↦ J) (c := fun _ ↦ ()) (c₀ := ()) (fun _ ↦ hKH q) (hH q) hB
-      (fun t x _ ↦ (hJec t x).tames) (fun _ ↦ hJeq q) (hL q) (hnd q) (fun _ ↦ hKs) (fun _ ↦ hKt)
-      (fun _ ↦ hJ) (fun n ↦ hw (φ n)) hv hconv hdconv (fun n ↦ hwx (φ n) q) (hvy q) hq
-  have hns := hg.exists_apply_ne_apply_zero fun h ↦ hA.ne (by rw [h])
-  obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
-    hHe (periodic_positiveEndHamiltonian (hH q))
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
-      (hJeq q)) (periodic_of_forall_positiveEndChart_eq q (hJeq q)) hB hJec (hL q) (hnd q)
-    (hregEnd q) (hx q) (hy q) hy₁ hchain hCZ.ge
-  -- The limit is regular of index zero.
-  obtain ⟨hfred, hind⟩ :=
-    isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
-      hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy
-  rw [add_right_cancel (hsum'.trans hindex), sub_self, Int.cast_eq_zero] at hind
-  have hbij := ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
-    (hreg _ v hv) hind
-  refine ⟨φ ∘ ψ, v, hφ.comp hψ, hconv.comp_tendsto hψ.tendsto_atTop,
-    hdconv.comp_tendsto hψ.tendsto_atTop, .inr ⟨q, y q, hy q, g, σ, hCZ, ?_, ?_, hbij, hg,
-      hregEnd q _ _ g hg hns, hker, hσ, hgconv, hgdconv⟩⟩
-  · rwa [hupd]
-  · rwa [hupd]
+  -- These are the limits for the constant family of data over a point.
+  obtain ⟨φ, _, v, hφ, -, -, hconv, hdconv, h⟩ :=
+    exists_subseq_tendsto_floerPairsOfPants_family_or_broken (P := Unit)
+      (K := fun _ ↦ K) (J := fun _ ↦ J) hω isOpen_univ (fun _ _ ↦ hKH) hH hHs hB (fun _ _ ↦ hJeq) hL
+      hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
+      (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+      (fun _ _ b u hu ↦ by
+        rw [floerPairOfPantsExtendedOperator_const]
+        exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
+      (by rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero, hindex])
+      (p := fun _ ↦ ()) (fun _ ↦ mem_univ _) hw hwx
+  refine ⟨φ, v, hφ, hconv, hdconv, h.imp_right ?_⟩
+  rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
+  refine ⟨q, y, hy, g, σ, hCZ, hv, hvy, ?_, h⟩
+  rw [floerPairOfPantsExtendedOperator_const, ContinuousLinearMap.coe_comp,
+    ContinuousLinearMap.coe_fst'] at hbij
+  -- Over the point `Unit`, the projection `Prod.fst` is bijective, so it can be cancelled.
+  exact (Function.Bijective.of_comp_iff _
+    ⟨fun _ _ h ↦ Prod.ext h (Subsingleton.elim _ _), Prod.fst_surjective⟩).1 hbij
 
 end TauCeti.SymplecticForm

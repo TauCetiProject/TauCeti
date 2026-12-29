@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Caccioppoli.LowerOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Thickening
 

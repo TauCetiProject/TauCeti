@@ -277,15 +277,13 @@ theorem comp_mul_eq_smul_endAngularForm {K : ℂ → M → ℂ →L[ℝ] ℝ} {q
     (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
       Hq (q.endCoord w).im x • q.endAngularForm w := by
   have hwz : q.cylindricalEndLift (q.endCoord w) = w := q.cylindricalEndLift_endCoord hw0
-  have hd := q.deriv_cylindricalEndLift_ne_zero (q.endCoord w)
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = deriv q.cylindricalEndLift (q.endCoord w) * v' :=
-    ⟨v / deriv q.cylindricalEndLift (q.endCoord w), (mul_div_cancel₀ v hd).symm⟩
+  refine Puncture.eq_of_forall_apply_mul_deriv_cylindricalEndLift one_ne_zero (q := q)
+    (z := q.endCoord w) fun v ↦ ?_
   have hK := h (q.endCoord w) x v hw
   rw [hwz] at hK
   have hA := q.endAngularForm_cylindricalEndLift (q.endCoord w) v
   rw [hwz] at hA
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hK,
+  rw [one_mul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hK,
     smul_apply, smul_eq_mul, hA, mul_comm]
 
 /-- **From the end lift of an input end to angular forms.** If the pullback of `K` along the end

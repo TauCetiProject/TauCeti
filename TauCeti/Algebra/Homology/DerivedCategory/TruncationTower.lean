@@ -40,11 +40,6 @@ theorem isEventuallyConstantTo_comp_homologyFunctor_of_isIso_descTruncGE
     (m : ℤ) : (F ⋙ homologyFunctor C m).IsEventuallyConstantTo (op (-m).toNat) := by
   apply Functor.isEventuallyConstantTo_of_isIso_map_succ
   intro n hn
-  have hnm : -(n : ℤ) ≤ m := by omega
-  have := isIso_homologyFunctor_map_truncGEπ_app (F.obj (op (Order.succ n))) hnm
-  have := h n
-  rw [Functor.comp_map, ← t.π_descTruncGE (F.map (homOfLE (Order.le_succ n)).op) (-(n : ℤ)),
-    Functor.map_comp]
-  infer_instance
+  exact (isIso_descTruncGE_iff _ _).mp (h n) m (by omega)
 
 end CategoryTheory.Functor

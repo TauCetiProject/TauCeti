@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
 public import TauCeti.SetTheory.Forcing.PName.Extension
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # The first axioms of set theory in the generic extension

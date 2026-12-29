@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Mercer
-public import TauCeti.Probability.Determinantal.SpectralForm
+public import TauCeti.Probability.Determinantal.Spectral.Form
 import TauCeti.MeasureTheory.Measure.Support
 
 /-!
