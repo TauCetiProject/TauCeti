@@ -47,10 +47,10 @@ sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
   (`TauCeti.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz`).
 
 The input is Łojasiewicz's finite-length bound
-(`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): an orbit segment
-near `C` along which `f ≥ b` has Riemannian length, hence Riemannian displacement, at most
-`(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences of such a bound hold for every
-flow on a metric space with a Lyapunov function, by
+(`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): a forward orbit
+segment starting at `x` that stays near `C` with `f ≥ b` has Riemannian length, hence Riemannian
+displacement, at most `(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences
+of such a bound hold for every flow on a metric space with a Lyapunov function, by
 `Flow.exists_strong_deformation_retraction_biUnion_stableSet` and its companions. They are applied
 to the negative gradient flow, which is a global flow because `-grad f` is complete, and to the
 Riemannian distance truncated at `1` (`TauCeti.MetricSpace.ofTruncatedRiemannianMetric`), a
@@ -134,8 +134,9 @@ private theorem antitone_negGradientFlow (x : M) :
     hst
 
 /-- **Łojasiewicz's displacement bound.** If `c (f - b) ^ θ ≤ ‖grad f‖` wherever `f ≥ b` along an
-orbit segment of the negative gradient flow, with `c > 0` and `θ < 1`, and `f ≥ b` at its end, then
-the segment moves by at most `(f x - b) ^ (1 - θ) / (c (1 - θ))` in Riemannian distance. -/
+orbit segment of the negative gradient flow from time `0` to `T ≥ 0`, with `c > 0` and `θ < 1`,
+and `f ≥ b` at its end, then the segment starting at `x` moves by at most
+`(f x - b) ^ (1 - θ) / (c (1 - θ))` in Riemannian distance. -/
 private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (hθ : θ < 1) {x : M}
     {T : ℝ} (hT : 0 ≤ T)
     (hloj : ∀ t ∈ Icc 0 T,

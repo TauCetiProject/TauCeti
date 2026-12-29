@@ -67,12 +67,12 @@ solution segments. Projection, lifting and length comparison allow boundaries.
 * **Tail length.** Suppose the base trajectory converges to `x` and `g` is `C²` along projected
   solution segments. For each exponent `θ < 1` for which the local Łojasiewicz inequality
   holds at `x` within the image, lower semicontinuity at `x` within the image gives a bound on
-  the length after `t` for all sufficiently large `t`. Both manifolds may have boundary and
-  need not be compact
+  the length after `t` for all sufficiently large `t`. If the lift misses a nonnegative time,
+  this length eventually vanishes. Both manifolds may have boundary and need not be compact
   (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
-  the length after `t` is at most a constant times the square root of the remaining energy at
-  `t` for all sufficiently large `t`
+  the length after `t` is at most a constant times the square root of the positive part of
+  the energy excess at `t` for all sufficiently large `t`
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
 * **Stable and unstable sets.** Suppose `M` is boundaryless, `g` is `C²` at each image point
@@ -454,10 +454,11 @@ include h hseg hx
 /-- **Łojasiewicz's tail-length bound for a lifted trajectory.** Suppose the trajectory `c`
 through `f z` converges to `x`. For all large times in the lifted domain, assume `g` is `C²`
 along projected solution segments from zero to that time. This need not hold at an unattained
-limit. Lower semicontinuity at `x` and the gradient inequality
-with `θ < 1` and `c₀ > 0` are only required within the image of `f`. For large `t` the length to
-any later time is at most `(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. No forward existence
-of the lift is required, since its length vanishes beyond the maximal interval. -/
+limit. Lower semicontinuity at `x` and the gradient inequality with `θ < 1` and `c₀ > 0` are
+only required within the image of `f`. For all sufficiently large `t` the length to any later
+time is at most the positive part of `(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. If the
+lift exists for all forward time, the excess is eventually nonnegative. Otherwise the length
+eventually vanishes regardless of the sign of the excess. -/
 theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     {θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hloj : ∀ᶠ y in 𝓝[range f] x, c₀ * |g y - g x| ^ θ ≤ ‖mgradient J g y‖)
@@ -508,7 +509,8 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
 along projected solution segments from zero to all large times in the lifted domain. Under
 lower semicontinuity and the square-gradient inequality at `x` within the image, there is a
 constant `K > 0` such that for all sufficiently large `t` the length of the lift from `t` to
-any later time is at most `K * sqrt (g (c t) - g x)`. -/
+any later time is at most `K * sqrt (g (c t) - g x)`. Here `Real.sqrt` is zero on negative
+inputs. If the lift misses a nonnegative time, its tail length eventually vanishes. -/
 theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :

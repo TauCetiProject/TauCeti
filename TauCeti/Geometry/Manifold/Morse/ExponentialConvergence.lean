@@ -60,11 +60,10 @@ counterpart, for an arbitrary `C¹` metric, of the vector-space theorem
 `IsIntegralCurveOn.exists_sub_le_mul_exp_atTop`.
 
 Energy decay alone does not bound the distance from `γ t` to `p`, since the Hessian at a saddle
-has null directions. The distance is recovered from the Riemannian length of `γ`. Along any
-stretch of time during which `γ` stays where a Łojasiewicz inequality
-`c * e ^ θ ≤ ‖grad f‖` holds for the excess `e = f (γ t) - f p`, with `c > 0` and `θ < 1`, we have
-`e' = -‖grad f‖²`, so the length of `γ` over that stretch is at most `1 / (c * (1 - θ))` times the
-drop of `e ^ (1 - θ)`
+has null directions. The distance is recovered from the Riemannian length of `γ`. For
+`0 ≤ a < b`, suppose `c * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)` for the excess
+`e t = f (γ t) - f p`, with `c > 0` and `θ < 1`. Since `e' = -‖grad f‖²`, the length of `γ`
+on `[a, b]` is at most `1 / (c * (1 - θ))` times the drop of `e ^ (1 - θ)`
 (`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`, from the scalar
 bound `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`). With `θ = 1 / 2` and `c = √lam`, this
 gives a bound for all sufficiently large `t`, once the entire tail stays in the neighbourhood.
@@ -129,9 +128,13 @@ converges exponentially fast to a critical point
   trajectory has an exponential upper bound on the Riemannian distance to its limit for all
   sufficiently large `t`.
 * `IsMIntegralCurveOn.pathELength_neg_mgradient_le_of_lojasiewicz` and
-  `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: length bounds by the energy drop
-  and by the initial excess for a prescribed solution, including on manifolds with boundary.
-  The maximal-trajectory versions are
+  `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: for a prescribed solution on `[a, b]`
+  with `a < b`, assume `f` is differentiable along `γ` and put `e t = f (γ t) - c` for
+  `c ≤ f (γ b)`. If `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`,
+  the length is bounded by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`, hence also by
+  `e a ^ (1 - θ) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and `ENNReal.ofReal`
+  truncates negative bounds to zero. Both estimates allow manifolds with boundary.
+  The maximal-trajectory versions for a `C²` potential and a `C¹` metric are
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz` and
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`.
 * `TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow` and
@@ -285,8 +288,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (hθ : θ < 1) (hc₀ : 0 < c₀) (hc : a < b → c ≤ f (γ b))
 include hγ hf hθ hc₀ hc
 
-/-- **Łojasiewicz's length bound on a solution segment.** The length is bounded by the
-drop of the energy excess raised to the power `1 - θ`, divided by `c₀ * (1 - θ)`.
+/-- **Łojasiewicz's length bound on a solution segment.** Let `γ` solve the negative gradient
+equation on `[a, b]` and put `e t = f (γ t) - c`. For `a < b`, assume `c ≤ f (γ b)` and
+`c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`. The length is at most
+`(e a ^ (1 - θ) - e b ^ (1 - θ)) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and
+`ENNReal.ofReal` truncates any negative right-hand side to zero.
+
 Differentiability of the potential along the solution suffices, even for a pointwise metric.
 The energy identity makes the squared speed integrable without assuming its continuity. -/
 theorem pathELength_neg_mgradient_le_of_lojasiewicz
@@ -328,8 +335,11 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz
   exact ENNReal.ofReal_le_ofReal
     (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ he he₀ hloj)
 
-/-- The length of a prescribed solution above `c` is bounded in terms of its initial
-energy excess. The level `c` need not be attained. -/
+/-- For a prescribed negative gradient solution on `[a, b]` with `a < b`, suppose `c ≤ f (γ b)`
+and `c₀ * |f (γ t) - c| ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`. If `f` is
+differentiable along the solution, its length is at most `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
+The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
+truncates any negative right-hand side to zero. -/
 theorem pathELength_neg_mgradient_le_rpow
     (hloj : ∀ t ∈ Ico a b, c₀ * |f (γ t) - c| ^ θ ≤ ‖mgradient I f (γ t)‖) :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal ((f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
@@ -358,10 +368,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Length on a finite interval of the maximal trajectory -/
 
-/-- **Łojasiewicz's length bound.** Let the maximal integral curve `γ` of `-grad f` through `x` be
-defined on `[a, b]`, and let `c ≤ f (γ b)`. If `c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` for
-`t ∈ [a, b)`, with `c₀ > 0` and `θ < 1`, then the Riemannian length of `γ` on `[a, b]` is at most
-`((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))`. -/
+/-- **Łojasiewicz's length bound.** Let `f` be `C²` and let the maximal integral curve `γ` of
+`-grad f` through `x` be defined on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
+`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`.
+Then the Riemannian length of `γ` on `[a, b]` is at most
+`((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))`.
+For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates any negative right-hand side
+to zero. -/
 theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
@@ -376,10 +389,12 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lo
   exact hγ.pathELength_neg_mgradient_le_of_lojasiewicz
     (fun _ _ ↦ hf.mdifferentiable two_ne_zero _) hθ hc₀ hc hloj
 
-/-- **Length bound above an energy level.** If the trajectory stays above `c` on `[a,b]` and
-satisfies the Łojasiewicz inequality with exponent `θ < 1` relative to `c` on `[a,b)`, its
-length is controlled by the energy excess at `a`. By monotonicity it suffices to check
-the lower bound at `b` when `a < b`. The value `c` need not be attained. -/
+/-- **Length bound above an energy level.** Let `f` be `C²` and let the maximal trajectory `γ` of
+`-grad f` exist on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
+`c₀ * |f (γ t) - c| ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, where `c₀ > 0` and `θ < 1`.
+Then its length is at most `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
+The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
+truncates any negative right-hand side to zero. -/
 theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
