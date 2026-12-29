@@ -5,23 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Biserial.ProjectiveCover
 public import TauCeti.RingTheory.Biserial.Submodule
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import TauCeti.RingTheory.Idempotents.Corner.Opposite
+import TauCeti.RingTheory.Idempotents.Semiperfect
+import TauCeti.RingTheory.Idempotents.Simple.Basic
 
 /-!
 # Biseriality at a complete family of local idempotents
 
-For a complete family of orthogonal idempotents `e i` with local corners, every simple left
-module admits a projective cover by some `R eᵢ` according to
-`CompleteOrthogonalIdempotents.exists_isProjectiveCover_of_isLocalRing_corner`.
-Thus the labelled cover criterion applies even if the projectives repeat up to isomorphism.
+For a complete family of orthogonal idempotents `e i` with local corners, the left ideals
+`R eᵢ` represent exactly the finitely generated indecomposable projectives by
+`CompleteOrthogonalIdempotents.exists_nonempty_linearEquiv_span_singleton_iff`.
+The criterion applies even if the projectives repeat up to isomorphism.
 Such a family exists over every semiperfect ring by
 `TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner`.
 
 Writing `J` for the Jacobson radical of `R`, one can exhibit the two branches directly as
 ideals inside `J eᵢ`. The same idempotents work on the right since
-`IsIdempotentElem.cornerOpAlgEquiv` identifies the corresponding corners with opposite rings.
+`IsIdempotentElem.isLocalRing_corner_op` transfers locality to the opposite corners.
 The right branches then lie in `eᵢ J`. This lets one test biseriality using path-generated
 ideals in a bound quiver algebra.
 -/
@@ -46,16 +48,14 @@ theorem isLeftBiserial_iff (he : CompleteOrthogonalIdempotents e)
   simp_rw [← Submodule.hasBiserialRadical_iff]
   constructor
   · intro h i
-    have := hloc i
-    have := (he.idem i).isLocalRing_end_of_isLocalRing_corner
-    have := (he.idem i).projective_span_singleton
-    exact h.hasBiserialRadical isIndecomposableModule_of_isLocalRing_end
+    obtain ⟨hfin, hproj, hind⟩ := (he.exists_nonempty_linearEquiv_span_singleton_iff hloc
+      (Ideal.span {e i} : Ideal R)).mp ⟨i, ⟨LinearEquiv.refl _ _⟩⟩
+    exact h.hasBiserialRadical hind
   · intro h
-    obtain ⟨n, ⟨D⟩⟩ := LabelledCovers.exists_fin.{u, u} R
-    rw [D.isLeftBiserial_iff]
-    intro j
-    obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc (D.L j)
-    obtain ⟨a, -⟩ := (D.cover j).exists_linearEquiv hf
+    apply (isLeftBiserial_iff_of_small.{u, u} R).mpr
+    intro P _ _ _ _ hP
+    obtain ⟨i, ⟨a⟩⟩ := (he.exists_nonempty_linearEquiv_span_singleton_iff hloc P).mpr
+      ⟨inferInstance, inferInstance, hP⟩
     exact a.hasBiserialRadical_iff.mp (h i)
 
 /-- **Two-sided idempotent criterion for biseriality.** For the same complete family of
@@ -69,7 +69,7 @@ theorem isBiserial_iff (he : CompleteOrthogonalIdempotents e)
         (Ideal.span {MulOpposite.op (e i)} : Ideal Rᵐᵒᵖ)).IsBiserial) := by
   have hop (i : ι) : IsLocalRing (he.op.idem i).Corner := by
     have := hloc i
-    exact ((he.idem i).cornerOpAlgEquiv ℕ (he.op.idem i)).symm.toRingEquiv.isLocalRing
+    exact (he.idem i).isLocalRing_corner_op
   exact (TauCeti.isBiserial_iff R).trans
     (and_congr (he.isLeftBiserial_iff hloc) (he.op.isLeftBiserial_iff hop))
 

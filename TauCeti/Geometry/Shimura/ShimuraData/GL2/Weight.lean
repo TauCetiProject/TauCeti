@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
-public import TauCeti.Geometry.Shimura.ShimuraData.GL2
+public import TauCeti.Geometry.Shimura.ShimuraData.GL2.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Weight
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points

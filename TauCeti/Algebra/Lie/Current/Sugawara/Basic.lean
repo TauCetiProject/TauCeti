@@ -277,6 +277,16 @@ theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
   ⟨left_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)⟩
 
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` one can halve the central value, even if the Lie algebra is
+zero and the characteristic is two. -/
+theorem two_mul_half_smul_eq_of_smul_eq_killingForm (h : (2 * a) • Φ = killingForm K L) :
+    (2 * (a / 2)) • Φ = a • Φ := by
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Subsingleton.elim _ _
+  have := neZero_two_of_smul_eq_killingForm h
+  rw [mul_div_cancel₀ _ two_ne_zero]
+
 /-- **The Segal--Sugawara modes are central at the critical level.** If `2 a Φ = κ_L` (in
 arbitrary characteristic; when `2 ≠ 0`, for the affine level form `κ = -Φ` at central value `1` this
 is the critical level `κ = -½ κ_L`), then every `Sₙ` lies in the center of `Û`. -/

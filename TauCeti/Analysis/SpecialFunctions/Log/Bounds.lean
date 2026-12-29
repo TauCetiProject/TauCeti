@@ -105,6 +105,8 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt`: `(log x · e)² ≤ 16 √x` for `x ≥ 1`.
 * `Real.mul_log_natCast_div_le_log_of_pow_le_mul_pow`: a logarithmic bound from a
   cross-multiplied comparison of natural powers.
+* `Real.log_natCast_le_three_mul_log_div_two`: `log n ≤ 3 log ⌊n / 2⌋` for a natural number
+  `n ≥ 4`.
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
@@ -294,6 +296,18 @@ theorem sq_log_mul_exp_one_le_sixteen_mul_sqrt {x : ℝ} (hx : 1 ≤ x) :
     (exp_one_mul_le_exp (x := log x / 4)) 2
   rw [hsqrt]
   nlinarith
+
+/-- For a natural number `n ≥ 4`, halving `n` keeps at least a third of its logarithm:
+`log n ≤ 3 log ⌊n / 2⌋`. This fails for `n = 2` and `n = 3`, where the right side is `0`. -/
+theorem log_natCast_le_three_mul_log_div_two {n : ℕ} (hn : 4 ≤ n) :
+    log n ≤ 3 * log (n / 2 : ℕ) := by
+  have hm : 2 ≤ n / 2 := by omega
+  have h : n ≤ (n / 2) ^ 3 := by
+    have : n ≤ 2 * (n / 2) + 1 := by omega
+    nlinarith [Nat.mul_le_mul hm hm]
+  calc log n ≤ log (((n / 2 : ℕ) : ℝ) ^ 3) :=
+        log_le_log (by positivity) (mod_cast h)
+    _ = 3 * log (n / 2 : ℕ) := by simp [log_pow]
 
 /-- An upper bound on a power of a ratio of natural numbers gives a logarithmic bound
 with any nonnegative coefficient at most the exponent, including when the ratio is zero. -/

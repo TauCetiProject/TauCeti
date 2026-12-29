@@ -49,7 +49,9 @@ waves add their frequencies.
   jointly continuous and smooth in the position.
 * `Real.norm_fourierChar_sub_fourierChar_le`: `‖𝐞 t - 𝐞 t'‖ ≤ 2π |t - t'|`.
 * `Real.norm_fourierChar_smul_sub_fourierChar_smul_le`:
-  `‖𝐞 ⟪ζ, z⟫ • v - 𝐞 ⟪ζ, z'⟫ • v‖ ≤ 2π ‖ζ‖ ‖z - z'‖ ‖v‖`.
+  `‖𝐞 ⟪ζ, z⟫ • v - 𝐞 ⟪ζ, z'⟫ • v‖ ≤ 2π ‖ζ‖ ‖z - z'‖ ‖v‖`, and
+  `Real.norm_fourierChar_smul_sub_fourierChar_smul_le_min`: the same increment is at most
+  `2 min 1 (π ‖z - z'‖ ‖ζ‖) ‖v‖`.
 * `Real.norm_fourierChar_inner_sub_sub_le`: the first-order Taylor remainder of
   `y ↦ 𝐞 ⟪ζ, y⟫`, divided by the increment, is at most `4π ‖ζ‖`.
 * `Real.hasTemperateGrowth_fourierChar_inner`: the plane wave `x ↦ 𝐞 ⟪x, ξ⟫` has temperate growth.
@@ -119,6 +121,18 @@ theorem norm_fourierChar_smul_sub_fourierChar_smul_le {F : Type*} [NormedAddComm
         gcongr
         exact abs_real_inner_le_norm _ _
     _ = 2 * π * ‖ζ‖ * ‖z - z'‖ := by ring
+
+/-- The Lipschitz bound of the phase `z ↦ 𝐞 ⟪ζ, z⟫` acting on a vector `v`, combined with the
+trivial bound `2 ‖v‖`:
+`‖𝐞 ⟪ζ, z⟫ • v - 𝐞 ⟪ζ, z'⟫ • v‖ ≤ 2 min 1 (π ‖z - z'‖ ‖ζ‖) ‖v‖`. -/
+theorem norm_fourierChar_smul_sub_fourierChar_smul_le_min {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] (ζ z z' : E) (v : F) :
+    ‖𝐞 ⟪ζ, z⟫ • v - 𝐞 ⟪ζ, z'⟫ • v‖ ≤ 2 * min 1 (π * ‖z - z'‖ * ‖ζ‖) * ‖v‖ := by
+  rw [mul_min_of_nonneg _ _ zero_le_two, min_mul_of_nonneg _ _ (norm_nonneg _)]
+  refine le_min ?_ ((norm_fourierChar_smul_sub_fourierChar_smul_le ζ z z' v).trans_eq (by ring))
+  refine (norm_sub_le _ _).trans_eq ?_
+  rw [Circle.norm_smul, Circle.norm_smul]
+  ring
 
 /-- The first-order Taylor remainder of the phase `y ↦ 𝐞 ⟪ζ, y⟫`, divided by the increment, is
 bounded by `4π ‖ζ‖`:
