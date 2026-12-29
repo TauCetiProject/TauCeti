@@ -79,16 +79,17 @@ theorem IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq_one_sub_expNe
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) {r : ℝ} (hr : 0 < r) :
     P {ω | N ω {p | ball x r ⊆ ball p.1 p.2} ≠ 0} =
       1 - ENNReal.expNeg (γ * ∫⁻ ρ, m (closedBall 0 (ρ - r)) ∂ν) := by
-  rw [h.measure_apply_ne_zero_eq_one_sub_expNeg (measurableSet_setOf_ball_subset_ball x r),
-    smul_apply, ENNReal.smul_def, smul_eq_mul]
+  have hset : {p : E × ℝ | ball x r ⊆ ball p.1 p.2} =
+      {p | p.1 ∈ closedBall x (p.2 - r)} := by
+    ext p
+    simp only [mem_ofPred_eq, ball_subset_ball_iff hr, mem_closedBall', le_sub_iff_add_le']
   have hm : MeasurableSet {p : E × ℝ | p.1 ∈ closedBall x (p.2 - r)} :=
     measurableSet_le (measurable_fst.dist measurable_const) (measurable_snd.sub_const r)
   have hint := prod_apply_setOf_mem_and_mem (μ := m) (ν := ν) univ
     (t := fun ρ ↦ closedBall x (ρ - r)) hm
   simp only [mem_univ, true_and, Measure.restrict_univ, addHaar_closedBall_center m x] at hint
-  rw [← hint]
-  congr 5 with p
-  rw [mem_ofPred_eq, mem_ofPred_eq, ball_subset_ball_iff hr, mem_closedBall', le_sub_iff_add_le']
+  rw [h.measure_apply_ne_zero_eq_one_sub_expNeg (measurableSet_setOf_ball_subset_ball x r),
+    Measure.coe_nnreal_smul_apply, hset, hint]
 
 /-- In a Poisson Boolean model on a space of dimension `d ≥ 1`, some ball contains `ball x r` with
 probability at least `1 - exp (-γ 2⁻ᵈ m(B(0, 1)) ∫_{[2r, ∞)} ρ ^ d ν(dρ))`: every ball of radius
@@ -101,15 +102,22 @@ theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zer
   have hball : m (ball (0 : E) 2⁻¹) = 2⁻¹ ^ finrank ℝ E * m (ball 0 1) := by
     rw [addHaar_ball m 0 (by norm_num), ENNReal.ofReal_pow (by norm_num),
       ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  rw [← hball, radiusTail_def,
-    ← prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (2 * r)) x (by norm_num),
-    ← smul_eq_mul, ← ENNReal.smul_def, ← smul_apply, ← h.measure_apply_ne_zero_eq_one_sub_expNeg]
-  · refine measure_mono fun ω hω h0 ↦ hω (measure_mono_null (fun p hp ↦ ?_) h0)
-    obtain ⟨h1, h2⟩ := hp
-    rw [mem_Ici] at h1
-    exact ball_subset_ball' (by linarith)
-  · exact (measurable_snd measurableSet_Ici).inter
+  let A : Set (E × ℝ) := {p | p.2 ∈ Ici (2 * r) ∧ dist x p.1 < p.2 * 2⁻¹}
+  have hA : MeasurableSet A := by
+    simp only [A]
+    exact (measurable_snd measurableSet_Ici).inter
       (measurableSet_lt (measurable_const.dist measurable_fst) (measurable_snd.mul_const _))
+  calc
+    _ = P {ω | N ω A ≠ 0} := by
+      rw [h.measure_apply_ne_zero_eq_one_sub_expNeg hA, Measure.coe_nnreal_smul_apply]
+      simp only [A]
+      rw [prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (2 * r)) x (by norm_num),
+        hball, radiusTail_def]
+    _ ≤ _ := by
+      refine measure_mono fun ω hω h0 ↦ hω (measure_mono_null (fun p hp ↦ ?_) h0)
+      simp only [A, mem_ofPred_eq, mem_Ici] at hp
+      obtain ⟨h1, h2⟩ := hp
+      exact ball_subset_ball' (by linarith)
 
 /-- In a Poisson Boolean model, some ball of radius `ρ > a` whose centre has distance less than
 `ρ / 2` from `x` exists with probability `1 - exp (-γ ∫_{(a, ∞)} m(B(0, ρ / 2)) ν(dρ))`. -/
@@ -122,8 +130,9 @@ theorem IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_
   have hint := prod_apply_setOf_mem_and_mem (μ := m) (ν := ν) (Ioi a)
     (t := fun ρ ↦ ball x (ρ / 2)) hm
   simp only [mem_ball', mem_Ioi, addHaar_ball_center m x] at hint hm
-  rw [← hint, h.measure_apply_ne_zero_eq_one_sub_expNeg, smul_apply, ENNReal.smul_def, smul_eq_mul]
-  exact (measurableSet_lt measurable_const measurable_snd).inter hm
+  have hA : MeasurableSet {p : E × ℝ | a < p.2 ∧ dist x p.1 < p.2 / 2} :=
+    (measurableSet_lt measurable_const measurable_snd).inter hm
+  rw [h.measure_apply_ne_zero_eq_one_sub_expNeg hA, Measure.coe_nnreal_smul_apply, hint]
 
 /-! ### The covering dichotomy -/
 
@@ -180,7 +189,7 @@ theorem IsPoissonRandomMeasure.ae_ballUnion_ne_univ [Nontrivial E]
     refine h.ae_exists_eq_zero (fun n ↦ (measurable_snd measurableSet_Iio).inter (hmeas _)) hAd
       (a := γ * (m (ball (0 : E) 1) * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν))
       (by finiteness) fun n ↦ ?_
-    rw [smul_apply, ENNReal.smul_def, smul_eq_mul,
+    rw [Measure.coe_nnreal_smul_apply,
       prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Iio (R n)) _ zero_le_one]
     gcongr
     exact Measure.restrict_le_self
@@ -197,10 +206,9 @@ theorem IsPoissonRandomMeasure.ae_ballUnion_ne_univ [Nontrivial E]
         refine (measure_union_le _ _).trans (add_le_add (ae_iff.1 hA).le ?_)
         refine (measure_iUnion_le _).trans (tsum_le_tsum fun n ↦ ?_)
         refine (h.measure_apply_ne_zero_le _).trans ?_
-        rw [smul_apply, ENNReal.smul_def, smul_eq_mul,
-          prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (R n)) _ zero_le_one,
-          ← radiusTail_def, ← mul_assoc]
-        exact hRδ n
+        rw [Measure.coe_nnreal_smul_apply,
+          prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (R n)) _ zero_le_one]
+        simpa only [mul_assoc, radiusTail_def] using hRδ n
     _ ≤ 0 + ε := by gcongr
 
 end TauCeti.Probability
