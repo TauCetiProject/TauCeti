@@ -49,8 +49,10 @@ variable {K : Type u} [Field K] [Algebra F K]
 
 /-- The line bundle `𝒪(T₀ - O)` still has order two after an extension of the base field. -/
 theorem addOrderOf_pullback_pointZero :
-    addOrderOf ((LineBundleClass.pullbackHom ((curve F).projModelBaseChange
-      (algebraMap F K))).toAdditive ((curve F).pointAddEquivPicZero (pointZero F))) = 2 := by
+    addOrderOf (Additive.ofMul (LineBundleClass.pullback
+      ((curve F).projModelBaseChange (algebraMap F K))
+      ((curve F).pointAddEquivPicZero (pointZero F) :
+        Additive (LineBundleClass (curve F).projModel)).toMul)) = 2 := by
   classical
   rw [pullback_pointAddEquivPicZero_projModelBaseChange, AddSubgroup.addOrderOf_coe,
     AddEquiv.addOrderOf_eq, ← Affine.Point.mapAlongHom_apply,
@@ -72,7 +74,6 @@ theorem pullback_projModelBaseChange_eq_pointZero_iff [DecidableEq K]
       Affine.Point.mapAlong_some]
     simp only [map_zero]
   rw [← hT, ← pullback_pointAddEquivPicZero_projModelBaseChange,
-    MonoidHom.toAdditive_apply_apply, LineBundleClass.pullbackHom_apply,
     Additive.ofMul.injective.eq_iff,
     ((curve F).pullback_projModelBaseChange_injective (algebraMap F K)).eq_iff,
     ← Additive.ofMul.injective.eq_iff, ofMul_toMul]

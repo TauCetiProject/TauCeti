@@ -212,7 +212,7 @@ theorem isPullback_projModelHomOfAlgHom (σ : R →ₐ[F] R') :
   exact isPullback_projModelHom _ _ _
 
 /-- The morphism `W.projModelHomOfAlgHom σ` lies over `projModel W`. -/
-@[simp, reassoc]
+@[simp]
 theorem projModelHomOfAlgHom_projModelBaseChange {F : Type u} [CommRing F] [Algebra F R]
     [Algebra F R'] (W : WeierstrassCurve F) (σ : R →ₐ[F] R') :
     W.projModelHomOfAlgHom σ ≫ W.projModelBaseChange (algebraMap F R) =
@@ -220,6 +220,18 @@ theorem projModelHomOfAlgHom_projModelBaseChange {F : Type u} [CommRing F] [Alge
   rw [projModelHomOfAlgHom_def]
   -- `W⁄R` is by definition the curve `W.map (algebraMap F R)` on which base change is defined.
   exact projModelHom_projModelBaseChange σ.comp_algebraMap
+
+-- Stated by hand: `reassoc` leaves the left side as `(_ ≫ _) ≫ h`, which `simp` never meets, since
+-- `Category.assoc` does not rewrite across the unfolding of `W⁄R` to `W.map (algebraMap F R)`.
+/-- The morphism `W.projModelHomOfAlgHom σ` lies over `projModel W`, reassociated. -/
+@[simp]
+theorem projModelHomOfAlgHom_projModelBaseChange_assoc {F : Type u} [CommRing F] [Algebra F R]
+    [Algebra F R'] (W : WeierstrassCurve F) (σ : R →ₐ[F] R') {Z : Scheme.{u}}
+    (h : W.projModel ⟶ Z) :
+    W.projModelHomOfAlgHom σ ≫ W.projModelBaseChange (algebraMap F R) ≫ h =
+      W.projModelBaseChange (algebraMap F R') ≫ h :=
+  (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ h) (W.projModelHomOfAlgHom_projModelBaseChange σ))
 
 end AlgHom
 
