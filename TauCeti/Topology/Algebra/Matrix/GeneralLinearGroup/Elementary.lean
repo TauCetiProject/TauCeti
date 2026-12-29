@@ -78,15 +78,15 @@ theorem continuous_transvectionUnit {i j : n} (hij : i ≠ j) :
 
 /-- A ring homomorphism with dense range approximates every elementary matrix by invertible
 matrices over its source ring. -/
-theorem elementarySubgroup_le_topologicalClosure_range_map {A : Type*} [CommRing A]
-    {S : Type*} [CommRing S] [TopologicalSpace S] [IsTopologicalRing S] {f : A →+* S}
+theorem _root_.DenseRange.elementarySubgroup_le_topologicalClosure_range_map {A : Type*} [Ring A]
+    {S : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalRing S] {f : A →+* S}
     (hf : DenseRange f) {ι : Type*} [Fintype ι] [DecidableEq ι] :
     elementarySubgroup ι S ≤
-      (GeneralLinearGroup.map f : GL ι A →* GL ι S).range.topologicalClosure := by
+      (Units.map (f.mapMatrix (m := ι)).toMonoidHom).range.topologicalClosure := by
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦
     map_mem_closure (continuous_transvectionUnit hij) (hf c) ?_
   rintro _ ⟨a, rfl⟩
-  exact ⟨transvectionUnit hij a, map_transvectionUnit f hij a⟩
+  exact ⟨transvectionUnit hij a, f.unitsMap_mapMatrix_transvectionUnit hij a⟩
 
 end TauCeti
 

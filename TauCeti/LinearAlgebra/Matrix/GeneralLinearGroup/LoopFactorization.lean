@@ -77,9 +77,9 @@ theorem exists_map_toLaurentSeries_mul_map_ofPowerSeries (g : GL ι K⸨X⸩) :
       LaurentPolynomial.genericUnit_zpow_val, LaurentPolynomial.toLaurentSeries_T,
       TauCeti.LaurentSeries.val_unitX_zpow]
   let p : GL ι K[T;T⁻¹] := GeneralLinearGroup.diagonal (Pi.mulSingle i m)
-  have hs' : s ∈ (map f : GL ι K[T;T⁻¹] →* GL ι K⸨X⸩).range.topologicalClosure :=
-    elementarySubgroup_le_topologicalClosure_range_map
-      LaurentPolynomial.denseRange_toLaurentSeries hs
+  have hs' : s ∈ (map f : GL ι K[T;T⁻¹] →* GL ι K⸨X⸩).range.topologicalClosure := by
+    have hf := LaurentPolynomial.denseRange_toLaurentSeries (K := K)
+    simpa only [map] using hf.elementarySubgroup_le_topologicalClosure_range_map hs
   obtain ⟨u, hu⟩ := TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul t
   let q : GL ι K⟦X⟧ := GeneralLinearGroup.diagonal (Pi.mulSingle i u)
   have hd : map f p * map j q = GeneralLinearGroup.diagonal (Pi.mulSingle i t) := by
