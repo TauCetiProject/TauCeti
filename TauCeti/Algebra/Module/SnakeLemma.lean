@@ -287,8 +287,17 @@ theorem mapQConnecting_comp_restrict_mapQ :
         (range_restrict_le_comap_range_restrict_of_comp_eq h h' hu hv hf) ∘ₗ mapQConnecting h := by
   refine LinearMap.ext fun ⟨y, hy⟩ ↦ ?_
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ y
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, mapQConnecting_mk, mapQ_apply]
-  refine (mapQConnecting_mk h' _).trans (congrArg Quotient.mk (Subtype.ext ?_))
+  have hmem : (Quotient.mk (u x) : V' ⧸ p') ∈ ker (p'.mapQ q' f' h') := by
+    rw [← mapQ_apply p p' u (h := hu)]
+    exact mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf hy
+  have hux : (p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h)) (q := ker (p'.mapQ q' f' h'))
+      (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf) ⟨Quotient.mk x, hy⟩ =
+        ⟨Quotient.mk (u x), hmem⟩ :=
+    Subtype.ext (by rw [LinearMap.coe_restrict_apply, mapQ_apply])
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hux, mapQConnecting_mk, mapQConnecting_mk,
+    mapQ_apply]
+  refine congrArg Quotient.mk (Subtype.ext ?_)
+  rw [LinearMap.coe_restrict_apply]
   exact (LinearMap.congr_fun hf x).symm
 
 /-- **Descent of kernel classes along a regular restriction.** Let `v ∘ f = f' ∘ u`, where `u`

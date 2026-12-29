@@ -133,8 +133,8 @@ noncomputable def regularIsotropyMap :
 @[simp]
 theorem coe_regularIsotropyMap_apply (x₀ : Derivation R H (Bialgebra.CounitAlgebra R H S)) :
     (h.regularIsotropyMap hodd x₀).val =
-      Submodule.Quotient.mk ((Derivation.kerAdConnectionEquiv A).symm x₀).val :=
-  h.coe_isotropyMap_apply _ hodd _
+      Submodule.Quotient.mk ((Derivation.kerAdConnectionEquiv A).symm x₀).val := by
+  rw [regularIsotropyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_isotropyMap_apply]
 
 /-- The map from `Lie(G)(S)` sends the value at `t = 0` of a horizontal section to its class. -/
 @[simp]
@@ -224,6 +224,7 @@ theorem regularIsotropyMap_injective (h : HasOperSymbol e A fun i ↦ ψ i)
   · -- The nontrivial `k`-algebra `S` contains `ℚ`, so `k` has characteristic zero.
     have := algebraRat.charZero S
     have := (algebraMap k S).charZero
+    rw [HasOperSymbol.regularIsotropyMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
     exact (t.isotropyMap_injective _ h hodd).comp
       (Derivation.kerAdConnectionEquiv A).symm.injective
 

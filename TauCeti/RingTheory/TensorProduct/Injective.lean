@@ -7,15 +7,22 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Injectivity of tensor product maps of algebra homomorphisms
+
+For a flat algebra `H`, the functors `- ⊗[R] H` and `H ⊗[R] -` preserve injective algebra maps. In
+the same way, a commutative ring `R` without additive torsion is flat over `ℤ`, so it embeds into
+the `ℚ`-algebra `R ⊗[ℤ] ℚ` (`TauCeti.exists_algHom_injective_of_hasUniqueDiv`).
 -/
 
 public section
 
 open scoped TensorProduct
+
+universe u
 
 namespace Algebra.TensorProduct
 
@@ -36,3 +43,13 @@ theorem map_id_left_injective (i : S →ₐ[R] A) (hi : Function.Injective i) :
   rwa [funext (AlgHom.lTensor_toLinearMap_apply H i)] at h
 
 end Algebra.TensorProduct
+
+/-- **A commutative algebra without additive torsion embeds into a commutative `ℚ`-algebra**, over
+any base `k`. -/
+theorem TauCeti.exists_algHom_injective_of_hasUniqueDiv (k : Type*) (R : Type u) [CommSemiring k]
+    [CommRing R] [Algebra k R] [HasUniqueDiv R] :
+    ∃ (S : Type u) (_ : CommRing S) (_ : Algebra k S) (_ : Algebra ℚ S) (f : R →ₐ[k] S),
+      Function.Injective f :=
+  ⟨R ⊗[ℤ] ℚ, inferInstance, inferInstance, Algebra.TensorProduct.rightAlgebra,
+    Algebra.TensorProduct.includeLeft,
+    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int⟩

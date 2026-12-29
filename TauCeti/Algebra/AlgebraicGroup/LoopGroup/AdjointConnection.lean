@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.RingTheory.PowerSeries.Primitive
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # The adjoint connection on the formal disc
@@ -56,7 +56,7 @@ of tangent vectors, for which the statements are about the coefficients of singl
 public section
 
 open TauCeti TauCeti.HopfAlgebra PowerSeries WithConv
-open scoped LaurentSeries TensorProduct
+open scoped LaurentSeries
 
 universe u v w
 
@@ -224,11 +224,8 @@ theorem adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff [HasUniqueDiv R]
         LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
       x ∈ LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) := by
   refine ⟨fun hx ↦ ?_, ?_⟩
-  · -- Embed `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`; regularity descends.
-    let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
-    let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
-    have hφ : Function.Injective φ :=
-      Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
+  · -- Embed `R` in a `ℚ`-algebra `S`; regularity descends.
+    obtain ⟨S, _, _, _, φ, hφ⟩ := exists_algHom_injective_of_hasUniqueDiv k R
     rw [← Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff hφ] at hx ⊢
     rw [Derivation.mapValue_adConnection _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
       Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hx

@@ -401,6 +401,7 @@ theorem HasOperSymbol.algebroidMap_mk (h : HasOperSymbol e A ψ)
 
 /-- Base change along the identity does not change the class of an element of the algebroid
 fibre. -/
+@[simp]
 theorem HasOperSymbol.coe_algebroidMap_id (h : HasOperSymbol e A ψ)
     (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
     (h.algebroidMap D (D' := D) hodd (AlgHom.id R B) (fun _ ↦ by simp) y :
@@ -431,6 +432,8 @@ theorem HasOperSymbol.algebroidMap_isotropyMap (h : HasOperSymbol e A ψ)
       (h.mapValue φ).isotropyMap D' hodd ⟨Derivation.mapValue φ x.val, by
         rw [LinearMap.mem_ker, ← D.mapValue_adConnection φ D' hφ, LinearMap.mem_ker.mp x.property,
           map_zero]⟩ :=
+  -- Both sides are computed by unfolding `isotropyMap`, whose value at `x` is by definition the
+  -- class of `x.val` with its proof of membership in the algebroid fibre.
   Subtype.ext <| h.coe_algebroidMap_mk D hodd φ hφ (h.isotropyMap D hodd x).property
 
 /-- **Base change of first-order deformations** with constant symbol, modulo infinitesimal gauge
@@ -484,6 +487,7 @@ theorem HasOperSymbol.deformationMap_comp (h : HasOperSymbol e A ψ)
   exact congrArg _ (Subtype.ext (Derivation.mapValue_mapValue φ' φ v.val).symm)
 
 /-- **Forgetting the oper structure commutes with base change** of first-order deformations. -/
+@[simp]
 theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)
     (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
     (h.mapValue φ).cokerForget D' hodd (h.deformationMap D hodd φ hφ y) =
@@ -494,6 +498,7 @@ theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)
   rw [deformationMap_mk, cokerForget_mk, cokerForget_mk, Submodule.mapQ_apply]
 
 /-- **The anchor commutes with base change.** -/
+@[simp]
 theorem HasOperSymbol.operAnchor_algebroidMap (h : HasOperSymbol e A ψ)
     (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
     (h.mapValue φ).operAnchor D' hodd (h.algebroidMap D hodd φ hφ y) =
