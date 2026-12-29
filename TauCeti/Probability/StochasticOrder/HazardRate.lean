@@ -49,12 +49,10 @@ among probability laws. It is not transitive through the zero measure: `δ_1 ≤
 
 ## Implementation notes
 
-For `s` lying below `t`, multiplying `μ(t) ν(s) ≤ μ(s) ν(t)` and `ν(t) ρ(s) ≤ ν(s) ρ(t)` gives
-`ν(s) ν(t) μ(t) ρ(s) ≤ ν(s) ν(t) μ(s) ρ(t)`, so transitivity follows when `ν(s) ν(t) ≠ 0`. If
-exactly one of `ν(s)`, `ν(t)` vanishes, one of the two inequalities forces `ρ(s) = 0` or
-`μ(t) = 0`. If both vanish while `μ(t) ρ(s) > 0`, then `μ ≤lr ν` makes `ν` vanish on the lower
-bounds of `t` and `ν ≤lr ρ` makes it vanish on the upper bounds of `s`; these two sets cover `ℝ`,
-so `ν = 0`.
+For `s` lying below `t`, if `ν(t) > 0`, compare `ν(t) μ(t) ρ(s)` with `ν(t) μ(s) ρ(t)` through
+`μ(t) ν(s) ρ(t)` and cancel `ν(t)`. If `ν(t) = 0`, a strict violation would give `μ(t) ρ(s) > 0`,
+so both sets are nonempty. Choose `a` with `s ⊆ Iic a` and `t ⊆ Ici a`. Then `μ ≤lr ν` forces
+`ν(Iic a) = 0`, hence `ν(s) = 0`, and `ν ≤lr ρ` forces `ν(Ici a) = 0`. Thus `ν = 0`.
 
 ## References
 
@@ -188,32 +186,28 @@ theorem MeanResidualLifeLE.trans (h₁ : MeanResidualLifeLE μ ν) (h₂ : MeanR
     integral_nonneg (μ := ρ) fun x : ℝ ↦ (le_max_right (x - t) 0 : (0 : ℝ) ≤ max (x - t) 0)]
 
 /-- If `μ ≤lr ν ≤lr ρ` with `ν` finite, measurable `s` lies below `t`, `μ(t) > 0`, `ρ(s) > 0`
-and `ν(t) = 0`, then `ν = 0`: it vanishes on the lower bounds of `t`, hence on `s`, and then on
-the upper bounds of `s`; these two sets cover `ℝ`. -/
+and `ν(t) = 0`, then `ν = 0`. For a point `a` separating `s` from `t`, the measure `ν` vanishes
+on `Iic a`, hence on `s`, and then on `Ici a`. -/
 private theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasure ν]
     (h₁ : LikelihoodRatioLE μ ν) (h₂ : LikelihoodRatioLE ν ρ) {s t : Set ℝ} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hst : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) (hνt : ν.real t = 0)
     (hμt : 0 < μ.real t) (hρs : 0 < ρ.real s) : ν = 0 := by
-  have hT : MeasurableSet (⋂ y ∈ t, Iic y) :=
-    (isClosed_biInter fun y _ ↦ isClosed_Iic).measurableSet
-  have hS : MeasurableSet (⋂ x ∈ s, Ici x) :=
-    (isClosed_biInter fun x _ ↦ isClosed_Ici).measurableSet
-  have hνT : ν.real (⋂ y ∈ t, Iic y) = 0 := by
-    have := likelihoodRatioLE_def.1 h₁ _ t hT ht fun x hx y hy ↦ mem_iInter₂.1 hx y hy
+  obtain ⟨a, has, hat⟩ := exists_between_of_forall_le (nonempty_of_measureReal_ne_zero hρs.ne')
+    (nonempty_of_measureReal_ne_zero hμt.ne') hst
+  have hleft : ν.real (Iic a) = 0 := by
+    have := likelihoodRatioLE_def.1 h₁ _ t measurableSet_Iic ht fun x hx y hy ↦
+      (mem_Iic.1 hx).trans (hat hy)
     rw [hνt, mul_zero] at this
-    nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ y ∈ t, Iic y)]
-  have hνs : ν.real s = 0 := measureReal_mono_null
-    (fun x hx ↦ mem_iInter₂.2 fun y hy ↦ hst x hx y hy) hνT
-  have hνS : ν.real (⋂ x ∈ s, Ici x) = 0 := by
-    have := likelihoodRatioLE_def.1 h₂ s _ hs hS fun x hx y hy ↦ mem_iInter₂.1 hy x hx
+    nlinarith [measureReal_nonneg (μ := ν) (s := Iic a)]
+  have hνs : ν.real s = 0 := measureReal_mono_null (fun _ hx ↦ has hx) hleft
+  have hright : ν.real (Ici a) = 0 := by
+    have := likelihoodRatioLE_def.1 h₂ s _ hs measurableSet_Ici fun x hx y hy ↦
+      (has hx).trans hy
     rw [hνs, zero_mul] at this
-    nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ x ∈ s, Ici x)]
-  have hcover : (⋂ y ∈ t, Iic y) ∪ ⋂ x ∈ s, Ici x = univ := by
-    simp only [Set.iInter₂_union_iInter₂, Set.iInter_eq_univ]
-    exact fun y hy x hx ↦ Set.Iic_union_Ici_of_le (hst x hx y hy)
+    nlinarith [measureReal_nonneg (μ := ν) (s := Ici a)]
   refine Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 ?_)
-  rw [← hcover]
-  exact measureReal_union_null hνT hνS
+  rw [← Iic_union_Ici (a := a)]
+  exact measureReal_union_null hleft hright
 
 /-- **Transitivity of the likelihood ratio order** through a finite nonzero middle measure `ν`.
 Neither condition on `ν` can be dropped: `δ_1 ≤lr 0 ≤lr δ_0`, but not `δ_1 ≤lr δ_0`, and the same
