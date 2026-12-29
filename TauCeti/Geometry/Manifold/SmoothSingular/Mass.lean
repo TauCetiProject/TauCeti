@@ -161,8 +161,6 @@ theorem mass_const {g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → 
     (fun y ↦ (toContinuousMap_const_apply x y).symm)]
   simp [parametricAreaOn_const]
 
-variable [FiniteDimensional ℝ E]
-
 /-- The norm of the integral of a form of comass at most one along a smooth simplex is
 bounded by the mass. Only the comass bound along the simplex is required. -/
 theorem norm_integral_le_mass_of_opNorm_le_one
@@ -181,19 +179,27 @@ theorem norm_integral_le_mass_of_opNorm_le_one
     (mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x).toLinearMap
   have heval := mpullbackWithin_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin p))) (I' := I)
     σ.extension (fullSimplex p) φ x (fun i ↦ EuclideanSpace.single i (1 : ℝ))
-  have h := (φ (σ.extension x)).le_opNorm_mul_normDet L (EuclideanSpace.basisFun (Fin p) ℝ)
-  have hle : ‖mpullbackWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension
-      (fullSimplex p) φ x (fun i ↦ EuclideanSpace.single i 1)‖ ≤
-      ‖φ (σ.extension x)‖ * L.normDet := by
-    calc
-      _ = ‖φ (σ.extension x) (fun i ↦ L (EuclideanSpace.single i 1))‖ :=
-        congrArg norm heval
-      _ ≤ _ := by simpa only [Function.comp_def, EuclideanSpace.basisFun_apply] using h
-  refine hle.trans ?_
+  let form := φ (σ.extension x)
+  let restrictedForm := form.compContinuousLinearMap L.range.subtypeL
   have hbound : ‖φ (σ.extension x)‖ ≤ 1 := by
     rw [σ.extension_coe ⟨x, hx⟩]
     exact hφ ⟨x, hx⟩
-  exact mul_le_of_le_one_left L.normDet_nonneg hbound
+  have hnorm : ‖restrictedForm‖ ≤ 1 := calc
+    _ ≤ ‖form‖ * ‖L.range.subtypeL‖ ^ Fintype.card (Fin p) :=
+      form.norm_compContinuousLinearMap_le _
+    _ ≤ ‖form‖ := mul_le_of_le_one_right (norm_nonneg form)
+      (pow_le_one₀ (norm_nonneg L.range.subtypeL) L.range.norm_subtypeL_le)
+    _ ≤ 1 := hbound
+  calc
+    _ = ‖restrictedForm (L.rangeRestrict ∘ EuclideanSpace.basisFun (Fin p) ℝ)‖ := by
+      simp only [heval, restrictedForm, form,
+        ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
+        Submodule.subtypeL_apply, EuclideanSpace.basisFun_apply]
+      rfl
+    _ ≤ ‖restrictedForm‖ * L.normDet := by
+      simpa only [LinearMap.rangeRestrict, LinearMap.normDet_codRestrict] using
+        restrictedForm.le_opNorm_mul_normDet L.rangeRestrict (EuclideanSpace.basisFun (Fin p) ℝ)
+    _ ≤ L.normDet := mul_le_of_le_one_left L.normDet_nonneg hnorm
 
 end SmoothSimplex
 
@@ -239,7 +245,8 @@ theorem smoothChainMass_single {R : Type*} [SeminormedAddCommGroup R]
 @[simp]
 theorem smoothChainMass_neg {R : Type*} [SeminormedAddCommGroup R]
     (c : SmoothSimplex I M p →₀ R) : smoothChainMass g (-c) = smoothChainMass g c := by
-  simp only [smoothChainMass_eq_sum, Finsupp.sum, Finsupp.support_neg, neg_apply, norm_neg]
+  rw [smoothChainMass_eq_sum, smoothChainMass_eq_sum, Finsupp.sum_neg_index (by simp)]
+  simp only [norm_neg]
 
 /-- Scaling a chain by a scalar with a multiplicative action on coefficient norms scales its
 mass by the scalar norm. -/
@@ -248,7 +255,7 @@ theorem smoothChainMass_smul {S R : Type*} [Norm S] [SeminormedAddCommGroup R]
     [SMulZeroClass S R] [NormSMulClass S R] (a : S) (c : SmoothSimplex I M p →₀ R) :
     smoothChainMass g (a • c) = ‖a‖ * smoothChainMass g c := by
   rw [smoothChainMass_eq_sum, smoothChainMass_eq_sum, Finsupp.sum_smul_index']
-  · simp only [norm_smul, mul_assoc, Finsupp.sum, Finset.mul_sum]
+  · simp only [norm_smul, mul_assoc, Finsupp.mul_sum]
   · intro σ
     rw [norm_zero, zero_mul]
 
@@ -260,8 +267,6 @@ theorem smoothChainMass_add_le {R : Type*} [SeminormedAddCommGroup R]
   refine Finsupp.sum_add_index_le (fun _ ↦ by simp) fun σ a b ↦ ?_
   rw [← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (σ.mass_nonneg g)
-
-variable [FiniteDimensional ℝ E]
 
 /-- The norm of the integral over a finite smooth chain is at most its mass if the form has
 comass at most one along every simplex in the chain's support. -/

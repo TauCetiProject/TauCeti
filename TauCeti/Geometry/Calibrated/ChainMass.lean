@@ -28,7 +28,7 @@ namespace TauCeti
 is bounded by the mass of its simplex coefficient sum. -/
 theorem IsCalibration.abs_integrationCochain_le_smoothChainMass
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-    {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] {p : ℕ}
+    {I : ModelWithCorners ℝ E H} {p : ℕ}
     {N : Type} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I 1 N]
     {R : Type} [SeminormedRing R] [Module R ℝ] [IsBoundedSMul R ℝ]
     {g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : N → Type _)}
