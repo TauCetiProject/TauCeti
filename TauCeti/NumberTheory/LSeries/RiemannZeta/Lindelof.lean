@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.InfinitelyManyZeros
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.Analysis.Complex.Annulus.ThreeCircles
 import TauCeti.Analysis.Complex.Basic
@@ -121,12 +122,12 @@ private theorem norm_log_riemannZeta_disp_le {t R u : ℝ} (ht : 2 ≤ |t|) (hR 
   have hd := hL.differentiableOn.mono ball_subset_closedBall
   constructor
   · intro w hw
-    have h := Complex.norm_sub_le_of_forall_mem_ball_re_sub_le
-      (hd.mono (ball_subset_ball hx)) ha (sphere_subset_ball (by norm_num) hw)
+    have h := (hd.mono (ball_subset_ball hx)).norm_sub_le_of_forall_mem_ball_re_sub_le
+      ha (sphere_subset_ball (by norm_num) hw)
     rw [mem_sphere_iff_norm.mp hw] at h
     exact h.trans_eq (by ring)
   · intro w hw
-    have h := Complex.norm_sub_le_of_forall_mem_ball_re_sub_le hd hb (sphere_subset_ball huR hw)
+    have h := hd.norm_sub_le_of_forall_mem_ball_re_sub_le hb (sphere_subset_ball huR hw)
     rw [mem_sphere_iff_norm.mp hw] at h
     exact h.trans_eq (by ring)
 
@@ -154,22 +155,28 @@ private theorem abs_log_norm_riemannZeta_le_of_mem_disc {t σ r u R : ℝ}
   rw [← he _ (closedBall_subset_closedBall (hru.trans huR.le) hz)]
   exact (abs_le.mpr (by constructor <;> linarith [abs_le.mp h₀, abs_le.mp h₁]))
 
-private theorem exists_zeroFreeRightOf_le_one {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ)
-    (hσ : ZeroFreeRightOf σ riemannZeta) :
+open LFunctions in
+private theorem exists_zeroFreeRightOf_le_one {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta) :
     ∃ s : ℝ, 1 / 2 ≤ s ∧ s ≤ 1 ∧ ZeroFreeRightOf s riemannZeta ∧ s ≤ σ := by
-  rcases le_total σ 1 with hs | hs
-  · exact ⟨σ, hσ₀, hs, hσ, le_rfl⟩
+  rcases le_total 1 σ with hs | hs
   · exact ⟨1, by norm_num, le_rfl, zeroFreeRightOf_one_riemannZeta, hs⟩
+  refine ⟨σ, ?_, hs, hσ, le_rfl⟩
+  by_contra! h
+  have hRH := riemannHypothesis_iff_zeroFreeRightOf.mpr (hσ.mono h.le)
+  obtain ⟨ρ, hρ⟩ := infinite_support_zetaZeroMult.nonempty
+  have he := riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero.mp hRH ρ hρ
+  exact zeroFreeRightOf_riemannZeta_iff.mp hσ ρ (h.trans_eq he.symm)
+    (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mp hρ).1
 
 /-- **Logarithmic growth inside a zero-free half-plane.** Uniformly a fixed
 positive distance to its right, the absolute logarithm of the norm of zeta is
 bounded by a strictly sublinear power of the logarithm of the height, plus a constant. -/
 theorem exists_abs_log_norm_riemannZeta_le_of_zeroFreeRightOf
-    {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ) (hσ : ZeroFreeRightOf σ riemannZeta)
+    {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ θ C : ℝ, 0 < θ ∧ θ < 1 ∧ 0 < C ∧ ∀ z : ℂ, σ + δ ≤ z.re → 2 ≤ |z.im| →
       |Real.log ‖riemannZeta z‖| ≤ Real.log 5 + C * Real.log |z.im| ^ θ := by
-  obtain ⟨σ, hσ₀, hσ₁, hσ, hle⟩ := exists_zeroFreeRightOf_le_one hσ₀ hσ
+  obtain ⟨σ, hσ₀, hσ₁, hσ, hle⟩ := exists_zeroFreeRightOf_le_one hσ
   let d := min δ (1 / 4)
   let r := 3 / 2 - σ - d
   let u := r + d / 3
@@ -208,32 +215,17 @@ theorem exists_abs_log_norm_riemannZeta_le_of_zeroFreeRightOf
     (Real.log_nonneg (one_lt_two.le.trans ht))]
   exact h
 
-private theorem exists_rpow_le_affine {θ C ε : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1)
-    (hC : 0 < C) (hε : 0 < ε) :
-    ∃ D : ℝ, ∀ x : ℝ, 0 ≤ x → C * x ^ θ ≤ D + x * ε := by
-  obtain ⟨A, hA⟩ := eventually_atTop.mp
-    ((eventually_const_mul_rpow_le_rpow hθ₁ (C / ε)).and (eventually_ge_atTop (0 : ℝ)))
-  refine ⟨C * A ^ θ, fun x hx ↦ ?_⟩
-  rcases le_total x A with h | h
-  · exact le_add_of_le_of_nonneg
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hx h hθ.le) hC.le) (mul_nonneg hx hε.le)
-  have h₀ := (hA A le_rfl).2
-  apply le_add_of_nonneg_of_le (by positivity)
-  have hm := (hA x h).1
-  rw [Real.rpow_one, div_mul_eq_mul_div, div_le_iff₀ hε] at hm
-  exact hm
-
 /-- **Interior Lindelöf bounds.** At a fixed positive distance to the right of a
 zero-free boundary, both zeta and its reciprocal grow more slowly than every
 positive power of the height. -/
 theorem exists_norm_riemannZeta_le_and_inv_le_of_zeroFreeRightOf
-    {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ) (hσ : ZeroFreeRightOf σ riemannZeta)
+    {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta)
     {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, σ + δ ≤ z.re → 2 ≤ |z.im| →
       ‖riemannZeta z‖ ≤ C * |z.im| ^ ε ∧ ‖riemannZeta z‖⁻¹ ≤ C * |z.im| ^ ε := by
-  obtain ⟨θ, A, hθ, hθ₁, hA, h⟩ :=
-    exists_abs_log_norm_riemannZeta_le_of_zeroFreeRightOf hσ₀ hσ hδ
-  obtain ⟨D, hD⟩ := exists_rpow_le_affine hθ hθ₁ hA hε
+  obtain ⟨θ, A, hθ, hθ₁, -, h⟩ :=
+    exists_abs_log_norm_riemannZeta_le_of_zeroFreeRightOf hσ hδ
+  obtain ⟨D, hD⟩ := Real.exists_mul_rpow_le_add_mul hθ.le hθ₁ A hε
   refine ⟨Real.exp (Real.log 5 + D), Real.exp_pos _, fun z hz ht ↦ ?_⟩
   have hl := (h z hz ht).trans
     (add_le_add_right (hD _ (Real.log_nonneg (one_lt_two.le.trans ht))) (Real.log 5))
@@ -279,13 +271,14 @@ private theorem riemannZeta_boundary_disc {σ t : ℝ} (hσ₀ : 1 / 2 ≤ σ) (
     linarith [inv_le_one_of_one_le₀ hp])
 
 private theorem exists_norm_riemannZeta_le_of_mem_inner_circle
-    {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ) (hσ₁ : σ ≤ 1) (hσ : ZeroFreeRightOf σ riemannZeta)
+    {σ : ℝ} (hσ₁ : σ ≤ 1) (hσ : ZeroFreeRightOf σ riemannZeta)
     {ε r : ℝ} (hε : 0 < ε) (hr : r < 1 / 4) :
     ∃ A : ℝ, 1 ≤ A ∧ ∀ t : ℝ, 2 ≤ |t| → ∀ w : ℂ, σ + 1 / 4 - r ≤ w.re →
       (w.im = t ∨ w ∈ sphere (↑(σ + 1 / 4 : ℝ) + t * I) r) →
         ‖riemannZeta w‖ ≤ A * |t| ^ ε := by
   obtain ⟨C, hC, h⟩ := exists_norm_riemannZeta_le_and_inv_le_of_zeroFreeRightOf
-    hσ₀ hσ (sub_pos.mpr hr) hε
+    hσ (sub_pos.mpr hr) hε
+  obtain ⟨_, h₀, _, _, hle⟩ := exists_zeroFreeRightOf_le_one hσ
   let A := 27 + C * 2 ^ ε
   have hA : 27 ≤ A := le_add_of_nonneg_right (by positivity)
   refine ⟨A, by linarith, fun t ht w hw he ↦ ?_⟩
@@ -293,7 +286,7 @@ private theorem exists_norm_riemannZeta_le_of_mem_inner_circle
   have hn : 2 ≤ |w.im| ∧ |w.im| ≤ 2 * |t| ∨ ‖riemannZeta w‖ ≤ 27 := by
     rcases he with he | he
     · exact Or.inl (by rw [he]; constructor <;> linarith)
-    obtain ⟨hi, hb⟩ := riemannZeta_boundary_disc hσ₀ hσ₁ ht
+    obtain ⟨hi, hb⟩ := riemannZeta_boundary_disc (h₀.trans hle) hσ₁ ht
       (ball_subset_closedBall (sphere_subset_ball (show r < 1 / 2 by linarith) he))
     rcases le_total 2 |w.im| with hl | hl
     · exact Or.inl ⟨hl, by linarith [abs_le.mp hi]⟩
@@ -328,13 +321,13 @@ private theorem lindelof_interpolation {A t ε θ : ℝ} (hA : 1 ≤ A) (ht : 2 
 /-- **Lindelöf up to a zero-free boundary.** Zeros on the line itself are allowed.
 The constant is uniform on the entire closed half-plane at heights at least two. -/
 theorem exists_norm_riemannZeta_le_of_zeroFreeRightOf
-    {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ) (hσ : ZeroFreeRightOf σ riemannZeta)
+    {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, σ ≤ z.re → 2 ≤ |z.im| → ‖riemannZeta z‖ ≤ C * |z.im| ^ ε := by
-  obtain ⟨σ, hσ₀, hσ₁, hσ, hle⟩ := exists_zeroFreeRightOf_le_one hσ₀ hσ
+  obtain ⟨σ, hσ₀, hσ₁, hσ, hle⟩ := exists_zeroFreeRightOf_le_one hσ
   obtain ⟨r, hr, hr₁, hθ⟩ := exists_radii_lindelof (half_pos hε)
   obtain ⟨A, hA, ha⟩ :=
-    exists_norm_riemannZeta_le_of_mem_inner_circle hσ₀ hσ₁ hσ (half_pos hε) hr₁
+    exists_norm_riemannZeta_le_of_mem_inner_circle hσ₁ hσ (half_pos hε) hr₁
   have hA₀ := zero_lt_one.trans_le hA
   refine ⟨A * 9 ^ (ε / 2), by positivity, fun z hz ht ↦ ?_⟩
   have hb := one_lt_two.le.trans ht
@@ -366,10 +359,10 @@ theorem exists_norm_riemannZeta_le_of_zeroFreeRightOf
 open Asymptotics Bornology in
 /-- **The Riemann hypothesis implies the Lindelöf hypothesis.** On the critical
 line the Riemann zeta function is `O(|t| ^ ε)` as `|t| → ∞`, for every `ε > 0`. -/
-theorem isBigO_riemannZeta_criticalLine_of_riemannHypothesis (rh : RiemannHypothesis)
+theorem _root_.RiemannHypothesis.isBigO_riemannZeta_criticalLine (rh : RiemannHypothesis)
     {ε : ℝ} (hε : 0 < ε) :
     (fun t : ℝ ↦ riemannZeta (1 / 2 + t * I)) =O[cobounded ℝ] (fun t ↦ |t| ^ ε) := by
-  obtain ⟨C, -, h⟩ := exists_norm_riemannZeta_le_of_zeroFreeRightOf le_rfl
+  obtain ⟨C, -, h⟩ := exists_norm_riemannZeta_le_of_zeroFreeRightOf
     (riemannHypothesis_iff_zeroFreeRightOf.mp rh) hε
   refine isBigO_iff.mpr ⟨C, ?_⟩
   filter_upwards [tendsto_norm_cobounded_atTop.eventually (eventually_ge_atTop (2 : ℝ))] with t ht
