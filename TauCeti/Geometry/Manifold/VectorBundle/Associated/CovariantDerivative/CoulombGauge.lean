@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Coulomb.Gauge
-import TauCeti.Topology.DenseRange
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 
 /-!
 # Weakly flat connections in Coulomb gauge are smooth
@@ -166,13 +166,9 @@ theorem sobolevCurvature_sub_ofContMDiffSection (hs : finrank ℝ (CoordinateSpa
     sobolevCurvature hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) B C hs ht
         (a - B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) =
       sobolevCurvature hβ hΘ B C hs ht a := by
-  have hd : DenseRange fun η : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 1 ↦
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) :=
-    (adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
-      (B.denseRange_ofContMDiffSection s)
-  refine congrFun (hd.equalizer ((continuous_sobolevCurvature hβ _ B C hs ht).comp
-    (continuous_sub_right _)) (continuous_sobolevCurvature hβ hΘ B C hs ht)
-    (funext fun η ↦ ?_)) a
+  refine congrFun ((denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection B s).equalizer
+    ((continuous_sobolevCurvature hβ _ B C hs ht).comp (continuous_sub_right _))
+    (continuous_sobolevCurvature hβ hΘ B C hs ht) (funext fun η ↦ ?_)) a
   dsimp only [Function.comp_apply]
   rw [← LinearMap.map_sub, show adTensorialOneFormsEquivSection η -
       adTensorialOneFormsEquivSection η₀ = adTensorialOneFormsEquivSection (η - η₀) from

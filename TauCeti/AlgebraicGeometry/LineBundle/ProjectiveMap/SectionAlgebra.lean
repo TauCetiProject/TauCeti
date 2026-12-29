@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Map
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Map
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Evaluation
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
+import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.BasicOpen
 import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
 import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
@@ -50,7 +51,15 @@ invertible sheaf from its graded section algebra, the route of effective descent
 schemes. Over a quasi-compact base, a relatively ample invertible sheaf `L` has relatively globally
 generated powers `L^{⊗ n}` for all sufficiently large `n`
 (`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyGloballyGenerated_mul_pow`), to which
-the construction applies. That the morphism is an open immersion when `L` is moreover relatively
+the construction applies.
+
+The morphism is computed on standard opens: for a section `t` of `L^{⊗ n}` over `f⁻¹ U`, read as
+a section `s` of the section algebra, it pulls the standard open `D₊(s)` of the relative `Proj`
+back to the nonvanishing locus `X_t` of `t`
+(`InvertibleSheaf.toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen`). Along the three
+factors, `D₊(s)` pulls back to the standard open of the pullback of `s` to `Proj_X(f^* A)`, then to
+the standard open of its image under the counit in `Proj_X(Sym L)`, which is the preimage of `X_t`
+under `Proj_X(Sym L) ≅ X`. That the morphism is an open immersion when `L` is moreover relatively
 ample is not proved here.
 
 ## Main declarations
@@ -74,6 +83,8 @@ ample is not proved here.
 * `InvertibleSheaf.toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections`: in
   every degree `n ∈ ℕ` it sends the pullback of the section `s / 1` of `𝒪(n)` attached to the image
   `s` in `f_* Symⁿ L` of a section `t` of `f_* L^{⊗ n}` back to `t`.
+* `InvertibleSheaf.toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen`: it pulls the
+  standard open `D₊(s)` back to the nonvanishing locus `X_t`.
 
 ## References
 
@@ -521,5 +532,43 @@ theorem toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections
     (L.objTensorPowIso n).hom.hom
     (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistingSheaf
       L n) U t
+
+open GradedQuasicoherentAlgebra in
+/-- **The morphism to the relative `Proj` of the section algebra on standard opens.** Let
+`φ = toRelativeProjSectionAlgebra L f hL`, let `U` be an open of `S` and let `t` be a section of
+`L^{⊗ n}` over `f⁻¹ U`, read as a section `s` of the degree-`n` component `f_* Symⁿ L` of the
+section algebra (`pushforwardTensorPowIsoSectionAlgebraObjX`). Then `φ` pulls the standard open
+`D₊(s)` of `Proj_S(⨁ₙ f_* Symⁿ L)` back to the nonvanishing locus `X_t` of `t`. -/
+theorem toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℕ) (U : S.Opens)
+    (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U)) :
+    toRelativeProjSectionAlgebra L f hL ⁻¹ᵁ ((sectionAlgebra f).obj L).obj.relativeProjBasicOpen
+        (DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) n
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t)) =
+      (TauCeti.tensorPow L.obj n).nonvanishingLocus t := by
+  -- The counit sends the pullback of `s` to the image of `t` in `Symⁿ L`.
+  have hs : CommMon.gradedSectionsMap (sectionAlgebraCounit L f).hom (f ⁻¹ᵁ U)
+      (pullbackGradedSections f ((sectionAlgebra f).obj L) le_rfl
+        (DirectSum.of _ n ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t))) =
+      DirectSum.of _ n
+        ((tensorPowToGradedSymmetricAlgebra ((toQuasicoherent X).obj L) n).app _ t) := by
+    rw [pullbackGradedSections_of, CommMon.gradedSectionsMap_of,
+      pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
+    congr 1
+    refine (sectionAlgebraCounit_app_pullbackSectionsLE_map L f n _ U _ le_rfl t).trans ?_
+    rw [Subsingleton.elim (homOfLE _) (𝟙 _), op_id, CategoryTheory.Functor.map_id,
+      ConcreteCategory.id_apply]
+  -- Split `φ` into its three factors and pull `D₊(s)` back along each. The source
+  -- `projectiveBundle X L.obj` of the middle factor is `Proj_X(Sym L)` only after unfolding, so
+  -- the steps are chained with `Eq.trans` rather than rewritten.
+  rw [toRelativeProjSectionAlgebra_def, Scheme.Hom.comp_preimage]
+  refine (congrArg ((projectiveBundle.rankOne L).inv ⁻¹ᵁ ·) ((Scheme.Hom.comp_preimage _ _ _).trans
+    ((congrArg (CommMon.relativeProjMap _ _ ⁻¹ᵁ ·)
+      (relativeProjPullbackHom_preimage_relativeProjBasicOpen _ f _)).trans
+    (((CommMon.relativeProjMap_preimage_relativeProjBasicOpen _ _ _).trans (congrArg _ hs)).trans
+      -- on `P(L)`, the standard open of the image of `t` is the preimage of `X_t`
+      (projectiveBundle.relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app
+        L n _ t))))).trans ?_
+  rw [← Scheme.Hom.comp_preimage, projectiveBundle.rankOne_inv_projection, Scheme.Hom.id_preimage]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

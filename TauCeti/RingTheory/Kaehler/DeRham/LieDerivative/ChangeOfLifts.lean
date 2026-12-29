@@ -20,8 +20,7 @@ give a homotopy `H`: the difference of the corrected actions is `D H + H D`.
 ## References
 
 * N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect
-  to parameters*, J. Math. Kyoto Univ. **8** (1968), §3, Theorem 2 (Čech construction,
-  as cited in GaussManinAndKatzPCurvature §3.3).
+  to parameters*, J. Math. Kyoto Univ. **8** (1968), §3, Theorem 2 (Čech construction).
 * N. M. Katz, *Algebraic solutions of differential equations (p-curvature and the Hodge
   filtration)*, Invent. Math. **18** (1972), p. 45, (3.4.1.5) (signed first-edge term).
 -/

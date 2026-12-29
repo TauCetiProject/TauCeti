@@ -41,6 +41,8 @@ namespace `ContinuousMap`, so that they can be used with dot notation (`g.vervaa
 * `ContinuousMap.vervaat_nonneg`, `ContinuousMap.vervaat_apply_zero`,
   `ContinuousMap.vervaat_apply_one`, `ContinuousMap.vervaat_nonneg_zero_one`: the Vervaat transform
   is a nonnegative path vanishing at `0` and `1`.
+* `ContinuousMap.cyclicShift_driftCorrected`, `ContinuousMap.vervaat_driftCorrected`: a path and
+  its drift-corrected path have the same cyclic shifts and the same Vervaat transform.
 * `TauCeti.vervaat_pos_of_unique_min`: the Vervaat transform is positive on `(0, 1)` when the
   drift-corrected path attains its minimum over `[0, 1)` at a single time.
 * `ContinuousMap.cyclicShift_comp_symm`, `TauCeti.vervaat_comp_symm_of_unique_min`: the cyclic
@@ -301,6 +303,12 @@ theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u 
   rw [cyclicShift_apply, Set.Icc.coe_one, Int.fract_add_one,
     driftCorrected_projIcc_fract g u rfl, sub_self]
 
+/-- A path and its drift-corrected path have the same cyclic shifts. -/
+@[simp] theorem cyclicShift_driftCorrected (g : C(I, ℝ)) (u : I) :
+    cyclicShift (driftCorrected g) u = cyclicShift g u := by
+  ext t
+  simp [cyclicShift_apply]
+
 /-- Time reversal exchanges the cyclic shifts by `u` and by `1 - u`: the cyclic shift by `u` of the
 reversed path `s ↦ g (1 - s)` is the reversed cyclic shift of `g` by `1 - u`. -/
 theorem cyclicShift_comp_symm (g : C(I, ℝ)) (u : I) :
@@ -350,6 +358,10 @@ theorem vervaat_nonneg (g : C(I, ℝ)) (t : I) : 0 ≤ vervaat g t := by
 theorem vervaat_nonneg_zero_one (g : C(I, ℝ)) :
     (∀ t, 0 ≤ vervaat g t) ∧ vervaat g 0 = 0 ∧ vervaat g 1 = 0 :=
   ⟨vervaat_nonneg g, vervaat_apply_zero g, vervaat_apply_one g⟩
+
+/-- A path and its drift-corrected path have the same Vervaat transform. -/
+@[simp] theorem vervaat_driftCorrected (g : C(I, ℝ)) : vervaat (driftCorrected g) = vervaat g := by
+  simp [vervaat_def]
 
 end ContinuousMap
 

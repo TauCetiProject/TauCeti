@@ -35,7 +35,8 @@ stabilization theorem.
   products (`inner_polarIsometry_polarIsometry`), with range the closure of the range of `T`
   (`range_polarIsometry`), and unique among continuous maps (`polarIsometry_unique`).
 * `TauCeti.AdjointableMap.polarUnitary`: for `T` and `T*` with dense range, the module unitary
-  `U : E ≅ F` with `U |T| = T` (`toAdjointableMap_polarUnitary_comp_abs`).
+  `U : E ≅ F` with `U |T| = T` (`toAdjointableMap_polarUnitary_comp_abs`). It is the only module
+  unitary with `U⁻¹ T` positive (`polarUnitary_eq_iff`).
 
 ## References
 
@@ -49,9 +50,10 @@ namespace TauCeti
 
 namespace AdjointableMap
 
-variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable {A E F G : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F] [CompleteSpace F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G] [CompleteSpace G]
 
 /-! ### The isometric part of `T` -/
 
@@ -138,6 +140,56 @@ theorem toAdjointableMap_polarUnitary_comp_abs (hT : DenseRange T)
     (hT' : DenseRange T.adjoint) :
     (T.polarUnitary hT hT').toAdjointableMap.comp T.abs = T :=
   ext fun x ↦ by simp
+
+variable {T}
+
+/-- The unitary of `T` is the only module unitary `U` for which `U⁻¹ ∘ T` is positive. -/
+theorem polarUnitary_eq_iff {hT : DenseRange T} {hT' : DenseRange T.adjoint}
+    {U : CStarModuleUnitary A E F} :
+    T.polarUnitary hT hT' = U ↔ ∀ x, 0 ≤ inner A x (U.symm (T x)) := by
+  refine ⟨?_, fun h ↦ DFunLike.coe_injective ?_⟩
+  · rintro rfl x
+    simpa using nonneg_iff_forall_inner_nonneg.mp (abs_nonneg T) x
+  · have hP : 0 ≤ U.symm.toAdjointableMap.comp T :=
+      nonneg_iff_forall_inner_nonneg.mpr (by simpa using h)
+    have habs : T.abs = U.symm.toAdjointableMap.comp T := by
+      refine abs_unique hP ?_
+      nth_rw 1 [← hP.isSelfAdjoint.star_eq]
+      exact ext fun x ↦ by simp [star_eq_adjoint, mul_def]
+    rw [coe_polarUnitary]
+    exact polarIsometry_unique T hT' (map_continuous U) fun x ↦ by simp [habs]
+
+/-- An adjointable map with dense range and dense-range adjoint is equal to its unitary if and only
+if it preserves the `A`-valued inner products. -/
+theorem coe_polarUnitary_eq_iff {hT : DenseRange T} {hT' : DenseRange T.adjoint} :
+    ⇑(T.polarUnitary hT hT') = T ↔ ∀ x y, inner A (T x) (T y) = inner A x y := by
+  refine ⟨fun h x y ↦ by rw [← h, CStarModuleUnitary.inner_map_map], fun h ↦ funext fun x ↦ ?_⟩
+  have habs : T.abs = .id A E :=
+    abs_eq_id_iff.mpr <| (adjoint_comp_self_eq_id_iff_inner_map_map _).mpr h
+  simpa [habs] using T.polarUnitary_apply_abs hT hT' x
+
+/-- Composing `T` with a module unitary `V` composes the unitary of `T` with `V`. -/
+theorem polarUnitary_toAdjointableMap_comp (hT : DenseRange T) (hT' : DenseRange T.adjoint)
+    (V : CStarModuleUnitary A F G) {hVT : DenseRange (V.toAdjointableMap.comp T)}
+    {hVT' : DenseRange (V.toAdjointableMap.comp T).adjoint} :
+    (V.toAdjointableMap.comp T).polarUnitary hVT hVT' = (T.polarUnitary hT hT').trans V :=
+  polarUnitary_eq_iff.mpr fun x ↦ by
+    simpa using nonneg_iff_forall_inner_nonneg.mp (abs_nonneg T) x
+
+/-- The unitary of an adjointable inverse `S` of `T` is the inverse of the unitary of `T`. -/
+theorem polarUnitary_eq_symm_of_comp_eq_id {S : AdjointableMap A F E} {hS : DenseRange S}
+    {hS' : DenseRange S.adjoint} (hT : DenseRange T) (hT' : DenseRange T.adjoint)
+    (hST : S.comp T = .id A E) : S.polarUnitary hS hS' = (T.polarUnitary hT hT').symm := by
+  have hST' (x : E) : S (T x) = x := by simpa using DFunLike.congr_fun hST x
+  have hTS : T ∘ S = _root_.id :=
+    hT.equalizer ((map_continuous T).comp (map_continuous S)) continuous_id
+      (funext fun x ↦ congrArg T (hST' x))
+  refine polarUnitary_eq_iff.mpr fun y ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, T x = y := ⟨S y, congrFun hTS y⟩
+  rw [CStarModuleUnitary.symm_symm, hST', ← CStarModuleUnitary.inner_symm_left,
+    polarUnitary_symm_apply_apply, ← adjoint_inner_right,
+    isSelfAdjoint_iff_adjoint_eq.mp (isSelfAdjoint_abs T)]
+  exact nonneg_iff_forall_inner_nonneg.mp (abs_nonneg T) x
 
 end Unitary
 

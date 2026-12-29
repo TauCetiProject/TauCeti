@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Component
 
 Over `ℤ`, restriction from `{1, 2, 6}` to `{1}` is injective, as `6` is joined to `1` through `2`,
 while restriction from `{1, 6}` to `{1}` is not: the order `2` that would join them is missing.
+Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel.
 
 Over `ℤ × ℚ` the set `{1, 2}` is a single comaximal class, which `{1}` meets, but restriction from
 `{1, 2}` to `{1}` is not injective. The factor `ℚ[q]^{1, 2}` splits into its two orders, and the
@@ -44,6 +45,16 @@ example :
       (restrict_injective_iff_chain_of_isNoetherianRing _).1 h 6 (by simp) (by norm_num)
     exact mk_one_ne_mk_six (Quotient.sound (cycloComaximalSetoid_of_reflTransGen
       (m := ⟨1, by simp⟩) (n := ⟨6, by simp⟩) hm))
+
+/-- Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel: it contains the element that
+is `0` at the order `1` and `1` at the order `2`. -/
+example : ∃ x : CycloCompletion ℚ {1, 2}, x ≠ 0 ∧
+    restrict ℚ (Set.singleton_subset_iff.2 (by simp : 1 ∈ ({1, 2} : Set ℕ))) x = 0 := by
+  have hS : ({1, 2} : Set ℕ).Pairwise fun m n ↦ IsCoprime (cyclotomic m ℚ) (cyclotomic n ℚ) :=
+    Pairwise.set_pairwise (fun _ _ ↦ cyclotomic.isCoprime_rat) _
+  refine ⟨(piSingletonEquiv hS).symm (Pi.single ⟨2, by simp⟩ 1),
+    piSingletonEquiv_symm_single_ne_zero hS two_pos, ?_⟩
+  simpa using restrict_piSingletonEquiv_symm hS (Pi.single ⟨2, by simp⟩ 1) ⟨1, by simp⟩
 
 /-- Over `ℤ × ℚ`, restriction from `{1, 2}` to `{1}` is not injective, although `{1, 2}` is a single
 comaximal class. -/
