@@ -17,8 +17,9 @@ import TauCeti.Topology.Path.Map
 
 Use the inverse of `AddCircle.openPartialHomeomorphCoe` at a missed parameter to lift the
 closure of the set's parameter-circle preimage. The lift fits in the interior of a real
-interval that projects injectively to the circle. The `Set.kernImage` of the projected
-interior under the curve map is an open neighborhood by `isClosedMap_iff_kernImage`.
+interval that projects injectively to the circle. The curve map is continuous, hence
+closed by compactness of the circle and the Hausdorff hypothesis. The `Set.kernImage` of
+the projected interior is an open neighborhood by `isClosedMap_iff_kernImage`.
 The real segment `Path.segment u v` supplies the affine parameter of the PL path, whose
 endpoints lie outside that neighborhood.
 
@@ -67,7 +68,7 @@ theorem exists_injective_pl_path_range_superset_inter.{u}
   have hfc : Continuous f :=
     (QuotientAddGroup.isQuotientMap_mk (AddSubgroup.zmultiples p)).continuous_iff.mpr hc
   obtain ⟨u, v, huv, hi, U, hUo, hKU, huU, hvU, htrace⟩ :=
-    AddCircle.exists_isOpen_superset_and_range_inter_subset_image_Icc f hfc hmiss
+    AddCircle.exists_isOpen_superset_and_range_inter_subset_image_Icc f hfc.isClosedMap hmiss
   let α := (Path.segment u v).map hc
   have hαcoe : (α : I → Y) = c ∘ Path.segment u v := Path.map_coe _ hc
   have hseg : range (Path.segment u v) = Icc u v :=
