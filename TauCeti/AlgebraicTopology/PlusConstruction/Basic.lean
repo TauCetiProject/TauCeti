@@ -63,7 +63,7 @@ groups, that the map is acyclic. That `X → X⁺` is acyclic is not proved here
 * `TauCeti.PlusConstruction.isClosedEmbedding_incl`: `X` is a closed subspace of `X⁺`.
 * `TauCeti.PlusConstruction.hom_ext`: maps out of `X⁺` are determined by their restrictions to `Y`
   and to the 3-cells.
-* `TauCeti.PlusConstruction.exists_comp_twoCellIncl_eq_iff`: a map out of `Y` extends over the
+* `TauCeti.PlusConstruction.exists_twoCellIncl_comp_eq_iff`: a map out of `Y` extends over the
   3-cells exactly when its composite with every attaching map is nullhomotopic.
 * `TauCeti.PlusConstruction.surjective_map_incl`, `TauCeti.PlusConstruction.ker_map_incl`: the map
   on fundamental groups is surjective with kernel `P`.
@@ -222,7 +222,7 @@ theorem hom_ext {Z : TopCat.{u}} {f g : TopCat.of (PlusConstruction γ) ⟶ Z}
 /-- **Maps extend over the 3-cells exactly when they kill the attaching spheres.** A map out of the
 space `Y` with the 2-cells attached extends to the plus construction if and only if its composite
 with every `attachingMap γ i` is nullhomotopic. -/
-theorem exists_comp_twoCellIncl_eq_iff {Z : TopCat.{u}} (f : TopCat.of (TwoCellAttachment γ) ⟶ Z) :
+theorem exists_twoCellIncl_comp_eq_iff {Z : TopCat.{u}} (f : TopCat.of (TwoCellAttachment γ) ⟶ Z) :
     (∃ g : TopCat.of (PlusConstruction γ) ⟶ Z, TopCat.ofHom (twoCellIncl γ) ≫ g = f) ↔
       ∀ i, (attachingMap γ i ≫ f).hom.Nullhomotopic :=
   exists_cellAttachmentIncl_comp_eq_iff_nullhomotopic (attachingMap γ) f
