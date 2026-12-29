@@ -173,11 +173,12 @@ theorem smoothedTheta_add_intCast_mul_add_intCast (c : ℕ) {τ : ℂ} (hτ : 0 
   rwa [mul_one, ← add_assoc] at h
 
 /-- For odd `c`, the smoothed theta function is even in `z`: `c-θ(τ, -z) = c-θ(τ, z)`, for every
-`τ`. The theta product satisfies `θ_q(t⁻¹) = -t⁻¹ θ_q(t)` for every `q`, and the resulting factors
-cancel because `2 · c(c-1)/2 + c = c²` and `c` is odd. -/
+`τ`. For even `c` it is odd in `z` instead. -/
 theorem smoothedTheta_neg {c : ℕ} (hc : Odd c) (τ z : ℂ) :
     smoothedTheta c τ (-z) = smoothedTheta c τ z := by
-  -- The defining product of `θ_q(t)` is symmetric under `t ↦ t⁻¹`.
+  -- The theta product satisfies `θ_q(t⁻¹) = -t⁻¹ θ_q(t)` for every `q`, since its defining product
+  -- is symmetric under `t ↦ t⁻¹`. The resulting factors cancel because `2 · c(c-1)/2 + c = c²`
+  -- and `c` is odd.
   have hθ (q w : ℂ) (hw : w ≠ 0) : qTheta q w⁻¹ = -w⁻¹ * qTheta q w := by
     simp_rw [qTheta_def, inv_inv, mul_comm (1 - q ^ (_ + 1) * w⁻¹)]
     field_simp

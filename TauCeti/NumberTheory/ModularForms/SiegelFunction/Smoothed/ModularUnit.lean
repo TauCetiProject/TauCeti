@@ -49,6 +49,8 @@ parameter `q^{1/N}`, is `N` times the smoothed Bernoulli exponent
   (`TauCeti.ModularForm.smoothedSiegelUnit_ofQuotient_mk`).
 * `TauCeti.ModularForm.unop_modularFunctionAction_smoothedSiegelUnit`: for `c` prime to `6`,
   `γ ∈ SL(2, ℤ)` sends `c-g_{a/N}` to `c-g_{a γ/N}`.
+* `TauCeti.ModularForm.compactifiedQuotientComap_smoothedSiegelUnit`: for `M ∣ N` with
+  `12 ∣ gcd(12, M) (c² - 1)`, the pullback of `c-g_{a/M}` to `X(N)` is `c-g_{(N/M) a/N}`.
 * `TauCeti.ModularForm.order_smoothedSiegelUnit_ofCusp`: the order of `c-g_{a/N}` at the cusp
   `γ ∞` of `X(N)`.
 
@@ -188,12 +190,12 @@ theorem twelve_dvd_gcd_mul_sq_sub_one_of_coprime (hc : c.Coprime 6) :
     (Nat.isCoprime_iff_coprime.mpr hc))).mul_left _
 
 /-- For `c` prime to `A`, the last Kubert–Lang condition `12 ∣ gcd(12, A N) (c² - 1)` at level
-`A N` implies it at level `N`. Since `gcd(12, A N) ∣ A gcd(12, N)`, the factors `4` and `3` of `12`
-pass to level `N` when they are prime to `A`; if `2 ∣ A` then `c` is odd and `8 ∣ c² - 1`, and if
-`3 ∣ A` then `3 ∤ c` and `3 ∣ c² - 1`. -/
+`A N` implies it at level `N`. -/
 theorem twelve_dvd_gcd_mul_sq_sub_one_of_mul {A : ℕ} (hcA : c.Coprime A)
     (h : (12 : ℤ) ∣ Nat.gcd 12 (A * N) * ((c : ℤ) ^ 2 - 1)) :
     (12 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) := by
+  -- Since `gcd(12, A N) ∣ A gcd(12, N)`, the factors `4` and `3` of `12` pass to level `N` when
+  -- they are prime to `A`; otherwise `c² - 1` supplies them.
   have hAN : (Nat.gcd 12 (A * N) : ℤ) * ((c : ℤ) ^ 2 - 1) ∣
       A * (Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1)) := by
     rw [← mul_assoc]
