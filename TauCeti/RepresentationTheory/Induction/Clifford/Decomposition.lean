@@ -106,7 +106,8 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver
     let U := (Fin m → k) →ₗ[k] Fin d → k
     let test (x : N) : Module.End k U →ₗ[k] k :=
       LinearMap.trace k U ∘ₗ LinearMap.mulLeft k (τ x)
-    obtain ⟨S, hS⟩ := exists_finset_iInf_ker_eq test
+    obtain ⟨S, hS⟩ := exists_finset_iInf_ker_eq
+      (R := k) (N := Module.End k U) (M := k) (ι := N) test
     have htest (y : N) : (∀ x ∈ S, τ.character (x * y) = 0) ↔
         ∀ x, τ.character (x * y) = 0 := by
       simpa only [test, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
