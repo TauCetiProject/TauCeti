@@ -96,6 +96,20 @@ theorem hahnModuleEquiv_apply [Module.FinitePresentation R V] (u : currentAlgebr
     hahnModuleEquiv R V u = _root_.HahnModule.tensorProductToHahnModule ℤ R V u :=
   (rfl)
 
+/-- The current of the coefficient comparison of `u` is `u`. -/
+@[simp]
+theorem hahnModuleEquiv_symm_tensorProductToHahnModule [Module.FinitePresentation R V]
+    (u : currentAlgebra R V) :
+    (hahnModuleEquiv R V).symm (_root_.HahnModule.tensorProductToHahnModule ℤ R V u) = u :=
+  (hahnModuleEquiv R V).symm_apply_apply u
+
+/-- The coefficient comparison of the current of a vector-valued Laurent series is the series. -/
+@[simp]
+theorem tensorProductToHahnModule_hahnModuleEquiv_symm [Module.FinitePresentation R V]
+    (x : _root_.HahnModule ℤ R V) :
+    _root_.HahnModule.tensorProductToHahnModule ℤ R V ((hahnModuleEquiv R V).symm x) = x :=
+  (hahnModuleEquiv R V).apply_symm_apply x
+
 /-- Tensor currents are dense in vector-valued Laurent series, even for nonfree coefficient
 modules: their image contains the dense span of Laurent monomials. -/
 theorem denseRange_tensorProductToHahnModule :

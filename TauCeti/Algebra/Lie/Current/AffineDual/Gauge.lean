@@ -69,7 +69,7 @@ namespace TauCeti.CurrentAlgebra
 section Action
 
 variable {k L Γ : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] [Group Γ]
-  [TopologicalSpace k] [IsTopologicalRing k] {κ : LinearMap.BilinForm k L}
+  [TopologicalSpace k] [ContinuousAdd k] [ContinuousConstSMul k k] {κ : LinearMap.BilinForm k L}
   (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- **Maurer–Cartan actions on functionals.** Let a group `Γ` act on the formal currents by Lie
@@ -98,13 +98,13 @@ local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (
 -- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
 variable {κ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
   (hκ : κ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hκs : κ.IsSymm)
-  [TopologicalSpace R]
+  [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul R R]
 
 /-- **The gauge action of loops is their coadjoint action.** The value of the functional of
 `(Ad g A - c dlog g, c)` at `g · v` is the value of the functional of `(A, c)` at `v`. For `c = 1`
 the current `Ad g A - dlog g` is the gauge transform of the connection `d + A dt`
 (`TauCeti.CurrentAlgebra.tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv`). -/
-theorem affineFunctional_lift_loopMaurerCartanAction [IsTopologicalRing R]
+theorem affineFunctional_lift_loopMaurerCartanAction
     (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (p : C × R)
     (v : LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear R 𝔤 (-κ) hκ.neg hκs.neg)) :
     affineFunctional hκ hκs (loopAdjoint R H g p.1 - p.2 • loopLogDeriv R H g, p.2)
@@ -116,7 +116,7 @@ theorem affineFunctional_lift_loopMaurerCartanAction [IsTopologicalRing R]
 Lie algebra to its dual, then a loop `g` preserving `κ` carries the connection `d + A dt` to
 `d + A' dt` by a gauge transformation exactly when the functional of `A'` at `g · v` is the
 functional of `A` at `v`, for every element `v` of the central extension. -/
-theorem pointGauge_eq_iff_forall_affineFunctional [IsTopologicalRing R]
+theorem pointGauge_eq_iff_forall_affineFunctional
     (hκi : Function.Injective κ) (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (A A' : C) :
     (relativeLaurentSeriesDerivation R R).pointGauge (g : WithConv (H →ₐ[R] R⸨X⸩)) (e A) = e A' ↔
       ∀ v, affineFunctional hκ hκs (A', 1)
@@ -134,7 +134,7 @@ theorem pointGauge_eq_iff_forall_affineFunctional [IsTopologicalRing R]
 
 /-- **The gauge stabilizer of a connection is the stabilizer of its functional**, among the loops
 preserving a form `κ` which is injective as a map from the Lie algebra to its dual. -/
-theorem mem_pointGaugeStabilizer_iff_forall_affineFunctional [IsTopologicalRing R]
+theorem mem_pointGaugeStabilizer_iff_forall_affineFunctional
     (hκi : Function.Injective κ) (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (A : C) :
     (g : WithConv (H →ₐ[R] R⸨X⸩)) ∈
         (relativeLaurentSeriesDerivation R R).pointGaugeStabilizer (e A) ↔

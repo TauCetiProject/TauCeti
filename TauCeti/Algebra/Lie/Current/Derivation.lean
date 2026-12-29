@@ -74,6 +74,9 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
+  `TauCeti.CurrentAlgebra.residueProductPairing_smul_vectorFieldDerivation_add_lie_left`:
+  integration by parts, and the residue product pairing with a covariant derivative.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
@@ -244,6 +247,35 @@ theorem residuePairing_eq_residueProductPairing (Φ : LinearMap.BilinForm R L) (
     | tmul g y =>
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
+
+/-- **Integration by parts for the residue product pairing**: `Res Φ(u', v) dt = -Res Φ(u, dv)`, for
+every bilinear form `Φ`. -/
+theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.BilinForm R L)
+    (u v : C) :
+    residueProductPairing R L Φ (vectorFieldDerivation R L 1 u) v = -residuePairing R L Φ u v := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, hv₁, hv₂, neg_add]
+    | tmul g y =>
+      rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
+        LaurentSeries.residuePairing_eq_neg_swap, neg_mul, neg_neg,
+        LaurentSeries.residuePairing_eq_residueProductPairing,
+        LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
+        mul_comm g]
+
+/-- **The covariant derivative and the residue pairings.** For an invariant form `Φ`, a scalar `c`
+and currents `A`, `u` and `v`,
+`Res Φ(c u' + [A, u], v) dt = Res Φ(A, [u, v]) dt - c Res Φ(u, dv)`. -/
+theorem residueProductPairing_smul_vectorFieldDerivation_add_lie_left
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (c : R) (A u v : C) :
+    residueProductPairing R L Φ (c • vectorFieldDerivation R L 1 u + ⁅A, u⁆) v =
+      residueProductPairing R L Φ A ⁅u, v⁆ - c * residuePairing R L Φ u v := by
+  have h := lieInvariant_residueProductPairing R L hΦ u A v
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, neg_inj] at h
+  rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h,
+    residueProductPairing_vectorFieldDerivation_one_left, smul_neg, smul_eq_mul, neg_add_eq_sub]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :

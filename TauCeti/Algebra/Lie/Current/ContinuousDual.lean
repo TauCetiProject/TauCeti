@@ -21,8 +21,8 @@ generated projective one, and let `Φ` be a bilinear form on `V`. A formal curre
 
 `u ↦ Res Φ(A, u) dt`
 
-on the currents, which is continuous for the order topology and every ring topology of `R`, being
-locally constant (`TauCeti.CurrentAlgebra.residueFunctional`). If `Φ` identifies `V` with its dual
+on the currents, which is continuous for the order topology and any topology on `R`, being locally
+constant (`TauCeti.CurrentAlgebra.residueFunctional`). If `Φ` identifies `V` with its dual
 and `R` is discrete, then every continuous functional has this form for exactly one `A`
 (`TauCeti.CurrentAlgebra.residueFunctionalEquiv`), so that the currents are their own continuous
 dual. The topology of `R` matters here: for `V = R` the ring of `p`-adic integers with its `p`-adic
@@ -54,9 +54,15 @@ namespace TauCeti.CurrentAlgebra
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] (Φ : LinearMap.BilinForm R V)
   [TopologicalSpace R]
 
+section Functional
+
+-- These make the continuous functionals an `R`-module; joint continuity of the multiplication of
+-- `R` is not needed.
+variable [ContinuousAdd R] [ContinuousConstSMul R R]
+
 /-- The continuous linear functional `u ↦ Res Φ(A, u) dt` on the formal currents defined by a
 current `A`. -/
-def residueFunctional [IsTopologicalRing R] :
+def residueFunctional :
     currentAlgebra R V →ₗ[R] (currentAlgebra R V →L[R] R) where
   toFun A := ⟨residueProductPairing R V Φ A,
     (isLocallyConstant_residueProductPairing R V Φ A).continuous⟩
@@ -65,17 +71,23 @@ def residueFunctional [IsTopologicalRing R] :
 
 /-- The value of the functional of `A` at `u` is the residue product pairing `Res Φ(A, u) dt`. -/
 @[simp]
-theorem residueFunctional_apply [IsTopologicalRing R] (A u : currentAlgebra R V) :
+theorem residueFunctional_apply (A u : currentAlgebra R V) :
     residueFunctional Φ A u = residueProductPairing R V Φ A u :=
   (rfl)
 
 variable {Φ} in
-/-- A current is determined by its functional if the form is injective as a map to the dual. -/
-theorem residueFunctional_injective [IsTopologicalRing R] [Module.Projective R V]
-    (hΦ : Function.Injective Φ) : Function.Injective (residueFunctional Φ) :=
-  (injective_iff_map_eq_zero _).2 fun A hA ↦ ext R V fun n ↦ hΦ <| LinearMap.ext fun x ↦ by
-    simpa [residueProductPairing_single_tmul_right] using
-      DFunLike.congr_fun hA (HahnSeries.single (-1 - n) 1 ⊗ₜ x)
+/-- A current is determined by its functional if the form is injective as a map to the dual and the
+currents are separated, for instance if `V` is projective. -/
+theorem residueFunctional_injective [T0Space (currentAlgebra R V)]
+    (hΦ : Function.Injective Φ) : Function.Injective (residueFunctional Φ) := by
+  refine (injective_iff_map_eq_zero _).2 fun A hA ↦
+    (isInducing_tensorProductToHahnModule R V).injective ?_
+  ext n
+  refine hΦ (LinearMap.ext fun x ↦ ?_)
+  simpa [residueProductPairing_single_tmul_right] using
+    DFunLike.congr_fun hA (HahnSeries.single (-1 - n) 1 ⊗ₜ x)
+
+end Functional
 
 variable [DiscreteTopology R]
 
@@ -97,14 +109,16 @@ theorem residueDual_tensorProductToHahnModule_baseChange (A u : currentAlgebra R
 
 variable [Module.FinitePresentation R V] {Φ}
 
-/-- If `Φ` identifies `V` with its dual, then every continuous functional on the formal currents,
-for the discrete topology on `R`, is `u ↦ Res Φ(A, u) dt` for exactly one current `A`. -/
+/-- If `V` is finitely presented and `Φ` identifies it with its dual, then every continuous
+functional on the formal currents, for the discrete topology on `R`, is `u ↦ Res Φ(A, u) dt` for
+exactly one current `A`. -/
 theorem residueFunctional_bijective (hΦ : Function.Bijective Φ) :
     Function.Bijective (residueFunctional Φ) := by
   have : Module.FinitePresentation R (Dual R V) := .of_equiv (LinearEquiv.ofBijective Φ hΦ)
   have hb : Function.Bijective (LinearMap.baseChange R⸨X⸩ Φ) := by
-    have := ((LinearEquiv.ofBijective Φ hΦ).lTensor R⸨X⸩).bijective
-    rwa [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor] at this
+    have hΦ' : (LinearEquiv.ofBijective Φ hΦ : V →ₗ[R] Dual R V) = Φ := by ext; simp
+    rw [← hΦ', ← LinearEquiv.coe_baseChange]
+    exact ((LinearEquiv.ofBijective Φ hΦ).baseChange R R⸨X⸩ _ _).bijective
   let e := hahnModuleEquiv R V
   have h : ⇑(residueFunctional Φ) = (e.symm.arrowCongrEquiv (.refl R R)) ∘
       HahnModule.residueDualEquiv R V ∘ hahnModuleEquiv R (Dual R V) ∘
@@ -115,9 +129,9 @@ theorem residueFunctional_bijective (hΦ : Function.Bijective Φ) :
   exact (Equiv.bijective _).comp ((LinearEquiv.bijective _).comp
     ((hahnModuleEquiv R _).bijective.comp hb))
 
-/-- **The currents are their own continuous dual.** If `Φ` identifies `V` with its dual, then
-`A ↦ (u ↦ Res Φ(A, u) dt)` identifies the formal currents with the continuous linear functionals on
-them. -/
+/-- **The currents are their own continuous dual.** If `V` is finitely presented, `Φ` identifies it
+with its dual and `R` is discrete, then `A ↦ (u ↦ Res Φ(A, u) dt)` identifies the formal currents
+with the continuous linear functionals on them. -/
 def residueFunctionalEquiv (hΦ : Function.Bijective Φ) :
     currentAlgebra R V ≃ₗ[R] (currentAlgebra R V →L[R] R) :=
   LinearEquiv.ofBijective _ (residueFunctional_bijective hΦ)
@@ -134,5 +148,12 @@ theorem residueFunctional_residueFunctionalEquiv_symm (hΦ : Function.Bijective 
     (ℓ : currentAlgebra R V →L[R] R) :
     residueFunctional Φ ((residueFunctionalEquiv hΦ).symm ℓ) = ℓ :=
   (residueFunctionalEquiv hΦ).apply_symm_apply ℓ
+
+/-- The current representing the functional of `A` is `A`. -/
+@[simp]
+theorem residueFunctionalEquiv_symm_residueFunctional (hΦ : Function.Bijective Φ)
+    (A : currentAlgebra R V) :
+    (residueFunctionalEquiv hΦ).symm (residueFunctional Φ A) = A :=
+  (residueFunctionalEquiv hΦ).symm_apply_apply A
 
 end TauCeti.CurrentAlgebra

@@ -13,9 +13,10 @@ public import TauCeti.Algebra.Lie.Current.AffinePoisson
 
 Let `L` be a Lie algebra over a commutative ring `k` with a basis `b`, let `κ` be an invariant
 symmetric bilinear form on `L`, and let `ĝ = L((t)) ⊕ k K` be the central extension of the formal
-currents of level `κ`, as in `TauCeti.Algebra.Lie.Current.AffineDual.Basic`. That file identifies
-the formal connections `d + A dt` with the continuous functionals on `ĝ` of level one. This file
-identifies the functions on connections, and their affine Poisson bracket, in the same way.
+currents of level `κ`, as in `TauCeti.Algebra.Lie.Current.AffineDual.Basic`. That file attaches to
+a formal connection `d + A dt` a continuous functional on `ĝ` of level one, and shows that these are
+all of them if `k` is discrete, `L` is finitely presented and `κ` identifies `L` with its dual. This
+file describes the functions on connections, and their affine Poisson bracket, in terms of `ĝ`.
 
 An element `v = x + a K` of `ĝ` is a linear function on the dual of `ĝ`, and its restriction to the
 hyperplane of level one is the function
@@ -32,10 +33,11 @@ bracket is the restriction of the Lie–Poisson bracket of the dual of `ĝ` to t
 The coordinate algebra of connections is the universal algebra of functions on the hyperplane: the
 continuous linear maps `ℓ` from `ĝ` to a complete Hausdorff linearly topologized `k`-algebra `S`
 with `ℓ K = 1` are the restrictions along `v ↦ H_v` of the continuous algebra homomorphisms to `S`,
-each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftEquiv`). No condition on `κ` is needed for
-this. If `κ` identifies `L` with its dual, it follows that the connections `d + A dt` over any
-commutative `k`-algebra `S` are the `S`-valued continuous linear functionals on `ĝ` of level one
-(`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the discrete topology on `S`.
+each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftEquiv`). This needs none of the three
+hypotheses above. If `κ` identifies `L` with its dual, it follows that the connections `d + A dt`
+over any commutative `k`-algebra `S` are the `S`-valued continuous linear functionals on `ĝ` of
+level one (`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the discrete topology on
+`S`.
 
 ## Main definitions
 
@@ -92,19 +94,18 @@ central extension of level `κ`: the restriction of the linear function `v` on t
 extension to the hyperplane of level one. -/
 def affineHamiltonian : ĝ →L[k] LaurentCoordinateAlgebra ι k where
   toLinearMap := hamiltonian b ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
-    Algebra.linearMap k _ ∘ₗ (TrivialLieModule.equiv k C k).toLinearMap ∘ₗ LinearMap.snd k _ _ ∘ₗ
-      (LieAlgebra.ofProdLinearEquiv cκ).symm.toLinearMap
-  cont := by
-    simpa [Function.comp_def] using
-      ((continuous_hamiltonian b).comp (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
-        ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
-          fun a ↦ algebraMap k _ (TrivialLieModule.equiv k C k a)).continuous
+    Algebra.linearMap k _ ∘ₗ centralCoordinateForm (-κ) hκ.neg hκs.neg 1
+  cont := (((continuous_hamiltonian b).comp
+    (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
+      ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
+        fun a ↦ algebraMap k _ (TrivialLieModule.equiv k C k a)).continuous).congr fun v ↦ by
+          simp [centralCoordinateForm_apply]
 
 /-- The function of an element of the extension in terms of its two coordinates. -/
 theorem affineHamiltonian_apply (v : ĝ) :
     affineHamiltonian b hκ hκs v = hamiltonian b (proj cκ v) +
       algebraMap k _ (TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2) := by
-  simp [affineHamiltonian]
+  simp [affineHamiltonian, centralCoordinateForm_apply]
 
 /-- The function of `x + a K` is `H_x + a`. -/
 @[simp]
@@ -132,8 +133,8 @@ theorem affinePoisson_affineHamiltonian_affineHamiltonian (v w : ĝ) :
 /-- **The value of `H_v` at a connection** `d + A dt` is the value at `v` of the functional of level
 one of the connection. -/
 @[simp]
-theorem evalConnection_affineHamiltonian [TopologicalSpace k] [IsTopologicalRing k] (A : C)
-    (v : ĝ) :
+theorem evalConnection_affineHamiltonian [TopologicalSpace k] [ContinuousAdd k]
+    [ContinuousConstSMul k k] (A : C) (v : ĝ) :
     evalConnection b κ A (affineHamiltonian b hκ hκs v) = affineFunctional hκ hκs (A, 1) v := by
   simp [affineHamiltonian_apply, affineFunctional_apply]
 
@@ -169,11 +170,12 @@ topologized algebra. If `ℓ` has level one, it extends `ℓ` along `v ↦ H_v`
 def levelOneLift (ℓ : ĝ →L[k] S) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
   lift _ (exists_forall_apply_mem b hκ hκs ℓ)
 
-/-- The extension of a continuous linear map is continuous. -/
+/-- The homomorphism with `H_x ↦ ℓ x` for every current `x` is continuous. -/
 theorem continuous_levelOneLift (ℓ : ĝ →L[k] S) : Continuous (levelOneLift b hκ hκs ℓ) :=
   continuous_lift _
 
-/-- The extension of `ℓ` takes the function `H_x` of a current `x` to `ℓ x`. -/
+/-- The homomorphism of `ℓ`, of any level, extends the restriction of `ℓ` to the currents: it takes
+the function `H_x` of a current `x` to `ℓ x`. -/
 @[simp]
 theorem levelOneLift_hamiltonian (ℓ : ĝ →L[k] S) (x : C) :
     levelOneLift b hκ hκs ℓ (hamiltonian b x) = ℓ (inl cκ x) := by
@@ -186,7 +188,8 @@ theorem levelOneLift_hamiltonian (ℓ : ĝ →L[k] S) (x : C) :
   obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
   simp [hamiltonian_single_tmul, levelOneLift]
 
-/-- The extension of a linear map `ℓ` of level one takes `H_v` to `ℓ v`. -/
+/-- If `ℓ` has level one, then its homomorphism extends `ℓ` itself: it takes `H_v` to `ℓ v`. -/
+@[simp]
 theorem levelOneLift_affineHamiltonian {ℓ : ĝ →L[k] S} (hℓ : ℓ (centralElement cκ) = 1) (v : ĝ) :
     levelOneLift b hκ hκs ℓ (affineHamiltonian b hκ hκs v) = ℓ v := by
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
@@ -260,8 +263,9 @@ theorem connectionFunctional_ofProd_single_tmul (A : S⸨X⸩ ⊗[k] L) (j : ℤ
   simp [connectionFunctional_apply, evalConnection_hamiltonian_single_tmul]
 
 /-- Over the base ring the functional of a connection is the functional of the pair `(A, 1)`. -/
-theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [IsTopologicalRing k]
-    (A : C) : connectionFunctional b hκ hκs A = affineFunctional hκ hκs (A, 1) := by
+theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [ContinuousAdd k]
+    [ContinuousConstSMul k k] (A : C) :
+    connectionFunctional b hκ hκs A = affineFunctional hκ hκs (A, 1) := by
   ext v
   rw [connectionFunctional_apply, evalConnection_affineHamiltonian]
 

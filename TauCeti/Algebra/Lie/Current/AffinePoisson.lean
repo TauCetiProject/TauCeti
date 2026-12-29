@@ -662,15 +662,8 @@ variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 theorem evalConnection_affinePoisson_hamiltonian_hamiltonian (A x y : currentAlgebra k L) :
     evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) (hamiltonian b y)) =
       residueProductPairing k L κ (vectorFieldDerivation k L 1 x + ⁅A, x⁆) y := by
-  have h₁ := lieInvariant_residueProductPairing k L hκ x A y
-  have h₂ := residuePairing_eq_neg_swap k L hκs x y
-  rw [residuePairing_eq_residueProductPairing κ y,
-    (isSymm_residueProductPairing k L hκs).eq] at h₂
-  have h₃ : residueProductPairing k L κ ⁅x, A⁆ y = -residueProductPairing k L κ ⁅A, x⁆ y := by
-    rw [← lie_skew, map_neg, LinearMap.neg_apply]
-  simp only [affinePoisson_hamiltonian_hamiltonian, map_sub, map_add, LinearMap.add_apply,
-    AlgHom.commutes, Algebra.algebraMap_self_apply, evalConnection_hamiltonian]
-  linear_combination h₁ - h₂ - h₃
+  simpa using
+    (residueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ 1 A x y).symm
 
 /-- **The Hamiltonian vector field of `H_x` is the covariant derivative of `x`.** For every
 function `f` on connections,

@@ -27,14 +27,14 @@ connection when `c = 1`, and also the continuous linear functional
 
 `λ_(A, c)(x + a K) = Res κ(A, x) dt + a c`
 
-on `ĝ` (`TauCeti.CurrentAlgebra.affineFunctional`). If `κ` identifies `L` with its dual, and `k` is
-discrete, then these are all the continuous functionals on `ĝ`, and the value `c` at the central
-element `K` is the level. In particular the connections `d + A dt` are the hyperplane of the
-functionals of level one in the continuous dual of `ĝ`
-(`TauCeti.CurrentAlgebra.levelHyperplaneEquiv`, for `c = 1`).
+on `ĝ` (`TauCeti.CurrentAlgebra.affineFunctional`). Its value `c` at the central element `K` is its
+level. If `L` is finitely presented as a `k`-module, `κ` identifies `L` with its dual, and `k` is
+discrete, then these are all the continuous functionals on `ĝ`, each for exactly one pair `(A, c)`.
+In particular the connections `d + A dt` are then the hyperplane of the functionals of level one in
+the continuous dual of `ĝ` (`TauCeti.CurrentAlgebra.levelHyperplaneEquiv`, for `c = 1`).
 
-Under this identification the coadjoint action of `ĝ` is the infinitesimal gauge action. For `v ∈ ĝ`
-over the current `x`,
+On these functionals the coadjoint action of `ĝ` is the infinitesimal gauge action, without these
+hypotheses. For `v ∈ ĝ` over the current `x`,
 
 `⁅v, λ_(A, c)⁆ = λ_([x, A] - c x', 0)`
 
@@ -47,9 +47,10 @@ logarithmic derivative of a loop: they carry `λ_(A, c)` to `λ_(φ A - c θ, c)
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.affineFunctional`: the functional `λ_(A, c)`.
-* `TauCeti.CurrentAlgebra.affineFunctionalEquiv`: the continuous dual of `ĝ` is `L((t)) × k`.
-* `TauCeti.CurrentAlgebra.levelHyperplaneEquiv`: the functionals of level `c` are the operators
-  `c d + A dt`.
+* `TauCeti.CurrentAlgebra.affineFunctionalEquiv`: the continuous dual of `ĝ` is `L((t)) × k`, if `L`
+  is finitely presented and self-dual under `κ`, and `k` is discrete.
+* `TauCeti.CurrentAlgebra.levelHyperplaneEquiv`: under the same hypotheses, the functionals of level
+  `c` are the operators `c d + A dt`.
 
 ## Main results
 
@@ -92,7 +93,7 @@ local notation "ĝ" => LieAlgebra.ofTwoCocycle cκ
 
 section Functional
 
-variable [IsTopologicalRing k]
+variable [ContinuousAdd k] [ContinuousConstSMul k k]
 
 /-- The continuous linear functional `x + a K ↦ Res κ(A, x) dt + a c` on the central extension of
 level `κ`, attached to a current `A` and a scalar `c`. For `c = 1` it is the functional of the
@@ -100,22 +101,20 @@ formal connection `d + A dt`. -/
 def affineFunctional : C × k →ₗ[k] (ĝ →L[k] k) where
   toFun p :=
     { toLinearMap := residueProductPairing k L κ p.1 ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
-        p.2 • ((TrivialLieModule.equiv k C k).toLinearMap ∘ₗ LinearMap.snd k _ _ ∘ₗ
-          (LieAlgebra.ofProdLinearEquiv cκ).symm.toLinearMap)
-      cont := by
-        simpa [Function.comp_def, Pi.smul_def] using
-          ((residueFunctional κ p.1).continuous.comp
-            (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
-            ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
-              fun a ↦ p.2 • TrivialLieModule.equiv k C k a).continuous }
-  map_add' p q := by ext v; simp [add_mul]; ring
-  map_smul' r p := by ext v; simp [mul_assoc, mul_add]
+        centralCoordinateForm (-κ) hκ.neg hκs.neg p.2
+      cont := (((residueFunctional κ p.1).continuous.comp
+        (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
+          ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
+            fun a ↦ p.2 * TrivialLieModule.equiv k C k a).continuous).congr fun v ↦ by
+              simp [centralCoordinateForm_apply] }
+  map_add' p q := by ext v; simp [centralCoordinateForm_apply, add_mul]; ring
+  map_smul' r p := by ext v; simp [centralCoordinateForm_apply, mul_assoc, mul_add]
 
 /-- The functional of `(A, c)` in terms of the two coordinates of the extension. -/
 theorem affineFunctional_apply (p : C × k) (v : ĝ) :
     affineFunctional hκ hκs p v = residueProductPairing k L κ p.1 (proj cκ v) +
       p.2 * TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2 := by
-  simp [affineFunctional]
+  simp [affineFunctional, centralCoordinateForm_apply]
 
 /-- The value of the functional of `(A, c)` at `x + a K` is `Res κ(A, x) dt + a c`. -/
 @[simp]
@@ -140,8 +139,9 @@ private theorem affineFunctional_injective_of_residueFunctional
     simpa using DFunLike.congr_fun hp (ofProd cκ (x, 0))
   · simpa using DFunLike.congr_fun hp (centralElement cκ)
 
-/-- The pair `(A, c)` is determined by its functional if `κ` is injective as a map to the dual. -/
-theorem affineFunctional_injective [Module.Projective k L] (hκi : Function.Injective κ) :
+/-- The pair `(A, c)` is determined by its functional if `κ` is injective as a map to the dual and
+the currents are separated, for instance if `L` is projective. -/
+theorem affineFunctional_injective [T0Space C] (hκi : Function.Injective κ) :
     Function.Injective (affineFunctional hκ hκs) :=
   affineFunctional_injective_of_residueFunctional hκ hκs (residueFunctional_injective hκi)
 
@@ -154,8 +154,9 @@ section Dual
 variable [DiscreteTopology k] [Module.FinitePresentation k L] (hκb : Function.Bijective κ)
 
 include hκb in
-/-- If `κ` identifies `L` with its dual, then every continuous functional on the central extension,
-for the discrete topology on `k`, is the functional of exactly one pair `(A, c)`. -/
+/-- If `L` is finitely presented and `κ` identifies it with its dual, then every continuous
+functional on the central extension, for the discrete topology on `k`, is the functional of exactly
+one pair `(A, c)`. -/
 theorem affineFunctional_bijective : Function.Bijective (affineFunctional hκ hκs) := by
   have hb := residueFunctional_bijective hκb
   refine ⟨affineFunctional_injective_of_residueFunctional hκ hκs hb.1, fun ℓ ↦ ?_⟩
@@ -167,9 +168,10 @@ theorem affineFunctional_bijective : Function.Bijective (affineFunctional hκ h�
   rw [affineFunctional_ofProd, LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement cκ x a,
     map_add, map_smul, smul_eq_mul, mul_comm, hx]
 
-/-- **The continuous dual of the affine central extension.** If `κ` identifies `L` with its dual,
-then `(A, c) ↦ (x + a K ↦ Res κ(A, x) dt + a c)` identifies the pairs of a current and a scalar
-with the continuous linear functionals on the central extension of level `κ`. -/
+/-- **The continuous dual of the affine central extension.** If `L` is finitely presented, `κ`
+identifies it with its dual and `k` is discrete, then `(A, c) ↦ (x + a K ↦ Res κ(A, x) dt + a c)`
+identifies the pairs of a current and a scalar with the continuous linear functionals on the central
+extension of level `κ`. -/
 def affineFunctionalEquiv : (C × k) ≃ₗ[k] (ĝ →L[k] k) :=
   LinearEquiv.ofBijective _ (affineFunctional_bijective hκ hκs hκb)
 
@@ -185,23 +187,28 @@ theorem affineFunctional_affineFunctionalEquiv_symm (ℓ : ĝ →L[k] k) :
     affineFunctional hκ hκs ((affineFunctionalEquiv hκ hκs hκb).symm ℓ) = ℓ :=
   (affineFunctionalEquiv hκ hκs hκb).apply_symm_apply ℓ
 
+/-- The pair representing the functional of `(A, c)` is `(A, c)`. -/
+@[simp]
+theorem affineFunctionalEquiv_symm_affineFunctional (p : C × k) :
+    (affineFunctionalEquiv hκ hκs hκb).symm (affineFunctional hκ hκs p) = p :=
+  (affineFunctionalEquiv hκ hκs hκb).symm_apply_apply p
+
 /-- The scalar of a continuous functional is its level, the value at the central element. -/
 @[simp]
 theorem affineFunctionalEquiv_symm_snd (ℓ : ĝ →L[k] k) :
     ((affineFunctionalEquiv hκ hκs hκb).symm ℓ).2 = ℓ (centralElement cκ) := by
   rw [← affineFunctional_centralElement hκ hκs, affineFunctional_affineFunctionalEquiv_symm]
 
-/-- **Connections are a hyperplane in the dual of the affine central extension.** If `κ` identifies
-`L` with its dual, then for every scalar `c` the map `A ↦ (x + a K ↦ Res κ(A, x) dt + a c)` is a
-bijection from the formal currents, that is from the operators `c d + A dt`, onto the continuous
-functionals of level `c`, those with value `c` at the central element `K`. For `c = 1` these are the
-formal connections `d + A dt` and the hyperplane of level one. -/
+/-- **Connections are a hyperplane in the dual of the affine central extension.** If `L` is finitely
+presented, `κ` identifies it with its dual and `k` is discrete, then for every scalar `c` the map
+`A ↦ (x + a K ↦ Res κ(A, x) dt + a c)` is a bijection from the formal currents, that is from the
+operators `c d + A dt`, onto the continuous functionals of level `c`, those with value `c` at the
+central element `K`. For `c = 1` these are the formal connections `d + A dt` and the hyperplane of
+level one. -/
 def levelHyperplaneEquiv (c : k) : C ≃ {ℓ : ĝ →L[k] k // ℓ (centralElement cκ) = c} where
   toFun A := ⟨affineFunctional hκ hκs (A, c), by simp⟩
   invFun ℓ := ((affineFunctionalEquiv hκ hκs hκb).symm ℓ).1
-  left_inv A := by
-    dsimp only
-    rw [← affineFunctionalEquiv_apply hκ hκs hκb, LinearEquiv.symm_apply_apply]
+  left_inv A := by simp
   right_inv ℓ := Subtype.ext <| by
     have h : (((affineFunctionalEquiv hκ hκs hκb).symm ℓ).1, c) =
         (affineFunctionalEquiv hκ hκs hκb).symm ℓ :=
@@ -222,13 +229,20 @@ theorem affineFunctional_levelHyperplaneEquiv_symm (c : k)
     affineFunctional hκ hκs ((levelHyperplaneEquiv hκ hκs hκb c).symm ℓ, c) = ℓ := by
   rw [← coe_levelHyperplaneEquiv_apply hκ hκs hκb, Equiv.apply_symm_apply]
 
+/-- The operator representing the functional of `c d + A dt` is given by `A`. -/
+@[simp]
+theorem levelHyperplaneEquiv_symm_mk_affineFunctional (c : k) (A : C)
+    (h : affineFunctional hκ hκs (A, c) (centralElement cκ) = c) :
+    (levelHyperplaneEquiv hκ hκs hκb c).symm ⟨affineFunctional hκ hκs (A, c), h⟩ = A :=
+  (levelHyperplaneEquiv hκ hκs hκb c).symm_apply_eq.2 (Subtype.ext (by simp))
+
 end Dual
 
 /-! ### The coadjoint action -/
 
 section Coadjoint
 
-variable [IsTopologicalRing k]
+variable [ContinuousAdd k] [ContinuousConstSMul k k]
 
 /-- **The functional of `(A, c)` on a bracket.** For `v` over the current `x` and `w` over the
 current `y`, the value at `⁅v, w⁆` is `Res κ(c x' + [A, x], y) dt`. For `c = 1` the current
@@ -239,13 +253,8 @@ theorem affineFunctional_lie (p : C × k) (v w : ĝ) :
         (p.2 • vectorFieldDerivation k L 1 (proj cκ v) + ⁅p.1, proj cκ v⁆) (proj cκ w) := by
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
   obtain ⟨⟨y, b⟩, rfl⟩ := (ofProd cκ).surjective w
-  have h₁ := lieInvariant_residueProductPairing k L hκ x p.1 y
-  have h₂ := residuePairing_eq_neg_swap k L hκs x y
-  rw [residuePairing_eq_residueProductPairing κ y,
-    (isSymm_residueProductPairing k L hκs).eq] at h₂
-  rw [← lie_skew, map_neg, LinearMap.neg_apply] at h₁
-  simp [affineFunctional_apply, LieAlgebra.bracket_ofTwoCocycle]
-  linear_combination h₁ - p.2 * h₂
+  rw [residueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ]
+  simp [affineFunctional_apply, LieAlgebra.bracket_ofTwoCocycle, trivial_lie_zero, sub_eq_add_neg]
 
 /-- **The coadjoint action is the infinitesimal gauge action.** An element `v` of the central
 extension over the current `x` carries the functional of `(A, c)` to that of `([x, A] - c x', 0)`.
