@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -18,7 +19,8 @@ import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 For a map `O` into a normed algebra, the right Maurer–Cartan form at `x` sends
 `v` to `fderiv 𝕜 O x v * Ring.inverse (O x)`. This vanishes if `O` is not differentiable at
 `x` or if `O x` is not a unit. This file gives the product, constant-multiplier,
-inverse, and pullback formulas, and computes the form of a square-zero perturbation.
+inverse, dilation and pullback formulas and the regularity of the form, and computes the form of a
+square-zero perturbation.
 Over an `IsRCLikeNormedField 𝕜`, on a preconnected open set, differentiable unit-valued maps
 with equal forms and equal values at a point agree throughout the set.
 
@@ -166,6 +168,30 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   simp [fderiv_fun_mul' hO hO', Ring.inverse_mul (.inr hO'x), add_mul, mul_assoc,
     Ring.mul_inverse_cancel_left _ _ hO'x]
   abel
+
+/-- **Dilations.** If `O (c • y) = O y` for `y` near `x`, then the right Maurer–Cartan form of `O`
+at `c • x` is `c⁻¹` times the form at `x`. In particular the form of a map that is homogeneous of
+degree `0` is homogeneous of degree `-1`. -/
+theorem rightMaurerCartan_smul_of_eventuallyEq {c : 𝕜} (hc : c ≠ 0)
+    (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :
+    rightMaurerCartan 𝕜 O (c • x) = c⁻¹ • rightMaurerCartan 𝕜 O x := by
+  have hd : fderiv 𝕜 O x = c • fderiv 𝕜 O (c • x) := by rw [← h.fderiv_eq, fderiv_comp_smul]
+  have hx : O (c • x) = O x := h.self_of_nhds
+  ext v
+  rw [smul_apply, rightMaurerCartan_apply, rightMaurerCartan_apply, hd, hx, smul_apply,
+    smul_mul_assoc, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+/-- **Regularity.** On an open set where `O` is `C^m` with invertible values, the right
+Maurer–Cartan form of `O` is `C^k` for `k + 1 ≤ m`. -/
+theorem contDiffOn_rightMaurerCartan [HasSummableGeomSeries 𝔸] {k m : ℕ∞ω} {s : Set E}
+    (hO : ContDiffOn 𝕜 m O s) (hs : IsOpen s) (hunit : ∀ y ∈ s, IsUnit (O y))
+    (hkm : k + 1 ≤ m) : ContDiffOn 𝕜 k (rightMaurerCartan 𝕜 O) s := by
+  have hinv : ContDiffOn 𝕜 k (fun y ↦ (O y)⁻¹ʳ) s := fun y hy ↦ by
+    obtain ⟨u, hu⟩ := hunit y hy
+    exact (contDiffAt_ringInverse 𝕜 u).comp_contDiffWithinAt_of_eq y
+      (hO.of_le (le_self_add.trans hkm) y hy) hu.symm
+  rw [rightMaurerCartan_def]
+  exact ((mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hinv).clm_comp (hO.fderiv_of_isOpen hs hkm)
 
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}

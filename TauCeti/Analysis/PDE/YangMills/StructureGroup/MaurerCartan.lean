@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
+public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
+
+/-!
+# The Maurer–Cartan form of a gauge transformation as a Lie algebra valued form
+
+Let `S` be a compact matrix structure group with group `G ⊆ U(n)` and Lie algebra `𝔤`, and let `O`
+be a map from a real normed space into the matrices. Where `O` takes values in `G`, the form
+`O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as a one-form with values in
+`S.NormedLieAlgebra`, the type in which connection one-forms take their values. For maps that are
+homogeneous of degree zero, its size at infinity is computed in
+`TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous`.
+
+## Main declarations
+
+* `TauCeti.CompactMatrixStructureGroup.lieMaurerCartan`: the form `O;x`, with
+  `TauCeti.CompactMatrixStructureGroup.coe_lieMaurerCartan_apply`.
+* `TauCeti.CompactMatrixStructureGroup.lieMaurerCartan_const_mul`: `(gO);x = Ad(g)(O;x)` for a
+  constant `g`, and `IsUnit.lieMaurerCartan_mul_const`: `(Oc);x = O;x` for a constant `c`.
+* `TauCeti.CompactMatrixStructureGroup.contDiffOn_lieMaurerCartan`: the regularity of `O;x`.
+
+## References
+
+* S.-J. Oh and D. Tataru, *The hyperbolic Yang–Mills equation for connections in an arbitrary
+  topological class*, Comm. Math. Phys. 365 (2019), arXiv:1709.08604, Section 1.
+-/
+
+public section
+
+noncomputable section
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+open Filter Set
+open scoped ContDiff Matrix.Norms.Frobenius NNReal Ring Topology
+
+namespace TauCeti.CompactMatrixStructureGroup
+
+variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
+
+/-- **The Maurer–Cartan form `O;x = (∂O) O⁻¹` as a `𝔤`-valued one-form.** Where `O` takes values in
+the structure group this is the matrix-valued form `(∂O) O⁻¹`
+(`TauCeti.CompactMatrixStructureGroup.coe_lieMaurerCartan_apply`). Elsewhere it is the image of
+that form under the projection `S.ofMatrixCLM` of the matrices onto `𝔤`. -/
+def lieMaurerCartan (O : E → Matrix n n ℂ) (x : E) : E →L[ℝ] S.NormedLieAlgebra :=
+  S.ofMatrixCLM ∘L rightMaurerCartan ℝ O x
+
+theorem lieMaurerCartan_apply (O : E → Matrix n n ℂ) (x v : E) :
+    S.lieMaurerCartan O x v = S.ofMatrixCLM (fderiv ℝ O x v * (O x)⁻¹) :=
+  congrArg S.ofMatrixCLM ((rightMaurerCartan_apply O x v).trans
+    (congrArg (_ * ·) (Matrix.nonsing_inv_eq_ringInverse (O x)).symm))
+
+/-- Where `O` takes values in the structure group, the matrix underlying `O;x v` is
+`(∂ᵥO) O⁻¹`. -/
+theorem coe_lieMaurerCartan_apply
+    (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) (v : E) :
+    (S.lieMaurerCartan O x v : Matrix n n ℂ) = fderiv ℝ O x v * (O x)⁻¹ := by
+  obtain ⟨g, -, hgx⟩ := hG.self_of_nhds
+  have hinv : (O x)⁻¹ = star (O x) := by rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
+  -- The membership is stated for the operator norm; `fderiv` depends only on the topology.
+  have hmem : fderiv ℝ O x v * star (O x) ∈ S.group.matrixLieAlgebra := by
+    open scoped Matrix.Norms.Operator in
+    have h := TauCeti.rightMaurerCartan_mem_matrixLieAlgebra hG v
+    rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
+  rw [lieMaurerCartan_apply, hinv]
+  exact S.coe_ofMatrixCLM hmem
+
+@[simp]
+theorem lieMaurerCartan_const (c : Matrix n n ℂ) : S.lieMaurerCartan (fun _ : E ↦ c) = 0 := by
+  funext x
+  rw [lieMaurerCartan, rightMaurerCartan_const, Pi.zero_apply, ContinuousLinearMap.comp_zero,
+    Pi.zero_apply]
+
+/-- Right multiplication by a constant does not change the Maurer–Cartan form: `(Oc);x = O;x`. -/
+theorem _root_.IsUnit.lieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
+    S.lieMaurerCartan (fun y ↦ O y * c) x = S.lieMaurerCartan O x := by
+  rw [lieMaurerCartan, hc.rightMaurerCartan_mul_const, lieMaurerCartan]
+
+/-- Left multiplication by a constant `g ∈ G` acts on the Maurer–Cartan form by the adjoint action:
+`(gO);x = Ad(g)(O;x)`. -/
+theorem lieMaurerCartan_const_mul (g : S.group) (hO : DifferentiableAt ℝ O x)
+    (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    S.lieMaurerCartan (fun y ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * O y) x =
+      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L S.lieMaurerCartan O x := by
+  have hG' : ∀ᶠ y in 𝓝 x, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * O y ∈
+      ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group :=
+    hG.mono fun y hy ↦
+      ClosedSubgroup.mul_mem_image_coe_matrix (mem_image_of_mem _ g.property) hy
+  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
+      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
+        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
+    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+  ext1 v
+  refine NormedLieAlgebra.coe_injective S ?_
+  have hd : fderiv ℝ (fun y ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * O y) x v =
+      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * fderiv ℝ O x v :=
+    DFunLike.congr_fun (fderiv_const_mul hO _) v
+  refine (S.coe_lieMaurerCartan_apply hG' v).trans <|
+    Eq.trans ?_ (hAd (S.lieMaurerCartan O x v)).symm
+  rw [S.coe_lieMaurerCartan_apply hG, hd, Matrix.mul_inv_rev]
+  simp only [Matrix.mul_assoc]
+
+/-- **Dilations.** If `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is `c⁻¹` times its
+value at `x`. -/
+theorem lieMaurerCartan_smul_of_eventuallyEq {c : ℝ} (hc : c ≠ 0)
+    (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :
+    S.lieMaurerCartan O (c • x) = c⁻¹ • S.lieMaurerCartan O x := by
+  rw [lieMaurerCartan, lieMaurerCartan, rightMaurerCartan_smul_of_eventuallyEq hc h,
+    ContinuousLinearMap.comp_smul]
+
+/-- On an open set where `O` is `C^m` with values in the structure group, `O;x` is `C^k` for
+`k + 1 ≤ m`. -/
+theorem contDiffOn_lieMaurerCartan {k m : ℕ∞ω} {s : Set E} (hO : ContDiffOn ℝ m O s)
+    (hs : IsOpen s)
+    (hG : ∀ y ∈ s, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group)
+    (hkm : k + 1 ≤ m) : ContDiffOn ℝ k (S.lieMaurerCartan O) s := by
+  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
+  have hunit : ∀ y ∈ s, IsUnit (O y) := fun y hy ↦ (Matrix.isUnit_iff_isUnit_det _).2
+    (ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix (hG y hy))
+  have h := (contDiffOn_const (c := S.ofMatrixCLM)).clm_comp
+    (contDiffOn_rightMaurerCartan hO hs hunit hkm)
+  exact h
+
+end TauCeti.CompactMatrixStructureGroup
