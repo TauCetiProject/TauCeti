@@ -12,7 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.Algebra.UniformRing
@@ -39,7 +39,8 @@ for `L`. For instance `L` is sousperfectoid if `L⟨u ^ ℚ⟩` is perfectoid.
 
 * `TauCeti.RationalPowers`: the ring `L[ℚ]` with the above seminorm.
 * `TauCeti.RationalPowersCompletion`: the ring `L⟨u ^ ℚ⟩`.
-* `TauCeti.RationalPowersCompletion.power`: the powers `u ^ j`.
+* `TauCeti.RationalPowersCompletion.powerHom`, `TauCeti.RationalPowersCompletion.power`: the
+  powers `u ^ j`, as a homomorphism from `Multiplicative ℚ` and as a function of `j`.
 * `TauCeti.RationalPowersCompletion.coeff`: the coefficient of `u ^ j`, as a map `L⟨u ^ ℚ⟩ → L`.
 
 ## Main results
@@ -56,10 +57,11 @@ for `L`. For instance `L` is sousperfectoid if `L⟨u ^ ℚ⟩` is perfectoid.
   `TauCeti.RationalPowersCompletion.coeff_zero_algebraMap`: the coefficient of `u ^ 0` is an
   `L`-linear retraction of `L → L⟨u ^ ℚ⟩`.
 * `TauCeti.RationalPowersCompletion.lift`, `TauCeti.RationalPowersCompletion.ringHom_ext`: the
-  universal property. Continuous ring homomorphisms from `L⟨u ^ ℚ⟩` to a complete Hausdorff
-  ultrametric ring are determined by the images of `L` and of the `u ^ j`. A ring homomorphism `φ`
-  on `L` and a multiplicative system `w(j)` of rational powers of `φ(u)` extend to `L⟨u ^ ℚ⟩` if
-  they satisfy a joint bound `‖φ(a) w(j)‖ ≤ C c ^ j ‖a‖`, for all `a ∈ L` and `j ∈ ℚ`.
+  universal property. Continuous ring homomorphisms from `L⟨u ^ ℚ⟩` to a semiring with a Hausdorff
+  topology are determined by the images of `L` and of the `u ^ j`. A ring homomorphism `φ` from `L`
+  to a complete Hausdorff ultrametric commutative ring and a multiplicative system `w(j)` of
+  rational powers of `φ(u)` extend to `L⟨u ^ ℚ⟩` if they satisfy a joint bound
+  `‖φ(a) w(j)‖ ≤ C c ^ j ‖a‖`, for all `a ∈ L` and `j ∈ ℚ`.
 
 ## References
 
@@ -108,6 +110,11 @@ otherwise. -/
 theorem component_single (j i : ℚ) (a : L) : component u j (single i a) =
     if Int.fract (i - j) = 0 then a * ((u ^ ⌊i - j⌋ : Lˣ) : L) else 0 := by
   rw [component_single_eq, intPow, mul_ite, mul_zero]
+
+/-- The coefficient of `T ^ j` in the monomial `a T ^ j` is `a`. -/
+@[simp]
+theorem component_single_self (j : ℚ) (a : L) : component u j (single j a) = a := by
+  simp [component_single]
 
 private theorem component_eq_sum (j : ℚ) (x : L[ℚ]) :
     component u j x = ∑ i ∈ x.coeff.support, x.coeff i * intPow u (i - j) := by
@@ -302,8 +309,8 @@ end RationalPowers
 private theorem map_zpow_eq {L E : Type*} [Semiring L] [Semiring E] {u : Lˣ} (φ : L →+* E)
     (w : Multiplicative ℚ →* E) (hw : w (.ofAdd 1) = φ u) (n : ℤ) :
     φ ((u ^ n : Lˣ) : L) = w (.ofAdd (n : ℚ)) := by
-  simpa [← ofAdd_zsmul] using
-    Units.map_val_zpow_eq_map_val_zpow (v := toUnits (Multiplicative.ofAdd (1 : ℚ))) hw.symm n
+  simpa [← map_zpow, ← ofAdd_zsmul] using
+    Units.map_val_zpow (v := w.toHomUnits (.ofAdd 1)) hw.symm n
 
 section Ring
 
@@ -368,14 +375,17 @@ local notation "R" => RationalPowers hc hu
 
 local notation "D" => RationalPowersCompletion hc hu
 
-/-- The homomorphism `j ↦ u ^ j` from `ℚ` to the multiplicative monoid of `L⟨u ^ ℚ⟩`. -/
-private noncomputable def powerHom : Multiplicative ℚ →* D :=
+/-- The homomorphism `j ↦ u ^ j` from `ℚ` to the multiplicative monoid of `L⟨u ^ ℚ⟩`. It is the
+system of powers needed to map into `L⟨u ^ ℚ⟩` by `TauCeti.RationalPowersCompletion.lift`. -/
+noncomputable def powerHom : Multiplicative ℚ →* D :=
   (Completion.coeRingHom.comp ((equiv hc hu).symm : L[ℚ] →+* R) : L[ℚ] →* D).comp (of L ℚ)
 
 /-- The power `u ^ j` for `j ∈ ℚ`. -/
 noncomputable def power (j : ℚ) : D := powerHom hc hu (.ofAdd j)
 
-private theorem powerHom_ofAdd (j : ℚ) : powerHom hc hu (.ofAdd j) = power hc hu j :=
+/-- The homomorphism `TauCeti.RationalPowersCompletion.powerHom` sends `j` to `u ^ j`. -/
+@[simp]
+theorem powerHom_ofAdd (j : ℚ) : powerHom hc hu (.ofAdd j) = power hc hu j :=
   (rfl)
 
 private theorem coe_equiv_symm_single_one (j : ℚ) :
@@ -391,16 +401,16 @@ theorem coe_equiv_symm_single (j : ℚ) (a : L) :
 
 @[simp]
 theorem power_zero : power hc hu 0 = 1 := by
-  simp [power]
+  rw [← powerHom_ofAdd, ofAdd_zero, map_one]
 
 /-- Powers with rational exponents add: `u ^ (i + j) = u ^ i * u ^ j`. -/
 theorem power_add (i j : ℚ) : power hc hu (i + j) = power hc hu i * power hc hu j := by
-  simp [power, ofAdd_add]
+  simp_rw [← powerHom_ofAdd, ofAdd_add, map_mul]
 
 /-- `u ^ (n j)` is the `n`-th power of `u ^ j`. In particular `u ^ (1 / n)` is an `n`-th root of
-`u`. -/
+`u` for `n > 0`. -/
 theorem power_natCast_mul (n : ℕ) (j : ℚ) : power hc hu (n * j) = power hc hu j ^ n := by
-  simp [power, ← map_pow, ← ofAdd_nsmul]
+  rw [← powerHom_ofAdd, ← powerHom_ofAdd, ← map_pow, ← ofAdd_nsmul, nsmul_eq_mul]
 
 /-- The first power of `u` is `u`. -/
 @[simp]
@@ -412,13 +422,13 @@ theorem power_one : power hc hu 1 = algebraMap L D u := by
 
 /-- The rational powers of `u` are units. -/
 theorem isUnit_power (j : ℚ) : IsUnit (power hc hu j) :=
-  .of_mul_eq_one (power hc hu (-j)) (by rw [← power_add, add_neg_cancel, power_zero])
+  powerHom_ofAdd hc hu j ▸ (Group.isUnit _).map (powerHom hc hu)
 
 /-- The integral powers of `u` are those of `L`. -/
 @[simp]
 theorem power_intCast (n : ℤ) : power hc hu n = algebraMap L D ((u ^ n : Lˣ) : L) := by
   rw [← powerHom_ofAdd]
-  exact (map_zpow_eq _ (powerHom hc hu) (by rw [powerHom_ofAdd, power_one]) n).symm
+  exact (map_zpow_eq _ (powerHom hc hu) (by simp) n).symm
 
 /-- Multiplication by `u ^ j` multiplies the norm by `c ^ j`. -/
 @[simp]
@@ -457,7 +467,7 @@ theorem exists_norm_sub_sum_lt (x : D) {ε : ℝ} (hε : 0 < ε) :
 section Lift
 
 /-- **Continuous ring homomorphisms out of `L⟨u ^ ℚ⟩` are determined by their values** on `L` and on
-the powers `u ^ j`. -/
+the powers `u ^ j`, if the target is a semiring with a Hausdorff topology. -/
 theorem ringHom_ext {E : Type*} [Semiring E] [TopologicalSpace E] [T2Space E]
     {ψ ψ' : D →+* E} (hψ : Continuous ψ) (hψ' : Continuous ψ')
     (h : ∀ a, ψ (algebraMap L D a) = ψ' (algebraMap L D a))
@@ -495,8 +505,8 @@ private theorem norm_liftNCRingHom_le (x : L[ℚ]) :
 variable [CompleteSpace E]
 
 /-- **The universal property of `L⟨u ^ ℚ⟩`.** Let `φ : L → E` be a ring homomorphism to a complete
-Hausdorff ultrametric ring, and `w(j)`, for `j ∈ ℚ`, a multiplicative system of powers of
-`w(1) = φ(u)`, such that `‖φ(a) w(j)‖ ≤ C c ^ j ‖a‖`. Then `φ` extends to the continuous ring
+Hausdorff ultrametric commutative ring, and `w(j)`, for `j ∈ ℚ`, a multiplicative system of powers
+of `w(1) = φ(u)`, such that `‖φ(a) w(j)‖ ≤ C c ^ j ‖a‖`. Then `φ` extends to the continuous ring
 homomorphism `L⟨u ^ ℚ⟩ → E` which sends `u ^ j` to `w(j)`. -/
 noncomputable def lift : D →+* E :=
   Completion.extensionHom
@@ -557,13 +567,20 @@ theorem coeff_algebraMap_mul (j : ℚ) (a : L) (x : D) :
     coeff hc hu j (algebraMap L D a * x) = a * coeff hc hu j x := by
   rw [← Algebra.smul_def, map_smul, smul_eq_mul]
 
-/-- The coefficient of an integral power of `u`. -/
+/-- The coefficient of `u ^ j` in `u ^ j` is `1`. -/
+@[simp]
+theorem coeff_power_self (j : ℚ) : coeff hc hu j (power hc hu j) = 1 := by
+  rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_self]
+
+/-- The coefficient of `u ^ j` in `u ^ (j + n)`, for an integer `n`, is the power `u ^ n` in `L`. -/
+@[simp]
 theorem coeff_power_add_intCast (j : ℚ) (n : ℤ) :
     coeff hc hu j (power hc hu (j + n)) = ((u ^ n : Lˣ) : L) := by
   rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
   simp [intPow]
 
 /-- The coefficient of `u ^ j` in `u ^ i` vanishes unless `i - j` is an integer. -/
+@[simp]
 theorem coeff_power_of_fract_ne_zero {i j : ℚ} (h : Int.fract (i - j) ≠ 0) :
     coeff hc hu j (power hc hu i) = 0 := by
   rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_eq]
@@ -572,7 +589,7 @@ theorem coeff_power_of_fract_ne_zero {i j : ℚ} (h : Int.fract (i - j) ≠ 0) :
 /-- **The coefficient of `u ^ 0` is a retraction of the structure map of `L`.** -/
 @[simp]
 theorem coeff_zero_algebraMap (a : L) : coeff hc hu 0 (algebraMap L D a) = a := by
-  have h : coeff hc hu 0 1 = 1 := by simpa using coeff_power_add_intCast hc hu 0 0
+  have h : coeff hc hu 0 1 = 1 := by simpa using coeff_power_self hc hu 0
   simpa [h] using coeff_algebraMap_mul hc hu 0 a 1
 
 end Coeff

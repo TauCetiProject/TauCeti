@@ -169,8 +169,9 @@ theorem isStablyUniform [TopologicalSpace R] [IsTopologicalRing R] [IsTateRing R
 
 /-- **Sousperfectoid rings are sheafy** (Scholze–Weinstein, Section 6.3), by the stable
 uniformity criterion of Buzzard and Verberkmoes. -/
-theorem isSheafyRing [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R]
+theorem isSheafyRing [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R]
     [IsSousperfectoid p R] : IsSheafyRing R := by
+  have := isTateRing (p := p) (R := R)
   have := isStablyUniform p (R := R)
   exact isSheafyRing_of_isStablyUniform
 
