@@ -41,6 +41,8 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the Lorentz form.
 * `smul_fderiv_rieszFunction_add_two_of_norm_lt`: for every `α`, in the open future cone
   `α ∂R(α + 2) = -R(α) η(p, ·)`, that is `2α ∂_μR(α + 2) = R(α) ∂_μγ`.
+* `smul_fderiv_rieszFunction_add_two_neg_fst_of_norm_lt`: the same identity for the past Riesz
+  functions `R₋(α)(t, x) = R(α)(-t, x)` in the open past cone.
 * `hasFDerivAt_rieszFunction_add_two`, `contDiff_rieszFunction_add_two`: for `Re α > n + 1`,
   `R(α + 2)` is `C¹` on all of Minkowski space, with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the
   Lorentz form; that is, `2α ∂_μR(α + 2) = R(α) ∂_μγ` with `γ(t, x) = t² - ‖x‖²`.
@@ -52,6 +54,8 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ` for `n = dim E ≥ 1` and `Re α > n - 1`.
 * `integral_rieszFunction_add_two_mul_dAlembertian`: the recursion `∫ R(α + 2) □φ = ∫ R(α) φ` for
   `n = dim E ≥ 1` and `Re α > n - 1`.
+* `integral_rieszFunction_add_two_neg_fst_mul_dAlembertian`: the same recursion for the past Riesz
+  functions `R₋(α)(t, x) = R(α)(-t, x)`.
 
 ## Implementation notes
 
@@ -65,6 +69,8 @@ law that follows from the homogeneity `TauCeti.Minkowski.rieszFunction_smul`, tu
 are holomorphic on `Re α > n - 1` by `TauCeti.Minkowski.analyticOnNhd_integral_rieszFunction_mul`,
 so the identity theorem extends it from `Re α > n + 1` to that half-plane, which avoids the
 singular behaviour of `R(α + 2)` on the cone for smaller `Re α`.
+The past statements follow from the future ones by the time reversal `(t, x) ↦ (-t, x)`, which
+preserves `η`, the measure and, by `TauCeti.waveOp_comp_neg`, the d'Alembertian.
 
 ## References
 
@@ -122,6 +128,19 @@ theorem smul_fderiv_rieszFunction_add_two_of_norm_lt (α : ℂ) {p : ℝ × E} (
     refine ContinuousLinearMap.ext fun v ↦ ?_
     simp
     field_simp
+
+/-- **The derivative identity of the past Riesz function in the open past cone**, for every `α`:
+the past Riesz function `R₋(α)(t, x) = R(α)(-t, x)` satisfies, at `p = (t, x)` with `‖x‖ < -t`,
+`α ∂R₋(α + 2) = -R₋(α) η(p, ·)`, `η` the Minkowski (Lorentz) form; equivalently
+`2α ∂_μR₋(α + 2) = R₋(α) ∂_μγ`, `γ(t, x) = t² - ‖x‖²`. -/
+theorem smul_fderiv_rieszFunction_add_two_neg_fst_of_norm_lt (α : ℂ) {p : ℝ × E}
+    (hp : ‖p.2‖ < -p.1) :
+    α • fderiv ℝ (fun q : ℝ × E ↦ rieszFunction (α + 2) (-q.1, q.2)) p =
+      (lorentzForm p).smulRight (-rieszFunction α (-p.1, p.2)) := by
+  have h := smul_fderiv_rieszFunction_add_two_of_norm_lt α (p := (-p.1, p.2)) hp
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have hv := congrArg (fun L : ℝ × E →L[ℝ] ℂ ↦ L (-v.1, v.2)) h
+  simpa [fderiv_comp_neg_fst] using hv
 
 /-- On the light cone `‖x‖ = t`, the derivative of `R(α + 2)` vanishes for `Re α > n + 1`:
 `‖R(α + 2)(q)‖ ≤ ‖C(α + 2, n)‖ |γ(q)|^s` with `s = (Re α + 1 - n)/2 > 1`, and `γ(q) = O(q - p)`. -/
@@ -407,6 +426,26 @@ theorem integral_rieszFunction_add_two_mul_dAlembertian {α : ℂ}
     (by simp only [mem_ofPred_eq]; linarith) ?_ hα
   filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hz₀] with z hz
   exact integral_rieszFunction_add_two_mul_dAlembertian_of_lt hz hφ hc
+
+/-- **The recursion of the past Riesz functions**, `□R₋(α + 2) = R₋(α)` tested against
+functions: for `n = dim E ≥ 1`, `Re α > n - 1` and a compactly supported `C²` function `φ` on
+Minkowski space `ℝ × E`, the past Riesz functions `R₋(α)(t, x) = R(α)(-t, x)` satisfy
+`∫ R₋(α + 2) □φ = ∫ R₋(α) φ`. It follows from
+`integral_rieszFunction_add_two_mul_dAlembertian` by the time reversal `(t, x) ↦ (-t, x)`. -/
+theorem integral_rieszFunction_add_two_neg_fst_mul_dAlembertian {α : ℂ}
+    (hα : (finrank ℝ E : ℝ) - 1 < α.re) {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ)
+    (hc : HasCompactSupport φ) :
+    ∫ p, rieszFunction (α + 2) (-p.1, p.2) * dAlembertian φ p ∂(volume.prod μ) =
+      ∫ p, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) := by
+  let e := LinearIsometryEquiv.negFst ℝ ℝ E
+  have key := integral_rieszFunction_add_two_mul_dAlembertian (μ := μ) hα (hφ.comp e.contDiff)
+    (hc.comp_homeomorph e.toHomeomorph)
+  have hcurry : Function.curry (φ ∘ e) = fun s ↦ Function.curry φ (-s) := by
+    funext s x
+    simp [e]
+  simp only [dAlembertian_apply, hcurry, waveOp_comp_neg] at key
+  simpa only [integral_rieszFunction_neg_fst_mul, dAlembertian_apply, Function.comp_apply, e,
+    LinearIsometryEquiv.negFst_apply] using key
 
 end Integral
 

@@ -11,9 +11,7 @@ public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.MeasureTheory.Measure.FiniteOnPartitionCode
-import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import TauCeti.Probability.Kernel.Sub
 
@@ -30,7 +28,7 @@ The Campbell measure is defined as a `Measure.bind`, which is an unspecified jun
 necessarily `0`) unless `ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable. When
 the intensity is σ-finite, almost every `N ω` is finite on each piece of a fixed countable
 measurable partition, and there this map is measurable
-(`MeasureTheory.Measure.aemeasurable_map_prodMk`).
+(`AEMeasurable.map_prodMk`).
 
 ## Main definitions
 
@@ -87,47 +85,19 @@ theorem campbellMeasure_def (P : Measure Ω) (N : Ω → Measure X) :
 theorem campbellMeasure_congr (h : N =ᵐ[P] N') : campbellMeasure P N = campbellMeasure P N' :=
   bind_congr_right (h.mono fun ω hω ↦ by simp only [hω])
 
-/-- For σ-finite intensity, `ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable, so
-the Campbell measure is the honest mixture of these measures. -/
-theorem aemeasurable_map_prodMk (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
-    AEMeasurable (fun ω ↦ (N ω).map fun x ↦ (x, N ω)) P := by
-  classical
-  obtain ⟨C, hcm, -, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
-  obtain ⟨N', hN', hNN'⟩ := id hN
-  let good := N' ⁻¹' {μ | ∀ n, μ (C n) ≠ ∞}
-  have hgood : MeasurableSet good := hN' (measurableSet_setOf_forall_ne_top hcm)
-  refine ⟨fun ω ↦ if ω ∈ good then (N' ω).map fun x ↦ (x, N' ω) else 0, ?_, ?_⟩
-  · refine Measurable.measure_of_isPiSystem_of_iUnion generateFrom_prod.symm isPiSystem_prod
-      (B := fun n ↦ C n ×ˢ univ) (fun n ↦ ⟨C n, hcm n, univ, by simp, rfl⟩) ?_ (fun ω n ↦ ?_) ?_
-    · rw [← iUnion_prod_const, hc, univ_prod_univ]
-    · split_ifs with h
-      · rw [map_prodMk_const_apply_prod _ _ (hcm n) .univ, indicator_of_mem (mem_univ _)]
-        exact h n
-      · exact ENNReal.zero_ne_top
-    · rintro _ ⟨A, hA, L, hL, rfl⟩
-      simp_rw [apply_ite (fun μ : Measure (X × Measure X) ↦ μ (A ×ˢ L)),
-        map_prodMk_const_apply_prod (β := Measure X) _ _ hA hL, zero_apply]
-      exact Measurable.ite hgood ((measurable_coe hA).indicator hL |>.comp hN') measurable_const
-  · filter_upwards [hfin, hNN'] with ω hω hω'
-    have hg : ω ∈ good := fun n ↦ hω' ▸ hω n
-    simp only [ite_eq_left hg, hω']
-
 /-- Integration against the Campbell measure: `∫ g dC = 𝔼 ∫ g(x, N) N(dx)` for measurable
 `g ≥ 0`, when the intensity is σ-finite. -/
 theorem lintegral_campbellMeasure (hN : AEMeasurable N P) [SigmaFinite (intensity P N)]
     {g : X × Measure X → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ p, g p ∂campbellMeasure P N = ∫⁻ ω, ∫⁻ x, g (x, N ω) ∂N ω ∂P := by
-  rw [campbellMeasure, lintegral_bind (aemeasurable_map_prodMk hN) hg.aemeasurable]
-  exact lintegral_congr fun ω ↦ lintegral_map hg measurable_prodMk_right
+  rw [campbellMeasure, hN.lintegral_bind_map_prodMk hN hg.aemeasurable]
 
 /-- The Campbell measure of a rectangle `B × L` is `𝔼[N(B) 1{N ∈ L}]`, when the intensity is
 σ-finite. -/
 theorem campbellMeasure_apply_prod (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] {B : Set X}
     (hB : MeasurableSet B) {L : Set (Measure X)} (hL : MeasurableSet L) :
     campbellMeasure P N (B ×ˢ L) = ∫⁻ ω in N ⁻¹' L, N ω B ∂P := by
-  rw [campbellMeasure, bind_apply (hB.prod hL) (aemeasurable_map_prodMk hN),
-    ← lintegral_indicator₀ (hN.nullMeasurableSet_preimage hL)]
-  exact lintegral_congr fun ω ↦ map_prodMk_const_apply_prod _ _ hB hL
+  rw [campbellMeasure, hN.bind_map_prodMk_apply_prod hN hB hL]
 
 /-- The first marginal of the Campbell measure is the intensity, when the intensity is
 σ-finite. -/

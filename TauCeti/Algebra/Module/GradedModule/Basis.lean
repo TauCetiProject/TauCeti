@@ -78,13 +78,19 @@ theorem mem_piece_iff_repr {p : ι} {x : M} :
 
 /-- The basis vectors of a given degree form a basis of that homogeneous piece. -/
 def basisPiece (p : ι) : Module.Basis {a // d a = p} R (G.piece p) :=
-  (Module.Basis.span (b.linearIndependent.comp _ Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ (G.piece_eq_span_basis b d hb p).symm)
+  (b.spanImageFiber d p).map (LinearEquiv.ofEq _ _ (b.eq_span_image_fiber_of_mem hb p).symm)
 
 /-- The restricted homogeneous basis has the same vectors as the original basis. -/
 @[simp]
 theorem coe_basisPiece_apply (p : ι) (a : {a // d a = p}) :
     (G.basisPiece b d hb p a : M) = b a.val := by
+  simp [basisPiece]
+
+/-- The coordinates of a homogeneous element in the restricted basis are its coordinates in the
+original basis. -/
+@[simp]
+theorem basisPiece_repr_apply (p : ι) (x : G.piece p) (a : {a // d a = p}) :
+    (G.basisPiece b d hb p).repr x a = b.repr (x : M) a := by
   simp [basisPiece]
 
 /-- The rank of a homogeneous piece counts the basis vectors of that degree. -/
@@ -127,6 +133,14 @@ basis. -/
 theorem coe_decompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (a : {a // d a = p}) :
     (decompositionPiece b d ℳ hb p a : M) = b a.val := by
+  simp [decompositionPiece]
+
+/-- The coordinates of an element of a decomposition piece in the restricted basis are its
+coordinates in the original basis. -/
+@[simp]
+theorem decompositionPiece_repr_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (x : ℳ p) (a : {a // d a = p}) :
+    (decompositionPiece b d ℳ hb p).repr x a = b.repr (x : M) a := by
   simp [decompositionPiece]
 
 end Module.Basis

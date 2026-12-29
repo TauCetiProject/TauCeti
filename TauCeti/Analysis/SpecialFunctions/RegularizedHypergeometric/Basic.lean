@@ -645,6 +645,20 @@ theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb :
   rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
   field_simp
 
+/-- For lower parameters away from the poles of `Γ`, the series for
+`Γ(b₁) Γ(b₂) 𝐅₁₂(b₁, b₂; x) - 1` starts at degree one. -/
+theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one {b₁ b₂ : ℂ}
+    (h₁ : ∀ m : ℕ, b₁ ≠ -m) (h₂ : ∀ m : ℕ, b₂ ≠ -m) (x : ℂ) :
+    HasSum (fun k : ℕ => x ^ (k + 1) /
+      ((ascPochhammer ℂ (k + 1)).eval b₁ * (ascPochhammer ℂ (k + 1)).eval b₂))
+      (Gamma b₁ * Gamma b₂ * regularizedHGFun {1} {b₁, b₂} x - 1) := by
+  have hreg : ∀ c ∈ ({b₁, b₂} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
+    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
+    rintro c (rfl | rfl)
+    exacts [h₁, h₂]
+  simpa using (hasSum_nat_add_iff' 1).mpr
+    (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg x)
+
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
 theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
