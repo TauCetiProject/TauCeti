@@ -55,6 +55,8 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
   `q ^ (-f(e - 1))`.
 * `TauCeti.tsum_inertiaDegree_eq`: the subextensions of degree `f * e` and residue degree `f`
   satisfy `∑_L q ^ (-d(L)) = e · q ^ (-f(e - 1))`.
+  `TauCeti.inv_mul_tsum_inertiaDegree_eq` is the same sum normalized by the degree,
+  `(1 / (f e)) ∑_L q ^ (-d(L)) = (1 / f) q ^ (-f(e - 1))`.
 * `TauCeti.finite_setOf_finrank_eq_and_inertiaDegree_eq`: if `e` is nonzero in `K`, there are
   finitely many such subextensions, by Serre's finiteness of `σ_{K_f}(e)`.
 * `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`: for `F / K` unramified of degree
@@ -391,6 +393,23 @@ theorem tsum_inertiaDegree_eq {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
   rw [← h]
   exact (subtypeEquivSubtypeUnramifiedExtension hf e).tsum_eq
     (fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent)
+
+/-- **The subfield count by residue degree, normalized by the degree.** For `f, e ≥ 1`, the
+subextensions `L` of `SeparableClosure K` of degree `f * e` and residue degree `f` satisfy
+`(1 / (f e)) ∑_L q ^ (-d(L)) = 1 / (f · q ^ (f(e - 1)))`, where `q` is the residue cardinality of
+`K` and `d(L)` the discriminant exponent of `L / K`. This is their contribution to the mass of the
+transitive Galois sets of size `f * e`. -/
+theorem inv_mul_tsum_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) (he : e ≠ 0) :
+    ((f * e : ℕ) : ℝ≥0∞)⁻¹ *
+        ∑' L : {L : IntermediateField K (SeparableClosure K) //
+          Module.finrank K L = f * e ∧ L.inertiaDegree = f},
+          1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
+      1 / ((f : ℝ≥0∞) * (Nat.card 𝓀[K] : ℝ≥0∞) ^ (f * (e - 1))) := by
+  have hf0 : (f : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hf
+  have he0 : (e : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 he
+  rw [tsum_inertiaDegree_eq hf, Nat.cast_mul, ENNReal.mul_inv (.inl hf0) (.inr he0),
+    div_eq_mul_inv, ← mul_assoc, ENNReal.inv_mul_cancel_right he0 (by finiteness), one_div,
+    ENNReal.mul_inv (.inl hf0) (.inl (by finiteness))]
 
 /-! ### Counting subextensions by their unramified part -/
 

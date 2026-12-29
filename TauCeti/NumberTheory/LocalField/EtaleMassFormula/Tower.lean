@@ -215,21 +215,15 @@ theorem wreathTransitiveMass_eq (m n : ℕ) [NeZero m] (hn : 0 < n) :
       ENNReal.inv_mul_cancel_left hm (by finiteness), mul_comm]
   rw [wreathTransitiveMass_def, ← tsum_fiberwise _ B, tsum_congr hB, ENNReal.tsum_mul_left, hcancel,
     GaloisSet.tsum_isTransitive i g, tsum_finrank_eq_sum_divisors hn.ne', ← mul_assoc,
-    Finset.mul_sum]
+    ENNReal.inv_factorial_mul_factorial_pred hn.ne', Finset.mul_sum]
   refine Finset.sum_congr rfl fun f hf ↦ ?_
   obtain ⟨e, rfl⟩ := Nat.dvd_of_mem_divisors hf
-  have hf0 : f ≠ 0 := left_ne_zero_of_mul hn.ne'
-  have hf1 : (f : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hf0
-  have he : (e : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (right_ne_zero_of_mul hn.ne')
-  have hfac : ((f * e)! : ℝ≥0∞)⁻¹ * (f * e - 1)! * e = (f : ℝ≥0∞)⁻¹ := by
-    rw [ENNReal.inv_factorial_mul_factorial_pred hn.ne', Nat.cast_mul,
-      ENNReal.mul_inv (.inl hf1) (.inr he), ENNReal.inv_mul_cancel_right he (by finiteness)]
   have hg (L : {L : IntermediateField K (SeparableClosure K) //
       Module.finrank K L = f * e ∧ L.inertiaDegree = f}) :
       g L.val = 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent * S f := by
     simp only [g, L.property.2]
-  rw [tsum_congr hg, ENNReal.tsum_mul_right, tsum_inertiaDegree_eq hf0, Nat.mul_sub_one,
-    div_eq_mul_inv, one_div, ENNReal.mul_inv (.inl hf1) (.inl (by finiteness)), ← hfac]
-  ring
+  rw [tsum_congr hg, ENNReal.tsum_mul_right, ← mul_assoc,
+    inv_mul_tsum_inertiaDegree_eq (left_ne_zero_of_mul hn.ne') (right_ne_zero_of_mul hn.ne'),
+    Nat.mul_sub_one]
 
 end TauCeti
