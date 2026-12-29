@@ -69,8 +69,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
 * `PowerSeries.mk_span_X_eq_iff`: two power series are congruent modulo `(X)` exactly when their
   constant coefficients agree.
-* `PowerSeries.span_X_C_eq_top_iff`: the ideal `(X, c)` is the unit ideal exactly when the constant
-  `c` is a unit.
+* `PowerSeries.span_X_pair_eq_top_iff`: the ideal `(X, f)` is the unit ideal exactly when the
+  constant coefficient of `f` is a unit.
 * `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
@@ -198,11 +198,12 @@ theorem mk_span_X_eq_iff {f g : S⟦X⟧} :
   rw [← (quotientSpanXAlgEquiv ℕ S).injective.eq_iff, quotientSpanXAlgEquiv_mk,
     quotientSpanXAlgEquiv_mk]
 
-/-- The ideal `(X, c)` of `R⟦X⟧`, for a constant `c`, is the unit ideal if and only if `c` is a unit
-of `R`. -/
-theorem span_X_C_eq_top_iff {R : Type*} [CommRing R] {c : R} :
-    Ideal.span {X, C c} = ⊤ ↔ IsUnit c := by
-  refine ⟨fun h ↦ ?_, fun h ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp)) (h.map C)⟩
+/-- The ideal `(X, f)` of `R⟦X⟧` is the unit ideal if and only if the constant coefficient of `f` is
+a unit of `R`. -/
+theorem span_X_pair_eq_top_iff {R : Type*} [CommRing R] {f : R⟦X⟧} :
+    Ideal.span {X, f} = ⊤ ↔ IsUnit (constantCoeff f) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp))
+    (isUnit_iff_constantCoeff.2 h)⟩
   obtain ⟨a, b, hab⟩ := Ideal.mem_span_pair.1 ((Ideal.eq_top_iff_one _).1 h)
   exact .of_mul_eq_one_right (constantCoeff b) (by simpa using congrArg constantCoeff hab)
 

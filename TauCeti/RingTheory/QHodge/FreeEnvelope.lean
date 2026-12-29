@@ -58,8 +58,8 @@ sends `δ x_s` to `1`.
 The second part of the file constructs the comparison map `c : Q → D[1/p]⟦q - 1⟧` in the case
 `A = B⟦q - 1⟧`, where `B` is a `δ`-ring without `p`-torsion
 (`TauCeti.QHodge.exists_isRationalComparison`). For this `A` the pair `(q - 1, p)` is weakly regular
-by `PowerSeries.isWeaklyRegular_X_cons_map_C_iff`, and it generates a proper ideal by
-`PowerSeries.span_X_C_eq_top_iff` if `p` is not a unit of `B`. The map `c` is the `δ`-map with
+by `PowerSeries.isWeaklyRegular_X_cons_iff`, and it generates a proper ideal by
+`PowerSeries.span_X_pair_eq_top_iff` if `p` is not a unit of `B`. The map `c` is the `δ`-map with
 `x_s ↦ x_s`. Its values are power series whose coefficients have denominators bounded as in
 `TauCeti.QCrys.denominatorSeriesSubalgebra`; in particular the coefficient of `(q - 1) ^ (p - 2)`
 lies in `D`, as the first part requires.
@@ -340,8 +340,8 @@ theorem exists_isRationalComparison (hB : IsRegular (p : B)) (hC : IsDeltaMap p 
       ∀ z, c z ∈ denominatorSeriesSubalgebra p (Reduction p q S) K := by
   have hDp : IsRegular (p : Reduction p q S) :=
     isRegular_natCast_reduction <| by
-      simpa [hqX] using isWeaklyRegular_X_cons_map_C_iff.2
-        ((isWeaklyRegular_singleton_iff B (p : B)).2 hB.left.isSMulRegular)
+      rw [hqX, add_sub_cancel_left, isWeaklyRegular_X_cons_iff]
+      simpa using hB.left.isSMulRegular
   have hDc := isDerivedComplete_reduction (p := p) (q := q) (S := S)
   -- The `δ`-structures on the reduction, on `K` and on the power series over them.
   let _ : DeltaRing p (Reduction p q S) := quotient (I := Ideal.span _) <|

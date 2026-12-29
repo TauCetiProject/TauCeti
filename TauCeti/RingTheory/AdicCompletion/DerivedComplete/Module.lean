@@ -67,8 +67,6 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
 * `TauCeti.isDerivedComplete_map_iff`, `TauCeti.isDerivedComplete_span_natCast_sup_map_iff`: derived
   completeness for an extended ideal `I S`, or for `(n, I S)` with `n : ℕ`, may be tested over the
   base ring.
-* `TauCeti.isDerivedComplete_radical_iff`: derived completeness depends only on the radical of the
-  ideal.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
@@ -236,29 +234,6 @@ theorem telescope_sum_range_pow_smul (f : R) (y : ℕ → M) (n : ℕ) :
           f ^ n • y (k + n) - f ^ (n + 1) • y (k + (n + 1)) := by abel
       _ = _ := by rw [hk]; abel
 
-/-- If the telescope map of a power `f ^ n` is bijective on `M`, then so is the telescope map
-of `f`. -/
-theorem bijective_telescope_of_pow {f : R} {n : ℕ} (h : Bijective (telescope M (f ^ n))) :
-    Bijective (telescope M f) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun k ↦ ?_, fun c ↦ ?_⟩
-  · -- The terms `z k, z (k + n), z (k + 2 n), …` are killed by the telescope map of `f ^ n`.
-    have hk : (fun j ↦ z (k + n * j)) = 0 := (map_eq_zero_iff _ h.1).1 <| funext fun j ↦ by
-      rw [telescope_apply, eq_sum_range_add_pow_smul_of_telescope_eq hz (k + n * j) n]
-      simp [mul_add, add_assoc]
-    simpa using congrFun hk 0
-  · -- Solve `yₖ - f ^ n • yₖ₊ₙ = cₖ`, and take the partial sums `∑_{j < n} fʲ • yₖ₊ⱼ`.
-    choose u hu using fun k ↦ h.2 fun j ↦ c (k + n * j)
-    have hshift (k : ℕ) : (fun j ↦ u k (j + 1)) = u (k + n) := h.1 <| funext fun j ↦ by
-      have hj := congrFun (hu k) (j + 1)
-      rw [telescope_apply] at hj ⊢
-      rw [hj, hu]
-      exact congrArg c (by ring)
-    refine ⟨fun k ↦ ∑ j ∈ range n, f ^ j • u (k + j) 0, ?_⟩
-    rw [telescope_sum_range_pow_smul f (fun k ↦ u k 0) n]
-    funext k
-    rw [← hshift]
-    simpa using congrFun (hu k) 0
-
 /-- The telescope map of `f` is the shift map of the tower `M ←f M ←f ⋯`. -/
 theorem ModuleTower.shift_smulTower (f : R) :
     (ModuleTower.smulTower M f).shift = telescope M f := by
@@ -349,12 +324,6 @@ theorem isDerivedComplete_map_iff {W S M' : Type*} [CommRing W] [CommRing S] [Al
     simp only [telescope_apply, algebraMap_smul]
   rw [Ideal.map, isDerivedComplete_span_iff, Set.forall_mem_image, isDerivedComplete_iff]
   simp only [htel, SetLike.mem_coe]
-
-/-- Derived `I`-completeness of a module only depends on the radical of `I`. -/
-@[simp]
-theorem isDerivedComplete_radical_iff :
-    IsDerivedComplete I.radical M ↔ IsDerivedComplete I M :=
-  ⟨fun h f hf ↦ h f (Ideal.le_radical hf), fun h _ ⟨_, hn⟩ ↦ bijective_telescope_of_pow (h _ hn)⟩
 
 /-- For a natural number `n`, derived completeness of an `S`-module `M` for `(n, I S)` is derived
 completeness for `(n, I)` as a `W`-module. -/

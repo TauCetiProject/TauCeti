@@ -118,6 +118,13 @@ private theorem isWeaklyRegular (hreg : IsWeaklyRegular A [(p : A), d]) :
   simpa only [List.map_cons, List.map_nil, map_natCast] using
     (isWeaklyRegular_map_algebraMap_iff (OrientedCompletion p d) (OrientedCompletion p d) _).mpr h
 
+/-- If `(p, d)` is weakly regular in `A`, then `d` is a nonzerodivisor of the `(p, d)`-adic
+completion. -/
+theorem isRegular_algebraMap (hreg : IsWeaklyRegular A [(p : A), d]) :
+    IsRegular (algebraMap A (OrientedCompletion p d) d) :=
+  (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
+    ((isWeaklyRegular_cons_iff _ _ _).mp (isWeaklyRegular hreg)).1
+
 variable (p d) [DeltaRing p A]
 
 /-- The `δ`-structure `TauCeti.DeltaRing.adicCompletion` on the `(p, d)`-adic completion. -/
@@ -164,7 +171,7 @@ variable (hd : IsDistinguished p d) (hreg : IsWeaklyRegular A [(p : A), d])
 /-- **The oriented prism `(Â, (d))`** on the `(p, d)`-adic completion `Â` of a `δ`-ring `A`, for a
 distinguished element `d` such that `(p, d)` is a weakly regular pair. -/
 def orientedCompletion : Prism p (OrientedCompletion p d) :=
-  ofIsDistinguished (hreg.isRegular_algebraMap_adicCompletion rfl)
+  ofIsDistinguished (OrientedCompletion.isRegular_algebraMap hreg)
     (hd.map (OrientedCompletion.isDeltaMap_algebraMap p d))
     (OrientedCompletion.isDerivedComplete p d)
 

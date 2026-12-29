@@ -12,11 +12,11 @@ import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
-# The variable of a power series ring followed by constants as a regular sequence
+# Regular sequences of power series that begin with the variable
 
-Let `R` be a commutative ring. Since `R⟦X⟧ ⧸ (X)` is `R`, a sequence `X, r₁, …, rₙ` in `R⟦X⟧` with
-constants `rᵢ ∈ R` is weakly regular if and only if `r₁, …, rₙ` is weakly regular in `R`
-(`PowerSeries.isWeaklyRegular_X_cons_map_C_iff`). For example, `(X, p)` is a weakly regular pair in
+Let `R` be a commutative ring. Since `R⟦X⟧ ⧸ (X)` is `R`, a sequence `X, f₁, …, fₙ` in `R⟦X⟧` is
+weakly regular if and only if the constant coefficients of `f₁, …, fₙ` form a weakly regular
+sequence in `R` (`PowerSeries.isWeaklyRegular_X_cons_iff`). For example, `(X, p)` is a weakly regular pair in
 `ℤ_p⟦X⟧`.
 -/
 
@@ -28,10 +28,10 @@ open RingTheory.Sequence
 
 variable {R : Type*} [CommRing R]
 
-/-- The sequence `X, r₁, …, rₙ` is weakly regular in `R⟦X⟧` if and only if `r₁, …, rₙ` is weakly
-regular in `R`. -/
-theorem isWeaklyRegular_X_cons_map_C_iff {rs : List R} :
-    IsWeaklyRegular R⟦X⟧ (X :: rs.map C) ↔ IsWeaklyRegular R rs := by
+/-- The sequence `X, f₁, …, fₙ` is weakly regular in `R⟦X⟧` if and only if the constant coefficients
+of `f₁, …, fₙ` form a weakly regular sequence in `R`. -/
+theorem isWeaklyRegular_X_cons_iff {rs : List R⟦X⟧} :
+    IsWeaklyRegular R⟦X⟧ (X :: rs) ↔ IsWeaklyRegular R (rs.map constantCoeff) := by
   have hX : IsSMulRegular R⟦X⟧ (X : R⟦X⟧) := X_mul_injective
   let e := (quotientSpanXAlgEquiv R R).toRingEquiv
   have := RingHomInvPair.of_ringEquiv e

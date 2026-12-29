@@ -12,6 +12,7 @@ import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
 import TauCeti.RingTheory.DeltaRing.Frobenius.Preimage
@@ -204,8 +205,8 @@ theorem isDerivedComplete :
     rw [Ideal.span_insert]
     exact CompleteEnvelope.isDerivedComplete.of_linearEquiv
       (equivCompleteEnvelope p q S).symm.toLinearEquiv
-  replace h := (isDerivedComplete_radical_iff.2 h).of_le
-    (span_sub_one_natCast_le_radical_span_natCast_qInteger p _)
+  rw [← isDerivedComplete_radical_iff, radical_span_natCast_qInteger,
+    isDerivedComplete_radical_iff, Set.pair_comm] at h
   rw [← isDerivedComplete_map_iff (S := FreeDeltaAlgebra p A S)]
   simpa [Ideal.map_span, Set.image_pair] using h
 
@@ -355,8 +356,9 @@ private theorem exists_leftInverse_adicCompletion (h : IsWeaklyRegular A [q - 1,
     exact .of_isAdicComplete
   -- The map `u` sends the generators to the `y s`.
   obtain ⟨u, ⟨hu, huA, huX⟩, -⟩ := existsUnique_ringHom (S := S) (hET.comp hiδ)
-    hT (map_qInteger (algebraMap E T) _ _ ▸ hE.isRegular_algebraMap_adicCompletion
-      (span_sub_one_natCast_eq_span_sub_one_qInteger (i q) p))
+    hT (map_qInteger (algebraMap E T) _ _ ▸ isLeftRegular_iff_isRegular.1
+      ((isSMulRegular_algebraMap_iff T).2 (hE.isSMulRegular_adicCompletion_of_span_eq
+        (span_sub_one_natCast_eq_span_sub_one_qInteger (i q) p))).isLeftRegular)
     (y := fun s ↦ algebraMap E T (y s)) fun s ↦ by
       rw [mem_frobeniusPreimageIdeal, ← hET.map_frobenius, hyz, RingHom.comp_apply, map_mul,
         ← map_qInteger, ← map_qInteger]
