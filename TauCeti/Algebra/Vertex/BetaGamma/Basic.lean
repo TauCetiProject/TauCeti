@@ -55,6 +55,8 @@ with beta-beta and gamma-gamma products regular
 * `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_mul`,
   `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_mul`: multiplying by a creation variable is
   an `n`-th product with the beta or gamma field.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero_mul`: multiplying by `γ_(a,0)` is the
+  normal-ordered product with the gamma field.
 * `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero`,
   `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_one`: the states with fields `:γ_a β_b:` and
   `∂γ_a`.
@@ -684,13 +686,20 @@ theorem formalVertexAxioms_field_X_inr_mul (a : ι) (k : ℕ)
         ((formalVertexAxioms (R := R)).field p) := by
   rw [← formalVertexAxioms_field_gammaMode_apply, sub_add_cancel, gammaMode_neg_natCast]
 
+/-- Multiplying a state by the gamma creation variable `γ_(a,0)` takes its field to the
+normal-ordered product with the gamma field: `Y(γ_(a,0) p, z) = :γ_a(z) Y(p, z):`. -/
+theorem formalVertexAxioms_field_X_inr_zero_mul (a : ι) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0) * p) =
+      VertexOperator.normalOrder (gammaField a) ((formalVertexAxioms (R := R)).field p) := by
+  rw [formalVertexAxioms_field_X_inr_mul, Nat.cast_zero, neg_zero, zero_sub,
+    VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply]
+
 /-- The field of the state `γ_(a,0) β_(b,-1)|0⟩` is the current `:γ_a(z) β_b(z):`. -/
 @[simp]
 theorem formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero (a b : ι) :
     (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0) * X (b, Sum.inl 0)) =
       VertexOperator.normalOrder (gammaField a) (betaField b) := by
-  rw [formalVertexAxioms_field_X_inr_mul, formalVertexAxioms_field_X_inl_zero, Nat.cast_zero,
-    neg_zero, zero_sub, VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply]
+  rw [formalVertexAxioms_field_X_inr_zero_mul, formalVertexAxioms_field_X_inl_zero]
 
 /-- The gamma creation state of level one is the translate of the state of level zero, so its
 field is the derivative of the gamma field. -/

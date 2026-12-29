@@ -201,9 +201,8 @@ variable [HasUniqueDiv R]
 
 private theorem field_γγβ :
     (BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field (xγ 0 ^ 2 * xβ 0) = J2F := by
-  rw [pow_two, mul_assoc, formalVertexAxioms_field_X_inr_mul,
-    formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero, Nat.cast_zero, neg_zero, zero_sub,
-    nthProduct_neg_one, normalOrderₗ_apply]
+  rw [pow_two, mul_assoc, formalVertexAxioms_field_X_inr_zero_mul,
+    formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero]
 
 end Fields
 
