@@ -30,8 +30,8 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
 * `TauCeti.exists_eq_mul_transvectionUnit_of_mem_iwahori`: every element of the Iwahori subgroup is
   `y x`, where `y` and `s y s` lie in the Iwahori subgroup and `x` is a transvection for the
   simple root of `s`.
-* `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset`: the rule for `s w`, with
-  the length condition as an inequality between coordinates of `w`.
+* `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le`: the rule for
+  `s w`, with the length condition as an inequality between coordinates of `w`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt` and
   `TauCeti.iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt`: the rules for `s w`
   and `w s`, with the condition on lengths.
@@ -105,8 +105,8 @@ local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iw
 the transposition of the adjacent indices `a ⋖ b`, and let `w = (x, r)` satisfy `x a - x b ≥ 0`, and
 `x a - x b ≥ 1` if `r⁻¹` reverses the order of `a` and `b`. Then `s g m_w` lies in `I s m_w I` for
 every `g ∈ I`. -/
-theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset {a b : ι} (hab : a ⋖ b)
-    {ϖ : O} (hϖ : ϖ ∈ maximalIdeal O) {u : Lˣ} (hu : u = algebraMap O L ϖ)
+theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le {a b : ι}
+    (hab : a ⋖ b) {ϖ : O} (hϖ : ϖ ∈ maximalIdeal O) {u : Lˣ} (hu : u = algebraMap O L ϖ)
     {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι}
     (hw : (if w.right⁻¹ a < w.right⁻¹ b then 0 else 1) ≤ (w.left a).toAdd - (w.left b).toAdd)
     {g : GL ι L} (hg : g ∈ I) :
@@ -166,8 +166,8 @@ theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt
   simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
     diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
   rw [map_mul, iwahoriWeylLift_inr]
-  refine permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset k.castSucc_covBy_succ hϖ hu
-    ?_ hg
+  refine permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le
+    k.castSucc_covBy_succ hϖ hu ?_ hg
   split_ifs at h ⊢ <;> omega
 
 /-- **The product `I m_w I s I` for an adjacent transposition `s` with `ℓ(w s) > ℓ(w)`**: `m_w g s`

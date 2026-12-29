@@ -22,8 +22,8 @@ translation.
 
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl`: if `w ^ m` is the
   translation by `x`, the class of the lift of `w` has the Newton slopes `-x i / m`.
-* `MonoidHom.TwistedConjClasses.isBasic_mk_iwahoriWeylLift`: if a nonzero power of `w` is the
-  translation by a constant vector, the class of the lift of `w` is basic.
+* `MonoidHom.TwistedConjClasses.isBasic_mk_iwahoriWeylLift_of_pow_eq_inl`: if a nonzero power
+  of `w` is the translation by a constant vector, the class of the lift of `w` is basic.
 
 ## References
 
@@ -56,8 +56,8 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl (hu : (u : L) = π) (h�
 
 /-- If a nonzero power of `w` is the translation by a constant vector, the class of the lift of `w`
 for a unit `π` fixed by `σ` is basic. -/
-theorem isBasic_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ π = π) (hm : m ≠ 0) {d : ℤ}
-    (h : w ^ m = SemidirectProduct.inl fun _ ↦ .ofAdd d) :
+theorem isBasic_mk_iwahoriWeylLift_of_pow_eq_inl (hu : (u : L) = π) (hπ : σ π = π) (hm : m ≠ 0)
+    {d : ℤ} (h : w ^ m = SemidirectProduct.inl fun _ ↦ .ofAdd d) :
     (mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).IsBasic π :=
   isBasic_iff.2 ⟨_, hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl hu hπ hm h⟩
 
