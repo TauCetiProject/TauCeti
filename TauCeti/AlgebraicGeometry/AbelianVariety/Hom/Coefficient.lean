@@ -763,6 +763,38 @@ lemma coefficientEndAlgEquiv_endAlgEquiv {R : Type v} [CommRing R]
       WithCoefficients.endAlgEquiv ⟨B⟩ (e.conjAlgEquiv R x) := by
   simp only [coefficientEndAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
 
+/-- The identity isomorphism induces the identity on endomorphism algebras with coefficients. -/
+@[simp]
+lemma coefficientEndAlgEquiv_refl {R : Type v} [CommRing R] :
+    coefficientEndAlgEquiv (Iso.refl (⟨A⟩ : WithCoefficients R K)) = .refl := by
+  ext x
+  obtain ⟨y, rfl⟩ := (WithCoefficients.endAlgEquiv (⟨A⟩ : WithCoefficients R K)).surjective x
+  rw [coefficientEndAlgEquiv_endAlgEquiv, Iso.refl_conjAlgEquiv, AlgEquiv.coe_refl,
+    AlgEquiv.coe_refl, id_eq, id_eq]
+
+/-- The inverse isomorphism induces the inverse equivalence of endomorphism algebras with
+coefficients. -/
+@[simp]
+lemma coefficientEndAlgEquiv_symm {R : Type v} [CommRing R]
+    (e : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩) :
+    coefficientEndAlgEquiv e.symm = (coefficientEndAlgEquiv e).symm := by
+  ext x
+  obtain ⟨y, rfl⟩ := (WithCoefficients.endAlgEquiv (⟨B⟩ : WithCoefficients R K)).surjective x
+  rw [AlgEquiv.eq_symm_apply, coefficientEndAlgEquiv_endAlgEquiv,
+    coefficientEndAlgEquiv_endAlgEquiv, Iso.symm_conjAlgEquiv, AlgEquiv.apply_symm_apply]
+
+/-- A composite of isomorphisms induces the composite equivalence of endomorphism algebras with
+coefficients. -/
+@[simp]
+lemma coefficientEndAlgEquiv_trans {R : Type v} [CommRing R] {C : AbelianVariety K}
+    (e : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩) (e' : (⟨B⟩ : WithCoefficients R K) ≅ ⟨C⟩) :
+    coefficientEndAlgEquiv (e ≪≫ e') =
+      (coefficientEndAlgEquiv e).trans (coefficientEndAlgEquiv e') := by
+  ext x
+  obtain ⟨y, rfl⟩ := (WithCoefficients.endAlgEquiv (⟨A⟩ : WithCoefficients R K)).surjective x
+  rw [AlgEquiv.trans_apply, coefficientEndAlgEquiv_endAlgEquiv, coefficientEndAlgEquiv_endAlgEquiv,
+    coefficientEndAlgEquiv_endAlgEquiv, Iso.trans_conjAlgEquiv, AlgEquiv.trans_apply]
+
 /-- Over a localization of `ℤ` at `S`, multiplying by an element of `S` turns a morphism between
 images of the coefficient functor into the image of an integral homomorphism. -/
 private lemma exists_zsmul_eq_coefficientFunctor_map (R : Type v) [CommRing R] [Algebra ℤ R]
