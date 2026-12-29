@@ -139,4 +139,15 @@ theorem IsPoissonPointProcess.lintegral_factorialCountMoment (h : IsPoissonPoint
     Finset.prod_const, ← mixedPoissonMeasure_dirac, lintegral_descFactorial_mixedPoissonMeasure,
     lintegral_dirac, ENNReal.coe_toNNReal hfinj.ne]
 
+open Set in
+/-- The intensity of a marked Poisson point process is finite on cylinders with compact base. -/
+theorem IsPoissonRandomMeasure.measure_prod_univ_lt_top [R1Space S] [OpensMeasurableSpace S]
+    {E : Type*} [MeasurableSpace E] {N : Ω → MarkedPointMeasure S E} {μ : Measure (S × E)}
+    (hN : IsPoissonRandomMeasure P (fun ω ↦ (N ω : Measure (S × E))) μ) :
+    ∀ K : Set S, IsCompact K → μ (K ×ˢ univ) < ∞ := by
+  have h : IsPoissonPointProcess P (fun ω ↦ (N ω).ground) μ.fst := by
+    simpa only [isPoissonPointProcess_iff, MarkedPointMeasure.toMeasure_ground, Measure.fst] using
+      hN.map measurable_fst
+  exact Measure.isFiniteMeasureOnCompacts_fst_iff.mp h.isFiniteMeasureOnCompacts
+
 end TauCeti.Probability
