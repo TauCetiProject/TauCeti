@@ -18,6 +18,12 @@ of points `|X ×_Y T|` is quasi-compact for every affine scheme `T` over `Y`. It
 `FiniteTypeStack f`, if it is quasi-compact and locally of finite type, the second condition being
 tested on smooth atlases (`SmoothLocal`).
 
+In the Stacks Project, `f` is quasi-compact if `X ×_Y Z` is quasi-compact for every quasi-compact
+algebraic stack `Z` over `Y`. For algebraic stacks this is equivalent to the condition on affine
+schemes used here: affine schemes are quasi-compact stacks, and conversely the base change
+`X ×_Y Z ⟶ Z` is quasi-compact (`QuasiCompactStack.baseChange_snd`), so that its source is
+quasi-compact if `Z` is (`QuasiCompactStack.compactSpace_pointSet_source`).
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack`, `TauCeti.AlgebraicGeometry.FiniteTypeStack`.
@@ -29,10 +35,16 @@ tested on smooth atlases (`SmoothLocal`).
   `TauCeti.AlgebraicGeometry.QuasiCompactStack.comp`,
   `TauCeti.AlgebraicGeometry.FiniteTypeStack.baseChange`,
   `TauCeti.AlgebraicGeometry.FiniteTypeStack.comp`: base change and composition.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_iff_of_sourceEquiv`,
+  `TauCeti.AlgebraicGeometry.quasiCompactStack_comp_iff_of_isEquivalence`,
+  `TauCeti.AlgebraicGeometry.finiteTypeStack_iff_of_sourceEquiv`,
+  `TauCeti.AlgebraicGeometry.finiteTypeStack_comp_iff_of_isEquivalence`: invariance under
+  equivalence.
 
 ## References
 
-* [The Stacks Project, Morphisms of Algebraic Stacks](https://stacks.math.columbia.edu/)
+* [Stacks Project, Definition 101.7.2](https://stacks.math.columbia.edu/tag/050U)
+* [Stacks Project, Definition 101.17.1](https://stacks.math.columbia.edu/tag/06FS)
 -/
 
 public section
@@ -66,8 +78,8 @@ theorem quasiCompactStack_iff {f : X ⟶ Y} :
 
 /-- The points of an iterated base change are quasi-compact exactly when those of the base change
 along the composite are. -/
-theorem compactSpace_pointSet_twoFiberProduct_snd_iff (f : X ⟶ Y) (r : Z ⟶ Y)
-    (v : (ofScheme V).toSchPseudofunctor ⟶ Z) :
+theorem compactSpace_pointSet_twoFiberProduct_snd_iff {A : SchPseudofunctor.{u}} (f : X ⟶ Y)
+    (r : Z ⟶ Y) (v : A ⟶ Z) :
     CompactSpace (pointSet (twoFiberProduct.{u + 1, u} (twoFiberProduct.snd.{u + 1, u} f r) v)) ↔
       CompactSpace (pointSet (twoFiberProduct.{u + 1, u} f (v ≫ r))) :=
   compactSpace_pointSet_iff_of_isEquivalence
@@ -96,8 +108,7 @@ theorem compactSpace_pointSet_source (hf : QuasiCompactStack f) [CompactSpace Y.
     CompactSpace X.pointSet := by
   obtain ⟨V, b, hb, _⟩ := (compactSpace_pointSet_iff_exists_smoothAtlas hY).1 inferInstance
   have := hf.compactSpace_pointSet b
-  exact compactSpace_pointSet_of_surjective (pointSetMap_fst_surjective f
-    (pointSetOfHom_surjective_iff.1 hb.pointSetOfHom_surjective))
+  exact compactSpace_pointSet_of_surjective (hb.isOpenQuotientMap_pointSetMap_fst f).surjective
 
 /-- **Base change**, as the second projection of a 2-fibre product. -/
 theorem baseChange_snd (hf : QuasiCompactStack f) (g : Z ⟶ Y) :
@@ -131,8 +142,7 @@ theorem comp {Z : StackInGroupoids.{u}} (hf : QuasiCompactStack f) {g : Y ⟶ Z.
     (hf.compactSpace_pointSet (c ≫ r))
   have : CompactSpace (pointSet (twoFiberProduct.{u + 1, u} f r)) :=
     compactSpace_pointSet_of_surjective
-      (pointSetMap_fst_surjective (twoFiberProduct.snd.{u + 1, u} f r)
-        (pointSetOfHom_surjective_iff.1 hc.pointSetOfHom_surjective))
+      (hc.isOpenQuotientMap_pointSetMap_fst (twoFiberProduct.snd.{u + 1, u} f r)).surjective
   exact (compactSpace_pointSet_iff_of_isEquivalence
     (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g z f)).1 this
 
@@ -154,6 +164,33 @@ theorem quasiCompactStack_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     QuasiCompactStack f ↔ QuasiCompactStack f' :=
   quasiCompactStack_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
+/-- Quasi-compactness is invariant under equivalences of the target. -/
+theorem quasiCompactStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
+    [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
+    QuasiCompactStack (f ≫ ψ) ↔ QuasiCompactStack f := by
+  have key {A B : SchPseudofunctor.{u}} {h : X ⟶ A} (χ : A ⟶ B)
+      [∀ S, (χ.app S).toFunctor.IsEquivalence] (hh : QuasiCompactStack h) :
+      QuasiCompactStack (h ≫ χ) := fun T _ z ↦ by
+    -- `X ×_B T = X ×_A (A ×_B T)`, and `T` is equivalent to `A ×_B T`.
+    let N := (twoFiberProduct.snd.{u + 1, u} χ z).equivalenceOfIsEquivalence
+    have hN := N.isEquivalence_inv_app
+    let r := twoFiberProduct.fst.{u + 1, u} χ z
+    exact (compactSpace_pointSet_iff_of_isEquivalence
+      (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} χ z h)).1
+        ((compactSpace_pointSet_iff_of_isEquivalence
+          (twoFiberProduct.mapRight.{u + 1, u} h N.inv (Iso.refl (N.inv ≫ r)))).1 (hh _))
+  refine ⟨fun h ↦ ?_, key ψ⟩
+  let E := ψ.equivalenceOfIsEquivalence
+  have hE := E.isEquivalence_inv_app
+  exact (quasiCompactStack_iff_of_iso (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f)).1
+    (key E.inv h)
+
+/-- A morphism whose components are equivalences, for instance an identity, is quasi-compact. -/
+theorem QuasiCompactStack.of_isEquivalence (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : QuasiCompactStack f := fun _ _ y ↦
+  (compactSpace_pointSet_iff_of_isEquivalence (twoFiberProduct.snd.{u + 1, u} f y)).2
+    (compactSpace_pointSet_ofScheme_iff.2 inferInstance)
+
 /-- **Base change**, as the first projection of a 2-fibre product. -/
 theorem QuasiCompactStack.baseChange {f : X ⟶ Y} (hf : QuasiCompactStack f) (g : Z ⟶ Y) :
     QuasiCompactStack (twoFiberProduct.fst.{u + 1, u} g f) :=
@@ -169,16 +206,16 @@ theorem quasiCompactStack_ofSchemeMap_iff {g : U ⟶ V} :
   have key {T : Scheme.{u}} (t : T ⟶ V) :
       CompactSpace (pointSet (twoFiberProduct.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t))) ↔
         CompactSpace ↥(pullback g t) := by
-    obtain ⟨φ, _, -⟩ := StackInGroupoids.exists_isEquivalence_comp_snd_eq (.of_hasPullback g t)
+    obtain ⟨φ, _, -⟩ :=
+      StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSchemeMap
+        (.of_hasPullback g t)
     exact (compactSpace_pointSet_iff_of_isEquivalence φ).symm.trans
       compactSpace_pointSet_ofScheme_iff
   refine ⟨fun h ↦ quasiCompact_iff_forall_isAffineOpen.2 fun W hW ↦ ?_, fun _ T _ y ↦ ?_⟩
   · have : IsAffine W := hW
     have := (key W.ι).1 (h (ofSchemeMap W.ι))
     have hr : Set.range (pullback.fst g W.ι) = (g ⁻¹ᵁ W : Set U) := by
-      -- By definition `g ⁻¹ᵁ W` is the inverse image of `W` under the map underlying `g`.
-      change Set.range (pullback.fst g W.ι) = g ⁻¹' (W : Set V)
-      rw [Scheme.Pullback.range_fst, Scheme.Opens.range_ι]
+      rw [Scheme.Hom.coe_preimage, Scheme.Pullback.range_fst, Scheme.Opens.range_ι]
     exact hr ▸ isCompact_range (pullback.fst g W.ι).continuous
   · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq y
     exact (key t).2 inferInstance
@@ -206,9 +243,44 @@ theorem finiteTypeStack_ofSchemeMap_iff {g : U ⟶ V} :
   finiteTypeStack_iff.trans (and_congr (smoothLocal_ofSchemeMap_iff (P := @LocallyOfFiniteType))
     quasiCompactStack_ofSchemeMap_iff)
 
+/-- Being of finite type is invariant under equivalences of the source over the target. -/
+theorem finiteTypeStack_iff_of_sourceEquiv {X' : SchPseudofunctor.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y}
+    (κ : X' ⟶ X) (e : f' ≅ κ ≫ f) [∀ S, (κ.app S).toFunctor.IsEquivalence] :
+    FiniteTypeStack f' ↔ FiniteTypeStack f :=
+  finiteTypeStack_iff.trans <|
+    (and_congr (smoothLocal_iff_of_sourceEquiv (P := @LocallyOfFiniteType) κ e)
+      (quasiCompactStack_iff_of_sourceEquiv κ e)).trans finiteTypeStack_iff.symm
+
+/-- Being of finite type is invariant under isomorphism of morphisms. -/
+theorem finiteTypeStack_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
+    FiniteTypeStack f ↔ FiniteTypeStack f' :=
+  finiteTypeStack_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
+
+/-- Being of finite type is invariant under equivalences of the target. -/
+theorem finiteTypeStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
+    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : FiniteTypeStack (f ≫ ψ) ↔ FiniteTypeStack f :=
+  finiteTypeStack_iff.trans <|
+    (and_congr (smoothLocal_comp_iff_of_isEquivalence (P := @LocallyOfFiniteType) ψ)
+      (quasiCompactStack_comp_iff_of_isEquivalence ψ)).trans finiteTypeStack_iff.symm
+
 namespace FiniteTypeStack
 
 variable {f : X ⟶ Y}
+
+/-- A morphism whose components are equivalences, for instance an identity, is of finite type, if
+its target has a smooth atlas. -/
+theorem of_isEquivalence (f : X ⟶ Y) [∀ S, (f.app S).toFunctor.IsEquivalence]
+    (hY : ∃ (V : Scheme.{u}) (v : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas v) :
+    FiniteTypeStack f :=
+  have : MorphismProperty.ContainsIdentities @LocallyOfFiniteType.{u} := ⟨fun _ ↦ inferInstance⟩
+  ⟨.of_isEquivalence (P := @LocallyOfFiniteType) f hY, .of_isEquivalence f⟩
+
+/-- **Base change**, as the second projection of a 2-fibre product. -/
+theorem baseChange_snd (hf : FiniteTypeStack f) (g : Z ⟶ Y)
+    (hZ : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Z), SmoothAtlas b) :
+    FiniteTypeStack (twoFiberProduct.snd.{u + 1, u} f g) :=
+  ⟨SmoothLocal.baseChange_snd (P := @LocallyOfFiniteType) hf.locallyOfFiniteType g hZ,
+    hf.quasiCompact.baseChange_snd g⟩
 
 /-- **Base change.** The base change of a morphism of finite type along a morphism from a stack with
 a smooth atlas is of finite type. -/

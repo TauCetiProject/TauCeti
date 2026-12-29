@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Algebraic
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 
 /-!
 # Morphisms between the stacks of schemes
@@ -50,25 +50,15 @@ theorem ofSchemeMap_comp (f : U ⟶ V) (g : V ⟶ W) :
     (eqToIso (congrArg ofSheafMap (Scheme.fppfTopology.yoneda.map_comp f g)) ≪≫
       ofSheafMapComp _ _)
 
-/-- The identity of a scheme is a smooth atlas of its stack. -/
-theorem smoothAtlas_id (U : Scheme.{u}) : SmoothAtlas (𝟙 (ofScheme U).toSchPseudofunctor) :=
-  ofSchemeMap_id U ▸ (smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2 ⟨inferInstance, inferInstance⟩
-
 /-- For a fibre product `P` of schemes `U` and `W` over `V`, the 2-fibre product of the stacks of
-`U` and `W` over that of `V` is presented by the stack of `P`, compatibly with the projection to
-`W`. -/
-theorem exists_isEquivalence_comp_snd_eq {P : Scheme.{u}} {p : P ⟶ U} {q : P ⟶ W} {g : U ⟶ V}
-    {t : W ⟶ V} (h : IsPullback p q g t) :
+`U` and `W` over that of `V` is presented by the stack of `P`, compatibly with both projections. -/
+theorem exists_isEquivalence_twoFiberProduct_ofSchemeMap {P : Scheme.{u}} {p : P ⟶ U}
+    {q : P ⟶ W} {g : U ⟶ V} {t : W ⟶ V} (h : IsPullback p q g t) :
     ∃ φ : (ofScheme P).toSchPseudofunctor ⟶
         Stack.twoFiberProduct.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t),
       (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
-        φ ≫ twoFiberProduct.snd.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t) = ofSchemeMap q := by
-  have w := congrArg Scheme.fppfTopology.yoneda.map h.w
-  rw [Functor.map_comp, Functor.map_comp] at w
-  let e := ofSheafMapCompIsoOfEq w
-  exact ⟨twoFiberProduct.lift.{u + 1, u} _ _ _ _ e,
-    fun S ↦ isEquivalence_lift_ofSheafMap_yoneda_map_app h e S.as.unop,
-    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ e)⟩
+        φ ≫ twoFiberProduct.fst.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t) = ofSchemeMap p ∧
+        φ ≫ twoFiberProduct.snd.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t) = ofSchemeMap q :=
+  exists_isEquivalence_twoFiberProduct_ofSheafMap (h.map Scheme.fppfTopology.yoneda)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

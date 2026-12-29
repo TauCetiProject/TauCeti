@@ -15,13 +15,13 @@ import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 For a morphism `f : X ⟶ Y` of stacks which is representable by algebraic spaces there are two
 readings of a property `P` of morphisms of schemes: `SmoothLocal P f`, tested on smooth atlases, and
 `RepresentableProperty (Spaces.EtaleLocal P) f`, which says that for every scheme `T` over `Y` the
-morphism of algebraic spaces `T ×_Y X ⟶ T` has `P` étale locally. They agree if `P` is stable under
-base change, smooth local on the source and on the target, and satisfies the étale-local conditions
-under which `Spaces.EtaleLocal P` does not depend on the étale charts. In particular, for a morphism
-of algebraic spaces, `SmoothLocal P` is `Spaces.EtaleLocal P`.
+morphism of algebraic spaces `T ×_Y X ⟶ T` has `P` étale locally. They agree if `Y` has a smooth
+atlas and `P` is stable under base change, smooth local on the source and on the target, and
+satisfies the étale-local conditions under which `Spaces.EtaleLocal P` does not depend on the étale
+charts. In particular, for a morphism of algebraic spaces, `SmoothLocal P` is `Spaces.EtaleLocal P`.
 
-For `P` surjectivity, no representability is needed: `SmoothLocal @Surjective f` holds exactly when
-the map `|X| → |Y|` on points is surjective.
+For `P` surjectivity, no representability is needed: for `X` and `Y` with smooth atlases,
+`SmoothLocal @Surjective f` holds exactly when the map `|X| → |Y|` on points is surjective.
 
 ## Main results
 
@@ -53,7 +53,7 @@ variable {P : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}} {T U V
 
 section Representable
 
-variable [IsSmoothLocalOnSourceTarget P] [P.IsLocalAtSource Scheme.etalePrecoverage]
+variable [IsSmoothLocalAtSourceTarget P] [P.IsLocalAtSource Scheme.etalePrecoverage]
   [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.RespectsRight @IsOpenImmersion]
 
 /-- If the base change of `f : X ⟶ Y` along `y : T ⟶ Y` is presented by an algebraic space `F` with
@@ -131,13 +131,9 @@ theorem SmoothAtlas.surjective_iff_pointSetMap_surjective
     {u : (ofScheme U).toSchPseudofunctor ⟶ Z} (hu : SmoothAtlas u)
     {q : Z ⟶ (ofScheme V).toSchPseudofunctor} {g : U ⟶ V} (hg : u ≫ q = ofSchemeMap g) :
     Surjective g ↔ Function.Surjective (pointSetMap q) := by
-  have h : pointSetMap q ∘ pointSetOfHom u = schemeEquivPointSet V ∘ g := by
-    funext x
-    rw [Function.comp_apply, pointSetMap_pointSetOfHom, hg]
-    exact pointSetOfHom_ofSheafMap_yoneda_map g x
-  refine (surjective_iff g).trans (((schemeEquivPointSet V).comp_surjective g).symm.trans ?_)
-  rw [← h]
-  exact Function.Surjective.of_comp_iff _ hu.pointSetOfHom_surjective
+  rw [surjective_iff, ← pointSetMap_ofSchemeMap_surjective_iff, ← hg, pointSetMap_comp]
+  exact Function.Surjective.of_comp_iff _
+    (pointSetOfHom_surjective_iff.1 hu.pointSetOfHom_surjective)
 
 /-- **Surjective morphisms of stacks.** A morphism `f : X ⟶ Y` of stacks with smooth atlases is
 surjective, tested on smooth atlases, exactly when the map `|X| → |Y|` is surjective. -/

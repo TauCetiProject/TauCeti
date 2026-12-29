@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Smooth
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
+import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 
 /-!
 # Algebraic stacks
@@ -43,7 +44,8 @@ No separation or quasi-compactness condition is imposed on the diagonal.
   morphisms of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_iff`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff`: the smooth
-  atlases of an algebraic space and of a scheme.
+  atlases of an algebraic space and of a scheme;
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_id`: the identity of a scheme.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.smooth_of_comp_eq_comp_mono`: a morphism
   `j : W ⟶ T` of schemes is smooth if `j ≫ q = i ≫ α` for a monomorphism `q : T ⟶ F`, a smooth
   morphism of schemes `i` and a morphism `α` to `F` that is representable by algebraic spaces and
@@ -180,6 +182,10 @@ theorem smoothAtlas_ofSheafMap_yoneda_map_iff {U V : Scheme.{u}} (f : U ⟶ V) :
       (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) ↔ Smooth f ∧ Surjective f :=
   (smoothAtlas_ofSheafMap_iff ⟨V, 𝟙 _, .of_isIso _⟩ _).trans
     (and_congr Spaces.EtaleLocal.yoneda_map_iff Spaces.SurjectiveOnPoints.yoneda_map_iff)
+
+/-- The identity of a scheme is a smooth atlas of its stack. -/
+theorem smoothAtlas_id (U : Scheme.{u}) : SmoothAtlas (𝟙 (ofScheme U).toSchPseudofunctor) :=
+  ofSchemeMap_id U ▸ (smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2 ⟨inferInstance, inferInstance⟩
 
 end StackInGroupoids
 

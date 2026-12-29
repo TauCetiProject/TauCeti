@@ -86,7 +86,8 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
 * `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
-  `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
+  `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences,
+  with `pullbackRightPullbackFstCompFst` and `pullbackRightPullbackFstCompSnd` for the projections.
 
 ## References
 
@@ -959,6 +960,12 @@ for 2-fiber products, induced by the pasted `2`-cell `pullbackRightPullbackFstSq
 components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
+/-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
+projection. -/
+def pullbackRightPullbackFstCompFst :
+    pullbackRightPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ fst γ (fst α β) :=
+  liftCompFst (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
 /-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
 of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/

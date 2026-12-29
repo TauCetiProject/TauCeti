@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.OfHom
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.Topology.Maps.OpenQuotient
@@ -216,6 +217,13 @@ theorem pointSetMap_ofSheafMap_surjective_iff {F G : Sheaf Scheme.fppfTopology.{
   rw [Spaces.SurjectiveOnPoints.iff_surjective_map,
     ← (Spaces.pointSet.ofStackEquiv F).surjective.of_comp_iff]
   exact iff_of_eq (congrArg _ h)
+
+/-- A morphism of schemes is surjective exactly when the morphism of stacks is surjective on
+points. -/
+theorem pointSetMap_ofSchemeMap_surjective_iff {V : Scheme.{u}} {g : U ⟶ V} :
+    Function.Surjective (pointSetMap (ofSchemeMap g)) ↔ Function.Surjective g :=
+  pointSetMap_ofSheafMap_surjective_iff.trans
+    (Spaces.SurjectiveOnPoints.yoneda_map_iff.trans (surjective_iff g))
 
 /-- **Surjectivity on points**. A morphism `f : X ⟶ Y` representable by
 algebraic spaces is surjective, meaning that its base changes to schemes are, exactly when it is

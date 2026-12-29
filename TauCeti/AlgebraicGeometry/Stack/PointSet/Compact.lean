@@ -58,20 +58,13 @@ theorem compactSpace_pointSet_ofScheme_iff :
   ⟨fun _ ↦ (schemeHomeomorphPointSet U).symm.compactSpace,
     fun _ ↦ (schemeHomeomorphPointSet U).compactSpace⟩
 
-/-- A morphism of schemes is surjective exactly when the morphism of stacks is surjective on
-points. -/
-theorem pointSetMap_ofSchemeMap_surjective_iff {g : U ⟶ V} :
-    Function.Surjective (pointSetMap (ofSchemeMap g)) ↔ Function.Surjective g :=
-  pointSetMap_ofSheafMap_surjective_iff.trans
-    (Spaces.SurjectiveOnPoints.yoneda_map_iff.trans (surjective_iff g))
-
 /-- **Quasi-compact atlases.** If `X` has a smooth atlas and `|X|` is quasi-compact, then `X` has a
-smooth atlas by a quasi-compact scheme: finitely many quasi-compact opens of a given atlas cover
-`|X|`, as the atlas is open on points. -/
+smooth atlas by a quasi-compact scheme. -/
 theorem SmoothAtlas.exists_compactSpace [CompactSpace X.pointSet]
     {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
     ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ X),
       SmoothAtlas b ∧ CompactSpace V := by
+  -- As the atlas is open on points, finitely many quasi-compact opens of `U` cover `|X|`.
   obtain ⟨V, hV, hVa⟩ :=
     ha.isOpenQuotientMap.isOpenMap.exists_opens_image_eq_of_prespectralSpace
       (continuous_pointSetOfHom a) (U := Set.univ) ha.pointSetOfHom_surjective.range_eq.ge

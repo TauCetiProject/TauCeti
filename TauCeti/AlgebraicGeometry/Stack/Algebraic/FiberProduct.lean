@@ -159,11 +159,7 @@ theorem of_isRepresentableBySpaces (hY : IsAlgebraicStack Y)
     IsAlgebraicStack X where
   diagonal :=
     StackInGroupoids.isRepresentableBySpaces_diagonal_of_isRepresentableBySpaces hf hY.diagonal
-  atlas := by
-    obtain ⟨V, b, hb⟩ := hY.atlas
-    simp only [smoothAtlas_iff_representableProperty] at hb ⊢
-    exact exists_representableProperty_of_isRepresentableBySpaces
-      (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) hf hb
+  atlas := exists_smoothAtlas_of_isRepresentableBySpaces hf hY.atlas
 
 /-- **Invariance under equivalence.** A stack in groupoids with a fibrewise equivalence to an
 algebraic stack is algebraic. -/

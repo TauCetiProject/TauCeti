@@ -6,23 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.SmoothLocal
-public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
-public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
+public import TauCeti.AlgebraicGeometry.Stack.Algebraic.Refinement
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 
 /-!
 # Smooth-local properties of morphisms of algebraic stacks
 
 Let `P` be a property of morphisms of schemes which is smooth local on the source and on the target
-(`IsSmoothLocalOnSourceTarget`), such as being smooth, flat, locally of finite presentation, locally
+(`IsSmoothLocalAtSourceTarget`), such as being smooth, flat, locally of finite presentation, locally
 of finite type or surjective. A morphism `f : X ⟶ Y` of algebraic stacks *has `P`*,
 `SmoothLocal P f`, if for a smooth atlas `V ⟶ Y` and a smooth atlas `U ⟶ X ×_Y V` the morphism of
 schemes `U ⟶ V` has `P`. The morphism `f` need not be representable by algebraic spaces.
 
 This does not depend on the atlases (`SmoothLocal.atlas_independent`). For two atlases of
-`X ×_Y V`, a common refinement `W` is smooth and surjective over both, and `P` is tested on
-`W ⟶ V`. For two atlases `V` and `V'` of `Y`, both sides are compared with the base change to a
-common refinement of `V` and `V'`.
+`X ×_Y V`, a common refinement `W` (`SmoothAtlas.exists_common_refinement`) is smooth and surjective
+over both, and `P` is tested on `W ⟶ V`. For two atlases `V` and `V'` of `Y`, both sides are
+compared with the base change to a common refinement of `V` and `V'`.
 
 The definition makes sense for morphisms of pseudofunctors on schemes, and the results are stated
 for those. That a pseudofunctor has a smooth atlas is assumed exactly where the statement needs it;
@@ -33,11 +32,6 @@ nothing is assumed about diagonals.
 * `TauCeti.AlgebraicGeometry.SmoothLocal`: the property of morphisms of stacks attached to `P`.
 * `TauCeti.AlgebraicGeometry.SmoothLocalOver`: the case of a morphism to a scheme, read on one
   smooth atlas of the source; `smoothLocal_iff_smoothLocalOver` compares the two.
-* `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_refinement`: a morphism from a scheme to a stack
-  factors through a smooth atlas, up to isomorphism, after precomposition with a smooth surjective
-  morphism.
-* `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_common_refinement`: two smooth atlases have a common
-  refinement.
 * `TauCeti.AlgebraicGeometry.SmoothLocal.atlas_independent`,
   `TauCeti.AlgebraicGeometry.smoothLocal_iff_forall`: independence of the atlases.
 * `TauCeti.AlgebraicGeometry.smoothLocal_ofSchemeMap_iff`: agreement with `P` for schemes.
@@ -51,7 +45,7 @@ nothing is assumed about diagonals.
 
 ## References
 
-* [The Stacks Project, Morphisms of Algebraic Stacks](https://stacks.math.columbia.edu/)
+* [Stacks Project, Definition 101.16.2](https://stacks.math.columbia.edu/tag/06FN)
 -/
 
 public section
@@ -69,80 +63,6 @@ open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
 universe u
 
 variable {P Q : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
-
-/-! ### Refinement and base change of atlases -/
-
-section Atlas
-
-/-- **Refinements.** Let `b : V ⟶ X` be a smooth atlas and `a : U ⟶ X` a morphism from a scheme.
-There are a scheme `W`, a smooth surjective morphism `W ⟶ U` and a morphism `W ⟶ V` whose
-composites to `X` are isomorphic. If `a` is also a smooth atlas, then `W ⟶ V` is smooth and
-surjective too. -/
-theorem SmoothAtlas.exists_refinement {b : (ofScheme V).toSchPseudofunctor ⟶ X}
-    (hb : SmoothAtlas b) (a : (ofScheme U).toSchPseudofunctor ⟶ X) :
-    ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
-      (SmoothAtlas a → Smooth t ∧ Surjective t) ∧
-        Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) := by
-  have hb' := smoothAtlas_iff_representableProperty.1 hb
-  -- `W` is an atlas of the 2-fibre product of `U` and `V` over `X`.
-  obtain ⟨W, d, hd⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
-    (hb'.baseChange a).isRepresentableBySpaces ⟨U, _, smoothAtlas_id U⟩
-  obtain ⟨s, hs⟩ := exists_ofSheafMap_yoneda_map_eq (d ≫ twoFiberProduct.fst.{u + 1, u} a b)
-  obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (d ≫ twoFiberProduct.snd.{u + 1, u} a b)
-  refine ⟨W, s, t,
-    (smoothAtlas_ofSheafMap_yoneda_map_iff s).1 (hs ▸ hd.comp (hb'.baseChange a)),
-    fun ha ↦ (smoothAtlas_ofSheafMap_yoneda_map_iff t).1
-      (ht ▸ hd.comp ((smoothAtlas_iff_representableProperty.1 ha).baseChange_snd b)), ⟨?_⟩⟩
-  exact eqToIso (by rw [hs]) ≪≫ α_ _ _ _ ≪≫
-    whiskerLeftIso d (twoFiberProduct.iso.{u + 1, u} a b) ≪≫ (α_ _ _ _).symm ≪≫
-      eqToIso (by rw [ht])
-
-/-- **Common refinements.** Two smooth atlases `a : U ⟶ X` and `b : V ⟶ X` have a common
-refinement: a scheme `W` with smooth surjective morphisms to `U` and to `V` whose composites to `X`
-are isomorphic. -/
-theorem SmoothAtlas.exists_common_refinement {a : (ofScheme U).toSchPseudofunctor ⟶ X}
-    {b : (ofScheme V).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) (hb : SmoothAtlas b) :
-    ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
-      (Smooth t ∧ Surjective t) ∧ Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) :=
-  let ⟨W, s, t, hs, ht, e⟩ := hb.exists_refinement a
-  ⟨W, s, t, hs, ht ha, e⟩
-
-/-- **Base change of an atlas over a scheme.** Let `q : Z ⟶ h_V` be a morphism to a scheme,
-`u : U ⟶ Z` a smooth atlas, and `g : U ⟶ V` the composite. For `t : V' ⟶ V`, the scheme `U ×_V V'`
-is a smooth atlas of `Z ×_V V'`, compatibly with the projections to `V'`. -/
-theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor}
-    {u : (ofScheme U).toSchPseudofunctor ⟶ Z} {g : U ⟶ V} (hu : SmoothAtlas u)
-    (hg : u ≫ q = ofSchemeMap g) (t : V' ⟶ V) :
-    ∃ u' : (ofScheme (pullback g t)).toSchPseudofunctor ⟶
-        twoFiberProduct.{u + 1, u} q (ofSchemeMap t),
-      SmoothAtlas u' ∧ u' ≫ twoFiberProduct.snd.{u + 1, u} q (ofSchemeMap t) =
-        ofSchemeMap (pullback.snd g t) := by
-  -- `U ×_V V'` presents the 2-fibre product of `u ≫ q` and `t`, which by the pasting law is the
-  -- base change of `u` to `Z ×_V V'`.
-  have hl : ∃ l : (ofScheme (pullback g t)).toSchPseudofunctor ⟶
-      twoFiberProduct.{u + 1, u} (u ≫ q) (ofSchemeMap t),
-      (∀ S, (l.app S).toFunctor.IsEquivalence) ∧
-        l ≫ twoFiberProduct.snd.{u + 1, u} (u ≫ q) (ofSchemeMap t) =
-          ofSchemeMap (pullback.snd g t) := by
-    rw [hg]
-    exact StackInGroupoids.exists_isEquivalence_comp_snd_eq (.of_hasPullback g t)
-  obtain ⟨l, _, hl⟩ := hl
-  let E := (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q
-    (ofSchemeMap t) u).equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
-  let κ := l ≫ E.inv
-  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_comp_app l E.inv S
-  refine ⟨κ ≫ twoFiberProduct.snd.{u + 1, u} u (twoFiberProduct.fst.{u + 1, u} q (ofSchemeMap t)),
-    smoothAtlas_iff_representableProperty.2 ((representableProperty_iff_of_sourceEquiv κ
-      (Iso.refl _)).2 ((smoothAtlas_iff_representableProperty.1 hu).baseChange_snd _)), ?_⟩
-  rw [← hl]
-  exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-    whiskerLeftIso κ
-      (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q (ofSchemeMap t) u).symm ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso l ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _))
-
-end Atlas
 
 /-! ### Morphisms to a scheme -/
 
@@ -171,7 +91,7 @@ theorem SmoothLocalOver.mono (hPQ : P ≤ Q) (h : SmoothLocalOver P q) : SmoothL
   exact ⟨U, u, g, hu, hg, hPQ g hP⟩
 
 /-- **Independence of the atlas of the source.** -/
-theorem SmoothAtlas.smoothLocalOver_iff [IsSmoothLocalOnSourceTarget P]
+theorem SmoothAtlas.smoothLocalOver_iff [IsSmoothLocalAtSourceTarget P]
     {u : (ofScheme U).toSchPseudofunctor ⟶ Z} {g : U ⟶ V} (hu : SmoothAtlas u)
     (hg : u ≫ q = ofSchemeMap g) : SmoothLocalOver P q ↔ P g := by
   refine ⟨fun ⟨U', u', g', hu', hg', h⟩ ↦ ?_, fun h ↦ ⟨U, u, g, hu, hg, h⟩⟩
@@ -180,9 +100,9 @@ theorem SmoothAtlas.smoothLocalOver_iff [IsSmoothLocalOnSourceTarget P]
     refine ofSchemeMap_injective ?_
     rw [ofSchemeMap_comp, ofSchemeMap_comp, ← hg, ← hg']
     exact eq_of_iso_of_isDiscrete ((α_ _ _ _).symm ≪≫ whiskerRightIso e q ≪≫ α_ _ _ _)
-  have h' : P (t ≫ g') := (IsSmoothLocalOnSourceTarget.comp_iff t g').2 h
+  have h' : P (t ≫ g') := (IsSmoothLocalAtSourceTarget.comp_iff t g').2 h
   rw [← hst] at h'
-  exact (IsSmoothLocalOnSourceTarget.comp_iff s g).1 h'
+  exact (IsSmoothLocalAtSourceTarget.comp_iff s g).1 h'
 
 /-- Being `P` smooth locally on the source is invariant under equivalences of the source over the
 target, for every `P`. -/
@@ -201,7 +121,7 @@ theorem smoothLocalOver_iff_of_sourceEquiv {q' : Z' ⟶ (ofScheme V).toSchPseudo
 
 /-- **Locality on the source.** For `r : Z' ⟶ Z` representable by algebraic spaces, smooth and
 surjective, `r ≫ q` has `P` smooth locally on the source exactly when `q` does. -/
-theorem smoothLocalOver_comp_iff [IsSmoothLocalOnSourceTarget P] {r : Z' ⟶ Z}
+theorem smoothLocalOver_comp_iff [IsSmoothLocalAtSourceTarget P] {r : Z' ⟶ Z}
     (hr : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) r)
     (q : Z ⟶ (ofScheme V).toSchPseudofunctor) :
     SmoothLocalOver P (r ≫ q) ↔ SmoothLocalOver P q := by
@@ -217,7 +137,7 @@ theorem smoothLocalOver_comp_iff [IsSmoothLocalOnSourceTarget P] {r : Z' ⟶ Z}
 
 /-- Being `P` smooth locally on the source is stable under base change to schemes, if `P` is stable
 under base change. -/
-theorem SmoothLocalOver.baseChange [P.IsStableUnderBaseChange] (h : SmoothLocalOver P q)
+theorem SmoothLocalOver.baseChange_snd [P.IsStableUnderBaseChange] (h : SmoothLocalOver P q)
     (t : V' ⟶ V) :
     SmoothLocalOver P (twoFiberProduct.snd.{u + 1, u} q (ofSchemeMap t)) := by
   obtain ⟨U, u, g, hu, hg, hP⟩ := h
@@ -226,7 +146,7 @@ theorem SmoothLocalOver.baseChange [P.IsStableUnderBaseChange] (h : SmoothLocalO
 
 /-- **Locality on the target.** For `t : V' ⟶ V` smooth and surjective, `q` has `P` smooth locally
 on the source exactly when its base change along `t` does. -/
-theorem smoothLocalOver_snd_iff [IsSmoothLocalOnSourceTarget P]
+theorem smoothLocalOver_snd_iff [IsSmoothLocalAtSourceTarget P]
     (q : Z ⟶ (ofScheme V).toSchPseudofunctor) (t : V' ⟶ V) [Smooth t] [Surjective t] :
     SmoothLocalOver P (twoFiberProduct.snd.{u + 1, u} q (ofSchemeMap t)) ↔
       SmoothLocalOver P q := by
@@ -242,10 +162,10 @@ theorem smoothLocalOver_snd_iff [IsSmoothLocalOnSourceTarget P]
       exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
         whiskerLeftIso u' (twoFiberProduct.iso.{u + 1, u} q (ofSchemeMap t)) ≪≫ (α_ _ _ _).symm)
     obtain ⟨u'', hu'', hg''⟩ := hu.exists_baseChange hg t
-    exact ⟨U, _, g' ≫ t, hu, hg, (IsSmoothLocalOnSourceTarget.pullback_snd_iff P (g' ≫ t) t).1
+    exact ⟨U, _, g' ≫ t, hu, hg, (IsSmoothLocalAtSourceTarget.pullback_snd_iff P (g' ≫ t) t).1
       ((hu''.smoothLocalOver_iff hg'').1 h)⟩
   · obtain ⟨u', hu', hg'⟩ := hu.exists_baseChange hg t
-    exact ⟨_, u', _, hu', hg', (IsSmoothLocalOnSourceTarget.pullback_snd_iff P g t).2 h⟩
+    exact ⟨_, u', _, hu', hg', (IsSmoothLocalAtSourceTarget.pullback_snd_iff P g t).2 h⟩
 
 end Over
 
@@ -280,7 +200,7 @@ theorem smoothLocalOver_snd_iff_of_iso {y y' : (ofScheme V).toSchPseudofunctor �
 
 /-- The condition on the base change of `f : X ⟶ Y` along `y : V ⟶ Y` may be tested on a smooth
 surjective morphism `s : V' ⟶ V`. -/
-theorem smoothLocalOver_snd_ofSchemeMap_comp_iff [IsSmoothLocalOnSourceTarget P]
+theorem smoothLocalOver_snd_ofSchemeMap_comp_iff [IsSmoothLocalAtSourceTarget P]
     (y : (ofScheme V).toSchPseudofunctor ⟶ Y) (s : V' ⟶ V) [Smooth s] [Surjective s] :
     SmoothLocalOver P (twoFiberProduct.snd.{u + 1, u} f (ofSchemeMap s ≫ y)) ↔
       SmoothLocalOver P (twoFiberProduct.snd.{u + 1, u} f y) :=
@@ -291,7 +211,7 @@ end BaseChange
 /-! ### Definition and independence of the atlases -/
 
 /-- Let `P` be a property of morphisms of schemes which is smooth local on the source and on the
-target (`IsSmoothLocalOnSourceTarget`). A morphism `f : X ⟶ Y` of algebraic stacks *has `P`* if
+target (`IsSmoothLocalAtSourceTarget`). A morphism `f : X ⟶ Y` of algebraic stacks *has `P`* if
 there are a smooth atlas `V ⟶ Y` and a smooth atlas `U ⟶ X ×_Y V` such that the composite `U ⟶ V`
 has `P`. By `SmoothLocal.atlas_independent` this holds for all such atlases as soon as it holds for
 one pair. -/
@@ -330,7 +250,7 @@ theorem SmoothLocal.exists_smoothAtlas_source (h : SmoothLocal P f) :
   let ⟨_, _, hv, U, _, _, hu, _⟩ := h
   ⟨U, _, hu.comp ((smoothAtlas_iff_representableProperty.1 hv).baseChange f)⟩
 
-variable [IsSmoothLocalOnSourceTarget P]
+variable [IsSmoothLocalAtSourceTarget P]
 
 /-- **Independence of the atlas of the target.** -/
 theorem SmoothAtlas.smoothLocal_iff (hv : SmoothAtlas v) :
@@ -392,7 +312,7 @@ theorem smoothLocal_ofSchemeMap_iff {g : U ⟶ V} : SmoothLocal P (ofSchemeMap g
 
 /-! ### Equivalences -/
 
-omit [IsSmoothLocalOnSourceTarget P] in
+omit [IsSmoothLocalAtSourceTarget P] in
 /-- Smooth-local properties are invariant under equivalences of the source over the target. -/
 theorem smoothLocal_iff_of_sourceEquiv {X' : SchPseudofunctor.{u}} {f' : X' ⟶ Y} (κ : X' ⟶ X)
     (e : f' ≅ κ ≫ f) [∀ S, (κ.app S).toFunctor.IsEquivalence] :
@@ -402,12 +322,12 @@ theorem smoothLocal_iff_of_sourceEquiv {X' : SchPseudofunctor.{u}} {f' : X' ⟶ 
       (smoothLocalOver_iff_of_sourceEquiv (twoFiberProduct.mapRight.{u + 1, u} v κ e)
         (twoFiberProduct.mapRightCompFst.{u + 1, u} v κ e).symm).trans (smoothLocalOver_fst_iff f v)
 
-omit [IsSmoothLocalOnSourceTarget P] in
+omit [IsSmoothLocalAtSourceTarget P] in
 /-- Smooth-local properties are invariant under isomorphism of morphisms. -/
 theorem smoothLocal_iff_of_iso {f' : X ⟶ Y} (e : f ≅ f') : SmoothLocal P f ↔ SmoothLocal P f' :=
   smoothLocal_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
-omit [IsSmoothLocalOnSourceTarget P] in
+omit [IsSmoothLocalAtSourceTarget P] in
 /-- A morphism whose components are equivalences, for instance an identity, has every property
 containing the identities of schemes, if its target has a smooth atlas. -/
 theorem SmoothLocal.of_isEquivalence [P.ContainsIdentities] (f : X ⟶ Y)
@@ -439,15 +359,22 @@ theorem smoothLocal_comp_iff {X' : SchPseudofunctor.{u}} {p : X' ⟶ X}
         (smoothLocalOver_comp_iff (hp.baseChange_snd _) _)
 
 /-- **Locality on the target.** Let `b : Y' ⟶ Y` be representable by algebraic spaces, smooth and
-surjective, where `Y'` has a smooth atlas; for instance `b` may be a smooth atlas. Then `f` has the
-smooth-local property `P` exactly when its base change `X ×_Y Y' ⟶ Y'` does. -/
+surjective, for instance a smooth atlas. Then `f` has the smooth-local property `P` exactly when its
+base change `X ×_Y Y' ⟶ Y'` does. -/
 theorem smoothLocal_snd_iff {Y' : SchPseudofunctor.{u}} {b : Y' ⟶ Y}
     (hb : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) b)
-    (hY' : ∃ (V : Scheme.{u}) (v : (ofScheme V).toSchPseudofunctor ⟶ Y'), SmoothAtlas v)
     (f : X ⟶ Y) : SmoothLocal P (twoFiberProduct.snd.{u + 1, u} f b) ↔ SmoothLocal P f := by
-  obtain ⟨V, v, hv⟩ := hY'
-  exact hv.smoothLocal_iff.trans
-    ((smoothLocalOver_snd_snd_iff f b v).trans (hv.comp hb).smoothLocal_iff.symm)
+  -- The statement for a given atlas `v` of `Y'`, which gives the atlas `v ≫ b` of `Y`.
+  have key {V : Scheme.{u}} {v : (ofScheme V).toSchPseudofunctor ⟶ Y'} (hv : SmoothAtlas v) :
+      SmoothLocal P (twoFiberProduct.snd.{u + 1, u} f b) ↔ SmoothLocal P f :=
+    hv.smoothLocal_iff.trans
+      ((smoothLocalOver_snd_snd_iff f b v).trans (hv.comp hb).smoothLocal_iff.symm)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨V, v, hv⟩ := h.exists_smoothAtlas_target
+    exact (key hv).1 h
+  · obtain ⟨V, v, hv⟩ := exists_smoothAtlas_of_isRepresentableBySpaces hb.isRepresentableBySpaces
+      h.exists_smoothAtlas_target
+    exact (key hv).2 h
 
 /-! ### Base change -/
 
@@ -464,7 +391,7 @@ theorem SmoothLocal.smoothLocalOver_snd (h : SmoothLocal P f)
   obtain ⟨T, s, t, ⟨_, _⟩, -, ⟨e⟩⟩ := hv.exists_refinement y
   exact (smoothLocalOver_snd_ofSchemeMap_comp_iff f y s).1
     ((smoothLocalOver_snd_iff_of_iso f e).2
-      ((smoothLocalOver_snd_snd_iff f v (ofSchemeMap t)).1 (h.baseChange t)))
+      ((smoothLocalOver_snd_snd_iff f v (ofSchemeMap t)).1 (h.baseChange_snd t)))
 
 /-- A morphism `f : X ⟶ Y` to a stack with a smooth atlas has a smooth-local property `P` stable
 under base change exactly when all its base changes to schemes have it. -/
