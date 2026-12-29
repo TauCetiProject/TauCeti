@@ -150,8 +150,8 @@ theorem nonempty_parametrizedCocycle_of_homotopy (T T' : D₀.DirectMapDatum D�
     (fun l s ↦ hG s l) (G.continuous.comp
       (f := fun p : unitInterval × (unitInterval × M) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop))
   -- The Morse–Smale maps of `T` and `T'` are the ends of the homotopy.
-  obtain ⟨φ, hφ, hφMS, hφW, h, hhW, C, hC⟩ := T
-  obtain ⟨φ', hφ', hφMS', hφW', h', hhW', C', hC'⟩ := T'
+  obtain ⟨φ, hφ, hφW, h, hhW, ⟨hφMS, C, hC⟩⟩ := T
+  obtain ⟨φ', hφ', hφW', h', hhW', ⟨hφMS', C', hC'⟩⟩ := T'
   obtain rfl : φ = Φ.curry 0 := ContinuousMap.ext fun x ↦ by simpa using (hG₀ 1 x).symm
   obtain rfl : φ' = Φ.curry 1 := ContinuousMap.ext fun x ↦ by simpa using (hG₁ 1 x).symm
   obtain rfl : h = H 0 := ContinuousMap.Homotopy.ext fun p ↦ (hG₀ p.1 p.2).symm
@@ -205,7 +205,7 @@ private theorem nonempty_parametrizedCocycle_transRefl (T : D₀.DirectMapDatum 
     ⟨fun p ↦ projIcc 0 1 zero_le_one (p.1 * (1 + p.2)), by fun_prop⟩
   refine T.nonempty_parametrizedCocycle_of_homotopy T.transRefl hΨ
     (IsAdaptedPseudoGradient.isParametrizedMorseSmaleMap_of_isMorseSmaleMap
-      (fun _ _ ↦ T.isMorseSmaleMap) fun z _ ↦ (hΨ z).mdifferentiableAt one_ne_zero)
+      (fun _ _ ↦ T.continuation.isMorseSmaleMap) fun z _ ↦ (hΨ z).mdifferentiableAt one_ne_zero)
     (Φ := T.map.comp .snd) (fun _ _ ↦ rfl)
     { toFun p := T.mapHomotopy (r (p.1, p.2.1), p.2.2)
       map_zero_left p := by simp [r]
