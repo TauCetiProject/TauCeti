@@ -120,9 +120,9 @@ theorem tensorHomAt_transition [(c.app i).Full] [(c.app j).Full] [(c.app j).Fait
         (c.app j).map ((F.map a.toLoc).toFunctor.map ((c.app i).preimage u)) := by
     simpa only [Functor.map_preimage, Functor.comp_map] using
       NatIso.naturality_2 (c.iso a) ((c.app i).preimage u)
-  rw [move f, move g, tensorHomAt_map, tensorStageIso_hom, tensorStageIso_hom,
-    ← Category.assoc, ← Functor.map_comp, Functor.LaxMonoidal.μ_natural, Functor.map_comp,
-    Category.assoc, Category.assoc, tensorHomAt_def]
+  simp only [move f, move g, tensorHomAt_map, tensorStageIso_hom, Category.assoc]
+  rw [← Functor.map_comp_assoc, Functor.LaxMonoidal.μ_natural, Functor.map_comp_assoc,
+    tensorHomAt_def]
   simpa only [Functor.comp_map] using congrArg
     (fun t ↦ (c.app j).map (Functor.LaxMonoidal.μ (F.map a.toLoc).toFunctor X X') ≫ t)
     ((c.iso a).hom.naturality ((c.app i).preimage f ⊗ₘ (c.app i).preimage g))

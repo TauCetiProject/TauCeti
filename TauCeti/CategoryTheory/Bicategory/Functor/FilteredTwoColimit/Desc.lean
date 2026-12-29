@@ -20,7 +20,7 @@ are the statements on descent to a finite stage.
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.FilteredTwoColimit.ιCocone`: the canonical pseudo-cocone.
+* `CategoryTheory.Pseudofunctor.ιCocone`: the canonical pseudo-cocone.
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.desc`: the induced functor.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompDescIso`: the isomorphism
@@ -45,24 +45,17 @@ public section
 
 universe w' w v' u' v u
 
-namespace TauCeti.CategoryTheory.FilteredTwoColimit
+namespace CategoryTheory.Pseudofunctor
 
-open _root_.CategoryTheory Bicategory Pseudofunctor
+open Bicategory TauCeti.CategoryTheory.FilteredTwoColimit
 
 variable {J : Type u} [Category.{v} J] (F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'})
-  (D : Type w) [Category.{w'} D]
-
-variable {F D} (c : Cocone F D)
-
-variable [IsFilteredOrEmpty J]
-
-section
-
-variable (F)
+  [IsFilteredOrEmpty J]
 
 /-- The canonical pseudo-cocone of stage inclusions into the filtered 2-colimit. -/
 @[expose, implicit_reducible]
-noncomputable def ιCocone : Cocone F (FilteredTwoColimit F) where
+noncomputable def ιCocone :
+    Cocone F (TauCeti.CategoryTheory.FilteredTwoColimit F) where
   app := ι F
   iso a := ιCompIso a
   iso_comp_hom_app a b ab h X := ιCompIso_comp_hom_app a b ab h X
@@ -84,7 +77,18 @@ instance full_ιCocone_app (i : J) [(ι F i).Full] : ((ιCocone F).app i).Full :
 instance faithful_ιCocone_app (i : J) [(ι F i).Faithful] : ((ιCocone F).app i).Faithful :=
   ‹(ι F i).Faithful›
 
-end
+end CategoryTheory.Pseudofunctor
+
+namespace TauCeti.CategoryTheory.FilteredTwoColimit
+
+open _root_.CategoryTheory Bicategory Pseudofunctor
+
+variable {J : Type u} [Category.{v} J] (F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'})
+  (D : Type w) [Category.{w'} D]
+
+variable {F D} (c : Cocone F D)
+
+variable [IsFilteredOrEmpty J]
 
 /-- The functor from the 2-colimit induced by a pseudo-cocone. It is exposed because the types of
 its values on morphisms mention its values on objects. -/
