@@ -123,8 +123,8 @@ theorem isReduced_diagonal_iff {d : Fin n → ℝ} (hd : ∀ i, 0 < d i) :
 /-- The identity matrix is `C`-reduced exactly when `1 < C`. -/
 @[simp]
 theorem isReduced_one_iff : IsReduced C (1 : Matrix (Fin n) (Fin n) ℝ) ↔ 1 < C := by
-  rw [← diagonal_one, isReduced_diagonal_iff fun _ ↦ one_pos]
-  simpa using fun h _ _ _ ↦ h
+  rw [← diagonal_one, isReduced_diagonal_iff fun _ ↦ one_pos, mul_one]
+  exact and_iff_left_of_imp fun h _ _ _ ↦ h
 
 /-! ### Reducedness in Cholesky coordinates -/
 
@@ -189,7 +189,7 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
   have hentry : |(Nᵀ * diagonal d * N) i j| ≤ C ^ 2 * d i :=
     ((h.abs_apply_lt i j).trans
       (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) (by linarith))).le.trans_eq (by ring)
-  rw [hN.transpose_mul_diagonal_mul_apply] at hentry
+  rw [transpose_mul_diagonal_mul_apply_of_apply_self_eq_one (hN.apply_diag i)] at hentry
   refine le_of_mul_le_mul_left ?_ (hd i)
   calc d i * |N i j| = |d i * N i j| := by rw [abs_mul, abs_of_pos (hd i)]
     _ ≤ |d i * N i j + ∑ k ∈ univ.erase i, N k i * d k * N k j| +

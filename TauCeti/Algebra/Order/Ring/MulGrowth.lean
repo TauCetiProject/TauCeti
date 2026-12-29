@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Monotone.Basic
-import Mathlib.Order.SuccPred.Nat
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Sequences with multiplicative growth
@@ -51,7 +51,7 @@ theorem le_pow_sub_mul_of_forall_covBy {α : Type*} [MonoidWithZero α] [Preorde
   | zero => simp [Fin.ext (hm.trans (Nat.add_zero _))]
   | succ m ih =>
     let k : Fin n := ⟨i.val + 1, by omega⟩
-    have hik : i ⋖ k := Fin.covBy_iff.2 (Nat.covBy_iff_add_one_eq.2 rfl)
+    have hik : i ⋖ k := Fin.covBy_of_val_add_one_eq rfl
     calc f i ≤ r * f k := h i k hik
       _ ≤ r * (r ^ m * f j) := mul_le_mul_of_nonneg_left
           (ih (Fin.le_def.2 (by simp only [k]; omega)) (by simp only [k]; omega)) hr

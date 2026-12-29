@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.Data.Fin.Basic
 
 /-!
 # LLL-reduced families
@@ -155,8 +156,8 @@ theorem norm_gramSchmidt_sq_le_two_mul (hb : IsLLLReduced b) {i j : Fin n}
 length of the `j`-th Gram–Schmidt residual is at most `2 ^ (i - j)` times that of the `i`-th. -/
 theorem norm_gramSchmidt_sq_le_two_pow_mul (hb : IsLLLReduced b) {i j : Fin n} (hji : j ≤ i) :
     ‖gramSchmidt ℝ b j‖ ^ 2 ≤ 2 ^ (i.val - j.val) * ‖gramSchmidt ℝ b i‖ ^ 2 :=
-  TauCeti.le_pow_sub_mul_of_forall_covBy zero_le_two (fun _ _ h ↦ hb.norm_gramSchmidt_sq_le_two_mul
-    (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 h))) hji
+  TauCeti.le_pow_sub_mul_of_forall_covBy zero_le_two
+    (fun _ _ h ↦ hb.norm_gramSchmidt_sq_le_two_mul (Fin.val_add_one_eq_of_covBy h)) hji
 
 /-- **The LLL approximation factor**: the first vector `b₀` of an LLL-reduced family is a shortest
 nonzero vector of its integer span up to the factor `2 ^ ((n - 1) / 2)`, that is,

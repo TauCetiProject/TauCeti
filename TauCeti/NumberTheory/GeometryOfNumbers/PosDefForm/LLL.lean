@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Existence
+import TauCeti.Data.Fin.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.FormSpace
 
 /-!
@@ -59,8 +60,7 @@ theorem exists_actGL_eq_transpose_mul_diagonal_mul (A : PosDefForm n) :
     norm_gramSchmidt_sq_pos hv.linearIndependent, fun i j hij ↦ ?_, fun i j hij ↦ ?_, ?_⟩
   · rw [← lllCoefficient_eq_gramSchmidtCoeffs]
     exact hv.abs_lllCoefficient_le hij
-  · exact hv.norm_gramSchmidt_sq_le_two_mul
-      (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 hij))
+  · exact hv.norm_gramSchmidt_sq_le_two_mul (Fin.val_add_one_eq_of_covBy hij)
   · simp only [coe_actGL_toGL_equiv, hb, gram_eq_conjTranspose_gramSchmidtCoeffs_mul,
       conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, id]
 

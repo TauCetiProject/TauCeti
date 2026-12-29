@@ -145,7 +145,9 @@ theorem exists_map_mul_mem_standardDomain (g : GL (Fin n) ℝ) :
     fun i j hij ↦ ?_, ?_⟩
   · rw [mem_orthogonalGroup_iff, ← antitranspose_transpose, ← antitranspose_mul,
       (mem_orthogonalGroup_iff' _ _).1 k.property, antitranspose_one]
-  · have hrev : j.rev ⋖ i.rev := (apply_covBy_apply_iff Fin.revOrderIso).2 hij.toDual
+  · have hrev : j.rev ⋖ i.rev := by
+      simpa only [Fin.revOrderIso_apply, OrderDual.ofDual_toDual] using
+        (apply_covBy_apply_iff Fin.revOrderIso).2 hij.toDual
     rw [← Real.sqrt_div (hd _).le, ← Real.sqrt_inv]
     refine Real.sqrt_le_sqrt ((le_div_iff₀ (hd _)).2 ?_)
     linarith [hdb _ _ hrev]

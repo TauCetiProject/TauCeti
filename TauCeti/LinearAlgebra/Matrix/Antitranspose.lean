@@ -27,8 +27,8 @@ is an anti-involution of the matrix ring and of the special linear group.
 * `Matrix.antitranspose_map`, `Matrix.antitranspose_transpose`: the antitranspose commutes with
   entrywise maps and with the transpose.
 * `Matrix.antitranspose_diagonal`: the antitranspose reverses the entries of a diagonal matrix.
-* `Matrix.IsUpperUnitriangular.antitranspose`: the antitranspose of an upper unitriangular matrix is
-  upper unitriangular.
+* `Matrix.IsUpperTriangular.antitranspose`, `Matrix.IsUpperUnitriangular.antitranspose`: the
+  antitranspose preserves upper triangular and upper unitriangular matrices.
 * `Matrix.antitranspose_fin_two`: the antitranspose of `(a b; c d)` is `(d b; c a)`.
 -/
 
@@ -121,12 +121,17 @@ theorem det_antitranspose {R : Type*} [CommRing R] (A : Matrix (Fin m) (Fin m) R
     A.antitranspose.det = A.det :=
   (det_submatrix_equiv_self Fin.revPerm Aᵀ).trans (det_transpose A)
 
+/-- The antitranspose of an upper triangular matrix is upper triangular. -/
+theorem IsUpperTriangular.antitranspose [Zero α] {A : Matrix (Fin m) (Fin m) α}
+    (hA : A.IsUpperTriangular) : A.antitranspose.IsUpperTriangular := fun i j (hji : j < i) ↦
+  (antitranspose_apply A i j).trans (hA (Fin.rev_lt_rev.2 hji))
+
 /-- The antitranspose of an upper unitriangular matrix is upper unitriangular. -/
 theorem IsUpperUnitriangular.antitranspose {R : Type*} [Zero R] [One R]
     {A : Matrix (Fin m) (Fin m) R} (hA : A.IsUpperUnitriangular) :
     A.antitranspose.IsUpperUnitriangular := by
-  simp only [isUpperUnitriangular_iff, antitranspose_apply]
-  exact ⟨fun _ _ hji ↦ hA.isUpperTriangular (Fin.rev_lt_rev.2 hji), fun _ ↦ hA.apply_diag _⟩
+  refine (isUpperUnitriangular_def _).2 ⟨hA.isUpperTriangular.antitranspose, fun i ↦ ?_⟩
+  rw [antitranspose_apply, hA.apply_diag]
 
 /-- The antitranspose of `(a b; c d)` is `(d b; c a)`. -/
 theorem antitranspose_fin_two (A : Matrix (Fin 2) (Fin 2) α) :

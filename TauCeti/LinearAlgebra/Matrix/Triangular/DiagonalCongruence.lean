@@ -21,8 +21,8 @@ bounds its diagonal from below by `d`, and bounds its entries in terms of `N` an
   upper triangular `N` and on the ratios of the entries of `d` bound the entries of
   `Nᵀ * diagonal d * N`. `Matrix.IsUpperTriangular.abs_sum_mul_mul_apply_le` is the version for a
   part of the sum that gives an entry.
-* `Matrix.IsUpperUnitriangular.transpose_mul_diagonal_mul_apply`: the entries of
-  `Nᵀ * diagonal d * N`, with the summand of row `i` split off.
+* `Matrix.transpose_mul_diagonal_mul_apply_of_apply_self_eq_one`: the entries in row `i` of
+  `Nᵀ * diagonal d * N` with the summand `d i * N i j` split off, when `N i i = 1`.
 * `Matrix.IsUpperUnitriangular.le_transpose_mul_diagonal_mul_apply_self`: the `i`-th diagonal entry
   of `Nᵀ * diagonal d * N` is at least `d i` if the earlier entries of `d` are nonnegative.
 * `Matrix.IsUpperUnitriangular.det_transpose_mul_diagonal_mul`: the determinant of
@@ -71,16 +71,17 @@ theorem IsUpperTriangular.abs_transpose_mul_diagonal_mul_apply_le [LinearOrder R
   exact hN.abs_sum_mul_mul_apply_le ((hd i le_rfl).trans (hdq i le_rfl))
     (fun k _ hki ↦ ⟨hNr k hki i, hNr k hki j⟩) fun k _ hki ↦ ⟨hd k hki, hdq k hki⟩
 
-namespace IsUpperUnitriangular
-
-/-- The entry `(i, j)` of `Nᵀ * diagonal d * N`, for `N` upper unitriangular, with the summand
-`d i * N i j` of row `i` split off. -/
-theorem transpose_mul_diagonal_mul_apply {m R : Type*} [Fintype m] [DecidableEq m] [LT m]
-    [NonAssocSemiring R] {N : Matrix m m R} (hN : N.IsUpperUnitriangular) (d : m → R) (i j : m) :
+/-- If `N i i = 1`, then the entry `(i, j)` of `Nᵀ * diagonal d * N` is the summand `d i * N i j`
+of the index `i` plus the sum over the other indices. -/
+theorem transpose_mul_diagonal_mul_apply_of_apply_self_eq_one {m R : Type*} [Fintype m]
+    [DecidableEq m] [NonAssocSemiring R] {N : Matrix m m R} {i : m} (hi : N i i = 1) (d : m → R)
+    (j : m) :
     (Nᵀ * diagonal d * N) i j = d i * N i j + ∑ k ∈ Finset.univ.erase i, N k i * d k * N k j := by
   rw [Matrix.mul_apply]
   simp only [mul_diagonal, transpose_apply]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hN.apply_diag, one_mul]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hi, one_mul]
+
+namespace IsUpperUnitriangular
 
 /-- The `i`-th diagonal entry of `Nᵀ * diagonal d * N`, for `N` upper unitriangular, is `d i` plus
 the terms `N k i * d k * N k i` with `k < i`, so it is at least `d i` if these `d k` are
@@ -89,7 +90,8 @@ theorem le_transpose_mul_diagonal_mul_apply_self {R : Type*} [Ring R] [LinearOrd
     [IsOrderedRing R] {N : Matrix m m R} (hN : N.IsUpperUnitriangular) {d : m → R} {i : m}
     (hd : ∀ k < i, 0 ≤ d k) :
     d i ≤ (Nᵀ * diagonal d * N) i i := by
-  rw [hN.transpose_mul_diagonal_mul_apply, hN.apply_diag, mul_one]
+  rw [transpose_mul_diagonal_mul_apply_of_apply_self_eq_one (hN.apply_diag i), hN.apply_diag,
+    mul_one]
   refine le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦ ?_)
   obtain hki | hik := lt_or_gt_of_ne (Finset.ne_of_mem_erase hk)
   · obtain h | h := le_total 0 (N k i)
