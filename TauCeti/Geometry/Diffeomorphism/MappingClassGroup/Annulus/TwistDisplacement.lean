@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus.Homotopy
 public import TauCeti.Topology.Instances.AddCircle.PathDisplacement
 
 import Mathlib.Topology.Homotopy.Product
+import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Arclength displacement across an annulus
@@ -39,17 +41,21 @@ length `L`. The real angular coordinate is measured in turns in the product coll
 noncomputable def twistDisplacement (L : ℝ) (γ : Path a b) : ℝ :=
   L * Path.addCircleDisplacement (γ.map continuous_snd)
 
+/-- The arclength displacement is the cuff length times the displacement of the angular path. -/
+theorem twistDisplacement_def (L : ℝ) (γ : Path a b) :
+    twistDisplacement L γ = L * Path.addCircleDisplacement (γ.map continuous_snd) := (rfl)
+
 /-- A real lift of the angular coordinate computes arclength displacement. -/
 theorem twistDisplacement_eq_sub (L : ℝ) (γ : Path a b) (u : C(I, ℝ))
     (hu : ∀ t, (u t : AddCircle (1 : ℝ)) = (γ t).2) :
     twistDisplacement L γ = L * (u 1 - u 0) := by
-  rw [twistDisplacement, Path.addCircleDisplacement_eq_sub _ u hu]
+  rw [twistDisplacement_def, Path.addCircleDisplacement_eq_sub _ u hu]
 
 /-- At fixed endpoints, arclength displacement determines the relative homotopy class,
 provided the cuff length is nonzero. -/
 theorem twistDisplacement_eq_iff_homotopic {L : ℝ} (hL : L ≠ 0) (γ δ : Path a b) :
     twistDisplacement L γ = twistDisplacement L δ ↔ γ.Homotopic δ := by
-  simp only [twistDisplacement, mul_right_inj' hL, Path.addCircleDisplacement_eq_iff_homotopic]
+  simp only [twistDisplacement_def, mul_right_inj' hL, Path.addCircleDisplacement_eq_iff_homotopic]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map ⟨Prod.snd, continuous_snd⟩⟩
   rw [← Path.Homotopic.Quotient.eq]
   let γq := Path.Homotopic.Quotient.mk γ
@@ -73,22 +79,20 @@ def mapCrossing (γ : Path ((0, θ₀) : Annulus) (1, θ₁)) : Path ((0, θ₀)
 
 /-- Mapping a crossing path acts pointwise by the boundary-fixing diffeomorphism. -/
 @[simp] theorem mapCrossing_apply (γ : Path ((0, θ₀) : Annulus) (1, θ₁)) (t : I) :
-    mapCrossing f γ t = f.val (γ t) := (rfl)
+    mapCrossing f γ t = f.val (γ t) := by
+  simp only [mapCrossing, Path.cast_coe, Path.map_coe, Function.comp_apply]
 
 /-- Postcomposing a crossing with a boundary-fixing diffeomorphism adds its twist number,
 multiplied by the cuff length. -/
 theorem twistDisplacement_mapCrossing (L : ℝ) (γ : Path ((0, θ₀) : Annulus) (1, θ₁)) :
     twistDisplacement L (mapCrossing f γ) =
       twistDisplacement L γ + L * ((annulusTwistNumber f).toAdd : ℝ) := by
-  obtain ⟨x, hx⟩ := QuotientAddGroup.mk_surjective θ₀
-  obtain ⟨u, hu, _⟩ := (AddCircle.isCoveringMap_coe (1 : ℝ)).exists_path_lifts
-    (γ.map continuous_snd).toContinuousMap x (by simpa using hx.symm)
+  obtain ⟨u, hu⟩ := AddCircle.exists_continuousMap_lift (γ.map continuous_snd).toContinuousMap
   obtain ⟨w, hw, h₀, h₁⟩ := exists_annulus_displacementLift f
   let v : C(I, ℝ) := ⟨fun t ↦ u t + w (γ t), by fun_prop⟩
-  have hu' (t : I) : (u t : AddCircle (1 : ℝ)) = (γ t).2 := congrFun hu t
   have hv (t : I) : (v t : AddCircle (1 : ℝ)) = (mapCrossing f γ t).2 := by
-    simp [v, hu', hw]
-  rw [twistDisplacement_eq_sub L (mapCrossing f γ) v hv, twistDisplacement_eq_sub L γ u hu']
+    simp [v, hu, hw]
+  rw [twistDisplacement_eq_sub L (mapCrossing f γ) v hv, twistDisplacement_eq_sub L γ u hu]
   simp only [v, ContinuousMap.coe_mk, γ.source, γ.target, h₀, h₁, add_zero]
   ring
 
@@ -104,13 +108,12 @@ theorem twistDisplacement_mapCrossing_zpow_neg (L : ℝ) (γ : Path ((0, θ₀) 
 left marking action. The formula holds for all integer powers. -/
 theorem twistDisplacement_mapCrossing_annulusTwist_zpow_neg {κ : I → ℝ}
     (hκ : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ κ)
-    (hmem : annulusTwist κ hκ ∈ fixingSubgroup (Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞)
-      (((𝓡∂ 1).prod 𝓘(ℝ)).boundary Annulus))
     (h₀ : κ 0 = 0) (h₁ : κ 1 = 1) (L : ℝ) (γ : Path ((0, θ₀) : Annulus) (1, θ₁)) (n : ℤ) :
-    twistDisplacement L
-        (mapCrossing ((⟨annulusTwist κ hκ, hmem⟩ : RelativeDiff _ _ _ _) ^ (-n)) γ) =
+    twistDisplacement L (mapCrossing ((⟨annulusTwist κ hκ,
+      (annulusTwist_mem_fixingSubgroup_iff hκ).mpr ⟨by rw [h₀, AddCircle.coe_zero],
+        by rw [h₁, AddCircle.coe_period]⟩⟩ : RelativeDiff _ _ _ _) ^ (-n)) γ) =
       twistDisplacement L γ - (n : ℝ) * L := by
-  rw [twistDisplacement_mapCrossing_zpow_neg, annulusTwistNumber_annulusTwist hκ hmem
+  rw [twistDisplacement_mapCrossing_zpow_neg, annulusTwistNumber_annulusTwist hκ _
     (m := 0) (n := 1) (by simpa using h₀) (by simpa using h₁)]
   simp
 

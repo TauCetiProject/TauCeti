@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.Path
 public import Mathlib.Topology.Instances.AddCircle.Defs
 
 import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Instances.ZMultiples
@@ -64,16 +65,14 @@ theorem addCircleDisplacement_eq_sub (γ : Path x y) (u : C(I, ℝ))
 /-- Each real representative of the endpoint difference is realized by a path. -/
 theorem exists_addCircleDisplacement_eq {d : ℝ} (hd : (d : AddCircle p) = y - x) :
     ∃ γ : Path x y, addCircleDisplacement γ = d := by
-  let u : C(I, ℝ) := ⟨fun t ↦ (t : ℝ) * d, by fun_prop⟩
-  let γ : Path x y :=
-    ⟨⟨fun t ↦ (u t : AddCircle p) + x, by fun_prop⟩, by simp [u], by simp [u, hd]⟩
-  obtain ⟨x₀, hx₀⟩ := QuotientAddGroup.mk_surjective x
-  let v : C(I, ℝ) := ⟨fun t ↦ u t + x₀, by fun_prop⟩
-  have hv (t : I) : (v t : AddCircle p) = γ t := by
-    simpa [v, γ] using congrArg (fun z : AddCircle p ↦ (u t : AddCircle p) + z) hx₀
+  obtain ⟨x₀, hx₀ : (x₀ : AddCircle p) = x⟩ := QuotientAddGroup.mk_surjective x
+  have hy : ((d + x₀ : ℝ) : AddCircle p) = y := by
+    rw [AddCircle.coe_add, hx₀, hd, sub_add_cancel]
+  let v := Path.segment x₀ (d + x₀)
+  let γ := (v.map (AddCircle.continuous_mk' p)).cast hx₀.symm hy.symm
   refine ⟨γ, ?_⟩
-  rw [addCircleDisplacement_eq_sub γ v hv]
-  simp [v, u]
+  rw [addCircleDisplacement_eq_sub γ v.toContinuousMap (fun _ ↦ rfl)]
+  simp
 
 /-- At fixed endpoints, displacement is a complete invariant of path homotopy. -/
 theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
@@ -97,5 +96,38 @@ theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
     let translate : C(AddCircle p, AddCircle p) := ⟨fun a ↦ a - x, by fun_prop⟩
     exact (isCoveringMap_coe p).liftPath_apply_one_eq_of_homotopicRel (h.map translate) 0
       (by simp [translate]) (by simp [translate])
+
+/-- The displacement of a constant path is zero. -/
+@[simp] theorem addCircleDisplacement_refl (x : AddCircle p) :
+    (Path.refl x).addCircleDisplacement = 0 := by
+  obtain ⟨a, ha⟩ := QuotientAddGroup.mk_surjective x
+  rw [addCircleDisplacement_eq_sub _ (.const I a) (fun _ ↦ ha)]
+  simp
+
+/-- Displacements add under path concatenation. -/
+@[simp] theorem addCircleDisplacement_trans {z : AddCircle p} (γ : Path x y) (δ : Path y z) :
+    (γ.trans δ).addCircleDisplacement = γ.addCircleDisplacement + δ.addCircleDisplacement := by
+  obtain ⟨a, ha : (a : AddCircle p) = x⟩ := QuotientAddGroup.mk_surjective x
+  let cov := isCoveringMap_coe p
+  let u := cov.liftPath γ.toContinuousMap a (γ.source.trans ha.symm)
+  have hu (t : I) : (u t : AddCircle p) = γ t := congrFun (cov.liftPath_lifts ..) t
+  let v := cov.liftPath δ.toContinuousMap (u 1) (δ.source.trans (γ.target ▸ hu 1).symm)
+  have hv (t : I) : (v t : AddCircle p) = δ t := congrFun (cov.liftPath_lifts ..) t
+  let w := cov.liftPath (γ.trans δ).toContinuousMap a ((γ.trans δ).source.trans ha.symm)
+  have hw (t : I) : (w t : AddCircle p) = (γ.trans δ) t := congrFun (cov.liftPath_lifts ..) t
+  have hw₁ : w 1 = v 1 := by
+    simpa using DFunLike.congr_fun (cov.liftPath_trans ha.symm γ δ) 1
+  rw [addCircleDisplacement_eq_sub _ w hw, addCircleDisplacement_eq_sub γ u hu,
+    addCircleDisplacement_eq_sub δ v hv, hw₁,
+    show w 0 = a from cov.liftPath_zero .., show u 0 = a from cov.liftPath_zero ..,
+    show v 0 = u 1 from cov.liftPath_zero ..]
+  ring
+
+/-- Reversing a path negates its displacement. -/
+@[simp] theorem addCircleDisplacement_symm (γ : Path x y) :
+    γ.symm.addCircleDisplacement = -γ.addCircleDisplacement := by
+  have h := (addCircleDisplacement_eq_iff_homotopic _ _).mpr (Homotopic.trans_symm γ)
+  simpa only [addCircleDisplacement_trans, addCircleDisplacement_refl, add_eq_zero_iff_eq_neg']
+    using h
 
 end Path
