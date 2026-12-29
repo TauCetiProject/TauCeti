@@ -374,18 +374,18 @@ theorem logResidue_map (φ : nonZeroDivisors A →* nonZeroDivisors B)
     logResidue R' (LogKaehlerDifferential.map R R' φ hφ bot_le ω) =
       (IsLocalRing.maximalIdeal B).ramificationIdx A •
         algebraMap (ResidueField A) (ResidueField B) (logResidue R ω) := by
+  have hφ' (a : nonZeroDivisors A) : (φ a : B) = algebraMap A B a := by simpa using hφ a
   have : FaithfulSMul A B := by
     rw [faithfulSMul_iff_algebraMap_injective, injective_iff_map_eq_zero]
     intro a ha
     by_contra h
-    exact nonZeroDivisors.coe_ne_zero _ ((hφ ⟨a, mem_nonZeroDivisors_of_ne_zero h⟩).trans ha)
+    exact nonZeroDivisors.coe_ne_zero _ ((hφ' ⟨a, mem_nonZeroDivisors_of_ne_zero h⟩).trans ha)
   have h : (logResidue R').restrictScalars A ∘ₗ LogKaehlerDifferential.map R R' φ hφ bot_le =
       (IsLocalRing.maximalIdeal B).ramificationIdx A •
         (IsScalarTower.toAlgHom A (ResidueField A) (ResidueField B)).toLinearMap ∘ₗ
           logResidue R := by
     refine linearMap_ext (fun a ↦ by simp) fun a ↦ ?_
-    have ha : (φ a : B) = algebraMap A B a := by simpa using hφ a
-    simp [ha, addVal_algebraMap]
+    simp [hφ', addVal_algebraMap]
   exact congr($h ω)
 
 end Extension

@@ -333,8 +333,8 @@ theorem fittingIdeal_kaehlerDifferential :
     fittingIdeal A Ω[A⁄R] 0 = Ideal.span {aeval pb.gen (derivative (minpoly R pb.gen))} := by
   have := pb.finite
   let e := AdjoinRoot.equiv' (minpoly R pb.gen) pb (by simp [AdjoinRoot.aeval_eq]) (by simp)
-  have he (g : R[X]) : e (AdjoinRoot.mk _ g) = aeval pb.gen g :=
-    (DFunLike.congr_fun (AdjoinRoot.equiv'_toAlgHom _ _ _ _) _).trans (AdjoinRoot.liftAlgHom_mk ..)
+  have he (g : R[X]) : e (AdjoinRoot.mk _ g) = aeval pb.gen g := by
+    rw [← AlgEquiv.eq_symm_apply, AdjoinRoot.equiv'_symm_apply, pb.lift_aeval, AdjoinRoot.aeval_eq]
   rw [fittingIdeal_kaehlerDifferential_eq_map_algEquiv e,
     fittingIdeal_kaehlerDifferential_adjoinRoot, Ideal.map_span, Set.image_singleton,
     RingHom.coe_coe, he]

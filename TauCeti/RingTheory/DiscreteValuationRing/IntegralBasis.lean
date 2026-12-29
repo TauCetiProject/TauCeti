@@ -20,8 +20,7 @@ Let `S` be a discrete valuation ring which is a finite free algebra over a discr
 uniformizer of `S` and the residue classes of `y j ∈ S` form a `k`-basis of `l`, then the products
 `ϖ ^ i * y j` with `i < e` form an `R`-basis of `S`. Neither completeness of `R` nor separability of
 the residue field extension is assumed. The totally ramified case, where `ϖ` generates a power
-basis, is treated over a complete base in
-`TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified`.
+basis, is treated in `TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified`.
 
 ## Main results
 

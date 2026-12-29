@@ -7,13 +7,10 @@ module
 
 public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
-import Mathlib.Algebra.Polynomial.Derivation
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Kaehler.DiscreteValuationRing
 import TauCeti.RingTheory.Kaehler.Hypersurface
-import TauCeti.RingTheory.LocalRing.Monogenic
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Logarithmic differentials of a totally ramified extension
@@ -33,8 +30,8 @@ Since `φ` is an Eisenstein polynomial `X ^ e + ϖ θ`, the element `π φ'(π)`
 it equals `ϖ A` exactly when `e` is a unit in `A`, that is, when `A` is tamely ramified over `R`.
 
 The containment needs no finiteness, and `R` can be any local ring, with `ϖ A` replaced by the
-extension of the maximal ideal of `R`: if this extension is contained in `(π ^ n)`, then the ring
-`A / (π ^ n)` has a derivation over `R` that sends `π` to `π`.
+extension of the maximal ideal of `R`. It follows from the bound on the annihilator of `d π` in
+`TauCeti.RingTheory.Kaehler.DiscreteValuationRing`.
 
 The case `R = W(k)` of the ring of Witt vectors of a field is in
 `TauCeti.RingTheory.WittVector.LogKaehlerDifferential`.
@@ -101,35 +98,6 @@ variable {R A : Type*} [CommRing R] [IsLocalRing R] [CommRing A] [IsDomain A]
   (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
 include hres
 
-/-- Let `A` have the residue field of `R`, let `π` be a uniformizer of `A`, and let the maximal
-ideal of `R` map into `(π ^ n)`. If `c dπ = 0`, then `π ^ n` divides `π c`. -/
-private theorem pow_dvd_mul_of_smul_D_eq_zero {π : A} (hπ : Irreducible π) {n : ℕ}
-    (hn : (maximalIdeal R).map (algebraMap R A) ≤ Ideal.span {π ^ n}) {c : A}
-    (hc : c • KaehlerDifferential.D R A π = 0) : π ^ n ∣ π * c := by
-  -- Polynomials in `π` represent every class modulo `π ^ n`, so the derivation `X d/dX` of `R[X]`
-  -- induces a derivation `δ` of `A ⧸ (π ^ n)` over `R`, with `δ π = π`.
-  let f : R[X] →ₐ[R] A ⧸ Ideal.span {π ^ n} := (Ideal.Quotient.mkₐ R _).comp (aeval π)
-  have hfg (g : R[X]) : f g = Ideal.Quotient.mk _ (aeval π g) := by simp [f]
-  have hf0 (g : R[X]) : f g = 0 ↔ π ^ n ∣ aeval π g := by rw [hfg, Ideal.Quotient.eq_zero_iff_dvd]
-  have hf : Function.Surjective f := fun x ↦ by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, hy, hay⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥)
-      (surjective_algebraMap_residueField_iff.1 hres) (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) n a
-    obtain ⟨g, -, rfl⟩ := PowerBasis.mem_span_pow'.mp hy
-    rw [bot_sup_eq] at hay
-    exact ⟨g, (hfg g).trans (Ideal.Quotient.eq.mpr hay).symm⟩
-  have hd (g : R[X]) (hg : f g = 0) : f (mkDerivation R (X : R[X]) g) = 0 := by
-    rw [mkDerivation_apply, smul_eq_mul, mul_comm, hf0, map_mul, aeval_X]
-    exact IsLocalRing.pow_dvd_mul_aeval_derivative hn ((hf0 g).mp hg)
-  have hδ := Derivation.liftOfSurjective_apply hf hd X
-  rw [mkDerivation_X, hfg, aeval_X] at hδ
-  have h := congrArg
-    ((Derivation.liftOfSurjective hf hd).compAlgebraMap A).liftKaehlerDifferential hc
-  rw [map_smul, map_zero, Derivation.liftKaehlerDifferential_comp_D,
-    Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq, hδ, Algebra.smul_def,
-    Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_dvd, mul_comm] at h
-  exact h
-
 /-- Let `R` be a local ring and `A` a discrete valuation ring over `R` with the residue field of
 `R`. Then the annihilator of the logarithmic differentials of `A` over `R` is contained in the
 extension of the maximal ideal of `R`. -/
@@ -137,17 +105,10 @@ theorem annihilator_logKaehlerDifferential_le :
     Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≤
       (maximalIdeal R).map (algebraMap R A) := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  intro a ha
-  have ha' : a ∈ Ideal.torsionOf A _ (dlog R (nonZeroDivisors A).subtype ⊥
-      (.ofMul ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩)) := Module.mem_annihilator.mp ha _
-  rw [torsionOf_dlog R hπ, Ideal.mem_span_singleton_mul] at ha'
-  obtain ⟨c, hc, rfl⟩ := ha'
-  -- It suffices that every power of `π` that divides the maximal ideal of `R` divides `π c`.
-  obtain ⟨r, hr⟩ := IsPrincipalIdealRing.principal ((maximalIdeal R).map (algebraMap R A))
-  rw [← Ideal.span] at hr
-  rw [hr, Ideal.mem_span_singleton, hπ.dvd_iff_forall_pow_dvd]
-  exact fun n hn ↦ pow_dvd_mul_of_smul_D_eq_zero hres hπ
-    (hr.trans_le (Ideal.span_singleton_le_span_singleton.mpr hn)) hc
+  let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
+  refine le_trans (fun a ha ↦ ?_) (span_singleton_mul_torsionOf_D_le hres hπ)
+  rw [← torsionOf_dlog R (b := b) hπ, Ideal.mem_torsionOf_iff]
+  exact Module.mem_annihilator.mp ha _
 
 end Bound
 

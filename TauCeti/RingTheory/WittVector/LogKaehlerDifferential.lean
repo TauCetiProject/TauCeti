@@ -59,9 +59,6 @@ Then the annihilator of the logarithmic differentials of `A` over `W(k)` is cont
 theorem annihilator_logKaehlerDifferential_le :
     Module.annihilator A (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) ≤
       Ideal.span {(p : A)} := by
-  have : IsLocalHom (_root_.WittVector.constantCoeff : WittVector p k →+* k) :=
-    ⟨fun _ h ↦ _root_.WittVector.isUnit_iff_isUnit_coeff_zero.mpr h⟩
-  have := (_root_.WittVector.constantCoeff : WittVector p k →+* k).domain_isLocalRing
   have : IsLocalHom (algebraMap (WittVector p k) A) :=
     .of_forall_exists_sub_mem_maximalIdeal fun s ↦
       (hres (residue A s)).imp fun _ hr ↦ residue_eq_residue_iff.1 hr.symm
