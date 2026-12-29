@@ -45,7 +45,7 @@ noncomputable section
 
 variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
 
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+variable {ι κ : Type} [DecidableEq ι] [DecidableEq κ]
 
 variable {Q : Type v} [Monoid Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
   (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
@@ -53,7 +53,7 @@ variable {Q : Type v} [Monoid Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (
 
 /-- The tensor power of `H` corepresents the crossed cocycles of the free group, through their
 values on the generators. -/
-def cocycleCorepresentableBy (θ : FreeGroup ι →* Q) :
+def cocycleCorepresentableBy [Finite ι] (θ : FreeGroup ι →* Q) :
     (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (φ R).comp θ)
       fun _ _ f γ x ↦ hφ f (θ γ) x).CorepresentableBy (CommAlgCat.of k (⨂[k] _ : ι, H)) :=
   crossedCocycleFunctor.corepresentableByCofan _ (fun R ↦ (φ R).comp θ)
@@ -62,7 +62,7 @@ def cocycleCorepresentableBy (θ : FreeGroup ι →* Q) :
 
 /-- The cocycle classified by `f` evaluates on the generator `i` by restriction to factor `i`. -/
 @[simp]
-theorem cocycleCorepresentableBy_homEquiv_apply_of (θ : FreeGroup ι →* Q)
+theorem cocycleCorepresentableBy_homEquiv_apply_of [Finite ι] (θ : FreeGroup ι →* Q)
     {S : CommAlgCat.{u} k} (f : CommAlgCat.of k (⨂[k] _ : ι, H) ⟶ S) (i : ι) :
     DFunLike.coe (F := CrossedCocycle ((φ S).comp θ))
         ((cocycleCorepresentableBy φ hφ θ).homEquiv f) (FreeGroup.of i) =
@@ -75,7 +75,7 @@ theorem cocycleCorepresentableBy_homEquiv_apply_of (θ : FreeGroup ι →* Q)
 
 /-- The point of the crossed cocycle with the values `x` on the generators is the evaluation at
 `x`. -/
-theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup (θ : FreeGroup ι →* Q)
+theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup [Fintype ι] (θ : FreeGroup ι →* Q)
     (S : CommAlgCat.{u} k) (x : ι → 𝐏[k, H].obj S) :
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm
         (CrossedCocycle.ofFreeGroup (α := (φ S).comp θ) x) =
@@ -93,14 +93,14 @@ theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup (θ : FreeGroup ι �
 
 /-- The action of `Spec H` on finite tuples of points by simultaneous conjugation in the semidirect
 product with `Q`, on the component of `θ`. -/
-@[expose] def tupleAction (θ : FreeGroup ι →* Q) :
+@[expose] def tupleAction [Finite ι] (θ : FreeGroup ι →* Q) :
     NaturalAction k H (⨂[k] _ : ι, H) :=
   crossedCocycleFunctor.gaugeAction 𝐏[k, H] φ hφ (𝟙 _) θ (cocycleCorepresentableBy φ hφ θ)
 
 /-- The point `g` moves the tuple `x` to the conjugate of `x` by `g⁻¹` in the semidirect product. -/
 @[simp]
-theorem tupleAction_act_tupleEval (θ : FreeGroup ι →* Q) (S : CommAlgCat.{u} k)
-    (x : ι → 𝐏[k, H].obj S) (g : 𝐏[k, H].obj S) :
+theorem tupleAction_act_tupleEval [Fintype ι] (θ : FreeGroup ι →* Q)
+    (S : CommAlgCat.{u} k) (x : ι → 𝐏[k, H].obj S) (g : 𝐏[k, H].obj S) :
     (tupleAction φ hφ θ).act (tupleEval x) g =
       tupleEval fun i ↦ g⁻¹ * x i * (φ S (θ (FreeGroup.of i)) g⁻¹)⁻¹ := by
   have h := crossedCocycleFunctor.gaugeAction_act_homEquiv_symm 𝐏[k, H] φ hφ (𝟙 _) θ
@@ -118,7 +118,7 @@ theorem tupleAction_act_tupleEval (θ : FreeGroup ι →* Q) (S : CommAlgCat.{u}
   exact (congrArg (fun p ↦ (tupleAction φ hφ θ).act p g) e₁).symm.trans (h.trans e₂)
 
 /-- The reindexing of the coordinates of tuples commutes with the actions by conjugation. -/
-theorem coact_fiberwiseMul (g : κ → ι) {θ : FreeGroup κ →* Q}
+theorem coact_fiberwiseMul [Finite ι] [Fintype κ] (g : κ → ι) {θ : FreeGroup κ →* Q}
     {θ' : FreeGroup ι →* Q} (h : ∀ i, θ' (.of (g i)) = θ (.of i)) (a : ⨂[k] _ : κ, H) :
     letI := (tupleAction φ hφ θ).toComoduleAlgebra
     letI := (tupleAction φ hφ θ').toComoduleAlgebra
@@ -169,7 +169,7 @@ variable {Γ : Type w} [Group Γ] {η : Γ →* Q} {φ hφ} {S : CommAlgCat.{u} 
 
 /-- The translate of the evaluation at `x` by `g` is the evaluation at the conjugate of `x` by
 `g⁻¹`. -/
-theorem pointAct_tupleEval (δ : ι → Γ) (x : ι → 𝐏[k, H].obj S)
+theorem pointAct_tupleEval [Fintype ι] (δ : ι → Γ) (x : ι → 𝐏[k, H].obj S)
     (g : 𝐏[k, H].obj S) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     (tupleEval x).pointAct g =
@@ -179,7 +179,7 @@ theorem pointAct_tupleEval (δ : ι → Γ) (x : ι → 𝐏[k, H].obj S)
   simp only [MonoidHom.comp_apply, FreeGroup.lift_apply_of]
 
 /-- The point `g⁻¹` fixes the evaluation at `x` exactly when the conjugation by `g` fixes `x`. -/
-theorem pointAct_inv_tupleEval_eq_iff (δ : ι → Γ)
+theorem pointAct_inv_tupleEval_eq_iff [Fintype ι] (δ : ι → Γ)
     (x : ι → 𝐏[k, H].obj S) (g : 𝐏[k, H].obj S) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     (tupleEval x).pointAct g⁻¹ = tupleEval x ↔

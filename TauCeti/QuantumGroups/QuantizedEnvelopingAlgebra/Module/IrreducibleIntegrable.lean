@@ -527,6 +527,14 @@ theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
   exists_eq_smul_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
     span_highestVector g
 
+/-- For generic `q`, the scalars `K → End_U(V(λ))` are surjective: the form of `exists_eq_smul` for
+the isotypic decomposition of modules. -/
+theorem surjective_algebraMap_end (hq : IsGenericQuantumParameter q) (lam : X) :
+    Function.Surjective (algebraMap K
+      (Module.End (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q lam))) := fun g =>
+  let ⟨c, hc⟩ := exists_eq_smul hq g
+  ⟨c, LinearMap.ext fun v => (hc v).symm⟩
+
 /-- For generic `q`, a nonzero quotient of both `V(λ)` and `V(μ)` determines the weight:
 `λ = μ`. -/
 theorem eq_of_surjective (hq : IsGenericQuantumParameter q) {M : Type*} [AddCommGroup M]
