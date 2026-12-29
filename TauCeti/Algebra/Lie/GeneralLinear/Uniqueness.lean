@@ -254,7 +254,7 @@ private theorem lie_single_mem_heightEigenspace {a b : n} {k : ℤ} {m : M}
     ⁅(single a b (1 : R) : Matrix n n R), m⁆
       ∈ heightEigenspace mu M (k + (glHeightLabel n a - glHeightLabel n b)) := by
   rw [mem_heightEigenspace] at hm ⊢
-  simpa [Int.cast_add, add_assoc] using lie_glHeightMatrix_lie_single_eq_smul hm a b
+  simpa [Int.cast_add, add_assoc] using lie_glHeightMatrix_lie_single_eq_smul hm a b 1
 
 variable (mu M v) in
 /-- The span of a highest weight vector together with the height eigenspaces strictly below it.
