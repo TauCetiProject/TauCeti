@@ -132,8 +132,8 @@ theorem hermitianGram_unitary_mul [DecidableEq l] {u : Matrix l l 𝕜} (hu : u 
 def rowGram (X : Matrix m l 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
   hermitianGram Xᴴ
 
-/-- The defining formula of `rowGram`. -/
-theorem rowGram_def (X : Matrix m l 𝕜) : rowGram X = hermitianGram Xᴴ := (rfl)
+/-- The defining formula of `rowGram`. As a `simp` lemma it rewrites `hermitianGram Xᴴ`. -/
+@[simp ←] theorem rowGram_def (X : Matrix m l 𝕜) : rowGram X = hermitianGram Xᴴ := (rfl)
 
 /-- The row Gram matrix of `Xᴴ` is the column Gram matrix of `X`. -/
 @[simp] theorem rowGram_conjTranspose (X : Matrix l m 𝕜) : rowGram Xᴴ = hermitianGram X := by

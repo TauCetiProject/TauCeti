@@ -133,13 +133,11 @@ instance sigmaFinite_detBetaMeasure (a b : ℝ) : SigmaFinite (detBetaMeasure �
   rw [detBetaMeasure_def]
   infer_instance
 
-@[fun_prop]
-private theorem measurable_coneDensity (a : ℝ) :
+@[fun_prop] private theorem measurable_coneDensity (a : ℝ) :
     Measurable (coneDensity a : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=
   Measurable.ite measurableSet_setOf_posDef_selfAdjoint (by fun_prop) measurable_const
 
-@[fun_prop]
-private theorem measurable_expTrace (θ : ℝ) :
+@[fun_prop] private theorem measurable_expTrace (θ : ℝ) :
     Measurable (expTrace θ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=
   Measurable.ennreal_ofReal <| Continuous.measurable <| by fun_prop
 
@@ -165,8 +163,7 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
 private theorem lintegral_detBetaMeasure (a b : ℝ)
     {f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ U, f U ∂detBetaMeasure 𝕜 m a b =
-      ∫⁻ U, coneDensity a U * coneDensity b (oneCoe - U) * f U
-        ∂coordVolume 𝕜 m := by
+      ∫⁻ U, coneDensity a U * coneDensity b (oneCoe - U) * f U ∂coordVolume 𝕜 m := by
   rw [detBetaMeasure_def, ← withDensity_indicator
     measurableSet_setOf_posDef_and_one_sub_selfAdjoint, lintegral_withDensity_eq_lintegral_mul _
       (Measurable.indicator (by fun_prop) measurableSet_setOf_posDef_and_one_sub_selfAdjoint) hf]

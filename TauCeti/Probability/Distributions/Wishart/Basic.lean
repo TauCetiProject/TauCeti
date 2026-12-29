@@ -125,10 +125,9 @@ theorem _root_.Matrix.wishartGram_columns_eq_rowGram (X : Matrix (Fin p) ι ℝ)
     exact (Matrix.of_mul_transpose_of_eq_gram fun i ↦ WithLp.toLp 2 fun j ↦ X i j).symm
 
 /-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
-theorem coe_wishartGram_columns (X : Matrix (Fin p) ι ℝ) :
+theorem _root_.Matrix.coe_wishartGram_columns (X : Matrix (Fin p) ι ℝ) :
     (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j : Matrix (Fin p) (Fin p) ℝ) = X * Xᵀ := by
-  rw [X.wishartGram_columns_eq_rowGram, Matrix.coe_rowGram,
-    Matrix.conjTranspose_eq_transpose_of_trivial]
+  simp [X.wishartGram_columns_eq_rowGram]
 
 /-- For a square family, the determinant of the Gram sum is the square of the determinant of the
 matrix whose rows are the vectors of the family. -/

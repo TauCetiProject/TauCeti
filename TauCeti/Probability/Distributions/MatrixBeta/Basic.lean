@@ -20,6 +20,7 @@ laws are given up to normalization, as multiples of `TauCeti.SelfAdjointMatrix.d
 
 ## Main results
 
+* `ProbabilityTheory.HasLaw.betaRatio_prodMk_add`: the joint law of the ratio and the sum.
 * `ProbabilityTheory.HasLaw.indepFun_betaRatio_add`: the ratio is independent of the sum.
 * `ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure`: the law of the ratio.
 
@@ -39,9 +40,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {A B : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} {a b θ : ℝ} {c₁ c₂ : ℝ≥0∞}
 
-/-- The joint law of the ratio and the sum of two independent positive definite matrices whose laws
-are multiples of `detExpMeasure 𝕜 n a θ` and `detExpMeasure 𝕜 n b θ`. -/
-private theorem betaRatio_prodMk_add (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
+/-- **The joint law of the ratio and the sum, up to normalization.** If `A` and `B` are independent
+with laws proportional to the matrix Gamma measures `detExpMeasure 𝕜 n a θ` and
+`detExpMeasure 𝕜 n b θ`, then the joint law of `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` and `A + B`
+is proportional to the product of a matrix Beta measure and a matrix Gamma measure. -/
+theorem betaRatio_prodMk_add (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
     (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
     HasLaw (fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω))
       ((c₁ * c₂) • (detBetaMeasure 𝕜 n a b).prod (detExpMeasure 𝕜 n (a + b) θ)) P := by

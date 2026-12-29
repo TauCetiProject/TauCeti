@@ -53,7 +53,7 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
 * `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
-  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
+  real Ginibre matrix has the Wishart law, and `Matrix.coe_wishartGram_columns`
   identifies that Gram sum with `X Xᵀ`.
 * `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
   Gram sum has the inverse-Wishart law.
