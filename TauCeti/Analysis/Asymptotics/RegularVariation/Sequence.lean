@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
+import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
@@ -14,8 +15,8 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.Filter.Ultrafilter
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Regularly varying sequences
@@ -49,6 +50,9 @@ identically distributed real random variables converge in distribution to a stab
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
   `n ^ (ρ - ε)` and `n ^ (ρ + ε)` for all large `n`, when `ε > 0`.
+* `TauCeti.IsRegularlyVarying.tendsto_comp_natFloor_div_iff`: against a measurable regularly
+  varying normalisation `G`, a sequence satisfies `a n / G n → d` if and only if
+  `a ⌊y⌋₊ / G y → d` as `y → ∞` through the reals.
 * `TauCeti.IsRegularlyVarying.exists_eventually_le_mul_sum_Ioc_of_natCeil`: if `p n ≥ 0` is at least
   of order `1 / (n a n)` along a residue class, the sum of `p k` over `n < k ≤ K n` is at least of
   order `1 / a n`, for some `K`.
@@ -105,21 +109,6 @@ theorem isRegularlyVarying_natCeil_rpow (ρ : ℝ) :
     ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) fun x hx m n _ hmn ↦
       (hmn.rpow_const (.inl hx.ne')).congr fun j ↦
         Real.div_rpow (m j).cast_nonneg (n j).cast_nonneg ρ
-
-/-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by the uniform
-convergence theorem. -/
-private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_pos
-    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ} (hr : 0 < r) {ι : Type*} {l : Filter ι}
-    {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
-    Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
-  have hunif := h.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_ceil) (half_pos hr)
-    (b := 2 * r)
-  have hr' : Set.Icc (r / 2) (2 * r) ∈ 𝓝 r := Icc_mem_nhds (half_lt_self hr) (by linarith)
-  refine ((hunif.comp_tendsto (tendsto_natCast_atTop_atTop.comp hn)).tendsto_comp
-    (Real.continuousAt_rpow_const r ρ (Or.inl hr.ne')).continuousWithinAt
-    (by rwa [nhdsWithin_eq_nhds.2 hr'])).congr' ?_
-  filter_upwards [hn.eventually_gt_atTop 0] with i hni
-  simp [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne' : (n i : ℝ) ≠ 0)]
 
 /-- **Potter's bounds for a regularly varying sequence.** If `a` is regularly varying with index
 `ρ`, then for `ε > 0` and `C > 1` there is `N ≥ 1` such that `a n > 0` for `n ≥ N` and
@@ -208,7 +197,10 @@ theorem IsRegularlyVarying.tendsto_div_of_natCeil (h : IsRegularlyVarying ρ fun
   · have hρ : 0 < ρ := hr.resolve_left (not_not.2 rfl)
     rw [Real.zero_rpow hρ.ne']
     exact h.tendsto_div_of_natCeil_of_zero hρ hn hmn
-  · exact h.tendsto_div_of_natCeil_of_pos hr' hn hmn
+  · -- The case `r > 0`, by the uniform convergence theorem.
+    simpa using h.tendsto_comp_div_of_tendsto_div
+      ⟨0, (measurable_from_nat.comp Nat.measurable_ceil).comp measurable_subtypeVal⟩ hr'
+      (tendsto_natCast_atTop_atTop.comp hn) hmn
 
 /-- **Potter's bound for a regularly varying sequence.** If `a` is regularly varying with index `ρ`,
 then for `σ > ρ` and `C > 1` the terms after a late index `n` grow at most like a power with
@@ -222,6 +214,21 @@ theorem IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil
   have := hle m n (hn.trans hm) hn
   rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le hmn (by linarith)), add_sub_cancel] at this
   exact (div_le_iff₀ (hpos n hn)).1 this
+
+/-- **Sequences against a regularly varying normalisation.** If `G` is measurable on a tail
+and regularly varying, then `a n / G n → d` as `n → ∞` if and only if `a ⌊y⌋₊ / G y → d` as
+`y → ∞` through the reals. -/
+theorem IsRegularlyVarying.tendsto_comp_natFloor_div_iff {G : ℝ → ℝ}
+    (hGm : ∃ b : ℝ, Measurable fun t : Set.Ici b ↦ G t)
+    (hG : IsRegularlyVarying ρ G) {d : ℝ} :
+    Tendsto (fun y : ℝ ↦ a ⌊y⌋₊ / G y) atTop (𝓝 d) ↔
+      Tendsto (fun n : ℕ ↦ a n / G n) atTop (𝓝 d) := by
+  -- `G ⌊y⌋₊ ~ G y`, by the uniform convergence theorem.
+  have hequiv : (fun y : ℝ ↦ G ⌊y⌋₊) ~[atTop] G := isEquivalent_of_tendsto_one <| by
+    simpa [Pi.div_def] using
+      hG.tendsto_comp_div_of_tendsto_div hGm one_pos tendsto_id tendsto_nat_floor_div_atTop
+  rw [← tendsto_comp_natFloor_iff (R := ℝ)]
+  exact (IsEquivalent.refl.div hequiv).tendsto_nhds_iff.symm
 
 /-- **Potter's lower bound for a regularly varying sequence.** If `a` is regularly varying with
 index `ρ`, then for `σ < ρ` and `C > 1` the terms after a late index `n` grow at least like a power
