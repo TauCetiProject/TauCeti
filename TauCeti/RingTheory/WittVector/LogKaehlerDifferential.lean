@@ -11,7 +11,8 @@ import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Kaehler.Logarithmic.TotallyRamified
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.WittVector.Ideal.ConstantCoeff
 import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 import TauCeti.RingTheory.WittVector.Units
@@ -60,22 +61,21 @@ theorem annihilator_logKaehlerDifferential_le :
   have : IsLocalHom (_root_.WittVector.constantCoeff : WittVector p k →+* k) :=
     ⟨fun _ h ↦ _root_.WittVector.isUnit_iff_isUnit_coeff_zero.mpr h⟩
   have := (_root_.WittVector.constantCoeff : WittVector p k →+* k).domain_isLocalRing
-  have := isLocalHom_of_surjective_algebraMap_residueField hres
+  have : IsLocalHom (algebraMap (WittVector p k) A) :=
+    .of_forall_exists_sub_mem_maximalIdeal fun s ↦
+      (hres (residue A s)).imp fun _ hr ↦ residue_eq_residue_iff.1 hr.symm
   refine (IsDiscreteValuationRing.annihilator_logKaehlerDifferential_le
     (surjective_algebraMap_residueField_iff.2 hres)).trans
     (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_)
   rw [Ideal.mem_comap, Ideal.mem_span_singleton]
   by_cases hp : (p : A) = 0
-  · -- `x` is a Verschiebung `V y`, and `(V y) ^ 2 = p V(y ^ 2)` maps to zero in `A`.
-    have hx0 : x.coeff 0 = 0 := by
-      rwa [mem_maximalIdeal, mem_nonunits_iff, _root_.WittVector.isUnit_iff_isUnit_coeff_zero,
-        isUnit_iff_ne_zero, not_not] at hx
-    have hV := _root_.WittVector.eq_teichmuller_add_verschiebung_shift x
-    rw [hx0, _root_.WittVector.teichmuller_zero, zero_add] at hV
-    have h := congrArg (algebraMap (WittVector p k) A)
-      (_root_.WittVector.verschiebung_mul_verschiebung (x.shift 1) (x.shift 1))
-    rw [map_mul, map_mul, map_natCast, hp, zero_mul, mul_self_eq_zero] at h
-    rw [hp, zero_dvd_iff, hV, h]
+  · -- The square of the kernel of `W(k) → k` is contained in `(p)`, which maps to zero in `A`.
+    have hker : RingHom.ker (_root_.WittVector.constantCoeff : WittVector p k →+* k) ≤
+        RingHom.ker (algebraMap (WittVector p k) A) :=
+      (RingHom.ker_isPrime _).le_of_pow_le ((ker_constantCoeff_pow_succ_le 1).trans (by simp [hp]))
+    rw [← IsLocalRing.ker_eq_maximalIdeal _ (_root_.WittVector.constantCoeff_surjective p)] at hx
+    rw [hp, zero_dvd_iff]
+    exact hker hx
   · have := perfectRing_of_surjective_algebraMap_residueField hp hres
     rw [(_root_.WittVector.irreducible p).maximalIdeal_eq, Ideal.mem_span_singleton] at hx
     simpa using map_dvd (algebraMap (WittVector p k) A) hx
@@ -88,7 +88,9 @@ theorem annihilator_logKaehlerDifferential_eq_span_iff (hp : (p : A) ≠ 0) :
     Module.annihilator A (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) =
       Ideal.span {(p : A)} ↔ ¬ p ∣ (maximalIdeal A).ramificationIdx (WittVector p k) := by
   have := perfectRing_of_surjective_algebraMap_residueField hp hres
-  have := isLocalHom_of_surjective_algebraMap_residueField hres
+  have : IsLocalHom (algebraMap (WittVector p k) A) :=
+    .of_forall_exists_sub_mem_maximalIdeal fun s ↦
+      (hres (residue A s)).imp fun _ hr ↦ residue_eq_residue_iff.1 hr.symm
   have := moduleFinite_of_surjective_algebraMap_residueField hp hres
   have : CharP (ResidueField A) p :=
     charP_of_injective_algebraMap (algebraMap (ResidueField (WittVector p k)) _).injective p

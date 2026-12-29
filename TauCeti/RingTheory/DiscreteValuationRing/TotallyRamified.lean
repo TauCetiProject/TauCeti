@@ -227,14 +227,12 @@ theorem finite_of_isPrecomplete [IsPrecomplete (maximalIdeal R) R]
     (h : (maximalIdeal R).map (algebraMap R A) ≠ ⊥) : Module.Finite R A := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
   obtain ⟨n, hn⟩ := _root_.IsDiscreteValuationRing.ideal_eq_span_pow_irreducible h hπ
-  have : IsHausdorff (maximalIdeal R) A :=
-    IsHausdorff.map_algebraMap_iff.mp (IsHausdorff.of_isDomain _ (ne_top_of_le_ne_top
-      (maximalIdeal.isMaximal A).ne_top
-      (Ideal.map_le_iff_le_comap.mpr fun x hx => map_nonunit (algebraMap R A) x hx)))
-  have hfg := Submodule.fg_span (R := R) (Set.finite_range fun i : Fin n => π ^ (i : ℕ))
-  -- Nakayama's lemma for the complete ring `R` lifts the statement modulo `𝔪_R A`.
-  exact ⟨top_le_iff.mp (Submodule.le_of_le_sup_smul_of_fg hfg
-    (top_le_span_pow_sup_smul_top hres hπ hn)) ▸ hfg⟩
+  -- The classes of `1, π, …, π ^ (n - 1)` span `A / 𝔪_R A`.
+  have hspan := top_le_iff.mp (top_le_span_pow_sup_smul_top hres hπ hn)
+  rw [sup_comm, ← Submodule.map_mkQ_eq_top] at hspan
+  have : Module.Finite R (A ⧸ (maximalIdeal R • ⊤ : Submodule R A)) :=
+    ⟨hspan ▸ (Submodule.fg_span (Set.finite_range _)).map _⟩
+  exact .of_finite_quotient_maximalIdeal_smul_top (S := A) A
 
 end Generation
 
