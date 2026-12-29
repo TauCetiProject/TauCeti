@@ -51,11 +51,10 @@ theorem tendstoInDistribution_unitStepPath_rademacherMeasure {B : Ω → C(I, �
   have h0 : HasLaw (fun x : ℕ → ℝ ↦ x 0) rademacherMeasure
       (Measure.infinitePi fun _ ↦ rademacherMeasure) :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ rademacherMeasure) 0).hasLaw
-  have hmean := h0.integral_eq.trans integral_id_rademacherMeasure
-  have hvar := h0.variance_eq.trans variance_id_rademacherMeasure
-  simpa [hmean, hvar] using iIndepFun.tendstoInDistribution_unitStepPath_brownian
-    (iIndepFun_eval_infinitePi fun _ : ℕ ↦ rademacherMeasure)
-    (Measure.identDistrib_eval_infinitePi rademacherMeasure · 0) (h0.memLp_rademacherMeasure 2) hB
+  simpa [h0.integral_rademacherMeasure, h0.variance_rademacherMeasure] using
+    iIndepFun.tendstoInDistribution_unitStepPath_brownian
+      (iIndepFun_eval_infinitePi fun _ : ℕ ↦ rademacherMeasure)
+      (Measure.identDistrib_eval_infinitePi rademacherMeasure · 0) (h0.memLp_rademacherMeasure 2) hB
 
 /-- The final value, the supremum, the infimum and the largest jump of these paths converge jointly
 in distribution to those of Brownian motion on `[0, 1]`, whose largest jump is `0`. -/

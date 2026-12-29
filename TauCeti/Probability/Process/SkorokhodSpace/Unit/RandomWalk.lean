@@ -14,6 +14,7 @@ import TauCeti.Probability.InfinitelyDivisible.IidArray
 import TauCeti.Probability.Process.SkorokhodSpace.Donsker
 import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk
 import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk.DomainOfAttraction
+import TauCeti.Probability.Process.SkorokhodSpace.Unit.Levy
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.WeakConvergence
 
 /-!
@@ -27,7 +28,8 @@ metric.
 
 They do not follow from the theorems on the half-line by continuity alone, since restricting a path
 to `[0, 1]` is not a continuous operation at the paths that jump at time `1`. The limits here are
-Lévy processes, and those are almost surely continuous at every fixed time.
+Lévy processes, and those are almost surely continuous at every fixed time
+(`MeasureTheory.TendstoInDistribution.cadlag_restrictUnit_levy`).
 
 On `[0, 1]` the value at the final time, the supremum, the infimum and the largest jump are
 continuous functions of the path, without any condition at time `1`. So their joint convergence in
@@ -35,8 +37,6 @@ distribution follows by the continuous mapping theorem.
 
 ## Main results
 
-* `MeasureTheory.TendstoInDistribution.cadlag_restrictUnit_levy`: if random càdlàg paths converge in
-  distribution to a Lévy process, so do their restrictions to `[0, T]`, for every `T`.
 * `MeasureTheory.TendstoInDistribution.unitStepPath_levy`: **Skorokhod's theorem** on `[0, 1]`, for
   random walks whose step law depends on `n`.
 * `TauCeti.IsLevyProcessInLaw.tendstoInDistribution_unitStepPath_iff`: for speeds `k n → ∞`, the
@@ -69,19 +69,6 @@ section Levy
 
 variable {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'} [IsProbabilityMeasure P']
   {Y : Ω' → Cadlag ℝ}
-
-/-- If random càdlàg paths converge in distribution, for the J1 topology, to a random path `Y` which
-is a Lévy process, then their rescaled restrictions to `[0, T]` converge in distribution to that of
-`Y`, for every `T`. -/
-theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_restrictUnit_levy {ι : Type*}
-    {L : Filter ι} {Ω : ι → Type*} {_ : ∀ i, MeasurableSpace (Ω i)} {P : ∀ i, Measure (Ω i)}
-    [∀ i, IsProbabilityMeasure (P i)] {X : ∀ i, Ω i → Cadlag ℝ}
-    (h : TendstoInDistribution X L Y P P') (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P')
-    (T : ℝ≥0) :
-    TendstoInDistribution (fun i ω ↦ (X i ω).restrictUnit T) L (fun ω ↦ (Y ω).restrictUnit T)
-      P P' :=
-  h.cadlag_restrictUnit <|
-    IsLevyProcess.ae_continuousAt ⟨hY, ae_of_all _ fun ω ↦ (Y ω).isCadlag⟩ T
 
 section Rows
 
@@ -155,7 +142,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_unitStepPath_br
     TendstoInDistribution (fun (n : ℕ) ω ↦ unitStepPath n fun j ↦
         (√n)⁻¹ * (∑ i ∈ range j, ξ i ω - j * P[ξ 0])) atTop
       (fun ω ↦ ofContinuous (√(Var[ξ 0; P]) • B ω)) (fun _ ↦ P) P' := by
-  -- The limit on the half-line is a multiple of Wiener measure, restricted here to `[0, 1]`.
+  -- On the half-line, the limit is `σ` times the Brownian motion given by the coordinates under
+  -- Wiener measure. It is restricted here to `[0, 1]`.
   let R (ω : C(ℝ≥0, ℝ)) : C(I, ℝ) := ω.comp ⟨toNNReal, toNNReal_continuous⟩
   have hR : IsBrownianOnUnit R wienerMeasure := isBrownianOnUnit_comp_toNNReal_wienerMeasure
   have h := (hξ.tendstoInDistribution_stepPath_brownian hident hL2
