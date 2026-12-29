@@ -231,6 +231,7 @@ epimorphism to a split epimorphism, since the target is projective. -/
 theorem isSplitEpi_actionHomRight (P : C) [Projective P] [HasLeftDual P] {b c : M} (g : b ⟶ c)
     [Epi g] : IsSplitEpi (P ⊴ₗ g) := by
   have : Projective (P ⊙ₗ c) := projective_actionObj P c
+  -- The map of `actionLeft M P` is right action on morphisms by definition.
   have : Epi (P ⊴ₗ g) := (MonoidalLeftAction.actionLeft M P).map_epi g
   exact ⟨⟨Projective.factorThru (𝟙 _) (P ⊴ₗ g), Projective.factorThru_comp _ _⟩⟩
 
@@ -303,6 +304,7 @@ theorem exists_mono_projective_actionObj [RigidCategory C] [EnoughProjectives C]
     [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     ∃ (Q : C) (f : m ⟶ Q ⊙ₗ m), Projective Q ∧ Projective (Q ⊙ₗ m) ∧ Mono f := by
   obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
+  -- The map of `actionRight C m` is left action on morphisms by definition.
   have : Mono (i ⊵ₗ m) := (MonoidalLeftAction.actionRight C m).map_mono i
   exact ⟨Q, (λₗ m).inv ≫ i ⊵ₗ m, inferInstance, projective_actionObj Q m, inferInstance⟩
 
