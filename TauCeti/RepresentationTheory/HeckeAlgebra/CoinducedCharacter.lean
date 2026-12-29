@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Spherical
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import Mathlib.Algebra.Algebra.Opposite
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
 
 /-!
@@ -19,7 +21,9 @@ of `σ` with the coefficient ring. The Hecke action on this line gives an algebr
 
 For the unramified principal series, `σ` acts by the inducing character times the positive
 square root of the modular character. The value of the Hecke character is the sum of the
-Hecke function times the normalized spherical vector over `G ⧸ K`.
+Hecke function times the normalized spherical vector over `G ⧸ K`, or equivalently the sum over
+`B ⧸ (B ∩ K)` of the Hecke function times the inducing character
+(`Representation.coindHeckeCharacter_eq_finsum_quotient_subgroupOf`).
 -/
 
 public noncomputable section
@@ -66,6 +70,29 @@ theorem coindHeckeCharacter_eq_finsum (f : K.HeckeFunctionAlgebra A) :
     ← heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
     heckeOperator_coind_apply f.isHeckeFunction.finite_support]
   simp only [one_mul, smul_eq_mul]
+
+/-- The Hecke character is the sum over the cosets `b (B ∩ K)` in `B` of the Hecke function
+times the value `σ b 1` of the inducing character. -/
+theorem coindHeckeCharacter_eq_finsum_quotient_subgroupOf (f : K.HeckeFunctionAlgebra A) :
+    σ.coindHeckeCharacter hBK hσ f =
+      ∑ᶠ b : B ⧸ K.subgroupOf B, f (b.out : B) * σ b.out 1 := by
+  set v := (σ.coindSphericalEquiv hBK hσ).symm 1
+  have hv : ∀ x : G, ∀ k ∈ K, v.val.val (x * k) = v.val.val x := fun x k hk ↦ by
+    obtain ⟨b, hb, l, hl, rfl⟩ := hBK x
+    rw [mul_assoc, coindSphericalEquiv_symm_apply_mul σ hBK hσ 1 ⟨b, hb⟩ (K.mul_mem hl hk),
+      coindSphericalEquiv_symm_apply_mul σ hBK hσ 1 ⟨b, hb⟩ hl]
+  have he : Function.Bijective (Subgroup.quotientSubgroupOfToQuotient K B) := by
+    refine ⟨Subgroup.quotientSubgroupOfToQuotient_injective K B, fun q ↦ ?_⟩
+    induction q using QuotientGroup.induction_on with | H x => ?_
+    obtain ⟨b, hb, k, hk, rfl⟩ := hBK x
+    exact ⟨((⟨b, hb⟩ : B) : B ⧸ K.subgroupOf B),
+      (Subgroup.quotientSubgroupOfToQuotient_apply_mk K B ⟨b, hb⟩).trans
+        (QuotientGroup.mk_mul_of_mem b hk).symm⟩
+  rw [coindHeckeCharacter_eq_finsum]
+  refine (finsum_eq_of_bijective _ he fun b ↦ ?_).symm
+  rw [Subgroup.quotientSubgroupOfToQuotient_eq_mk_out, f.apply_out,
+    QuotientGroup.apply_out_mk hv, ← mul_one ((b.out : B) : G),
+    coindSphericalEquiv_symm_apply_mul σ hBK hσ 1 b.out K.one_mem, mul_one]
 
 /-- The character at the indicator of `K g K` is the sum of the normalized spherical
 vector over any representatives for the cosets `x K` in `K g K`. -/
