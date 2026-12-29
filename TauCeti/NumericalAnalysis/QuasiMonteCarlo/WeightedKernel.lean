@@ -16,10 +16,10 @@ import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Probability.HasLaw
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Rotate
-import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -368,12 +368,13 @@ theorem integral_unanchoredEta_rotate (x y : unitInterval) :
   have hc1 : c < 1 := Int.fract_lt_one _
   have hrot : ∫ t : unitInterval, unanchoredEta (unitInterval.rotate x t)
       (unitInterval.rotate y t) = ∫ t : unitInterval, unanchoredEta t (Int.fract (c + t)) := by
-    rw [← (unitInterval.measurePreserving_rotate x).integral_comp_of_aestronglyMeasurable
+    rw [← (unitInterval.measurePreserving_rotate x).hasLaw.integral_comp
       (f := fun t : unitInterval ↦ unanchoredEta t (Int.fract (c + t)))
       (continuous_unanchoredEta.measurable.comp (measurable_subtypeVal.prodMk
         (measurable_subtypeVal.const_add c).fract)).aestronglyMeasurable]
     refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-    simp only [unitInterval.coe_rotate, hc, Int.fract_fract_add, Int.fract_add_fract]
+    simp only [Function.comp_apply, unitInterval.coe_rotate, hc, Int.fract_fract_add,
+      Int.fract_add_fract]
     congr 2
     ring
   have e1 : EqOn (fun t ↦ 1 / 3 - c + c ^ 2 / 2 + t * (c - 1) + t ^ 2)

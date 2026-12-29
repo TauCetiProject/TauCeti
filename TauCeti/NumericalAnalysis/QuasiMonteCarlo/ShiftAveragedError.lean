@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.WorstCaseError
+import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Rotate
-import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -170,8 +170,7 @@ theorem shiftAveragedError_sq_eq (H : Type*) [NormedAddCommGroup H] [InnerProduc
   have hGi (i : Fin n) : Integrable fun Δ ↦ ∫ y, k (cubeRotate (P i) Δ) y :=
     (measurePreserving_cubeRotate (P i)).integrable_comp_of_integrable hG
   have hGe (i : Fin n) : ∫ Δ, ∫ y, k (cubeRotate (P i) Δ) y = ∫ x, ∫ y, k x y :=
-    (measurePreserving_cubeRotate (P i)).integral_comp_of_aestronglyMeasurable
-      hG.aestronglyMeasurable
+    (measurePreserving_cubeRotate (P i)).hasLaw.integral_comp hG.aestronglyMeasurable
   set F : Cube s → ℝ := fun Δ ↦ (∫ x, ∫ y, k x y) -
     2 / n * ∑ i, (∫ y, k (cubeRotate (P i) Δ) y) +
     1 / (n : ℝ) ^ 2 * ∑ i, ∑ l, k (cubeRotate (P i) Δ) (cubeRotate (P l) Δ) with hF
