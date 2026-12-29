@@ -16,7 +16,8 @@ import TauCeti.RingTheory.MvPolynomial.Prime
 Let `A` be a commutative ring with elements `a, b` such that `a - b` is prime and does not divide
 `a`, for instance `A = k[a, b]` for a field `k`. We compute the strata
 `MonomialOrder.truncatedLeadingExponentsStratum` of the ideal `I = (a x + 1, b x + 1)`, where `x`
-may be one of several variables. There are three of them.
+may be one of several variables. There are at most three of them, and exactly three for
+`A = k[a, b]`.
 
 * On `D(a - b)` the fibre ideal is the unit ideal, and the constant `a - b ∈ I` shows this in total
   degree `0`.
@@ -24,8 +25,8 @@ may be one of several variables. There are three of them.
 * On `V(a, b)` the fibre ideal is again the unit ideal, but the element `1` of the fibre is the
   specialization of an element of `I` of total degree `1`, and not of one of total degree `0`.
 
-The leading exponents of the fibre ideals do not distinguish the first and the third stratum, and
-their union is not locally closed (see
+The leading exponents of the fibre ideals do not distinguish the first and the third stratum. For
+`A = k[a, b]` their union `D(a - b) ∪ V(a, b)` is not locally closed (see
 `TauCeti.Examples.NonLocallyClosedStratum.not_isLocallyClosed_standardMonomialsStratum_empty`).
 
 ## Main results
