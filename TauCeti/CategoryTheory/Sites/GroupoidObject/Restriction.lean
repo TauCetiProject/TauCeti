@@ -92,6 +92,19 @@ lemma isRestriction_iff :
   · obtain ⟨r, hr, -⟩ := h p.1 p.2 r' (congrArg Prod.fst hp) (congrArg Prod.snd hp)
     exact ⟨r, hr.1, Prod.ext hr.2.1 hr.2.2⟩
 
+/-- The square of `R ⟶ X × X` over `R' ⟶ X' × X'` given by a morphism of groupoid objects
+commutes. -/
+lemma commSq_homR_homX : CommSq F.homR (lift G.s G.t) (lift G'.s G'.t) (F.homX ⊗ₘ F.homX) :=
+  ⟨by
+    ext U r
+    · exact F.s_homR r
+    · exact F.t_homR r⟩
+
+/-- A morphism of groupoid objects which is an isomorphism on objects and on arrows is a
+restriction. -/
+lemma isRestriction_of_isIso [IsIso F.homX] [IsIso F.homR] : F.IsRestriction :=
+  IsPullback.of_horiz_isIso F.commSq_homR_homX
+
 /-- The identity is a restriction. -/
 lemma isRestriction_id (G : GroupoidObject.{w} C) : (Hom.id G).IsRestriction := by
   rw [isRestriction_iff_isPullback, id_homR, id_homX, id_tensorHom_id]
@@ -142,6 +155,12 @@ lemma IsRestriction.isLocalEquivalence (hF : F.IsRestriction)
   isRestriction := hF
   exists_covering y := ⟨_, Presheaf.imageSieve_mem J F.homX y, fun _ _ ⟨x, hx⟩ ↦
     ⟨x, G'.e.app _ (F.homX.app _ x), G'.s_e _, (G'.t_e _).trans hx⟩⟩
+
+variable {F J} in
+/-- A morphism of groupoid objects which is an isomorphism on objects and on arrows is a local
+equivalence. -/
+lemma isLocalEquivalence_of_isIso [IsIso F.homX] [IsIso F.homR] : F.IsLocalEquivalence J :=
+  F.isRestriction_of_isIso.isLocalEquivalence
 
 end TauCeti.CategoryTheory.GroupoidObject.Hom
 
