@@ -26,8 +26,9 @@ These examples check the conventions of `TauCeti.finiteMutualInformation`, for f
   output of the Z channel, which transmits `false` faithfully and turns `true` into `false` with
   probability `1/2`. The value is positive, and less than the entropy `log 2` of the input.
 
-The last examples check `TauCeti.mutualInfo`, for laws on arbitrary spaces: it is `log 2` for a fair
-bit paired with itself, and infinite for a uniform point of `[0, 1]` paired with itself.
+The last examples check `MeasureTheory.Measure.mutualInfo`, for laws on arbitrary spaces: it is
+`log 2` for a fair bit paired with itself, and infinite for a uniform point of `[0, 1]` paired with
+itself.
 -/
 
 public section
@@ -67,14 +68,14 @@ example : finiteMutualInformation skewLaw Prod.fst Prod.snd = 3 / 2 * log 2 - 3 
   ring
 
 /-- As a divergence between laws, the mutual information of a fair bit with itself is `log 2`. -/
-example : mutualInfo (fairBit.map fun b ↦ (b, b)) = ENNReal.ofReal (log 2) := by
-  rw [mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation measurable_id' measurable_id',
+example : (fairBit.map fun b ↦ (b, b)).mutualInfo = ENNReal.ofReal (log 2) := by
+  rw [Measure.mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation measurable_id' measurable_id',
     finiteMutualInformation_self]
   exact congrArg ENNReal.ofReal fairBit_labelEntropy
 
 /-- A uniform point of the unit interval has infinite mutual information with itself: the law of the
 pair is carried by the diagonal, a null set of the square. -/
-example : mutualInfo ((volume : Measure unitInterval).map fun x ↦ (x, x)) = ∞ :=
-  mutualInfo_map_diag_eq_top volume
+example : ((volume : Measure unitInterval).map fun x ↦ (x, x)).mutualInfo = ∞ :=
+  Measure.mutualInfo_map_diag_eq_top volume
 
 end TauCeti.LabelEntropyExamples

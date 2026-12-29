@@ -13,6 +13,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Kernel.Composition.ParallelComp
 
 /-!
@@ -26,30 +27,35 @@ from `ρ` to the product of its marginals,
 with values in `ℝ≥0∞`. If `ρ` is the joint law of two random variables, it measures how far they
 are from being independent. If `ρ = μ ⊗ₘ κ`, it is the information that the output of the channel
 `κ` carries about an input of law `μ`; bounded losses in estimation problems are controlled by it
-through Fano's inequality. No hypothesis is made on the measurable spaces.
+through Fano's inequality. The definition makes sense on all measurable spaces.
 
 ## Main definitions
 
-* `TauCeti.mutualInfo ρ`: the mutual information of the two coordinates under `ρ`.
+* `MeasureTheory.Measure.mutualInfo ρ`: the mutual information of the two coordinates under `ρ`.
 
 ## Main results
 
-* `TauCeti.mutualInfo_eq_zero_iff`, `TauCeti.mutualInfo_map_prodMk_eq_zero_iff_indepFun`: it is
+* `MeasureTheory.Measure.mutualInfo_eq_zero_iff`,
+  `MeasureTheory.Measure.mutualInfo_map_prodMk_eq_zero_iff_indepFun`: for finite measures, it is
   zero exactly for a product of the marginals, that is, for independent random variables.
-* `TauCeti.mutualInfo_compProd`, `TauCeti.mutualInfo_compProd_eq_lintegral`: for an input law `μ`
-  and a Markov kernel `κ`, it is the divergence from `μ ⊗ₘ κ` to `μ.prod (κ ∘ₘ μ)`, and the average
-  under `μ` of the divergences from `κ a` to the output law `κ ∘ₘ μ`.
-* `TauCeti.mutualInfo_map_swap`: symmetry.
-* `TauCeti.mutualInfo_parallelComp_comp_le`: **data processing**. Markov kernels applied to each
-  coordinate do not increase the mutual information. For a Markov chain `X → Y → Z` this gives
-  `I(X; Z) ≤ I(X; Y)` (`TauCeti.mutualInfo_compProd_comp_le`).
-* `TauCeti.klDiv_prod_eq_add_mutualInfo`: **compensation identity**. The divergence from a
-  probability measure `ρ` to a product `μ.prod ν` is the sum of the divergences from the marginals
-  of `ρ` to `μ` and `ν`, and of the mutual information.
-* `TauCeti.mutualInfo_eq_iInf_klDiv`: the mutual information is the least divergence from `ρ` to
-  `ρ.fst.prod ξ`, over the probability measures `ξ`.
-* `TauCeti.mutualInfo_map_diag_eq_top`: a random variable whose law gives mass zero to every
-  point has infinite mutual information with itself.
+* `MeasureTheory.Measure.mutualInfo_compProd`: for an s-finite input measure `μ` and a Markov kernel
+  `κ`, it is the divergence from `μ ⊗ₘ κ` to `μ.prod (κ ∘ₘ μ)`.
+* `MeasureTheory.Measure.mutualInfo_compProd_eq_lintegral`: if `μ` is finite, and the input space is
+  countable or the output space is countably generated, it is also the integral under `μ` of the
+  divergences from `κ a` to `κ ∘ₘ μ`, which is their average if `μ` is a probability measure.
+* `MeasureTheory.Measure.mutualInfo_map_swap`: symmetry, if the marginals are σ-finite.
+* `MeasureTheory.Measure.mutualInfo_parallelComp_comp_le`: **data processing**. Markov kernels
+  applied to each coordinate do not increase the mutual information of a finite measure. For a
+  Markov chain `X → Y → Z` this gives `I(X; Z) ≤ I(X; Y)`
+  (`MeasureTheory.Measure.mutualInfo_compProd_comp_le`).
+* `MeasureTheory.Measure.klDiv_prod_eq_add_mutualInfo`: **compensation identity**. The divergence
+  from a probability measure `ρ` to a product `μ.prod ν`, where `μ` is a finite measure and `ν` a
+  probability measure, is the sum of the divergences from the marginals of `ρ` to `μ` and `ν`, and
+  of the mutual information.
+* `MeasureTheory.Measure.mutualInfo_eq_iInf_klDiv`: the mutual information of a probability measure
+  `ρ` is the least divergence from `ρ` to `ρ.fst.prod ξ`, over the probability measures `ξ`.
+* `MeasureTheory.Measure.mutualInfo_map_diag_eq_top`: in a space with measurable equality, a random
+  variable whose law gives mass zero to every point has infinite mutual information with itself.
 
 ## Provenance
 
@@ -70,7 +76,7 @@ public section
 open InformationTheory MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {α β γ δ Ω : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {mΩ : MeasurableSpace Ω}
@@ -125,21 +131,23 @@ theorem mutualInfo_compProd (μ : Measure α) [SFinite μ] (κ : Kernel α β) [
     mutualInfo (μ ⊗ₘ κ) = klDiv (μ ⊗ₘ κ) (μ.prod (κ ∘ₘ μ)) := by
   rw [mutualInfo_def, Measure.fst_compProd, Measure.snd_compProd]
 
-/-- The mutual information between the input and the output of a Markov kernel is the average over
-the input of the divergence from the conditional law of the output to its marginal law, if the input
-space is countable or the output space is countably generated. -/
+/-- The mutual information between the input and the output of a Markov kernel, for a finite input
+measure `μ`, is the integral under `μ` of the divergence from the conditional law of the output to
+its marginal law, if the input space is countable or the output space is countably generated. If `μ`
+is a probability measure, this is an average over the input. -/
 theorem mutualInfo_compProd_eq_lintegral [MeasurableSpace.CountableOrCountablyGenerated α β]
     (μ : Measure α) [IsFiniteMeasure μ] (κ : Kernel α β) [IsMarkovKernel κ] :
     mutualInfo (μ ⊗ₘ κ) = ∫⁻ a, klDiv (κ a) (κ ∘ₘ μ) ∂μ := by
-  rw [mutualInfo_compProd, ← Measure.compProd_const, klDiv_compProd_right]
+  rw [mutualInfo_compProd, ← Measure.compProd_const, TauCeti.klDiv_compProd_right]
   simp
 
 /-! ### Symmetry and data processing -/
 
-/-- The mutual information is symmetric. -/
+/-- The mutual information of a measure with σ-finite marginals is symmetric. -/
 @[simp]
-theorem mutualInfo_map_swap (ρ : Measure (α × β)) [IsFiniteMeasure ρ] :
+theorem mutualInfo_map_swap (ρ : Measure (α × β)) [SigmaFinite ρ.fst] [SigmaFinite ρ.snd] :
     mutualInfo (ρ.map Prod.swap) = mutualInfo ρ := by
+  have : SigmaFinite ρ := .of_map ρ measurable_fst.aemeasurable ‹SigmaFinite ρ.fst›
   rw [mutualInfo_def, mutualInfo_def, Measure.fst_map_swap, Measure.snd_map_swap,
     ← Measure.prod_swap]
   exact Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm
@@ -172,8 +180,8 @@ theorem mutualInfo_compProd_comp_le (μ : Measure α) [IsFiniteMeasure μ] (κ :
 /-! ### The compensation identity -/
 
 /-- **Compensation identity**, for the second marginal: the divergence from a probability measure
-`ρ` to `ρ.fst.prod ξ` exceeds the mutual information by the divergence from the second marginal of
-`ρ` to `ξ`. -/
+`ρ` to `ρ.fst.prod ξ`, where `ξ` is a finite measure, exceeds the mutual information by the
+divergence from the second marginal of `ρ` to `ξ`. -/
 theorem klDiv_fst_prod_eq_mutualInfo_add (ρ : Measure (α × β)) [IsProbabilityMeasure ρ]
     (ξ : Measure β) [IsFiniteMeasure ξ] :
     klDiv ρ (ρ.fst.prod ξ) = mutualInfo ρ + klDiv ρ.snd ξ := by
@@ -182,21 +190,21 @@ theorem klDiv_fst_prod_eq_mutualInfo_add (ρ : Measure (α × β)) [IsProbabilit
     rw [← Measure.prod_swap]
     exact Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm
   -- The chain rule splits off a first marginal, so exchange the two coordinates.
-  have h := klDiv_eq_klDiv_fst_add_klDiv_prod (ρ := ρ.map Prod.swap) (μ := ξ) (μ' := ρ.fst)
+  have h := TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod (ρ := ρ.map Prod.swap) (μ := ξ) (μ' := ρ.fst)
   rwa [Measure.fst_map_swap, hswap, hswap, ← mutualInfo_def, add_comm] at h
 
 /-- **Compensation identity**: the divergence from a probability measure `ρ` on a product to a
-product `μ.prod ν` is the sum of the divergences from the marginals of `ρ` to `μ` and `ν` and of the
-mutual information of `ρ`. -/
+product `μ.prod ν`, where `μ` is a finite measure and `ν` a probability measure, is the sum of the
+divergences from the marginals of `ρ` to `μ` and `ν` and of the mutual information of `ρ`. -/
 theorem klDiv_prod_eq_add_mutualInfo (ρ : Measure (α × β)) [IsProbabilityMeasure ρ]
     (μ : Measure α) [IsFiniteMeasure μ] (ν : Measure β) [IsProbabilityMeasure ν] :
     klDiv ρ (μ.prod ν) = klDiv ρ.fst μ + klDiv ρ.snd ν + mutualInfo ρ := by
-  rw [klDiv_eq_klDiv_fst_add_klDiv_prod, klDiv_fst_prod_eq_mutualInfo_add, add_comm (mutualInfo ρ),
-    add_assoc]
+  rw [TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod, klDiv_fst_prod_eq_mutualInfo_add,
+    add_comm (mutualInfo ρ), add_assoc]
 
 /-- **Compensation identity**, for an input of law `μ` and a Markov kernel `κ`: replacing the output
-law `κ ∘ₘ μ` by another measure `ξ` in the formula for the mutual information adds the divergence
-from the output law to `ξ`. -/
+law `κ ∘ₘ μ` by another finite measure `ξ` in the formula for the mutual information adds the
+divergence from the output law to `ξ`. -/
 theorem klDiv_compProd_prod_eq_mutualInfo_add (μ : Measure α) [IsProbabilityMeasure μ]
     (κ : Kernel α β) [IsMarkovKernel κ] (ξ : Measure β) [IsFiniteMeasure ξ] :
     klDiv (μ ⊗ₘ κ) (μ.prod ξ) = mutualInfo (μ ⊗ₘ κ) + klDiv (κ ∘ₘ μ) ξ := by
@@ -215,19 +223,18 @@ theorem mutualInfo_eq_iInf_klDiv (ρ : Measure (α × β)) [IsProbabilityMeasure
 
 /-! ### Infinite mutual information -/
 
-/-- A random variable whose law `μ` gives mass zero to every point has infinite mutual information
-with itself: the law of the pair is carried by the diagonal, which is null for the product of the
-marginals. The measure `μ` need not be finite, only s-finite and nonzero. -/
-theorem mutualInfo_map_diag_eq_top [MeasurableEq α] (μ : Measure α) [SFinite μ]
-    [NeZero μ] [NullSingletonClass μ] : mutualInfo (μ.map fun a ↦ (a, a)) = ∞ := by
+/-- In a space with measurable equality, that is, with a measurable diagonal, a random variable
+whose law `μ` gives mass zero to every point has infinite mutual information with itself: the law of
+the pair is carried by the diagonal, which is null for the product of the marginals. The measure `μ`
+need not be finite, only nonzero. -/
+theorem mutualInfo_map_diag_eq_top [MeasurableEq α] (μ : Measure α) [NeZero μ]
+    [NullSingletonClass μ] : mutualInfo (μ.map fun a ↦ (a, a)) = ∞ := by
   rw [mutualInfo_map_prodMk aemeasurable_id' aemeasurable_id', Measure.map_id']
   refine klDiv_of_not_ac fun hac ↦ NeZero.ne μ ?_
-  have h0 : (μ.prod μ) (Set.diagonal α) = 0 := by
-    rw [Measure.measure_prod_null measurableSet_diagonal]
-    refine Filter.Eventually.of_forall fun a ↦ ?_
-    simp [Set.preimage, Set.diagonal]
+  have h0 : (μ.prod μ) (Set.diagonal α) = 0 :=
+    measure_eq_zero_iff_ae_notMem.2 (Measure.ae_fst_ne_snd_prod μ μ)
   have h := hac h0
   rw [Measure.map_apply (by fun_prop) measurableSet_diagonal] at h
   simpa [Set.preimage, Set.diagonal] using h
 
-end TauCeti
+end MeasureTheory.Measure

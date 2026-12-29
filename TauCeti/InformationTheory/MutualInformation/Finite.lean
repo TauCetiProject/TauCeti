@@ -7,28 +7,32 @@ module
 
 public import TauCeti.InformationTheory.LabelEntropy.MutualInformation
 public import TauCeti.InformationTheory.MutualInformation.Basic
+import TauCeti.Data.Set.Prod
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
 # Mutual information on finite alphabets
 
-For random variables with values in finite types, the mutual information `TauCeti.mutualInfo` of
-their joint law, a divergence in `ℝ≥0∞`, is the real number `H(X) + H(Y) - H((X, Y))` built from
-Shannon entropies, `TauCeti.finiteMutualInformation`. In particular it is finite.
+For random variables with values in finite types, the mutual information
+`MeasureTheory.Measure.mutualInfo` of their joint law, a divergence in `ℝ≥0∞`, is the real number
+`H(X) + H(Y) - H((X, Y))` built from Shannon entropies, `TauCeti.finiteMutualInformation`. In
+particular it is finite.
 
 ## Main results
 
-* `TauCeti.mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation`: for random variables.
-* `TauCeti.mutualInfo_eq_ofReal_finiteMutualInformation`: for a law on a finite product.
+* `MeasureTheory.Measure.mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation`:
+  for random variables.
+* `MeasureTheory.Measure.mutualInfo_eq_ofReal_finiteMutualInformation`: for a
+  law on a finite product.
 -/
 
 public section
 
-open InformationTheory MeasureTheory ProbabilityTheory
+open InformationTheory MeasureTheory ProbabilityTheory TauCeti
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {Ω A B : Type*} {mΩ : MeasurableSpace Ω} [Fintype A] [MeasurableSpace A]
   [MeasurableSingletonClass A] [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B]
@@ -44,8 +48,7 @@ theorem mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation {P : Measure Ω}
   have hYs (b : B) : MeasurableSet (Y ⁻¹' {b}) := hY (measurableSet_singleton b)
   have hjoint (a : A) (b : B) : (P.map fun ω ↦ (X ω, Y ω)) {(a, b)} =
       P (X ⁻¹' {a} ∩ Y ⁻¹' {b}) := by
-    rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _), ← Set.singleton_prod_singleton,
-      Set.mk_preimage_prod]
+    rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _), Set.preimage_prodMk_singleton]
   have hprod (a : A) (b : B) : ((P.map X).prod (P.map Y)) {(a, b)} =
       P (X ⁻¹' {a}) * P (Y ⁻¹' {b}) := by
     rw [← Set.singleton_prod_singleton, Measure.prod_prod,
@@ -60,9 +63,6 @@ theorem mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation {P : Measure Ω}
       (measure_mono_null Set.inter_subset_right)
   have hmass : ((P.map X).prod (P.map Y)).real Set.univ =
       (P.map fun ω ↦ (X ω, Y ω)).real Set.univ := by
-    simp only [measureReal_def, ← Set.univ_prod_univ, Measure.prod_prod, Measure.map_apply hX .univ,
-      Measure.map_apply hY .univ, Set.preimage_univ]
-    rw [Set.univ_prod_univ, Measure.map_apply (hX.prodMk hY) .univ, Set.preimage_univ]
     rcases eq_zero_or_isProbabilityMeasure P with rfl | _ <;> simp
   rw [mutualInfo_map_prodMk hX.aemeasurable hY.aemeasurable, klDiv_eq_ofReal_sum_log_singleton hac,
     hmass, add_sub_cancel_right, finiteMutualInformation_eq_sum_mul_log hXs hYs,
@@ -77,4 +77,4 @@ theorem mutualInfo_eq_ofReal_finiteMutualInformation (ρ : Measure (A × B))
   simpa using mutualInfo_map_prodMk_eq_ofReal_finiteMutualInformation (P := ρ) measurable_fst
     measurable_snd
 
-end TauCeti
+end MeasureTheory.Measure
