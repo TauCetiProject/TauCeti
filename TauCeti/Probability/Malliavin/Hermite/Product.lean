@@ -182,11 +182,10 @@ orthonormal family `e`, `E[Φₐ Φ_b]` is `1` when `a = b` and `0` otherwise. -
 theorem integral_hermiteProduct_mul [DecidableEq ι] (hW : IsIsonormal W P) {e : ι → H}
     (he : Orthonormal ℝ e) (a b : ι →₀ ℕ) :
     ∫ ω, hermiteProduct W e a ω * hermiteProduct W e b ω ∂P = if a = b then 1 else 0 := by
-  rw [← orthonormal_iff_ite.1 (hW.orthonormal_hermiteProduct he) a b, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).coeFn_toL2,
-    (hW.memLp_hermiteProduct e b (p := 2) ENNReal.ofNat_ne_top).coeFn_toL2] with ω ha hb
-  rw [ha, hb, Real.inner_apply, mul_comm]
+  rw [← orthonormal_iff_ite.1 (hW.orthonormal_hermiteProduct he) a b,
+    (hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top).inner_toL2
+      (hW.memLp_hermiteProduct e b ENNReal.ofNat_ne_top)]
+  simp only [Real.inner_apply]
 
 /-- **Expansion of functionals of finitely many coordinates.** For an isonormal `W`, an
 orthonormal family `e` and a finite set `s` of indices, every square-integrable functional of the
