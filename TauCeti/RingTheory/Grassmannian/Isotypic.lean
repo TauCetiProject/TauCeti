@@ -50,13 +50,16 @@ quotient.
   the quotient.
 * `Module.Grassmannian.exists_isotypicPoint_eq_iff`: the points obtained in this way are those which
   are stable under the action and have the expected determinant polynomial.
+* `Module.Grassmannian.forall_mem_isotypicPoint_baseChange_eq_zero_iff`: for a bilinear form on `M`
+  which in coordinates pairs the `i`th summand with the `σ i`th one through a form on the
+  multiplicity space, orthogonality of two such points is orthogonality of the two families.
 
 ## References
 
 * R. E. Kottwitz, *Points on some Shimura varieties over finite fields*, J. Amer. Math. Soc. 5
   (1992), §5.
 * M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
-  141 (1996), 3.23.
+  141 (1996), 3.23 and Definition 3.27.
 -/
 
 public section
@@ -282,5 +285,74 @@ theorem exists_isotypicPoint_eq_iff [∀ i, Nonempty (m i)] (hρ : Submodule.spa
     ext <| Submodule.ext fun x ↦ by rw [mem_isotypicPoint_iff, hNP]⟩
 
 end DetPoly
+
+section Form
+
+variable {σ : ι → ι} {l : Type*} [Fintype l] [DecidableEq l] {V : Type*} [AddCommGroup V]
+  [Module R V] {e e' : M ≃ₗ[R] (ι → l → V)} {ω : LinearMap.BilinForm R M}
+  {ψ : ι → LinearMap.BilinForm R V}
+
+/-- Suppose that a bilinear form `ω` on `M` pairs, in two systems of coordinates, the `i`th summand
+of the first argument, after the action of `y : ι → Matrix l l R`, with the `σ i`th summand of the
+second, through the form `ψ i`. Then so does its base change. -/
+theorem baseChange_apply_eq_sum_isotypicCoords {y : ι → Matrix l l R}
+    (hω : ∀ v w, ω v w = ∑ i, ∑ a, ψ i ((y • e v) i a) (e' w (σ i) a)) (v w : A ⊗[R] M) :
+    ω.baseChange A v w = ∑ i, ∑ a, (ψ i).baseChange A ((y • isotypicCoords e A v) i a)
+      (isotypicCoords e' A w (σ i) a) := by
+  induction v with
+  | add v₁ v₂ h₁ h₂ =>
+    have h := smul_add y (isotypicCoords e A v₁) (isotypicCoords e A v₂)
+    simp only [map_add, LinearMap.add_apply, h₁, h₂, ← Finset.sum_add_distrib, h, Pi.add_apply]
+  | tmul c v =>
+    induction w with
+    | add w₁ w₂ h₁ h₂ =>
+      simp only [map_add, h₁, h₂, ← Finset.sum_add_distrib, Pi.add_apply]
+    | tmul c' w =>
+      have h (i : ι) (a : l) : (y • isotypicCoords e A (c ⊗ₜ v)) i a = c ⊗ₜ (y • e v) i a := by
+        simp [tmul_sum, tmul_smul]
+      simp only [h, isotypicCoords_tmul, LinearMap.BilinForm.baseChange_tmul, hω, Finset.sum_smul]
+
+/-- **Orthogonal isotypic points.** Let a bilinear form `ω` on `M` pair, in two systems of
+coordinates, the `i`th summand of the first argument, after the action of a unit of
+`ι → Matrix l l R`, with the `σ i`th summand of the second, through the form `ψ i`. The isotypic
+points of `P` and `P'` are orthogonal for `ω` exactly when `P i` and `P' (σ i)` are orthogonal for
+`ψ i` for every `i`. -/
+theorem forall_mem_isotypicPoint_baseChange_eq_zero_iff [Nonempty l] {u : (ι → Matrix l l R)ˣ}
+    (hω : ∀ v w, ω v w = ∑ i, ∑ a, ψ i (((u : ι → Matrix l l R) • e v) i a) (e' w (σ i) a))
+    {r' : ℕ} {d' : ι → ℕ} (hr : r = ∑ i, Fintype.card l * d i)
+    (hr' : r' = ∑ i, Fintype.card l * d' i) (P : ∀ i, G(d i, A ⊗[R] V; A))
+    (P' : ∀ i, G(d' i, A ⊗[R] V; A)) :
+    (∀ v ∈ (isotypicPoint e hr P).toSubmodule, ∀ w ∈ (isotypicPoint e' hr' P').toSubmodule,
+      ω.baseChange A v w = 0) ↔
+    ∀ i, ∀ x ∈ (P i).toSubmodule, ∀ y ∈ (P' (σ i)).toSubmodule, (ψ i).baseChange A x y = 0 := by
+  simp only [mem_isotypicPoint_iff]
+  refine ⟨fun h i x hx y hy ↦ ?_, fun h v hv w hw ↦ ?_⟩
+  · -- test on vectors with a single nonzero coordinate, moved by the inverse of the unit
+    let a₀ := Classical.arbitrary l
+    let v : ι → l → A ⊗[R] V := Pi.single i (Pi.single a₀ x)
+    let w : ι → l → A ⊗[R] V := Pi.single (σ i) (Pi.single a₀ y)
+    have hv (j : ι) (a : l) : v j a ∈ (P j).toSubmodule := by
+      rcases eq_or_ne j i with rfl | hj
+      · rcases eq_or_ne a a₀ with rfl | ha <;> simp [v, *]
+      · simp [v, hj]
+    have hw (j : ι) (a : l) : w j a ∈ (P' j).toSubmodule := by
+      rcases eq_or_ne j (σ i) with rfl | hj
+      · rcases eq_or_ne a a₀ with rfl | ha <;> simp [w, *]
+      · simp [w, hj]
+    have key := h ((isotypicCoords e A).symm ((↑u⁻¹ : ι → Matrix l l R) • v))
+      (fun j ↦ by
+        rw [LinearEquiv.apply_symm_apply]
+        exact Matrix.Module.smul_apply_mem ((↑u⁻¹ : ι → Matrix l l R) j) (hv j))
+      ((isotypicCoords e' A).symm w) (by simpa using hw)
+    rw [baseChange_apply_eq_sum_isotypicCoords hω, LinearEquiv.apply_symm_apply,
+      LinearEquiv.apply_symm_apply, ← Units.smul_def, ← Units.smul_def, smul_inv_smul,
+      Finset.sum_eq_single i (fun j _ hj ↦ by simp [v, hj]) (by simp),
+      Finset.sum_eq_single a₀ (fun a _ ha ↦ by simp [v, ha]) (by simp)] at key
+    simpa [v, w] using key
+  · rw [baseChange_apply_eq_sum_isotypicCoords hω]
+    exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun a _ ↦
+      h i _ (Matrix.Module.smul_apply_mem ((u : ι → Matrix l l R) i) (hv i) a) _ (hw (σ i) a)
+
+end Form
 
 end Module.Grassmannian
