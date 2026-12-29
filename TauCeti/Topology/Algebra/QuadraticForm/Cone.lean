@@ -34,6 +34,10 @@ when `Q` takes a negative value.
 
 ## Main results
 
+* `QuadraticForm.setOf_nonneg_subset_closure_setOf_pos`,
+  `QuadraticForm.setOf_nonpos_subset_closure_setOf_neg`: if `Q` takes a positive value,
+  `{x | 0 ≤ Q x}` lies in the closure of `{x | 0 < Q x}`, and dually if `Q` takes a negative value;
+  here `Q` need not be continuous.
 * `QuadraticForm.closure_setOf_pos`, `QuadraticForm.closure_setOf_neg`,
   `QuadraticForm.interior_setOf_nonpos`, `QuadraticForm.interior_setOf_nonneg`,
   `QuadraticForm.frontier_setOf_nonpos`, `QuadraticForm.frontier_setOf_nonneg`: closures, interiors
@@ -69,10 +73,11 @@ section Interior
 
 variable [IsStrictOrderedRing 𝕜] [OrderTopology 𝕜] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
 
-/-- If `Q` takes a positive value, every point at which `Q` is nonnegative is a limit of points at
-which `Q` is positive. -/
-private theorem mem_closure_setOf_pos (hQ : ∃ v, 0 < Q v) {x : E} (hx : 0 ≤ Q x) :
-    x ∈ closure {x | 0 < Q x} := by
+/-- If a quadratic form takes a positive value, every point at which it is nonnegative is a limit of
+points at which it is positive. The form need not be continuous. -/
+theorem setOf_nonneg_subset_closure_setOf_pos (hQ : ∃ v, 0 < Q v) :
+    {x | 0 ≤ Q x} ⊆ closure {x | 0 < Q x} := by
+  intro x (hx : 0 ≤ Q x)
   -- choose `v` with `Q v > 0` pointing in the direction in which `Q` increases to first order
   obtain ⟨v, hv, hxv⟩ : ∃ v, 0 < Q v ∧ 0 ≤ polar Q x v := by
     obtain ⟨v, hv⟩ := hQ
@@ -90,17 +95,23 @@ private theorem mem_closure_setOf_pos (hQ : ∃ v, 0 < Q v) {x : E} (hx : 0 ≤ 
   have := mul_nonneg ht.le hxv
   linarith
 
+/-- If a quadratic form takes a negative value, every point at which it is nonpositive is a limit of
+points at which it is negative. The form need not be continuous. -/
+theorem setOf_nonpos_subset_closure_setOf_neg (hQ : ∃ v, Q v < 0) :
+    {x | Q x ≤ 0} ⊆ closure {x | Q x < 0} := by
+  simpa using setOf_nonneg_subset_closure_setOf_pos (Q := -Q) (by simpa using hQ)
+
 /-- If a continuous quadratic form takes a positive value, the closure of the set where it is
 positive is the set where it is nonnegative. -/
 theorem closure_setOf_pos (hc : Continuous Q) (hQ : ∃ v, 0 < Q v) :
     closure {x | 0 < Q x} = {x | 0 ≤ Q x} :=
-  (closure_lt_subset_le continuous_const hc).antisymm fun _ ↦ mem_closure_setOf_pos hQ
+  (closure_lt_subset_le continuous_const hc).antisymm (setOf_nonneg_subset_closure_setOf_pos hQ)
 
 /-- If a continuous quadratic form takes a negative value, the closure of the set where it is
 negative is the set where it is nonpositive. -/
 theorem closure_setOf_neg (hc : Continuous Q) (hQ : ∃ v, Q v < 0) :
-    closure {x | Q x < 0} = {x | Q x ≤ 0} := by
-  simpa using closure_setOf_pos (Q := -Q) (by simpa using hc.neg) (by simpa using hQ)
+    closure {x | Q x < 0} = {x | Q x ≤ 0} :=
+  (closure_lt_subset_le hc continuous_const).antisymm (setOf_nonpos_subset_closure_setOf_neg hQ)
 
 /-- If a continuous quadratic form takes a positive value, the closure of the complement of the
 quadratic cone `{x | Q x ≤ 0}` is the quadratic cone `{x | 0 ≤ Q x}`. -/
