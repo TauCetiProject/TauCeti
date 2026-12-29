@@ -278,14 +278,7 @@ theorem exists_iso_orthogonalSum_ofForm :
         (ofForm (.of R (P × P')) (J.prodForm b b') (formTranspose_prodForm hb hb')).form := by
   let S := single (ModuleCat.{v} R) (down ℤ) 0
   have := preservesBinaryBiproducts_of_preservesBiproducts S
-  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) :=
-    (S.mapBiprod P P').symm ≪≫ S.mapIso (ModuleCat.biprodIsoProd P P')
-  have hl : biprod.inl ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inl R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inl_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inl_comp_biprodIsoProd_hom]
-  have hr : biprod.inr ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inr R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inr_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inr_comp_biprodIsoProd_hom]
+  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) := S.mapBiprodIsoProd P P'
   have key : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) 0).hom
       ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap
           (biprod.inl : S.obj P ⟶ S.obj P ⊞ S.obj P'))) 0).hom
@@ -296,7 +289,8 @@ theorem exists_iso_orthogonalSum_ofForm :
       (ofForm (.of R (P × P')) (J.prodForm b b') (formTranspose_prodForm hb hb')).form := by
     rw [map_add, homologyMap_symmetricPairingComplexMap_comp_apply,
       homologyMap_symmetricPairingComplexMap_comp_apply, ← formDualComplexMap_comp,
-      ← formDualComplexMap_comp, hl, hr, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
+      ← formDualComplexMap_comp, S.inl_comp_mapBiprodIsoProd_hom,
+      S.inr_comp_mapBiprodIsoProd_hom, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
       ← map_add, ← singleFormClass_add, ofForm_form]
     congr 2
     refine LinearMap.ext fun f ↦ FormDual.ext fun f' ↦ ?_
