@@ -73,14 +73,8 @@ theorem isDefiniteComplexStructure_neg_JFin : (-JFin m ℝ).IsDefiniteComplexStr
 theorem IsDefiniteComplexStructure.mul_self (hA : A.IsDefiniteComplexStructure) : A * A = -1 := by
   have hsymm : (JFin m ℝ * A).IsHermitian :=
     hA.2.elim (·.isHermitian) fun h ↦ by simpa using h.isHermitian.neg
-  rw [IsHermitian, conjTranspose_eq_transpose_of_trivial] at hsymm
-  simpa using mul_self_eq_neg_smul_one_of_isSymm (r := 1) (by simpa using hA.1) hsymm
-
-/-- Congruence along the inverse of an invertible real matrix keeps a matrix positive definite. -/
-private theorem PosDef.transpose_inv_mul_mul_inv {B : Matrix (Fin (m + m)) (Fin (m + m)) ℝ}
-    (hB : B.PosDef) (g : GL (Fin (m + m)) ℝ) : (g⁻¹.valᵀ * B * g⁻¹.val).PosDef := by
-  simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-    (IsUnit.posDef_star_left_conjugate_iff g⁻¹.isUnit).2 hB
+  simpa using mul_self_eq_neg_smul_one_of_isSymm (r := 1) (by simpa using hA.1)
+    (isHermitian_iff_isSymm.1 hsymm)
 
 variable {k : Type*} [CommRing k] [Algebra k ℝ]
 
@@ -92,7 +86,8 @@ theorem IsDefiniteComplexStructure.conj (hA : A.IsDefiniteComplexStructure)
   refine ⟨conj_mul_JFin_mul_transpose hg hA.1, ?_⟩
   rw [JFin_mul_conj hg]
   rcases lt_or_gt_of_ne g.val.2.ne_zero with hc | hc <;> rcases hA.2 with h | h <;>
-    have h := h.transpose_inv_mul_mul_inv g.val.1
+    replace h := (IsUnit.posDef_star_left_conjugate_iff g.val.1⁻¹.isUnit).2 h <;>
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
   · exact .inr (by simpa using h.smul (neg_pos.2 hc))
   · exact .inl (by simpa using h.smul (neg_pos.2 hc))
   · exact .inl (h.smul hc)
@@ -136,10 +131,11 @@ theorem isDefiniteComplexStructure_iff_exists :
   have hqJ := (mem_pointsSubgroup_iff _).1 q.property
   obtain ⟨g, hg⟩ := exists_mul_eq_neg_mul_JFin k (conj_mul_JFin_mul_transpose hqJ hA.1) (by
     rw [JFin_mul_conj hqJ, hq, neg_one_smul, ← Matrix.neg_mul, ← Matrix.mul_neg]
-    exact h.transpose_inv_mul_mul_inv q.val.1)
+    simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+      (IsUnit.posDef_star_left_conjugate_iff q.val.1⁻¹.isUnit).2 h)
   refine ⟨q⁻¹ * g, ?_⟩
-  rw [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, Units.val_mul,
-    Matrix.mul_assoc _ g.val.1.val, ← hg]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, Units.val_mul]
+  rw [Matrix.mul_assoc _ g.val.1.val, ← hg]
   simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 end Matrix

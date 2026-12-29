@@ -138,19 +138,17 @@ private theorem coe_conj_similitude_siegelHom_fst (g : SymplecticSimilitude.poin
       (DeligneTorus.realPointsMulEquiv s : ℂ).re • 1 +
         (DeligneTorus.realPointsMulEquiv s : ℂ).im •
           (g.val.1.val * -JFin m ℝ * g.val.1⁻¹.val) := by
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_mul,
-    Prod.fst_inv, Units.val_mul, Units.val_mul, coe_similitude_siegelHom_fst, sub_eq_add_neg,
-    ← smul_neg]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-    Units.mul_inv]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, Units.val_mul,
+    coe_similitude_siegelHom_fst, sub_eq_add_neg, ← smul_neg, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Units.mul_inv]
 
 /-- The multiplier of a conjugate of a value of the Siegel homomorphism. -/
 private theorem coe_conj_similitude_siegelHom_snd (g : SymplecticSimilitude.pointsSubgroup ℚ m ℝ)
     (s : WithConv (S →ₐ[ℝ] ℝ)) :
     ((g * similitude (siegelHom m) s * g⁻¹).val.2 : ℝ) =
       Complex.normSq (DeligneTorus.realPointsMulEquiv s) := by
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_mul,
-    Prod.snd_inv, mul_inv_cancel_comm, coe_similitude_siegelHom_snd]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_inv, mul_inv_cancel_comm,
+    coe_similitude_siegelHom_snd]
 
 /-! ### The points of the datum -/
 
@@ -244,9 +242,8 @@ theorem complexStructure_smul
       (CommAlgCat.of ℝ ℝ)) (x : (siegel m).Point) :
     complexStructure (g • x) = (realPointsMulEquiv g).val.1.val * complexStructure x *
       (realPointsMulEquiv g).val.1⁻¹.val := by
-  rw [complexStructure_def, similitude_coe_smul, complexStructure_def, Subgroup.coe_mul,
-    Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_mul, Prod.fst_inv, Units.val_mul,
-    Units.val_mul]
+  rw [complexStructure_def, similitude_coe_smul, complexStructure_def]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, Units.val_mul]
 
 /-- Points of the Siegel datum with the same complex structure are equal. -/
 theorem complexStructure_injective : Function.Injective (complexStructure (m := m)) := by
@@ -273,8 +270,8 @@ theorem coe_pointEquiv_apply (x : (siegel m).Point) : (pointEquiv x).val = compl
 @[simp]
 theorem complexStructure_pointEquiv_symm
     (A : {A : Matrix (Fin (m + m)) (Fin (m + m)) ℝ // A.IsDefiniteComplexStructure}) :
-    complexStructure (pointEquiv.symm A) = A.val :=
-  congrArg Subtype.val (pointEquiv.apply_symm_apply A)
+    complexStructure (pointEquiv.symm A) = A.val := by
+  rw [← coe_pointEquiv_apply, Equiv.apply_symm_apply]
 
 /-- For a point `h` of a datum with a morphism to a Siegel datum of nonzero rank, `h(i)` is not
 trivial: its image in `GSp₂ₘ(ℝ)` has square `-1`. -/
@@ -282,9 +279,9 @@ theorem mapDomain_imaginaryUnitPoint_ne_one_of_hom {D : PureDatum} (hm : m ≠ 0
     (x : D.Point) : BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
   intro h
   have h1 : complexStructure (f.mapPoint x) = 1 := by
-    rw [complexStructure_def, similitude_apply, Hom.coe_mapPoint, CommHopfAlgCat.hom_comp,
-      BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, map_one, Subgroup.coe_one,
-      Prod.fst_one, Units.val_one]
+    simp only [complexStructure_def, similitude_apply, Hom.coe_mapPoint, CommHopfAlgCat.hom_comp,
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, Subgroup.coe_one, Prod.fst_one,
+      Units.val_one]
   have h2 := (isDefiniteComplexStructure_complexStructure (f.mapPoint x)).mul_self
   have := congrFun (congrFun (h1 ▸ h2) ⟨0, by omega⟩) ⟨0, by omega⟩
   norm_num at this
