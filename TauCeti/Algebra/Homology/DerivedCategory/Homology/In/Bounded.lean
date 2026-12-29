@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import Mathlib.CategoryTheory.Triangulated.Generators
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
-import TauCeti.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
 # Bounded objects of the derived category with homology in a given class
@@ -28,9 +27,9 @@ role: in a given degree only finitely many summands contribute.
 
 ## Main results
 
-* Bounded objects are stable under retracts.
 * `DerivedCategory.triangEnvelope_map_singleFunctor_le_bounded_inf_homologyIn`: the thick
-  envelope of generators in a Serre class has bounded cohomology in that class.
+  envelope of generators in a weak Serre class stable under retracts has bounded cohomology
+  in that class.
 
 * `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
   lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
@@ -64,20 +63,12 @@ theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
   ⟨fun h ↦ (homologyIn_singleFunctor_obj_iff A n).1 h.2, fun h ↦
     ⟨⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩, (homologyIn_singleFunctor_obj_iff A n).2 h⟩⟩
 
-/-- A retract of a bounded object of the derived category has the same cohomological bounds. -/
-instance : (t.bounded : ObjectProperty (DerivedCategory C)).IsStableUnderRetracts where
-  of_retract {Y Z} r h := by
-    obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := h
-    have hz (i : ℤ) (hi : IsZero ((homologyFunctor C i).obj Z)) :
-        IsZero ((homologyFunctor C i).obj Y) :=
-      ObjectProperty.prop_of_retract IsZero (r.map (homologyFunctor C i)) hi
-    exact ⟨⟨a, (isGE_iff _ _).2 fun i hi ↦ hz i ((isGE_iff _ _).1 ha i hi)⟩,
-      ⟨b, (isLE_iff _ _).2 fun i hi ↦ hz i ((isLE_iff _ _).1 hb i hi)⟩⟩
-
-/-- If a Serre class contains the generators, then their thick envelope in any single degree
-consists of bounded objects with cohomology in that class. -/
+/-- If a weak Serre class stable under retracts contains the generators, then their thick
+envelope in any single degree consists of bounded objects with cohomology in that class. -/
 theorem triangEnvelope_map_singleFunctor_le_bounded_inf_homologyIn
-    {S Q : ObjectProperty C} [Q.IsSerreClass] (h : S ≤ Q) (n : ℤ) :
+    {S Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms] [Q.ContainsZero]
+    [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels] [Q.IsClosedUnderExtensions]
+    [Q.IsStableUnderRetracts] (h : S ≤ Q) (n : ℤ) :
     (S.map (singleFunctor C n)).triangEnvelope ≤ t.bounded ⊓ homologyIn Q := by
   refine (ObjectProperty.triangEnvelope_le_iff _).2 ((ObjectProperty.map_le_iff _ _ _).2 ?_)
   exact fun X hX ↦ (bounded_inf_homologyIn_singleFunctor_obj_iff X n).2 (h X hX)

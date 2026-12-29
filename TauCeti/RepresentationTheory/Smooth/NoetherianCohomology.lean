@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 public import TauCeti.RepresentationTheory.Smooth.CompactGeneration
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Noetherian cohomology of compact complexes of smooth representations
