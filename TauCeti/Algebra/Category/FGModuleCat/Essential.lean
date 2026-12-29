@@ -12,9 +12,9 @@ public import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
 public import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 public import TauCeti.CategoryTheory.Projective.Opposite
 import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
-import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Logic.Small.Opposite
+import TauCeti.RingTheory.Artinian.Subalgebra
 
 /-!
 # Projective covers and injective envelopes of finitely generated modules
@@ -52,19 +52,10 @@ theorem isEssentialEpi_hom_iff (f : X ⟶ Y) : IsEssentialEpi f.hom ↔ IsEssent
   refine ⟨fun h ↦ ⟨(F.epi_map_iff_epi f).1 h.epi, fun g hg ↦ ?_⟩,
     fun h ↦ ⟨(F.epi_map_iff_epi f).2 h.epi, fun {Z} g hg ↦ ?_⟩⟩
   · exact (F.epi_map_iff_epi g).1 (h.epi_of_epi_comp g.hom (F.map_epi (g ≫ f)))
-  · have : Module.Finite R Y.obj := Y.property
-    have htop := (ModuleCat.epi_iff_range_eq_top _).mp hg
-    obtain ⟨N, hN, hmap⟩ := Module.Finite.fg_top.exists_fg_map_eq_of_le_range htop.ge
-    have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
-    let i := ModuleCat.ofHom N.subtype
-    let p : of R N ⟶ X := ObjectProperty.homMk (i ≫ g)
-    have hp : Epi (p ≫ f) := by
-      apply (F.epi_map_iff_epi _).mp
-      simp only [F, ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom, p,
-        ObjectProperty.homMk_hom, Category.assoc, ModuleCat.epi_iff_range_eq_top]
-      rw [ModuleCat.hom_comp, LinearMap.range_comp]
-      rw [ModuleCat.hom_ofHom, Submodule.range_subtype]
-      exact hmap
+  · obtain ⟨P, i, hi⟩ := Y.exists_epi_comp (g ≫ f.hom)
+    let p : P ⟶ X := ObjectProperty.homMk (i ≫ g)
+    rw [← Category.assoc] at hi
+    have hp : Epi (p ≫ f) := (F.epi_map_iff_epi _).mp hi
     have : Epi (i ≫ g) := (F.epi_map_iff_epi p).2 (h.epi_of_epi_comp p hp)
     exact epi_of_epi i g
 
@@ -80,22 +71,24 @@ theorem isEssentialMono_hom_iff (f : X ⟶ Y) : IsEssentialMono f.hom ↔ IsEsse
     let p : Y ⟶ of R (LinearMap.range g.hom) := ofHom g.hom.rangeRestrict
     have hp : Mono (f ≫ p) := by
       rw [mono_iff_injective]
-      exact fun x y hxy ↦ (ModuleCat.mono_iff_injective _).mp hg (congrArg Subtype.val hxy)
+      exact (LinearMap.injective_codRestrict_iff _).mpr ((ModuleCat.mono_iff_injective _).mp hg)
     rw [ModuleCat.mono_iff_injective]
-    exact fun x y hxy ↦ (mono_iff_injective p).mp (h.mono_of_mono_comp p hp) (Subtype.ext hxy)
+    exact g.hom.injective_rangeRestrict_iff.mp
+      ((mono_iff_injective p).mp (h.mono_of_mono_comp p hp))
 
 /-- A finitely generated module has a projective cover in the ambient module category
-exactly when it has one among finitely generated modules. The source of any ambient
-cover is already finite by `TauCeti.IsProjectiveCover.finite`. -/
+exactly when it has one among finitely generated modules. Essentiality forces the source
+of any ambient cover to be finitely generated. -/
 @[simp]
-theorem hasProjectiveCover_obj_iff [Small.{v} R] (X : FGModuleCat.{v} R) :
+theorem hasProjectiveCover_obj_iff (X : FGModuleCat.{v} R) :
     HasProjectiveCover X.obj ↔ HasProjectiveCover X := by
   rw [hasProjectiveCover_iff, hasProjectiveCover_iff]
   constructor
   · rintro ⟨P, p, hP, hp⟩
-    have : Module.Finite R X.obj := X.property
-    have hfin := (isProjectiveCover_iff_projective_and_isEssentialEpi.2 ⟨hP, hp⟩).finite
-    let Q : FGModuleCat.{v} R := ⟨P, hfin⟩
+    have := hp.epi
+    obtain ⟨N, i, hi⟩ := X.exists_epi_comp p
+    have := hp.epi_of_epi_comp i hi
+    let Q : FGModuleCat.{v} R := ⟨P, (ModuleCat.isFG R).prop_of_epi i N.property⟩
     let q : Q ⟶ X := ObjectProperty.homMk p
     exact ⟨Q, q, (projective_obj_iff Q).1 hP, (isEssentialEpi_hom_iff q).1 hp⟩
   · rintro ⟨P, p, hP, hp⟩
@@ -115,9 +108,6 @@ theorem exists_injective_and_isEssentialMono (k : Type w) [CommRing k] [IsArtini
     [Algebra k R] [Module.Finite k R] [Small.{v} R] (X : FGModuleCat.{v} R) :
     ∃ (I : FGModuleCat.{v} R) (i : X ⟶ I), Injective I ∧ IsEssentialMono i := by
   -- The center is small in the module universe even when the given base is larger.
-  have : Module.Finite k (Subalgebra.center k R) :=
-    Module.Finite.of_injective (Subalgebra.center k R).val.toLinearMap Subtype.val_injective
-  have := IsArtinianRing.of_finite k (Subalgebra.center k R)
   have : Module.Finite (Subalgebra.center k R) R := Subalgebra.finite_centerAlgebra_of_finite
   obtain ⟨E, _, _, f, hf, -⟩ :=
     exists_isInjectiveEnvelope_quotient_jacobson.{u, v} (Subalgebra.center k R)
@@ -132,13 +122,13 @@ namespace CategoryTheory.Equivalence
 
 open FGModuleCat
 
-variable {C : Type*} [Category* C] {R : Type u} [Ring R] [Small.{v} R]
+variable {C : Type*} [Category* C] {R : Type u} [Ring R]
   (e : C ≌ FGModuleCat.{v} R) {X P I : C}
 
 /-- A finite module model detects projective covers by the underlying linear map,
 including projectivity of its domain. -/
 @[simp]
-theorem isProjectiveCover_map_iff (p : P ⟶ X) :
+theorem isProjectiveCover_map_iff [Small.{v} R] (p : P ⟶ X) :
     IsProjectiveCover (e.functor.map p).hom.hom ↔ Projective P ∧ IsEssentialEpi p := by
   simp only [isProjectiveCover_iff_projective_and_isEssentialEpi, projective_obj_iff,
     e.map_projective_iff, isEssentialEpi_hom_iff, e.functor.isEssentialEpi_map_iff]
@@ -149,7 +139,8 @@ theorem projective_and_isEssentialEpi_iff_exists_iso (p : P ⟶ X)
     {Q : ModuleCat.{v} R} {q : Q ⟶ (e.functor.obj X).obj} (hq : IsProjectiveCover q.hom) :
     Projective P ∧ IsEssentialEpi p ↔
       ∃ a : (e.functor.obj P).obj ≅ Q, a.hom ≫ q = (e.functor.map p).hom := by
-  rw [← e.isProjectiveCover_map_iff, isProjectiveCover_iff_projective_and_isEssentialEpi]
+  rw [← e.map_projective_iff, ← projective_obj_iff, ← e.functor.isEssentialEpi_map_iff,
+    ← isEssentialEpi_hom_iff]
   have := hq.projective_obj
   constructor
   · rintro ⟨hP, hp⟩
@@ -159,9 +150,7 @@ theorem projective_and_isEssentialEpi_iff_exists_iso (p : P ⟶ X)
     exact ⟨Projective.of_iso a.symm inferInstance,
       (isEssentialEpi_of_isIso _).comp hq.isEssentialEpi⟩
 
-variable [IsNoetherianRing R]
-
-/-- Over a left Noetherian ring a finite module model detects injective envelopes by
+/-- A finite module model detects injective envelopes by
 the underlying linear map, including injectivity of its codomain. -/
 @[simp]
 theorem isInjectiveEnvelope_map_iff (i : X ⟶ I) :
