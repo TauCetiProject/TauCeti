@@ -104,7 +104,7 @@ scalar squares to the identity. In a derived category of modules with the Koszul
   objects whose isomorphism class is a unit of the monoid `Skeleton C`;
 * `CategoryTheory.MonoidalCategory.IsInvertible.isIso_ihom_ev_app`: in a closed monoidal category,
   evaluation `X ⊗ (X ⟶[C] Y) ⟶ Y` is an isomorphism for `X` invertible;
-* `CategoryTheory.MonoidalCategory.isIso_internalIdentity`: for a closed object `D`,
+* `CategoryTheory.MonoidalCategory.isIso_monoidalClosed_id`: for a closed object `D`,
   the internal identity is an isomorphism if left tensoring by `D` is fully faithful;
 * `CategoryTheory.isIso_curry_of_iso`: in a closed monoidal category, an isomorphism
   `X ⊗ Y ≅ 𝟙_ C` with an invertible object `X` is a perfect pairing;
@@ -294,7 +294,7 @@ instance isIso_ihom_coev_app (D : C) [Closed D] [(tensorLeft D).Full]
 
 /-- If left tensoring by a closed object `D` is fully faithful, its internal identity
 `𝟙_ C ⟶ (D ⟶[C] D)` is an isomorphism. -/
-instance isIso_internalIdentity (D : C) [Closed D] [(tensorLeft D).Full]
+instance isIso_monoidalClosed_id (D : C) [Closed D] [(tensorLeft D).Full]
     [(tensorLeft D).Faithful] : IsIso (MonoidalClosed.id D) := by
   rw [MonoidalClosed.id_eq, MonoidalClosed.curry_eq]
   infer_instance

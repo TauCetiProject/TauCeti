@@ -48,6 +48,10 @@ comparison are induced by that endomorphism.
 
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInvertible`: the same
   comparison is an isomorphism for closed `A` and invertible `D` at `Y = D`.
+* `CategoryTheory.MonoidalClosed.dualTensorIhom_app_tensor`: for closed `A`, the comparison at
+  `X ⊗ Y` factors through the comparison at `X` tensored with `Y`.
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_tensor`: for closed `A`, invertibility
+  at `X` extends to `X ⊗ Y` if the tensor strength at `X, Y` is invertible.
 
 ## References
 
@@ -218,6 +222,28 @@ instance isIso_dualTensorIhom_app_of_isInvertible (D : C) [IsInvertible D] :
     IsIso ((TauCeti.dualTensorIhom A).app D) := by
   let : HasLeftDual D := Classical.choice (IsInvertible.nonempty_hasLeftDual D)
   exact isIso_dualTensorIhom_app_of_hasLeftDual A D
+
+/-- For a closed object `A`, the comparison at `X ⊗ Y` factors through the comparison at `X`
+tensored with `Y` and the tensor strength. -/
+-- This expands a comparison into a longer composite, so it is not a simp lemma.
+@[reassoc]
+theorem dualTensorIhom_app_tensor (X Y : C) :
+    (TauCeti.dualTensorIhom A).app (X ⊗ Y) =
+      (α_ ((ihom A).obj (𝟙_ C)) X Y).inv ≫ (TauCeti.dualTensorIhom A).app X ▷ Y ≫
+        ihomTensorStrength A X Y := by
+  rw [dualTensorIhom_app_eq_ihomTensorStrength_comp, leftUnitor_tensor_hom, Functor.map_comp,
+    ← Category.assoc, ihomTensorStrength_associator]
+  simp only [dualTensorIhom_app_eq_ihomTensorStrength_comp, comp_whiskerRight, Category.assoc,
+    ihomTensorStrength_naturality_left]
+
+/-- For a closed object `A`, if the comparison at `X` and the tensor strength at `X, Y` are
+isomorphisms, the comparison at `X ⊗ Y` is an isomorphism. The strength condition holds in
+particular when `Y` has a left dual. -/
+instance isIso_dualTensorIhom_app_tensor (X Y : C)
+    [IsIso ((TauCeti.dualTensorIhom A).app X)] [IsIso (ihomTensorStrength A X Y)] :
+    IsIso ((TauCeti.dualTensorIhom A).app (X ⊗ Y)) := by
+  rw [dualTensorIhom_app_tensor]
+  infer_instance
 
 end TensorStrength
 
