@@ -465,8 +465,6 @@ theorem coe_toIntervalLocalization (x : W A') :
       toIntervalRing hpow hπ hc hr hs hA' x := by
   rw [toIntervalLocalization_apply, toIntervalRing_apply, Completion.algebraMap_def]
 
-variable {hpow hπ hc hr hs hA'}
-
 /-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`. -/
 theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
   rw [toIntervalRing_apply, ← isPowerBounded_iff_norm_le_one_intervalRing,

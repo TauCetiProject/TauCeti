@@ -208,8 +208,6 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
 
 local notation "B" => IntervalRing hpow hπ hc hr hs
 
-variable {hpow hπ hc hr hs hA'}
-
 /-! ### Closed Cartier divisors -/
 
 /-- **Multiplication by a distinguished element `ξ` of `W(A⁺)` is bounded below by the value `c`
@@ -239,20 +237,24 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
 /-- Multiplication by a distinguished element is a closed embedding of `B_[r,s]` into itself. -/
 theorem IsDistinguished.isClosedEmbedding_toIntervalRing_mul (hξ : ξ.IsDistinguished) :
     Topology.IsClosedEmbedding (toIntervalRing hpow hπ hc hr hs hA' ξ * ·) :=
-  isClosedEmbedding_mul_left_of_bound hc.1 hξ.mul_norm_le_intervalRing
+  isClosedEmbedding_mul_left_of_bound hc.1 <|
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
 
 /-- **Distinguished elements are nonzerodivisors of `B_[r,s]`.** -/
 theorem IsDistinguished.toIntervalRing_mem_nonZeroDivisors (hξ : ξ.IsDistinguished) :
     toIntervalRing hpow hπ hc hr hs hA' ξ ∈ nonZeroDivisors B :=
-  isRegular_iff_mem_nonZeroDivisors.1 (isRegular_of_bound hc.1 hξ.mul_norm_le_intervalRing)
+  isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound hc.1 <|
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
 
 /-- **Distinguished elements generate closed ideals of `B_[r,s]`.** Since they are also
 nonzerodivisors (`IsDistinguished.toIntervalRing_mem_nonZeroDivisors`), they define closed Cartier
 divisors on the annulus. -/
 theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) :
     IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hA' ξ} : Set B) :=
-  isClosed_span_singleton_of_bound hc.1 hξ.mul_norm_le_intervalRing
+  isClosed_span_singleton_of_bound hc.1 <|
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
 
+variable {hpow hπ hc hr hs} in
 /-- If `x` is invertible with inverse `z` and `‖z y‖ < 1`, then `x + y` is a unit. -/
 private theorem isUnit_add_of_mul_eq_one {x y z : B} (hxz : x * z = 1) (hy : ‖z * y‖ < 1) :
     IsUnit (x + y) :=
@@ -292,11 +294,11 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
   · rw [mul_assoc, norm_intervalRingUniformizer_inv_pow_mul, inv_mul_lt_one₀ (pow_pos hc.1 2),
       sq c]
     refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
-    · simpa using norm_toIntervalRing_verschiebung_pow_le (hA' := hA') 1 (teichmuller _)
+    · simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 (teichmuller _)
     · rw [map_add]
       exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hT <|
-        (norm_toIntervalRing_verschiebung_pow_le 2 _).trans_lt (pow_lt_self_of_lt_one₀ hc.1 hc.2
-          one_lt_two))
+        (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 2 _).trans_lt
+          (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
 
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
@@ -320,7 +322,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
   refine isUnit_add_of_mul_eq_one (z := algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b)) ?_ ?_
   · rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
   · refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
-      (norm_toIntervalRing_verschiebung_pow_le 1 _) (norm_nonneg _)).trans_lt ?_
+      (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
+        (norm_nonneg _)).trans_lt ?_
     rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
     exact max_lt (hlt hr hrρ) (hlt hs hsρ)
 
@@ -329,10 +332,10 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
 theorem IsDistinguishedAt.isUnit_toIntervalRing (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∉ Set.uIcc r s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
   rcases lt_or_ge ρ (min r s) with hlt | hge
-  · exact h.isUnit_toIntervalRing_of_lt (hlt.trans_le (min_le_left r s))
+  · exact h.isUnit_toIntervalRing_of_lt hpow hπ hc hr hs hA' (hlt.trans_le (min_le_left r s))
       (hlt.trans_le (min_le_right r s))
   · have hgt : max r s < ρ := lt_of_not_ge fun hle ↦ hρ ⟨hge, hle⟩
-    exact h.isUnit_toIntervalRing_of_gt ((le_max_left r s).trans_lt hgt)
+    exact h.isUnit_toIntervalRing_of_gt hpow hπ hc hr hs hA' ((le_max_left r s).trans_lt hgt)
       ((le_max_right r s).trans_lt hgt)
 
 end TauCeti.RamifiedWittVector
