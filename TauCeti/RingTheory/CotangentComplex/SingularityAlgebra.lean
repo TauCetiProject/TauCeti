@@ -165,8 +165,7 @@ theorem baseChangeEquiv_symm_ι (φ : Algebra.H1DualCotangentComplex R T) :
     ext
     simp
   obtain ⟨x, rfl⟩ := (H1DualCotangentComplex.equivBaseChange R S T).symm.surjective φ
-  rw [AlgEquiv.symm_apply_eq, ← H1DualCotangentComplex.equivBaseChange_apply,
-    LinearEquiv.apply_symm_apply]
+  rw [AlgEquiv.symm_apply_eq, H1DualCotangentComplex.toBaseChange_equivBaseChange_symm]
   exact (LinearMap.congr_fun h x).symm
 
 omit [IsScalarTower R S T] in

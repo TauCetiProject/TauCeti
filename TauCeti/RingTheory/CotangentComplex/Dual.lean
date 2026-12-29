@@ -100,6 +100,18 @@ theorem equivH1DualCotangentComplex_apply (P : Extension.{w} R S) [FormallySmoot
     P.equivH1DualCotangentComplex x = H1DualCotangentComplex.map f x := by
   rw [equivH1DualCotangentComplex, H1DualCotangentComplex.equivOfFormallySmooth_apply f]
 
+/-- The isomorphism `equivH1DualCotangentComplex` is compatible with homomorphisms of
+presentations. -/
+@[simp]
+theorem equivH1DualCotangentComplex_map {P : Extension.{w} R S} {P' : Extension.{w'} R S}
+    [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring] (f : P.Hom P')
+    (x : P'.H1DualCotangentComplex) :
+    P.equivH1DualCotangentComplex (H1DualCotangentComplex.map f x) =
+      P'.equivH1DualCotangentComplex x := by
+  rw [P.equivH1DualCotangentComplex_apply P.defaultHom,
+    P'.equivH1DualCotangentComplex_apply (f.comp P.defaultHom), H1DualCotangentComplex.map_comp,
+    LinearMap.comp_apply]
+
 /-- For the standard presentation, `equivH1DualCotangentComplex` is the identity. -/
 @[simp]
 theorem equivH1DualCotangentComplex_self (x : TauCeti.Algebra.H1DualCotangentComplex R S) :
@@ -185,6 +197,7 @@ theorem coeffH1CotangentEquivHom_changeScalars (T' : Type*) [CommRing T'] [Algeb
   simp
 
 /-- The isomorphism `coeffH1CotangentEquivHom` is natural in the coefficients. -/
+@[simp]
 theorem coeffH1CotangentEquivHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N']
     [Module T N'] [IsScalarTower S T N'] (P : Extension.{w} R S) [FormallySmooth R P.Ring]
     (g : N →ₗ[T] N') (x : P.coeffH1Cotangent T N) :
@@ -380,6 +393,16 @@ def equivBaseChange :
 theorem equivBaseChange_apply (x : Algebra.H1DualCotangentComplex R T) :
     equivBaseChange R S T x = toBaseChange R S T x :=
   (rfl)
+
+@[simp]
+theorem equivBaseChange_symm_toBaseChange (x : Algebra.H1DualCotangentComplex R T) :
+    (equivBaseChange R S T).symm (toBaseChange R S T x) = x :=
+  (equivBaseChange R S T).symm_apply_apply x
+
+@[simp]
+theorem toBaseChange_equivBaseChange_symm (x : T ⊗[S] Algebra.H1DualCotangentComplex R S) :
+    toBaseChange R S T ((equivBaseChange R S T).symm x) = x :=
+  (equivBaseChange R S T).apply_symm_apply x
 
 end H1DualCotangentComplex
 

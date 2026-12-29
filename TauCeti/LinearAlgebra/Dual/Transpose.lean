@@ -86,8 +86,8 @@ theorem exists_dualMap_eq_of_comp_dualMap_eq_id [IsReflexive R M]
   exact LinearMap.congr_fun (LinearMap.congr_fun hp g) n
 
 /-- If a linear map `d` has a left inverse, then the cokernel of its transpose is trivial. -/
-theorem subsingleton_quotient_range_dualMap {R M N : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
+theorem subsingleton_quotient_range_dualMap {R M N : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
     (hr : r ∘ₗ d = id) : Subsingleton (Dual R M ⧸ range d.dualMap) :=
   Submodule.Quotient.subsingleton_iff.mpr <| range_eq_top.mpr <|
     surjective_of_comp_eq_id r.dualMap d.dualMap <| by

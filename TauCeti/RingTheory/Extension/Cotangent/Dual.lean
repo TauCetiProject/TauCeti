@@ -144,7 +144,7 @@ variable {P P'}
 
 /-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms
 from a third presentation. -/
-theorem equivOfFormallySmooth_map {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q.Hom P')
+theorem map_equivOfFormallySmooth {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q.Hom P')
     (x : P.H1DualCotangentComplex) :
     H1DualCotangentComplex.map g (equivOfFormallySmooth P P' x) =
       H1DualCotangentComplex.map f x := by
@@ -161,7 +161,7 @@ theorem equivOfFormallySmooth_map {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :
     equivOfFormallySmooth P P' x = H1DualCotangentComplex.map f x := by
-  simpa using equivOfFormallySmooth_map f (.id P') x
+  simpa using map_equivOfFormallySmooth f (.id P') x
 
 end Map
 
@@ -208,6 +208,7 @@ theorem toHom_changeScalars (T' : Type*) [CommRing T'] [Algebra S T'] [Module T'
   simp
 
 /-- The map `toHom` is natural in the coefficients. -/
+@[simp]
 theorem toHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N']
     [IsScalarTower S T N'] (g : N →ₗ[T] N') (x : P.coeffH1Cotangent T N) :
     toHom T N' P (coeffH1Cotangent.mapCoeff P g x) = g.restrictScalars S ∘ₗ toHom T N P x := by
@@ -215,6 +216,7 @@ theorem toHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N'
   simp
 
 /-- The map `toHom` is natural in the presentation. -/
+@[simp]
 theorem toHom_map {P' : Extension.{w'} R S} (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
     toHom T N P' (coeffH1Cotangent.map T N f x) =
       toHom T N P x ∘ₗ H1DualCotangentComplex.map f := by
