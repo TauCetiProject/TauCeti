@@ -81,22 +81,24 @@ theorem doubleDualMapTo_comp_bidualIsoOfInvertible_hom :
     rw [← cancel_epi (D ◁ (β_ B A).inv),
       whiskerLeft_braiding_inv_comp_braiding_whiskerRight_assoc]
     simp
+  -- Cancel the internal identity by postcomposing with its image under the outer Hom.
   let e := asIso (MonoidalClosed.id D)
   rw [bidualIsoOfInvertible_hom, ← Category.assoc, ← Category.assoc]
   apply ((ihom B).mapIso e).comp_inv_eq.mpr
   dsimp only [e, Functor.mapIso_hom, asIso_hom]
   rw [MonoidalClosed.id_eq]
+  -- Uncurry twice to compare maps D ⊗ (B ⊗ A) ⟶ D.
   apply uncurry_injective
   apply uncurry_injective
   rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre_app, comp_whiskerRight]
   rw [uncurry_doubleDualMapTo, Category.assoc, braiding_naturality_left_assoc]
+  -- Evaluate the dual-tensor comparison on the left and the unit biduality map on the right.
   rw [← uncurry_eq, uncurry_natural_right, uncurry_eq ((dualTensorIhom A).app D),
     whiskerLeft_dualTensorIhom_app_comp_ev]
   rw [uncurry_doubleDualMap, uncurry_natural_left, uncurry_curry,
     whiskerLeft_comp, Category.assoc]
-  have h := congrArg (fun f => f ≫ (ihom.ev A).app (𝟙_ C) ▷ D ≫ (λ_ D).hom) hex
-  simp only [Category.assoc] at h
-  rw [h, ← braiding_naturality_right_assoc]
+  -- The hexagon moves D past A and B. Naturality moves the braiding past evaluation.
+  rw [reassoc_of% hex, ← braiding_naturality_right_assoc]
   dsimp only [Functor.id_obj, B]
   rw [braiding_tensorUnit_right, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
