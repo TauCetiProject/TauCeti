@@ -101,5 +101,5 @@ theorem LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero [Module.IsTorsionF
   have hinf := LinearMap.BilinForm.infinite_setOfPred_gramDet_pair_add_smul_ne_zero
     (B := B) (u := u) (v := v) (u' := u') (v' := v') (by simpa [u', v'] using hab)
   refine TauCeti.eq_of_forall_mem_sum_range_pow_smul_eq hinf (u := c T₁) (v := c T₂) (fun t ht ↦ ?_)
-    (show 0 < 5 by norm_num)
+    (by norm_num : 0 < 5)
   rw [hc, hc, hT _ _ ht]
