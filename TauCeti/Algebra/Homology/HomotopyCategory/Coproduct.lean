@@ -33,8 +33,8 @@ A finite biproduct of contractible complexes is contractible
 (`HomologicalComplex.nonempty_homotopy_id_zero_biproduct`), since its image in the homotopy
 category is a biproduct of zero objects.
 
-Together with K-injective resolutions, this gives coproducts in unbounded derived categories,
-see `TauCeti.Algebra.Homology.DerivedCategory.Coproduct`.
+Stability of quasi-isomorphisms under exact coproducts gives coproducts in unbounded
+derived categories. See `TauCeti.Algebra.Homology.DerivedCategory.Coproduct`.
 -/
 
 public section
@@ -115,10 +115,7 @@ end HomotopyCategory
 
 namespace HomologicalComplex
 
-/-- **If coproducts in an abelian category are exact, homology preserves these coproducts for
-any complex shape. In particular, coproducts of quasi-isomorphisms are quasi-isomorphisms.
-
-A finite biproduct of contractible complexes is contractible.** -/
+/-- **A finite biproduct of contractible complexes is contractible.** -/
 theorem nonempty_homotopy_id_zero_biproduct {J : Type*} [Finite J]
     (F : J → HomologicalComplex C c) [HasBiproduct F]
     (h : ∀ j, Nonempty (Homotopy (𝟙 (F j)) 0)) : Nonempty (Homotopy (𝟙 (⨁ F)) 0) := by

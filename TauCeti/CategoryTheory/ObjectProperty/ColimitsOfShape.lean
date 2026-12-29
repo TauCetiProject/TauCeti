@@ -71,7 +71,7 @@ lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectPrope
     P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
 
 /-- A property containing a zero object and closed under coproducts indexed by a nonempty
-type is closed under isomorphisms. Use one summand for the given object and zeros elsewhere. -/
+type is closed under isomorphisms. -/
 theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts
     (P : ObjectProperty C) (J : Type*) [Nonempty J] [P.ContainsZero]
     [P.IsClosedUnderColimitsOfShape (Discrete J)] : P.IsClosedUnderIsomorphisms where
