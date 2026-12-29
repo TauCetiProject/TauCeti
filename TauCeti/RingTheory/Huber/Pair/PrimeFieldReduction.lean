@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import TauCeti.RingTheory.Huber.Pair.Reduction
 
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Algebra.Subalgebra.ZMod
 
 /-!
 # Reduction of the least ring of integral elements
@@ -17,8 +16,10 @@ import Mathlib.RingTheory.Algebraic.Integral
 Let `A` be a Huber ring whose canonical reduction `A° ⧸ A°°` is a `ZMod n`-algebra.
 These results give the ring calculation for the residue field criterion for partial properness.
 
-* `TauCeti.Huber.ringOfIntegralElementsOrderIso_plusClosure_empty`: for nonzero `n`, the image
+* `TauCeti.Huber.ringOfIntegralElementsOrderIso_plusClosure_empty`: the image
   of the least ring of integral elements is the integral closure of `ZMod n` in the reduction.
+* `TauCeti.Huber.plusClosure_empty_eq_powerBoundedSubring_iff_isIntegral`: the least ring equals
+  `A°` exactly when the reduction is integral over `ZMod n`, including `n = 0`.
 * `TauCeti.Huber.plusClosure_empty_eq_powerBoundedSubring_iff`: for prime `n`, the least ring
   equals `A°` exactly when the reduction is algebraic over `ZMod n`.
 
@@ -35,9 +36,9 @@ namespace TauCeti.Huber
 variable (A : Type*) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
 -- The modulus is a parameter that cannot be inferred from the left side.
-/-- If the canonical reduction is a `ZMod n`-algebra for nonzero `n`, the least ring of integral
+/-- If the canonical reduction is a `ZMod n`-algebra, the least ring of integral
 elements maps to the integral closure of `ZMod n` in the reduction. -/
-theorem ringOfIntegralElementsOrderIso_plusClosure_empty (n : ℕ) [NeZero n]
+theorem ringOfIntegralElementsOrderIso_plusClosure_empty (n : ℕ)
     [Algebra (ZMod n) (CanonicalReduction A)] :
     (ringOfIntegralElementsOrderIso A
       ⟨plusClosure ∅, isRingOfIntegralElements_plusClosure (Set.empty_subset _)⟩).val =
@@ -53,24 +54,23 @@ theorem ringOfIntegralElementsOrderIso_plusClosure_empty (n : ℕ) [NeZero n]
     exact e.le_symm_apply.mp h
   · have := (e P).property
     refine Subring.integralClosure_le_iff.mpr fun x ↦ ?_
-    rw [← ZMod.natCast_zmod_val x, map_natCast]
-    exact natCast_mem _ _
+    exact Subring.mem_toZModSubalgebra.mp (((e P).val.toZModSubalgebra n).algebraMap_mem x)
 
--- The prime is a parameter that cannot be inferred from the left side.
-/-- If the canonical reduction is a `ZMod p`-algebra for prime `p`, the least ring of integral
-elements equals the power-bounded subring iff the reduction is algebraic over `ZMod p`. -/
-theorem plusClosure_empty_eq_powerBoundedSubring_iff (p : ℕ) [Fact p.Prime]
-    [Algebra (ZMod p) (CanonicalReduction A)] :
+-- The modulus cannot be inferred from the left side.
+/-- For a `ZMod n`-algebra structure on the canonical reduction, the least ring of integral
+elements equals the power-bounded subring iff the reduction is integral over `ZMod n`. -/
+theorem plusClosure_empty_eq_powerBoundedSubring_iff_isIntegral (n : ℕ)
+    [Algebra (ZMod n) (CanonicalReduction A)] :
     plusClosure (∅ : Set A) = powerBoundedSubring A ↔
-      Algebra.IsAlgebraic (ZMod p) (CanonicalReduction A) := by
+      Algebra.IsIntegral (ZMod n) (CanonicalReduction A) := by
   have hmem (a : powerBoundedSubring A) :
       Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a ∈
-        integralClosure (ZMod p) (CanonicalReduction A) ↔ (a : A) ∈ plusClosure ∅ := by
+        integralClosure (ZMod n) (CanonicalReduction A) ↔ (a : A) ∈ plusClosure ∅ := by
     have h := mk_mem_ringOfIntegralElementsOrderIso_iff (A := A)
       ⟨plusClosure ∅, isRingOfIntegralElements_plusClosure (Set.empty_subset _)⟩ a
-    rw [ringOfIntegralElementsOrderIso_plusClosure_empty A p] at h
+    rw [ringOfIntegralElementsOrderIso_plusClosure_empty A n] at h
     exact h
-  rw [Algebra.isAlgebraic_iff_isIntegral, ← integralClosure_eq_top_iff]
+  rw [← integralClosure_eq_top_iff]
   constructor
   · intro h
     refine top_unique fun x _ ↦ ?_
@@ -83,5 +83,15 @@ theorem plusClosure_empty_eq_powerBoundedSubring_iff (p : ℕ) [Fact p.Prime]
       (Set.empty_subset _)).le_powerBoundedSubring fun a ha ↦ (hmem ⟨a, ha⟩).mp ?_
     rw [h]
     trivial
+
+-- The prime is a parameter that cannot be inferred from the left side.
+/-- If the canonical reduction is a `ZMod p`-algebra for prime `p`, the least ring of integral
+elements equals the power-bounded subring iff the reduction is algebraic over `ZMod p`. -/
+theorem plusClosure_empty_eq_powerBoundedSubring_iff (p : ℕ) [Fact p.Prime]
+    [Algebra (ZMod p) (CanonicalReduction A)] :
+    plusClosure (∅ : Set A) = powerBoundedSubring A ↔
+      Algebra.IsAlgebraic (ZMod p) (CanonicalReduction A) := by
+  exact (plusClosure_empty_eq_powerBoundedSubring_iff_isIntegral A p).trans
+    Algebra.isAlgebraic_iff_isIntegral.symm
 
 end TauCeti.Huber
