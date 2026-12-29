@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomogeneousChains
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Kunneth
 public import TauCeti.RingTheory.BlochGroup.Basic
