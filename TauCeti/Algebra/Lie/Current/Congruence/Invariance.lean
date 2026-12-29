@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Action.Congruence
 public import TauCeti.Algebra.Lie.Current.Congruence.Adjoint
 import TauCeti.Algebra.Lie.Current.DepthFiltration
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Finitely generated smooth modules are congruence invariant
@@ -333,7 +334,8 @@ theorem congruenceInvariant_congr_of_discreteModules_of_finite {L' : Type*} [Lie
   have hΦ : LinearMap.BilinForm.lieInvariant 𝔤
     (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L')) := hΨ.compl₁₂ e.toLieHom
   have hΦs : LinearMap.BilinForm.IsSymm
-    (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L')) := ⟨fun x y ↦ hΨs.eq _ _⟩
+    (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L')) :=
+    LinearMap.BilinForm.IsSymm.compl₁₂ hΨs (e : 𝔤 →ₗ[R] L')
   let T := completedEnvelopingCongr hΦ hΦs hΨ hΨs a e rfl
   let f : CompletedEnveloping _ hΦ hΦs a →+* CompletedEnveloping Ψ hΨ hΨs a := T
   let ρ := loopMaurerCartanAction R H (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L'))

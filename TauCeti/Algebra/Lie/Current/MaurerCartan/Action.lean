@@ -516,16 +516,8 @@ theorem completedEnvelopingCongr_completedEnvelopingAut (g : Γ)
     completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h (ρ.completedEnvelopingAut hΦ hΦs a g x) =
       (ρ.congr e h).completedEnvelopingAut hΨ hΨs a g
         (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h x) :=
-  AlgHom.congr_fun (algHom_ext_toLimQuotients
-    (φ := (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom.comp
-      (ρ.completedEnvelopingAut hΦ hΦs a g).toAlgHom)
-    (ψ := ((ρ.congr e h).completedEnvelopingAut hΨ hΨs a g).toAlgHom.comp
-      (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom)
-    ((continuous_completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).comp
-      (ρ.continuous_completedEnvelopingAut hΦ hΦs a g))
-    (((ρ.congr e h).continuous_completedEnvelopingAut hΨ hΨs a g).comp
-      (continuous_completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h))
-    fun y ↦ by simp [envelopingCongr_envelopingAut]) x
+  completedEnvelopingCongr_completedEnvelopingAutHom _ _ _ _ _ _ _ _ _ _ _
+    (ρ.envelopingCongr_envelopingAut hΦ hΦs a hΨ hΨs e h g) x
 
 end Congr
 

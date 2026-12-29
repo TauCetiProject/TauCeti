@@ -125,6 +125,8 @@ completion of `U(ĝ_κ₀) / (K - k)`.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingMap`: uniqueness of continuous extensions.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingAutHom`: the action of a group element on the
   completion is the continuous algebra endomorphism with its values on the currents.
+* `TauCeti.CurrentAlgebra.completedEnvelopingEquiv_completedEnvelopingAutHom`: the extension of an
+  isomorphism to the completions intertwines group actions which the isomorphism intertwines.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff`: the
   completed level comparison matches the kernels of the projections to `U / I_n`.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_completedEnvelopingAutHom`: the completed
@@ -768,6 +770,49 @@ theorem continuous_completedEnvelopingAutHom_symm (g : G) :
 
 end AutHom
 
+section Intertwining
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Φ : LinearMap.BilinForm R L}
+  {Ψ : LinearMap.BilinForm R L'} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
+  {hΨ : Ψ.lieInvariant L'} {hΨs : Ψ.IsSymm} {a b : R}
+
+local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
+local notation "cΨ" => twoCocycleOfBilinear R L' Ψ hΨ hΨs
+local notation "UΦ" => CentralQuotient R (centralElement cΦ) a
+local notation "UΨ" => CentralQuotient R (centralElement cΨ) b
+
+/-- **The extension to the completions intertwines group actions.** Let `G` and `G'` act on the
+enveloping algebras `U(ĝ_Ψ) / (ι K - b)` and `U(ĝ_Φ) / (ι K - a)`, continuously for the left ideals
+`I_N`. If an isomorphism `e` of these algebras, continuous in both directions, intertwines the
+actions of `g ∈ G` and `g' ∈ G'`, then its extension intertwines their actions on the
+completions. -/
+theorem completedEnvelopingEquiv_completedEnvelopingAutHom (e : UΨ ≃ₐ[R] UΦ)
+    (he : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L' m,
+      e (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
+    (he' : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      e.symm (envelopingι cΦ a u) ∈ orderLeftIdeal Ψ hΨ hΨs b n)
+    {G G' : Type*} [Group G] [Group G'] (ρ : G →* (UΨ ≃ₐ[R] UΨ))
+    (hρ : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L' m,
+      ρ g (envelopingι cΨ b u) ∈ orderLeftIdeal Ψ hΨ hΨs b n)
+    (ρ' : G' →* (UΦ ≃ₐ[R] UΦ))
+    (hρ' : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      ρ' g (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
+    {g : G} {g' : G'} (hg : ∀ y, e (ρ g y) = ρ' g' (e y)) (x : CompletedEnveloping Ψ hΨ hΨs b) :
+    completedEnvelopingEquiv e he he' (completedEnvelopingAutHom ρ hρ g x) =
+      completedEnvelopingAutHom ρ' hρ' g' (completedEnvelopingEquiv e he he' x) :=
+  AlgHom.congr_fun (algHom_ext_toLimQuotients
+    (φ := (completedEnvelopingEquiv e he he').toAlgHom.comp
+      (completedEnvelopingAutHom ρ hρ g).toAlgHom)
+    (ψ := (completedEnvelopingAutHom ρ' hρ' g').toAlgHom.comp
+      (completedEnvelopingEquiv e he he').toAlgHom)
+    ((continuous_completedEnvelopingEquiv e he he').comp
+      (continuous_completedEnvelopingAutHom ρ hρ g))
+    ((continuous_completedEnvelopingAutHom ρ' hρ' g').comp
+      (continuous_completedEnvelopingEquiv e he he'))
+    fun y ↦ by simp [hg]) x
+
+end Intertwining
+
 /-! ### Transport along an isomorphism of Lie algebras -/
 
 section Congr
@@ -885,6 +930,27 @@ theorem completedEnvelopingCongr_mem_completedOrderLeftIdeal_iff {n : ℕ}
   completedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff _ _ _
     (envelopingCongr_envelopingι_mem hΦ hΦs hΨ hΨs a e h n)
     (envelopingCongr_symm_envelopingι_mem hΦ hΦs hΨ hΨs a e h n)
+
+/-- **The transport of completions intertwines group actions.** Let `G` and `G'` act on the
+enveloping algebras `U(ĝ_Φ) / (ι K - a)` and `U(ĝ_Ψ) / (ι K - a)`, continuously for the left ideals
+`I_N`. If the transport along `e` intertwines the actions of `g ∈ G` and `g' ∈ G'`, then the
+transport of completions intertwines their actions on the completions. -/
+theorem completedEnvelopingCongr_completedEnvelopingAutHom {G G' : Type*} [Group G] [Group G']
+    (ρ : G →* (CentralQuotient R (centralElement cΦ) a ≃ₐ[R]
+      CentralQuotient R (centralElement cΦ) a))
+    (hρ : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      ρ g (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
+    (ρ' : G' →* (CentralQuotient R (centralElement cΨ) a ≃ₐ[R]
+      CentralQuotient R (centralElement cΨ) a))
+    (hρ' : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L' m,
+      ρ' g (envelopingι cΨ a u) ∈ orderLeftIdeal Ψ hΨ hΨs a n)
+    {g : G} {g' : G'}
+    (hg : ∀ y, envelopingCongr hΦ hΦs hΨ hΨs a e h (ρ g y) =
+      ρ' g' (envelopingCongr hΦ hΦs hΨ hΨs a e h y))
+    (x : CompletedEnveloping Φ hΦ hΦs a) :
+    completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h (completedEnvelopingAutHom ρ hρ g x) =
+      completedEnvelopingAutHom ρ' hρ' g' (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h x) :=
+  completedEnvelopingEquiv_completedEnvelopingAutHom _ _ _ ρ hρ ρ' hρ' hg x
 
 end Congr
 
@@ -1004,16 +1070,7 @@ theorem levelCompletedEnvelopingEquiv_completedEnvelopingAutHom (h : Ψ = k • 
     (x : CompletedEnveloping Ψ hΨ hΨs 1) :
     levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h (completedEnvelopingAutHom ρ hρ g x) =
       completedEnvelopingAutHom ρ' hρ' g' (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
-  AlgHom.congr_fun (algHom_ext_toLimQuotients
-    (φ := (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom.comp
-      (completedEnvelopingAutHom ρ hρ g).toAlgHom)
-    (ψ := (completedEnvelopingAutHom ρ' hρ' g').toAlgHom.comp
-      (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom)
-    ((continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).comp
-      (continuous_completedEnvelopingAutHom ρ hρ g))
-    ((continuous_completedEnvelopingAutHom ρ' hρ' g').comp
-      (continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h))
-    fun y ↦ by simp [hg]) x
+  completedEnvelopingEquiv_completedEnvelopingAutHom _ _ _ ρ hρ ρ' hρ' hg x
 
 end Level
 
