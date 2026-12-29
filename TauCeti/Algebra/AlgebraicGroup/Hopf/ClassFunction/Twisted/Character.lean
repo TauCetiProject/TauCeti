@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.Trace.Basic
 
 Let `M` be a representation of an affine group `G = Spec H` over `k`, let `F` be a linear
 endomorphism of `M`, and let `σ` be an endomorphism of `G`. If `F g = σ(g) F` on `M` for all points
-`g`, then the twisted character `g ↦ tr(g F | M)` is a twisted class function for `σ`.
+`g`, then the twisted character of `F`, the trace of `u F` for the universal point `u`, is a twisted
+class function for `σ`. If `H ⊗ M` is free over `H`, then this is the function `g ↦ tr(g F | M)`.
 
 ## Main results
 
@@ -37,8 +38,8 @@ variable {k H M : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
   [AddCommMonoid M] [Module k M] [Comodule k H M] {σ : H →ₐc[k] H} {F : End k M}
 
 /-- **Twisted characters are twisted class functions.** Let `F` be a morphism from `M` to its twist
-by `σ`, that is `F g = σ(g) F` for all points `g`. Then `g ↦ tr(g F | M)` is a twisted class
-function for `σ`. -/
+by `σ`, that is `F g = σ(g) F` for all points `g`. Then the twisted character of `F` is a twisted
+class function for `σ`. If `H ⊗ M` is not free over `H`, then it is zero. -/
 theorem twistedCharacter_mem_twistedClassFunctions
     (hF : F.rTensor H ∘ₗ coact (R := k) (C := H) (M := M) =
       corestrictCoact (M := M) σ.toCoalgHom ∘ₗ F) :
@@ -59,9 +60,10 @@ theorem twistedCharacter_mem_twistedClassFunctions
   -- So `g x σ(g)⁻¹ F` is the conjugate of `x F` by `g`.
   have hconj : endOfPoint M (g * x * (σ.mapDomain g)⁻¹).ofConv ∘ₗ F.baseChange A =
       (pointsAction M g).conj (endOfPoint M x.ofConv ∘ₗ F.baseChange A) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm, pointsAction_toLinearMap,
-      LinearMap.comp_assoc, hg, ← LinearMap.comp_assoc, ← endOfPoint_convMul,
-      inv_mul_cancel_right, endOfPoint_convMul, LinearMap.comp_assoc]
+    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm, pointsAction_toLinearMap]
+    simpa only [endOfPoint_convMul, LinearMap.comp_assoc, hg] using
+      congrArg (fun y ↦ endOfPoint M y.ofConv ∘ₗ F.baseChange A)
+        (inv_mul_cancel_right (g * x) (σ.mapDomain g))
   rw [AlgHom.apply_twistedCharacter, AlgHom.apply_twistedCharacter, hconj,
     LinearMap.trace_linearEquiv_conj]
 

@@ -44,12 +44,8 @@ example : twistedClassFunctions (mapDomainBialgHom R (.id X)) = ⊤ :=
 
 /-- *zero_weight*: the trivial character is a twisted class function for every `f`. -/
 example (f : X →* X) (r : R) : single 1 r ∈ twistedClassFunctions (mapDomainBialgHom R f) := by
-  classical
-  refine mem_twistedClassFunctions_iff_forall_coeff.mpr fun x hx ↦ ?_
-  obtain rfl : x = 1 := by
-    by_contra h
-    exact hx (by simp [Ne.symm h])
-  exact map_one f
+  simpa [MonoidAlgebra.coe_algebraMap] using
+    (twistedClassFunctions (mapDomainBialgHom R f)).algebraMap_mem r
 
 /-- *nonfixed_character*: a character that `f` moves is not a twisted class function. -/
 example [Nontrivial R] {f : X →* X} {x : X} (hx : f x ≠ x) :
@@ -70,11 +66,7 @@ example (p : MonoidAlgebra R (Multiplicative ℤ)) :
       ∀ n, n ≠ 1 → p.coeff n = 0 := by
   rw [mem_twistedClassFunctions_iff_forall_coeff]
   refine forall_congr' fun n ↦ ?_
-  have : invMonoidHom n = n ↔ n = 1 := by
-    rw [invMonoidHom_apply, ← ofAdd_toAdd n, ← ofAdd_neg, ← ofAdd_zero]
-    simp only [EmbeddingLike.apply_eq_iff_eq]
-    lia
-  rw [this]
+  rw [invMonoidHom_apply, inv_eq_self]
   exact not_imp_comm
 
 end Torus

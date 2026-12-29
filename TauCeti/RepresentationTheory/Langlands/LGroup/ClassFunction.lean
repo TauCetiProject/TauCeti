@@ -49,8 +49,8 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v
 
 /-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
 `x ↦ g x w(g)⁻¹` on `G(K)`. -/
-theorem left_conj_inl {K : Type w} [CommRing K] [Algebra k K] (g : WithConv (H →ₐ[k] K))
-    (x : LGroup σ K) :
+theorem _root_.WithConv.left_conj_inl {K : Type w} [CommRing K] [Algebra k K]
+    (g : WithConv (H →ₐ[k] K)) (x : LGroup σ K) :
     (inl g * x * (inl g)⁻¹).left =
       g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
   rw [← MulAut.conj_apply, conj_inl_left, map_inv, pointsAction_apply]

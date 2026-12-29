@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.TwistedWeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Diagonalizable
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -22,10 +23,11 @@ element of the group algebra `R[X ^ f]` of the characters fixed by `f`.
 The restriction has a further symmetry. Suppose that a rational point `n` of `G` acts on `D(X)`
 through `w : X → X` and that `n σ(n)⁻¹` is the point of `D(X)` with character `c`. Then the
 restriction `q` satisfies `q(w(t) c) = q(t)`. If `w` is injective, then its coefficients satisfy
-`q_{w x} = c(x) q_x`. If `σ(n) = n`, then one can take `c = 1`. For a closed subgroup `D(X)` the
-automorphisms `w` that come from points `n` with `σ(n) = n` form a subgroup
-`twistedWeylGroup σ π hπ` of the Weyl group. It commutes with `f`, so it acts on `X ^ f`, and
-restriction is an algebra map from the twisted class functions to the invariants `R[X ^ f] ^ W_σ`.
+`q_{w x} = c(x) q_x`. If `σ(n) = n`, then one can take `c = 1`. Suppose that `Spec R` is connected
+and that `D(X)` is a closed subgroup. Then the automorphisms `w` that come from points `n` with
+`σ(n) = n` form a subgroup `twistedWeylGroup σ π hπ` of the Weyl group. It commutes with `f`, so it
+acts on `X ^ f`, and restriction is an algebra map from the twisted class functions to the
+invariants `R[X ^ f] ^ W_σ`.
 
 Let `G` be a connected reductive group over an algebraically closed field with a pinning, and let
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
@@ -88,8 +90,9 @@ theorem coeff_twistedClassFunctionsRestrictFixed (p : twistedClassFunctions σ)
 theorem mapDomain_twistedClassFunctionsRestrictFixed (p : twistedClassFunctions σ) :
     MonoidAlgebra.mapDomain Subtype.val (twistedClassFunctionsRestrictFixed π hσ p) =
       π p := by
-  rw [← coe_fixedCharactersEquiv, twistedClassFunctionsRestrictFixed, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, coe_twistedClassFunctionsMap]
+  rw [← MonoidAlgebra.coe_fixedCharactersEquiv, twistedClassFunctionsRestrictFixed,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
+    coe_twistedClassFunctionsMap]
 
 /-- The value of the restriction at the restriction to `X ^ f` of a character `χ` is the value of
 the twisted class function at the point of `D(X)` with character `χ`. -/
@@ -98,10 +101,12 @@ theorem point_twistedClassFunctionsRestrictFixed {A : Type*} [CommSemiring A] [A
     point (χ.comp (fixedSubgroup f).subtype) (twistedClassFunctionsRestrictFixed π hσ p) =
       (π.mapDomain (toConv (point χ))).ofConv p := by
   have h : point (R := R) (χ.comp (fixedSubgroup f).subtype) =
-      (point χ).comp (MonoidAlgebra.mapDomainAlgHom R R (fixedSubgroup f).subtype) :=
-    MonoidAlgebra.algHom_ext (fun x ↦ by simp) (by ext)
+      (point χ).comp (MonoidAlgebra.mapDomainBialgHom R (fixedSubgroup f).subtype) := by
+    simpa [pointsMap_apply, pointsMulEquiv_symm_apply] using
+      congrArg ofConv (pointsMap_pointsMulEquiv_symm_apply (fixedSubgroup f).subtype χ).symm
   rw [mapDomain_apply_apply, ← mapDomain_twistedClassFunctionsRestrictFixed π hσ p, h,
-    AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply, Subgroup.coe_subtype, ofConv_toConv]
+    AlgHom.comp_apply, coe_toAlgHom, TauCeti.MonoidAlgebra.coe_mapDomainBialgHom,
+    Subgroup.coe_subtype, ofConv_toConv]
 
 /-- **A criterion for injectivity.** A twisted class function is determined by its restriction to
 `D(X)` if the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`, is injective. -/
@@ -171,7 +176,7 @@ variable (hπ) in
 /-- **Twisted class functions restrict to twisted Weyl invariants.** -/
 theorem twistedClassFunctionsRestrictFixed_mem_twistedWeylInvariants
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (p : twistedClassFunctions σ) :
-    twistedClassFunctionsRestrictFixed π hσ p ∈ twistedWeylInvariants f σ π hπ := by
+    twistedClassFunctionsRestrictFixed π hσ p ∈ twistedWeylInvariants σ π hπ f := by
   refine mem_twistedWeylInvariants_iff.mpr fun w hw ↦ ?_
   obtain ⟨n, hn, h⟩ := mem_twistedWeylGroup_iff_exists_conjugatesBy.mp hw
   have hc : n * (σ.mapDomain n)⁻¹ = π.mapDomain (toConv (point (1 : X →* Rˣ))) := by
@@ -185,7 +190,7 @@ variable (π hπ) in
 diagonalizable subgroup `D(X)`, as an algebra map to the twisted Weyl invariants in `R[X ^ f]`. -/
 def twistedClassFunctionsRestrict
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) :
-    twistedClassFunctions σ →ₐ[R] twistedWeylInvariants f σ π hπ :=
+    twistedClassFunctions σ →ₐ[R] twistedWeylInvariants σ π hπ f :=
   (twistedClassFunctionsRestrictFixed π hσ).codRestrict _
     (twistedClassFunctionsRestrictFixed_mem_twistedWeylInvariants hπ hσ)
 

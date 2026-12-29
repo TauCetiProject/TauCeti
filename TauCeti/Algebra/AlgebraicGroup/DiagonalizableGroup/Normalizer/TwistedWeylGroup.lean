@@ -43,9 +43,10 @@ namespace BialgHom
 
 noncomputable section
 
-variable {R H X : Type*} [CommGroup X] {f : X →* X}
+variable {R H X : Type*} [CommGroup X]
 variable [CommRing R] [CommRing H] [HopfAlgebra R H] [ConnectedSpace (PrimeSpectrum R)]
 variable (σ : H →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+  {f : X →* X}
 
 /-- The **twisted Weyl group** of a closed diagonalizable subgroup `D(X)` of `G` for an endomorphism
 `σ` of `G`: the automorphisms of `X` induced by the rational points of the normalizer of `D(X)` that
@@ -113,7 +114,7 @@ def twistedWeylInvariants : Subalgebra R (MonoidAlgebra R (fixedSubgroup f)) :=
 it as a function on `D(X)`. -/
 @[simp]
 theorem mem_twistedWeylInvariants_iff {q : MonoidAlgebra R (fixedSubgroup f)} :
-    q ∈ twistedWeylInvariants f σ π hπ ↔ ∀ w ∈ twistedWeylGroup σ π hπ,
+    q ∈ twistedWeylInvariants σ π hπ f ↔ ∀ w ∈ twistedWeylGroup σ π hπ,
       MonoidAlgebra.domCongr R R w (MonoidAlgebra.mapDomain Subtype.val q) =
         MonoidAlgebra.mapDomain Subtype.val q := by
   simp [twistedWeylInvariants, Algebra.mem_iInf, AlgHom.mem_equalizer]
@@ -123,7 +124,7 @@ exactly when it is fixed by the action of the twisted Weyl group on `X ^ f`. -/
 theorem mem_twistedWeylInvariants_iff_domCongr
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
     {q : MonoidAlgebra R (fixedSubgroup f)} :
-    q ∈ twistedWeylInvariants f σ π hπ ↔ ∀ (w : MulAut X) (hw : w ∈ twistedWeylGroup σ π hπ),
+    q ∈ twistedWeylInvariants σ π hπ f ↔ ∀ (w : MulAut X) (hw : w ∈ twistedWeylGroup σ π hπ),
       MonoidAlgebra.domCongr R R
         (fixedSubgroupCongr w (comp_comm_of_mem_twistedWeylGroup hσ hw)) q = q := by
   rw [mem_twistedWeylInvariants_iff]

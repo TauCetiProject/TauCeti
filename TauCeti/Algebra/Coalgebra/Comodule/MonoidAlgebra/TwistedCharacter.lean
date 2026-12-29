@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
 
@@ -34,6 +35,7 @@ variable {k X M : Type*} [CommSemiring k] [CommMonoid X] [AddCommMonoid M] [Modu
 
 /-- For a comodule over `k[X]`, the coefficient of the twisted character of `F` at `x` is the
 trace of `F` followed by the projection to the weight space of `x`. -/
+@[simp]
 theorem _root_.Module.End.coeff_twistedCharacter (F : End k M) (x : X) :
     (twistedCharacter k (MonoidAlgebra k X) M F).coeff x =
       LinearMap.trace k M (weightProj k X M x ∘ₗ F) := by
@@ -57,10 +59,10 @@ theorem _root_.Module.End.coeff_twistedCharacter (F : End k M) (x : X) :
     simp
   let b := Free.chooseBasis k M
   have hb : LinearMap.toMatrix b b (weightProj k X M x) =
-      (coefficientMatrix (C := MonoidAlgebra k X) b).map (·.coeff x) := by
-    ext i j
-    rw [LinearMap.toMatrix_apply, weightProj_apply, coact_basis_eq_sum_coefficientMatrix]
-    simp [Finsupp.single_apply]
+      (coefficientMatrix (C := MonoidAlgebra k X) b).map (monoidCoeff k X x) := by
+    rw [← WithConv.ofConv_toConv (monoidCoeff k X x), ← b.toMatrix_convolutionAction]
+    refine congrArg _ (LinearMap.ext fun m ↦ ?_)
+    rw [convolutionAction_apply, WithConv.ofConv_toConv, weightProj_apply]
   rw [b.twistedCharacter_eq_trace_coefficientMatrix_mul, LinearMap.trace_eq_matrix_trace k b,
     LinearMap.toMatrix_comp b b b, hb]
   simp [Matrix.trace, Matrix.mul_apply, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_mul_single_one]

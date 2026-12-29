@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Basic
 public import TauCeti.GroupTheory.FixedSubgroup
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -47,6 +49,7 @@ variable {R X : Type*} [CommSemiring R] [CommGroup X] {f : X →* X}
 
 /-- The coordinate map of twisted conjugation on a diagonalizable group: the conjugating variable
 occurs through the character `x⁻¹ * f x`. -/
+@[simp]
 theorem twoSidedTranslationCoactAlgHom_single (x : X) (r : R) :
     BialgHom.twoSidedTranslationCoactAlgHom (.id R (MonoidAlgebra R X)) (mapDomainBialgHom R f)
       (single x r) = single x r ⊗ₜ[R] single (x⁻¹ * f x) 1 := by
@@ -62,29 +65,17 @@ theorem twoSidedTranslationCoactAlgHom_single (x : X) (r : R) :
 twisted conjugation exactly when all characters that occur in it are fixed by `f`. -/
 theorem mem_twistedClassFunctions_iff_forall_coeff {p : MonoidAlgebra R X} :
     p ∈ twistedClassFunctions (mapDomainBialgHom R f) ↔ ∀ x, p.coeff x ≠ 0 → f x = x := by
-  classical
-  refine ⟨fun hp x hx ↦ by_contra fun hfx ↦ hx ?_, fun h ↦ ?_⟩
-  · -- Compare the coefficients at `x ⊗ (x⁻¹ * f x)`.
-    let c (y z : X) : MonoidAlgebra R X ⊗[R] MonoidAlgebra R X →ₗ[R] R :=
-      LinearMap.mul' R R ∘ₗ
-        TensorProduct.map (Comodule.monoidCoeff R X y) (Comodule.monoidCoeff R X z)
-    have hc : c x (x⁻¹ * f x) ∘ₗ (BialgHom.twoSidedTranslationCoactAlgHom
-        (.id R (MonoidAlgebra R X)) (mapDomainBialgHom R f)).toLinearMap =
-        Comodule.monoidCoeff R X x := by
-      refine lhom_ext' fun y ↦ LinearMap.ext_ring ?_
-      by_cases hy : y = x
-      · subst hy
-        simp [c, twoSidedTranslationCoactAlgHom_single]
-      · simp [c, twoSidedTranslationCoactAlgHom_single, hy]
-    have h := LinearMap.congr_fun hc p
-    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      mem_twistedClassFunctions_iff.mp hp] at h
-    have hne : x⁻¹ * f x ≠ 1 := fun h ↦ hfx (inv_mul_eq_one.mp h).symm
-    simpa [c, one_def, hne] using h.symm
-  · rw [← sum_coeff_single p]
-    refine Subalgebra.sum_mem _ fun x hx ↦ mem_twistedClassFunctions_iff.mpr ?_
-    rw [twoSidedTranslationCoactAlgHom_single, h x (Finsupp.mem_support_iff.mp hx),
-      inv_mul_cancel, one_def]
+  -- The characters are a basis of weight vectors, and `x` has the weight `x⁻¹ * f x`.
+  let := twoSidedTranslationComoduleAlgebra (.id R (MonoidAlgebra R X)) (mapDomainBialgHom R f)
+  have hb (x : X) : MonoidAlgebra.basis X R x ∈
+      Comodule.weightSpace R X (MonoidAlgebra R X) (x⁻¹ * f x) := by
+    rw [Comodule.mem_weightSpace, twoSidedTranslationComoduleAlgebra_coact_apply, basis_apply,
+      twoSidedTranslationCoactAlgHom_single]
+  rw [mem_twistedClassFunctions_iff, ← twoSidedTranslationComoduleAlgebra_coact_apply, one_def,
+    ← Comodule.mem_weightSpace, (MonoidAlgebra.basis X R).comoduleWeightSpace_eq_span _ hb,
+    Module.Basis.mem_span_image]
+  simp only [basis_repr, Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff,
+    Set.mem_ofPred_eq, inv_mul_eq_one, eq_comm (b := f _)]
 
 /-- A nonzero multiple of a character is a twisted class function exactly when the character is
 fixed. -/
@@ -100,23 +91,17 @@ algebra of twisted class functions is the group algebra of the subgroup of chara
 `f`. -/
 noncomputable def fixedCharactersEquiv :
     MonoidAlgebra R (fixedSubgroup f) ≃ₐ[R] twistedClassFunctions (mapDomainBialgHom R f) :=
-  AlgEquiv.ofBijective
-    ((mapDomainAlgHom R R (fixedSubgroup f).subtype).codRestrict _ fun q ↦
-      mem_twistedClassFunctions_iff_forall_coeff.mpr fun x hx ↦ by
-        obtain ⟨y, rfl⟩ := (mem_range_mapDomain_iff _).mp ⟨q, rfl⟩ x
-          (Finsupp.mem_support_iff.mpr hx)
-        exact y.property)
-    ⟨fun q q' h ↦ mapDomain_injective Subtype.val_injective (congrArg Subtype.val h),
-      fun p ↦ by
-        obtain ⟨q, hq⟩ := (mem_range_mapDomain_iff (f := (fixedSubgroup f).subtype) _).mpr
-          fun x hx ↦ ⟨⟨x, mem_twistedClassFunctions_iff_forall_coeff.mp p.property x
-            (Finsupp.mem_support_iff.mp hx)⟩, rfl⟩
-        exact ⟨q, Subtype.ext hq⟩⟩
+  (mapDomainAlgHom R R (fixedSubgroup f).subtype).equivOfRangeEq
+    (fun _ _ h ↦ mapDomain_injective Subtype.val_injective (by simpa using h)) <|
+    Subalgebra.ext fun p ↦ by
+      rw [mem_twistedClassFunctions_iff_forall_coeff]
+      simpa using mem_range_mapDomain_iff (f := (fixedSubgroup f).subtype) p
 
 @[simp]
-theorem coe_fixedCharactersEquiv (q : MonoidAlgebra R (fixedSubgroup f)) :
+theorem _root_.MonoidAlgebra.coe_fixedCharactersEquiv (q : MonoidAlgebra R (fixedSubgroup f)) :
     (fixedCharactersEquiv R f q : MonoidAlgebra R X) = mapDomain Subtype.val q :=
-  (rfl)
+  (AlgHom.coe_equivOfRangeEq_apply _ _ _ q).trans <| by
+    rw [mapDomainAlgHom_apply, Subgroup.coe_subtype]
 
 /-- The coefficients of the function on the quotient are the coefficients at the fixed
 characters. -/

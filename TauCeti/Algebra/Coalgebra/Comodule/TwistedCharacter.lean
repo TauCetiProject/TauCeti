@@ -16,20 +16,24 @@ import TauCeti.LinearAlgebra.Trace.Basic
 
 Let `M` be a comodule over `H`, and let `F` be a linear endomorphism of `M`. If `H` is a commutative
 Hopf algebra, then `M` is a representation of the affine group `G = Spec H`. The *twisted character*
-of `F` is the regular function `g ↦ tr(g F | M)`. For `F = 1` it is the character of `M`. For
-example, if `M` is a representation of `G ⋊ W` and `F` is the action of `w`, then the twisted
-character is the restriction of the character of `M` to the component `G × {w}`.
+of `F` is the regular function `tr(u F | H ⊗ M)` on `G`, where `u` is the universal point of `G`. If
+`H ⊗ M` is free over `H`, for example if `M` is free, then its value at a point `g` is `tr(g F)`.
+For `F = 1` it is the character of `M`. For example, if `M` is a free module with an action of
+`G ⋊ W` and `F` is the action of `w`, then the twisted character is the restriction of the character
+of `M` to the component `G × {w}`.
 
 The trace is zero by convention on a module without a finite basis. So the results need no
 finiteness assumption.
 
 ## Main definitions
 
-* `TauCeti.Comodule.twistedCharacter`: the function `g ↦ tr(g F | M)`, linear in `F`.
+* `TauCeti.Comodule.twistedCharacter`: the trace of `F` composed with the action of the
+  universal point, linear in `F`.
 
 ## Main results
 
-* `AlgHom.apply_twistedCharacter`: the values at points.
+* `AlgHom.apply_twistedCharacter`: if `H ⊗ M` is free over `H`, then the value at a point `g` is
+  `tr(g F)`.
 * `Module.Basis.twistedCharacter_eq_trace_coefficientMatrix_mul`: the formula in a basis.
 * `CoalgHom.twistedCharacter_corestrict`: compatibility with coalgebra morphisms.
 
@@ -51,8 +55,8 @@ variable (k H M : Type*) [CommSemiring k] [CommSemiring H] [Algebra k H] [Coalge
   [AddCommMonoid M] [Module k M] [Comodule k H M]
 
 /-- The **twisted character** of a linear endomorphism `F` of a comodule `M` over `H`: the trace of
-the composite of `F` with the action of the universal point. For `M` free over `k` its value at a
-point `g` is the trace of `g ∘ F` (`AlgHom.apply_twistedCharacter`). -/
+the composite of `F` with the action of the universal point. If `H ⊗ M` is free over `H`, then its
+value at a point `g` is the trace of `g ∘ F` (`AlgHom.apply_twistedCharacter`). -/
 def twistedCharacter : End k M →ₗ[k] H :=
   (LinearMap.trace H (H ⊗[k] M)).restrictScalars k ∘ₗ
     (LinearMap.mulLeft k (endOfPoint M (AlgHom.id k H))) ∘ₗ

@@ -43,6 +43,7 @@ theorem trace_tensorProduct_eq_zero_of_not_finite (h : ¬ Module.Finite R M) :
 
 /-- The trace of the scalar extension of an endomorphism of a free module is the image of its trace.
 This extends Mathlib's `LinearMap.trace_baseChange` to commutative semirings and arbitrary rank. -/
+@[simp]
 theorem trace_baseChange_of_free (f : M →ₗ[R] M) :
     trace A (A ⊗[R] M) (f.baseChange A) = algebraMap R A (trace R M f) := by
   classical

@@ -51,9 +51,9 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.conjugatesBy_mapDomain`: the points of `D(X)` act trivially.
 * `BialgHom.ConjugatesBy.unique`: if `D(X)` is a closed subgroup of a group `G` and `B` is nonzero,
   then `n` determines `w`.
-* `BialgHom.ConjugatesBy.comp_comm_of_mapDomain`: if `n` and `σ(n)` act on a closed subgroup `D(X)`
-  through the same `w`, and an endomorphism `σ` of `G` acts on `D(X)` through `f`, then `w` commutes
-  with `f`.
+* `BialgHom.ConjugatesBy.comp_comm_of_mapDomain`: if `B` is nonzero, `n` and `σ(n)` act on a closed
+  subgroup `D(X)` through the same `w`, and an endomorphism `σ` of `G` acts on `D(X)` through `f`,
+  then `w` commutes with `f`.
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
   `G`.
@@ -274,8 +274,8 @@ theorem ConjugatesBy.unique [Nontrivial B] (hπ : Function.Surjective π) {w w' 
     (conjugatesBy_iff_groupLikePoint.mp h).symm.trans (conjugatesBy_iff_groupLikePoint.mp h')
 
 /-- Let `σ` be an endomorphism of a group `G` that acts on a closed subgroup `D(X)` through the
-endomorphism `f` of `X`. If `n` and `σ(n)` act on `D(X)` through the same endomorphism `w` of `X`,
-then `w` commutes with `f`. -/
+endomorphism `f` of `X`. If the algebra `B` is nonzero and the `B`-points `n` and `σ(n)` act on
+`D(X)` through the same endomorphism `w` of `X`, then `w` commutes with `f`. -/
 theorem ConjugatesBy.comp_comm_of_mapDomain [Nontrivial B] (hπ : Function.Surjective π)
     {σ : H →ₐc[R] H} {f w : X →* X}
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (h : π.ConjugatesBy n w)
