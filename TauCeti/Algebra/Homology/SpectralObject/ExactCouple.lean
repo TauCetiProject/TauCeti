@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.SpectralObject.FirstPage
+public import TauCeti.Algebra.Homology.SpectralObject.Tower.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Hom
 
 /-!
@@ -321,26 +321,6 @@ def exactCoupleFunctor :
   map φ := exactCoupleMap φ
 
 end Functoriality
-
-section FirstPage
-
-variable {ι κ : Type*} [Preorder ι] (X : SpectralObject C ι) {c : ℤ → ComplexShape κ} {r₀ : ℤ}
-  (data : SpectralSequenceDataCore ι c r₀) [data.HasFirstPageComputation]
-  [X.HasSpectralSequence data]
-
-/-- The isomorphism `spectralSequenceFirstPageXIso` computed with indices `i₁ = data.i₁ pq` and
-`i₂ = data.i₂ pq` is the one computed with any other such indices `i₁'` and `i₂'`, followed by the
-transport along the equality of the objects `H^n(i₁' ≤ i₂') = H^n(i₁ ≤ i₂)`. -/
-lemma spectralSequenceFirstPageXIso_hom_congr (pq : κ) {i₁ i₂ i₁' i₂' : ι}
-    (hi₁ : i₁ = data.i₁ pq) (hi₂ : i₂ = data.i₂ pq) (hi₁' : i₁' = data.i₁ pq)
-    (hi₂' : i₂' = data.i₂ pq) (n : ℤ) (hn : n = data.deg pq) :
-    (X.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).hom =
-      (X.spectralSequenceFirstPageXIso data pq i₁' i₂' hi₁' hi₂' n hn).hom ≫
-        eqToHom (by subst hi₁ hi₂ hi₁' hi₂'; rfl) := by
-  subst hi₁ hi₂ hi₁' hi₂'
-  simp
-
-end FirstPage
 
 section Differential
 
