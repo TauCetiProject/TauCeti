@@ -24,7 +24,9 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
 
 * `E(0, ·) = 1` and `E~(0, ·) = -i` (`TauCeti.diracHermiteBiehler_zero`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero`).
-* Cutting `q` off to `[0, t]` does not change `E(t, ·)` and `E~(t, ·)`
+* Restricting `q` to any set containing `uIoc 0 t` preserves both columns
+  (`TauCeti.diracHermiteBiehler_indicator_of_uIoc_subset`,
+  `TauCeti.diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset`), in particular for `[0, t]`
   (`TauCeti.diracHermiteBiehler_indicator`, `TauCeti.diracHermiteBiehlerDirichlet_indicator`).
 * `E(t, ·)` and `E~(t, ·)` are entire when `q` is integrable between `0` and `t`
   (`TauCeti.differentiable_diracHermiteBiehler`,
@@ -107,6 +109,18 @@ theorem diracHermiteBiehlerDirichlet_zero (q : ℝ → ℂ) (z : ℂ) :
   simp [diracHermiteBiehlerDirichlet_def]
 
 variable {q : ℝ → ℂ} {t T₀ : ℝ}
+
+/-- Cutting off the potential outside a set containing `uIoc 0 t` preserves `E(t, ·)`. -/
+theorem diracHermiteBiehler_indicator_of_uIoc_subset {S : Set ℝ}
+    (hS : uIoc 0 t ⊆ S) (z : ℂ) :
+    diracHermiteBiehler (S.indicator q) t z = diracHermiteBiehler q t z := by
+  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator_of_uIoc_subset hS]
+
+/-- Cutting off the potential outside a set containing `uIoc 0 t` preserves `E~(t, ·)`. -/
+theorem diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset {S : Set ℝ}
+    (hS : uIoc 0 t ⊆ S) (z : ℂ) :
+    diracHermiteBiehlerDirichlet (S.indicator q) t z = diracHermiteBiehlerDirichlet q t z := by
+  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator_of_uIoc_subset hS]
 
 /-- Truncating the potential to `[0, t]` preserves `E(t, ·)`. -/
 theorem diracHermiteBiehler_indicator (ht : 0 ≤ t) (z : ℂ) :
