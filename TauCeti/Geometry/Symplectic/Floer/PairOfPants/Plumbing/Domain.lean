@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 
 /-!
 # The plumbed sphere and its two charts
@@ -20,7 +21,8 @@ the set `movingEndsDomain ![c_q, ψ_L(1), c_r]`, where `ψ_L` is the plumbing ma
 (`TauCeti.ThricePuncturedSphere.Puncture.plumbingMap`) and `r` is the other input end. It has two
 charts by the pair of pants `S = ℂ ∖ {0, 1}`: the identity on the receiving pair of pants, and the
 plumbing map on the inserted one. This file describes which parts of the two pairs of pants these
-charts cover, and how the heights along the glued ends correspond.
+charts cover, and how the heights along the glued ends correspond, and records the regularity of the
+plumbed Floer data on the plumbed sphere.
 
 ## Main results
 
@@ -39,6 +41,10 @@ charts cover, and how the heights along the glued ends correspond.
 * `TauCeti.Floer.contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed`: the end
   structure at the glued end is as regular as the almost complex structures on the plumbed spheres
   of long necks it is read off.
+* `TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain`: the plumbed perturbation
+  is as regular as the Hamiltonians on the plumbed sphere.
+* `TauCeti.SymplecticForm.continuousOn_floerConformalZerothOrder_plumbedPerturbation`: the zeroth
+  order term of the plumbed Floer data is continuous on the plumbed sphere.
 -/
 
 public section
@@ -173,4 +179,55 @@ theorem contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed [FiniteD
 
 end Regularity
 
+/-! ### Regularity of the plumbed Floer data -/
+
+/-- In the real coordinates, the components of the plumbed perturbation of Hamiltonians of class
+`C^n` are `C^n` on the sphere with the three moving input ends `c_q`, `ψ(1)` and `c_r`, times the
+target. This is `TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`, for the description of the
+plumbed four-punctured sphere by the centers of its ends. -/
+theorem contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {Ha Hb : Puncture → ℝ → V → ℝ} {n : ℕ∞} (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
+    (hHas : ∀ p, ContDiff ℝ n (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ n (uncurry (Hb p)))
+    (hab : Hb q = Ha inf) {L : ℝ} (hL : 4 < L) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x v)
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ) := by
+  rw [movingEndsDomain, ← Puncture.plumbedCenters_def,
+    setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+  exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL v
+
 end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ}
+
+/-- The zeroth order term of the plumbed Floer data, read in the orthonormal frame of the metric, is
+continuous on the plumbed sphere of neck length `L > 4`, for continuous almost complex structures
+and Hamiltonians of class `C¹`. -/
+theorem continuousOn_floerConformalZerothOrder_plumbedPerturbation (ω : SymplecticForm V)
+    (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
+    (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
+    (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ 1 (uncurry (Hb p))) {L : ℝ}
+    (hL : 4 < L) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ContinuousOn (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ)) :
+    ContinuousOn (uncurry (ω.floerConformalZerothOrder
+      (movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter])
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x
+        Complex.I)))
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ) := by
+  have hK (v : ℂ) := contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain (n := 1) hq hrq hr hHa
+    hHb hHas hHbs hab hL v
+  have hρ := isWeight_movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter]
+  exact ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
+    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_movingEndsDomain _) (contDiffOn_zero.2 hJ)
+      (by simpa using hK 1) (by simpa using hK Complex.I)).continuousOn
+
+end TauCeti.SymplecticForm

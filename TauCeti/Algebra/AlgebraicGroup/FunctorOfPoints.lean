@@ -63,6 +63,9 @@ the identity and `f ∘ S` is the inverse.
 * `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
   periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
   of `φ`.
+* `AlgHom.mapValue_toAlgHom_mapValue_eq` and `AlgHom.range_mapValue_le_comap_mapValue_toAlgHom`: for
+  a group acting compatibly on `A` and on an `A`-algebra `B`, the map from `A`-valued to `B`-valued
+  points is equivariant, so the action on `B`-valued points preserves its range.
 * `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
@@ -356,6 +359,32 @@ lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K
     (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
+
+section Action
+
+variable {B Γ : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Algebra A B]
+  [IsScalarTower R A B] [Monoid Γ] [MulSemiringAction Γ A] [MulSemiringAction Γ B]
+  [SMulDistribClass Γ A B] [SMulCommClass Γ R A] [SMulCommClass Γ R B]
+
+/-- If `Γ` acts compatibly on `A` and on an `A`-algebra `B`, then the map from `A`-valued to
+`B`-valued points commutes with the actions of `Γ` through the values. -/
+lemma mapValue_toAlgHom_mapValue_eq [Semiring H] [_root_.Bialgebra R H] (σ : Γ)
+    (f : WithConv (H →ₐ[R] A)) :
+    mapValue (MulSemiringAction.toAlgHom R B σ) (mapValue (IsScalarTower.toAlgHom R A B) f) =
+      mapValue (IsScalarTower.toAlgHom R A B) (mapValue (MulSemiringAction.toAlgHom R A σ) f) :=
+  DFunLike.congr_fun
+    (mapValue_comp_mapValue_eq (AlgHom.ext fun x ↦ (algebraMap.smul' σ x B).symm)) f
+
+/-- If `Γ` acts compatibly on `A` and on an `A`-algebra `B`, then its action on `B`-valued points
+through the values preserves the points that come from `A`. -/
+lemma range_mapValue_le_comap_mapValue_toAlgHom [Semiring H] [_root_.HopfAlgebra R H] (σ : Γ) :
+    (mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range ≤
+      (mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range.comap
+        (mapValue (MulSemiringAction.toAlgHom R B σ)) := by
+  rintro _ ⟨f, rfl⟩
+  exact ⟨_, (mapValue_toAlgHom_mapValue_eq σ f).symm⟩
+
+end Action
 
 section Pi
 

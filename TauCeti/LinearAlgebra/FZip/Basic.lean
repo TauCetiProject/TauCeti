@@ -28,11 +28,10 @@ not use them.) A morphism of `σ`-zips is a linear map `f : M₁ → M₂` prese
 `M₁' → M₂'` preserves `C`, such that the induced graded maps commute with the `φ i`.
 
 A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)` for every
-`i : ℤ`. When `σ` is surjective and `fr` is bijective (for instance
-over a perfect field of characteristic `p`), transporting submodules along `fr` preserves and
-reflects `IsCompl`: if `C i = (F i).map fr` for a filtration `F : ℤ → Submodule R M` of `M`, then
+`i : ℤ`. Suppose `σ` is surjective, `fr` is injective and `C i = (F i).map fr` for every `i`.
+Since some `C i` is the whole target, `fr` is also surjective. Thus
 ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
-(`TauCeti.FZip.isOrdinary_iff_isCompl_of_bijective`, Wedhorn, Definition 1.12).
+(`TauCeti.FZip.isOrdinary_iff_isCompl_of_injective`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
@@ -44,7 +43,7 @@ ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
 
 ## Main results
 
-* `TauCeti.FZip.isOrdinary_iff_isCompl_of_bijective`: for bijective `fr` and surjective `σ`
+* `TauCeti.FZip.isOrdinary_iff_isCompl_of_injective`: for injective `fr` and surjective `σ`
   (such as Frobenius pullback over a perfect field), if `C i = (F i).map fr` for a filtration
   `F : ℤ → Submodule R M`, then ordinarity is equivalent to `∀ i, IsCompl (D (i - 1)) (F i)`.
 
@@ -204,26 +203,31 @@ end FZip
 
 end FZipDef
 
-section Bijective
+section Injective
 
 variable {R : Type*} [CommRing R] {σ : R →+* R} [RingHomSurjective σ]
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
-/-- **Opposite-flag transversality for a bijective map** (Wedhorn, Definition 1.12).
-For a `σ`-zip `Z` along a bijective map `fr` over a surjective `σ` whose descending filtration `C`
+/-- **Opposite-flag transversality for an injective map** (Wedhorn, Definition 1.12).
+For a `σ`-zip `Z` along an injective map `fr` over a surjective `σ` whose descending filtration `C`
 is the transport `F i ↦ (F i).map fr` of a filtration `F` on `M` (as happens for Frobenius pullback
 over a perfect field), `Z` is ordinary if and only if `D (i - 1)` and `F i` are complementary in
 `M` for every `i : ℤ`. -/
-theorem FZip.isOrdinary_iff_isCompl_of_bijective
-    {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hfr : Function.Bijective fr)
+theorem FZip.isOrdinary_iff_isCompl_of_injective
+    {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hfr : Function.Injective fr)
     (F : ℤ → Submodule R M)
     (hC : ∀ i, Z.C i = (F i).map fr) :
     Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Z.D (i - 1)) (F i) := by
+  have hsurj : Function.Surjective fr := by
+    obtain ⟨j, hj⟩ := Z.exists_C_eq_top
+    apply LinearMap.range_eq_top.mp
+    rw [eq_top_iff, ← hj, hC j]
+    exact LinearMap.map_le_range
   rw [FZip.isOrdinary_iff]
   refine forall_congr' fun i ↦ ?_
   rw [← Submodule.map_coe, Submodule.span_eq, hC i]
-  exact (Submodule.orderIsoMapComapOfBijective fr hfr).isCompl_iff.symm
+  exact (Submodule.orderIsoMapComapOfBijective fr ⟨hfr, hsurj⟩).isCompl_iff.symm
 
-end Bijective
+end Injective
 
 end TauCeti

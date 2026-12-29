@@ -19,6 +19,9 @@ This file packages these identifications as algebra isomorphisms:
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G A B : B ⊗[A] B ≃ₐ[B] (G → B)`, the Galois
   isomorphism `b ⊗ b' ↦ (g ↦ b * g • b')`;
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap A B hg hn : B ⊗[A] B ≃ₐ[B] (Fin n → B)`, the
+  Galois isomorphism `b ⊗ b' ↦ (i ↦ b * gⁱ • b')` for a cyclic group with generator `g` of
+  order `n`;
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMapBaseChange G A B C : C ⊗[A] B ≃ₐ[C] (G → C)`, its
   base change `c ⊗ b ↦ (g ↦ c * g • b)` to a `B`-algebra `C`
   (`TauCeti.Algebra.IsFiniteEtaleTorsor.bijective_productLeftAlgHom_pow` is the form with the powers
@@ -61,6 +64,23 @@ theorem coe_galoisMap : ⇑(galoisMap G A B) = MulSemiringAction.tensorToPi A B 
 @[simp]
 theorem galoisMap_tmul (b b' : B) (g : G) : galoisMap G A B (b ⊗ₜ b') g = b * g • b' := by
   simp [coe_galoisMap]
+
+section Cyclic
+
+variable {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {n : ℕ} [NeZero n] (hn : orderOf g = n)
+
+variable (A B) in
+/-- **The Galois isomorphism of a cyclic torsor**, `b ⊗ b' ↦ (i ↦ b * gⁱ • b')` for a generator `g`
+of the group: `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap` indexed by the powers of `g`. -/
+noncomputable def cyclicGaloisMap : B ⊗[A] B ≃ₐ[B] (Fin n → B) :=
+  (galoisMap G A B).trans (AlgEquiv.piCongrLeft' B (fun _ ↦ B) (cyclicPowEquiv g hg hn).symm)
+
+@[simp]
+theorem cyclicGaloisMap_tmul (b b' : B) (i : Fin n) :
+    cyclicGaloisMap A B hg hn (b ⊗ₜ b') i = b * g ^ (i : ℕ) • b' := by
+  simp [cyclicGaloisMap]
+
+end Cyclic
 
 section Algebra
 

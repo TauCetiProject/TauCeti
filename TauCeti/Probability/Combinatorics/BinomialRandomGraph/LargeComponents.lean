@@ -11,7 +11,6 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ReachableCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Supercritical
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
@@ -34,7 +33,7 @@ and no two different components have `x n` vertices or more each, for `x > ζ / 
 
 This excludes a second large component without a second moment. For `c > 1` the component sizes also
 have a gap: no component has between `K log n` and `α n` vertices, for `α < ζ`
-(`SimpleGraph.exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc`). With
+(`SimpleGraph.exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto`). With
 `ζ / 2 < α < ζ`, the two results together show that at most one component has `K log n` vertices or
 more.
 
@@ -209,22 +208,8 @@ theorem exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_component
   lift c to ℝ≥0 using (zero_lt_one.trans hc).le
   obtain ⟨ζ, ⟨hζ0, hζ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul (NNReal.coe_lt_coe.1 hc)
   obtain ⟨α, hα, hαζ⟩ := exists_between (half_lt_self hζ0)
-  have hα0 : 0 < α := (half_pos hζ0).trans hα
-  -- The gap needs a lower bound for `n p_n`, so we replace `c` by some `b < c` whose root is still
-  -- above `α`.
-  have hgap : ∀ᶠ b in 𝓝[<] (c : ℝ), α < 1 - exp (-(b * α)) :=
-    (Continuous.tendsto (by fun_prop) _).mono_left nhdsWithin_le_nhds |>.eventually_const_lt
-      (lt_one_sub_exp_neg_mul hα0 hαζ (by linarith))
-  obtain ⟨b, hb, hb1, hbc⟩ := (hgap.and (Ioo_mem_nhdsLT hc)).exists
-  lift b to ℝ≥0 using (zero_lt_one.trans hb1).le
-  obtain ⟨ξ, ⟨hξ0, hξ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul (NNReal.coe_lt_coe.1 hb1)
-  have hαξ : α < ξ := by
-    by_contra! h
-    rcases h.eq_or_lt with rfl | h
-    · linarith
-    · exact hb.not_gt (one_sub_exp_neg_mul_lt hξ hξ0 h)
-  obtain ⟨K, hK, h⟩ := exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc hξ hαξ
-    ((hp.eventually_const_lt hbc).mono fun _ ↦ le_of_lt) δ
+  obtain ⟨K, hK, h⟩ :=
+    exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto hζ0 hζ hαζ hp δ
   refine ⟨K, hK, IsBigO.trans (.of_norm_le fun n ↦ ?_)
     (h.add (isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow hp hζ0 hζ hα δ))⟩
   rw [norm_of_nonneg measureReal_nonneg]

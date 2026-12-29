@@ -101,8 +101,8 @@ theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α]
   let P := Group.Generators.ofFreeGroupHom (MonoidHom.id (FreeGroup α)) Function.surjective_id
   have hP : P.lift = MonoidHom.id (FreeGroup α) := Group.Generators.ofFreeGroupHom_lift _ _
   have hinj : Function.Injective P.lift := hP ▸ Function.injective_id
-  have hlen (g : FreeGroup α) : P.wordLength g = g.norm := by
-    simpa [hP] using P.wordLength_lift_of_lift_injective hinj g
+  have hlen (g : FreeGroup α) : P.wordLength g = g.norm :=
+    g.wordLength_ofFreeGroupHom_id
   have h := P.avezEntropy_le_walkSpeed_mul_growthExponent (freeWalkStep α)
     (integrable_freeWalkStep _)
   simpa only [hlen, walkSpeed_freeWalkStep, P.growthExponent_of_lift_injective hinj] using h

@@ -46,8 +46,6 @@ API it follows; `LinearMap.isSemilinearBaseChange_iff_isBaseChange` identifies t
 * `LinearMap.IsSemilinearBaseChange.hom_ext`, `map_id`, `map_comp`: uniqueness and functoriality.
 * `LinearMap.isSemilinearBaseChange_of_bijective`: a bijective semilinear map over a surjective
   ring homomorphism exhibits a base change.
-* `LinearEquiv.isSemilinearBaseChange`: a semilinear equivalence along a ring isomorphism is a
-  base change.
 
 ## References
 
@@ -243,11 +241,3 @@ theorem _root_.RingHom.map_isSemilinearBaseChange_includeRight {R S : Type*} [Co
   TauCeti.TensorAlong.ext fun m ↦ by
     rw [← TauCeti.TensorAlong.includeRight_apply, LinearMap.IsSemilinearBaseChange.map_eq]
     simp
-
-/-- A semilinear equivalence along a ring isomorphism exhibits its target as a base change of its
-source. -/
-theorem LinearEquiv.isSemilinearBaseChange {R S : Type*} [CommSemiring R] [CommSemiring S]
-    {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-    {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
-    (e : M ≃ₛₗ[σ] N) : e.toLinearMap.IsSemilinearBaseChange :=
-  e.toLinearMap.isSemilinearBaseChange_of_bijective e.bijective

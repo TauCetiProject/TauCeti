@@ -33,11 +33,15 @@ the Fitting subgroup and the local analysis of the odd order theorem.
 * `TauCeti.isPiGroup_compl_singleton_iff`: a group is a `{p}ᶜ`-group iff `p` does not divide its
   order.
 * `TauCeti.piCore_characteristic`: the `π`-core is characteristic, in particular normal.
+* `TauCeti.normal_map_piCore_centralizer_subgroupOf_normalizer`: the `π`-core of the centralizer
+  of a set is normal in its normalizer.
 * `TauCeti.isPiGroup_piCore`, `TauCeti.le_piCore_iff`: for finite `G` the `π`-core is a normal
   `π`-subgroup containing every normal `π`-subgroup.
 * `TauCeti.piCore_eq_top_iff`: for finite `G`, `O_π(G) = G` iff `G` is a `π`-group.
 * `TauCeti.piCore_quotient_piCore_eq_bot`: for finite `G`, `O_π(G ⧸ O_π(G)) = 1`.
 * `TauCeti.map_subtype_piCore`: for finite `G` and `N ⊴ G`, `O_π(N) = O_π(G) ⊓ N`.
+* `TauCeti.map_subtype_piCore_eq_piCore`: `O_π(N) = O_π(G)` when moreover no prime in `π` divides
+  `[G : N]`.
 * `TauCeti.map_piCore_le`, `TauCeti.map_piCore_of_isPiGroup_ker`: a surjective homomorphism maps
   `O_π(G)` into the `π`-core of the target, onto it when its kernel is a `π`-group.
 * `TauCeti.map_piCore_mulEquiv`: isomorphisms carry `π`-cores onto `π`-cores.
@@ -236,6 +240,13 @@ theorem map_piCore_mulEquiv (e : G ≃* H) : (piCore π G).map (e : G →* H) = 
     rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.injective]
     exact .of_bot
 
+/-- The `π`-core of the centralizer of a set `s` is normal in the normalizer of `s`: it is
+characteristic in `C_G(s)`, which is normal in `N_G(s)`. -/
+instance normal_map_piCore_centralizer_subgroupOf_normalizer (s : Set G) :
+    (((piCore π (Subgroup.centralizer s)).map (Subgroup.centralizer s).subtype).subgroupOf
+      (Subgroup.normalizer s)).Normal :=
+  Subgroup.normal_map_subtype_subgroupOf_of_characteristic (Subgroup.centralizer_le_normalizer s) _
+
 /-- The intersection of the Sylow `p`-subgroups of a group is normal. -/
 instance Sylow.normal_iInf {p : ℕ} : (⨅ P : Sylow p G, (P : Subgroup G)).Normal :=
   ⟨fun n hn g ↦ Subgroup.mem_iInf.mpr fun P ↦ by
@@ -282,6 +293,17 @@ theorem map_subtype_piCore (N : Subgroup G) [N.Normal] :
     have : ((piCore π G ⊓ N).subgroupOf N).Normal := Subgroup.Normal.subgroupOf inferInstance N
     exact Subgroup.map_mono (le_piCore (((isPiGroup_piCore π G).to_le inf_le_left).of_equiv
       (Subgroup.subgroupOfEquivOfLe inf_le_right).symm))
+
+/-- For a normal subgroup `N` of a finite group whose index has no prime divisor in `π`,
+`O_π(N) = O_π(G)`. -/
+theorem map_subtype_piCore_eq_piCore (N : Subgroup G) [N.Normal]
+    (hN : ∀ q, q.Prime → q ∣ N.index → q ∉ π) :
+    (piCore π N).map N.subtype = piCore π G := by
+  rw [map_subtype_piCore, inf_eq_left, ← Subgroup.relIndex_eq_one]
+  -- `[O_π(G) : O_π(G) ⊓ N]` divides both the `π`-number `|O_π(G)|` and `[G : N]`.
+  exact Nat.eq_one_of_dvd_coprimes
+    (Nat.coprime_of_dvd fun q hq h₁ h₂ ↦ hN q hq h₂ (isPiGroup_piCore π G q hq h₁))
+    (N.relIndex_dvd_card _) (N.relIndex_dvd_index_of_normal _)
 
 /-- In a finite group, a normal subgroup lies in `O_{p'}(G)` iff its order is prime to `p`. -/
 theorem le_piCore_compl_singleton_iff {p : ℕ} (hp : p.Prime) {N : Subgroup G} [N.Normal] :
