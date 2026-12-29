@@ -60,9 +60,8 @@ theorem single_sub_single_mem_singleParityCheckCode [Ring R] [Fintype ι] [Decid
     (i j : ι) : (Pi.single i 1 - Pi.single j 1 : ι → R) ∈ singleParityCheckCode R ι := by
   simp [mem_singleParityCheckCode, sum_sub_distrib]
 
-/-- Subtracting the constant word `r` from each coordinate vector scaled by `d = #ι * r`
-gives a permutation-equivariant family of parity-check words. The coordinates of any
-parity-check word reconstruct its multiple by `d` in this family. -/
+/-- If `d = #ι * r` whenever `ι` is nonempty, there is a permutation-equivariant family
+of parity-check words `f i` such that `d • u = ∑ i, u i • f i` for every parity-check word `u`. -/
 theorem exists_smul_eq_sum_smul_singleParityCheckCode [CommRing R] [Fintype ι] (d r : R)
     (hd : Nonempty ι → Fintype.card ι * r = d) :
     ∃ f : ι → ι → R, (∀ i, f i ∈ singleParityCheckCode R ι) ∧
@@ -80,19 +79,19 @@ theorem exists_smul_eq_sum_smul_singleParityCheckCode [CommRing R] [Fintype ι] 
     rw [mem_singleParityCheckCode] at hu
     simp [Pi.single_apply, mul_sub, sum_sub_distrib, ← sum_mul, hu, mul_comm d]
 
-/-- With at least three coordinates, the sum of pointwise products of three parity-check
-words can attain `1`. -/
-theorem exists_mem_singleParityCheckCode_sum_mul_mul_eq_one [Ring R] [Fintype ι]
+/-- With at least three coordinates, the pointwise product of three parity-check words
+can be a coordinate vector. -/
+theorem exists_mem_singleParityCheckCode_mul_mul_eq_single [Ring R] [Fintype ι] [DecidableEq ι]
     (h : 2 < Fintype.card ι) :
     ∃ u ∈ singleParityCheckCode R ι, ∃ v ∈ singleParityCheckCode R ι,
-      ∃ w ∈ singleParityCheckCode R ι, ∑ i, u i * v i * w i = 1 := by
-  classical
+      ∃ w ∈ singleParityCheckCode R ι, ∃ a : ι,
+        ∀ i, u i * v i * w i = (Pi.single a 1 : ι → R) i := by
   obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.mp h
   refine ⟨_, single_sub_single_mem_singleParityCheckCode a b, _,
     single_sub_single_mem_singleParityCheckCode a b, _,
-    single_sub_single_mem_singleParityCheckCode a c, ?_⟩
-  rw [Fintype.sum_eq_single a fun i hi ↦ ?_]
-  · simp [hab.symm, hac.symm]
+    single_sub_single_mem_singleParityCheckCode a c, a, fun i ↦ ?_⟩
+  by_cases hi : i = a
+  · simp [hi, hab.symm, hac.symm]
   · by_cases hib : i = b
     · simp [hib, hab.symm, hbc]
     · simp [hi, hib]

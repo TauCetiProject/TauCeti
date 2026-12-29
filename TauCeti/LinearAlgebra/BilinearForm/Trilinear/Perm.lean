@@ -74,8 +74,9 @@ theorem eq_zero_of_forall_comp_perm_of_card_le_two
   rw [neg_eq_iff_add_eq_zero, ← two_mul] at h
   exact h2 (h.trans (mul_zero _).symm)
 
-/-- Clearing denominators by scaling each argument by the cardinality gives the classification
-before cancellation. -/
+/-- On more than two coordinates, if `T` is permutation invariant on zero-sum vectors,
+then `(#ι)^3 * T u v w` is a fixed multiple of `∑ i, u i * v i * w i` on these vectors,
+without any regularity assumption on `#ι`. -/
 private theorem exists_card_pow_mul_eq_mul_sum_of_forall_comp_perm
     (T : (ι → K) →ₗ[K] (ι → K) →ₗ[K] (ι → K) →ₗ[K] K)
     (hlt : 2 < Fintype.card ι)
@@ -139,9 +140,11 @@ theorem exists_eq_mul_sum_mul_mul_of_forall_comp_perm
   · exact ⟨0, fun u hu v hv w hw ↦ by
       rw [zero_mul, T.eq_zero_of_forall_comp_perm_of_card_le_two hcard hle hT hu hv hw]⟩
   obtain ⟨a, ha⟩ := T.exists_card_pow_mul_eq_mul_sum_of_forall_comp_perm hlt hT
-  obtain ⟨x, hx, y, hy, z, hz, hxyz⟩ := exists_mem_singleParityCheckCode_sum_mul_mul_eq_one K ι hlt
+  obtain ⟨x, hx, y, hy, z, hz, i, hxyz⟩ :=
+    exists_mem_singleParityCheckCode_mul_mul_eq_single K ι hlt
   have he := ha x hx y hy z hz
-  rw [hxyz, mul_one] at he
+  have hsum : ∑ j, x j * y j * z j = 1 := by simp [hxyz]
+  rw [hsum, mul_one] at he
   refine ⟨T x y z, fun u hu v hv w hw ↦ ?_⟩
   apply (hcard (Fintype.card_pos_iff.mp (by omega))).pow 3
   dsimp only

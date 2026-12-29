@@ -281,19 +281,27 @@ theorem continuousOn_amariChentsov (u v w : ι → ℝ) :
     continuousOn_const.div ((continuous_apply i).pow 2).continuousOn
       fun p hp ↦ pow_ne_zero 2 ((mem_openStdSimplex_iff.1 hp).2 i).ne'
 
+/-- With at least three coordinates the Amari–Chentsov tensor is nonzero on the tangent
+space at every point of the open simplex. -/
+theorem exists_amariChentsov_ne_zero {p : ι → ℝ} (hp : p ∈ openStdSimplex ℝ ι)
+    (h : 2 < Fintype.card ι) :
+    ∃ u ∈ singleParityCheckCode ℝ ι, ∃ v ∈ singleParityCheckCode ℝ ι,
+      ∃ w ∈ singleParityCheckCode ℝ ι, amariChentsov p u v w ≠ 0 := by
+  classical
+  obtain ⟨u, hu, v, hv, w, hw, a, he⟩ := exists_mem_singleParityCheckCode_mul_mul_eq_single ℝ ι h
+  refine ⟨u, hu, v, hv, w, hw, ?_⟩
+  rw [amariChentsov_def, Fintype.sum_eq_single a fun i hi ↦ by simp [he, hi], he,
+    Pi.single_eq_same]
+  exact div_ne_zero one_ne_zero (pow_ne_zero _ ((mem_openStdSimplex_iff.1 hp).2 a).ne')
+
 end Forms
 
-/-- For `n ≥ 3` the Amari–Chentsov tensor does not vanish on the tangent space at the centre
-of `S_n`. -/
-theorem exists_amariChentsov_const_ne_zero {n : ℕ} (hn : 3 ≤ n) :
-    ∃ u ∈ singleParityCheckCode ℝ (Fin n), ∃ v ∈ singleParityCheckCode ℝ (Fin n),
-      ∃ w ∈ singleParityCheckCode ℝ (Fin n),
-        amariChentsov (fun _ ↦ (n : ℝ)⁻¹) u v w ≠ 0 := by
-  obtain ⟨u, hu, v, hv, w, hw, h⟩ := exists_mem_singleParityCheckCode_sum_mul_mul_eq_one ℝ (Fin n)
-    (by rw [Fintype.card_fin]; exact hn)
-  refine ⟨u, hu, v, hv, w, hw, ?_⟩
-  rw [amariChentsov_def, ← sum_div, h]
-  exact div_ne_zero one_ne_zero (pow_ne_zero _ (inv_ne_zero (Nat.cast_ne_zero.2 (by omega))))
+/-- The uniform distribution on `n > 0` coordinates belongs to the open simplex. -/
+theorem inv_natCast_mem_openStdSimplex {R : Type*} [Semifield R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} (hn : 0 < n) :
+    (fun _ : Fin n ↦ (n : R)⁻¹) ∈ openStdSimplex R (Fin n) :=
+  mem_openStdSimplex_iff_sum_eq_one.2
+    ⟨fun _ ↦ inv_pos.2 (Nat.cast_pos.2 hn), by simp [Nat.cast_ne_zero.2 hn.ne']⟩
 
 /-! ### Congruent embeddings -/
 
