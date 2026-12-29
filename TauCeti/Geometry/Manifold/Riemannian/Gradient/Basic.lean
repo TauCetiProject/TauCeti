@@ -48,6 +48,8 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
 * `TauCeti.Manifold.sum_norm_mgradient_mul_sq_le`: localizing the energy density along a partition
   of unity by squares, `∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` when
   `∑ᵢ gᵢ² = 1`.
+* `TauCeti.Manifold.neg_inner_mgradient_sq_mul_le`: the pointwise estimate
+  `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²` behind cutoff arguments.
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
@@ -336,6 +338,26 @@ theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M →
     _ = _ := by
         simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum]
         ring
+
+/-- **The pointwise estimate behind the cutoff argument**: `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²`. It is the
+inequality `0 ≤ |χ ∇a + a ∇χ|²`. -/
+theorem neg_inner_mgradient_sq_mul_le {χ a : M → ℝ} (hχ : MDifferentiableAt I 𝓘(ℝ) χ x) :
+    -inner ℝ (mgradient I ((fun y ↦ χ y ^ 2) * a) x) (mgradient I a x) ≤
+      ‖mgradient I χ x‖ ^ 2 * a x ^ 2 := by
+  by_cases ha : MDifferentiableAt I 𝓘(ℝ) a x
+  · have hsq := real_inner_self_nonneg (x := χ x • mgradient I a x + a x • mgradient I χ x)
+    have hgrad : mgradient I ((fun y ↦ χ y ^ 2) * a) x = χ x ^ 2 • mgradient I a x +
+        a x • (2 * χ x) • mgradient I χ x := by
+      rw [← hχ.mgradient_sq_apply]
+      exact mgradient_mul_apply (hχ.pow 2) ha
+    rw [hgrad]
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      real_inner_comm (mgradient I a x) (mgradient I χ x), real_inner_self_eq_norm_sq,
+      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hsq ⊢
+    linarith
+  · rw [mgradient_eq_zero_iff.2 (mvfderiv_zero_of_not_mdifferentiableAt ha), inner_zero_right,
+      neg_zero]
+    positivity
 
 /-- The gradient commutes with multiplication by a real constant. -/
 @[simp]

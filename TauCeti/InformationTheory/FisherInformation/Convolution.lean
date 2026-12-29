@@ -64,6 +64,9 @@ for independent `X`, `Y`. Its cross term vanishes because a score has mean zero
   `1 / J(p) + 1 / J(q) ≤ 1 / J(p ⋆ q)` in `[0, ∞]` for the same densities.
 * `TauCeti.locationFisherInformation_smoothedDensity_conv_le`: the weighted inequality for
   Gaussian-smoothed laws at every signal level, `J(r) ≤ θ² J(p) + (1 - θ)² J(q)`.
+* `TauCeti.locationFisherInformation_smoothedDensity_conv_map_sqrt_le`: for `0 ≤ l ≤ 1`, the
+  smoothed law of `√l X + √(1 - l) Y` has Fisher information at most `l J(p) + (1 - l) J(q)`, with
+  `p` and `q` smoothed at the same time.
 * `TauCeti.inv_locationFisherInformation_smoothedDensity_add_le`: Stam's inequality
   `1 / J(p) + 1 / J(q) ≤ 1 / J(r)` in `[0, ∞]` for Gaussian-smoothed laws at every signal level.
 
@@ -301,6 +304,35 @@ theorem locationFisherInformation_smoothedDensity_conv_le {c : ℝ} (hs : 0 < s)
     ((contDiff_smoothedDensity hu').differentiable (by simp))
     (fun y ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hCp y))
     (fun y ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hCq y)) θ
+
+/-- **Stam's inequality for a rescaled sum.** For `0 ≤ l ≤ 1` the Fisher information of the
+smoothed law of `√l X + √(1 - l) Y` is at most the average `l J(p) + (1 - l) J(q)` of the Fisher
+informations of the smoothed laws `p` of `X` and `q` of `Y` at the same time `t > 0`
+(Rioul, Proposition 3, (17c)). -/
+theorem locationFisherInformation_smoothedDensity_conv_map_sqrt_le {l t : ℝ} (hl₀ : 0 ≤ l)
+    (hl₁ : l ≤ 1) (ht : 0 < t) :
+    locationFisherInformation
+        (smoothedDensity ((μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))) 1 √t) ≤
+      ENNReal.ofReal l * locationFisherInformation (smoothedDensity μ 1 √t) +
+        ENNReal.ofReal (1 - l) * locationFisherInformation (smoothedDensity ν 1 √t) := by
+  rcases hl₀.eq_or_lt with rfl | hl₀
+  · simp
+  rcases hl₁.eq_or_lt with rfl | hl₁
+  · simp
+  have hl₁' : 0 < 1 - l := sub_pos.2 hl₁
+  -- Rescaling `μ` by `√a` turns the time `t` into `a t` and divides the Fisher information by `a`.
+  have hJ (ρ : Measure (EuclideanSpace ℝ ι)) {a : ℝ} (ha : 0 < a) :
+      ENNReal.ofReal (a ^ 2) *
+          locationFisherInformation (smoothedDensity (ρ.map (√a • ·)) 1 √(a * t)) =
+        ENNReal.ofReal a * locationFisherInformation (smoothedDensity ρ 1 √t) := by
+    rw [Real.sqrt_mul ha.le, locationFisherInformation_smoothedDensity_map_smul ρ
+      (Real.sqrt_ne_zero'.2 ha) (Real.sqrt_ne_zero'.2 ht), Real.sq_sqrt ha.le, ← mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 2
+    field_simp
+  have h := locationFisherInformation_smoothedDensity_conv_le (μ := μ.map (√l • ·))
+    (ν := ν.map (√(1 - l) • ·)) (c := 1) (mul_pos hl₀ ht) (mul_pos hl₁' ht) l
+  rwa [hJ μ hl₀, hJ ν hl₁', ← add_mul, add_sub_cancel, one_mul] at h
 
 /-- **Stam's inequality for smoothed laws.** Let `μ`, `ν` be probability measures, `c` a signal
 level and `s, u > 0`, and let `p`, `q`, `r` be the densities of `c • X + √s • Z₁`,

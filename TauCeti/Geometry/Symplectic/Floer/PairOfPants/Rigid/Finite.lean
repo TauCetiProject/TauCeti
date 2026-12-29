@@ -166,8 +166,10 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
   have hS := isOpen_thricePuncturedSphereReal
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`, and `v` has bounded derivative.
   obtain ⟨⟨C, hC⟩, hjet, hlim⟩ :=
-    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
+      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J)
+      (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ)
+      (c₀ := ()) hv (c := fun _ ↦ ()) hw hwv hdwv p hpt
   have hvs := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv
   have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ (hw k)
