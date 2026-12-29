@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere.Prod
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.ImmersedSheet
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 
 /-!
@@ -78,11 +79,11 @@ theorem firstVariation_sphere (m : ℕ) {X : E → E} (hX : ContDiff ℝ 1 X) :
   · simp
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  -- The goal is stated with the inner product of `TangentSpace 𝓘(ℝ, E) x`, where the mean curvature
-  -- vector lies. This space and its inner product are `E` and its inner product by definition, but
-  -- `inner_neg_left` does not rewrite across that, so compute in `E` and conclude by `exact`.
-  have h := congrArg (fun u : E ↦ -⟪u, X x⟫_ℝ) (immersionMeanCurvatureVector_subtypeVal_sphere hn x)
-  exact h.trans (by rw [inner_neg_left, neg_neg])
+  beta_reduce
+  -- `X x` is given explicitly because its type is `E`, not `TangentSpace 𝓘(ℝ, E) x`.
+  rw [inner_tangentSpace_vectorSpace (x := (x : E)) _ (X x),
+    NormedSpace.fromTangentSpace_apply (v := X x), NormedSpace.fromTangentSpace_apply,
+    immersionMeanCurvatureVector_subtypeVal_sphere hn, inner_neg_left, neg_neg]
 
 /-- The first variation of the unit sphere `S^n`, with one sheet, at a field with `X x = x` on the
 sphere is `n vol(S^n)`: the derivative at `r = 1` of the area of the sphere of radius `r`. -/
