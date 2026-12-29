@@ -137,9 +137,7 @@ private theorem inner_map_map (h : P.primitives = {ρ}) (hx : P.IsCanonicalSeque
     | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
     | add a b _ _ ha hb => simp [ha, hb]
     | mul a b _ _ ha hb => simp [adjoint_mul, ha, hb]
-  -- The form is recovered from the adjoint operators as `⟪a, b⟫ = ε (a* b)`.
-  rw [← mul_one (f a), ← inner_adjoint_right, ← key, inner_one_left,
-    CoalgHomClass.counit_comp_apply, ← inner_one_left, inner_adjoint_right, mul_one]
+  rw [inner_eq_counit_adjoint, ← key, CoalgHomClass.counit_comp_apply, inner_eq_counit_adjoint]
 
 /-- **Existence of isomorphisms between universal PSH-algebras.** If `ρ` and `ρ'` are the only
 primitive basis elements of two PSH-algebras and have the same degree, then there is an isomorphism
@@ -156,7 +154,7 @@ noncomputable def pshEquiv (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence
     simpa [hx.apply_one, hx'.apply_one] using (hx.exists_bialgEquiv h h' hx').choose_spec 1
 
 @[simp]
-theorem basisEquiv_pshEquiv (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
+theorem basisEquiv_pshEquiv_apply (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
     (h' : P'.primitives = {ρ'}) (hx' : P'.IsCanonicalSequence ρ' x') (hdeg : P'.deg ρ' = P.deg ρ)
     (n : ℕ) : (hx.pshEquiv h h' hx' hdeg).basisEquiv (x n) = x' n := by
   apply P'.basis.injective
@@ -203,23 +201,23 @@ theorem natCard_pshEquiv (h : P.primitives = {ρ}) (h' : P'.primitives = {ρ'})
   obtain ⟨x', y', hxy', hx', hy', -⟩ := P'.exists_isCanonicalSequence_pair hρ'
   refine Nat.card_eq_two_iff.2 ⟨hx.pshEquiv h h' hx' hdeg, hx.pshEquiv h h' hy' hdeg,
     fun he => hxy' (funext fun n => ?_), Set.eq_univ_of_forall fun e => ?_⟩
-  · rw [← hx.basisEquiv_pshEquiv h h' hx' hdeg, he, hx.basisEquiv_pshEquiv]
+  · rw [← hx.basisEquiv_pshEquiv_apply h h' hx' hdeg, he, hx.basisEquiv_pshEquiv_apply]
   · have he : P'.IsCanonicalSequence ρ' (e.basisEquiv ∘ x) :=
       e.basisEquiv_eq_of_primitives_eq h h' ▸ e.isCanonicalSequence_comp_iff.2 hx
     refine (hx'.eq_or_eq hρ' hy' hxy' he).imp ?_ ?_ <;> intro hex <;>
       refine PSHEquiv.eq_of_basisEquiv_apply h hx fun n => ?_ <;>
-      rw [hx.basisEquiv_pshEquiv] <;> exact congrFun hex n
+      rw [hx.basisEquiv_pshEquiv_apply] <;> exact congrFun hex n
 
 /-! ### The involution of a universal PSH-algebra -/
 
 /-- The involution `ω` of a universal PSH-algebra: the automorphism that exchanges the two canonical
-sequences over the primitive basis element (`TauCeti.PSHAlgebra.basisEquiv_involution`). -/
+sequences over the primitive basis element (`TauCeti.PSHAlgebra.basisEquiv_involution_apply`). -/
 noncomputable def involution (h : P.primitives = {ρ}) : PSHEquiv P P :=
   have hex := P.exists_isCanonicalSequence_pair (P.isPrimitiveElem_basis_of_primitives_eq h)
   hex.choose_spec.choose_spec.2.1.pshEquiv h h hex.choose_spec.choose_spec.2.2.1 rfl
 
 /-- The involution of a universal PSH-algebra maps each canonical sequence to the other one. -/
-theorem basisEquiv_involution (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
+theorem basisEquiv_involution_apply (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
     (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) (n : ℕ) :
     (involution h).basisEquiv (x n) = y n := by
   have hρ := P.isPrimitiveElem_basis_of_primitives_eq h
@@ -227,7 +225,7 @@ theorem basisEquiv_involution (h : P.primitives = {ρ}) (hx : P.IsCanonicalSeque
   obtain ⟨hne, ha, hb, hall⟩ := hex.choose_spec.choose_spec
   -- `ω` is defined by `ω aₙ = bₙ` for the chosen pair `a, b` of canonical sequences.
   have hab (n : ℕ) : (involution h).basisEquiv (hex.choose n) = hex.choose_spec.choose n :=
-    ha.basisEquiv_pshEquiv h h hb rfl n
+    ha.basisEquiv_pshEquiv_apply h h hb rfl n
   rcases hall x hx with rfl | rfl
   · obtain rfl := (hall y hy).resolve_left hxy.symm
     exact hab n
@@ -243,7 +241,7 @@ theorem involution_ne_refl (h : P.primitives = {ρ}) : involution h ≠ .refl P 
   obtain ⟨x, y, hxy, hx, hy, -⟩ :=
     P.exists_isCanonicalSequence_pair (P.isPrimitiveElem_basis_of_primitives_eq h)
   refine fun he => hxy (funext fun n => ?_)
-  rw [← basisEquiv_involution h hx hy hxy, he, PSHEquiv.basisEquiv_refl, Equiv.refl_apply]
+  rw [← basisEquiv_involution_apply h hx hy hxy, he, PSHEquiv.basisEquiv_refl, Equiv.refl_apply]
 
 /-- The involution of a universal PSH-algebra is an involution. -/
 @[simp]
@@ -252,7 +250,7 @@ theorem involution_trans_involution (h : P.primitives = {ρ}) :
   obtain ⟨x, y, hxy, hx, hy, -⟩ :=
     P.exists_isCanonicalSequence_pair (P.isPrimitiveElem_basis_of_primitives_eq h)
   refine PSHEquiv.eq_of_basisEquiv_apply h hx fun n => ?_
-  simp [basisEquiv_involution h hx hy hxy, basisEquiv_involution h hy hx hxy.symm]
+  simp [basisEquiv_involution_apply h hx hy hxy, basisEquiv_involution_apply h hy hx hxy.symm]
 
 @[simp]
 theorem involution_involution_apply (h : P.primitives = {ρ}) (z : H) :

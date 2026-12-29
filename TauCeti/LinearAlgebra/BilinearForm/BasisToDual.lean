@@ -70,8 +70,6 @@ of the symmetric functions.
   for every `x ≠ 0`.
 * `Module.Basis.toDual_pos`: over an ordered semiring, `b.toDual x y > 0` when `x` and `y` have
   nonnegative coordinates and a common basis vector in their supports.
-* `Module.Basis.toDual_self_eq_one_iff_repr`: for a basis over `ℤ`, `b.toDual x x = 1` exactly
-  when the coordinate vector of `x` is plus or minus a standard unit vector.
 * `Module.Basis.toDual_self_eq_one_iff`: for a basis over `ℤ`, `b.toDual x x = 1` exactly when
   `x = b i` or `x = -b i` for some `i`.
 * `Module.Basis.toDual_self_eq_one_iff_of_nonneg`: if `x` has nonnegative coordinates, then
@@ -339,9 +337,8 @@ section AddCommMonoid
 -- apply to `ℤ`-algebras given as semirings.
 variable {M ι : Type*} [AddCommMonoid M] [Module ℤ M] [DecidableEq ι] (b : Basis ι ℤ M)
 
-/-- The vectors of norm one for the form of a basis over `ℤ` are those whose coordinate vector is
-plus or minus a standard unit vector. -/
-theorem toDual_self_eq_one_iff_repr (x : M) :
+/-- The vectors of norm one in terms of their coordinates. -/
+private theorem toDual_self_eq_one_iff_repr (x : M) :
     b.toDual x x = 1 ↔ ∃ i, b.repr x = Finsupp.single i 1 ∨ b.repr x = -Finsupp.single i 1 := by
   rw [toDual_self_eq_finsuppSum_sq, TauCeti.finsuppSum_sq_eq_one_iff]
 

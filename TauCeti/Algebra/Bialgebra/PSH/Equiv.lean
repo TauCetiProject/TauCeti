@@ -222,6 +222,7 @@ theorem inner_map_map (e : PSHEquiv P P') (x y : H) : P'.inner (e x) (e y) = P.i
   exact LinearMap.congr_fun₂ key x y
 
 /-- An isomorphism of PSH-algebras intertwines the adjoint operators: `e (x* y) = (e x)* (e y)`. -/
+@[simp]
 theorem map_adjoint (e : PSHEquiv P P') (x y : H) :
     e (P.adjoint x y) = P'.adjoint (e x) (e y) := by
   refine P'.ext_inner_right fun z => ?_
@@ -232,11 +233,18 @@ theorem map_adjoint (e : PSHEquiv P P') (x y : H) :
 theorem basisEquiv_apply_one (e : PSHEquiv P P') : e.basisEquiv P.one = P'.one :=
   P'.eq_one_of_deg_eq_zero (by simp)
 
+/-- Isomorphisms of PSH-algebras preserve and reflect primitivity of basis elements. This is the
+simp-normal form of `PSHEquiv.basisEquiv_mem_primitives_iff`. -/
+@[simp]
+theorem isPrimitiveElem_basis_basisEquiv_iff (e : PSHEquiv P P') {ρ : Ω} :
+    Bialgebra.IsPrimitiveElem ℤ (P'.basis (e.basisEquiv ρ)) ↔
+      Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) := by
+  rw [← map_basis, Bialgebra.isPrimitiveElem_map_equiv]
+
 /-- Isomorphisms of PSH-algebras preserve primitive basis elements. -/
 theorem basisEquiv_mem_primitives_iff (e : PSHEquiv P P') {ρ : Ω} :
     e.basisEquiv ρ ∈ P'.primitives ↔ ρ ∈ P.primitives := by
-  rw [PSHAlgebra.mem_primitives, PSHAlgebra.mem_primitives, ← map_basis,
-    Bialgebra.isPrimitiveElem_map_equiv]
+  simp
 
 /-- Isomorphisms of PSH-algebras preserve canonical sequences. -/
 @[simp]
@@ -245,7 +253,7 @@ theorem isCanonicalSequence_comp_iff (e : PSHEquiv P P') {ρ : Ω} {x : ℕ → 
   constructor <;> intro hx <;> refine ⟨?_, fun n => ?_⟩
   · exact e.basisEquiv.injective (hx.apply_zero.trans e.basisEquiv_apply_one.symm)
   · apply EquivLike.injective e
-    simpa [map_adjoint] using hx.adjoint_succ n
+    simpa using hx.adjoint_succ n
   · simp [hx.apply_zero]
   · simp [← map_basis, ← map_adjoint, hx.adjoint_succ]
 
@@ -281,14 +289,14 @@ private theorem exists_eq_basis_of_inner (f : H ≃ₐc[ℤ] H')
     rw [← hmon, hf, PSHAlgebra.inner_basis_left]
     exact (P.repr_primitiveMonomial_nonneg _ α).lt_of_ne'
       (P.repr_primitiveMonomial_weight_ne_zero α)
-  have hnonneg := P'.repr_primitiveMonomial_nonneg ((P.weight α).map ψ) β
-  rcases hβ with hβ | hβ <;> rw [PSHAlgebra.inner_apply, hβ] at hpair
-  · refine ⟨β, P'.basis.repr.injective (by rw [hβ, Module.Basis.repr_self]), ?_⟩
+  rcases hβ with hβ | hβ
+  · refine ⟨β, hβ, ?_⟩
     have hw : P'.weight β = (P.weight α).map ψ :=
-      P'.repr_primitiveMonomial_ne_zero_iff.1 (by simpa using hpair.ne')
+      P'.repr_primitiveMonomial_ne_zero_iff.1 (by simpa [hβ] using hpair.ne')
     rw [← P'.sum_map_deg_weight β, hw, Multiset.map_map, ← P.sum_map_deg_weight α]
     exact congrArg _ (Multiset.map_congr rfl fun ρ _ => hφdeg ρ)
-  · rw [← Finsupp.single_neg, Finsupp.sum_single_index (by simp)] at hpair
+  · have hnonneg := P'.repr_primitiveMonomial_nonneg ((P.weight α).map ψ) β
+    rw [hβ, map_smul, LinearMap.smul_apply, PSHAlgebra.inner_basis_left, neg_one_smul] at hpair
     omega
 
 /-- The basis elements to which an isometric bialgebra isomorphism sends basis elements, as in
@@ -305,8 +313,8 @@ private theorem exists_basisEquiv_of_inner (f : H ≃ₐc[ℤ] H')
     by_contra! hβ
     obtain ⟨x, hx⟩ := EquivLike.surjective f (P'.basis β)
     have hx0 : x = 0 := P.basis.repr.injective <| Finsupp.ext fun α => by
-      rw [← PSHAlgebra.inner_basis_right, ← hf, hx, hg, PSHAlgebra.inner_basis_left,
-        Module.Basis.repr_self, Finsupp.single_eq_of_ne (hβ α).symm, map_zero, zero_apply]
+      rw [← PSHAlgebra.inner_basis_right, ← hf]
+      simp [hx, hg, hβ]
     exact P'.basis.ne_zero β (by rw [← hx, hx0, map_zero])
 
 /-- **Isometric bialgebra isomorphisms**: a bialgebra isomorphism between PSH-algebras that is an
