@@ -440,9 +440,7 @@ theorem mul_log_add_mul_log_sub_le_klBin {a b u v : ℝ}
     rw [mul_log_div _ hy.ne']
     linarith
   have h : 0 ≤ a ∧ 0 ≤ 1 - a ∧ 0 ≤ b ∧ 0 ≤ 1 - b ∧ (b = 0 → a = 0) ∧ (1 - b = 0 → 1 - a = 0) := by
-    simp only [mem_union, mem_prod, mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, mem_Icc,
-      mem_Ioo] at hab
-    grind
+    grind [mem_klBin_domain_iff.1 hab]
   obtain ⟨ha₀, ha₁, hb₀, hb₁, h₀, h₁⟩ := h
   rw [klBin_def]
   linarith [key ha₀ hb₀ h₀ hu, key ha₁ hb₁ h₁ hv]

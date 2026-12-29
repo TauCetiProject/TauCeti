@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
@@ -165,15 +166,10 @@ theorem
       have hlog := Real.log_nonneg (one_le_one_div hδ hsmall.le)
       exact absurd hbad (not_lt.2 (by positivity))
   · filter_upwards [hσ] with θ h
-    have hint := (h.integrable_exp_mul β).div_const (exp c)
-    rw [← ofReal_integral_eq_lintegral_ofReal (by simpa [Real.exp_sub] using hint)
-      (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), ← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc ∫ ω, exp (β * X θ ω - c) ∂μ = mgf (X θ) μ β / exp c := by
-          simp [Real.exp_sub, integral_div, mgf]
-      _ ≤ exp c / exp c := by
-          gcongr
-          simpa [hc, mul_comm] using h.mgf_le β
-      _ = 1 := div_self (Real.exp_pos c).ne'
+    simp_rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos c), div_eq_mul_inv]
+    rw [lintegral_mul_const' _ _ (by simp [Real.exp_pos]),
+      ← ofReal_mgf_eq_lintegral (h.integrable_exp_mul β), ← div_eq_mul_inv]
+    refine ENNReal.div_le_of_le_mul ?_
+    simpa [hc, mul_right_comm] using ENNReal.ofReal_le_ofReal (h.mgf_le β)
 
 end TauCeti
