@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import Mathlib.Algebra.Order.Group.Cone
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.Submodule.DegreeShift
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Spanning
 import TauCeti.RingTheory.Jacobson.Module.Largest
@@ -189,26 +191,20 @@ theorem IsHighestWeightVector.exists_forall_dividedE_smul_eq_zero
     (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤) (i : ι) (x : M) :
     ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0 := by
-  have hx : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  induction hx using Submodule.iSup_induction' with
-  | zero => exact ⟨0, fun r _ => smul_zero _⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨B, hB⟩ := hx
-    obtain ⟨C, hC⟩ := hy
-    exact ⟨max B C, fun r hr => by
-      rw [smul_add, hB r (le_of_max_le_left hr), hC r (le_of_max_le_right hr), add_zero]⟩
-  | mem μ x hx =>
-    -- Only finitely many of the weights `μ + rαᵢ` are in `λ - Q⁺`.
-    have hinj : Function.Injective fun r : ℕ => μ + r • D.root i := fun r s hrs =>
-      (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (add_left_cancel hrs)
-    obtain ⟨B, hB⟩ := ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam μ).preimage
-      hinj.injOn).bddAbove
-    refine ⟨B + 1, fun r hr => by_contra fun hne => ?_⟩
-    have hmem := h.dividedE_smul_mem hx i r
-    obtain ⟨γ, hγ⟩ := D.mem_closure_range_root_iff.mp
-      (hm.sub_mem_closure h hgen ((Submodule.ne_bot_iff _).mpr ⟨_, hmem, hne⟩))
+  -- Only finitely many of the weights `μ + rαᵢ` are in `λ - Q⁺`.
+  have hfin (μ : X) : {r : ℕ | G.piece (μ + r • D.root i) ≠ ⊥}.Finite := by
+    refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam μ).preimage
+      (f := fun r : ℕ => μ + r • D.root i) fun r _ s _ hrs =>
+        (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i
+          (add_left_cancel hrs)).subset fun r hr => ?_
+    obtain ⟨γ, hγ⟩ := D.mem_closure_range_root_iff.mp (hm.sub_mem_closure h hgen hr)
     rw [D.degreeWeight_def] at hγ
-    exact absurd (hB (show r ∈ _ from ⟨⟨γ, by simp [hγ]⟩, Finsupp.single i r, by simp⟩)) (by omega)
+    exact ⟨⟨γ, by simp [hγ]⟩, Finsupp.single i r, by simp⟩
+  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup (e := specializedDividedE D k i) hfin
+    (fun μ x hx r => h.dividedE_smul_mem hx i r)
+    (G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top : x ∈ ⨆ μ, G.piece μ)
+  simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using
+    hasFiniteSupport_iff_eventually_eq_zero.mp hs
 
 variable {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
   [IsScalarTower k (IntegralFormBaseChange D k) M'] {G' : InternalGrading k M' X} {m' : M'}
