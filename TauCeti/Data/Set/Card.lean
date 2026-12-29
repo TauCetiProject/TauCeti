@@ -13,11 +13,11 @@ import TauCeti.Data.Set.Function
 import TauCeti.Data.Set.Pairwise
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
-import TauCeti.Order.WithBot
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Nat
@@ -890,13 +890,13 @@ variable {α : Type*}
 /-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`. -/
 theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D) :
     D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithBot.coe_injective.encard_eq_encard_preimage_add_one (range_coe_eq_compl α) hD
+  WithBot.coe_injective.encard_eq_encard_preimage_add_one isCompl_range_coe.eq_compl hD
 
 /-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`, if that
 part is finite. -/
 theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D)
     (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithBot.coe_injective.ncard_eq_ncard_preimage_add_one (range_coe_eq_compl α) hD hfin
+  WithBot.coe_injective.ncard_eq_ncard_preimage_add_one isCompl_range_coe.eq_compl hD hfin
 
 end WithBot
 
@@ -909,13 +909,13 @@ variable {α : Type*}
 /-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`. -/
 theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D) :
     D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithTop.coe_injective.encard_eq_encard_preimage_add_one (range_coe_eq_compl α) hD
+  WithTop.coe_injective.encard_eq_encard_preimage_add_one isCompl_range_coe.eq_compl hD
 
 /-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`, if that
 part is finite. -/
 theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D)
     (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithTop.coe_injective.ncard_eq_ncard_preimage_add_one (range_coe_eq_compl α) hD hfin
+  WithTop.coe_injective.ncard_eq_ncard_preimage_add_one isCompl_range_coe.eq_compl hD hfin
 
 end WithTop
 

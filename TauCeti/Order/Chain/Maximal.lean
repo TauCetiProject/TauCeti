@@ -81,12 +81,6 @@ section Preorder
 
 variable {α : Type*} [Preorder α] {C : Set α} {a : α}
 
-/-- A maximal chain is also a maximal chain of the dual order. -/
-theorem IsMaxChain.dual (hC : IsMaxChain (· ≤ ·) C) :
-    IsMaxChain (· ≤ ·) (OrderDual.ofDual ⁻¹' C) :=
-  -- The order of `αᵒᵈ` is by definition the flipped order of `α`.
-  hC.symm
-
 /-- The least element of a maximal chain is minimal in the whole order. -/
 theorem IsMaxChain.isMin_of_isLeast (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeast C a) : IsMin a :=
   fun _ hx => ha.2 ((isMaxChain_le_iff_forall.1 hC).2 _ fun _ hy => .inl (hx.trans (ha.2 hy)))
@@ -203,28 +197,21 @@ variable {α : Type*} [PartialOrder α] {a b : α}
 chain. -/
 theorem IsMaxChain.isMin_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
     (hfin : C.Finite) (ha : a ∈ C) : IsMin a ∨ ∃ x ∈ C, x ⋖ a := by
-  by_cases h : ∃ c ∈ C, c < a
-  · obtain ⟨x, ⟨hx, hxa⟩, hge⟩ := (hC.isChain.mono (sep_subset C (· < a))).exists_isGreatest
-      (hfin.sep _) h
-    refine .inr ⟨x, hx, hxa, fun z hxz hza => ?_⟩
-    -- An element strictly between `x` and `a` is comparable to all of `C`, so it lies in `C`.
-    have hz : z ∈ C := (isMaxChain_le_iff_forall.mp hC).2 z fun c hc => by
-      by_cases hca : c < a
-      · exact .inr ((hge ⟨hc, hca⟩).trans hxz.le)
-      · exact .inl (hza.le.trans ((hC.isChain.total ha hc).elim id
-          fun h => (h.eq_or_lt.resolve_right hca).ge))
-    exact hxz.not_ge (hge ⟨hz, hza⟩)
-  · refine .inl (hC.isMin_of_isLeast ⟨ha, fun c hc => ?_⟩)
-    exact (hC.isChain.total ha hc).elim id fun hca => (hca.eq_or_lt.resolve_right
-      fun hlt => h ⟨c, hc, hlt⟩).ge
+  let s : Flag α := .ofIsMaxChain C hC
+  have : Finite s := hfin.to_subtype
+  refine (em (IsMin (⟨a, ha⟩ : s))).imp Flag.isMin_coe.2 fun h => ?_
+  obtain ⟨x, hx⟩ := exists_covBy_of_wellFoundedGT h
+  exact ⟨x, x.property, Flag.coe_covBy_coe.2 hx⟩
 
 /-- An element of a finite maximal chain is maximal in the whole order or is covered by an element
 of the chain. -/
 theorem IsMaxChain.isMax_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
-    (hfin : C.Finite) (ha : a ∈ C) : IsMax a ∨ ∃ x ∈ C, a ⋖ x :=
-  (hC.dual.isMin_or_exists_covBy (hfin.preimage OrderDual.ofDual.injective.injOn)
-    (a := OrderDual.toDual a) ha).imp (fun h => h.ofDual)
-    fun ⟨x, hx, hxa⟩ => ⟨OrderDual.ofDual x, hx, hxa.ofDual⟩
+    (hfin : C.Finite) (ha : a ∈ C) : IsMax a ∨ ∃ x ∈ C, a ⋖ x := by
+  let s : Flag α := .ofIsMaxChain C hC
+  have : Finite s := hfin.to_subtype
+  refine (em (IsMax (⟨a, ha⟩ : s))).imp Flag.isMax_coe.2 fun h => ?_
+  obtain ⟨x, hx⟩ := exists_covBy_of_wellFoundedLT h
+  exact ⟨x, x.property, Flag.coe_covBy_coe.2 hx⟩
 
 /-- Let `a` be an element of a maximal chain `C`. An element lies above everything in `C` below `a`
 and below everything in `C` above `a` if and only if it can take the place of `a`, that is, if it is

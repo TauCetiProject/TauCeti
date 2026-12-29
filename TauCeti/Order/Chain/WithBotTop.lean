@@ -8,10 +8,10 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.WithBot
+import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 import Mathlib.Order.Hom.WithTopBot
 import TauCeti.Data.Set.Card
 import TauCeti.Order.Chain.Maximal
-import TauCeti.Order.WithBot
 
 /-!
 # Maximal chains after adjoining a least or a greatest element
@@ -93,14 +93,14 @@ namespace WithBot
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithBot α)} :
     IsMaxChain (· ≤ ·) D ↔ ⊥ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
-  coeOrderHom.isMaxChain_iff_of_range_eq_compl (range_coe_eq_compl α) fun _ => .inl bot_le
+  coeOrderHom.isMaxChain_iff_of_range_eq_compl isCompl_range_coe.eq_compl fun _ => .inl bot_le
 
 /-- All maximal chains of `WithBot α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithBot α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
       ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
-  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (range_coe_eq_compl α)
+  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl isCompl_range_coe.eq_compl
     fun _ => .inl bot_le
 
 end WithBot
@@ -111,14 +111,14 @@ namespace WithTop
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithTop α)} :
     IsMaxChain (· ≤ ·) D ↔ ⊤ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
-  coeOrderHom.isMaxChain_iff_of_range_eq_compl (range_coe_eq_compl α) fun _ => .inr le_top
+  coeOrderHom.isMaxChain_iff_of_range_eq_compl isCompl_range_coe.eq_compl fun _ => .inr le_top
 
 /-- All maximal chains of `WithTop α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithTop α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
       ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
-  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (range_coe_eq_compl α)
+  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl isCompl_range_coe.eq_compl
     fun _ => .inr le_top
 
 end WithTop
