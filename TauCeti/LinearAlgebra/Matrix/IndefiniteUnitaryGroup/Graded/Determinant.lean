@@ -75,7 +75,7 @@ or `N` is a unit. -/
 theorem Matrix.Grading.isUnit_gram_iff {ι X R : Type*} [Fintype ι] [DecidableEq ι]
     [DecidableEq X] [CommRing R] {J : Matrix ι ι R} {m : ℕ} {N c : R} (Y : J.Grading X m N c) :
     IsUnit J ↔ Even m ∨ IsUnit N := by
-  have : Finite X := .of_injective _ (Y.indexEquiv.symm.injective.comp Sum.inl_injective)
+  have := Y.finite_left
   have := Fintype.ofFinite X
   rw [Matrix.isUnit_iff_isUnit_det, ← TauCeti.isUnit_det_gradedGram_iff (X := X),
     ← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]

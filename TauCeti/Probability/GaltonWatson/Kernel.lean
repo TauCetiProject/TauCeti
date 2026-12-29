@@ -126,6 +126,11 @@ theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
 
+/-- The zero measure has mean `0`. -/
+@[simp]
+theorem offspringMean_zero : (0 : Measure ℕ).offspringMean = 0 := by
+  rw [offspringMean_def, lintegral_zero_measure]
+
 /-- The point mass at `n` has mean `n`. -/
 @[simp]
 theorem offspringMean_dirac (n : ℕ) : (dirac n).offspringMean = n := by

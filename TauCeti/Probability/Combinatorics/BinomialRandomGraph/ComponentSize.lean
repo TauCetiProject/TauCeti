@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Exploration.Component
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 public import TauCeti.Probability.Distributions.Binomial.StochasticOrder
 public import TauCeti.Probability.ProductMeasure
+import TauCeti.Combinatorics.SimpleGraph.Exploration.History
 import TauCeti.Probability.Distributions.Binomial.TwoRounds
 
 /-!
@@ -153,31 +154,22 @@ theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_
   rcases Set.eq_empty_or_nonempty {G : SimpleGraph V | s.discoveries G = N} with hE | ⟨G₀, rfl⟩
   · simp [hE]
   rw [← step_def]
-  -- The discoveries are read off the pairs joining the current vertex to the unseen vertices.
-  set S₁ : Set (Sym2 V) := {e | ∃ u ∈ s.current, ∃ x ∈ s.unseen, e = s(u, x)}
-  -- The exploration from the next state only reads pairs of unprocessed vertices.
+  -- The discoveries are read off the pairs tested by the current vertex, while the exploration from
+  -- the next state only reads pairs of unprocessed vertices.
   set S₂ : Set (Sym2 V) := {e | ∀ x ∈ e, x ∉ s.processed ∪ s.current}
-  have hS : Disjoint S₁ S₂ := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨u, hu, x, -, rfl⟩ h
+  have hS : Disjoint (s.testedPairs : Set (Sym2 V)) S₂ := by
+    refine Set.disjoint_left.2 fun e he h ↦ ?_
+    obtain ⟨u, hu, x, -, rfl⟩ := mem_testedPairs.1 he
     exact h u (Sym2.mem_mk_left u x) (mem_union_right _ hu)
-  refine (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint
-    (iIndepFun_mem_edgeSet_binomialRandom p) measurable_mem_edgeSet_apply hS) _ _
-    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
-    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
-  · rintro G G' hGG' hG
-    simp only [Set.mem_ofPred_eq] at hG ⊢
-    rw [← hG]
-    ext x
-    simp only [mem_discoveries]
-    refine and_congr_right fun hx ↦ exists_congr fun u ↦ and_congr_right fun hu ↦ ?_
-    simpa [← mem_edgeSet] using (hGG' _ ⟨u, hu, x, hx, rfl⟩).symm
-  · intro G G' hGG' hG t ht
-    rw [← iterate_step_eq_of_adj_iff (s := s.step G₀) (disjoint_step hd G₀) (G := G)
-      (fun x hx y hy ↦ ?_) t]
-    · exact hG t ht
-    simp only [step_processed, mem_union, not_or] at hx hy
-    simpa [← mem_edgeSet] using hGG' s(x, y) (by simpa [S₂] using ⟨hx, hy⟩)
+  refine binomialRandom_inter_eq_mul_of_disjoint p hS
+    (fun G G' hGG' hG ↦
+      (discoveries_eq_discoveries_iff.2 fun e he ↦ (hGG' e he).symm).trans hG)
+    fun G G' hGG' hG t ht ↦ ?_
+  rw [← iterate_step_eq_of_adj_iff (s := s.step G₀) (disjoint_step hd G₀) (G := G)
+    (fun x hx y hy ↦ ?_) t]
+  · exact hG t ht
+  simp only [step_processed, mem_union, not_or] at hx hy
+  simpa using hGG' s(x, y) (by simpa [S₂] using ⟨hx, hy⟩)
 
 /-- **Splitting the survival event at the first step.** From a state `s` with a waiting vertex,
 the exploration of `G(V, p)` keeps a waiting vertex for `j + 1` steps with the probability

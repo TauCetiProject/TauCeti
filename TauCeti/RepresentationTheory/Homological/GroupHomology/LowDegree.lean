@@ -42,6 +42,10 @@ to the restricted sequence and retains the quotient-group action.
   `Representation.Coinvariants.ker A.ρ`.
 * `TauCeti.groupHomology.H0π_comp_H0IsoOfForallMemZpowers_hom`: `H0IsoOfForallMemZpowers` sends
   the class of `a` to the class of `a`.
+* `TauCeti.groupHomology.d_comp_chainsIso₀_hom_comp_coinvariantsMk`,
+  `TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk`,
+  `TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective`: the sequence
+  `C₁(G, A) ⟶ C₀(G, A) ⟶ A_G ⟶ 0` of inhomogeneous chains and coinvariants is exact.
 * `TauCeti.groupHomology.homologyMap_inhomogeneousChainsToCoinvariants`: in degree `0`,
   `inhomogeneousChainsToCoinvariants` induces Mathlib's isomorphism `groupHomology.H0Iso`.
 * `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`: if every element of `G` is an
@@ -112,13 +116,37 @@ section ToCoinvariants
 
 open CategoryTheory HomologicalComplex Rep
 
+/-- The projection from the inhomogeneous `0`-chains of `A` to the coinvariants `A_G` vanishes on
+the image of the differential. -/
+@[reassoc (attr := simp)]
+theorem d_comp_chainsIso₀_hom_comp_coinvariantsMk :
+    (inhomogeneousChains A).d 1 0 ≫ (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A = 0 := by
+  rw [← reassoc_of% comp_d₁₀_eq, d₁₀_comp_coinvariantsMk, Limits.comp_zero]
+
+/-- The kernel of the projection from the inhomogeneous `0`-chains of `A` to the coinvariants `A_G`
+is the image of the differential. -/
+theorem exact_d_chainsIso₀_hom_comp_coinvariantsMk :
+    Function.Exact ((inhomogeneousChains A).d 1 0).hom
+      ((chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A).hom := by
+  let e : ShortComplex.mk _ _ (d_comp_chainsIso₀_hom_comp_coinvariantsMk A) ≅ shortComplexH0 A :=
+    ShortComplex.isoMk (chainsIso₁ A) (chainsIso₀ A) (Iso.refl _) (comp_d₁₀_eq A)
+      (Category.comp_id _).symm
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (ShortComplex.exact_of_iso e.symm (shortComplexH0_exact A))
+
+/-- Every element of the coinvariants `A_G` is the class of an inhomogeneous `0`-chain. -/
+theorem chainsIso₀_hom_comp_coinvariantsMk_surjective :
+    Function.Surjective ((chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A).hom := by
+  rw [← ModuleCat.epi_iff_surjective]
+  infer_instance
+
 /-- The quotient map `A ⟶ A_G`, as a chain map from the inhomogeneous chains of `A` to `A_G` placed
 in degree `0`. -/
 noncomputable def inhomogeneousChainsToCoinvariants :
     inhomogeneousChains A ⟶
       (single _ (ComplexShape.down ℕ) 0).obj ((coinvariantsFunctor k G).obj A) :=
-  (ChainComplex.toSingle₀Equiv _ _).symm ⟨(chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A, by
-    rw [← reassoc_of% comp_d₁₀_eq, d₁₀_comp_coinvariantsMk, Limits.comp_zero]⟩
+  (ChainComplex.toSingle₀Equiv _ _).symm ⟨(chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A,
+    d_comp_chainsIso₀_hom_comp_coinvariantsMk A⟩
 
 /-- In degree `0`, the chain map `inhomogeneousChainsToCoinvariants` is the quotient map
 `A ⟶ A_G`. -/

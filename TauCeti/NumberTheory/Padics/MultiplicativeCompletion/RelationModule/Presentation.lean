@@ -49,8 +49,6 @@ open Additive
 variable (p : ℕ) [Fact p.Prime] (K L : Type) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [Normal K L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [CharZero L]
-  [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
   {ι : Type} [Fintype ι] [DecidableEq ι] {g : ι → L ≃ₐ[K] L}
   (hg : Subgroup.closure (Set.range g) = ⊤) (j : L →ₐ[K] SeparableClosure K)
   (φ : freeProfiniteGroup ι →ₜ* AbsoluteGaloisGroup K)
@@ -69,8 +67,7 @@ theorem presentation_ker_le_comap :
   simpa using (hφ r).trans (MonoidHom.mem_ker.mp hr)
 
 include hφ in
-omit [Fintype ι] [DecidableEq ι] [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] in
+omit [Fintype ι] [DecidableEq ι] in
 /-- Restricting a presentation of `G_K` to the presentation kernel and reading it through local
 reciprocity gives a continuous surjection from `R^ab(p)` onto `A(L)`. -/
 private theorem exists_surjective_continuousMonoidHom (hsurj : Function.Surjective φ) :
