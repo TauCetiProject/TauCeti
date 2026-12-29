@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Analysis.Complex.ClosedAnnulus
 public import TauCeti.Dynamics.Flow.ChainTransitive
 public import TauCeti.Dynamics.Flow.ConstantVelocity
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -17,10 +18,10 @@ import TauCeti.Dynamics.Flow.OmegaLimit
 
 Two examples delimit the notion of an internally chain transitive set.
 
-* For `rotation`, the flow `z ↦ eⁱᵗ z` on `ℂ`, the closed annulus `annulus = {z | 1 ≤ ‖z‖ ≤ 2}` is
-  internally chain transitive but is not a single orbit: chains drift from one circle to another in
-  small radial jumps. So chain transitivity alone does not characterize periodic orbits, although
-  every periodic orbit has it.
+* For `rotation`, the flow `z ↦ eⁱᵗ z` on `ℂ`, the closed annulus `1 ≤ ‖z‖ ≤ 2`
+  (`Complex.closedAnnulus 1 2`) is internally chain transitive but is not a single orbit: chains
+  drift from one circle to another in small radial jumps. So chain transitivity alone does not
+  characterize periodic orbits, although every periodic orbit has it.
 * For the translation flow `x ↦ x + t` on `ℝ`, the whole line is connected and invariant but is not
   internally chain transitive: chains whose errors are smaller than their times only move to the
   right.
@@ -46,28 +47,22 @@ noncomputable def rotation : Flow ℝ ℂ where
 theorem rotation_apply (t : ℝ) (z : ℂ) : rotation t z = Circle.exp t * z :=
   (rfl)
 
-/-- The closed annulus `{z | 1 ≤ ‖z‖ ≤ 2}` in `ℂ`. -/
-def annulus : Set ℂ :=
-  {z | ‖z‖ ∈ Icc 1 2}
-
-@[simp]
-theorem mem_annulus {z : ℂ} : z ∈ annulus ↔ 1 ≤ ‖z‖ ∧ ‖z‖ ≤ 2 :=
-  Iff.rfl
-
-/-- The closed annulus is preconnected. -/
-theorem isPreconnected_annulus : IsPreconnected annulus := by
-  simpa only [sub_zero, annulus, mem_Icc] using isPreconnected_setOf_le_norm_sub_le
-    (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) (0 : ℂ) 1 2
-
-/-- The closed annulus is internally chain transitive for the rotation flow. -/
-theorem isInternallyChainTransitive_annulus : IsInternallyChainTransitive rotation annulus :=
-  isPreconnected_annulus.isInternallyChainTransitive fun _ _ ↦
+/-- The closed annulus `1 ≤ ‖z‖ ≤ 2` is internally chain transitive for the rotation flow. -/
+theorem isInternallyChainTransitive_closedAnnulus :
+    IsInternallyChainTransitive rotation (Complex.closedAnnulus 1 2) := by
+  have h : IsPreconnected (Complex.closedAnnulus 1 2) := by
+    convert isPreconnected_setOf_le_norm_sub_le
+      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) (0 : ℂ) 1 2 using 1
+    ext z
+    simp
+  exact h.isInternallyChainTransitive fun _ _ ↦
     Flow.mem_omegaLimit_self_of_apply_eq_self Real.two_pi_pos (by simp)
 
-/-- The closed annulus is not a single orbit of the rotation flow. -/
-theorem annulus_ne_orbit (z : ℂ) : annulus ≠ Flow.orbit rotation z := by
+/-- The closed annulus `1 ≤ ‖z‖ ≤ 2` is not a single orbit of the rotation flow. -/
+theorem closedAnnulus_ne_orbit (z : ℂ) :
+    Complex.closedAnnulus 1 2 ≠ Flow.orbit rotation z := by
   intro h
-  have key {w : ℂ} (hw : w ∈ annulus) : ‖w‖ = ‖z‖ := by
+  have key {w : ℂ} (hw : w ∈ Complex.closedAnnulus 1 2) : ‖w‖ = ‖z‖ := by
     obtain ⟨t, rfl⟩ := rotation.mem_orbit_iff.1 (h ▸ hw)
     simp
   have h₁ := key (w := 1) (by simp)

@@ -224,11 +224,10 @@ theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
 /-- A point `x` of a flow with `ϕ P x = x` for a positive time `P` lies in its own ω-limit set. -/
 theorem mem_omegaLimit_self_of_apply_eq_self {T : Type*} [TopologicalSpace T] [AddCommMonoid T]
     [PartialOrder T] [IsDirectedOrder T] [Archimedean T] {ϕ : Flow T α} {x : α} {P : T}
-    (hP : 0 < P) (hx : ϕ P x = x) : x ∈ ω atTop ϕ {x} := by
-  refine (mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).2 (mapClusterPt_iff_frequently.2
-    fun s hs ↦ frequently_atTop.2 fun t ↦ ?_)
-  obtain ⟨n, hn⟩ := Archimedean.arch t hP
-  exact ⟨n • P, hn, by simpa only [nsmul_apply_eq_self hx n] using mem_of_mem_nhds hs⟩
+    (hP : 0 < P) (hx : ϕ P x = x) : x ∈ ω atTop ϕ {x} :=
+  (mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).2 <| mapClusterPt_iff_frequently.2 fun _ hs ↦
+    (frequently_apply_eq_self_of_apply_eq_self hP hx).mono fun _ h ↦
+      mem_of_eq_of_mem h (mem_of_mem_nhds hs)
 
 /-! ### Semiflows
 

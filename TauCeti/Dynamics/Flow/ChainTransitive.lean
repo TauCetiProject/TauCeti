@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.ChainTransitive
 public import TauCeti.Dynamics.Flow.Basic
+public import TauCeti.Dynamics.PseudoOrbit.ChainTransitive
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Dynamics.OmegaLimit
 
