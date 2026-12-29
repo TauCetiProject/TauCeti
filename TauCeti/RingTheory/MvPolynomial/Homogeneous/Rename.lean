@@ -26,7 +26,7 @@ variable {σ τ υ R : Type*} [CommSemiring R]
 variable (R) in
 /-- Renaming the variables along `f : σ → τ`, as a graded ring homomorphism for the gradings of the
 polynomial rings by total degree. -/
-@[expose] noncomputable def renameGraded (f : σ → τ) :
+noncomputable def renameGraded (f : σ → τ) :
     homogeneousSubmodule σ R →+*ᵍ homogeneousSubmodule τ R where
   __ := (rename f : MvPolynomial σ R →ₐ[R] MvPolynomial τ R).toRingHom
   map_mem hp := (mem_homogeneousSubmodule _ _).mpr
