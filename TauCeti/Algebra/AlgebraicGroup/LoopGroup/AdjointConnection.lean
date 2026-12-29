@@ -168,7 +168,7 @@ private theorem mem_range_mapValue_of_tangentDeriv_mem [HasUniqueDiv R]
     (hx : (relativeLaurentSeriesDerivation k R).tangentDeriv x ∈
       LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k))) :
     x ∈ LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) := by
-  rw [mem_range_mapValue_ofPowerSeriesAlg_iff] at hx ⊢
+  rw [Derivation.mem_range_mapValue_ofPowerSeriesAlg_iff] at hx ⊢
   intro h n hn
   have := hx h (n - 1) (by omega)
   rw [Derivation.algEquivSelf_tangentDeriv_apply, relativeLaurentSeriesDerivation_apply,
@@ -221,9 +221,9 @@ theorem adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff [HasUniqueDiv R]
     let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
     have hφ : Function.Injective φ :=
       Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
-    rw [← mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff hφ] at hx ⊢
+    rw [← Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff hφ] at hx ⊢
     rw [Derivation.mapValue_adConnection _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
-      mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hx
+      Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hx
     exact mem_range_mapValue_of_adConnection_mem_of_rat hx
   · rintro ⟨y, rfl⟩
     exact ⟨_, Derivation.mapValue_adConnection (d⁄dX.restrictScalars k) _ _

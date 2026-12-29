@@ -328,8 +328,8 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq [HasUniqueDiv R]
     Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
   have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
   rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
-    mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg,
-    mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hS
+    Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg,
+    Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hS
   obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
   obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
     ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
