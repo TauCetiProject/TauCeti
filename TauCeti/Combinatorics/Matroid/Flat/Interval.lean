@@ -160,6 +160,7 @@ lemma eRk_iciOrderIso_add_eRk (F : M.Flat) (H : Ici F) :
   rw [coe_iciOrderIso, eRk_contract_add_eRk, sdiff_union_of_subset H.property]
 
 /-- The contraction by a flat has rank zero only when the flat is the whole ground set. -/
+@[simp]
 lemma eRank_contract_eq_zero_iff (F : M.Flat) : (M ／ (F : Set α)).eRank = 0 ↔ F = ⊤ := by
   have := F.isFlat.contract_loopless
   rw [eRank_eq_zero_iff_eq_emptyOn, ← ground_eq_empty_iff, contract_ground, sdiff_eq_empty,

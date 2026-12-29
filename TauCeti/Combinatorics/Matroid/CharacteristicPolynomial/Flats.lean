@@ -128,10 +128,8 @@ theorem coeff_characteristicPolynomial_toNat_eRank_sub_one [M.Loopless] (h : 0 <
   have hmu : ∀ F ∈ (Finset.univ.filter fun F : M.Flat ↦ (M.eRk F).toNat = 1),
       IncidenceAlgebra.mu ℤ ⊥ F = -1 := by
     intro F hF
-    refine IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ ((Flat.covBy_iff_le_and_eRk_eq
-      (M.isRkFinite_set _)).2 ⟨bot_le, ?_⟩)
-    rw [← ENat.natCast_toNat (eRk_ne_top_iff.2 (M.isRkFinite_set F)), (mem_filter.1 hF).2,
-      Flat.eRk_eq_zero_iff.2 rfl, zero_add, Nat.cast_one]
+    exact IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ (bot_covBy_iff.2 (Flat.isAtom_iff_eRk_eq_one.2
+      ((ENat.toNat_eq_iff one_ne_zero).1 (mem_filter.1 hF).2)))
   rw [coeff_characteristicPolynomial_toNat_eRank_sub M hr, sum_congr rfl hmu, sum_const,
     doublyIndexedWhitneyNumber_zero_left_eq_card]
   simp

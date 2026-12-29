@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.Prod
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # Doubly indexed Whitney numbers of a matroid
@@ -32,6 +33,12 @@ of the restriction `M ↾ G`.
 
 * `Matroid.doublyIndexedWhitneyNumber_zero_left`: `W_{0,j}` is the number of flats of rank `j`.
   `Matroid.doublyIndexedWhitneyNumber_zero_left_eq_card` counts them as a `Finset`.
+* `Matroid.doublyIndexedWhitneyNumber_zero_zero`, `Matroid.doublyIndexedWhitneyNumber_self`,
+  `Matroid.doublyIndexedWhitneyNumber_eq_zero_of_lt`,
+  `Matroid.doublyIndexedWhitneyNumber_eq_zero_of_toNat_eRank_lt`: the boundary values,
+  `W_{0,0} = 1`, `W_{i,i} = W_{0,i}`, and `W_{i,j} = 0` for `j < i` or `r(M) < j`.
+* `Matroid.doublyIndexedWhitneyNumber_eq_of_orderIso`: `W_{i,j}` depends only on the lattice of
+  flats.
 * `Matroid.ncard_setOf_le_toNat_eRk_eq_contract`, `Matroid.ncard_setOf_le_toNat_eRk_eq_restrict`:
   the flats of rank `j` above a flat `F`, and those of rank `i` below a flat `G`, counted in the
   contraction `M ／ F` and in the restriction `M ↾ G`.
@@ -83,7 +90,73 @@ theorem doublyIndexedWhitneyNumber_zero_left_eq_card [M.RankFinite] [Fintype M.F
       (Finset.univ.filter fun G : M.Flat ↦ (M.eRk G).toNat = j).card := by
   rw [doublyIndexedWhitneyNumber_zero_left, ← ncard_coe_finset, Finset.coe_filter_univ]
 
+/-- In a matroid of finite rank, `W_{0,0} = 1`: the flat of loops is the only flat of rank zero. -/
+@[simp]
+theorem doublyIndexedWhitneyNumber_zero_zero [M.RankFinite] :
+    M.doublyIndexedWhitneyNumber 0 0 = 1 := by
+  rw [doublyIndexedWhitneyNumber_zero_left, ← ncard_singleton (⊥ : M.Flat)]
+  congr 1
+  ext G
+  exact Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _)
+
+/-- `W_{i,i} = W_{0,i}`: a flat of finite rank contained in a flat of the same rank is equal to
+it, and a flat of nonzero finite rank only contains flats of finite rank. -/
+theorem doublyIndexedWhitneyNumber_self (i : ℕ) :
+    M.doublyIndexedWhitneyNumber i i = M.doublyIndexedWhitneyNumber 0 i := by
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · rfl
+  -- A flat whose rank, read as a natural number, is `i > 0` has finite rank.
+  have hfin {F : M.Flat} (hF : (M.eRk F).toNat = i) : M.IsRkFinite F :=
+    eRk_ne_top_iff.1 fun h ↦ hi.ne' (by rw [← hF, h, ENat.toNat_top])
+  have key {F G : M.Flat} (hle : F ≤ G) (hG : (M.eRk G).toNat = i)
+      (h : (M.eRk F).toNat = (M.eRk G).toNat) : F = G := by
+    have hF := hfin (h.trans hG)
+    refine hle.eq_of_not_lt fun hlt ↦ ?_
+    have := Flat.eRk_lt_eRk_of_lt hlt hF
+    rw [← ENat.natCast_toNat (eRk_ne_top_iff.2 hF),
+      ← ENat.natCast_toNat (eRk_ne_top_iff.2 (hfin hG)), h] at this
+    exact lt_irrefl _ this
+  rw [doublyIndexedWhitneyNumber_def, doublyIndexedWhitneyNumber_def]
+  refine ncard_congr (fun p _ ↦ (⊥, p.2)) (fun p hp ↦ ⟨bot_le, by simp, hp.2.2⟩)
+    (fun p q hp hq h ↦ ?_) fun q hq ↦ ⟨(q.2, q.2), ⟨le_rfl, hq.2.2, hq.2.2⟩, ?_⟩
+  · have h₂ : p.2 = q.2 := (Prod.ext_iff.1 h).2
+    exact Prod.ext ((key hp.1 hp.2.2 (hp.2.1.trans hp.2.2.symm)).trans
+      (h₂.trans (key hq.1 hq.2.2 (hq.2.1.trans hq.2.2.symm)).symm)) h₂
+  · have hq₁ : M.IsRkFinite q.1 :=
+      (hfin hq.2.2).subset (SetLike.coe_subset_coe.2 hq.1)
+    exact Prod.ext ((Flat.toNat_eRk_eq_zero_iff hq₁).1 hq.2.1).symm rfl
+
+/-- In a matroid of finite rank, `W_{i,j} = 0` for `j < i`, as a flat contained in another has at
+most its rank. -/
+theorem doublyIndexedWhitneyNumber_eq_zero_of_lt [M.RankFinite] {i j : ℕ} (h : j < i) :
+    M.doublyIndexedWhitneyNumber i j = 0 := by
+  rw [doublyIndexedWhitneyNumber_def]
+  refine (congrArg ncard (eq_empty_iff_forall_notMem.2 ?_)).trans (ncard_empty _)
+  rintro ⟨F, G⟩ ⟨hFG, rfl, rfl⟩
+  exact h.not_ge (M.toNat_eRk_mono hFG)
+
+/-- In a matroid of finite rank, `W_{i,j} = 0` for `r(M) < j`, as no flat has rank above the rank
+of the matroid. -/
+theorem doublyIndexedWhitneyNumber_eq_zero_of_toNat_eRank_lt [M.RankFinite] {i j : ℕ}
+    (h : M.eRank.toNat < j) : M.doublyIndexedWhitneyNumber i j = 0 := by
+  rw [doublyIndexedWhitneyNumber_def]
+  refine (congrArg ncard (eq_empty_iff_forall_notMem.2 ?_)).trans (ncard_empty _)
+  rintro ⟨F, G⟩ ⟨-, -, rfl⟩
+  exact h.not_ge (M.toNat_eRk_le_toNat_eRank G)
+
 variable {M}
+
+/-- The doubly indexed Whitney numbers depend only on the lattice of flats. -/
+theorem doublyIndexedWhitneyNumber_eq_of_orderIso {β : Type*} {N : Matroid β}
+    (e : M.Flat ≃o N.Flat) (i j : ℕ) :
+    M.doublyIndexedWhitneyNumber i j = N.doublyIndexedWhitneyNumber i j := by
+  rw [doublyIndexedWhitneyNumber_def, doublyIndexedWhitneyNumber_def]
+  refine ncard_congr (fun p _ ↦ (e p.1, e p.2)) (fun p hp ↦ ?_)
+    (fun p q _ _ h ↦ Prod.ext (e.injective (Prod.ext_iff.1 h).1) (e.injective (Prod.ext_iff.1 h).2))
+    fun q hq ↦ ⟨(e.symm q.1, e.symm q.2), ?_, by simp⟩
+  · simpa only [mem_ofPred_eq, e.le_iff_le, Flat.eRk_orderIso_apply] using hp
+  · rw [mem_ofPred_eq, ← e.le_iff_le, ← Flat.eRk_orderIso_apply e, ← Flat.eRk_orderIso_apply e]
+    simpa using hq
 
 /-- In a matroid of finite rank, the flats of rank `j` containing a flat `F` of rank at most `j`
 correspond to the flats of rank `j - r(F)` of the contraction `M ／ F`. -/
@@ -104,8 +177,7 @@ theorem ncard_setOf_le_toNat_eRk_eq_contract [M.RankFinite] (F : M.Flat) {j : �
   · refine ⟨(Flat.iciOrderIso F).symm H, ⟨((Flat.iciOrderIso F).symm H).property, ?_⟩, by simp⟩
     have h := hrk ((Flat.iciOrderIso F).symm H)
     have hH' : ((M ／ (F : Set α)).eRk H).toNat = j - (M.eRk F).toNat := hH
-    have hle := ENat.toNat_le_toNat (M.eRk_mono ((Flat.iciOrderIso F).symm H).property)
-      (eRk_ne_top_iff.2 (M.isRkFinite_set _))
+    have hle := M.toNat_eRk_mono ((Flat.iciOrderIso F).symm H).property
     rw [OrderIso.apply_symm_apply, hH'] at h
     omega
 
