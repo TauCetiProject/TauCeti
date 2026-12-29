@@ -112,7 +112,7 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
       (H t).roots.countP (c < ·) = (H t').roots.countP (c < ·) :=
     countP_lt_roots_smul_add_smul_eq hdeg hlc h hS hS01 hc ht ht'
   have hH0 : H t₀ ≠ 0 := fun h0 => by
-    simpa [H, h0] using degree_smul_add_smul hdeg
+    simpa [H, h0] using degree_smul_add_smul (S := ℝ) hdeg
       (mul_add_mul_ne_zero_of_mul_pos hlc ht₀.1.le (sub_nonneg.2 ht₀.2.le) (by simp))
   -- an interval `[c₁, c₂]` around `x₀` in which `x₀` is the only root of `H t₀`
   obtain ⟨c₁, c₂, h₁, h₂, hc₁, hc₂, hroots⟩ := exists_Icc_forall_mem_roots_eq hH0 x₀
