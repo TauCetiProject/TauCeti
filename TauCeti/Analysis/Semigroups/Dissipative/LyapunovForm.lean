@@ -32,7 +32,7 @@ strictly dissipative.
   quadratic form along every orbit.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_form_dissipation`: the growth
   bound.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_generator_inner_le`: the
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_inner_generator_le`: the
   dissipativity criterion.
 
 ## References
@@ -111,7 +111,7 @@ theorem hasGrowthBound_of_form_dissipation {a b : ℝ} (ha : 0 < a) (hab : a ≤
 /-- **Dissipativity criterion.** If the generator `L` of a semigroup `T` satisfies
 `⟪L x, x⟫ ≤ -λ ‖x‖ ^ 2` on its domain, then `‖T t‖ ≤ exp (-λ t)` for every `t ≥ 0`. This is
 `hasGrowthBound_of_form_dissipation` for the quadratic form `‖x‖ ^ 2`; `λ` need not have a sign. -/
-theorem hasGrowthBound_of_generator_inner_le
+theorem hasGrowthBound_of_inner_generator_le
     (hdiss : ∀ x : T.generator.domain, ⟪T.generator x, (x : H)⟫_ℝ ≤ -lam * ‖(x : H)‖ ^ 2) :
     T.HasGrowthBound (-lam) 1 := by
   simpa using hasGrowthBound_of_form_dissipation (T := T) (M := .id ℝ H) (lam := lam) one_pos le_rfl
