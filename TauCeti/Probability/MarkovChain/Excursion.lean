@@ -24,9 +24,10 @@ of the path seen from its first entrance, and this shifted path has the law of t
 `x` by the strong Markov property.
 
 It follows that the sums of a function over the successive return cycles to `x` are independent
-copies, from every such initial law, of the cycle sum of the chain started at `x`. The strong law
-of large numbers then gives, from every such initial law, the almost sure convergence of their
-averages to the integral of the function against the cycle occupation measure.
+copies, from every such initial law, of the cycle sum of the chain started at `x`. If the function
+is integrable for the cycle occupation measure of `x`, the strong law of large numbers gives, from
+every initial measure, the convergence of their averages to its integral against that measure,
+almost surely on the event that the chain enters `x`.
 
 ## Main statements
 
@@ -37,7 +38,8 @@ averages to the integral of the function against the cycle occupation measure.
 * `ProbabilityTheory.Kernel.IsRecurrent.identDistrib_sum_excursion_cycleSum`: each of them is
   distributed as the cycle sum of the chain started at `x`.
 * `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
-  large numbers for the sums over the successive return cycles.
+  large numbers for the sums over the successive return cycles of a function integrable for the
+  cycle occupation measure.
 
 ## References
 
@@ -56,6 +58,17 @@ namespace ProbabilityTheory.Kernel
 
 variable {α : Type*} [Countable α] [MeasurableSpace α] [MeasurableSingletonClass α]
   {κ : Kernel α α} [IsMarkovKernel κ] {x : α} {ν : Measure α} [IsProbabilityMeasure ν]
+
+omit [Countable α] [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- The excursions of a path from `x` are those of the path seen from its first entrance to `x`. -/
+private theorem excursion_shift_iterate_of_hittingAfter_eq {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 0 = n) (k : ℕ) :
+    excursion ((shift α)^[n] w) x k = excursion w x k := by
+  have hθ : (shift α)^[n] w = fun i => w (n + i) :=
+    funext fun i => by rw [shift_iterate_apply, add_comm]
+  rw [hθ]
+  exact (excursion_eq_of_forall_ne (fun i hi => Function.notMem_of_lt_hittingAfter (Nat.zero_le i)
+    ((WithTop.coe_lt_coe.2 hi).trans_eq hn.symm)) k).symm
 
 /-- **The excursions of a chain from an arbitrary initial law.** Let `x` be a recurrent state of a
 chain on a countable state space, and let the chain started from the probability `ν` enter `x`
@@ -86,26 +99,19 @@ theorem IsRecurrent.hasLaw_excursion (hx : κ.IsRecurrent x)
   -- Its excursions are those of the path.
   have hcongr : (fun (w : ℕ → α) k => excursion w x k) =ᵐ[markovChainLaw ν κ]
       (fun w k => excursion w x k) ∘ stoppedValue (fun n => (shift α)^[n]) σ := by
-    filter_upwards [hσtop, ae_of_ae_map hθm.aemeasurable (hlaw ▸ hret)] with w hw hinf
+    filter_upwards [hσtop] with w hw
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
-    have hθ : stoppedValue (fun n => (shift α)^[n]) σ w = fun i => w (n + i) := by
-      funext i
-      rw [stoppedValue_of_eq (i := n) hn.symm, shift_iterate_apply, add_comm]
     have hσw : σ w = Function.hittingAfter w {x} 0 := by simp only [σ, successiveVisit_zero]
-    have hne : ∀ i < n, w i ≠ x := fun i hi =>
-      Function.notMem_of_lt_hittingAfter (Nat.zero_le i)
-        (by rw [← hσw, ← hn]; exact_mod_cast hi)
-    rw [hθ] at hinf
     funext k
-    simp only [Function.comp_apply, hθ]
-    exact excursion_eq_of_forall_ne hne (exists_visitCount_of_infinite hinf (k + 1))
+    rw [Function.comp_apply, stoppedValue_of_eq (i := n) hn.symm,
+      excursion_shift_iterate_of_hittingAfter_eq (hσw ▸ hn.symm)]
   refine ⟨hE.aemeasurable, ?_⟩
   rw [Measure.map_congr hcongr, ← Measure.map_map hE hθm, hlaw]
   simpa only [pathLaw_def, excursionProcess_apply] using pathLaw_excursionProcess_eq_infinitePi hret
 
 /-- The sums of `h` over the successive return cycles to a recurrent state `x` are independent, for
 the chain started from any probability from which it enters `x` almost surely. -/
-theorem IsRecurrent.iIndepFun_sum_excursion {M : Type*} [AddCommMonoid M] [MeasurableSpace M]
+theorem IsRecurrent.iIndepFun_sum_excursion {M : Type*} [AddMonoid M] [MeasurableSpace M]
     (hx : κ.IsRecurrent x)
     (hν : ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤) (h : α → M) :
     ProbabilityTheory.iIndepFun (fun j (w : ℕ → α) => h x + ((excursion w x j).map h).sum)
@@ -127,10 +133,12 @@ theorem IsRecurrent.identDistrib_sum_excursion_cycleSum {M : Type*} [AddCommMono
       (markovChainLaw ν κ) (markovChainLaw (Measure.dirac x) κ) := by
   have hE : HasLaw (fun w => excursion w x j) (excursionLaw κ x) (markovChainLaw ν κ) :=
     (measurePreserving_eval_infinitePi _ j).hasLaw.comp (hx.hasLaw_excursion hν)
+  have hm : Measurable fun w : ℕ → α => excursion w x 0 :=
+    measurable_excursion x 0 (measurableSet_singleton x)
   have hE₀ : HasLaw (fun w => excursion w x 0) (excursionLaw κ x)
       (markovChainLaw (Measure.dirac x) κ) :=
-    (measurePreserving_eval_infinitePi _ 0).hasLaw.comp
-      (hx.hasLaw_excursion (ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ x))
+    ⟨hm.aemeasurable, Measure.ext fun A hA =>
+      (Measure.map_apply hm hA).trans (excursionLaw_apply A).symm⟩
   refine ((hE.identDistrib hE₀).comp (u := fun l => h x + (l.map h).sum) .of_discrete).trans
     (.of_ae_eq (Measurable.of_discrete.comp_aemeasurable hE₀.aemeasurable) ?_)
   -- The first cycle of the chain started at `x` is the one over which the cycle sum is taken.
@@ -140,22 +148,29 @@ theorem IsRecurrent.identDistrib_sum_excursion_cycleSum {M : Type*} [AddCommMono
 
 /-- **The strong law for excursion sums.** At a recurrent state `x` of a chain on a countable
 state space, let `h`, with values in a Banach space, be integrable for the cycle occupation
-measure. For the chain started from any probability from which it enters `x` almost surely, the sums
-`h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles are independent copies
-of the cycle sum of `h`, so their averages converge almost surely to
-`∫ h ∂(κ.cycleOccupation x)`. -/
+measure. From every initial measure, almost surely on the event that the chain enters `x`, the
+averages of the sums `h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles
+converge to `∫ h ∂(κ.cycleOccupation x)`. For the chain started at `x` these sums are independent
+copies of the cycle sum of `h`; in general the path is restarted at its first entrance to `x`. -/
 theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] (hx : κ.IsRecurrent x)
-    (hν : ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤) {h : α → E}
-    (hh : Integrable h (κ.cycleOccupation x)) :
-    ∀ᵐ w ∂markovChainLaw ν κ,
+    [NormedSpace ℝ E] [CompleteSpace E] (hx : κ.IsRecurrent x) {h : α → E}
+    (hh : Integrable h (κ.cycleOccupation x)) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤ →
       Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
         atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
   borelize E
-  have hid := hx.identDistrib_sum_excursion_cycleSum hν h
-  filter_upwards [strong_law_ae _ ((hid 0).integrable_iff.2 (integrable_cycleSum hh))
-    (fun i j hij => (hx.iIndepFun_sum_excursion hν h).indepFun hij)
-    fun j => (hid j).trans (hid 0).symm] with w hw
-  rwa [(hid 0).integral_eq, hx.integral_cycleSum hh] at hw
+  have hx₀ := ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ x
+  have hid := hx.identDistrib_sum_excursion_cycleSum hx₀ h
+  have hdirac : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
+      Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
+        atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
+    filter_upwards [strong_law_ae _ ((hid 0).integrable_iff.2 (integrable_cycleSum hh))
+      (fun i j hij => (hx.iIndepFun_sum_excursion hx₀ h).indepFun hij)
+      fun j => (hid j).trans (hid 0).symm] with w hw
+    rwa [(hid 0).integral_eq, hx.integral_cycleSum hh] at hw
+  filter_upwards [Measure.ae_shift_iterate_of_hittingAfter_eq ν κ (measurableSet_singleton x)
+    hdirac] with w hw hH
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hH
+  simpa only [excursion_shift_iterate_of_hittingAfter_eq hn.symm] using hw n hn.symm
 
 end ProbabilityTheory.Kernel

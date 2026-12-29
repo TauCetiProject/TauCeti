@@ -147,10 +147,10 @@ theorem Invariant.tendstoInDistribution_markovChainLaw_of_memLp_cycleSum (hπ : 
     hx.iIndepFun_sum_excursion hν f₀
   have hVid (j : ℕ) := hx.identDistrib_sum_excursion_cycleSum hν f₀ j
   have hL : MemLp (cycleSum x f₀) 2 (markovChainLaw (Measure.dirac x) κ) :=
-    hf.mono (stronglyMeasurable_cycleSum x .of_discrete).aestronglyMeasurable
+    hf.of_le_eNorm (stronglyMeasurable_cycleSum x .of_discrete).aestronglyMeasurable
       (ae_of_all _ fun w => by
-        simp only [cycleSum_def, Real.norm_eq_abs]
-        exact (abs_sum_le_sum_abs _ _).trans (le_abs_self _))
+        simp only [← Real.norm_eq_abs, eNorm_cycleSum_norm]
+        exact eNorm_cycleSum_le x f₀ w)
   have hfπ : Integrable f π := hπ.integrable_of_integrable_cycleSum (c := ∫ u, f u ∂π)
     (by simpa only [Real.norm_eq_abs] using hf.integrable one_le_two)
   have hV0 : ∫ w, V 0 w ∂markovChainLaw ν κ = 0 :=

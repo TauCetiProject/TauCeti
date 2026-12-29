@@ -24,7 +24,7 @@ such that `N n / n → c` in probability for a constant `c`. Then
 
 This is Anscombe's theorem for sums. It is the form of the central limit theorem used when a sum is
 cut at random times, for instance at the renewals of a regenerative process: there `N n` is the
-number of renewals before `n`, which is not independent of the summands.
+number of renewals before `n`, which need not be independent of the summands.
 
 The proof compares `N n` with the deterministic index `⌊c n⌋₊`. By Kolmogorov's maximal inequality
 the partial sums of centred independent variables oscillate by `o(√n)` in probability over windows
@@ -34,8 +34,9 @@ does not change the limit. The bound over a window is
 
 ## Main statements
 
-* `ProbabilityTheory.iIndepFun.tendstoInMeasure_inv_sqrt_mul_sum_sub_sum`: the partial sums at two
-  indices at distance `o(n)` in probability differ by `o(√n)` in probability.
+* `ProbabilityTheory.iIndepFun.tendstoInMeasure_inv_sqrt_mul_sum_sub_sum`: for independent centred
+  summands with uniformly bounded variances, the partial sums at a random index and at a
+  deterministic index at distance `o(n)` in probability differ by `o(√n)` in probability.
 * `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_sub_of_tendstoInMeasure`: the
   **central limit theorem with a random number of summands**.
 
@@ -70,48 +71,47 @@ theorem iIndepFun.tendstoInMeasure_inv_sqrt_mul_sum_sub_sum (hind : iIndepFun X 
       (√n)⁻¹ * (∑ i ∈ range (N n ω), X i ω - ∑ i ∈ range (m n), X i ω)) atTop 0 := by
   have := hind.isProbabilityMeasure
   have hv₀ : 0 ≤ v := (variance_nonneg _ _).trans (hv 0)
-  rw [tendstoInMeasure_iff_measureReal_norm] at hN ⊢
+  rw [tendstoInMeasure_iff_norm] at hN ⊢
   intro ε hε
-  rw [Metric.tendsto_atTop']
-  intro η hη
-  -- The window has half-width `δ n`, with `δ` so small that the oscillation is below `η / 2`.
-  obtain ⟨δ, hδ, hδη⟩ : ∃ δ : ℝ, 0 < δ ∧ 8 * δ * v / ε ^ 2 < η / 2 := by
-    refine ⟨η * ε ^ 2 / (16 * (v + 1)), by positivity, ?_⟩
-    rw [div_lt_iff₀ (by positivity)]
-    field_simp
-    nlinarith [mul_pos hη (pow_pos hε 2)]
-  obtain ⟨n₀, hn₀⟩ := (((hN δ hδ).eventually (gt_mem_nhds (half_pos hη))).and
-    (eventually_gt_atTop 0)).exists_forall_of_atTop
-  refine ⟨n₀, fun n hn => ?_⟩
-  obtain ⟨hw, hn1⟩ := hn₀ n hn.le
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn1
+  -- For a tolerance `δ`, take a window of half-width `d n`, with `d = δ / (8 (v + 1))`.
+  refine TauCeti.tendsto_measure_of_le_ofReal_div_sq_add (ε := ε)
+    (B := fun δ n => P {ω | δ / (8 * (v + 1)) ≤ ‖((N n ω : ℝ) - m n) / n - (0 : Ω → ℝ) ω‖})
+    (fun δ hδ => hN _ (by positivity)) fun δ hδ n => ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [hε.not_ge]
+  set d : ℝ := δ / (8 * (v + 1)) with hd
+  have hd₀ : 0 < d := by positivity
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 hn'
   have hsub : {ω | ε ≤ ‖(√n)⁻¹ * (∑ i ∈ range (N n ω), X i ω - ∑ i ∈ range (m n), X i ω) -
         (0 : Ω → ℝ) ω‖} ⊆
-      {ω | δ ≤ ‖((N n ω : ℝ) - m n) / n - (0 : Ω → ℝ) ω‖} ∪
-      {ω | ∃ k, m n ≤ k + ⌊δ * n⌋₊ ∧ k ≤ m n + ⌊δ * n⌋₊ ∧
-        ε * √n ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range (m n), X i ω|} := by
+      {ω | ∃ k, m n ≤ k + ⌊d * n⌋₊ ∧ k ≤ m n + ⌊d * n⌋₊ ∧
+        ε * √n ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range (m n), X i ω|} ∪
+      {ω | d ≤ ‖((N n ω : ℝ) - m n) / n - (0 : Ω → ℝ) ω‖} := by
     intro ω hω
     simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero, Real.norm_eq_abs, abs_of_pos hs,
       inv_mul_eq_div, le_div_iff₀ hs, Set.mem_union, abs_div, Nat.abs_cast,
       le_div_iff₀ hn'] at hω ⊢
-    refine or_iff_not_imp_left.2 fun h => ⟨N n ω, ?_, ?_, hω⟩
+    refine or_iff_not_imp_right.2 fun h => ⟨N n ω, ?_, ?_, hω⟩
     all_goals
       rw [not_le, abs_lt] at h
-      have hfl := Nat.lt_floor_add_one (δ * n)
+      have hfl := Nat.lt_floor_add_one (d * n)
       refine Nat.lt_succ_iff.1 ?_
       rify
       linarith
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
-  calc _ ≤ _ := (measureReal_mono hsub).trans (measureReal_union_le _ _)
-    _ < η / 2 + η / 2 := add_lt_add hw ?_
-    _ = η := add_halves η
-  refine (hind.measureReal_exists_le_abs_sum_sub_sum_le hX hmean hv _ _
-    (mul_pos hε hs)).trans_lt (lt_of_le_of_lt ?_ hδη)
+  refine (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add_left ?_ _))
+  rw [← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ((hind.measureReal_exists_le_abs_sum_sub_sum_le
+    (fun i _ _ => hX i) (fun i _ _ => hmean i) (fun i _ _ => hv i) (mul_pos hε hs)).trans ?_)
   rw [mul_pow, Real.sq_sqrt hn'.le, div_le_div_iff₀ (by positivity) (by positivity)]
-  have hfl := Nat.floor_le (mul_nonneg hδ.le hn'.le)
-  calc 8 * (⌊δ * n⌋₊ : ℝ) * v * ε ^ 2 ≤ 8 * (δ * n) * v * ε ^ 2 := by gcongr
-    _ = 8 * δ * v * (ε ^ 2 * n) := by ring
+  have hfl := Nat.floor_le (mul_nonneg hd₀.le hn'.le)
+  have hdv : 8 * d * v ≤ δ := by
+    rw [hd]
+    field_simp
+    linarith
+  calc 8 * (⌊d * n⌋₊ : ℝ) * v * ε ^ 2 ≤ 8 * (d * n) * v * ε ^ 2 := by gcongr
+    _ = 8 * d * v * (ε ^ 2 * n) := by ring
+    _ ≤ δ * (ε ^ 2 * n) := by gcongr
 
 /-- The central limit theorem along the deterministic indices `⌊c n⌋₊`, for centred variables. -/
 private theorem tendstoInDistribution_inv_sqrt_mul_sum_range_floor [IsProbabilityMeasure P]
@@ -124,9 +124,7 @@ private theorem tendstoInDistribution_inv_sqrt_mul_sum_range_floor [IsProbabilit
   rcases hc.eq_or_lt with rfl | hc
   · -- For `c = 0` both sides vanish.
     have hY0 : HasLaw Y (Measure.dirac 0) P' := by simpa using hY
-    have hZ : (fun _ => 0) =ᵐ[P'] Y :=
-      (hY0.ae_iff (p := fun y => 0 = y) (by fun_prop)).2 (by simp)
-    simpa using TendstoInDistribution.const_const.congr (fun _ => .rfl) hZ
+    simpa using TendstoInDistribution.const_const.congr (fun _ => .rfl) hY0.ae_eq_of_dirac.symm
   have hsc : 0 < √c := Real.sqrt_pos.2 hc
   -- The central limit theorem along `⌊c n⌋₊ → ∞`, for the limit variable `Y / √c`.
   have hY' : HasLaw (fun ω => Y ω / √c) (gaussianReal 0 Var[X 0; P].toNNReal) P' := by
