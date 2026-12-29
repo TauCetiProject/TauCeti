@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 
 /-!

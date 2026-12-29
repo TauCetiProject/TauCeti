@@ -47,8 +47,7 @@ detecting divisibility of homomorphisms on Tate modules.
 Vanishing on torsion points descends along an extension `L / K` of the ground field, so
 divisibility does too: for `n ≠ 0`, a homomorphism `A_L ⟶ B_L` is defined over `K` as soon as `n`
 times it is. The cokernel of `Hom(A, B) → Hom(A_L, B_L)` is therefore torsion-free, so extension of
-the ground field stays injective on homomorphisms with coefficients in every commutative ring, and
-in particular on rational endomorphism algebras.
+the ground field stays injective on homomorphisms with coefficients in every commutative ring.
 
 ## Main results
 
@@ -64,8 +63,6 @@ in particular on rational endomorphism algebras.
   ground field if and only if `g` is.
 * `AbelianVariety.CoefficientHom.baseChange_injective`: extension of the ground field is injective
   on homomorphisms with coefficients in every commutative ring.
-* `AbelianVariety.End0.baseChange_injective`: extension of the ground field is injective on
-  rational endomorphism algebras.
 
 ## References
 
@@ -219,26 +216,5 @@ theorem baseChange_inj {f g : CoefficientHom R A B} :
   (baseChange_injective L).eq_iff
 
 end CoefficientHom
-
-namespace End0
-
-variable {L : Type u} [Field L] [Algebra K L]
-
-/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is
-`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective
-(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
-theorem baseChange_injective : Function.Injective (baseChange A L) := by
-  refine Function.Injective.of_comp_right ?_ (CoefficientHom.endEquiv ℚ A).surjective
-  simpa only [Function.comp_def, baseChange_endEquiv] using
-    (CoefficientHom.endEquiv ℚ (A.baseChange L)).injective.comp
-      (CoefficientHom.baseChange_injective L)
-
-/-- Extension of the ground field cancels from an equation in the rational endomorphism
-algebra. -/
-@[simp]
-theorem baseChange_inj {x y : End0 A} : baseChange A L x = baseChange A L y ↔ x = y :=
-  baseChange_injective.eq_iff
-
-end End0
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

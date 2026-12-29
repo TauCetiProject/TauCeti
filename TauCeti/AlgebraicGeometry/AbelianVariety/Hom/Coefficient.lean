@@ -10,8 +10,10 @@ public import TauCeti.CategoryTheory.Linear.Conj
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Coefficient homomorphisms of abelian varieties
@@ -25,7 +27,8 @@ On endomorphisms, this composition agrees with multiplication in the tensor prod
 in the convention that the right-hand factor acts first. See Kisin, Madapusi Pera and Shin,
 [*Honda–Tate theory for Shimura varieties*, §2.1.3](https://math.berkeley.edu/~swshin/HT.pdf)
 for the use of the units of the rational endomorphism algebra. Extension of the ground field
-gives a `ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`).
+gives an injective `ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`,
+`AbelianVariety.End0.baseChange_injective`).
 
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
 coefficient homomorphisms are isomorphisms in the usual categorical sense. Over a localization
@@ -442,6 +445,19 @@ lemma baseChange_endEquiv (f : CoefficientHom ℚ A A) :
     baseChange A L (CoefficientHom.endEquiv ℚ A f) =
       CoefficientHom.endEquiv ℚ (A.baseChange L) (CoefficientHom.baseChange L f) := by
   rw [baseChange, CoefficientHom.endEquiv_baseChange]
+
+/-- **Extension of the ground field is injective on rational endomorphism algebras**:
+`AbelianVariety.End.baseChange` is injective and `ℚ` is flat over `ℤ`. -/
+theorem baseChange_injective : Function.Injective (baseChange A L) := by
+  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
+  rw [baseChange, AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+  exact Module.Flat.lTensor_preserves_injective_linearMap _ End.baseChange_injective
+
+/-- Extension of the ground field cancels from an equation in the rational endomorphism
+algebra. -/
+@[simp]
+theorem baseChange_inj {x y : End0 A} : baseChange A L x = baseChange A L y ↔ x = y :=
+  baseChange_injective.eq_iff
 
 end End0
 
