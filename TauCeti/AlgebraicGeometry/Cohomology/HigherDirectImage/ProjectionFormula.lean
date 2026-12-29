@@ -200,7 +200,6 @@ private theorem isZero_restrict_higherDirectImage_pullback_tensor {n : ℕ}
     (hq : n ≤ q) :
     IsZero (((f.higherDirectImage q).obj ((Modules.pullback f).obj N ⊗ G)).restrict V.ι) := by
   have : IsAffine V := hV
-  have : (Modules.pushforward f).Additive := Functor.additive_of_preserves_binary_products _
   -- Descend from the degrees `≥ d`, in which higher direct images along `f ∣_ V` vanish.
   obtain ⟨d, hd⟩ := (f ∣_ V).exists_isZero_higherDirectImage
   obtain ⟨k, hk⟩ : ∃ k, d ≤ q + k := ⟨d, by omega⟩
@@ -253,7 +252,6 @@ private theorem epi_restrict_pushforward_pullback_tensor_map
     (hK : (S.X₁.restrict V.ι).IsQuasicoherent) :
     Epi ((((Modules.pullback f ⋙ tensorRight G) ⋙ Modules.pushforward f) ⋙
       Modules.restrictFunctor V.ι).map S.g) := by
-  have : (Modules.pushforward f).Additive := Functor.additive_of_preserves_binary_products _
   have := (((Modules.pushforward f).rightDerived_exact₃
     (hS.map_of_exact (Modules.pullback f ⋙ tensorRight G)) 0 1 rfl).map
       (Modules.restrictFunctor V.ι)).epi_f
@@ -342,7 +340,6 @@ private theorem isIso_restrict_tensorPushforwardHom
   suffices Mono ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G)) from
     isIso_of_mono_of_epi _
   obtain ⟨S, hS, hK, _, h⟩ := exists_shortExact_isIso_tensorPushforwardHom f G hV N hN
-  have : (Modules.pushforward f).Additive := Functor.additive_of_preserves_binary_products _
   let γ := Functor.whiskerRight (f.tensorPushforwardNatTrans G) (Modules.restrictFunctor V.ι)
   have hγ (M : Y.Modules) :
       γ.app M = (Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom M G) := by
@@ -351,7 +348,8 @@ private theorem isIso_restrict_tensorPushforwardHom
   have h₂ : IsIso (γ.app S.X₂) := (hγ _).symm ▸ inferInstance
   have hT := hS.map_of_exact (Modules.pullback f ⋙ tensorRight G)
   have := hS.epi_g
-  -- The four lemma, for `S ⊗ f_* G ⟶ f_* (f^* S ⊗ G)` over `V`.
+  -- The four lemma, for `S ⊗ f_* G ⟶ f_* (f^* S ⊗ G)` over `V`. By definition `S.map` of a composite
+  -- functor is the iterated `map`, and the components of `S.mapNatTrans γ` are the `γ.app S.Xᵢ`.
   have h₃ : Mono (γ.app S.X₃) := ShortComplex.mono_of_epi_of_epi_of_mono (S.mapNatTrans γ)
     (hT.exact.map_of_mono_of_preservesKernel
       (Modules.pushforward f ⋙ Modules.restrictFunctor V.ι) hT.mono_f inferInstance)

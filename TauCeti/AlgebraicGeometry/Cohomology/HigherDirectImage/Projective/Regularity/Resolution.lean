@@ -185,12 +185,14 @@ theorem quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app (n : ℕ) :
   -- Both transformations are whiskered with `quillenSyzygy E n`, by definition.
   exact (pullbackTwistAdjunction S E n).counit.kernelFunctorι_app_comp_app _
 
-instance mono_quillenSyzygyToTerm_app (n : ℕ) : Mono ((quillenSyzygyToTerm E n).app F) :=
-  (pullbackTwistAdjunction S E n).counit.mono_kernelFunctorι_app _
+instance mono_quillenSyzygyToTerm_app (n : ℕ) : Mono ((quillenSyzygyToTerm E n).app F) := by
+  rw [quillenSyzygyToTerm_app]
+  exact equalizer.ι_mono
 
 /-- `Zₙ F` is the kernel of the evaluation `π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. -/
 def isLimitQuillenSyzygy (n : ℕ) : IsLimit (KernelFork.ofι _
     (quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E F n)) :=
+  -- Both transformations are whiskered with `quillenSyzygy E n`, by definition.
   (pullbackTwistAdjunction S E n).counit.isLimitKernelFunctor ((quillenSyzygy E n).obj F)
 
 /-- The sequence `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. -/
@@ -282,7 +284,6 @@ theorem quillenCoefficientZeroIso_inv_app :
 
 instance additive_quillenCoefficient_of_quillenSyzygy (n : ℕ) [(quillenSyzygy E n).Additive] :
     (quillenCoefficient E n).Additive := by
-  have := (Scheme.Modules.pushforward (projection S E)).additive_of_preserves_binary_products
   rw [quillenCoefficient_def]
   infer_instance
 
@@ -295,7 +296,6 @@ instance additive_quillenSyzygy (n : ℕ) : (quillenSyzygy E n).Additive := by
   induction n with
   | zero => rw [quillenSyzygy_zero]; infer_instance
   | succ n ih =>
-    have := (Scheme.Modules.pushforward (projection S E)).additive_of_preserves_binary_products
     rw [quillenSyzygy_succ]
     infer_instance
 
@@ -339,6 +339,7 @@ instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
   induction n with
   | zero => rwa [quillenSyzygy_zero, Functor.id_obj]
   | succ n ih =>
+    -- The point of the kernel fork `k` is `(quillenSyzygy E (n + 1)).obj F` by definition.
     exact (Scheme.Modules.isQuasicoherent _).prop_of_isLimit_kernelFork
       (f := (quillenTermToSyzygy E n).app F)
       (k := KernelFork.ofι _ (quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E F n))
@@ -428,12 +429,12 @@ theorem isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf
     IsZero (((projection S E.obj).higherDirectImage q).obj
       ((quillenSyzygy E.obj (n + 1)).obj F ⊗ (twistingSheaf S E.obj k).obj)) := by
   let P := Scheme.Modules.pushforward (projection S E.obj)
-  have : P.Additive := P.additive_of_preserves_binary_products
   induction q generalizing n k with
   | zero =>
     obtain rfl : k = n := by simpa using hk
     refine (((projection S E.obj).higherDirectImageZeroIso).app _).isZero_iff.mpr ?_
-    -- `π_*(- ⊗ 𝒪(n))` is left exact and maps the evaluation on `Zₙ₋₁ F` to an isomorphism.
+    -- `π_*(- ⊗ 𝒪(n))` is left exact and maps the evaluation on `Zₙ₋₁ F` to an isomorphism. The
+    -- point of the image under `R` of the kernel fork of `Zₙ F` is `R.obj (Zₙ F)` by definition.
     let R := tensorRight (twistingSheaf S E.obj n).obj ⋙ P
     have : IsIso (R.map ((quillenTermToSyzygy E.obj n).app F)) :=
       isIso_map_quillenTermToSyzygy_app n
@@ -493,7 +494,6 @@ private theorem shortExact_map_quillenCoefficient_of_quillenSyzygy (n : ℕ)
     (h : (T.map (quillenSyzygy E.obj n)).ShortExact)
     (h₁ : isMumfordRegular E.obj n ((quillenSyzygy E.obj n).obj T.X₁)) :
     (T.map (quillenCoefficient E.obj n)).ShortExact :=
-  have := (Scheme.Modules.pushforward (projection S E.obj)).additive_of_preserves_binary_products
   -- By definition `quillenCoefficient E.obj n` is the composite of `quillenSyzygy E.obj n`, the
   -- twist and `π_*`, and `T.map` of a composite is the iterated `map`.
   (Scheme.Modules.pushforward (projection S E.obj)).shortExact_map_of_isZero_rightDerived_one
@@ -519,6 +519,7 @@ theorem shortExact_map_quillenSyzygy (hT : T.ShortExact) (h₁ : isMumfordRegula
           (Scheme.Modules.pullback (projection S E.obj) ⋙
             tensorRight (twistingSheaf S E.obj (-n)).obj)
     have := ih.mono_f
+    -- By definition the components of `T.mapNatTrans α` are those of `α` at the terms of `T`.
     have w (F) := quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E.obj F n
     have : Epi (T.mapNatTrans (quillenTermToSyzygy E.obj n)).τ₁ :=
       (shortExact_quillenShortComplex h₁ n).epi_g
@@ -565,9 +566,9 @@ theorem isZero_quillenSyzygy_pullback {n : ℕ} (hn : n ≠ 0) :
   induction n with
   | zero =>
     have := isIso_quillenTermToSyzygy_zero_app_pullback E N
-    have h := KernelFork.IsLimit.isZero_of_mono (isLimitQuillenSyzygy E.obj
-      ((Scheme.Modules.pullback (projection S E.obj)).obj N) 0)
-    exact h
+    refine IsZero.of_mono_eq_zero ((quillenSyzygyToTerm E.obj 0).app _) ?_
+    rw [← cancel_mono ((quillenTermToSyzygy E.obj 0).app _),
+      quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, zero_comp]
   | succ n ih =>
     exact IsZero.of_mono ((quillenSyzygyToTerm E.obj (n + 1)).app _)
       (isZero_quillenTerm_of_quillenCoefficient E.obj
@@ -602,7 +603,8 @@ theorem quillenCoefficientZeroPullbackIso_hom_comp_unit_app (hE : ∀ x, E.rank 
       (quillenCoefficientZeroIso E.obj).hom.app _ := by
   rw [← Iso.eq_inv_comp, quillenCoefficientZeroPullbackIso_inv, Category.assoc,
     Iso.inv_hom_id_app]
-  exact (Category.comp_id _).symm
+  dsimp only [Functor.comp_obj, Functor.id_obj]
+  rw [Category.comp_id]
 
 /-- The isomorphism `T₀(π^* N) ≅ N` is natural in the quasi-coherent module `N`. -/
 @[reassoc]
