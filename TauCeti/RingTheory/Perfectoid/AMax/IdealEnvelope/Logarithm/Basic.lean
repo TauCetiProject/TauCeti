@@ -12,7 +12,6 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.DividedPowers.Padic.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Basic
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 
 /-!
 # Logarithms in the completed maximal period envelope

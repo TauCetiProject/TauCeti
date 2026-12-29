@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.DividedPowers.Compatibility
-import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!

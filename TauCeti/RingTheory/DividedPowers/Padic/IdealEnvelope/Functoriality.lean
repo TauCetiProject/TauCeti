@@ -10,8 +10,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
-import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Functoriality of completed Fontaine envelopes

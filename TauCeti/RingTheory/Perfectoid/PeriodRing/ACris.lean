@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
 import Mathlib.FieldTheory.PerfectClosure
-import Mathlib.RingTheory.WittVector.Complete
 
 /-!
 # Structures on the period ring `A_cris`

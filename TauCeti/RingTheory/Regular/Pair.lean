@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 
 /-!
 # Powers of weakly regular pairs

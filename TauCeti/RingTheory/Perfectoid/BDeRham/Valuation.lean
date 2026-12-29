@@ -21,7 +21,6 @@ public import TauCeti.RingTheory.WittVector.PadicInt
 
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 import TauCeti.RingTheory.Regular.Pair

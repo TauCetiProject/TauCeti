@@ -117,7 +117,7 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) (a : WittVecto
           (ACris.toBDeRhamPlus p h) ε).toBdRPlus a) := by
   intro hker h
   rw [SpecializationDictionary.standard_toBdRPlus]
-  exact BCris.toBDeRham_ofAwayMu_algebraMap p h ⟨_, hker⟩ hε a
+  exact BCris.toBDeRham_ofAwayMu_algebraMap p h hε a
 
 -- For `ε = 1`, `μ = 0`, so `A_inf[1/μ]` is the zero ring and maps to no nonzero ring.
 example {T : Type*} [CommRing T] [Nontrivial T] :

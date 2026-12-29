@@ -11,10 +11,8 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
-import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Perfectoid.FontaineTheta.RegularPair
-import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff

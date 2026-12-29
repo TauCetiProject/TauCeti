@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedDividedPowers
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.AdicCompletion.AlgHom
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic

@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completed
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.BoundedQuotient
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Regular.Pair

@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Structures on the period ring `A_max`
