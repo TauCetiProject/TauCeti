@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Killing.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.Exponential
-import TauCeti.Geometry.Lie.FundamentalVectorField.Linearization
+import TauCeti.Geometry.Lie.FundamentalVectorField.Flow
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Related
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Bracket
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Converse
@@ -28,8 +28,8 @@ vector field `ξ_M` of every `ξ` in the Lie algebra is a Killing field, and its
 * The field `t ↦ d(exp(t ξ))_x v` along this orbit has covariant derivative
   `∇_{d(exp(t ξ)) v} ξ_M`. So if `∇ξ_M = 0` at `x`, then the differentials of `exp(t ξ)` are the
   parallel transport along the orbit.
-* If `∇ξ_M`, `∇η_M` and `∇ζ_M` vanish at `x`, then the curvature tensor there is
-  `R(ξ_M, η_M) ζ_M = -⁅⁅ξ, η⁆, ζ⁆_M`.
+* If `∇ξ_M` and `∇η_M` vanish at `x`, then the curvature tensor there is
+  `R(ξ_M, η_M) ζ_M = -⁅⁅ξ, η⁆, ζ⁆_M` for every `ζ` in the Lie algebra.
 
 On a symmetric space, the last two hypotheses hold at a point for all infinitesimal transvections
 there.
@@ -78,13 +78,13 @@ include hm
 /-- **The fundamental vector fields of an isometric action are Killing fields.** -/
 theorem isKillingField_fundamentalVectorField (ξ : GroupLieAlgebra I G) :
     IsKillingField I' (fundamentalVectorField (M := M) I' ξ) := by
-  have : ContMDiffSMul I I' 2 G M := ContMDiffSMul.of_le (M := M) (by simp : (2 : ℕ∞ω) ≤ ∞)
   refine isKillingField_of_eventually_norm_mfderiv_flowOf
     (contMDiff_fundamentalVectorField (m := ∞) (n := ∞) (by simp) ξ)
     fun x u ↦ Eventually.of_forall fun t ↦ ?_
   have hflow : flowOf (fundamentalVectorField (M := M) I' ξ) t =
       fun y ↦ mulInvariantExp (I := I) (t • ξ) • y :=
-    funext fun y ↦ flowOf_fundamentalVectorField ξ t y
+    funext (ξ.flowOf_fundamentalVectorField (fun _ _ ↦
+      (ContMDiffSMul.contMDiff_smul (n := ∞)).mdifferentiableAt (by simp)) t)
   rw [hflow, norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner, hm]
 
 /-- The differential of `exp(t ξ)` carries `∇_v ξ_M` to `∇_{d(exp(t ξ)) v} ξ_M`. -/
@@ -95,7 +95,7 @@ theorem mfderiv_mulInvariantExp_smul_smul_leviCivitaConnection (ξ : GroupLieAlg
       leviCivitaConnection I' M (fundamentalVectorField I' ξ)
         (mulInvariantExp (I := I) (t • ξ) • x)
         (mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x v) := by
-  have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
+  have : ContMDiffConstSMul I' ∞ G M := ContMDiffSMul.contMDiffConstSMul I
   have hf := (RiemannianIsometry.constSMul (I := I') (M := M) (mulInvariantExp (I := I) (t • ξ))
     (hm _)).isLocalRiemannianIsometry
   rw [RiemannianIsometry.coe_constSMul] at hf
@@ -111,7 +111,8 @@ theorem isGeodesicCurve_mulInvariantExp_smul_smul {ξ : GroupLieAlgebra I G} {x 
     IsGeodesicCurve I' (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x) := by
   have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) (by simp : (1 : ℕ∞ω) ≤ ∞)
   have hX := (isKillingField_fundamentalVectorField hm ξ).contMDiff
-  have hγ := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x
+  have hγ := ξ.isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') x fun _ ↦
+    (ContMDiffSMul.contMDiff_smul_const (n := 1) _).mdifferentiableAt one_ne_zero
   have hvel (t : ℝ) : curveVelocity I' (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x) t =
       fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • x) :=
     (isMIntegralCurve_iff_curveVelocity_eq.1 hγ t).2
@@ -120,8 +121,9 @@ theorem isGeodesicCurve_mulInvariantExp_smul_smul {ξ : GroupLieAlgebra I G} {x 
     (hX.mdifferentiable (by simp) _), ← mfderiv_mulInvariantExp_smul_smul_fundamentalVectorField,
     ← mfderiv_mulInvariantExp_smul_smul_leviCivitaConnection hm, h, map_zero]
 
+omit hm in
 /-- **The covariant derivative of `t ↦ d(exp(t ξ))_x v`** along the orbit `t ↦ exp(t ξ) • x` is
-`∇_{d(exp(t ξ)) v} ξ_M`. -/
+`∇_{d(exp(t ξ)) v} ξ_M`. The action need not be isometric. -/
 theorem alongCurve_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (x : M)
     (v : TangentSpace I' x) (t : ℝ) :
     alongCurve (leviCivitaConnection I' M) (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x)
@@ -137,13 +139,15 @@ theorem alongCurve_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) 
   have hfield : familyVariationField I' (fun (s : ℝ) (y : M) ↦ mulInvariantExp (I := I) (s • ξ) • y)
       t = fun y ↦ fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • y) :=
     funext fun y ↦ (familyVariationField_apply y).trans (isMIntegralCurve_iff_curveVelocity_eq.1
-      (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ y) t).2
+      (ξ.isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') y fun _ ↦
+        (ContMDiffSMul.contMDiff_smul_const (n := 2) _).mdifferentiableAt two_ne_zero) t).2
   rw [alongCurve_mfderiv_family
     ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I'))
     hΦ.contMDiffAt BoundarylessManifold.isInteriorPoint v, hfield,
     alongMap_pullback _ _
       ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := 2) _).mdifferentiable two_ne_zero x)
-      ((isKillingField_fundamentalVectorField hm ξ).contMDiff.mdifferentiable (by simp) _),
+      ((contMDiff_fundamentalVectorField (m := ∞) (n := ∞) (by simp) ξ).mdifferentiable
+        (by simp) _),
     ContinuousLinearMap.comp_apply]
 
 /-- **The exponential flow is parallel along its geodesic orbits**: if `∇ξ_M = 0` at `x`, then the
@@ -153,15 +157,15 @@ theorem alongCurve_mfderiv_mulInvariantExp_smul_smul_eq_zero {ξ : GroupLieAlgeb
     (t : ℝ) :
     alongCurve (leviCivitaConnection I' M) (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x)
       (fun t ↦ mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x v) t = 0 := by
-  rw [alongCurve_mfderiv_mulInvariantExp_smul_smul hm,
+  rw [alongCurve_mfderiv_mulInvariantExp_smul_smul,
     ← mfderiv_mulInvariantExp_smul_smul_leviCivitaConnection hm, h, zero_apply, map_zero]
 
-/-- **The curvature tensor on fundamental vector fields**: if `∇ξ_M`, `∇η_M` and `∇ζ_M` vanish at
-`x`, then `R(ξ_M, η_M) ζ_M = -⁅⁅ξ, η⁆, ζ⁆_M` at `x`. -/
-theorem curvatureTensor_fundamentalVectorField {ξ η ζ : GroupLieAlgebra I G} {x : M}
+/-- **The curvature tensor on fundamental vector fields**: if `∇ξ_M` and `∇η_M` vanish at `x`, then
+`R(ξ_M, η_M) ζ_M = -⁅⁅ξ, η⁆, ζ⁆_M` at `x` for every `ζ`. -/
+theorem curvatureTensor_fundamentalVectorField {ξ η : GroupLieAlgebra I G} {x : M}
     (hξ : leviCivitaConnection I' M (fundamentalVectorField I' ξ) x = 0)
     (hη : leviCivitaConnection I' M (fundamentalVectorField I' η) x = 0)
-    (hζ : leviCivitaConnection I' M (fundamentalVectorField I' ζ) x = 0) :
+    (ζ : GroupLieAlgebra I G) :
     (leviCivitaConnection I' M).curvatureTensor x (fundamentalVectorField I' ξ x)
         (fundamentalVectorField I' η x) (fundamentalVectorField I' ζ x) =
       -fundamentalVectorField I' ⁅⁅ξ, η⁆, ζ⁆ x := by
@@ -171,7 +175,7 @@ theorem curvatureTensor_fundamentalVectorField {ξ η ζ : GroupLieAlgebra I G} 
   rw [(isKillingField_fundamentalVectorField hm ξ).curvatureTensor_eq_neg_mlieBracket_mlieBracket
     (isKillingField_fundamentalVectorField hm η) (isMetricCompatible_leviCivitaConnection I')
     (torsion_leviCivitaConnection_eq_zero I') hξ hη
-    ((isKillingField_fundamentalVectorField hm ζ).contMDiff.mdifferentiable (by simp) x) hζ,
+    ((isKillingField_fundamentalVectorField hm ζ).contMDiff.mdifferentiable (by simp) x),
     mlieBracket_fundamentalVectorField, ← fundamentalVectorField_neg,
     mlieBracket_fundamentalVectorField, neg_lie, fundamentalVectorField_neg]
   simp

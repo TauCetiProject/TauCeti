@@ -351,9 +351,7 @@ theorem mfderiv_symmetry_fundamentalVectorField (Y : (σ.lieEquiv I I).cartanP) 
           BoundarylessManifold.isInteriorPoint Y) (h.symmetry x) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have : ContMDiffSMul I 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 1 G (G ⧸ K) :=
-    ContMDiffSMul.of_le (M := G ⧸ K) (by simp : (1 : ℕ∞ω) ≤ ∞)
+  have := Subgroup.contMDiffSMul_quotientOfIsClosed_of_le (I := I) h.isClosed (n := 1) (by simp)
   have horbit (y : G ⧸ K) :
       MDifferentiableAt I 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (fun g : G ↦ g • y) 1 :=
     (ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero

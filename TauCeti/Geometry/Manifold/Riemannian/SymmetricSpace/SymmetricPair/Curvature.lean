@@ -98,8 +98,7 @@ theorem curvatureTensor_tangentEquiv (X Y Z : (σ.lieEquiv I I).cartanP) :
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
   have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm
   have hlie (A B : LeftInvariantDerivation I G) : eG ⁅A, B⁆ = ⁅eG A, eG B⁆ := by
     simp only [leftInvariantDerivationEquivGroupLieAlgebra_apply,
@@ -108,8 +107,7 @@ theorem curvatureTensor_tangentEquiv (X Y Z : (σ.lieEquiv I I).cartanP) :
     h.tangentEquiv_eq_fundamentalVectorField, h.tangentEquiv_eq_fundamentalVectorField,
     curvatureTensor_fundamentalVectorField hm
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero X hm)
-      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm)
-      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Z hm), hlie, hlie]
+      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm), hlie, hlie]
 
 /-- **The Ricci tensor at the base point is `-1/2` times the Killing form**: under
 `𝔭 ≃ T_o(G ⧸ K)`, `Ric(X, Y) = -B(X, Y) / 2` for every `G`-invariant metric on `G ⧸ K`, where `B` is
@@ -128,9 +126,7 @@ theorem ricciTensor_tangentEquiv (X Y : (σ.lieEquiv I I).cartanP) :
         -(killingForm ℝ (LeftInvariantDerivation I G) X Y / 2) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm
   -- `W ↦ R(W, X) Y` is `-(ad Y ∘ ad X)` on `𝔭`.
   have htrace (X Y : (σ.lieEquiv I I).cartanP) :
@@ -206,9 +202,7 @@ theorem inner_curvatureTensor_tangentEquiv (hinv : β.lieInvariant (LeftInvarian
           ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆ := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm hβ
   -- Move `ad Y` to the other side of `β`.
   have hXY (A B : LeftInvariantDerivation I G) : β ⁅⁅A, B⁆, B⁆ A = -β ⁅A, B⁆ ⁅A, B⁆ :=
@@ -241,9 +235,7 @@ theorem sectionalCurvature_tangentEquiv_of_orthonormal
           ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆ := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm hβ hXY
   rw [sectionalCurvature_eq_of_orthonormal _ _ _ _ _ hXY,
     h.inner_curvatureTensor_tangentEquiv hinv X Y hm hβ]
@@ -268,9 +260,7 @@ theorem sectionalCurvature_nonpos (hinv : β.lieInvariant (LeftInvariantDerivati
           (isMetricCompatible_leviCivitaConnection 𝓘K) x u v ≤ 0 := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm hβ x u v
   -- Translate the plane to the base point.
   obtain ⟨g, rfl, hg, hsurj⟩ := h.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
@@ -306,9 +296,7 @@ theorem sectionalCurvature_tangentEquiv_eq_zero_iff
         ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆ = 0) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm hβ
   rw [sectionalCurvature_apply, h.inner_curvatureTensor_tangentEquiv hinv X Y hm hβ]
   refine ⟨fun h0 ↦ by_contra fun hne ↦ ?_, fun h0 ↦ by simp [h0]⟩

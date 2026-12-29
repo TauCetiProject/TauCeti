@@ -13,8 +13,8 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 # Curvature from brackets of Killing fields
 
 Let `X` and `Y` be Killing fields of a Riemannian manifold whose covariant derivatives vanish at a
-point `p`. Then `∇[X, Y]` at `p` is the curvature operator `R(X, Y)`, and for every smooth field `Z`
-with `∇Z = 0` at `p`,
+point `p`. Then `∇[X, Y]` at `p` is the curvature operator `R(X, Y)`, and for every vector field `Z`
+which is differentiable at `p`,
 
 `R(X, Y) Z = -[[X, Y], Z]` at `p`.
 
@@ -23,7 +23,7 @@ every value at `p`, so the formula computes the curvature from a Lie algebra of 
 
 The proof uses Kostant's formula `∇²X(u, v) = R(u, X) v`
 (`TauCeti.Manifold.IsKillingField.secondCovariantDerivative_eq_curvatureTensor`) and the first
-Bianchi identity.
+Bianchi identity. The derivative of `Z` does not enter, because `[X, Y]` vanishes at `p`.
 
 ## Main results
 
@@ -72,19 +72,22 @@ theorem covariantDerivative_mlieBracket_eq_curvatureTensor (hX : IsKillingField 
   rw [h₁, h₂, sub_neg_eq_add, eq_neg_iff_add_eq_zero, ← hB]
   abel
 
-/-- **Curvature from brackets of Killing fields**: if `X` and `Y` are Killing fields and `Z` is a
-smooth field, all with vanishing covariant derivative at `p`, then `R(X, Y) Z = -[[X, Y], Z]` at
-`p`, for every metric-compatible torsion-free connection. -/
+/-- **Curvature from brackets of Killing fields**: if `X` and `Y` are Killing fields with `∇X = 0`
+and `∇Y = 0` at `p`, then `R(X, Y) Z = -[[X, Y], Z]` at `p` for every vector field `Z` which is
+differentiable at `p`, and for every metric-compatible torsion-free connection. -/
 theorem curvatureTensor_eq_neg_mlieBracket_mlieBracket (hX : IsKillingField I X)
     (hY : IsKillingField I Y)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) cov)
     (ht : cov.torsion = 0) (hX0 : cov X p = 0) (hY0 : cov Y p = 0) {Z : Π x : M, TangentSpace I x}
-    (hZ : MDiffAt (T% Z) p) (hZ0 : cov Z p = 0) :
+    (hZ : MDiffAt (T% Z) p) :
     cov.curvatureTensor p (X p) (Y p) (Z p) = -mlieBracket I (mlieBracket I X Y) Z p := by
   have hXY : MDiffAt (T% (mlieBracket I X Y)) p :=
     (contMDiff_mlieBracket hX.contMDiff hY.contMDiff).mdifferentiable (by simp) p
-  rw [← (isTorsionFree_iff cov).1 ((isTorsionFree_iff_torsion_eq_zero cov).2 ht) hXY hZ, hZ0,
-    hX.covariantDerivative_mlieBracket_eq_curvatureTensor hY hcov ht hX0 hY0]
-  simp
+  have htf := (isTorsionFree_iff cov).1 ((isTorsionFree_iff_torsion_eq_zero cov).2 ht)
+  have hXY0 : mlieBracket I X Y p = 0 := by
+    rw [← htf (hX.contMDiff.mdifferentiable (by simp) p) (hY.contMDiff.mdifferentiable (by simp) p),
+      hX0, hY0, zero_apply, zero_apply, sub_zero]
+  rw [← htf hXY hZ, hXY0, map_zero,
+    hX.covariantDerivative_mlieBracket_eq_curvatureTensor hY hcov ht hX0 hY0, zero_sub, neg_neg]
 
 end TauCeti.Manifold.IsKillingField

@@ -89,8 +89,7 @@ theorem leviCivitaConnection_fundamentalVectorField_eq_zero (Y : (σ.lieEquiv I 
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
   have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm
   have hs := (h.symmetryIsometry hm).isLocalRiemannianIsometry
   rw [coe_symmetryIsometry] at hs
@@ -114,8 +113,7 @@ theorem isGeodesicCurve_mk_lieExp_smul (Y : (σ.lieEquiv I I).cartanP) :
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
   have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm
   have hY := h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm
   have hγ := isGeodesicCurve_mulInvariantExp_smul_smul hm (ξ := eG Y) (x := ((1 : G) : G ⧸ K))
@@ -142,8 +140,7 @@ theorem alongCurve_mfderiv_lieExp_smul_eq_zero (Y : (σ.lieEquiv I I).cartanP) :
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
   have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm v t
   -- The curve occurs in the type of the field, so the two forms of the exponential and of the
   -- orbit are exchanged for arbitrary curves `f` in `G` and `γ` in `G ⧸ K`.
@@ -171,12 +168,9 @@ theorem riemannianExp_tangentEquiv (Y : (σ.lieEquiv I I).cartanP) :
         ((lieExp (Y : LeftInvariantDerivation I G) : G) : G ⧸ K) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := Subgroup.contMDiffSMul_quotientOfIsClosed_of_le (I := I) h.isClosed (n := 1) (by simp)
+  have := h.t2Space_quotient
   intro _ _ hm
-  have : ContMDiffSMul I 𝓘K 1 G (G ⧸ K) :=
-    ContMDiffSMul.of_le (M := G ⧸ K) (by simp : (1 : ℕ∞ω) ≤ ∞)
   have hγ := (h.isGeodesicCurve_mk_lieExp_smul Y hm).eq_riemannianExp_sub_smul 0 1
   have h0 : ((lieExp ((0 : ℝ) • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K) =
       ((1 : G) : G ⧸ K) := by
@@ -185,8 +179,8 @@ theorem riemannianExp_tangentEquiv (Y : (σ.lieEquiv I I).cartanP) :
       (fun t : ℝ ↦ ((lieExp (t • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K)) 0 =
       fundamentalVectorField 𝓘K (eG Y)
         ((lieExp ((0 : ℝ) • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K) := by
-    have hi := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := 𝓘K) (eG Y)
-      ((1 : G) : G ⧸ K)
+    have hi := (eG Y).isMIntegralCurve_mulInvariantExp_smul_smul (I' := 𝓘K) ((1 : G) : G ⧸ K)
+      fun _ ↦ (ContMDiffSMul.contMDiff_smul_const (n := 1) _).mdifferentiableAt one_ne_zero
     rw [Subgroup.mulInvariantExp_smul_mk_one_eq_mk_lieExp] at hi
     exact (isMIntegralCurve_iff_curveVelocity_eq.1 hi 0).2
   rw [one_smul, sub_zero, one_smul, hvel] at hγ
@@ -210,9 +204,7 @@ theorem exists_eq_mk_lieExp_smul_of_isGeodesicCurve {γ : ℝ → G ⧸ K} (h0 :
         γ t = ((lieExp (t • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  have := Subgroup.contMDiffSMul_quotientOfIsClosed (I := I) h.isClosed
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (K : Set G) := h.isClosed
+  have := h.t2Space_quotient
   intro _ _ hm hγ
   -- The velocity of `γ` at `0`, as a vector at `o`.
   obtain ⟨v, hv⟩ : ∃ v : TangentSpace 𝓘K ((1 : G) : G ⧸ K),

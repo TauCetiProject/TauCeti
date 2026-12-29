@@ -123,10 +123,10 @@ theorem ricciTensor_killingMetric :
     Bundle.instIsContMDiffRiemannianBundle D.killingMetric
   have := D.isSymmetricPair.t2Space_quotient
   intro x u v
+  -- By definition, `D.killingMetric` gives the inner products of the Riemannian bundle.
   have h := D.isSymmetricPair.mul_ricciTensor_eq_neg_inner_div_two (c := 1)
-    (ReductiveCartanDatum.ofKillingForm D).inner_mfderiv_smul_invariantMetric
-    (fun X Y ↦ ((ReductiveCartanDatum.ofKillingForm D).inner_tangentEquiv_invariantMetric X Y).trans
-      (one_mul _).symm) x u v
+    (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_mfderiv_smul
+    (fun X Y ↦ (D.killingMetric_inner_tangentEquiv X Y).trans (one_mul _).symm) x u v
   rwa [one_mul] at h
 
 end TauCeti.Lie.CartanInvolution
