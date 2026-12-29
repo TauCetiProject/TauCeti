@@ -117,10 +117,11 @@ private theorem euclideanHausdorffMeasure_image_eq_riemannianVolume_of_subset_ch
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I 𝓘(ℝ, V) Φ x v, mfderiv I 𝓘(ℝ, V) Φ x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     μHE[Module.finrank ℝ E] (Φ '' u) = riemannianVolume I M u := by
-  -- Parametrize `u` by a map `f` on a subset `s` of a Euclidean space, and compare the change of
-  -- variables formula for `f` with the area formula for `Φ ∘ f`.
-  obtain ⟨O, s, f, -, hs, hsO, -, hfD, hinjf, hfs, hvol⟩ :=
+  -- Parametrize `u` by the inverse chart `f` on a subset `s` of a Euclidean space, and compare the
+  -- change of variables formula for `f` with the area formula for `Φ ∘ f`.
+  obtain ⟨O, s, -, hs, hsO, -, hfD, hinjf, hfs, hvol⟩ :=
     exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
+  set f := Manifold.chartInvMap (I := I) α
   have hfu : MapsTo f s u := fun y hy ↦ hfs ▸ mem_image_of_mem f hy
   have hf {y} (hy : y ∈ s) := mdifferentiableAt_of_isInvertible_mfderiv (hfD y (hsO hy))
   let b := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ

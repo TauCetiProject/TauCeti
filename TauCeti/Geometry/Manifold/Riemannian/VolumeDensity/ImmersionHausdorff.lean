@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -16,13 +17,16 @@ import TauCeti.MeasureTheory.Integral.FiberCardinality
 # Riemannian volume and Hausdorff measure of an immersed manifold
 
 Let `f : M → N` be a `C¹` map between Riemannian manifolds whose tangent maps preserve the inner
-products: an isometric immersion. Let `M` be second countable and without boundary. If `M` has
-dimension `k`, then `f` carries the Riemannian volume of `M` to the normalized `k`-dimensional
-Hausdorff measure of `N`, for the Riemannian distance of `N`, weighted by the number of points of
-the fibres of `f` (`TauCeti.map_riemannianVolume_eq_withDensity_encard`). On a measurable subset of
-`M` this is the area formula `TauCeti.riemannianVolume_eq_lintegral_encard_of_inner_mfderiv`. For an
-injective `f` the image measure is the Hausdorff measure on the range of `f`
-(`TauCeti.map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff`).
+products: an isometric immersion. Let `M` be Lindelöf (equivalently, second countable) and without
+boundary. If `M` has dimension `k`, then `f` carries the Riemannian volume of `M` to the normalized
+`k`-dimensional Hausdorff measure of `N`, for the Riemannian distance of `N`, weighted by the number
+of points of the fibres of `f`
+(`TauCeti.map_riemannianVolume_eq_withDensity_encard_of_inner_mfderiv`). On a measurable subset of
+`M` this is the area formula `TauCeti.riemannianVolume_eq_lintegral_encard_of_inner_mfderiv`, where
+the number of points is almost everywhere measurable by
+`TauCeti.aemeasurable_encard_inter_fiber_of_inner_mfderiv`. For an injective `f` the image measure
+is the Hausdorff measure on the range of `f`, by
+`TauCeti.map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff_of_inner_mfderiv`.
 
 For an injective map to an inner product space that is only differentiable, see
 `TauCeti.map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_inner_mfderiv`.
@@ -47,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [EMetricSpace N] [ChartedSpace G N] [IsManifold J 1 N]
@@ -57,17 +61,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- The area formula for a `C¹` map that is isometric on the tangent spaces at the points of a
 measurable subset `u` of a chart source. -/
-private theorem riemannianVolume_eq_lintegral_encard_of_subset_chart (hf : ContMDiff I J 1 f)
-    {α : M} {u : Set M} (hu : MeasurableSet u) (huα : u ⊆ (chartAt H α).source)
+private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_subset_chart
+    (hf : ContMDiff I J 1 f) {α : M} {u : Set M} (hu : MeasurableSet u)
+    (huα : u ⊆ (chartAt H α).source)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] ∧
       riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] := by
-  -- Parametrize `u` by a map `g` on a subset `s` of a Euclidean space.
+  -- Parametrize `u` by the inverse chart `g` on a subset `s` of a Euclidean space.
   have hP : finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) = finrank ℝ E :=
     finrank_euclideanSpace_fin
-  obtain ⟨O, s, g, hO, hs, hsO, hg, hgD, hginj, hgs, hvol⟩ :=
+  obtain ⟨O, s, hO, hs, hsO, hg, hgD, hginj, hgs, hvol⟩ :=
     exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
+  set g := Manifold.chartInvMap (I := I) α
   have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin (finrank ℝ E)))
       (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :
         EuclideanSpace ℝ (Fin (finrank ℝ E)) → Type _) :=
@@ -91,16 +97,14 @@ private theorem riemannianVolume_eq_lintegral_encard_of_subset_chart (hf : ContM
   simp only [hfib, finrank_euclideanSpace_fin] at harea
   rw [hvol, ← harea]
   exact setLIntegral_congr_fun hs fun y hy ↦ congrArg ENNReal.ofReal
-    (riemannianJacobian_comp_of_inner_mfderiv b.toBasis (hf.mdifferentiableAt one_ne_zero)
+    (b.toBasis.riemannianJacobian_postcomp_of_inner_mfderiv
       (mdifferentiableAt_of_isInvertible_mfderiv (hgD y (hsO hy)))
       (hinner (g y) (hgs ▸ mem_image_of_mem g hy))).symm
 
-/-- **The area formula for an isometric immersion** on a measurable set `u`. Let `f` be a `C¹` map
-whose tangent maps at the points of `u` preserve the inner products. The number of points of `u` in
-the fibre of `f` over `y` is almost everywhere measurable in `y` for the Hausdorff measure in the
-dimension of `M`, and its integral is the Riemannian volume of `u`. -/
-theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I J 1 f)
-    {u : Set M} (hu : MeasurableSet u)
+/-- The area formula for a `C¹` map that is isometric on the tangent spaces at the points of a
+measurable set `u`, together with the measurability of the integrand. -/
+private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv
+    (hf : ContMDiff I J 1 f) {u : Set M} (hu : MeasurableSet u)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] ∧
@@ -113,7 +117,7 @@ theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I 
     (fun x _ ↦ chart_source_mem_nhds H x) (fun x _ ↦ (chartAt H x).open_source.measurableSet)
   choose a _ hCa using hC
   replace hCu : ⋃ n, C n = univ := eq_univ_of_univ_subset hCu
-  have key (n) := riemannianVolume_eq_lintegral_encard_of_subset_chart hf
+  have key (n) := aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_subset_chart hf
     (hu.inter (hCm n)) (inter_subset_right.trans (hCa n)) fun x hx ↦ hinner x hx.1
   have hsum (y : N) : ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
       ∑' n, ((u ∩ C n ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
@@ -129,6 +133,27 @@ theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I 
       ← measure_iUnion (fun i j hij ↦ (hCd hij).mono inter_subset_right inter_subset_right)
         fun n ↦ hu.inter (hCm n), ← inter_iUnion, hCu, inter_univ]
 
+/-- Let `f` be a `C¹` map whose tangent maps at the points of a measurable set `u` preserve the
+inner products. The number of points of `u` in the fibre of `f` over `y` is almost everywhere
+measurable in `y` for the Hausdorff measure in the dimension of the source. -/
+theorem aemeasurable_encard_inter_fiber_of_inner_mfderiv (hf : ContMDiff I J 1 f)
+    {u : Set M} (hu : MeasurableSet u)
+    (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] :=
+  (aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf hu hinner).1
+
+/-- **The area formula for an isometric immersion** on a measurable set `u`. Let `f` be a `C¹` map
+whose tangent maps at the points of `u` preserve the inner products. The Riemannian volume of `u` is
+the integral, for the Hausdorff measure in the dimension of `M`, of the number of points of `u` in
+the fibre of `f` over `y`. -/
+theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I J 1 f)
+    {u : Set M} (hu : MeasurableSet u)
+    (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] :=
+  (aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf hu hinner).2
+
 /-- The number of points in the fibre of an isometric immersion is almost everywhere measurable for
 the Hausdorff measure in the dimension of the source. -/
 theorem aemeasurable_encard_fiber_of_inner_mfderiv (hf : ContMDiff I J 1 f)
@@ -136,21 +161,21 @@ theorem aemeasurable_encard_fiber_of_inner_mfderiv (hf : ContMDiff I J 1 f)
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     AEMeasurable (fun y ↦ ((f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] := by
   simpa only [univ_inter] using
-    (riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf .univ fun x _ ↦ hinner x).1
+    aemeasurable_encard_inter_fiber_of_inner_mfderiv hf .univ fun x _ ↦ hinner x
 
 /-- **Riemannian volume of an immersed manifold.** An isometric immersion `f : M → N` of a manifold
 of dimension `k`, that is, a `C¹` map whose tangent maps preserve the inner products, carries the
 Riemannian volume of `M` to the normalized `k`-dimensional Hausdorff measure of `N`, weighted by the
 number of points of the fibres of `f`. -/
-theorem map_riemannianVolume_eq_withDensity_encard (hf : ContMDiff I J 1 f)
+theorem map_riemannianVolume_eq_withDensity_encard_of_inner_mfderiv (hf : ContMDiff I J 1 f)
     (hinner : ∀ x (v w : TangentSpace I x),
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     (riemannianVolume I M).map f =
       μHE[finrank ℝ E].withDensity fun y ↦ ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
   ext t ht
   rw [Measure.map_apply hf.continuous.measurable ht, withDensity_apply _ ht,
-    (riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf
-      (ht.preimage hf.continuous.measurable) fun x _ ↦ hinner x).2,
+    riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf
+      (ht.preimage hf.continuous.measurable) fun x _ ↦ hinner x,
     ← lintegral_indicator ht]
   refine lintegral_congr fun y ↦ ?_
   by_cases hy : y ∈ t
@@ -164,14 +189,18 @@ theorem map_riemannianVolume_eq_withDensity_encard (hf : ContMDiff I J 1 f)
 /-- **Riemannian volume of an injectively immersed manifold.** An injective isometric immersion
 `f : M → N` of a manifold of dimension `k` carries the Riemannian volume of `M` to the normalized
 `k`-dimensional Hausdorff measure on the range of `f`. -/
-theorem map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff
+theorem map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff_of_inner_mfderiv
     (hf : ContMDiff I J 1 f) (hinj : Injective f)
     (hinner : ∀ x (v w : TangentSpace I x),
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     (riemannianVolume I M).map f = μHE[finrank ℝ E].restrict (range f) := by
+  -- A Lindelöf manifold modelled on a finite-dimensional space is second countable.
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H M
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have hr : MeasurableSet (range f) := (isSigmaCompact_range hf.continuous).measurableSet
-  rw [map_riemannianVolume_eq_withDensity_encard hf hinner, ← withDensity_indicator_one hr]
+  rw [map_riemannianVolume_eq_withDensity_encard_of_inner_mfderiv hf hinner,
+    ← withDensity_indicator_one hr]
   congr 1
   ext y
   by_cases hy : y ∈ range f
