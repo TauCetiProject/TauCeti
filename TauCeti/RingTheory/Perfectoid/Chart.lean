@@ -450,13 +450,8 @@ theorem seriesMapS_X : c.seriesMapS X = ⟨c.z, c.z_mem_S⟩ :=
 
 /-- `E` is a unit multiple of every distinguished element of the kernel of Fontaine's map. -/
 theorem associated_E_of_isDistinguished {x : WittVector p (PreTilt A p)}
-    (hx : fontaineTheta A p x = 0) (hd : x.IsDistinguished) : Associated c.E x := by
-  have hE : c.E ∈ RingHom.ker (fontaineTheta A p) :=
-    c.ker_fontaineTheta_eq_span_E ▸ Ideal.mem_span_singleton_self c.E
-  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E] at hx
-  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-  exact associated_unit_mul_right _ _ ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
-    (coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta hE) y).mp hd).1
+    (hx : fontaineTheta A p x = 0) (hd : x.IsDistinguished) : Associated c.E x :=
+  associated_of_ker_fontaineTheta_eq_span_of_isDistinguished c.ker_fontaineTheta_eq_span_E hx hd
 
 /-- If Fontaine's map kills `ξ`, then `E` is a unit multiple of `ξ`. -/
 theorem associated_E_xi_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
