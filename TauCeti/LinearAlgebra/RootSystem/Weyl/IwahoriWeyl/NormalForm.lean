@@ -99,6 +99,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 
 /-! ### The normal form -/
 
+omit [Finite ι] in
 variable {b} in
 /-- A factorization `w t_z = x t_λ y` with `λ` dominant and not orthogonal to an inversion of `y⁻¹`
 is determined by `y`, and the inversions of `y` are the positive roots that are negative on `z`. -/
