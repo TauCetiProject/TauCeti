@@ -85,7 +85,8 @@ theorem lorenzCurve_one_zero :
   rw [lorenzCurve_empiricalFiniteMeasure_eq_add_div _ 1 (by norm_num), h]
   norm_num [Finset.sum_filter, Fin.sum_univ_two, orderStatistic_zero, Fin.univ_succ]
 
-/-- The Lorenz curve of the empirical law of `(1/2, 1/2)`, a point mass, is the diagonal. -/
+/-- At `3/4` the Lorenz curve of the empirical law of `(1/2, 1/2)`, a point mass, takes the diagonal
+value `3/4`. -/
 theorem lorenzCurve_half_half :
     lorenzCurve (empiricalFiniteMeasure ![(1 / 2 : ℝ), 1 / 2] : Measure ℝ) (3 / 4) = 3 / 4 := by
   rw [empiricalFiniteMeasure_half_half, lorenzCurve_dirac (by norm_num) (by norm_num)]

@@ -40,7 +40,8 @@ The Lorenz curve of a law with mean `0`, or without a mean, is `0`, since the in
   diagonal, which is the Lorenz curve of a point mass.
 * `TauCeti.lorenzOrderLE_iff_convexOrderLE_of_integral_eq` and
   `TauCeti.lorenzOrderLE_iff_convexOrderLE`: the Lorenz order is the convex order between laws with
-  the same positive mean, and in general the convex order of the laws scaled to mean one.
+  the same positive mean, and for laws with positive means the convex order of the laws scaled to
+  mean one.
 * `TauCeti.StarOrderLE.lorenzOrderLE_of_integral_pos` and `TauCeti.StarOrderLE.lorenzOrderLE`: the
   star order implies the Lorenz order. The inequality `Q_ν(s) Q_μ(t) ≤ Q_ν(t) Q_μ(s)`, for
   `s ≤ u ≤ t`, is integrated over `s ∈ (0, u)` and `t ∈ (u, 1)`.
@@ -274,8 +275,9 @@ theorem lorenzOrderLE_iff_convexOrderLE_of_integral_eq [IsProbabilityMeasure μ]
   simp only [lorenzOrderLE_def, convexOrderLE_iff_quantile, lorenzCurve_def, h, hν, true_and,
     mul_le_mul_iff_right₀ (inv_pos.2 hν), integral_Ioc_eq_integral_Ioo]
 
-/-- **The Lorenz order is the convex order of the laws scaled to mean one**
-(Marshall–Olkin–Arnold, 17.C.8–17.C.10, p. 719; Shaked–Shanthikumar, Theorem 3.A.10, p. 119). -/
+/-- **For laws with positive means, the Lorenz order is the convex order of the laws scaled to mean
+one** (Marshall–Olkin–Arnold, 17.C.8–17.C.10, p. 719; Shaked–Shanthikumar, Theorem 3.A.10,
+p. 119). -/
 theorem lorenzOrderLE_iff_convexOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : 0 < ∫ x, x ∂μ) (hν : 0 < ∫ x, x ∂ν) :
     LorenzOrderLE μ ν ↔

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Probability.StochasticOrder.Lorenz
-import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Statistics.Samples.EmpiricalCdf
 
@@ -124,43 +123,6 @@ theorem lorenzOrderLE_empiricalFiniteMeasure_iff (x y : ι → ℝ) (hx : 0 < �
     hmap, hmap, lorenzOrderLE_map_const_mul_left (inv_pos.2 hx),
     lorenzOrderLE_map_const_mul_right (inv_pos.2 hy)]
 
-/-- For `u` between `k / n` and `(k + 1) / n`, the integral over `(0, u]` of the quantile function
-of the empirical law of `x : Fin n → ℝ` grows linearly in `u`, with slope the order statistic of `x`
-in position `k`. -/
-private theorem setIntegral_quantile_empiricalFiniteMeasure_eq_add {n : ℕ} (x : Fin n → ℝ)
-    (k : Fin n) {u : ℝ} (hu : u ∈ Set.Icc ((k : ℝ) / n) ((k + 1 : ℝ) / n)) :
-    ∫ v in Set.Ioc 0 u, (empiricalFiniteMeasure x : Measure ℝ).quantile v =
-      (∫ v in Set.Ioc (0 : ℝ) (k / n), (empiricalFiniteMeasure x : Measure ℝ).quantile v) +
-        (u - k / n) * orderStatistic k x := by
-  have : NeZero n := ⟨k.pos.ne'⟩
-  have h0 : (0 : ℝ) ≤ k / n := by positivity
-  have hu1 : u ≤ 1 := hu.2.trans <|
-    (div_le_one (Nat.cast_pos.2 k.pos)).2 (mod_cast Nat.succ_le_of_lt k.is_lt)
-  have hint := Measure.integrableOn_quantile_Icc (empiricalFiniteMeasure x : Measure ℝ)
-    (integrable_empiricalFiniteMeasure (x := x) id)
-  rw [← Set.Ioc_union_Ioc_eq_Ioc h0 hu.1,
-    setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-      (hint.mono_set fun v hv ↦ ⟨hv.1.le, hv.2.trans (hu.1.trans hu1)⟩)
-      (hint.mono_set fun v hv ↦ ⟨h0.trans hv.1.le, hv.2.trans hu1⟩),
-    setIntegral_congr_fun measurableSet_Ioc fun v hv ↦ (sampleQuantile_eq_quantile x v).symm.trans
-      (sampleQuantile_eq_orderStatistic_of_mem_Ioc x k ⟨hv.1, hv.2.trans hu.2⟩),
-    setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le hu.1]
-
-/-- The integral of the quantile function of the empirical law of `x : Fin n → ℝ` over `(0, k / n]`
-is `n⁻¹` times the sum of the `k` smallest entries of `x`. -/
-private theorem setIntegral_quantile_empiricalFiniteMeasure {n : ℕ} (x : Fin n → ℝ) {k : ℕ}
-    (hk : k ≤ n) :
-    ∫ v in Set.Ioc (0 : ℝ) (k / n), (empiricalFiniteMeasure x : Measure ℝ).quantile v =
-      (n : ℝ)⁻¹ * ∑ i : Fin n with i.val < k, orderStatistic i x := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hle : (k : ℝ) / n ≤ (k + 1) / n := by gcongr; linarith
-    push_cast
-    rw [setIntegral_quantile_empiricalFiniteMeasure_eq_add x ⟨k, hk⟩ ⟨hle, le_rfl⟩,
-      ih (Nat.le_of_succ_le hk), Fin.sum_filter_val_lt_succ _ hk]
-    ring
-
 /-- **The discrete Lorenz curve** (Marshall–Olkin–Arnold, 17.C.1). At `k / n` the Lorenz curve of
 the empirical law of `x : Fin n → ℝ` is the share of the total held by the `k` smallest entries. For
 `k ≥ n` both sides are the share of all entries. -/
@@ -170,13 +132,8 @@ theorem lorenzCurve_empiricalFiniteMeasure_div {n : ℕ} (x : Fin n → ℝ) (k 
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  -- Beyond `n` neither side changes.
-  wlog hk : k ≤ n generalizing k
-  · have hnk : n ≤ k := (not_le.1 hk).le
-    rw [lorenzCurve_of_one_le _ ((one_le_div (Nat.cast_pos.2 hn)).2 (Nat.cast_le.2 hnk)),
-      ← div_self hn', this n le_rfl, filter_true_of_mem fun i _ ↦ i.is_lt,
-      filter_true_of_mem fun i _ ↦ i.is_lt.trans_le hnk]
-  rw [lorenzCurve_def, setIntegral_quantile_empiricalFiniteMeasure x hk,
+  simp only [lorenzCurve_def, ← sampleQuantile_eq_quantile]
+  rw [setIntegral_sampleQuantile_div,
     integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul, Fintype.card_fin]
   field_simp
 
@@ -189,8 +146,8 @@ theorem lorenzCurve_empiricalFiniteMeasure_eq_add_div {n : ℕ} (x : Fin n → �
     lorenzCurve (empiricalFiniteMeasure x : Measure ℝ) u =
       ((∑ i with i < k, orderStatistic i x) + (n * u - k) * orderStatistic k x) / ∑ i, x i := by
   have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.pos.ne'
-  rw [lorenzCurve_def, setIntegral_quantile_empiricalFiniteMeasure_eq_add x k hu,
-    setIntegral_quantile_empiricalFiniteMeasure x k.is_lt.le,
+  simp only [lorenzCurve_def, ← sampleQuantile_eq_quantile]
+  rw [setIntegral_sampleQuantile_eq_add x k hu, setIntegral_sampleQuantile_div,
     integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul, Fintype.card_fin]
   simp only [Fin.lt_def]
   field_simp
