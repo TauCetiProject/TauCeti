@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -18,6 +19,8 @@ import TauCeti.Topology.Instances.ENNReal
   `ℝ≥0∞` of Mathlib's `tendsto_natCast_div_add_atTop`, which is about division semirings.
 * `ENNReal.exists_eventually_one_sub_le_div_of_liminf_pow_pos`: if `p nⁿ` has a positive lower
   limit, then `1 - p n = O(1 / n)`.
+* `ENNReal.tsum_pow_mul_lt_top_of_le_mul_sq_add`: if `a` tends to `0` and
+  `a (n + 1) ≤ K * a n ^ 2 + b n`, then the convergence of `∑ Mⁿ bₙ` implies that of `∑ Mⁿ aₙ`.
 -/
 
 public section
@@ -65,5 +68,58 @@ theorem exists_eventually_one_sub_le_div_of_liminf_pow_pos {p : ℕ → ℝ≥0�
     ← ENNReal.ofReal_sub _ q.coe_nonneg, ← ENNReal.ofReal_natCast n,
     ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_div_of_pos hn0']
   exact ENNReal.ofReal_le_ofReal ((le_div_iff₀' hn0').2 hlog)
+
+/-- Summability along a linear recursion `a (n + 1) ≤ q * a n + b n`, for the weights `M ^ n` with
+`q * M < 1`. -/
+private theorem tsum_pow_mul_lt_top_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : ℝ≥0∞} (hq0 : q ≠ 0)
+    (hq : q ≠ ∞) (hqM : q * M < 1) (ha : a 0 ≠ ∞) (hstep : ∀ n, a (n + 1) ≤ q * a n + b n)
+    (hb : ∑' n, M ^ n * b n ≠ ∞) : ∑' n, M ^ n * a n < ∞ := by
+  have hrec (n : ℕ) : a (n + 1) ≤ q * (a n + q⁻¹ * b n) := by
+    rw [mul_add, ← mul_assoc, ENNReal.mul_inv_cancel hq0 hq, one_mul]
+    exact hstep n
+  refine (ENNReal.tsum_pow_mul_le_of_le_mul_add hqM hrec).trans_lt ?_
+  simp_rw [mul_left_comm _ q⁻¹, ENNReal.tsum_mul_left]
+  exact mul_lt_top (ENNReal.inv_lt_top.2 (tsub_pos_of_lt hqM)) (add_lt_top.2 ⟨ha.lt_top,
+    mul_lt_top (hqM.trans one_lt_top) (mul_lt_top (ENNReal.inv_lt_top.2
+      (pos_iff_ne_zero.2 hq0)) hb.lt_top)⟩)
+
+/-- **Summability along a quadratic recursion.** Let `a` tend to `0` and satisfy
+`a (n + 1) ≤ K * a n ^ 2 + b n` with `K` finite. For every finite weight `M`, however large, if
+`∑ Mⁿ bₙ` is finite then so is `∑ Mⁿ aₙ`: once `K * a n` is small, the quadratic term contracts
+faster than the weight grows. -/
+theorem tsum_pow_mul_lt_top_of_le_mul_sq_add {a b : ℕ → ℝ≥0∞} {K M : ℝ≥0∞} (hK : K ≠ ∞)
+    (hM : M ≠ ∞) (ha : ∀ n, a n ≠ ∞) (h0 : Tendsto a atTop (𝓝 0))
+    (hstep : ∀ n, a (n + 1) ≤ K * a n ^ 2 + b n) (hb : ∑' n, M ^ n * b n ≠ ∞) :
+    ∑' n, M ^ n * a n < ∞ := by
+  rcases eq_or_ne M 0 with rfl | hM0
+  · rw [tsum_eq_single 0 fun n hn ↦ by simp [hn]]
+    simpa using (ha 0).lt_top
+  -- A contraction ratio `q` with `q * M < 1`, which bounds `K * a n` from an index `n₀` on.
+  obtain ⟨q, hq0, hq, hqM⟩ : ∃ q : ℝ≥0∞, q ≠ 0 ∧ q ≠ ∞ ∧ q * M < 1 := by
+    refine ⟨(2 * M)⁻¹, ENNReal.inv_ne_zero.2 (mul_ne_top ofNat_ne_top hM),
+      ENNReal.inv_ne_top.2 (mul_ne_zero two_ne_zero hM0), ?_⟩
+    rw [ENNReal.mul_inv (.inl two_ne_zero) (.inl ofNat_ne_top), mul_assoc,
+      ENNReal.inv_mul_cancel hM0 hM, mul_one]
+    exact ENNReal.inv_lt_one.2 one_lt_two
+  have hKa : Tendsto (fun n ↦ K * a n) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul h0 (.inr hK)
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hKa.eventually_le_const (pos_iff_ne_zero.2 hq0))
+  have hshift (c : ℕ → ℝ≥0∞) : ∑' k, M ^ (k + n₀) * c (k + n₀) =
+      M ^ n₀ * ∑' k, M ^ k * c (k + n₀) := by
+    rw [← ENNReal.tsum_mul_left]
+    exact tsum_congr fun k ↦ by rw [pow_add, mul_right_comm, mul_comm]
+  have hb' : ∑' k, M ^ k * b (k + n₀) ≠ ∞ := by
+    refine fun h ↦ hb (top_unique ?_)
+    rw [← mul_top (pow_ne_zero n₀ hM0), ← h, ← hshift b]
+    exact tsum_comp_le_tsum_of_injective (add_left_injective n₀) fun n ↦ M ^ n * b n
+  have htail : ∑' k, M ^ k * a (k + n₀) < ∞ := by
+    refine tsum_pow_mul_lt_top_of_le_mul_add hq0 hq hqM (ha _) (fun k ↦ ?_) hb'
+    rw [add_right_comm]
+    refine (hstep _).trans (add_le_add_left ?_ _)
+    rw [sq, ← mul_assoc]
+    exact mul_le_mul_left (hn₀ _ (Nat.le_add_left _ _)) _
+  rw [← Summable.sum_add_tsum_nat_add' (k := n₀) CompleteLattice.summable, hshift a]
+  exact add_lt_top.2 ⟨sum_lt_top.2 fun n _ ↦ mul_lt_top (pow_lt_top hM.lt_top) (ha n).lt_top,
+    mul_lt_top (pow_lt_top hM.lt_top) htail⟩
 
 end ENNReal

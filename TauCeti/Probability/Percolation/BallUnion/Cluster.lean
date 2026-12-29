@@ -334,6 +334,17 @@ theorem clusterBallCount_zero : (0 : Measure (E × ℝ)).clusterBallCount = 0 :=
 theorem not_crossesAnnulus_zero (r : ℝ) : ¬ (0 : Measure (E × ℝ)).CrossesAnnulus r := by
   simp [crossesAnnulus_iff, connectedComponentIn_eq_empty]
 
+/-- A cluster of the origin of finite diameter lies in the closed ball about the origin whose radius
+is that diameter. -/
+theorem originCluster_subset_closedBall (h : μ.clusterDiam ≠ ∞) :
+    μ.originCluster ⊆ closedBall 0 μ.clusterDiam.toReal := by
+  intro x hx
+  have h0 : (0 : E) ∈ μ.originCluster := by
+    rw [originCluster_def] at hx ⊢
+    exact mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨x, hx⟩)
+  rw [mem_closedBall, dist_edist]
+  exact ENNReal.toReal_mono h (edist_le_ediam_of_mem hx h0)
+
 /-- The cluster of the origin grows with the configuration. -/
 @[gcongr]
 theorem originCluster_mono (h : μ ≤ ν) : μ.originCluster ⊆ ν.originCluster :=
