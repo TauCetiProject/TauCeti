@@ -433,6 +433,12 @@ theorem norm_trace_comp_linearIsometryEquiv_le_kyFanSum (A : E →ₗ[𝕜] E) (
   rw [trace_eq_sum_inner _ b]
   simpa using A.norm_sum_inner_le_kyFanSum b.orthonormal (b.orthonormal.comp_linearIsometryEquiv Q)
 
+/-- The trace of an endomorphism `A` of an `n`-dimensional inner product space is at most the sum
+`σ₀(A) + ⋯ + σₙ₋₁(A)` of all its singular values, in absolute value. -/
+theorem norm_trace_le_kyFanSum (A : E →ₗ[𝕜] E) : ‖trace 𝕜 E A‖ ≤ A.kyFanSum (finrank 𝕜 E) := by
+  have h : A ∘ₗ ((LinearIsometryEquiv.refl 𝕜 E : E ≃ₗᵢ[𝕜] E) : E →ₗ[𝕜] E) = A := by ext; simp
+  simpa only [h] using A.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl 𝕜 E)
+
 /-- For an endomorphism `A` of an `n`-dimensional inner product space, some isometric automorphism
 `Q` has `tr (A Q) = σ₀(A) + ⋯ + σₙ₋₁(A)`, the sum of all singular values of `A`. By
 `LinearMap.norm_trace_comp_linearIsometryEquiv_le_kyFanSum` this is the largest value of

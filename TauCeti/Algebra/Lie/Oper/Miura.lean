@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Oper.Coordinate
 import TauCeti.Algebra.Lie.Weights.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.Derivation.LogDeriv
 
@@ -386,10 +385,8 @@ theorem miura_add_smul_one_tmul_coroot (i : b.support) (u : B ⊗[K] H) {s : B}
   · have h2 := (rootSystem H).root_coroot_two i
     rw [rootSystem_toLinearMap_apply] at h2
     rw [hxf, hlie, h2, ofNat_smul_eq_nsmul]
-  · refine Submodule.baseChange_apply_mem_baseChange (P := ⊤) (fun y _ ↦ ?_) (by simp)
-    refine LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero _ ?_
-    rw [b.eigenspace_ad_twoWeylVector_flip_zero]
-    exact y.property
+  · -- The linear map underlying `H.incl` is by definition the inclusion `H.toSubmodule.subtype`.
+    exact baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero b u
 
 /-- **The first-order flow of the screening of a simple root.** In the situation of
 `IsSl2Triple.miura_add_smul_one_tmul_coroot`, let `ε` be a horizontal element with `ε ^ 2 = 0` and

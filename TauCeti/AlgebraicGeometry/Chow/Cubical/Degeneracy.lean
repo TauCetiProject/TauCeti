@@ -306,15 +306,11 @@ theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
       AddMonoidHom.id (cubicalCycles X j n) := by
   have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X) :=
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
-  ext α y
-  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesDegen,
-    principalIntersection_pullback_eq_map_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
-      fun x hx ↦ ?_,
-    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
-  -- The generic points of the fibres do not lie on the face.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
-  exact not_isFiberGenericPoint_cubeFace i _ z hx
+  ext1 α
+  apply Subtype.ext
+  rw [AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalCyclesDegen, AddMonoidHom.id_apply]
+  exact principalRestriction_pullback_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+    (not_isFiberGenericPoint_cubeFace i _) _
 
 /-- Restricting a degenerate cycle to a face in its dummy coordinate recovers the cycle. -/
 @[simp]

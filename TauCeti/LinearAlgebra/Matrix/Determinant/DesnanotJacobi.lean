@@ -40,9 +40,15 @@ Stated for the rows `i` and `i.succAbove r` in either order, the identity is the
 the alternation of the partial Laplace sums of a totally nonnegative matrix, in
 `TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.PartialLaplace`.
 
+Applied to a block of consecutive rows and columns, the identity relates the solid minors of a
+rectangular matrix. In `TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.InitialMinors` it
+deduces the positivity of all solid minors from that of the initial ones.
+
 ## Main results
 
 * `Matrix.det_mul_det_submatrix_eq_sub`: the Desnanot–Jacobi identity over any commutative ring.
+* `Matrix.det_submatrix_castLE_natAdd_mul_det_eq_sub`: the same identity for the solid minors of a
+  rectangular matrix, those on consecutive rows and consecutive columns.
 * `Matrix.det_mul_det_submatrix_succAbove_comp_eq`: the same identity with the deleted rows given
   as `i` and `i.succAbove r`, in either order.
 * `Matrix.det_submatrix_succAbove_mul_det_submatrix_eq_add`: Sylvester's three-term identity for
@@ -148,6 +154,31 @@ theorem det_mul_det_submatrix_eq_sub {R : Type*} [CommRing R] {n : ℕ}
     rwa [RingHom.map_det, RingHom.mapMatrix_apply, hf] at hmap
   exact mul_left_cancel₀ (det_mvPolynomialX_ne_zero (Fin (n + 2)) ℤ)
     (det_mul_desnanot_jacobi A' hi hj)
+
+/-- The Desnanot–Jacobi identity for *solid* minors, those on consecutive rows and consecutive
+columns. Write `D k a b` for the minor of `A` of order `k` whose first row is `a` and whose first
+column is `b`. Then `D (m + 2) i j * D m (i + 1) (j + 1)` is equal to
+`D (m + 1) (i + 1) (j + 1) * D (m + 1) i j - D (m + 1) (i + 1) j * D (m + 1) i (j + 1)`. -/
+theorem det_submatrix_castLE_natAdd_mul_det_eq_sub {R : Type*} [CommRing R] {p q : ℕ}
+    (A : Matrix (Fin p) (Fin q) R) {i j m : ℕ} (hi : i + (m + 2) ≤ p) (hj : j + (m + 2) ≤ q) :
+    (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j r))).det *
+      (A.submatrix (fun r : Fin m ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
+        (fun r : Fin m ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det =
+    (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
+        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det *
+      (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd i r))
+        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd j r))).det -
+    (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
+        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd j r))).det *
+      (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd i r))
+        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det := by
+  have h := det_mul_det_submatrix_eq_sub (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i r))
+    (fun r ↦ Fin.castLE hj (Fin.natAdd j r))) (Fin.last_pos (n := m)) (Fin.last_pos (n := m))
+  simp only [submatrix_submatrix] at h
+  convert h using 5 <;>
+  · ext
+    simp [Fin.succAbove_last, add_comm, add_left_comm]
 
 /-- The Desnanot–Jacobi identity with the two deleted rows given as `i` and `i.succAbove r`, in
 either order. The minor of `A` without these rows is `A.submatrix (i.succAbove ∘ r.succAbove)`, and

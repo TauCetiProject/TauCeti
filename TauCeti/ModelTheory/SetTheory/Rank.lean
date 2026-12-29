@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Recursion
 public import TauCeti.SetTheory.ZFC.Rank
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # Ranks and ordinals of a transitive model of ZF
@@ -26,10 +27,9 @@ which is smaller than the rank of `M`. Conversely an ordinal smaller than the ra
 most the rank of some element of `M`, so it is that rank or one of its elements, and belongs to `M`
 by transitivity. Ordinals are compared with a model through their ranks in this way, for instance
 to show that a generic extension, whose sets all have rank smaller than that of the ground, has the
-same ordinals as the ground. The same comparison shows that `M` contains `ω`
-(`ZFSet.IsTransitive.toZFSet_omega0_mem`): by Infinity, `M` contains a set containing `∅` and
-closed under `y ↦ y ∪ {y}`, which contains every natural number, so its rank, and hence the rank
-of `M`, is larger than every natural number.
+same ordinals as the ground. Among them is `ω` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), which
+belongs to every transitive class satisfying Separation and Infinity
+(`ZFClass.IsTransitive.omega_mem_of_infinity`).
 
 The recursion theorem also gives the *rank slices* of `M`: the elements of `M` of rank smaller than
 that of an element `y` of `M` form the set `M ∩ V_(rank y)`, computed by the `∈`-recursion
@@ -137,28 +137,10 @@ theorem IsTransitive.toZFSet_mem_iff (o : Ordinal.{u}) : o.toZFSet ∈ M ↔ o <
 /-- **`ω` belongs to a transitive model of ZF.** The von Neumann ordinal `ω` is an element of
 every transitive model `M` of ZF. -/
 theorem IsTransitive.toZFSet_omega0_mem : (ω : Ordinal.{u}).toZFSet ∈ M := by
-  -- The set `x` given by Infinity contains every natural number, so its rank, and hence the rank
-  -- of `M`, is larger than every natural number.
-  obtain ⟨x, ⟨e, he, he0⟩, hx⟩ :=
-    set.realize_infinity.1 (Theory.realize_sentence_of_mem (M := M) Theory.zf (by simp))
-  simp only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    at he he0 hx
-  have he' : (e : ZFSet.{u}) = ∅ :=
-    (eq_empty _).2 fun z hz ↦ he0 ⟨z, hM.mem_trans hz e.prop⟩ hz
-  have hnat (n : ℕ) : (n : Ordinal.{u}).toZFSet ∈ (x : ZFSet.{u}) := by
-    induction n with
-    | zero => simpa [he'] using he
-    | succ n ih =>
-      obtain ⟨s, hs, hsy⟩ := hx ⟨_, hM.mem_trans ih x.prop⟩ ih
-      have hins : insert (n : Ordinal.{u}).toZFSet (n : Ordinal.{u}).toZFSet ⊆ M := fun z hz ↦ by
-        rcases mem_insert_iff.1 hz with rfl | hz
-        exacts [hM.mem_trans ih x.prop, hM.mem_trans hz (hM.mem_trans ih x.prop)]
-      rw [Nat.cast_succ, Ordinal.toZFSet_add_one,
-        ← (hM.coe_eq_iff_forall_mem s hins).2 fun t ↦ (by simp [hsy, Subtype.ext_iff, or_comm])]
-      exact hs
-  refine (hM.toZFSet_mem_iff _).2 (lt_of_le_of_lt (Ordinal.omega0_le.2 fun n ↦ ?_)
-    (rank_lt_of_mem x.prop))
-  simpa only [Ordinal.rank_toZFSet] using (rank_lt_of_mem (hnat n)).le
+  rw [Ordinal.toZFSet_omega0]
+  exact (ZFClass.isTransitive_coe.2 hM).omega_mem_of_infinity
+    (fun _ φ ↦ (M.realize_sentence_coe_iff _).2 (set.realize_separation_of_model_zf φ))
+    ((M.realize_sentence_coe_iff _).2 (Theory.realize_sentence_of_mem Theory.zf (by simp)))
 
 /-- **The ordinals of a transitive model of ZF.** A von Neumann ordinal `x` belongs to a
 transitive model `M` of ZF exactly when it belongs to the rank of `M`, as a von Neumann

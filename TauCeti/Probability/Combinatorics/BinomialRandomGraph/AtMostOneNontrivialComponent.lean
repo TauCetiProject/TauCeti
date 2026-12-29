@@ -35,6 +35,8 @@ disconnectedness of the random graph near the connectivity threshold.
 * `SimpleGraph.binomialRandom_real_setOf_connected_le`: the union bound for connectivity.
 * `SimpleGraph.binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le`: the cut sum bounds
   the probability of more than one nontrivial component.
+* `SimpleGraph.binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le`: the probability
+  of no isolated vertex exceeds that of connectivity by at most the cut sum.
 
 ## References
 
@@ -197,5 +199,29 @@ theorem binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le :
       gcongr
       simpa [hcard] using binomialRandom_real_setOf_connected_le (V := A) p
     _ = _ := by simp [Finset.card_powersetCard, mul_assoc]
+
+omit [Finite V] in
+/-- On at least two vertices, `G(V, p)` is connected with at most the probability that it has no
+isolated vertex. -/
+theorem binomialRandom_real_setOf_connected_le_forall_not_isIsolated [Countable V] [Nontrivial V] :
+    G(V, p).real {G | G.Connected} ≤ G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} :=
+  measureReal_mono fun _ hG ↦ Connected.preconnected hG |>.not_isIsolated
+
+/-- The probability that `G(V, p)` has no isolated vertex exceeds the probability that it is
+connected by at most the cut sum. Without vertices the difference is `1` and the cut sum is `0`. -/
+theorem binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le [Nonempty V] :
+    G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} - G(V, p).real {G | G.Connected} ≤
+      TauCeti.RandomGraph.cutSum (Nat.card V) p := by
+  have hsub : {G : SimpleGraph V | ∀ v, ¬ G.IsIsolated v} ⊆
+      {G | G.Connected} ∪ {G | ¬ G.AtMostOneNontrivialComponent} := by
+    intro G hG
+    rcases subsingleton_or_nontrivial V with hV | hV
+    · exact .inl (.mk .of_subsingleton)
+    · by_cases h : G.AtMostOneNontrivialComponent
+      · exact .inl (connected_iff_atMostOneNontrivialComponent_and_forall_not_isIsolated.2 ⟨h, hG⟩)
+      · exact .inr h
+  rw [sub_le_iff_le_add']
+  exact (measureReal_mono hsub).trans <| (measureReal_union_le _ _).trans <|
+    add_le_add_right (binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le p) _
 
 end SimpleGraph

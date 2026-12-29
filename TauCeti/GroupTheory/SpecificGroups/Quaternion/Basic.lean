@@ -59,8 +59,11 @@ form used by its explicit Dixon-prime certificate.
   `quaternionHom` is injective when `orderOf r = 2 * n`, and its image is `Subgroup.closure {r, s}`.
 * `TauCeti.index_quaternionRotations`, `TauCeti.natCard_quaternionRotations`: the rotation subgroup
   has index `2` and cardinality `2 * n`.
+* `TauCeti.neZero_of_finite_quaternionGroup`: if `QuaternionGroup n` is finite, then `n ≠ 0`.
 * `TauCeti.conj_eq_inv_of_notMem_quaternionRotations`: an element outside the rotation subgroup
   conjugates every rotation to its inverse.
+* `TauCeti.quaternionGroup_a_zpow`, `TauCeti.quaternionGroup_a_pow`: the `k`-th power of `a i` is
+  `a (k * i)`.
 * `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
   nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
 * `TauCeti.center_quaternionGroup_eq_zpowers`,
@@ -281,6 +284,23 @@ theorem inv_quaternionGroup_xa (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n)⁻¹ = QuaternionGroup.xa ((n : ZMod (2 * n)) + i) :=
   inv_eq_of_mul_eq_one_left (by simp [sub_self])
 
+/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for an integer `k`. -/
+@[simp]
+theorem quaternionGroup_a_zpow (i : ZMod (2 * n)) (k : ℤ) :
+    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
+  have h := map_zpow ((quaternionRotations n).subtype.comp
+    (quaternionRotationsMulEquiv n).symm.toMonoidHom) (Multiplicative.ofAdd i) k
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    MulEquiv.coe_toMonoidHom, coe_quaternionRotationsMulEquiv_symm, toAdd_ofAdd,
+    ← ofAdd_zsmul, zsmul_eq_mul] at h
+  exact h.symm
+
+/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for a natural number `k`. -/
+@[simp]
+theorem quaternionGroup_a_pow (i : ZMod (2 * n)) (k : ℕ) :
+    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
+  rw [← zpow_natCast, quaternionGroup_a_zpow, Int.cast_natCast]
+
 open scoped commutatorElement in
 /-- The commutator of `a i` and `xa j` is `a (2 * i)`. -/
 theorem commutatorElement_quaternionGroup_a_xa (i j : ZMod (2 * n)) :
@@ -312,6 +332,13 @@ theorem natCard_quaternionGroup (n : ℕ) : Nat.card (QuaternionGroup n) = 4 * n
     rfl
   · rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
 
+/-- If `QuaternionGroup n` is finite, then `n` is nonzero: `QuaternionGroup 0` is infinite. This is
+the converse of Mathlib's `Fintype` instance for nonzero `n`. -/
+theorem neZero_of_finite_quaternionGroup (n : ℕ) [Finite (QuaternionGroup n)] : NeZero n :=
+  ⟨by
+    rintro rfl
+    exact Nat.card_pos.ne' (natCard_quaternionGroup 0)⟩
+
 /-- The quaternion rotation subgroup has cardinality `2 * n` for every `n : ℕ` (including `n = 0`,
 where both sides are zero). -/
 @[simp]
@@ -330,8 +357,15 @@ theorem quaternionGroup_a_self_ne_one [NeZero n] :
   rw [ZMod.val_natCast, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
   exact NeZero.ne n hv
 
-/-- The half-turn rotation `QuaternionGroup.a n` squares to the identity for every `n : ℕ`. -/
+/-- The rotation `a (2 * n)` is the identity of `QuaternionGroup n`. -/
 @[simp]
+theorem quaternionGroup_a_two_mul_self (n : ℕ) :
+    (QuaternionGroup.a (2 * (n : ZMod (2 * n))) : QuaternionGroup n) = 1 := by
+  rw [← QuaternionGroup.a_zero]
+  congr 1
+  exact_mod_cast ZMod.natCast_self (2 * n)
+
+/-- The half-turn rotation `QuaternionGroup.a n` squares to the identity for every `n : ℕ`. -/
 theorem quaternionGroup_a_self_sq (n : ℕ) :
     (QuaternionGroup.a n : QuaternionGroup n) ^ 2 = 1 := by
   rw [← QuaternionGroup.xa_sq (0 : ZMod (2 * n)), ← pow_mul, QuaternionGroup.xa_pow_four]

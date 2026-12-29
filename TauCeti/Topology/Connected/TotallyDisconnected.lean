@@ -20,7 +20,9 @@ discrete space is constant, so it is the constant map at its limit along any non
 a single point, so the projection to the connected components is injective
 (`ConnectedComponents.mk_injective`). A space that acts faithfully on a totally disconnected space
 with continuous orbit maps is totally disconnected
-(`TotallyDisconnectedSpace.of_continuous_smul`).
+(`TotallyDisconnectedSpace.of_continuous_smul`). More generally an injective family of maps
+into a totally disconnected space with continuous evaluations has a totally disconnected
+parameter space (`TotallyDisconnectedSpace.of_injective_continuous_apply`).
 
 The universe lift `ULift X` of a topological space embeds into `X` via `ULift.down`
 (`Topology.IsEmbedding.uliftDown`), so it is totally disconnected when `X` is. Mathlib records the
@@ -54,14 +56,22 @@ theorem ConnectedComponents.mk_injective {X : Type*} [TopologicalSpace X]
     Function.Injective (ConnectedComponents.mk : X → ConnectedComponents X) := fun x y h ↦ by
   simpa using ConnectedComponents.coe_eq_coe.1 h
 
+/-- An injective family of maps into a totally disconnected space with continuous evaluations
+has a totally disconnected parameter space. -/
+theorem TotallyDisconnectedSpace.of_injective_continuous_apply {G X M : Type*}
+    [TopologicalSpace G] [TopologicalSpace M] [TotallyDisconnectedSpace M]
+    (f : G → X → M) (hf : Function.Injective f)
+    (hcont : ∀ x : X, Continuous fun g ↦ f g x) : TotallyDisconnectedSpace G :=
+  ⟨isTotallyDisconnected_of_image (continuous_pi hcont).continuousOn hf
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
+
 /-- If `G` acts faithfully on a totally disconnected space `M` and every orbit map `g ↦ g • x` is
 continuous, then `G` is totally disconnected. -/
 theorem TotallyDisconnectedSpace.of_continuous_smul {G M : Type*} [TopologicalSpace G]
     [TopologicalSpace M] [SMul G M] [FaithfulSMul G M] [TotallyDisconnectedSpace M]
     (hcont : ∀ x : M, Continuous fun g : G ↦ g • x) : TotallyDisconnectedSpace G :=
-  ⟨fun _ _ ht _ ha _ hb ↦ FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦
-    (ht.image _ (hcont x).continuousOn).subsingleton
-      (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb)⟩
+  .of_injective_continuous_apply (fun g x ↦ g • x)
+    smul_left_injective' hcont
 
 /-- The universe lift of a totally disconnected space is totally disconnected. -/
 instance ULift.totallyDisconnectedSpace {X : Type u} [TopologicalSpace X]
