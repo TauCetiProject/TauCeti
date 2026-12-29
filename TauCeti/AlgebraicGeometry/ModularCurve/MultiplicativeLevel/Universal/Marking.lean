@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
-import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
+import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass.Level
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -43,41 +43,18 @@ universe u
 namespace TauCeti.MuMarkedWeierstrassCurve
 
 variable {A : Type u} [CommRing A] {M : ℕ} [NeZero M]
+  {B D : Type u} [CommRing B] [Algebra A B] [CommRing D] [Algebra A D]
 
-section LevelStructure
-
-variable {B D : Type u} [CommRing B] [Algebra A B] [CommRing D] [Algebra A D]
-
-variable (A) in
--- A marking of an equation over an `A`-algebra, as a structure of the multiplicative level problem
--- over `Spec A`.
-private noncomputable def levelStructure (V : WeierstrassCurve B) [V.IsElliptic]
-    (α : (mu (Spec (.of B)) M).X ⟶ (V.toEllipticCurveGeom.torsion M).X) [hα : IsMonHom α]
-    [hα' : IsClosedImmersion α.left] :
-    (multiplicativeLevel (Spec (.of A)) M).obj (op (V.toEllObjOver A)) :=
-  (multiplicativeLevelEquiv (V.toEllObjOver A)).symm ⟨α, hα, hα'⟩
-
--- A marked curve is carried to another by base change along `χ` exactly when the corresponding
--- arrow of `Ell/Spec A` pulls the one level structure back to the other.
-private theorem map_mk_eq_mk_iff (χ : B →ₐ[A] D) {V : WeierstrassCurve B} [V.IsElliptic]
-    {V' : WeierstrassCurve D} [V'.IsElliptic] (hV : V' = V.map (χ : B →+* D))
-    {α : (mu (Spec (.of B)) M).X ⟶ (V.toEllipticCurveGeom.torsion M).X} [IsMonHom α]
-    [IsClosedImmersion α.left]
-    {γ : (mu (Spec (.of D)) M).X ⟶ (V'.toEllipticCurveGeom.torsion M).X} [IsMonHom γ]
-    [IsClosedImmersion γ.left] :
-    (⟨V, α⟩ : MuMarkedWeierstrassCurve B M).map (χ : B →+* D) = ⟨V', γ⟩ ↔
-      (multiplicativeLevel _ M).map (toEllObjOverMap χ hV).op (levelStructure A V α) =
-        levelStructure A V' γ := by
-  have h : (⟨V, α⟩ : MuMarkedWeierstrassCurve B M).map (χ : B →+* D) =
-      (⟨V, α⟩ : MuMarkedWeierstrassCurve B M).pullback V' (toEllObjOverMap χ hV).isPullback
-        (toEllObjOverMap χ hV).zero_total := by
-    rw [map_def]
-    exact pullback_congr _ _ _ _ _ hV.symm (by simp)
-  rw [h, levelStructure, levelStructure, Equiv.eq_symm_apply, Subtype.ext_iff,
-    multiplicativeLevelEquiv_map, Equiv.apply_symm_apply]
-  simp only [pullback, mk_inj]
-
-end LevelStructure
+-- The marked curve given by a level structure is carried to another by base change along `χ`
+-- exactly when the corresponding arrow of `Ell/Spec A` pulls the one level structure back to the
+-- other.
+private theorem ofLevel_map_eq_iff (χ : B →ₐ[A] D) {V : WeierstrassCurve B} [V.IsElliptic]
+    {α : (multiplicativeLevel (Spec (.of A)) M).obj (op (V.toEllObjOver A))}
+    {Y : MuMarkedWeierstrassCurve D M} (hY : Y.curve = V.map (χ : B →+* D)) :
+    (ofLevel V α).map (χ : B →+* D) = Y ↔
+      (multiplicativeLevel _ M).map (toEllObjOverMap χ hY).op α = Y.level A := by
+  rw [← (ofLevel_injective Y.curve).eq_iff, ofLevel_level, toEllObjOverMap_eq_equationArrow,
+    ofLevel_map, one_smul]
 
 end TauCeti.MuMarkedWeierstrassCurve
 
@@ -93,25 +70,23 @@ private theorem existsUnique_map_eq (P : (multiplicativeLevel (Spec (.of A)) M).
     {B D : Type u} [CommRing B] [Algebra A B] [CommRing D] [Algebra A D]
     (e : Spec (.of B) ≅ (P.rep (W.toEllObjOver A)).left)
     (he : e.hom ≫ (P.rep (W.toEllObjOver A)).hom = Spec.map (CommRingCat.ofHom (algebraMap A B)))
-    {β : (mu (Spec (.of B)) M).X ⟶ ((W.map (algebraMap A B)).toEllipticCurveGeom.torsion M).X}
-    [IsMonHom β] [IsClosedImmersion β.left]
-    (hβ : levelStructure A _ β = (multiplicativeLevel _ M).map
-      (W.toEllObjOverBaseChangeIso A e he).hom.op (P.universal (W.toEllObjOver A)))
     (γ : (mu (Spec (.of D)) M).X ⟶ ((W.map (algebraMap A D)).toEllipticCurveGeom.torsion M).X)
     [IsMonHom γ] [IsClosedImmersion γ.left] :
-    ∃! χ : B →ₐ[A] D, (⟨W.map (algebraMap A B), β⟩ : MuMarkedWeierstrassCurve B M).map
-      (χ : B →+* D) = ⟨W.map (algebraMap A D), γ⟩ := by
+    ∃! χ : B →ₐ[A] D, (ofLevel (W.map (algebraMap A B)) ((multiplicativeLevel _ M).map
+      (W.toEllObjOverBaseChangeIso A e he).hom.op (P.universal (W.toEllObjOver A)))).map
+        (χ : B →+* D) = ⟨W.map (algebraMap A D), γ⟩ := by
   let j := W.toEllObjOverBaseChangeIso A e he
-  let c := P.classify (W.toEllObjOverBaseChange A D) (levelStructure A _ γ)
+  let c := P.classify (W.toEllObjOverBaseChange A D) (level A ⟨_, γ⟩)
   have hV (χ : B →ₐ[A] D) :
       W.map (algebraMap A D) = (W.map (algebraMap A B)).map (χ : B →+* D) := by
     rw [WeierstrassCurve.map_map, χ.comp_algebraMap]
   have hW (χ : B →ₐ[A] D) := W.toEllObjOverMap_comp_toEllObjOverBaseChange χ χ.comp_algebraMap
     (hV χ)
-  -- `χ` carries the marking `β` to `γ` exactly when it gives the arrow classifying `γ`
-  have key (χ : B →ₐ[A] D) : (⟨W.map (algebraMap A B), β⟩ : MuMarkedWeierstrassCurve B M).map
-      (χ : B →+* D) = ⟨W.map (algebraMap A D), γ⟩ ↔ toEllObjOverMap χ (hV χ) ≫ j.hom = c := by
-    rw [map_mk_eq_mk_iff χ (hV χ), hβ, ← Functor.map_comp_apply, ← op_comp]
+  -- `χ` carries the universal marking to `γ` exactly when it gives the arrow classifying `γ`
+  have key (χ : B →ₐ[A] D) : (ofLevel (W.map (algebraMap A B)) ((multiplicativeLevel _ M).map
+      j.hom.op (P.universal (W.toEllObjOver A)))).map (χ : B →+* D) =
+        ⟨W.map (algebraMap A D), γ⟩ ↔ toEllObjOverMap χ (hV χ) ≫ j.hom = c := by
+    rw [ofLevel_map_eq_iff χ (hV χ), ← Functor.map_comp_apply, ← op_comp]
     refine ⟨fun h ↦ P.hom_ext_universal ?_ (h.trans (P.map_classify_universal _ _).symm),
       fun h ↦ h ▸ P.map_classify_universal _ _⟩
     rw [Category.assoc, toEllObjOverBaseChangeIso_hom_comp, hW,
@@ -157,17 +132,10 @@ theorem exists_universal_marking (K : Type u) [CommRing K] [Algebra K A] (hM : I
   let : Algebra A B := φ.hom.toAlgebra
   let : Algebra K B := .compHom B (algebraMap K A)
   have : IsScalarTower K A B := .of_algebraMap_eq' rfl
-  let β := multiplicativeLevelEquiv _ ((multiplicativeLevel _ M).map
-    (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A)))
-  have : IsMonHom β.val := β.property.1
-  have : IsClosedImmersion β.val.left := β.property.2
-  have hβ : levelStructure A _ β.val = (multiplicativeLevel _ M).map
-      (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A)) := by
-    -- the subtype element which `levelStructure` builds from `β.val` is `β`
-    rw [levelStructure]
-    exact Equiv.symm_apply_apply _ _
   refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance,
-    ⟨W.map (algebraMap A B), β.val⟩, ?_, ?_, rfl, ?_⟩
+    ofLevel (W.map (algebraMap A B)) ((multiplicativeLevel _ M).map
+      (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A))),
+    ?_, ?_, rfl, ?_⟩
   · have : Etale (Spec.map φ) := by rw [hφ]; infer_instance
     exact RingHom.etale_algebraMap.mp ((HasRingHomProperty.Spec_iff (P := @Etale)).mp this)
   · refine RingHom.faithfullyFlat_algebraMap_iff.mp
@@ -178,7 +146,7 @@ theorem exists_universal_marking (K : Type u) [CommRing K] [Algebra K A] (hM : I
     -- the structure homomorphism of the `A`-algebra `D` is `ψ` by definition
     let : Algebra A D := (ψ : A →+* D).toAlgebra
     have : IsScalarTower K A D := .of_algebraMap_eq fun x ↦ (ψ.commutes x).symm
-    obtain ⟨χ, hχ, huniq⟩ := W.existsUnique_map_eq P e hφ.symm hβ γ
+    obtain ⟨χ, hχ, huniq⟩ := W.existsUnique_map_eq P e hφ.symm γ
     refine ⟨χ.restrictScalars K, ⟨AlgHom.ext χ.commutes, hχ⟩, fun χ' h ↦ AlgHom.ext fun x ↦ ?_⟩
     -- `χ'` is also a homomorphism of `A`-algebras, with the same values
     exact DFunLike.congr_fun

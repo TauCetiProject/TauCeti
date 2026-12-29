@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -54,10 +57,14 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
   Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U` the
-  area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`), and so does `ρ^(-1/2)` times the
+  extension by zero of a continuous function on a compact subset of `U`, continuously and linearly
+  in the function (`TauCeti.ConformalSobolev.invSqrtSmulExtendZeroL`). On a compact subset of `U`
+  the area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
   `Lᵖ(ρ ds dt)` over it
-  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
+  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`), in particular
+  along a family of maps that is jointly `C¹` in a parameter and the point (`IsWeight.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry`, in the same namespace).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
   for different open sets `U` and `U'` containing it almost everywhere
   (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
@@ -89,10 +96,12 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `2 < p < ∞` (`TauCeti.ConformalSobolev.continuousValue_toW1p`), and it is the continuous
   representative of the value of every element: the first component of its `Lᵖ` jet agrees with
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
-  `W^{1,p}` implies uniform convergence of the continuous representatives. If the value of an
-  element agrees almost everywhere with a map continuous on `U`, for instance when the element is
-  the class of the orthonormal jet of that map, the representative is that map at every point of
-  `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
+  `W^{1,p}` implies uniform convergence of the continuous representatives, also when they are added
+  to maps, not in the space, whose differences converge in the `W^{1,p}` norm
+  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`). If the
+  value of an element agrees almost everywhere with a map continuous on `U`, for instance when the
+  element is the class of the orthonormal jet of that map, the representative is that map at every
+  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -199,6 +208,14 @@ theorem orthonormalJet_smul (c : ℝ) (ξ : ℝ × ℝ → V) :
     orthonormalJet ρ (c • ξ) = c • orthonormalJet ρ ξ := by
   funext z
   simp [orthonormalJet, fderiv_const_smul_field, smul_comm c]
+
+/-- The orthonormal jets of two maps which agree on an open set `U` agree almost everywhere for the
+area measure of `U`. -/
+theorem orthonormalJet_ae_eq_of_eqOn (hU : IsOpen U) (h : EqOn ξ η U) :
+    orthonormalJet ρ ξ =ᵐ[areaMeasure U ρ] orthonormalJet ρ η := by
+  filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
+  rw [orthonormalJet_apply, orthonormalJet_apply, h hz,
+    (eventuallyEq_of_mem (hU.mem_nhds hz) h).fderiv_eq]
 
 /-- The orthonormal jet of a map vanishes outside its topological support. -/
 theorem orthonormalJet_eq_zero_of_notMem_tsupport {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) :
@@ -338,6 +355,35 @@ theorem IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub (hρ : IsWeight U 
   · rw [Real.eNorm_of_nonneg hδ.le, ENNReal.ofReal_toReal hc1]
     exact (mul_le_mul_left (min_le_left _ _) _).trans hcε.le
 
+/-- **A jointly `C¹` family has continuous orthonormal jets in `Lᵖ` over compact sets.** If
+`(a, z) ↦ w a z` is `C¹` on `s ×ˢ U`, with `s` a neighbourhood of `a₀`, then for every compact
+`K ⊆ U` the `Lᵖ(U, ρ ds dt)` norms over `K` of the orthonormal jets of `w a - w a₀` tend to zero as
+`a → a₀`. -/
+theorem IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry
+    (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {w : P → ℝ × ℝ → V} {s : Set P} {a₀ : P} (p : ℝ≥0∞)
+    (hw : ContDiffOn ℝ 1 (Function.uncurry w) (s ×ˢ U)) (hs : s ∈ 𝓝 a₀) :
+    Tendsto (fun a ↦ eLpNorm (K.indicator (orthonormalJet ρ (w a - w a₀))) p (areaMeasure U ρ))
+      (𝓝 a₀) (𝓝 0) := by
+  classical
+  obtain ⟨h₀, h₁⟩ := hw.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry hs hρ.isOpen
+  have hwa {a : P} (ha : a ∈ s) : ContDiffOn ℝ 1 (w a) U :=
+    hw.comp (contDiff_prodMk_right a).contDiffOn fun z hz ↦ ⟨ha, hz⟩
+  -- Off `s`, where the maps need not be `C¹`, replace them by `w a₀`.
+  set c : P → P := fun a ↦ if a ∈ s then a else a₀
+  have hca : ∀ᶠ a in 𝓝 a₀, c a = a := mem_of_superset hs fun a ha ↦ ite_eq_left ha
+  have hcs (a : P) : c a ∈ s := by
+    by_cases ha : a ∈ s
+    · simpa only [c, ite_eq_left ha] using ha
+    · simpa only [c, ite_eq_right ha] using mem_of_mem_nhds hs
+  have hc : Tendsto c (𝓝 a₀) (𝓝 a₀) := tendsto_id.congr' (hca.mono fun _ h ↦ h.symm)
+  refine (hρ.tendsto_eLpNorm_indicator_orthonormalJet_sub hK hKU p (hwa (mem_of_mem_nhds hs))
+    (fun a ↦ hwa (hcs a)) (g := fun _ ↦ w a₀) (.of_forall fun a ↦
+      aestronglyMeasurable_orthonormalJet hρ ((hwa (hcs a)).sub (hwa (mem_of_mem_nhds hs))))
+    (h₀.comp_tendsto hc) (h₁.comp_tendsto hc) (.of_forall fun _ _ _ ↦ .rfl)).congr' ?_
+  filter_upwards [hca] with a ha
+  rw [ha]
+
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :
     MemLp (orthonormalJet ρ ξ) p (areaMeasure U ρ) := by
@@ -469,6 +515,79 @@ theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
   rw [← Set.indicator_eq_self.2 hsupp]
   exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
     (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
+
+/-- The function `ρ^(-1/2)`, cut off to a compact subset of `U`, lies in every `Lᵖ` of the area
+measure. -/
+theorem memLp_indicator_inv_sqrt (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    (hKU : K ⊆ U) (q : ℝ≥0∞) :
+    MemLp (K.indicator fun z ↦ (√(ρ z))⁻¹) q (areaMeasure U ρ) := by
+  have hc : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) K :=
+    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').mono hKU
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne hc hM
+
+/-! ### Weighted extension by zero from a compact subset -/
+
+section ExtendZero
+
+variable {p : ℝ≥0∞} {K : Set (ℝ × ℝ)} [CompactSpace K]
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset `K` of `ℝ × ℝ` is bounded by the sup norm times the cut-off weight `ρ^(-1/2)`. -/
+theorem norm_inv_sqrt_smul_extendZero_le (f : C(K, V)) (z : ℝ × ℝ) :
+    ‖(√(ρ z))⁻¹ • f.extendZero z‖ ≤ ‖f‖ * ‖K.indicator (fun z ↦ (√(ρ z))⁻¹) z‖ := by
+  by_cases hz : z ∈ K
+  · rw [indicator_of_mem hz, norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (f.norm_extendZero_le z) (norm_nonneg _)
+  · rw [f.extendZero_of_notMem hz, smul_zero, norm_zero]
+    positivity
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset of `U` lies in every `Lᵖ` of the area measure. -/
+theorem memLp_inv_sqrt_smul_extendZero (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • f.extendZero z) p (areaMeasure U ρ) :=
+  have hK : IsCompact K := isCompact_iff_compactSpace.2 ‹_›
+  (memLp_indicator_inv_sqrt hρ hK hKU p).of_le_mul
+    ((Real.continuous_sqrt.measurable.comp_aemeasurable
+      hρ.aemeasurable).inv.aestronglyMeasurable.smul
+      (f.memLp_top_extendZero hK.measurableSet.nullMeasurableSet).aestronglyMeasurable)
+    (.of_forall (norm_inv_sqrt_smul_extendZero_le f))
+
+variable [Fact (1 ≤ p)]
+
+variable (p) in
+/-- Extension by zero followed by multiplication by `ρ^(-1/2)`, from the continuous functions on a
+compact subset `K` of `U` to `Lᵖ(U, ρ ds dt; V)`, as a continuous linear map. -/
+def invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) :
+    C(K, V) →L[ℝ] Lp V p (areaMeasure U ρ) :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ (memLp_inv_sqrt_smul_extendZero hρ hKU f).toLp _
+      map_add' := fun f g ↦ by
+        rw [← MemLp.toLp_add]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.add_apply, ContinuousMap.extendZero_add, smul_add])
+      map_smul' := fun c f ↦ by
+        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.smul_apply, ContinuousMap.extendZero_smul, smul_comm c]) }
+    ‖(memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).toLp _‖ fun f ↦ by
+      rw [mul_comm]
+      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+      filter_upwards [(memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp,
+        (memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).coeFn_toLp]
+        with z h₁ h₂
+      rw [LinearMap.coe_mk, AddHom.coe_mk, h₁, h₂]
+      exact norm_inv_sqrt_smul_extendZero_le f z
+
+/-- The weighted extension by zero of `f` is represented by `z ↦ ρ^(-1/2) f(z)` on `K` and `0` off
+`K`. -/
+theorem coeFn_invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    invSqrtSmulExtendZeroL p hρ hKU f =ᵐ[areaMeasure U ρ] fun z ↦ (√(ρ z))⁻¹ • f.extendZero z :=
+  (memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp
+
+end ExtendZero
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 
@@ -937,6 +1056,24 @@ theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < 
     (continuousValue p hρ x).continuous.continuousOn hξ
   filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
   rw [← h₁, h₂]
+
+/-- **Convergence of maps and of corrections in `W^{1,p}` gives uniform convergence of the corrected
+maps.** Let `ρ` be a weight of bounded geometry on `U` and `2 < p < ∞`. If the differences `w_k - v`
+are eventually `C¹` on `U`, with orthonormal jets tending to zero in `Lᵖ(ρ ds dt)`, and sections
+`ξ_k` tend to `ξ` in `W^{1,p}_0(U, V)`, then the maps `w_k + ξ_k`, read through the continuous
+representatives, converge to `v + ξ` uniformly on `U`. The maps `w_k` and `v` themselves need not
+lie in the Sobolev space. -/
+theorem HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V}
+    (hwv : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - v) U)
+    (h : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (w k - v)) p (areaMeasure U ρ)) l (𝓝 0))
+    {ξ : ι → W1p V U ρ p} {ξ₀ : W1p V U ρ p} (hξ : Tendsto ξ l (𝓝 ξ₀)) :
+    TendstoUniformlyOn (fun k z ↦ w k z + continuousValue p hρ (ξ k) z)
+      (fun z ↦ v z + continuousValue p hρ ξ₀ z) l U := by
+  lift p to ℝ≥0 using hpt
+  exact (hρ.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub (mod_cast hp) hwv h).add
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+      (((continuousValue (V := V) p hρ).continuous.tendsto _).comp hξ)).tendstoUniformlyOn
 
 end Embedding
 

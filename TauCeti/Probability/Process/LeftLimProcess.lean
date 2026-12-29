@@ -10,7 +10,7 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.Jump
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # The left-limit process

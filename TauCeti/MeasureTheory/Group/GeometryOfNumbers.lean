@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.ZLattice.Basic
+public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
@@ -20,7 +20,10 @@ because the number of translates of a point in `t`, integrated over `s`, is `μ 
 of the principle that gives Minkowski's first theorem as a lower bound for the number of lattice
 points of a box, rather than for the existence of one.
 
-The file also records the most common instance of Minkowski's theorem: the integer lattice `ℤ^η`
+The file also states Minkowski's theorem for a `ZLattice` in terms of its covolume, with no
+fundamental domain in the statement.
+
+It records the most common instance of Minkowski's theorem as well: the integer lattice `ℤ^η`
 in `η → ℝ` with Lebesgue measure, whose unit cube has volume one. The statement produces an
 integer vector directly, which is the form used in Diophantine approximation.
 
@@ -29,6 +32,8 @@ integer vector directly, which is the form used in Diophantine approximation.
 * `MeasureTheory.IsFundamentalDomain.exists_measure_le_mul_encard`,
   `MeasureTheory.IsAddFundamentalDomain.exists_measure_le_mul_encard`: some point `x` of a
   fundamental domain `s` satisfies `μ t ≤ μ s * #{g | g • x ∈ t}`.
+* `ZLattice.exists_ne_zero_mem_of_two_pow_mul_covolume_le`: a compact convex symmetric set of
+  measure at least `2 ^ n * covolume L` contains a nonzero point of the full lattice `L`.
 * `MeasureTheory.exists_ne_zero_int_vec_mem_of_two_pow_le_volume`: a compact convex symmetric
   set `s ⊆ η → ℝ` of volume at least `2 ^ |η|` contains a nonzero integer vector.
 
@@ -93,6 +98,29 @@ theorem IsFundamentalDomain.exists_measure_le_mul_encard {G α : Type*} [Group G
     refine ⟨x, not_not.mp hx, ?_⟩
     rw [setLAverage_eq, hint, ENNReal.div_le_iff_le_mul (.inl hs) (.inl hs')] at hle
     rwa [mul_comm]
+
+/-- **Minkowski's convex body theorem for a full lattice, in terms of the covolume.** Let `L` be a
+full lattice of a real normed space `E` of positive dimension `n`. A compact convex set `s`,
+symmetric about the origin, of measure at least `2 ^ n * covolume L` contains a nonzero point of
+`L`. -/
+theorem _root_.ZLattice.exists_ne_zero_mem_of_two_pow_mul_covolume_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
+    [MeasurableSpace E] [BorelSpace E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {s : Set E} (h_symm : ∀ x ∈ s, -x ∈ s)
+    (h_conv : Convex ℝ s) (h_cpt : IsCompact s)
+    (h : 2 ^ finrank ℝ E * ZLattice.covolume L μ ≤ μ.real s) :
+    ∃ x ∈ L, x ≠ 0 ∧ x ∈ s := by
+  have hfund := ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L) μ
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
+  have hfin := ((ZSpan.fundamentalDomain_isBounded
+    ((Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L)).measure_lt_top (μ := μ)).ne
+  obtain ⟨⟨x, hx⟩, hx0, hxs⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_le_measure
+    (L := L.toAddSubgroup) hfund h_symm h_conv h_cpt (by
+      rw [ZLattice.covolume_eq_measure_fundamentalDomain L μ hfund] at h
+      rw [← ENNReal.toReal_le_toReal (by finiteness) h_cpt.measure_ne_top]
+      simpa [measureReal_def, mul_comm] using h)
+  exact ⟨x, hx, fun h0 ↦ hx0 (Subtype.ext h0), hxs⟩
 
 /-- **Minkowski's convex body theorem for the integer lattice.** A compact convex set
 `s ⊆ η → ℝ`, symmetric about the origin, of volume at least `2 ^ |η|` contains a nonzero integer
