@@ -42,6 +42,13 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- The squared moduli of a family of entries vary continuously with the unitary matrix. -/
+theorem continuous_norm_sq_unitaryGroup {𝕜 κ : Type*} [RCLike 𝕜] (r c : κ → ι) :
+    Continuous fun U : Matrix.unitaryGroup ι 𝕜 ↦
+      WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι 𝕜) (r j) (c j)‖ ^ 2 :=
+  (PiLp.continuous_toLp 2 _).comp <|
+    continuous_pi fun j ↦ (continuous_subtypeVal.matrix_elem (r j) (c j)).norm.pow 2
+
 /-- The squared absolute values of the entries of a column of a Haar-random unitary matrix have the
 Dirichlet law with all concentrations equal to one, the uniform law on the simplex. -/
 theorem map_norm_sq_col_haarProb_unitaryGroup (j : ι) :
@@ -62,10 +69,7 @@ theorem map_norm_sq_row_haarProb_unitaryGroup (i : ι) :
     (haarProb (Matrix.unitaryGroup ι ℂ)).map
         (fun U : Matrix.unitaryGroup ι ℂ ↦ WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) i j‖ ^ 2) =
       dirichletMeasure fun _ : ι ↦ 1 := by
-  have hcont : Continuous fun U : Matrix.unitaryGroup ι ℂ ↦
-      WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) j i‖ ^ 2 :=
-    (PiLp.continuous_toLp 2 _).comp <|
-      continuous_pi fun j ↦ (continuous_subtypeVal.matrix_elem j i).norm.pow 2
+  have hcont := continuous_norm_sq_unitaryGroup (𝕜 := ℂ) (fun j ↦ j) (fun _ ↦ i)
   -- The row `i` of `U` is the conjugate of the column `i` of `U⁻¹`, which is also Haar-random.
   have h := map_norm_sq_col_haarProb_unitaryGroup i
   rw [← Measure.map_inv_eq_self (haarProb (Matrix.unitaryGroup ι ℂ)),

@@ -913,8 +913,9 @@ section NodalWeight
 
 variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
 
-/-- Reversing the sum of the Lagrange basis polynomials at distinct nodes gives a weighted
-sum of products of linear factors with constant term one. -/
+/-- For distinct nodes `v i` indexed by a nonempty set `s`, the Lagrange weights
+`w j = nodalWeight s v j` satisfy `∑ j ∈ s, w j ∏ i ∈ s.erase j, (1 - v i X) = X ^ (#s - 1)`.
+This is the reversal of the identity that the Lagrange basis polynomials sum to one. -/
 theorem sum_C_nodalWeight_mul_prod_erase (hv : Set.InjOn v s) (hs : s.Nonempty) :
     ∑ j ∈ s, C (nodalWeight s v j) * ∏ i ∈ s.erase j, (1 - C (v i) * X) =
       X ^ (#s - 1) := by

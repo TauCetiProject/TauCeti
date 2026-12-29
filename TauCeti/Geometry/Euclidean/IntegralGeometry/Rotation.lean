@@ -21,10 +21,9 @@ of the compact group `O(d)`: a probability, invariant under left and right trans
 inversion, and the only left-invariant probability on `O(d)`.
 
 For a unit vector `e`, the law of `ϑ e` for a random rotation `ϑ` is the uniform law on the unit
-sphere, `TauCeti.uniformSphere d`, the normalized surface measure carried to `ℝ^d`. For the last
-basis vector this is the fibration `O(d) → S^{d-1}` of
-`TauCeti.map_orthogonalGroupLastColumn_orthogonalGroupMeasure`; right invariance moves the last
-basis vector to any unit vector.
+sphere, `TauCeti.uniformSphere d`, the normalized surface measure carried to `ℝ^d`. This is the
+real case of `TauCeti.Probability.map_smul_haarProb_unitaryGroup`, since
+`TauCeti.rotationMeasure d` is the normalized Haar measure of `O(d)`.
 
 ## Main definitions
 

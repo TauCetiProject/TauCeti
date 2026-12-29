@@ -68,10 +68,7 @@ theorem map_re_trace_mul_haarProb_unitaryGroup_of_rank_le_one [Nonempty ι] (hA 
       (dirichletMeasure fun _ : ι ↦ 1).map
         fun x ↦ A.trace.re * ∑ i, hB.eigenvalues i * x i := by
   obtain ⟨i, hi, hi0⟩ := hA.exists_eigenvalues_eq_trace hr
-  have hcont : Continuous fun U : unitaryGroup ι ℂ ↦
-      WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) i j‖ ^ 2 :=
-    (PiLp.continuous_toLp 2 _).comp <|
-      continuous_pi fun j ↦ (continuous_subtypeVal.matrix_elem i j).norm.pow 2
+  have hcont := continuous_norm_sq_unitaryGroup (𝕜 := ℂ) (fun _ ↦ i) (fun j ↦ j)
   -- Haar measure is invariant under `U ↦ P⁻¹ * U * Q`, with `P` and `Q` the eigenvector matrices.
   have hmp : MeasurePreserving
       (fun U : unitaryGroup ι ℂ ↦ hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary)

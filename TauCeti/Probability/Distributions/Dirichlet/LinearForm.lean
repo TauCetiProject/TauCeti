@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Lagrange
 import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Probability.Distributions.Dirichlet.MixedMoments
+import TauCeti.Probability.Distributions.Dirichlet.Moments
 import TauCeti.Probability.Moments.Bounded
 
 /-!
@@ -24,7 +25,7 @@ distinct and `t ≠ 0`, this is the divided-difference expression
 
 ## Main results
 
-* `TauCeti.Probability.integral_sum_mul_pow_dirichletMeasure_one`: the moments of a linear form.
+* `TauCeti.Probability.integral_sum_mul_pow_dirichletMeasure_one`: real and complex moments.
 * `TauCeti.Probability.hasSum_mgf_sum_mul_dirichletMeasure_one`: its moment-generating function as
   a power series, for every `b` and `t`.
 * `TauCeti.Probability.mgf_sum_mul_dirichletMeasure_one`: the closed form for distinct `b i`.
@@ -47,10 +48,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 /-- **Moments of a linear form of a uniform point of the simplex.** With `n` coordinates,
 `E (∑ i, b i * x i) ^ k = k! (n - 1)! / (n - 1 + k)! * h_k(b)`, where `h_k` is the complete
 homogeneous symmetric polynomial. -/
-theorem integral_sum_mul_pow_dirichletMeasure_one (b : ι → ℝ) (k : ℕ) :
-    ∫ x, (∑ i, b i * x i) ^ k ∂dirichletMeasure (fun _ : ι ↦ 1) =
+theorem integral_sum_mul_pow_dirichletMeasure_one {𝕜 : Type*} [RCLike 𝕜]
+    (b : ι → 𝕜) (k : ℕ) :
+    ∫ x, (∑ i, b i * (x i : 𝕜)) ^ k ∂dirichletMeasure (fun _ : ι ↦ 1) =
       k ! * ((Fintype.card ι - 1)! / (Fintype.card ι - 1 + k)!) *
-        MvPolynomial.eval b (MvPolynomial.hsymm ι ℝ k) := by
+        MvPolynomial.eval b (MvPolynomial.hsymm ι 𝕜 k) := by
   obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (Fintype.card_ne_zero (α := ι))
   have hmoment (q : ι → ℕ) (hq : q ∈ piAntidiag univ k) :
       ∫ x, ∏ i, x i ^ q i ∂dirichletMeasure (fun _ : ι ↦ 1) =
@@ -60,16 +62,18 @@ theorem integral_sum_mul_pow_dirichletMeasure_one (b : ι → ℝ) (k : ℕ) :
     rw [integral_prod_pow_dirichletMeasure (fun _ ↦ one_pos), hk, hcard,
       Real.Gamma_nat_eq_factorial, add_right_comm, ← Nat.cast_add, Real.Gamma_nat_eq_factorial]
     simp [add_comm (1 : ℝ), Real.Gamma_nat_eq_factorial]
-  simp_rw [sum_pow_eq_sum_piAntidiag, mul_pow, prod_mul_distrib]
+  simp_rw [sum_pow_eq_sum_piAntidiag, mul_pow, prod_mul_distrib, ← RCLike.ofReal_pow,
+    ← RCLike.ofReal_prod]
   rw [integral_finsetSum _ fun q _ ↦
-    ((integrable_prod_pow_dirichletMeasure _ q).const_mul _).const_mul _]
-  simp_rw [integral_const_mul]
+    ((integrable_prod_pow_dirichletMeasure _ q).ofReal.const_mul _).const_mul _]
+  simp_rw [integral_const_mul, integral_ofReal]
   rw [hsymm_eq_sum_piAntidiag, map_sum, mul_sum, hn, Nat.add_sub_cancel]
   refine sum_congr rfl fun q hq ↦ ?_
-  have hmult : (∏ i, ((q i)! : ℝ)) * Nat.multinomial univ q = k ! := by
+  have hmult : (∏ i, ((q i)! : 𝕜)) * Nat.multinomial univ q = k ! := by
     rw [← (mem_piAntidiag.1 hq).1]
     exact_mod_cast Nat.multinomial_spec univ q
   rw [hmoment q hq, map_prod, ← hmult]
+  push_cast
   simp only [map_pow, MvPolynomial.eval_X]
   ring
 
@@ -79,14 +83,14 @@ theorem hasSum_mgf_sum_mul_dirichletMeasure_one (b : ι → ℝ) (t : ℝ) :
     HasSum (fun k : ℕ ↦ ((Fintype.card ι - 1)! / (Fintype.card ι - 1 + k)! : ℝ) *
         MvPolynomial.eval b (MvPolynomial.hsymm ι ℝ k) * t ^ k)
       (mgf (fun x ↦ ∑ i, b i * x i) (dirichletMeasure fun _ : ι ↦ 1) t) := by
-  have hbound : ∀ᵐ x ∂dirichletMeasure (fun _ : ι ↦ 1), |∑ i, b i * x i| ≤ ∑ i, |b i| := by
-    filter_upwards [ae_pos_dirichletMeasure, ae_sum_eq_one_dirichletMeasure] with x hx hx1
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
-    rw [abs_mul, abs_of_pos (hx i)]
-    exact mul_le_of_le_one_right (abs_nonneg _)
-      (hx1 ▸ single_le_sum (f := fun i ↦ x i) (fun j _ ↦ (hx j).le) (mem_univ i))
+  have hbound : ∀ᵐ x ∂dirichletMeasure (fun _ : ι ↦ 1), |∑ i, b i * x i| ≤ ‖WithLp.toLp 2 b‖ := by
+    filter_upwards [ae_norm_le_one_dirichletMeasure] with x hx
+    simpa [PiLp.inner_apply, mul_comm] using
+      (abs_real_inner_le_norm (WithLp.toLp 2 b) x).trans (mul_le_of_le_one_right (norm_nonneg _) hx)
   refine ((by fun_prop : AEMeasurable _ _).hasSum_mgf_of_abs_le hbound t).congr_fun fun k ↦ ?_
-  rw [integral_sum_mul_pow_dirichletMeasure_one]
+  have hm := integral_sum_mul_pow_dirichletMeasure_one b k
+  simp only [RCLike.ofReal_real_eq_id, id_eq] at hm
+  rw [hm]
   field_simp
 
 omit [Nonempty ι] in
