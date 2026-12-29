@@ -148,10 +148,14 @@ private theorem summable_sugawaraOperHom_mul {m : Unit × ℤ → ÛS}
         Subalgebra.map_center_le_center (f := (E).restrictScalars K)
           (completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a)
           ⟨_, Algebra.TensorProduct.tmul_mem_center (one_mem _) (ψ f).property, rfl⟩
-  have hc : Continuous c :=
-    ((continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1).comp
-      (continuous_subtypeVal.comp (continuous_sugawaraOperHom hΦ hΦs h))).subtype_mk _
-  exact (CompletedDifferential.hasSum_centerLift c hc hm ξ).summable
+  have hc_apply (f : LaurentCoordinateAlgebra Unit K) : (c f : ÛS) = E (1 ⊗ₜ (ψ f : Û)) := by
+    simp [c]
+  have hc : Continuous c := by
+    rw [continuous_induced_rng]
+    simpa only [Function.comp_def, hc_apply] using
+      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1).comp
+        (continuous_subtypeVal.comp (continuous_sugawaraOperHom hΦ hΦs h))
+  simpa only [hc_apply] using (CompletedDifferential.hasSum_centerLift c hc hm ξ).summable
 
 /-- **The correction `b (g, ξ)`** of the derivation `D_ξ` of a continuous differential
 `ξ = ∑ⱼ f_j dq_j` on `PGL₂`-opers, under a loop `g` with coefficients in `S`: the element
@@ -302,7 +306,7 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
       fun g ↦ baseChangeLoopOperCorrection S h ξ (f g) := by
   -- Give `S ⊗[K] Û` the topology of the completed enveloping algebra over `S`.
   let : TopologicalSpace (S ⊗[K] Û) := .induced E inferInstance
-  have hE : IsInducing E := ⟨rfl⟩
+  have hE : IsInducing E := .induced E
   have : IsTopologicalRing (S ⊗[K] Û) := isTopologicalRing_induced E
   have : T2Space (S ⊗[K] Û) :=
     .of_injective_continuous (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
@@ -316,16 +320,19 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
     (b := fun p g ↦ (z p : S ⊗[K] Û) * λ₀ • baseChangeLoopVectorFieldCorrection S hΦ hΦs a (a / 2)
       (HahnSeries.single (-p.2 - 1) 1) (f g)) (fun p ↦ ?_) (fun x ↦ (hE.hasSum_iff _ _).1 ?_)
       fun g ↦ (hE.hasSum_iff _ _).1 (hasSum_baseChangeLoopOperCorrection S h ξ (f g))
-  · exact ((MaurerCartanAction.continuous_completedEnvelopingAut
-      (baseChangeLoopMaurerCartanAction S Φ) _ _ _ (f g)).comp hE.continuous).congr fun x ↦
-        (completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g)
-          x).symm.trans (congrArg E (baseChangeLoopCompletedEnvelopingRingAut_apply _ _).symm)
+  · simpa only [Function.comp_def, MonoidHom.comp_apply,
+      baseChangeLoopCompletedEnvelopingRingAut_apply,
+      completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut] using
+        (MaurerCartanAction.continuous_completedEnvelopingAut
+          (baseChangeLoopMaurerCartanAction S Φ) _ _ _ (f g)).comp hE.continuous
   · have hp := (isInnerCorrection_baseChange_smul_vectorField (S := S) (hΦ := hΦ) (hΦs := hΦs)
       (two_mul_half_smul_eq_of_smul_eq_killingForm h) λ₀ (HahnSeries.single (-p.2 - 1) 1)).comp f
     have hz (g : M) : ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f) g (z p) =
-        z p := (baseChangeLoopCompletedEnvelopingRingAut_apply _ _).trans (hfix g _)
-    exact hp.center_smul (z p) hz
-  · exact hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift S h ξ x
+        z p := by
+      rw [MonoidHom.comp_apply, baseChangeLoopCompletedEnvelopingRingAut_apply, hfix]
+    simpa only [Function.comp_def] using hp.center_smul (z p) hz
+  · simpa only [Function.comp_def, derivationLieAlgebra.center_smul_apply, z] using
+      hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift S h ξ x
 
 end General
 
@@ -354,10 +361,12 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLine
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))
       (baseChangeLoopOperCorrection S h ξ) := by
   let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
-  exact isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h (.id _)
-    (fun g y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply g _).symm.trans <|
-      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g 1
-        (sugawaraOperHom hΦ hΦs h y).property) ξ
+  simpa only [MonoidHom.comp_id, MonoidHom.id_apply] using
+    isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h (.id _)
+      (fun g y ↦ by
+        rw [MonoidHom.id_apply, ← baseChangeLoopCompletedEnvelopingRingAut_apply,
+          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g 1
+            (sugawaraOperHom hΦ hΦs h y).property]) ξ
 
 universe v
 
@@ -397,6 +406,7 @@ theorem leftLinearRestrictScalarsOperSpecialLinear_μₗ_twistElem {e : S} (he :
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))).toRingHom) c M).hom
         (ρ.twistElem c (X := (ModuleCat.restrictScalars _).obj M) x) =
       ρ.twistElem c ((1 - e • (ρ c.as).symm (baseChangeLoopOperCorrection S h ξ c.as)) • x) :=
+  -- The structure is by definition the one of `leftLinearRestrictScalarsFirstOrder`.
   derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder_μₗ_twistElem he _ _ c M x
 
 /-- The oplax lineator `F_ξ T_g M ⟶ T_g F_ξ M`, for the twists `T_g` and the restriction of scalars
@@ -413,6 +423,7 @@ theorem leftLinearRestrictScalarsOperSpecialLinear_δₗ_twistElem {e : S} (he :
         (ρ.twistElem c x) =
       ρ.twistElem c (X := (ModuleCat.restrictScalars _).obj M)
         ((1 + e • (ρ c.as).symm (baseChangeLoopOperCorrection S h ξ c.as)) • x) :=
+  -- The structure is by definition the one of `leftLinearRestrictScalarsFirstOrder`.
   derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder_δₗ_twistElem he _ _ c M x
 
 end SpecialLinear

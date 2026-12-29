@@ -116,18 +116,21 @@ theorem completedEnvelopingBaseChangeHom_baseChange_of_envelopingι
           (Algebra.TensorProduct.tmul_one_eq_one_tmul r).symm
         rw [Set.mem_ofPred_eq, derivationLieAlgebra.map_algebraMap, TensorProduct.tmul_zero,
           map_zero, hr, AlgHom.commutes, derivationLieAlgebra.map_algebraMap] }
+  have hmem (x : Û) : x ∈ A ↔ completedEnvelopingBaseChangeHom S Φ hΦ hΦs a
+      (1 ⊗ₜ (D : Module.End R Û) x) = (D' : Module.End S ÛS)
+        (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (1 ⊗ₜ x)) := Iff.rfl
   have hA : A = ⊤ := by
     rw [eq_top_iff, ← topologicalClosure_adjoin_range_envelopingι Φ hΦ hΦs a]
     refine Subalgebra.topologicalClosure_minimal (Algebra.adjoin_le ?_) hclosed
     rintro _ ⟨u, rfl⟩
-    exact h u
+    exact (hmem _).2 (h u)
   induction z using TensorProduct.inductionOn with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul s x =>
     have hx : x ∈ A := hA ▸ Algebra.mem_top
     rw [derivationLieAlgebra.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul s x,
-      TensorProduct.tmul_eq_smul_one_tmul s ((D : Module.End R Û) x), map_smul, map_smul, map_smul]
-    exact congrArg (s • ·) hx
+      TensorProduct.tmul_eq_smul_one_tmul s ((D : Module.End R Û) x), map_smul, map_smul, map_smul,
+      (hmem x).1 hx]
 
 variable (S) in
 /-- **The comparison `S ⊗[R] Û → Û_S` commutes with vector fields**: it intertwines the extension to

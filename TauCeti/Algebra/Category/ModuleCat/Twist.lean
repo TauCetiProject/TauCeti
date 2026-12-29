@@ -613,6 +613,8 @@ lemma restrictScalarsTwistIso_hom_app_twistElem {c : Discrete H} {u : Bˣ}
     ((f.restrictScalarsTwistIso hu).hom.app M).hom
         (a.twistElem c (X := (ModuleCat.restrictScalars f).obj M) x) =
       b.twistElem c ((b c.as).symm ↑u • x) :=
+  -- By definition the comparison is `restrictScalarsIsoOfUnit` for the unit `(b h)⁻¹ u`, and
+  -- `twistElem` is the identity map on elements.
   restrictScalarsIsoOfUnit_hom_app_apply _ _ _ _ M x
 
 /-- The inverse of `RingHom.restrictScalarsTwistIso` multiplies the elements of `M` by
@@ -622,6 +624,8 @@ lemma restrictScalarsTwistIso_inv_app_twistElem {c : Discrete H} {u : Bˣ}
     (hu : ∀ x, ↑u * b c.as (f x) = f (a c.as x) * ↑u) (M : ModuleCat.{v} B) (x : M) :
     ((f.restrictScalarsTwistIso hu).inv.app M).hom (b.twistElem c x) =
       a.twistElem c (X := (ModuleCat.restrictScalars f).obj M) ((b c.as).symm ↑u⁻¹ • x) :=
+  -- By definition the comparison is `restrictScalarsIsoOfUnit` for the unit `(b h)⁻¹ u`, and
+  -- `twistElem` is the identity map on elements.
   restrictScalarsIsoOfUnit_inv_app_apply _ _ _ _ M x
 
 variable {u : H → Bˣ} (hu : ∀ h x, ↑(u h) * b h (f x) = f (a h x) * ↑(u h))
@@ -733,6 +737,7 @@ lemma leftLinearRestrictScalarsOfUnits_δₗ (c : Discrete H) (M : ModuleCat.{v}
   letI := b.restrictScalarsMonoidalLeftAction.{v}
   letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
   haveI := f.isIso_μₗ_restrictScalarsOfUnits.{v} hu hmul
+  -- The lax lineator is by definition a component of the natural isomorphism.
   (Functor.LeftLinear.ofLaxLeftLinear_δₗ _ c M).trans
     (IsIso.Iso.inv_hom ((f.restrictScalarsTwistIso (hu c.as)).app M))
 

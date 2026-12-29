@@ -156,7 +156,8 @@ theorem isInnerCorrection_baseChange_vectorFieldCompletedEnvelopingDerivation {r
     ext x y
     simpa [Algebra.smul_def, map_ofNat (algebraMap R S) 2] using
       congrArg (algebraMap R S) (LinearMap.congr_fun₂ hr x y)
-  -- Transport the correction over `S` along the isomorphism `S ⊗[R] Û ≃ Û_S`.
+  -- Transport the correction over `S` along the isomorphism `S ⊗[R] Û ≃ Û_S`. By definition,
+  -- `baseChangeLoopVectorFieldCorrection` is the transported correction.
   refine ((baseChangeLoopMaurerCartanAction S
     Φ).isInnerCorrection_vectorFieldCompletedEnvelopingDerivation (hΦ := hΦS) (hΦs := hΦsS)
       hrS (.id _) (h := HahnSeries.mapAlgHom (Algebra.ofId R S) h) fun g u ↦ ?_).of_ringEquiv
