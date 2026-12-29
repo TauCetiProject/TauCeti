@@ -806,9 +806,7 @@ theorem tensorDGAlgebra_trivialGrading_m_eq_zero_of_prod_eq_zero (𝒜 : AInfini
       refine ⟨a, b, fun j hj ↦ ?_, rfl⟩
       have : j = k := Fin.ext (Nat.add_left_cancel (congrArg Fin.val hj))
       exact this.symm ▸ hb
-    · induction x i using TensorProduct.inductionOn with
-      | add _ _ h₁ h₂ => exact Submodule.add_mem _ h₁ h₂
-      | tmul a b => exact Submodule.subset_span ⟨a, b, fun k hk ↦ (hi ⟨k, hk⟩).elim, rfl⟩
+    · simp [U, not_exists.mp hi, TensorProduct.span_tmul_eq_top]
   let m := (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m (p + d + q)
   refine (Submodule.mem_bot R).mp (Submodule.span_le.mpr ?_ (m.map_mem_span_image_pi U hu))
   rintro _ ⟨y, hy, rfl⟩

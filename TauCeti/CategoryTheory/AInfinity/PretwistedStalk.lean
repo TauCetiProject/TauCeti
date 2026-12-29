@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.AInfinity.Additive
 public import TauCeti.CategoryTheory.Graded.PretwistedStalk
 
 /-!
-# The Maurer–Cartan equation for triangular pretwisted stalks
+# The Maurer–Cartan equation and twisting for triangular pretwisted stalks
 
 In Koenig–Külshammer–Ovsienko, *Quasi-hereditary algebras, exact Borel subalgebras,
 A-infinity-categories and boxes*, §5.2 (arXiv:1305.2315), triangularity (TM1) makes
@@ -24,11 +24,12 @@ equation (7.1). Thus `TauCeti.AInfinityAlgebra.maurerCartanSum` at cutoff `N` te
 (TM2). For lengths two and three the equations on the stalk are respectively
 `d α = 0` and `d α = α ∘ α`.
 
-For mixed operations, Lemma 5.3 of Koenig–Külshammer–Ovsienko uses the same bound in
-each of the `n + 1` gaps in a word of length `n`. The multiplicity maps in a consecutive
-block compose to zero even with arbitrary inputs on either side. Thus the suspended
-operations of `TauCeti.AInfinityAlgebra.arityTwist` involve at most `(n + 1) * (N - 1)`
-insertions. We twist the total morphism algebra at the single object supporting the stalk.
+For the mixed operations preceding Lemma 5.3 of Koenig–Külshammer–Ovsienko, apply the
+bound in each of the `n + 1` gaps in a word of length `n`. A nonempty block of at least
+`N` consecutive lowering maps has zero composite even with arbitrary inputs on either side.
+Thus the suspended operations of `TauCeti.AInfinityAlgebra.arityTwist` involve at most
+`(n + 1) * (N - 1)` insertions. We twist the total morphism algebra at the single object
+supporting the stalk.
 -/
 
 public section
@@ -112,7 +113,7 @@ theorem IsTriangularWith.isMaurerCartan_iff_homDifferential_eq_comp
     Matrix.vec_single_eq_const, Matrix.vecCons_const, ← sub_eq_add_neg, sub_eq_zero]
 
 /-- Only the first `(n + 1) * (N - 1) + 1` terms of the insertion sum can contribute
-at arity `n`. This holds before imposing the Maurer–Cartan equation. -/
+at positive arity `n`. This holds before imposing the Maurer–Cartan equation. -/
 theorem IsTriangularWith.isArityInsertionBound (h : P.IsTriangularWith F)
     (A : AInfinityCategory R C) :
     A.additiveEnlargement.IsArityInsertionBound (homInclusion P.obj P.obj P.twist)

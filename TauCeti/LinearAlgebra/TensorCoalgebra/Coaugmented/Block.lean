@@ -10,11 +10,11 @@ public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Insertion
 /-!
 # Insertion bounds from vanishing on a block of letters
 
-The finiteness argument of Koenig–Külshammer–Ovsienko, *Quasi-hereditary algebras,
-exact Borel subalgebras, A-infinity-categories and boxes*, §5.2, Lemma 5.3
-(arXiv:1305.2315), applies to any linear map on words that kills a long enough run of
-a fixed letter. We use `TauCeti.TensorWords.insertions_cons` to count insertions in the
-first gap and recurse on the remaining word.
+The insertion formula preceding Lemma 5.3 in Koenig–Külshammer–Ovsienko, *Quasi-hereditary
+algebras, exact Borel subalgebras, A-infinity-categories and boxes*, §5.2 (arXiv:1305.2315),
+motivates a finiteness bound for any linear map on words that kills a long enough run of a
+fixed letter. We use `TauCeti.TensorWords.insertions_cons` to count insertions in the first
+gap and recurse on the remaining word.
 -/
 
 public section
