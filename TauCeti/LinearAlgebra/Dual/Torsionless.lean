@@ -42,7 +42,7 @@ variable {R M : Type*} [CommRing R] [IsNoetherianRing R] [AddCommGroup M] [Modul
 
 /-- Over a Noetherian ring, let `M` be a module whose points are separated by linear functionals.
 Then the saturation of a finitely generated submodule of `M` by the nonzerodivisors of the ring is
-finitely generated. -/
+finitely generated. For projective `M` the hypothesis is `Module.eval_apply_injective`. -/
 theorem Submodule.FG.saturation_nonZeroDivisors {P : Submodule R M} (hP : P.FG)
     (hM : Function.Injective (Dual.eval R M)) : (saturation (nonZeroDivisors R) P).FG := by
   let N := saturation (nonZeroDivisors R) P

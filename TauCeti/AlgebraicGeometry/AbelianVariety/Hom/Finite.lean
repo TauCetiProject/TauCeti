@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsionless
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
@@ -40,15 +41,19 @@ Tate modules. The classical value `2 dim A` of the rank of `T_ℓ A` turns this 
 
 ## Main results
 
-* `AbelianVariety.Hom.instModuleFinite`, `AbelianVariety.Hom.instModuleFree`: `Hom(A, B)` is a free
-  `ℤ`-module of finite rank (scoped instances, as is the group structure itself).
-* `AbelianVariety.End.instModuleFinite`, `AbelianVariety.End.instModuleFree`: so is `End A`.
+* `AbelianVariety.Hom.instModuleFinite`: `Hom(A, B)` is a finitely generated `ℤ`-module (a scoped
+  instance, as is the group structure itself).
+* `AbelianVariety.End.instModuleFinite`: so is `End A`.
 * `AbelianVariety.finrank_hom_le_finrank_tateModule_mul`: the rank of `Hom(A, B)` is at most
   `rank T_ℓ A * rank T_ℓ B`.
 * `AbelianVariety.injective_liftBaseChange_tateMap` and
   `AbelianVariety.isTorsionFree_quotient_range_liftBaseChange_tateMap`: `ℤ_ℓ ⊗ Hom(A, B)` embeds
   into `Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)`, with torsion-free cokernel.
 * `AbelianVariety.injective_tateMap`: a homomorphism is determined by its action on `T_ℓ`.
+
+Since `Hom(A, B)` and `End A` are torsion-free, the first two instances make them free `ℤ`-modules,
+`Module.Free ℤ (Additive (A ⟶ B))` and `Module.Free ℤ (End A)`. Instance search finds this through
+Mathlib's `Module.free_of_finite_type_torsion_free'`, so there is no separate declaration for it.
 
 ## References
 
@@ -95,7 +100,8 @@ theorem finrank_hom_le_finrank_tateModule_mul (A B : AbelianVariety K) (hℓ : (
 
 namespace Hom
 
-/-- **Homomorphism groups of abelian varieties are finitely generated**, over any field. -/
+/-- **Homomorphism groups of abelian varieties are finitely generated**, over any field. As they are
+torsion-free, they are free `ℤ`-modules, by instance search. -/
 scoped instance instModuleFinite : Module.Finite ℤ (Additive (A ⟶ B)) := by
   obtain ⟨ℓ, hp, hℓ⟩ := exists_prime_natCast_ne_zero K
   have : Fact ℓ.Prime := ⟨hp⟩
@@ -105,20 +111,14 @@ scoped instance instModuleFinite : Module.Finite ℤ (Additive (A ⟶ B)) := by
   exact LinearMap.finite_int_of_padicInt _ (Module.rank_lt_aleph0 _ _)
     (injective_dual_eval_hom A B) (exists_eq_pow_smul_of_tateMap_eq hℓ)
 
-/-- **Homomorphism groups of abelian varieties are free `ℤ`-modules**, over any field. -/
-scoped instance instModuleFree : Module.Free ℤ (Additive (A ⟶ B)) := inferInstance
-
 end Hom
 
 namespace End
 
-/-- The endomorphism ring of an abelian variety is a finitely generated `ℤ`-module. In particular
-`End0 A` is a finite-dimensional `ℚ`-algebra, by base change. -/
+/-- The endomorphism ring of an abelian variety is a finitely generated `ℤ`-module, hence free, as
+it is torsion-free. In particular `End0 A` is a finite-dimensional `ℚ`-algebra, by base change. -/
 instance instModuleFinite : Module.Finite ℤ (End A) :=
   .of_surjective (compEnd A A (.ofMul (𝟙 A))) fun x ↦ ⟨.ofMul x.toHom, by ext; simp⟩
-
-/-- The endomorphism ring of an abelian variety is a free `ℤ`-module. -/
-instance instModuleFree : Module.Free ℤ (End A) := inferInstance
 
 end End
 
