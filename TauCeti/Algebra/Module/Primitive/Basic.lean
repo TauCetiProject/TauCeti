@@ -52,6 +52,8 @@ coordinate taking a nontorsion class to its positive divisibility.
   invariant under multiplication by a unit.
 * `TauCeti.exists_eq_zsmul_isPrimitive`: a nonzero vector in a free integer module is a
   positive integer multiple of a primitive vector.
+* `TauCeti.isPrimitive_mapRange_natCast_iff`: a finitely supported vector of natural numbers is
+  primitive in the integer lattice exactly when it is not a proper multiple of such a vector.
 * `TauCeti.IsPrimitive.map_of_saturated`: an injective additive map with saturated range in a
   free integer module preserves primitive vectors.
 * `TauCeti.exists_integral_coordinate_of_notMem_torsion`: a nontorsion class in a finitely
@@ -319,6 +321,29 @@ theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
   obtain ⟨a, p, ha, hp, hvp⟩ := exists_eq_zsmul_isPrimitive hv
   refine ⟨a.toNat, p, Int.lt_toNat.mpr ha, hp, ?_⟩
   rw [hvp, ← natCast_zsmul, Int.toNat_of_nonneg ha.le]
+
+/-- A finitely supported vector `γ` of natural numbers is primitive in the integer lattice exactly
+when it is not a proper multiple: `γ = m • γ'` for a vector `γ'` of natural numbers only if
+`m = 1`. -/
+theorem isPrimitive_mapRange_natCast_iff {σ : Type*} {γ : σ →₀ ℕ} :
+    IsPrimitive (γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero) ↔
+      ∀ (m : ℕ) (γ' : σ →₀ ℕ), γ = m • γ' → m = 1 := by
+  refine ⟨fun h m γ' hγ => h.eq_one_of_eq_nsmul (w := γ'.mapRange Nat.cast Nat.cast_zero) ?_,
+    fun h => ?_⟩
+  · ext i
+    simp [hγ]
+  have h0 : γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero ≠ 0 := fun h0 =>
+    zero_ne_one (h 0 0 (Finsupp.ext fun i => by simpa using DFunLike.congr_fun h0 i))
+  obtain ⟨d, w, hd, hw, hγ⟩ := exists_eq_nsmul_isPrimitive h0
+  have hγ' (i : σ) : (γ i : ℤ) = d * w i := by simpa using DFunLike.congr_fun hγ i
+  -- The coordinates of `w` are nonnegative, so `γ` is also `d` times a vector of natural numbers.
+  have hw0 (i : σ) : 0 ≤ w i :=
+    nonneg_of_mul_nonneg_right (hγ' i ▸ Int.natCast_nonneg _) (Int.natCast_pos.2 hd)
+  obtain rfl : d = 1 := h d (w.mapRange Int.toNat Int.toNat_zero) <| Finsupp.ext fun i => by
+    have := hγ' i
+    rw [← Int.toNat_of_nonneg (hw0 i)] at this
+    simpa using mod_cast this
+  rwa [hγ, one_smul]
 
 /-- An injective additive map with saturated range in a free integer module preserves
 primitive vectors. -/
