@@ -27,7 +27,7 @@ open scoped ContDiff
 
 namespace TauCeti.MultivectorField
 
-open LiePoisson TauCeti.LieAlgebra
+open TauCeti.LieAlgebra
 
 /-- The dual of the affine Lie algebra, in the coordinates dual to the basis of the dilation and
 the translation. -/
@@ -42,13 +42,13 @@ theorem affineLineDualEquiv_apply (p : ℝ × ℝ) (ξ : AffineLine ℝ) :
 
 /-- The linear function of the dilation is the first coordinate `x`. -/
 theorem coordinate_affineLineDualEquiv_dilation :
-    coordinate affineLineDualEquiv (AffineLine.dilation ℝ) = planeX := by
+    affineLineDualEquiv.coordinate (AffineLine.dilation ℝ) = planeX := by
   ext p
   simp
 
 /-- The linear function of the translation is the second coordinate `y`. -/
 theorem coordinate_affineLineDualEquiv_translation :
-    coordinate affineLineDualEquiv (AffineLine.translation ℝ) = planeP := by
+    affineLineDualEquiv.coordinate (AffineLine.translation ℝ) = planeP := by
   ext p
   simp
 
