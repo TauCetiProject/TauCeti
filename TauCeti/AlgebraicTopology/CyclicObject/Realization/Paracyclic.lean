@@ -259,6 +259,7 @@ lemma toTop_map_realize {Y : ParacyclicCategoryᵒᵖ ⥤ Type u} (f : X ⟶ Y) 
   exact toTop_map_toTopObjMk (Functor.whiskerLeft fromSimplex.op f) (n := n + 1) _ _
 
 /-- The realization of a morphism of paracyclic sets commutes with the actions of `ℝ`. -/
+@[simp]
 lemma toTop_map_vadd {Y : ParacyclicCategoryᵒᵖ ⥤ Type u} (f : X ⟶ Y) (θ : ℝ)
     (p : |fromSimplex.op ⋙ X|) :
     toTop.map (Functor.whiskerLeft fromSimplex.op f) (θ +ᵥ p) =

@@ -74,7 +74,6 @@ open ParacyclicCategory
 
 /-- A point of the topological paracyclic `n`-simplex: a monotone map `F : ℤ → ℝ` with
 `F (x + (n + 1)) = F x + 1`. It cuts the real line into the intervals `[F x, F (x + 1)]`. -/
-@[ext]
 structure ParacyclicSimplex (n : ℕ) where
   /-- The point given by a monotone `AddConstMap`. -/
   ofAddConstMap ::
@@ -89,7 +88,23 @@ variable {l m n : ℕ}
 
 instance : FunLike (ParacyclicSimplex n) ℤ ℝ where
   coe F := F.toAddConstMap
-  coe_injective _ _ h := ParacyclicSimplex.ext (DFunLike.coe_injective h)
+  coe_injective := by
+    rintro ⟨F, _⟩ ⟨G, _⟩ h
+    obtain rfl : F = G := DFunLike.coe_injective h
+    rfl
+
+@[ext]
+protected lemma ext {F G : ParacyclicSimplex n} (h : ∀ x, F x = G x) : F = G :=
+  DFunLike.ext _ _ h
+
+@[simp]
+lemma coe_toAddConstMap (F : ParacyclicSimplex n) : ⇑F.toAddConstMap = F :=
+  (rfl)
+
+@[simp]
+lemma coe_ofAddConstMap (f : ℤ →+c[(n : ℤ) + 1, (1 : ℝ)] ℝ) (hf : Monotone f) :
+    ⇑(ofAddConstMap f hf) = f :=
+  (rfl)
 
 instance : AddConstMapClass (ParacyclicSimplex n) ℤ ℝ ((n : ℤ) + 1) 1 where
   map_add_const F := F.toAddConstMap.map_add_const'
@@ -152,6 +167,7 @@ lemma vadd_apply (θ : ℝ) (F : ParacyclicSimplex n) (x : ℤ) : (θ +ᵥ F) x 
   (rfl)
 
 /-- The action of the real line commutes with the morphisms of `Λ_∞`. -/
+@[simp]
 lemma map_vadd (f : mk m ⟶ mk n) (θ : ℝ) (F : ParacyclicSimplex m) :
     map f (θ +ᵥ F) = θ +ᵥ map f F :=
   DFunLike.ext _ _ fun y ↦ by simp only [map_apply, vadd_apply]
