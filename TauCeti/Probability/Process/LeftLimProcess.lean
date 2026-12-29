@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.Announces
 public import TauCeti.Topology.Order.Jump
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
@@ -48,10 +51,13 @@ finitely many jumps of norm larger than a given `c > 0`.
   `X₋ t` is the limit of `X s` along the times `s < t`.
 * `MeasureTheory.leftLimProcess_add_jump`: the sum of `X₋` and of the jumps of the paths is `X`.
 * `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
-  particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`).
+  particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`). In densely ordered
+  time, `X₋` is given by `Function.leftLim` (`MeasureTheory.leftLimProcess_eq_leftLim`).
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
   left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
   `t`.
+* `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along times which announce `τ`, the values of
+  a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
@@ -115,6 +121,12 @@ theorem leftLimProcess_of_not_covBy (h : ∀ s, ¬ s ⋖ t) (X : ι → Ω → E
     leftLimProcess X t ω = Function.leftLim (X · ω) t :=
   TauCeti.leftLimOrPred_of_not_covBy h (X · ω)
 
+/-- In densely ordered time, the left-limit process is the strict left limit of the paths in the
+sense of Mathlib. -/
+theorem leftLimProcess_eq_leftLim [DenselyOrdered ι] (X : ι → Ω → E) :
+    leftLimProcess X = fun t ω ↦ Function.leftLim (X · ω) t :=
+  funext₂ fun _ ω ↦ leftLimProcess_of_not_covBy (fun _ ↦ not_covBy_of_denselyOrdered) X ω
+
 /-- At the least time, the left-limit process is the process itself. -/
 theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimProcess X t = X t :=
   funext fun ω ↦ TauCeti.leftLimOrPred_of_isMin ht (X · ω)
@@ -164,6 +176,29 @@ along the times strictly before `t`, whether `t` has an immediate predecessor or
 theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 (leftLimProcess X t ω)) :=
   TauCeti.tendsto_coe_Iio_leftLimOrPred hX
+
+/-- Let `ω` be a sample point at which the times `σ n` announce `τ`. If `τ ω = t` is finite and the
+path of `X` has a left limit at `t`, then the values of the path at the times `σ n` converge to the
+value of the left-limit process at `τ`. -/
+theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → WithTop ι}
+    {τ : Ω → WithTop ι} (h : TauCeti.Announces (σ · ω) (τ ω)) (ht : τ ω = t)
+    (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    Tendsto (fun n ↦ stoppedValue X (σ n) ω) atTop (𝓝 (stoppedValue (leftLimProcess X) τ ω)) := by
+  rw [stoppedValue_of_eq ht]
+  rw [ht] at h
+  rcases eq_bot_or_bot_lt t with rfl | h0
+  · have hσ (n : ℕ) : σ n ω = (⊥ : ι) := le_bot_iff.1 (h.le n)
+    simp only [stoppedValue_of_eq (hσ _), leftLimProcess_bot]
+    exact tendsto_const_nhds
+  · have hlt := h.lt (WithTop.coe_lt_coe.2 h0)
+    choose u hu using fun n ↦ WithTop.ne_top_iff_exists.1 (hlt n).ne_top
+    have hut (n : ℕ) : u n < t := WithTop.coe_lt_coe.1 (hu n ▸ hlt n)
+    have hlim : Tendsto (fun n ↦ (⟨u n, hut n⟩ : Iio t)) atTop atTop := by
+      refine tendsto_atTop.2 fun x ↦ ?_
+      filter_upwards [h.eventually_le (WithTop.coe_lt_coe.2 x.property)] with n hn
+      exact Subtype.coe_le_coe.1 (WithTop.coe_le_coe.1 (hu n ▸ hn))
+    simp only [stoppedValue_of_eq (hu _).symm]
+    exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 
 /-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
 the left-limit process at `t` is `l`. -/
