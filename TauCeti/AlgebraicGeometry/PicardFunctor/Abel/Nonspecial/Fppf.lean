@@ -212,8 +212,12 @@ theorem relativePicardFppfRankOneNonspecialLocus_map {T U : Over S}
 
 end Locus
 
-/-- The rank-one nonspecial locus of an fppf Picard section is open on its test scheme. -/
-theorem isOpen_relativePicardFppfRankOneNonspecialLocus {T : Over S}
+omit [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
+/-- For a proper, flat and universally open morphism with geometrically reduced fibres over a
+locally Noetherian scheme, the rank-one nonspecial locus of an fppf Picard section is open on its
+test scheme. -/
+theorem isOpen_relativePicardFppfRankOneNonspecialLocus [Flat f] [UniversallyOpen f]
+    [GeometricallyReduced f] {T : Over S}
     (x : (relativePicardFppfSheaf f).obj.obj (op T)) :
     IsOpen (relativePicardFppfRankOneNonspecialLocus f x) := by
   refine isOpen_iff_forall_mem_open.mpr fun t ht ↦ ?_
@@ -263,6 +267,7 @@ theorem exists_opens_rankOneNonspecialAbelMap {T : Over S}
       (∃ a : W ⟶ rankOneNonspecialDivisorScheme rD,
         (relativePicardFppfSheaf f).obj.map g.op x =
           (rankOneNonspecialAbelMap rD).app (op W) (ULift.up a)) ↔ Set.range g.left ⊆ V := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   refine ⟨⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus x⟩, fun W g ↦ ?_⟩
   have he := mem_range_rankOneNonspecialAbelMap_iff rD hd
     ((relativePicardFppfSheaf f).obj.map g.op x)
@@ -280,6 +285,7 @@ theorem exists_isPullback_rankOneNonspecialAbelMap {T : Over S}
         ((uliftYonedaEquiv.{u + 1} (F := (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
           (X := T)).symm x)
           (rankOneNonspecialAbelMap rD) := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   let V : T.left.Opens := ⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus x⟩
   let U := Over.mk (V.ι ≫ T.hom)
   let i : U ⟶ T := Over.homMk V.ι rfl

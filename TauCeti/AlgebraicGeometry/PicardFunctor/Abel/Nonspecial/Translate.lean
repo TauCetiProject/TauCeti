@@ -8,11 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.Sites.Big.GroupOpenRepresentability
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Gluing the Picard scheme from translates of the nonspecial chart
@@ -32,7 +30,8 @@ relative dimension `g` if the effective divisors of every degree less than `g` a
 
 A section of `f` makes the relative Picard presheaf an fppf sheaf
 (`isIso_relativePicardToFppfSheaf_of_section`), so the Picard scheme represents
-`T ↦ Pic(X_T) / Pic(T)` itself (`relativePicardGrpPresheafRepresentableBy`).
+`T ↦ Pic(X_T) / Pic(T)` itself (`relativePicardGrpPresheafRepresentableBy`), and the gluing takes
+place in that presheaf, a Zariski sheaf (`isSheaf_zariskiTopology_relativePicardGrpPresheaf`).
 
 The covering by translates of a chart follows Milne's construction of the Jacobian, and the
 Jacobian Challenge's construction of the Picard scheme from its cohomology chart; the gluing step is
@@ -61,49 +60,7 @@ universe u
 
 noncomputable section
 
-variable {X S : Scheme.{u}}
-
-section Presheaf
-
-variable (f : X ⟶ S) [IsIso (relativePicardToFppfSheaf f)]
-
-/-- If the relative Picard presheaf is an fppf sheaf, it agrees with its sheafification as a
-presheaf of sets. -/
-private def groupPresheafForgetIso : relativePicardGrpPresheaf f ⋙ forget GrpCat ≅
-    (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
-  (relativePicardAddPresheafForgetIso f).symm ≪≫
-    Functor.isoWhiskerRight (asIso (relativePicardToFppfSheaf f)) (forget AddCommGrpCat)
-
-private theorem isSheaf_groupPresheaf :
-    Presheaf.IsSheaf (Scheme.zariskiTopology.over S)
-      (relativePicardGrpPresheaf f ⋙ forget GrpCat) := by
-  have h := (Presheaf.isSheaf_of_iso_iff (groupPresheafForgetIso f)).2
-    ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).1
-      (relativePicardFppfSheaf f).property)
-  exact (isSheaf_iff_isSheaf_of_type _ _).2 (Presieve.isSheaf_of_le _
-    (GrothendieckTopology.over_mono Scheme.zariskiTopology_le_fppfTopology _)
-    ((isSheaf_iff_isSheaf_of_type _ _).1 h))
-
-/-- If the relative Picard presheaf `T ↦ Pic(X_T) / Pic(T)` is an fppf sheaf, for instance because
-`f` has a section, then the Picard scheme represents it, and not only its fppf sheafification. -/
-def relativePicardGrpPresheafRepresentableBy [HasPicardScheme f] :
-    (relativePicardGrpPresheaf f ⋙ forget GrpCat).RepresentableBy (picardScheme f) :=
-  (picardSchemeRepresentableBy f).ofIso (groupPresheafForgetIso f).symm
-
-/-- A morphism to the Picard scheme corresponds to a relative Picard class whose image in the fppf
-sheafification is the section that the morphism corresponds to under
-`picardSchemeRepresentableBy`. -/
-theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafRepresentableBy_homEquiv
-    [HasPicardScheme f] {T : Over S} (φ : T ⟶ picardScheme f) :
-    (relativePicardToFppfSheaf f).app (op T) ((relativePicardAddPresheafForgetIso f).inv.app (op T)
-      ((relativePicardGrpPresheafRepresentableBy f).homEquiv φ)) =
-      (picardSchemeRepresentableBy f).homEquiv φ := by
-  simp [relativePicardGrpPresheafRepresentableBy, groupPresheafForgetIso,
-    Functor.RepresentableBy.ofIso]
-
-end Presheaf
-
-variable (f : X ⟶ S)
+variable {X S : Scheme.{u}} (f : X ⟶ S)
 
 /-- A family `f : X ⟶ S` **has nonspecial translates** if for every field-valued point
 `s : Spec K ⟶ S` and every line-bundle class `a` on the base change `X_K`, there is a line-bundle
@@ -125,16 +82,6 @@ theorem hasNonspecialTranslates_iff : HasNonspecialTranslates f ↔
 variable {f} [IsLocallyNoetherian S] [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f]
 
-/-- The relative Picard presheaf of a smooth proper family of geometrically connected curves over a
-locally Noetherian scheme is an fppf sheaf if the family has a section. -/
-theorem isIso_relativePicardToFppfSheaf_of_section {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) :
-    IsIso (relativePicardToFppfSheaf f) :=
-  have := SmoothOfRelativeDimension.smooth 1 f
-  isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀
-    (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop f x₀ hx₀ fun V ↦
-      (f.appTop_pullback_fst_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
-        V.hom).surjective)
-
 section Chart
 
 variable {d : ℕ} {D : Over S}
@@ -149,6 +96,7 @@ private theorem exists_opens_chart {T : Over S} (x : (relativePicardPresheaf f).
       (∃ b : W ⟶ rankOneNonspecialDivisorScheme rD, (relativePicardPresheaf f).map a.op x =
         (relativePicardPresheaf f).map b.op (rankOneNonspecialDivisorClass rD)) ↔
           Set.range a.left ⊆ U := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   refine ⟨⟨_, isOpen_relativePicardRankOneNonspecialLocus x⟩, fun W a ↦ ?_⟩
   have h : Set.range a.left ⊆ relativePicardRankOneNonspecialLocus f x ↔
       relativePicardRankOneNonspecialLocus f ((relativePicardPresheaf f).map a.op x) =
@@ -182,7 +130,7 @@ private theorem exists_translate_chart (h : HasNonspecialTranslates f) (K : Type
   obtain ⟨b, hb⟩ := exists_map_rankOneNonspecialDivisorClass_eq rD hd hc
   refine ⟨g, b, ?_⟩
   rw [hb, hg]
-  exact mul_comm (G := (relativePicardPresheaf f).obj (op (Over.mk s))) _ _
+  exact (mul_comm _ _).trans (QuotientGroup.mk_mul _ _ _).symm
 
 include rD hd in
 /-- **The Picard scheme, glued from translates of the nonspecial chart.** Let `f : X ⟶ S` be a
@@ -191,15 +139,16 @@ scheme, with a section, whose effective divisors of degree `d` are representable
 nonspecial translates, then its relative Picard fppf sheaf is representable. -/
 theorem hasPicardScheme_of_hasNonspecialTranslates {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
     (h : HasNonspecialTranslates f) : HasPicardScheme f := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   have := isIso_relativePicardToFppfSheaf_of_section hx₀
   have hrep : (relativePicardGrpPresheaf f ⋙ forget GrpCat).IsRepresentable :=
     Scheme.LocalRepresentability.isRepresentable_of_translates (relativePicardGrpPresheaf f)
-      (isSheaf_groupPresheaf f) (A := rankOneNonspecialDivisorScheme rD)
+      (isSheaf_zariskiTopology_relativePicardGrpPresheaf f) (A := rankOneNonspecialDivisorScheme rD)
       (rankOneNonspecialDivisorClass rD)
       (fun _ _ h ↦ map_rankOneNonspecialDivisorClass_injective rD hd _ h)
       (fun _ _ x ↦ (exists_opens_chart rD hd x).imp fun _ h W _ a ↦ h W a)
       (exists_translate_chart rD hd h)
-  exact ((Functor.representableBy _).ofIso (groupPresheafForgetIso f)).isRepresentable
+  exact ((Functor.representableBy _).ofIso (relativePicardGrpPresheafForgetIso f)).isRepresentable
 
 variable [HasPicardScheme f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) (h : HasNonspecialTranslates f)
 
@@ -210,6 +159,7 @@ degree `d`. -/
 theorem exists_isOpenImmersion_rankOneNonspecialDivisorScheme (t : (picardScheme f).left) :
     ∃ ψ : rankOneNonspecialDivisorScheme rD ⟶ picardScheme f,
       IsOpenImmersion ψ.left ∧ t ∈ Set.range ψ.left :=
+  have := SmoothOfRelativeDimension.smooth 1 f
   have := isIso_relativePicardToFppfSheaf_of_section hx₀
   Scheme.LocalRepresentability.exists_isOpenImmersion_of_translates (relativePicardGrpPresheaf f)
     (rankOneNonspecialDivisorClass rD)

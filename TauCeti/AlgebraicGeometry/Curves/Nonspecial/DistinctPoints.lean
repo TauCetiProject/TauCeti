@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBundle
@@ -17,6 +18,8 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.LineBundle.PointSubtraction
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
 # Nonspecial twists by a finite set of rational points
@@ -25,6 +28,9 @@ Let `X` be a smooth proper geometrically connected curve of genus `g` over a fie
 distinct rational points, where `0 < n` and `2 g ≤ n`. Every line bundle on `X` has a twist by a
 combination of these points with exactly one independent global section and vanishing first
 cohomology (`LineBundleClass.exists_mem_closure_nonspecial`). The field `k` is arbitrary.
+If `k` is separably closed, `X` has infinitely many rational points, so `X` has a line bundle with
+one independent global section and vanishing first cohomology
+(`InvertibleSheaf.exists_nonspecial_finrank_cohomology_zero_eq_one`).
 
 A multiple of one of the points brings the degree to `2 g - 1`, or to `0` if `g = 0`. In this degree
 the first cohomology vanishes. As long as there are two independent sections, the degree is at least
@@ -71,16 +77,6 @@ private theorem eulerDegree_pointClass (i : ι) : eulerDegree k (pointClass k hp
   open Scheme.IdealSheafData.IsEffectiveCartier in
   exact eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso k (p i).ker _
 
-/-- The Riemann-Roch formula for a line bundle with vanishing first cohomology. -/
-private theorem eulerDegree_eq_of_subsingleton (L : InvertibleSheaf X)
-    [Subsingleton (Cohomology L.obj 1)] :
-    L.eulerDegree k = finrank k (Cohomology L.obj 0) - 1 + X.genus k := by
-  have h₀ := finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral k (X := X)
-  have h₁ : finrank k (Cohomology L.obj 1) = 0 := Module.finrank_zero_of_subsingleton
-  rw [L.eulerDegree_eq_finrank_sub k, h₀, h₁, Scheme.genus_def]
-  push_cast
-  ring
-
 /-- If a line bundle has vanishing first cohomology, at least two independent sections, and degree
 less than the number of points, subtracting one of the points removes one independent section and
 creates no first cohomology. -/
@@ -94,7 +90,7 @@ private theorem exists_mul_pointClass (hinj : Function.Injective fun i ↦ p i d
   obtain ⟨s, hs⟩ := Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos k L.obj
     (h₀ ▸ m.succ_pos)
   obtain ⟨i, hi⟩ := L.exists_notMem_support_zeroIdealSheaf_of_eulerDegree_lt k hinj hs (by
-    rw [eulerDegree_eq_of_subsingleton k L, h₀]
+    rw [L.eulerDegree_eq_of_subsingleton k, h₀]
     push_cast
     omega)
   rw [← L.imageIdealSheaf_sectionFunctional] at hi
@@ -159,7 +155,7 @@ theorem exists_mem_closure_nonspecial [Nonempty ι] (hinj : Function.Injective f
     omega
   open InvertibleSheaf in
   have h₁ := subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree L hlarge
-  have hRR := eulerDegree_eq_of_subsingleton k L
+  have hRR := L.eulerDegree_eq_of_subsingleton k
   rw [hdeg] at hRR
   obtain ⟨c, hc, N, hN, h⟩ := exists_mem_closure_of_subsingleton k hp hinj (e - X.genus k)
     (by omega) L h₁ (by omega) (by omega)
@@ -171,3 +167,26 @@ theorem exists_mem_closure_nonspecial [Nonempty ι] (hinj : Function.Injective f
 end
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+universe u
+
+variable {k : Type u} [Field k] [IsSepClosed k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))]
+
+/-- A smooth proper geometrically connected curve over a separably closed field has a line
+bundle with one independent global section and vanishing first cohomology. -/
+theorem exists_nonspecial_finrank_cohomology_zero_eq_one :
+    ∃ L : InvertibleSheaf X,
+      finrank k (Cohomology L.obj 0) = 1 ∧ Subsingleton (Cohomology L.obj 1) := by
+  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
+  have hdim := topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 1)
+  obtain ⟨p, hp, hinj⟩ := (X ↘ Spec (.of k)).exists_injective_rationalSections
+    (hdim ▸ by norm_num) (2 * X.genus k + 1)
+  obtain ⟨-, -, L, -, h⟩ := LineBundleClass.exists_mem_closure_nonspecial k hp hinj (by simp) 1
+  exact ⟨L, h⟩
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

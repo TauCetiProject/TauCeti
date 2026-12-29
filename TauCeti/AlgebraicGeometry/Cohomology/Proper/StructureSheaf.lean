@@ -246,21 +246,11 @@ theorem isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnecte
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
     hP _ inferInstance
   have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have hle : π ⁻¹ᵁ V ≤ pX ⁻¹ᵁ W := by
-    rw [← Scheme.Hom.comp_preimage, H.w, Scheme.Hom.comp_preimage]
-    exact π.preimage_mono hVU
-  -- The square of the charts is cartesian, by the pasting law.
-  have HW : IsPullback (pX.resLE W (π ⁻¹ᵁ V) hle) ((π ⁻¹ᵁ V).toScheme ↘ Spec (.of B))
-      (W.toScheme ↘ Spec (.of A)) (Spec.map (CommRingCat.ofHom (algebraMap A B))) := by
-    rw [f.preimageOverAffineOpen_over hU, π.preimageOverAffineOpen_over hV]
-    have hS : Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ hU.fromSpec = hV.fromSpec ≫ g :=
-      IsAffineOpen.SpecMap_appLE_fromSpec g hU hV hVU
-    have HS := (hV.isPullback_morphismRestrict_isoSpec π).paste_horiz H
-    have HU := hU.isPullback_morphismRestrict_isoSpec f
-    refine .of_right (by rw [hS, Scheme.Hom.resLE_comp_ι]; exact HS) ?_ HU
-    have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-    rw [← cancel_mono hU.fromSpec, Category.assoc, ← HU.w, Scheme.Hom.resLE_comp_ι_assoc,
-      Category.assoc, hS, ← HS.w, Category.assoc]
+  -- The square of the charts is cartesian.
+  have HW : IsPullback (pX.resLE W (π ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      ((π ⁻¹ᵁ V).toScheme ↘ Spec (.of B)) (W.toScheme ↘ Spec (.of A))
+      (Spec.map (CommRingCat.ofHom (algebraMap A B))) :=
+    H.isPullback_resLE_preimage hU hV hVU
   have hb := baseRingToGlobalSections_bijective_of_isPullback_of_flat HW
   have he : baseRingToGlobalSections B (π ⁻¹ᵁ V) = (π.app V ≫ (π ⁻¹ᵁ V).topIso.inv).hom :=
     RingHom.ext (π.baseRingToGlobalSections_preimage hV)

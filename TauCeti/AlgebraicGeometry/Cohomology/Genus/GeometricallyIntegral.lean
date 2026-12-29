@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 
 /-!
@@ -29,7 +30,9 @@ importers do not also import the geometric-integrality theory of global sections
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral`:
   `χ(𝒪_X) = 1 - g`;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one`:
-  a line bundle of trivial class has one-dimensional global sections.
+  a line bundle of trivial class has one-dimensional global sections;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.eulerDegree_eq_of_subsingleton`: the Riemann-Roch
+  formula `deg L = h⁰(L) - 1 + g` for a line bundle `L` with vanishing first cohomology.
 
 ## References
 
@@ -76,5 +79,19 @@ theorem InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one (L : Inverti
   obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp h
   rw [Scheme.Modules.finrank_cohomology_congr k i 0]
   exact finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral k
+
+/-- **Riemann-Roch for a line bundle with vanishing first cohomology.** On a universally closed
+geometrically integral scheme over a field `k` with finite-dimensional `H¹(X, 𝒪_X)`, a line bundle
+`L` with `H¹(X, L) = 0` has degree `dim_k H⁰(X, L) - 1 + g`, where `g` is the genus. -/
+theorem InvertibleSheaf.eulerDegree_eq_of_subsingleton
+    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
+    (L : InvertibleSheaf X) [Subsingleton (Scheme.Modules.Cohomology L.obj 1)] :
+    L.eulerDegree k = finrank k (Scheme.Modules.Cohomology L.obj 0) - 1 + X.genus k := by
+  have h₁ : finrank k (Scheme.Modules.Cohomology L.obj 1) = 0 :=
+    Module.finrank_zero_of_subsingleton
+  rw [L.eulerDegree_eq_finrank_sub k, h₁,
+    finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral, Scheme.genus_def]
+  push_cast
+  ring
 
 end TauCeti.AlgebraicGeometry

@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Sites.Over.Basic
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -44,6 +46,10 @@ component, require additional geometric input.
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheaf`: its fppf sheafification;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf`: the canonical map from
   `T ↦ Pic(X_T) / Pic(T)` to the relative Picard fppf sheaf;
+* `TauCeti.AlgebraicGeometry.relativePicardGrpPresheafForgetIso`: if that map is an isomorphism,
+  the relative Picard presheaf and the fppf sheaf have the same underlying presheaf of sets, which
+  is then a Zariski sheaf
+  (`TauCeti.AlgebraicGeometry.isSheaf_zariskiTopology_relativePicardGrpPresheaf`);
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem`: two
   classes have the same image exactly when their equalizer sieve is fppf covering;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheafOfMul`: the same map on the relative Picard
@@ -314,6 +320,39 @@ theorem relativePicardToFppfSheaf_eq :
       toSheafify (Scheme.fppfTopology.over S) (relativePicardAddPresheaf f) ≫
         eqToHom (relativePicardFppfSheaf_obj f).symm :=
   (rfl)
+
+section IsIso
+
+variable [IsIso (relativePicardToFppfSheaf f)]
+
+/-- If the relative Picard presheaf is an fppf sheaf, that is, if the map to its sheafification is
+an isomorphism, it agrees with its sheafification as a presheaf of sets. -/
+def relativePicardGrpPresheafForgetIso : relativePicardGrpPresheaf f ⋙ forget GrpCat ≅
+    (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
+  (relativePicardAddPresheafForgetIso f).symm ≪≫
+    Functor.isoWhiskerRight (asIso (relativePicardToFppfSheaf f)) (forget AddCommGrpCat)
+
+/-- The inverse of `relativePicardGrpPresheafForgetIso` sends a section of the fppf sheaf to the
+relative Picard class whose image in the sheafification is that section. -/
+theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafForgetIso_inv_app
+    (T : (Over S)ᵒᵖ) (x : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    (relativePicardToFppfSheaf f).app T ((relativePicardAddPresheafForgetIso f).inv.app T
+      ((relativePicardGrpPresheafForgetIso f).inv.app T x)) = x := by
+  simp [relativePicardGrpPresheafForgetIso]
+
+/-- If the relative Picard presheaf is an fppf sheaf, its underlying presheaf of sets is a sheaf for
+the Zariski topology. -/
+theorem isSheaf_zariskiTopology_relativePicardGrpPresheaf :
+    Presheaf.IsSheaf (Scheme.zariskiTopology.over S)
+      (relativePicardGrpPresheaf f ⋙ forget GrpCat) := by
+  have h := (Presheaf.isSheaf_of_iso_iff (relativePicardGrpPresheafForgetIso f)).2
+    ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).1
+      (relativePicardFppfSheaf f).property)
+  exact (isSheaf_iff_isSheaf_of_type _ _).2 (Presieve.isSheaf_of_le _
+    (GrothendieckTopology.over_mono Scheme.zariskiTopology_le_fppfTopology _)
+    ((isSheaf_iff_isSheaf_of_type _ _).1 h))
+
+end IsIso
 
 /-- The canonical map to the relative Picard fppf sheaf at `T`, as an additive group
 homomorphism out of `T ↦ Pic(X_T) / Pic(T)` written additively. -/

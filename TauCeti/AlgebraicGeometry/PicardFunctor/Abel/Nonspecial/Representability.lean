@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
-import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
+import TauCeti.AlgebraicGeometry.Curves.Nonspecial.DistinctPoints
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Degree
@@ -82,8 +82,9 @@ private theorem map_universalAbelClass {T : Over S} (a : T ⟶ D) :
 /-- The open subset of the divisor scheme where the universal divisor is rank-one
 nonspecial. -/
 private def rankOneNonspecialDivisorOpens : D.left.Opens :=
-  ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass rD),
-    isOpen_relativePicardRankOneNonspecialLocus _⟩
+  ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass rD), by
+    have := SmoothOfRelativeDimension.smooth 1 f
+    exact isOpen_relativePicardRankOneNonspecialLocus _⟩
 
 /-- The scheme of rank-one nonspecial effective divisors of degree `d` on a smooth proper family of
 geometrically connected curves: the open subscheme of a scheme `D` representing the effective

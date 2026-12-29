@@ -26,7 +26,8 @@ Noetherian scheme `S`, and let `T` be a scheme over `S`. The Abel map sends a re
 Cartier divisor `D` on `X_T = T ×_S X` to the class of `𝒪(D)` in `Pic(X_T) / Pic(T)`.
 
 * The points of `T` at which a relative Picard class is rank-one nonspecial form an open subset of
-  `T` (`isOpen_relativePicardRankOneNonspecialLocus`).
+  `T` (`isOpen_relativePicardRankOneNonspecialLocus`). This holds for any proper, flat and
+  universally open `f` with geometrically reduced fibres.
 * If the curves have genus `g`, a class which is rank-one nonspecial at every point of `T` is the
   Abel class of exactly one relative effective Cartier divisor of degree `g`
   (`existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ`).
@@ -127,35 +128,14 @@ private theorem exists_isNoetherianRing_map_eq [IsLocallyNoetherian S] [QuasiCom
   refine ⟨V, hV, _, _, inferInstance, r₀, ι₁, (Pic).map e₁.op y₀, htV, ?_⟩
   rw [← Functor.map_comp_apply, ← op_comp, hι, hy₀]
 
-/-- A morphism from an affine open of the test scheme to a scheme `R` over `S` restricts, over the
-inverse image of an open subscheme `W` of `R`, to a morphism from an open of the test scheme
-to `W`. -/
-private theorem exists_opens_comp_eq {T R W : Over S} {V : T.left.Opens} (hV : IsAffineOpen V)
-    (a : Over.mk (hV.fromSpec ≫ T.hom) ⟶ R) (c : W ⟶ R) [IsOpenImmersion c.left] {t : T.left}
-    {tV : Spec Γ(T.left, V)} (ht : hV.fromSpec tV = t) (htc : a.left tV ∈ Set.range c.left) :
-    ∃ (U : T.left.Opens) (m : Over.mk (U.ι ≫ T.hom) ⟶ Over.mk (hV.fromSpec ≫ T.hom))
-      (c' : Over.mk (U.ι ≫ T.hom) ⟶ W), t ∈ U ∧ c' ≫ c = m ≫ a ∧
-        m ≫ Over.homMk hV.fromSpec = (Over.homMk U.ι : Over.mk (U.ι ≫ T.hom) ⟶ T) := by
-  let U₁ : (Spec Γ(T.left, V)).Opens := a.left ⁻¹ᵁ c.left.opensRange
-  let U : T.left.Opens := hV.fromSpec ''ᵁ U₁
-  let m : Over.mk (U.ι ≫ T.hom) ⟶ Over.mk (hV.fromSpec ≫ T.hom) :=
-    Over.homMk ((hV.fromSpec.isoImage U₁).inv ≫ U₁.ι) (by simp [U])
-  have hmc : Set.range (m ≫ a).left ⊆ Set.range c.left := by
-    rintro _ ⟨z, rfl⟩
-    exact ((hV.fromSpec.isoImage U₁).inv z).property
-  refine ⟨U, m, Over.homMk (IsOpenImmersion.lift c.left (m ≫ a).left hmc) (by
-    rw [← Over.w c, IsOpenImmersion.lift_fac_assoc, Over.w]), ⟨tV, htc, ht⟩, ?_, ?_⟩
-  · ext1
-    exact IsOpenImmersion.lift_fac _ _ _
-  · ext1
-    simp [m, U]
-
 /-- The relative Picard class of a line bundle on the base change of `f` to an affine scheme. -/
 private def bundleClass {R : Type u} [CommRing R] {r : Spec (.of R) ⟶ S}
     (M : InvertibleSheaf (pullback r f)) : (Pic).obj (op (Over.mk r)) :=
   QuotientGroup.mk (LineBundleClass.mk M)
 
-variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+section Locus
+
+variable [IsProper f] [Flat f] [UniversallyOpen f] [GeometricallyReduced f]
 
 /-- Near a nonspecial point of any base, a relative Picard class is the pullback of the class of a
 line bundle `M` over a Noetherian affine base which is nonspecial everywhere and has a section `s`
@@ -169,7 +149,6 @@ private theorem exists_section [IsLocallyNoetherian S] {T : Over S} (x : (Pic).o
         (Pic).map c.op (bundleClass M) ∧
       M.rankOneNonspecialLocus (pullback.fst r f) = Set.univ ∧
       ∀ p, ((pullback.fst r f).fiberι p).pullbackSections M.obj ⊤ s ≠ 0 := by
-  have := SmoothOfRelativeDimension.smooth 1 f
   obtain ⟨V, hV, R, _, _, r, ι₁, y, htV, hy⟩ := exists_isNoetherianRing_map_eq x t
   obtain ⟨tV, htV'⟩ : t ∈ Set.range hV.fromSpec := by rwa [hV.range_fromSpec]
   have hty : ι₁.left tV ∈ relativePicardRankOneNonspecialLocus f y := by
@@ -178,20 +157,21 @@ private theorem exists_section [IsLocallyNoetherian S] {T : Over S} (x : (Pic).o
     exact htV'.symm ▸ ht
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective y
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  replace hy : (Pic).map ι₁.op (bundleClass L) = _ := hy
   obtain ⟨R', _, _, r', c, hc, htc, M, s, hM, hloc, hs⟩ :=
     exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus f L
       ((relativePicardRankOneNonspecialLocus_mk f (T := Over.mk r) L).le hty)
-  obtain ⟨U, m, c', htU, hc', hm⟩ := exists_opens_comp_eq hV ι₁ c htV' htc
+  obtain ⟨U, m, c', htU, hc', hm⟩ := exists_opens_comp_eq_of_isOpenImmersion hV.fromSpec ι₁ c htc
   have hcM : (Pic).map c.op (bundleClass L) = bundleClass M :=
     (relativePicardPresheaf_map_mk f c.op (LineBundleClass.mk L)).trans
       (congrArg QuotientGroup.mk hM.symm)
-  refine ⟨U, R', _, ‹_›, r', c', M, s, htU, ?_, hloc, hs⟩
+  refine ⟨U, R', _, ‹_›, r', c', M, s, htV' ▸ htU, ?_, hloc, hs⟩
   rw [← hcM, ← Functor.map_comp_apply, ← op_comp, hc', ← hm, op_comp, op_comp,
     Functor.map_comp_apply, Functor.map_comp_apply, ← hy]
-  rfl
 
-/-- On a smooth proper family of geometrically connected curves over a locally Noetherian scheme,
-the rank-one nonspecial locus of a relative Picard class over any scheme is open. -/
+/-- For a proper, flat and universally open morphism with geometrically reduced fibres over a
+locally Noetherian scheme, for instance a smooth proper family of curves, the rank-one nonspecial
+locus of a relative Picard class over any scheme is open. -/
 theorem isOpen_relativePicardRankOneNonspecialLocus [IsLocallyNoetherian S] {T : Over S}
     (x : (relativePicardPresheaf f).obj (op T)) :
     IsOpen (relativePicardRankOneNonspecialLocus f x) := by
@@ -204,6 +184,10 @@ theorem isOpen_relativePicardRankOneNonspecialLocus [IsLocallyNoetherian S] {T :
   rw [relativePicardRankOneNonspecialLocus_map, relativePicardRankOneNonspecialLocus_map, hM',
     Set.preimage_univ] at h
   exact h.ge (Set.mem_univ (⟨z, hz⟩ : U))
+
+end Locus
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
 
 variable {d : ℕ}
 
@@ -234,8 +218,8 @@ private theorem exists_chart [IsLocallyNoetherian S] (hd : f.HasGenus d) {T : Ov
       (Pic).map (Over.homMk U.ι : Over.mk (U.ι ≫ T.hom) ⟶ T).op x = (Pic).map c.op (abelClass D₀) ∧
         ∀ {T' : Over S} (b : T' ⟶ W) (D : (Div).obj (op T')),
           abelClass D = (Pic).map b.op (abelClass D₀) → D = (Div).map b.op D₀ := by
-  obtain ⟨U, R, _, _, r, c, M, s, htU, hc, hM, hs⟩ := exists_section x ht
   have := SmoothOfRelativeDimension.smooth 1 f
+  obtain ⟨U, R, _, _, r, c, M, s, htU, hc, hM, hs⟩ := exists_section x ht
   have hdeg (y : Spec (.of R)) := M.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus
     (hd.of_isPullback (IsPullback.of_hasPullback r f).flip) (hM.ge (Set.mem_univ y))
   let D₀ : (Div).obj (op (Over.mk r)) :=
