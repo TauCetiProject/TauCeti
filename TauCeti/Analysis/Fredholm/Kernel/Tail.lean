@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.Analysis.Fredholm.Kernel.Distance
+import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.MeasureTheory.Function.Lp.Operator.IndicatorTail
 
 /-!
