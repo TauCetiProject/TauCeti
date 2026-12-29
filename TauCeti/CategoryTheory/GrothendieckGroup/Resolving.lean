@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Resolution
 public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.CategoryTheory.Exact.Bicartesian
 
 /-!
 # The resolution theorem for a resolving subcategory

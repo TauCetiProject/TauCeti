@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Resolution.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
-import TauCeti.CategoryTheory.Exact.Bicartesian
 import TauCeti.CategoryTheory.Exact.Resolution.Extension
 import TauCeti.CategoryTheory.EqToHom
 
@@ -24,12 +23,13 @@ an abelian category it is Mathlib's `CategoryTheory.Projective`.
 
 Two theorems make relative projectives usable for resolutions, and both are proved by the same
 method — pull a conflation back along a deflation, then split the resulting conflation because
-its third term is projective — although each builds its own pullback square. **Schanuel's
-lemma** says that two conflations `K ↪ Q ↠ X` and `K' ↪ Q' ↠ X` with projective middle terms
-have stably isomorphic kernels, `K ⊞ Q' ≅ K' ⊞ Q`.
+its third term is projective. **Schanuel's lemma** says that two conflations `K ↪ Q ↠ X` and
+`K' ↪ Q' ↠ X` with projective middle terms have stably isomorphic kernels, `K ⊞ Q' ≅ K' ⊞ Q`. It
+uses the common pullback of `TauCeti.ExactStructure.exists_conflation_of_common_target`.
 
-The main theorem is the **horseshoe lemma**. Given a conflation `X ↪ Y ↠ Z` and first steps
-`K_X ↪ Q_X ↠ X` and `K_Z ↪ Q_Z ↠ Z` of resolutions of the two outer terms, with `Q_Z`
+The main theorem is the **horseshoe lemma**. It builds its own pullback square, because it also
+needs the equations between the inclusions of the kernels. Given a conflation `X ↪ Y ↠ Z` and first
+steps `K_X ↪ Q_X ↠ X` and `K_Z ↪ Q_Z ↠ Z` of resolutions of the two outer terms, with `Q_Z`
 projective, there is a conflation
 
 ```text

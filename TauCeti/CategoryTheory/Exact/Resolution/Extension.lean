@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Resolution.Basic
-import TauCeti.CategoryTheory.Exact.Bicartesian
 
 /-!
 # Finite resolutions along extensions

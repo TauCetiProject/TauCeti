@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KGroup.Basic
 import TauCeti.Algebra.Category.ModuleCat.CartanMap.ProjectiveDimension
-import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Exact.QConstruction.KGroup.Resolution
 
 /-!

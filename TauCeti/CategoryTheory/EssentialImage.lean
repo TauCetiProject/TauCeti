@@ -74,9 +74,9 @@ variable {C : Type*} [Category* C] {P Q : ObjectProperty C}
 /-- For `h : P ≤ Q`, the essential image of the inclusion of the full subcategory on `P` in the one
 on `Q` consists of the objects isomorphic to an object satisfying `P`. -/
 lemma essImage_ιOfLE (h : P ≤ Q) : (ιOfLE h).essImage = P.isoClosure.inverseImage Q.ι := by
-  ext Y
-  exact ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.obj, X.property, ⟨(Q.ι.mapIso e).symm⟩⟩,
-    fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨⟨X, hX⟩, ⟨Q.ι.preimageIso e.symm⟩⟩⟩
+  -- `ιOfLE h` is by definition the lift of `P.ι` to the full subcategory on `Q`.
+  rw [← P.essImage_ι]
+  exact Q.essImage_lift P.ι fun X ↦ h _ X.property
 
 /-- For `h : P ≤ Q` with `P` closed under isomorphisms, the essential image of the inclusion of the
 full subcategory on `P` in the one on `Q` consists of the objects satisfying `P`. -/

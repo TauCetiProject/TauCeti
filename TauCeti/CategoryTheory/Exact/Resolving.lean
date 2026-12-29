@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Projective
-import TauCeti.CategoryTheory.Exact.Bicartesian
 import TauCeti.CategoryTheory.Exact.Resolution.Extension
 
 /-!
