@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
-public import Mathlib.Probability.Independence.Basic
+public import Mathlib.MeasureTheory.Measure.DiracProba
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.ERealExp
@@ -15,22 +16,25 @@ import TauCeti.MeasureTheory.Integral.Pi
 /-!
 # The law of the empirical measure of independent observations
 
-For a measure `μ`, usually a probability measure, `empiricalLaw μ n` is the law of the empirical
-measure of `n + 1` independent observations with law `μ`. It is a measure on the space of
-probability measures.
+For a measure `μ`, `μ.empiricalLaw n` is the image of the product measure of `n + 1` copies of `μ`
+under the map that sends a point of the product to the empirical measure of its coordinates. It is a
+measure on the space of probability measures. If `μ` is a probability measure, it is the law of the
+empirical measure of `n + 1` independent observations with law `μ`.
 
 ## Main definitions
 
-* `TauCeti.Probability.empiricalLaw μ n`: the law of the empirical measure.
+* `MeasureTheory.Measure.empiricalLaw μ n`: the image of the product measure under the empirical
+  measure.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.map_empiricalMeasure`: the empirical measure of the first `n + 1`
-  terms of a sequence of independent random variables with common law `μ` has the law
-  `empiricalLaw μ n`.
-* `TauCeti.Probability.lintegral_exp_card_mul_lintegral_empiricalMeasureOfFintype`: for
-  independent observations and `V` with values in `[0, ∞]`, the exponential moment of the sum of
-  the values of `V` is a power of the exponential moment of `V`.
+* `ProbabilityTheory.iIndepFun.hasLaw_empiricalMeasureOfFintype`: the empirical measure of `n + 1`
+  independent random variables with common law `μ` has the law `μ.empiricalLaw n`.
+* `ProbabilityTheory.iIndepFun.hasLaw_empiricalMeasure`: the same for the first `n + 1` terms of a
+  sequence.
+* `AEMeasurable.lintegral_exp_card_mul_lintegral_empiricalMeasureOfFintype`: under a product of
+  copies of `μ`, the exponential moment of the sum of the values of `V` with values in `[0, ∞]` is a
+  power of the exponential moment of `V` under `μ`.
 
 ## References
 
@@ -47,24 +51,49 @@ namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- The law of the empirical measure of `n + 1` independent observations with law `μ`. -/
-noncomputable def empiricalLaw (μ : Measure α) (n : ℕ) : Measure (ProbabilityMeasure α) :=
+/-- The image of the product measure of `n + 1` copies of `μ` under the empirical measure of the
+coordinates. For a probability measure `μ` this is the law of the empirical measure of `n + 1`
+independent observations with law `μ`. -/
+noncomputable def _root_.MeasureTheory.Measure.empiricalLaw (μ : Measure α) (n : ℕ) :
+    Measure (ProbabilityMeasure α) :=
   (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype
 
-theorem empiricalLaw_def (μ : Measure α) (n : ℕ) :
-    empiricalLaw μ n = (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype :=
+theorem _root_.MeasureTheory.Measure.empiricalLaw_def (μ : Measure α) (n : ℕ) :
+    μ.empiricalLaw n = (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype :=
   (rfl)
 
+/-- The empirical measure of one observation is the Dirac measure at the observed value. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.empiricalLaw_zero (μ : Measure α) :
+    μ.empiricalLaw 0 = μ.map diracProba := by
+  have h : (empiricalMeasureOfFintype : (Fin 1 → α) → ProbabilityMeasure α) =
+      diracProba ∘ MeasurableEquiv.funUnique (Fin 1) α := by
+    funext x
+    refine ProbabilityMeasure.toMeasure_injective ?_
+    simp [empiricalMeasureOfFintype_toMeasure, diracProba]
+  have hd : Measurable (diracProba : α → ProbabilityMeasure α) :=
+    Measure.measurable_dirac.subtype_mk
+  rw [Measure.empiricalLaw_def]
+  -- The index type `Fin (0 + 1)` is `Fin 1`.
+  change (Measure.pi fun _ : Fin 1 ↦ μ).map empiricalMeasureOfFintype = _
+  rw [h, ← Measure.map_map hd (MeasurableEquiv.measurable _)]
+  exact congrArg (Measure.map diracProba) (measurePreserving_funUnique μ (Fin 1)).map_eq
+
+instance isFiniteMeasure_empiricalLaw [IsFiniteMeasure μ] (n : ℕ) :
+    IsFiniteMeasure (μ.empiricalLaw n) := by
+  rw [Measure.empiricalLaw_def]
+  infer_instance
+
 instance isProbabilityMeasure_empiricalLaw [IsProbabilityMeasure μ] (n : ℕ) :
-    IsProbabilityMeasure (empiricalLaw μ n) :=
+    IsProbabilityMeasure (μ.empiricalLaw n) :=
   (Measure.isProbabilityMeasure_map_iff
     measurable_empiricalMeasureOfFintype.aemeasurable).2 inferInstance
 
-/-- For independent observations with law `μ` and a function `V` with values in `[0, ∞]`, the
-exponential moment of the sum of the observed values, written as a multiple of the integral of `V`
-against the empirical measure, is a power of the exponential moment of `V`. -/
-theorem lintegral_exp_card_mul_lintegral_empiricalMeasureOfFintype [SigmaFinite μ] {V : α → ℝ≥0∞}
-    (hV : AEMeasurable V μ) (κ : Type*) [Fintype κ] [Nonempty κ] :
+/-- Under a finite product of copies of `μ`, the exponential moment of the sum of the values of a
+function `V` with values in `[0, ∞]` is a power of the exponential moment of `V` under `μ`. The sum
+is written as a multiple of the integral of `V` against the empirical measure. -/
+theorem _root_.AEMeasurable.lintegral_exp_card_mul_lintegral_empiricalMeasureOfFintype
+    [SigmaFinite μ] {V : α → ℝ≥0∞} (hV : AEMeasurable V μ) (κ : Type*) [Fintype κ] [Nonempty κ] :
     ∫⁻ x, EReal.exp (Fintype.card κ * ∫⁻ y, V y ∂(empiricalMeasureOfFintype x : Measure α) : ℝ≥0∞)
       ∂Measure.pi (fun _ : κ ↦ μ) = (∫⁻ y, EReal.exp (V y) ∂μ) ^ Fintype.card κ := by
   obtain ⟨g, hg, hVg⟩ := hV
@@ -94,19 +123,22 @@ theorem lintegral_exp_card_mul_lintegral_empiricalMeasureOfFintype [SigmaFinite 
         congr 1
         exact lintegral_congr_ae (hVg.symm.fun_comp fun v : ℝ≥0∞ ↦ EReal.exp v)
 
+/-- The empirical measure of `n + 1` independent random variables with common law `μ` has the law
+`μ.empiricalLaw n`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_empiricalMeasureOfFintype {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ} {X : Fin (n + 1) → Ω → α} (h : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) :
+    HasLaw (fun ω ↦ empiricalMeasureOfFintype fun i ↦ X i ω) (μ.empiricalLaw n) P :=
+  (hasLaw_map measurable_empiricalMeasureOfFintype.aemeasurable).fun_comp (h.hasLaw_pi hX)
+
 /-- The empirical measure of the first `n + 1` terms of a sequence of independent random variables
-with common law `μ` has the law `empiricalLaw μ n`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.map_empiricalMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} {X : ℕ → Ω → α} (h : iIndepFun X P) (hX : ∀ i, AEMeasurable (X i) P)
-    (hμ : ∀ i, P.map (X i) = μ) (n : ℕ) :
-    P.map (fun ω ↦ empiricalMeasure (fun i ↦ X i ω) n) = empiricalLaw μ n := by
-  have := h.isProbabilityMeasure
-  have hpi := (iIndepFun_iff_map_fun_eq_pi_map (fun i : Fin (n + 1) ↦ hX i)).1
-    (h.precomp Fin.val_injective)
-  simp_rw [hμ] at hpi
-  rw [empiricalLaw_def, ← hpi, AEMeasurable.map_map_of_aemeasurable
-    measurable_empiricalMeasureOfFintype.aemeasurable (.of_eval fun i : Fin (n + 1) ↦ hX i)]
+with common law `μ` has the law `μ.empiricalLaw n`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_empiricalMeasure {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α} (h : iIndepFun X P) (n : ℕ)
+    (hX : ∀ i ≤ n, HasLaw (X i) μ P) :
+    HasLaw (fun ω ↦ empiricalMeasure (fun i ↦ X i ω) n) (μ.empiricalLaw n) P := by
   simp_rw [empiricalMeasure_eq_empiricalMeasureOfFintype]
-  rfl
+  exact (h.precomp Fin.val_injective).hasLaw_empiricalMeasureOfFintype fun i ↦
+    hX i (Nat.lt_succ_iff.1 i.is_lt)
 
 end TauCeti.Probability

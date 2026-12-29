@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TightNormed
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.MeasureTheory.Measure.Tight
 import TauCeti.MeasureTheory.Measure.Tight.Coercive
 
 /-!
@@ -46,8 +46,8 @@ theorem isTightMeasureSet_of_lintegral_edist_rpow_le [ProperSpace X] {S : Set (M
     (h : ∀ μ ∈ S, ∫⁻ x, edist x a ^ p ∂μ ≤ C) :
     IsTightMeasureSet S := by
   refine isTightMeasureSet_of_lintegral_le (V := fun x ↦ edist x a ^ p)
-    (fun μ _ ↦ ((continuous_id.edist continuous_const).measurable.pow_const p).aemeasurable)
-    (fun r ↦ ⟨Metric.closedBall a (r ^ p⁻¹ : ℝ≥0), isCompact_closedBall _ _, fun x hx ↦ ?_⟩) hC h
+    (fun r ↦ ⟨Metric.closedBall a (r ^ p⁻¹ : ℝ≥0), isCompact_closedBall _ _,
+      Metric.isClosed_closedBall.measurableSet, fun x hx ↦ ?_⟩) hC h
   have hx' : edist x a ≤ (r : ℝ≥0∞) ^ p⁻¹ := (ENNReal.le_rpow_inv_iff hp).2 hx
   rwa [← ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hp.le), edist_le_coe, ← NNReal.coe_le_coe,
     coe_nnDist] at hx'

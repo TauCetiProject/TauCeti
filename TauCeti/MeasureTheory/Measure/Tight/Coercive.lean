@@ -13,11 +13,13 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 # Tightness and integrals of coercive functions
 
 Call `V : X → ℝ≥0∞` coercive if each of its sublevel sets `{V ≤ r}`, for finite `r`, lies in a
-compact set. By Markov's inequality, a set of measures is tight if the integrals `∫⁻ x, V x ∂μ` of
-a coercive function have a common finite bound.
+measurable compact set. By Markov's inequality, a set of measures is tight if the integrals
+`∫⁻ x, V x ∂μ` of a coercive function have a common finite bound. The function `V` need not be
+measurable.
 
-Conversely, a tight finite measure integrates a coercive function, and even its exponential. In
-this converse `V` is lower semicontinuous with compact sublevel sets.
+Conversely, a tight finite measure on an `R₁` space whose open sets are measurable integrates a
+coercive function, and even its exponential. In this converse `V` is lower semicontinuous with
+compact sublevel sets.
 
 ## Main results
 
@@ -45,27 +47,23 @@ open scoped ENNReal NNReal Topology
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 
 /-- **Tightness from the integrals of a coercive function.** Let every sublevel set `{V ≤ r}` with
-finite `r` lie in a compact set. If the integrals of `V` against the measures in `S` have a common
-finite bound, then `S` is tight. -/
+finite `r` lie in a measurable compact set. If the integrals of `V` against the measures in `S` have
+a common finite bound, then `S` is tight. The function `V` need not be measurable. -/
 theorem TauCeti.isTightMeasureSet_of_lintegral_le {S : Set (Measure X)} {V : X → ℝ≥0∞} {C : ℝ≥0∞}
-    (hV : ∀ μ ∈ S, AEMeasurable V μ) (hK : ∀ r : ℝ≥0, ∃ K, IsCompact K ∧ {x | V x ≤ r} ⊆ K)
+    (hK : ∀ r : ℝ≥0, ∃ K, IsCompact K ∧ MeasurableSet K ∧ {x | V x ≤ r} ⊆ K)
     (hC : C ≠ ∞) (h : ∀ μ ∈ S, ∫⁻ x, V x ∂μ ≤ C) : IsTightMeasureSet S := by
   refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun δ hδ ↦ ?_
-  obtain ⟨R, hR0, hR⟩ : ∃ R : ℝ≥0, 0 < R ∧ C / R ≤ δ := by
-    have hlim : Tendsto (fun R : ℝ≥0 ↦ C / R) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_div (ENNReal.tendsto_coe_nhds_top.2 tendsto_id) (.inr hC)
-    exact ((eventually_gt_atTop 0).and (hlim.eventually_le_const hδ)).exists
-  obtain ⟨K, hK, hVK⟩ := hK R
-  refine ⟨K, hK, fun μ hμ ↦ ?_⟩
-  calc μ Kᶜ ≤ μ {x | (R : ℝ≥0∞) ≤ V x} :=
-        measure_mono fun x hx ↦ mem_ofPred.2 (not_le.1 fun h ↦ hx (hVK h)).le
-    _ ≤ (∫⁻ x, V x ∂μ) / R :=
-        meas_ge_le_lintegral_div (hV μ hμ) (by simpa using hR0.ne') ENNReal.coe_ne_top
-    _ ≤ C / R := by gcongr; exact h μ hμ
-    _ ≤ δ := hR
+  obtain ⟨n, hn, hnδ⟩ := ENNReal.exists_nat_pos_inv_mul_lt hC hδ.ne'
+  obtain ⟨K, hK, hKm, hVK⟩ := hK n
+  refine ⟨K, hK, fun μ hμ ↦ le_trans ?_ hnδ.le⟩
+  rw [← ENNReal.mul_le_iff_le_inv (by simpa using hn.ne') (ENNReal.natCast_ne_top n),
+    ← lintegral_indicator_const hKm.compl]
+  refine (lintegral_mono fun x ↦ indicator_le (fun x hx ↦ ?_) x).trans (h μ hμ)
+  exact (not_le.1 fun hle ↦ hx (hVK (by simpa using hle))).le
 
-/-- **A tight finite measure has a finite exponential moment of a coercive function.** The function
-is lower semicontinuous with compact sublevel sets, and it may take the value `∞`. -/
+/-- **A tight finite measure on an `R₁` space has a finite exponential moment of a coercive
+function.** The function is lower semicontinuous with compact sublevel sets, and it may take the
+value `∞`. -/
 theorem MeasureTheory.IsTightMeasureSet.exists_lintegral_exp_ne_top [R1Space X]
     {μ : Measure X} [IsFiniteMeasure μ] (h : IsTightMeasureSet {μ}) :
     ∃ V : X → ℝ≥0∞, LowerSemicontinuous V ∧ (∀ r : ℝ≥0, IsCompact {x | V x ≤ r}) ∧
@@ -88,9 +86,7 @@ theorem MeasureTheory.IsTightMeasureSet.exists_lintegral_exp_ne_top [R1Space X]
   have hV : LowerSemicontinuous V :=
     lowerSemicontinuous_iSup fun m ↦ (hKc m).isOpen_compl.lowerSemicontinuous_indicator zero_le
   have hVW (x : X) : EReal.exp (V x) ≤ W x := by
-    have h0 : (0 : EReal) ≤ ENNReal.log (W x) := by
-      rw [← EReal.exp_le_exp_iff, ENNReal.exp_log, EReal.exp_zero]
-      exact le_self_add
+    have h0 : 0 ≤ ENNReal.log (W x) := ENNReal.zero_le_log_iff.2 le_self_add
     rw [← ENNReal.exp_log (W x), EReal.exp_le_exp_iff, ← EReal.coe_toENNReal h0,
       EReal.coe_ennreal_le_coe_ennreal_iff]
     refine iSup_le fun m ↦ ?_
