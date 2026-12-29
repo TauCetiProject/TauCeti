@@ -89,6 +89,16 @@ def mk₁ArrowIso {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1) :
   subst ha hb
   exact Iso.refl _
 
+/-- The source component of `mk₁ArrowIso` is inverse to a transition map of the diagram `mk₁ f`. -/
+@[reassoc]
+lemma mk₁ArrowIso_hom_left_comp {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1) (ψ : a ⟶ 0) :
+    (mk₁ArrowIso f φ ha hb).hom.left ≫ (mk₁ f).map ψ = 𝟙 X := by
+  subst ha hb
+  -- After `subst`, the isomorphism `mk₁ArrowIso` is `Iso.refl _` by definition.
+  have h : (mk₁ArrowIso f φ rfl rfl).hom.left = 𝟙 X := rfl
+  rw [Subsingleton.elim ψ (𝟙 _), CategoryTheory.Functor.map_id, h]
+  exact Category.comp_id _
+
 /-- The target component of `mk₁ArrowIso` is inverse to a transition map of the diagram `mk₁ f`. -/
 @[reassoc]
 lemma mk₁ArrowIso_hom_right_comp {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1)
@@ -121,6 +131,14 @@ lemma isIso_stepFunctor_map_succ [SuccOrder J] {n k : J} (h : k ≠ n) :
 def stepFunctorArrowIso {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k) :
     Arrow.mk f ≅ Arrow.mk ((stepFunctor f n).map φ) :=
   mk₁ArrowIso f ((monotone_stepIndex n).functor.map φ) (stepIndex_of_le hj) (stepIndex_of_lt hk)
+
+/-- The source component of `stepFunctorArrowIso` is inverse to a transition map of the diagram
+`mk₁ f`. -/
+@[reassoc]
+lemma stepFunctorArrowIso_hom_left_comp {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k)
+    (ψ : stepIndex n j ⟶ 0) :
+    (stepFunctorArrowIso f φ hj hk).hom.left ≫ (mk₁ f).map ψ = 𝟙 X :=
+  mk₁ArrowIso_hom_left_comp f _ _ _ ψ
 
 /-- The target component of `stepFunctorArrowIso` is inverse to a transition map of the diagram
 `mk₁ f`. -/
