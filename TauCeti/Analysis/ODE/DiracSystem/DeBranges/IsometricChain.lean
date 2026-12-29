@@ -9,11 +9,9 @@ public import TauCeti.Analysis.Complex.DeBranges.Inclusion
 public import TauCeti.Analysis.ODE.DiracSystem.DeBranges
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Complex.DeBranges.Boundary
-import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
-import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Bounds
-import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Weight
+import TauCeti.Analysis.ODE.DiracSystem.RealAxis
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -32,9 +30,11 @@ for `0 ≤ s ≤ t` and `F ∈ PW_s`,
 `TauCeti.deBrangesNorm_diracHermiteBiehlerDirichlet_eq_of_mem_paleyWienerSpace`), although the
 weights `|E(t, x)|⁻²` and `|E(s, x)|⁻²` differ in general, for example at `x = 0` for a real
 constant potential `c ≠ 0` and `s ≠ t`
-(`TauCeti.Examples.IsometricChain.inv_norm_sq_const_ne`). As maps of Hilbert spaces the
-inclusions are the linear isometries `TauCeti.diracDeBrangesInclusion` and
-`TauCeti.diracDeBrangesInclusionDirichlet`.
+(`TauCeti.Examples.IsometricChain.inv_norm_sq_const_ne`). For `0 < s ≤ t`, when `E(s, ·)` and
+`E~(s, ·)` are Hermite–Biehler functions, the inclusions are the linear isometries of Hilbert spaces
+`TauCeti.diracDeBrangesInclusion` and `TauCeti.diracDeBrangesInclusionDirichlet`. The inclusion for
+`s = t` is the identity, the inclusions for `r ≤ s` and `s ≤ t` compose to the one for `r ≤ t`, and
+the adjoint sends the reproducing kernel at time `t` to the reproducing kernel at time `s`.
 
 For the proof, the weight at a real point `x` changes by
 `|E(t, x)|⁻² - |E(s, x)|⁻² = -2 ∫_s^t Re (q(r) / E(r, x)²) dr`
@@ -45,7 +45,8 @@ For the proof, the weight at a real point `x` changes by
 
 For `r ≥ s` both `F / E(r, ·)` and `F# / E(r, ·)` are in `H²` of the upper half-plane, so the inner
 integral is `0` (`TauCeti.MemUpperHalfPlaneHardy.integral_mul_eq_zero`). The statement for `E~`
-follows, because `|E~_q| = |E_{-q}|`.
+follows, because `‖F‖_{B(E~_q(t,·))} = ‖F‖_{B(E_{-q}(t,·))}`
+(`TauCeti.deBrangesNorm_diracHermiteBiehler_neg_potential`).
 
 ## References
 
@@ -66,14 +67,12 @@ variable {q : ℝ → ℂ} {s t : ℝ} {F : ℂ → ℂ}
 section Neumann
 
 /-- On the real line `|E(r, x)| ≥ e^{-∫₀ᵗ|q|}` for all times `r ∈ [0, t]`. -/
-private theorem exp_neg_le_norm_diracHermiteBiehler_ofReal (hq : IntegrableOn q (Icc 0 t)) {r : ℝ}
-    (hr : r ∈ Icc 0 t) (x : ℝ) :
+private theorem exp_neg_integral_le_norm_diracHermiteBiehler_of_mem_Icc
+    (hq : IntegrableOn q (Icc 0 t)) {r : ℝ} (hr : r ∈ Icc 0 t) (x : ℝ) :
     Real.exp (-∫ u in (0 : ℝ)..t, ‖q u‖) ≤ ‖diracHermiteBiehler q r x‖ := by
-  have h := (norm_diracHermiteBiehler_div_exp_bounds
-    (hq.mono_set (Icc_subset_Icc_right hr.2)) hr.1 (z := x) (by simp)).1
-  have he : ‖cexp (-I * (r * x))‖ = 1 := by simp [norm_exp]
-  rw [norm_div, he, div_one] at h
-  refine le_trans (Real.exp_le_exp.2 (neg_le_neg ?_)) h
+  refine le_trans (Real.exp_le_exp.2 (neg_le_neg ?_)) (exp_neg_le_norm_diracHermiteBiehler_ofReal
+    (uIcc_of_le hr.1 ▸ hq.mono_set (Icc_subset_Icc_right hr.2)) x)
+  rw [abs_of_nonneg (intervalIntegral.integral_nonneg hr.1 fun _ _ ↦ norm_nonneg _)]
   exact intervalIntegral.integral_mono_interval le_rfl hr.1 hr.2 (.of_forall fun _ ↦ norm_nonneg _)
     ((intervalIntegrable_iff_integrableOn_Icc_of_le (hr.1.trans hr.2)).2 hq.norm)
 
@@ -103,7 +102,7 @@ private theorem integrable_norm_sq_mul_re_div (hq : IntegrableOn q (Icc 0 t)) (h
   · have hr : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ι s t)).prod volume, p.1 ∈ Ι s t :=
       Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_uIoc)
     filter_upwards [hr] with p hp
-    have hE1 := exp_neg_le_norm_diracHermiteBiehler_ofReal hq (hsub hp) p.2
+    have hE1 := exp_neg_integral_le_norm_diracHermiteBiehler_of_mem_Icc hq (hsub hp) p.2
     have hE2 : ‖q p.1 / diracHermiteBiehler q p.1 p.2 ^ 2‖ ≤ ‖q p.1‖ * Real.exp m ^ 2 := by
       rw [norm_div, norm_pow, div_eq_mul_inv, ← inv_pow]
       gcongr
@@ -210,15 +209,27 @@ theorem memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq (hq : IntegrableOn
       (paleyWienerSpace_mono hs _ hst hF'),
     deBrangesNorm_diracHermiteBiehler_eq_of_mem_paleyWienerSpace hq hs hst hF'⟩
 
-/-- **The inclusion `B(E(s, ·)) → B(E(t, ·))`** for `0 ≤ s ≤ t` and `q` integrable on `[0, t]`, as a
+/-- **The inclusion `B(E(s, ·)) → B(E(t, ·))`** for `s ≤ t` and `q` integrable on `[0, t]`, as a
 linear isometry. It does not change the underlying entire function
-(`TauCeti.toFun_diracDeBrangesInclusion`). -/
+(`TauCeti.toFun_diracDeBrangesInclusion`). The functions `E(s, ·)` and `E(t, ·)` are assumed to be
+Hermite–Biehler. This holds at positive times
+(`TauCeti.isHermiteBiehler_diracHermiteBiehler`) but not at time `0`, where
+`E(0, ·) = 1`, so the inclusion is available for `0 < s ≤ t`. -/
 noncomputable def diracDeBrangesInclusion [Fact (IsHermiteBiehler (diracHermiteBiehler q s))]
     [Fact (IsHermiteBiehler (diracHermiteBiehler q t))] (hq : IntegrableOn q (Icc 0 t))
     (hs : 0 ≤ s) (hst : s ≤ t) :
     DeBrangesSpace (diracHermiteBiehler q s) →ₗᵢ[ℂ] DeBrangesSpace (diracHermiteBiehler q t) :=
   DeBrangesSpace.inclusion fun _ hF ↦
     memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq hq hs hst hF
+
+/-- `TauCeti.diracDeBrangesInclusion` is the inclusion of de Branges spaces
+`TauCeti.DeBrangesSpace.inclusion` for `E(s, ·)` and `E(t, ·)`. -/
+theorem diracDeBrangesInclusion_def [Fact (IsHermiteBiehler (diracHermiteBiehler q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hs : 0 ≤ s) (hst : s ≤ t) :
+    diracDeBrangesInclusion hq hs hst = DeBrangesSpace.inclusion fun _ hF ↦
+      memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq hq hs hst hF :=
+  (rfl)
 
 /-- The inclusion `B(E(s, ·)) → B(E(t, ·))` does not change the underlying entire function. -/
 @[simp]
@@ -228,22 +239,41 @@ theorem toFun_diracDeBrangesInclusion [Fact (IsHermiteBiehler (diracHermiteBiehl
     DeBrangesSpace.toFun (diracDeBrangesInclusion hq hs hst F) = DeBrangesSpace.toFun F :=
   DeBrangesSpace.toFun_inclusion _ F
 
+/-- The inclusion `B(E(t, ·)) → B(E(t, ·))` is the identity. -/
+@[simp]
+theorem diracDeBrangesInclusion_self [Fact (IsHermiteBiehler (diracHermiteBiehler q t))]
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    diracDeBrangesInclusion hq ht le_rfl = LinearIsometry.id := by
+  rw [diracDeBrangesInclusion_def, DeBrangesSpace.inclusion_self]
+
+/-- **The chain property.** The inclusions compose: `B(E(r, ·)) → B(E(s, ·)) → B(E(t, ·))` is the
+inclusion `B(E(r, ·)) → B(E(t, ·))`. -/
+@[simp]
+theorem diracDeBrangesInclusion_diracDeBrangesInclusion {r : ℝ}
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q r))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hr : 0 ≤ r) (hrs : r ≤ s) (hst : s ≤ t) (F : DeBrangesSpace (diracHermiteBiehler q r)) :
+    diracDeBrangesInclusion hq (hr.trans hrs) hst
+        (diracDeBrangesInclusion (hq.mono_set (Icc_subset_Icc_right hst)) hr hrs F) =
+      diracDeBrangesInclusion hq hr (hrs.trans hst) F := by
+  simp only [diracDeBrangesInclusion_def, DeBrangesSpace.inclusion_inclusion]
+
+/-- **The adjoint of the inclusion on reproducing kernels**: the adjoint of
+`B(E(s, ·)) → B(E(t, ·))` sends the kernel function of `B(E(t, ·))` at `w` to that of
+`B(E(s, ·))` at `w`. -/
+theorem adjoint_diracDeBrangesInclusion_kerFun
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehler q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hs : 0 ≤ s) (hst : s ≤ t) (w : ℂ) :
+    ContinuousLinearMap.adjoint (diracDeBrangesInclusion hq hs hst).toContinuousLinearMap
+        (RKHS.kerFun (DeBrangesSpace (diracHermiteBiehler q t)) w 1) =
+      RKHS.kerFun (DeBrangesSpace (diracHermiteBiehler q s)) w 1 := by
+  rw [diracDeBrangesInclusion_def, DeBrangesSpace.adjoint_inclusion_kerFun]
+
 end Neumann
 
 section Dirichlet
-
-/-- `‖F‖_{B(E~_q(t,·))} = ‖F‖_{B(E_{-q}(t,·))}`, because `|E~_q| = |E_{-q}|`. -/
-private theorem deBrangesNorm_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
-    (F : ℂ → ℂ) : deBrangesNorm (diracHermiteBiehler (-q) t) F =
-      deBrangesNorm (diracHermiteBiehlerDirichlet q t) F := by
-  have h : (fun z ↦ F z / diracHermiteBiehler (-q) t z) =
-      (-I) • fun z ↦ F z / diracHermiteBiehlerDirichlet q t z := by
-    ext z
-    rw [diracHermiteBiehler_neg_potential hq ht, Pi.smul_apply, smul_eq_mul, mul_comm I,
-      ← div_div, div_I]
-    ring
-  rw [deBrangesNorm_def, deBrangesNorm_def, h, upperHalfPlaneHardyNorm_const_smul]
-  simp
 
 /-- **The isometric chain for `E~`.** For `q` integrable on `[0, t]`, `0 ≤ s ≤ t` and `F ∈ PW_s`,
 `‖F‖_{B(E~(t,·))} = ‖F‖_{B(E~(s,·))}`. -/
@@ -251,12 +281,10 @@ theorem deBrangesNorm_diracHermiteBiehlerDirichlet_eq_of_mem_paleyWienerSpace
     (hq : IntegrableOn q (Icc 0 t)) (hs : 0 ≤ s) (hst : s ≤ t) (hF : F ∈ paleyWienerSpace s hs) :
     deBrangesNorm (diracHermiteBiehlerDirichlet q t) F =
       deBrangesNorm (diracHermiteBiehlerDirichlet q s) F := by
-  have hq' : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
-  have h := deBrangesNorm_eq_of_locallyIntegrableOn hq'.neg hs hst hF
-  rwa [deBrangesNorm_neg_potential hq' (hs.trans hst), deBrangesNorm_neg_potential hq' hs,
-    diracHermiteBiehlerDirichlet_indicator_Icc_of_le (hs.trans hst) le_rfl,
-    diracHermiteBiehlerDirichlet_indicator_Icc_of_le hs hst] at h
+  have h := deBrangesNorm_diracHermiteBiehler_eq_of_mem_paleyWienerSpace hq.neg hs hst hF
+  rwa [deBrangesNorm_diracHermiteBiehler_neg_potential hq (hs.trans hst),
+    deBrangesNorm_diracHermiteBiehler_neg_potential (hq.mono_set (Icc_subset_Icc_right hst)) hs]
+    at h
 
 /-- For `0 ≤ s ≤ t`, each `F ∈ B(E~(s, ·))` is in `B(E~(t, ·))`, with the same norm. -/
 theorem memDeBranges_and_deBrangesNorm_diracHermiteBiehlerDirichlet_eq
@@ -271,9 +299,12 @@ theorem memDeBranges_and_deBrangesNorm_diracHermiteBiehlerDirichlet_eq
       (paleyWienerSpace_mono hs _ hst hF'),
     deBrangesNorm_diracHermiteBiehlerDirichlet_eq_of_mem_paleyWienerSpace hq hs hst hF'⟩
 
-/-- **The inclusion `B(E~(s, ·)) → B(E~(t, ·))`** for `0 ≤ s ≤ t` and `q` integrable on `[0, t]`, as
-a linear isometry. It does not change the underlying entire function
-(`TauCeti.toFun_diracDeBrangesInclusionDirichlet`). -/
+/-- **The inclusion `B(E~(s, ·)) → B(E~(t, ·))`** for `s ≤ t` and `q` integrable on `[0, t]`, as a
+linear isometry. It does not change the underlying entire function
+(`TauCeti.toFun_diracDeBrangesInclusionDirichlet`). The functions `E~(s, ·)` and `E~(t, ·)` are
+assumed to be Hermite–Biehler. This holds at positive times
+(`TauCeti.isHermiteBiehler_diracHermiteBiehlerDirichlet`) but not at time `0`, where
+`E~(0, ·) = -i`, so the inclusion is available for `0 < s ≤ t`. -/
 noncomputable def diracDeBrangesInclusionDirichlet
     [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q s))]
     [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q t))] (hq : IntegrableOn q (Icc 0 t))
@@ -282,6 +313,16 @@ noncomputable def diracDeBrangesInclusionDirichlet
       DeBrangesSpace (diracHermiteBiehlerDirichlet q t) :=
   DeBrangesSpace.inclusion fun _ hF ↦
     memDeBranges_and_deBrangesNorm_diracHermiteBiehlerDirichlet_eq hq hs hst hF
+
+/-- `TauCeti.diracDeBrangesInclusionDirichlet` is the inclusion of de Branges spaces
+`TauCeti.DeBrangesSpace.inclusion` for `E~(s, ·)` and `E~(t, ·)`. -/
+theorem diracDeBrangesInclusionDirichlet_def
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hs : 0 ≤ s) (hst : s ≤ t) :
+    diracDeBrangesInclusionDirichlet hq hs hst = DeBrangesSpace.inclusion fun _ hF ↦
+      memDeBranges_and_deBrangesNorm_diracHermiteBiehlerDirichlet_eq hq hs hst hF :=
+  (rfl)
 
 /-- The inclusion `B(E~(s, ·)) → B(E~(t, ·))` does not change the underlying entire function. -/
 @[simp]
@@ -292,6 +333,40 @@ theorem toFun_diracDeBrangesInclusionDirichlet
     DeBrangesSpace.toFun (diracDeBrangesInclusionDirichlet hq hs hst F) =
       DeBrangesSpace.toFun F :=
   DeBrangesSpace.toFun_inclusion _ F
+
+/-- The inclusion `B(E~(t, ·)) → B(E~(t, ·))` is the identity. -/
+@[simp]
+theorem diracDeBrangesInclusionDirichlet_self
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q t))]
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    diracDeBrangesInclusionDirichlet hq ht le_rfl = LinearIsometry.id := by
+  rw [diracDeBrangesInclusionDirichlet_def, DeBrangesSpace.inclusion_self]
+
+/-- **The chain property.** The inclusions compose: `B(E~(r, ·)) → B(E~(s, ·)) → B(E~(t, ·))` is the
+inclusion `B(E~(r, ·)) → B(E~(t, ·))`. -/
+@[simp]
+theorem diracDeBrangesInclusionDirichlet_diracDeBrangesInclusionDirichlet {r : ℝ}
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q r))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hr : 0 ≤ r) (hrs : r ≤ s) (hst : s ≤ t)
+    (F : DeBrangesSpace (diracHermiteBiehlerDirichlet q r)) :
+    diracDeBrangesInclusionDirichlet hq (hr.trans hrs) hst
+        (diracDeBrangesInclusionDirichlet (hq.mono_set (Icc_subset_Icc_right hst)) hr hrs F) =
+      diracDeBrangesInclusionDirichlet hq hr (hrs.trans hst) F := by
+  simp only [diracDeBrangesInclusionDirichlet_def, DeBrangesSpace.inclusion_inclusion]
+
+/-- **The adjoint of the inclusion on reproducing kernels**: the adjoint of
+`B(E~(s, ·)) → B(E~(t, ·))` sends the kernel function of `B(E~(t, ·))` at `w` to that of
+`B(E~(s, ·))` at `w`. -/
+theorem adjoint_diracDeBrangesInclusionDirichlet_kerFun
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q s))]
+    [Fact (IsHermiteBiehler (diracHermiteBiehlerDirichlet q t))] (hq : IntegrableOn q (Icc 0 t))
+    (hs : 0 ≤ s) (hst : s ≤ t) (w : ℂ) :
+    ContinuousLinearMap.adjoint (diracDeBrangesInclusionDirichlet hq hs hst).toContinuousLinearMap
+        (RKHS.kerFun (DeBrangesSpace (diracHermiteBiehlerDirichlet q t)) w 1) =
+      RKHS.kerFun (DeBrangesSpace (diracHermiteBiehlerDirichlet q s)) w 1 := by
+  rw [diracDeBrangesInclusionDirichlet_def, DeBrangesSpace.adjoint_inclusion_kerFun]
 
 end Dirichlet
 
