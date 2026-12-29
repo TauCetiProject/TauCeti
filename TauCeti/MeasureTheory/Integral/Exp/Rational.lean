@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.MeasureTheory.Integral.Asymptotics
-import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.MeasureTheory.Integral.Exp.Complex
