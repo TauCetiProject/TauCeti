@@ -35,9 +35,9 @@ The functions on `(-1, 1)` are written as indicators, extended by `0` to the rea
 
 ## Main results
 
-* `TauCeti.hasHilbertTransformAt_legP`: the Hilbert transform of `Pₖ` on `(-1, 1)`.
-* `TauCeti.hasHilbertTransformAt_mul_legP`: the Hilbert transform of `p Pₖ` on `(-1, 1)`, for a
-  polynomial `p` of degree at most `k`.
+* `TauCeti.hasHilbertTransformAt_indicator_legP`: the Hilbert transform of `Pₖ` on `(-1, 1)`.
+* `TauCeti.hasHilbertTransformAt_indicator_mul_legP`: the Hilbert transform of `p Pₖ` on
+  `(-1, 1)`, for a polynomial `p` of degree at most `k`.
 
 In the theorem names, `legP` stands for `Pₖ(x)`, that is, for the evaluation
 `((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)` displayed in the statements; it
@@ -116,7 +116,7 @@ private theorem hasHilbertTransformAt_indicator_one (hx : x ∈ Ioo (-1 : ℝ) 1
 /-- **The Hilbert transforms of the Legendre polynomials**: for `-1 < x < 1`, the Hilbert transform
 of `Pₖ` on `(-1, 1)` is
 `(2/π) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`. -/
-theorem hasHilbertTransformAt_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
+theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun t ↦
         ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
       (2 / Real.pi * (1 / 2 * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
@@ -171,7 +171,7 @@ theorem hasHilbertTransformAt_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
 /-- **Neumann's formula**: for `-1 < x < 1` and a polynomial `p` of degree at most `k`, the Hilbert
 transform of `p Pₖ` on `(-1, 1)` is `p(x)` times the Hilbert transform of `Pₖ`, that is
 `(2/π) p(x) (½ Pₖ(x) log ((1 + x)/(1 - x)) - ∑_{1 ≤ j ≤ k} P_{j-1}(x) P_{k-j}(x) / j)`. -/
-theorem hasHilbertTransformAt_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.natDegree ≤ k)
+theorem hasHilbertTransformAt_indicator_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.natDegree ≤ k)
     (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun t ↦
         p.eval t * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
@@ -198,7 +198,7 @@ theorem hasHilbertTransformAt_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.natDegree 
         r.eval t * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) := by
     ext y
     exact (indicator_mul_right _ (fun y ↦ r.eval y) _).symm
-  have h := (hasHilbertTransformAt_legP k hx).smul_of_sub_eq hpq
+  have h := (hasHilbertTransformAt_indicator_legP k hx).smul_of_sub_eq hpq
     ((integrable_indicator_Ioo (continuous_legP k)).eventually_integrableOn_inv_sub_smul x)
     (by
       rw [hmul]

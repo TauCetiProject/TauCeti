@@ -37,9 +37,9 @@ The functions on `(-1, 1)` are written as indicators, extended by `0` to the rea
 
 * `TauCeti.hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv`: the Hilbert transform of
   `(1 - y²)^{-1/2}` on `(-1, 1)` is `0` in `(-1, 1)`.
-* `TauCeti.hasHilbertTransformAt_chebyshevT_div_sqrt`: the Hilbert transform of
+* `TauCeti.hasHilbertTransformAt_indicator_chebyshevT_div_sqrt`: the Hilbert transform of
   `Tₙ(y) (1 - y²)^{-1/2}` on `(-1, 1)` is `-U_{n-1}`.
-* `TauCeti.hasHilbertTransformAt_sqrt_mul_chebyshevU`: the Hilbert transform of
+* `TauCeti.hasHilbertTransformAt_indicator_sqrt_mul_chebyshevU`: the Hilbert transform of
   `(1 - y²)^{1/2} Uₙ(y)` on `(-1, 1)` is `T_{n+1}`.
 
 ## References
@@ -110,8 +110,8 @@ private theorem hasDerivAt_chebyshevPrimitive (hx : x ∈ Ioo (-1 : ℝ) 1) {y :
   field_simp
   linear_combination -r * es + s * er
 
-private theorem intervalIntegrable_inv_sub_mul_sqrt_inv {a b : ℝ} (hab : a ≤ b) (ha : -1 ≤ a)
-    (hb : b ≤ 1) (hx : x ∉ Icc a b) :
+private theorem intervalIntegrable_inv_sub_mul_sqrt_one_sub_sq_inv {a b : ℝ} (hab : a ≤ b)
+    (ha : -1 ≤ a) (hb : b ≤ 1) (hx : x ∉ Icc a b) :
     IntervalIntegrable (fun y ↦ (x - y)⁻¹ * √(1 - y ^ 2)⁻¹) volume a b := by
   refine (Chebyshev.intervalIntegrable_sqrt_one_sub_sq_inv.mono_set ?_).continuousOn_mul ?_
   · rw [uIcc_of_le hab, uIcc_of_le (by norm_num)]
@@ -119,15 +119,15 @@ private theorem intervalIntegrable_inv_sub_mul_sqrt_inv {a b : ℝ} (hab : a ≤
   · rw [uIcc_of_le hab]
     exact ContinuousOn.inv₀ (by fun_prop) fun y hy ↦ sub_ne_zero.2 fun h ↦ hx (h ▸ hy)
 
-private theorem integral_inv_sub_mul_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {a b : ℝ} (hab : a ≤ b)
-    (ha : -1 ≤ a) (hb : b ≤ 1) (hx' : x ∉ Icc a b) :
+private theorem integral_inv_sub_mul_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {a b : ℝ}
+    (hab : a ≤ b) (ha : -1 ≤ a) (hb : b ≤ 1) (hx' : x ∉ Icc a b) :
     ∫ y in Ioo a b, (x - y)⁻¹ * √(1 - y ^ 2)⁻¹ =
       chebyshevPrimitive x b - chebyshevPrimitive x a := by
   have hsub {y : ℝ} (hy : y ∈ Icc a b) : x - y ≠ 0 :=
     sub_ne_zero.2 fun h ↦ hx' (h ▸ hy)
   rw [← TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le hab]
   refine intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab ?_ (fun y hy ↦ ?_)
-    (intervalIntegrable_inv_sub_mul_sqrt_inv hab ha hb hx')
+    (intervalIntegrable_inv_sub_mul_sqrt_one_sub_sq_inv hab ha hb hx')
   · unfold chebyshevPrimitive
     refine continuousOn_const.mul (ContinuousOn.sub ?_ ?_)
     · exact (continuous_chebyshevDenom x).continuousOn.log fun y hy ↦
@@ -156,7 +156,7 @@ private theorem hilbertTruncated_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (
   have hint {a b : ℝ} (hab : a ≤ b) (ha : -1 ≤ a) (hb : b ≤ 1) (hx' : x ∉ Icc a b) :
       IntegrableOn (fun y ↦ (x - y)⁻¹ * √(1 - y ^ 2)⁻¹) (Ioo a b) :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1
-      (intervalIntegrable_inv_sub_mul_sqrt_inv hab ha hb hx')
+      (intervalIntegrable_inv_sub_mul_sqrt_one_sub_sq_inv hab ha hb hx')
   have hl : x ∉ Icc (-1) (x - ε) := fun h ↦ by linarith [h.2]
   have hr : x ∉ Icc (x + ε) 1 := fun h ↦ by linarith [h.1]
   have hp₁ : chebyshevPrimitive x 1 = 0 := by
@@ -168,8 +168,8 @@ private theorem hilbertTruncated_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (
   rw [setIntegral_indicator measurableSet_Ioo, hset, setIntegral_union
       (Set.disjoint_left.2 fun y h h' ↦ by linarith [h.2, h'.1]) measurableSet_Ioo
       (hint h₁ le_rfl (by linarith [hx.2]) hl) (hint h₂ (by linarith [hx.1]) le_rfl hr),
-    integral_inv_sub_mul_sqrt_inv hx h₁ le_rfl (by linarith [hx.2]) hl,
-    integral_inv_sub_mul_sqrt_inv hx h₂ (by linarith [hx.1]) le_rfl hr, hp₁, hp₂]
+    integral_inv_sub_mul_sqrt_one_sub_sq_inv hx h₁ le_rfl (by linarith [hx.2]) hl,
+    integral_inv_sub_mul_sqrt_one_sub_sq_inv hx h₂ (by linarith [hx.1]) le_rfl hr, hp₁, hp₂]
   simp only [chebyshevPrimitive, sub_sub_cancel, sub_add_cancel_left, Real.log_neg_eq_log]
   ring
 
@@ -198,7 +198,7 @@ theorem hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (-1 
 
 /-! ### The Chebyshev polynomials -/
 
-private theorem integrable_indicator_mul_sqrt_inv {g : ℝ → ℝ} (hg : Continuous g) :
+private theorem integrable_indicator_div_sqrt_one_sub_sq {g : ℝ → ℝ} (hg : Continuous g) :
     Integrable ((Ioo (-1 : ℝ) 1).indicator fun y ↦ g y / √(1 - y ^ 2)) := by
   have h := Chebyshev.intervalIntegrable_sqrt_one_sub_sq_inv.continuousOn_mul
     hg.continuousOn
@@ -206,7 +206,7 @@ private theorem integrable_indicator_mul_sqrt_inv {g : ℝ → ℝ} (hg : Contin
   rw [integrable_indicator_iff measurableSet_Ioo]
   simpa only [Real.sqrt_inv, ← div_eq_mul_inv] using h
 
-private theorem integral_indicator_div_sqrt (g : ℝ → ℝ) :
+private theorem integral_indicator_div_sqrt_one_sub_sq (g : ℝ → ℝ) :
     ∫ y, (Ioo (-1 : ℝ) 1).indicator (fun y ↦ g y / √(1 - y ^ 2)) y =
       ∫ y, g y ∂Chebyshev.measureT := by
   rw [integral_indicator measurableSet_Ioo, Chebyshev.integral_measureT,
@@ -216,21 +216,22 @@ private theorem integral_indicator_div_sqrt (g : ℝ → ℝ) :
 /-- **The Hilbert transforms of the weighted Chebyshev polynomials of the first kind**
 (King (11.286)): for `-1 < x < 1`, the Hilbert transform of `Tₙ(y) (1 - y²)^{-1/2}` on `(-1, 1)` is
 `-U_{n-1}(x)`, where `U_{-1} = 0`. -/
-theorem hasHilbertTransformAt_chebyshevT_div_sqrt (n : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
+theorem hasHilbertTransformAt_indicator_chebyshevT_div_sqrt (n : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasHilbertTransformAt
       ((Ioo (-1 : ℝ) 1).indicator fun y ↦ (Chebyshev.T ℝ n).eval y / √(1 - y ^ 2))
       (-(Chebyshev.U ℝ ((n : ℤ) - 1)).eval x) x := by
   have h₀ : HasHilbertTransformAt
       ((Ioo (-1 : ℝ) 1).indicator fun y ↦ (Chebyshev.T ℝ 0).eval y / √(1 - y ^ 2)) 0 x := by
     simpa [Real.sqrt_inv] using hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv hx
-  have hint (m : ℤ) := integrable_indicator_mul_sqrt_inv (Polynomial.continuous (Chebyshev.T ℝ m))
+  have hint (m : ℤ) := integrable_indicator_div_sqrt_one_sub_sq
+    (Polynomial.continuous (Chebyshev.T ℝ m))
   induction n using Nat.twoStepInduction with
   | zero => simpa using h₀
   | one =>
     convert h₀.of_three_term (a := 1) (b := 0) h₀ (hint 0) (hint 0)
       (h := (Ioo (-1 : ℝ) 1).indicator fun y ↦ (Chebyshev.T ℝ (1 : ℕ)).eval y / √(1 - y ^ 2))
       (fun y ↦ ?_) using 1
-    · rw [integral_indicator_div_sqrt, Chebyshev.integral_eval_T_real_measureT_zero]
+    · rw [integral_indicator_div_sqrt_one_sub_sq, Chebyshev.integral_eval_T_real_measureT_zero]
       simp [Real.pi_ne_zero]
     · by_cases hy : y ∈ Ioo (-1 : ℝ) 1 <;> simp [hy, div_eq_mul_inv]
   | more n ih₀ ih₁ =>
@@ -238,7 +239,7 @@ theorem hasHilbertTransformAt_chebyshevT_div_sqrt (n : ℕ) (hx : x ∈ Ioo (-1 
       (h := (Ioo (-1 : ℝ) 1).indicator fun y ↦
         (Chebyshev.T ℝ (n + 2 : ℕ)).eval y / √(1 - y ^ 2))
       (fun y ↦ ?_) using 1
-    · rw [integral_indicator_div_sqrt,
+    · rw [integral_indicator_div_sqrt_one_sub_sq,
         Chebyshev.integral_eval_T_real_measureT_of_ne_zero (by omega)]
       have h := congrArg (eval x) (Chebyshev.U_add_two ℝ ((n : ℤ) - 1))
       simp only [eval_sub, eval_mul, eval_ofNat, eval_X] at h
@@ -257,15 +258,15 @@ theorem hasHilbertTransformAt_chebyshevT_div_sqrt (n : ℕ) (hx : x ∈ Ioo (-1 
 /-- **The Hilbert transforms of the weighted Chebyshev polynomials of the second kind**
 (King (11.288)): for `-1 < x < 1`, the Hilbert transform of `(1 - y²)^{1/2} Uₙ(y)` on `(-1, 1)` is
 `T_{n+1}(x)`. -/
-theorem hasHilbertTransformAt_sqrt_mul_chebyshevU (n : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
+theorem hasHilbertTransformAt_indicator_sqrt_mul_chebyshevU (n : ℕ) (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasHilbertTransformAt
       ((Ioo (-1 : ℝ) 1).indicator fun y ↦ √(1 - y ^ 2) * (Chebyshev.U ℝ n).eval y)
       ((Chebyshev.T ℝ (n + 1)).eval x) x := by
-  have hint (m : ℕ) := (integrable_indicator_mul_sqrt_inv
+  have hint (m : ℕ) := (integrable_indicator_div_sqrt_one_sub_sq
     (Polynomial.continuous (Chebyshev.T ℝ m))).eventually_integrableOn_inv_sub_smul x
-  convert ((hasHilbertTransformAt_chebyshevT_div_sqrt n hx).sub
-    (hasHilbertTransformAt_chebyshevT_div_sqrt (n + 2) hx) (hint n) (hint (n + 2))).const_smul
-      (1 / 2 : ℝ) using 1
+  convert ((hasHilbertTransformAt_indicator_chebyshevT_div_sqrt n hx).sub
+    (hasHilbertTransformAt_indicator_chebyshevT_div_sqrt (n + 2) hx) (hint n)
+      (hint (n + 2))).const_smul (1 / 2 : ℝ) using 1
   · ext y
     by_cases hy : y ∈ Ioo (-1 : ℝ) 1
     · have hpos : 0 < 1 - y ^ 2 := by nlinarith [hy.1, hy.2]
