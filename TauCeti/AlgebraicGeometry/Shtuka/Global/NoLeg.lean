@@ -19,10 +19,12 @@ are isomorphisms, and the shtuka amounts to one bundle `E` with an isomorphism
 (`TauCeti/AlgebraicGeometry/Shtuka/NoLeg.lean`): over a separably closed field `Ω` and for `X`
 proper, they are the constant shtukas of the vector bundles of rank `n` on `X`.
 
-The _trivial shtuka_ has all bundles equal to `𝒪^n`. Its automorphisms over a connected `Spec Ω` are
-the elements of `GL_n(Γ(X, 𝒪_X))`, and not all of `GL_n(Γ(Spec Ω × X, 𝒪))`, because they commute
-with the Frobenius. For `X` finite over `k` this is the finite group that acts on level structures,
-see `TauCeti/AlgebraicGeometry/Shtuka/Global/Level.lean`.
+The _trivial shtuka_ has all bundles equal to `𝒪^n`. If there are no legs, or more generally if
+restriction of vector bundles to the opens on which the modifications are defined is faithful, its
+automorphisms over a connected `Spec Ω` are the elements of `GL_n(Γ(X, 𝒪_X))`, and not all of
+`GL_n(Γ(Spec Ω × X, 𝒪))`, because they commute with the Frobenius. For `X` finite over `k` this is
+the finite group that acts on level structures, see
+`TauCeti/AlgebraicGeometry/Shtuka/Global/Level.lean`.
 
 ## Main declarations
 
@@ -37,8 +39,9 @@ see `TauCeti/AlgebraicGeometry/Shtuka/Global/Level.lean`.
   large enough opens;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_ofBundle`: it is an equivalence over a
   separably closed field if `X` is proper and there are no legs;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.generalLinearGroupMulEquivAutTrivial`: the automorphism
-  group of the trivial shtuka is `GL_n(Γ(X, 𝒪_X))`.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.generalLinearGroupMulEquivAutTrivial`: over a connected
+  affine base the automorphism group of the trivial shtuka is `GL_n(Γ(X, 𝒪_X))`, if the
+  modifications are defined on large enough opens.
 
 ## References
 

@@ -223,23 +223,21 @@ def const : FixedRank X n ⥤ ModificationChain n U where
   obj E := { bundle _ := E, modification _ := Iso.refl _ }
   map f := { app _ := f.hom }
 
-/-- A morphism of constant chains has the same value on all the bundles when restriction to each of
-the opens `U_j` is faithful. -/
-theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : FixedRank X n}
-    (f : (const n U).obj E ⟶ (const n U).obj F) (i j : Fin (k + 1)) :
-    (f.app i : E.obj ⟶ F.obj) = f.app j := by
-  let φ : E ⟶ F := ObjectProperty.homMk (f.app i)
-  -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
-  have h : f = (const n U).map φ := hom_ext_of_app hU i rfl
-  rw [h]
-  rfl
-
 /-- If restriction to each of the opens `U_j` is faithful, every morphism of constant chains comes
 from a morphism of bundles. -/
 theorem full_const (hU : ∀ j, (pullback (ι (U j))).Faithful) : (const n U).Full where
   -- All components of the image of a morphism `φ` of bundles are `φ`, by definition.
   map_surjective f :=
     ⟨ObjectProperty.homMk (f.app 0), hom_ext_of_app hU 0 rfl⟩
+
+/-- A morphism of constant chains has the same value on all the bundles when restriction to each of
+the opens `U_j` is faithful. -/
+theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : FixedRank X n}
+    (f : (const n U).obj E ⟶ (const n U).obj F) (i j : Fin (k + 1)) :
+    (f.app i : E.obj ⟶ F.obj) = f.app j := by
+  obtain ⟨φ, rfl⟩ := (full_const hU).map_surjective f
+  -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
+  rfl
 
 /-- **Chains of isomorphisms are constant.** If the modifications of a chain are defined on all of
 `X`, the chain is isomorphic to the constant chain of its last bundle, by an isomorphism which is

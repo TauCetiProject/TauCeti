@@ -285,8 +285,7 @@ comparison for the other. -/
 lemma pullbackCompIsoOfCommSq_eq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
     (sq : CommSq t l r b) : pullbackCompIsoOfCommSq sq =
       pullbackCompIsoOfEq sq.w ≪≫ (pullbackCompIsoOfEq (rfl : l ≫ b = l ≫ b)).symm := by
-  rw [pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_def, Iso.trans_assoc]
-  rfl
+  rw [pullbackCompIsoOfCommSq, pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_def, Iso.trans_assoc]
 
 /-- On underlying modules the forward comparison around a square is the module comparison,
 with the object transports for the two composite pullbacks. -/

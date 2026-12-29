@@ -27,8 +27,9 @@ subscheme of `X` which the legs avoid; see `TauCeti/AlgebraicGeometry/Shtuka/Glo
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.pullback`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.pullbackIsoRestrictOfEq`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.pullbackCompIsoOfEq`: pullback of global shtukas along a
-  morphism that commutes with the partial Frobenius maps, and along a composite;
+  morphism that commutes with the partial Frobenius maps, along the identity and along a composite;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChange`: base change of global shtukas, as a functor;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeId`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeComp`: base change along the identity and along
@@ -53,7 +54,7 @@ namespace TauCeti.AlgebraicGeometry.GlobalShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_def
-  frobeniusBaseChangeIso_id_hom_app_comp_map pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
+  pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
 
 noncomputable section
 
@@ -105,6 +106,42 @@ variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
     ((GlobalShtuka.pullback Φ hΦ h).map g).hom.hom =
       (ModificationChain.pullback Φ h).map g.hom.hom := (rfl)
 
+/-- Pullback along a morphism equal to the identity is a change of legs. -/
+def pullbackIsoRestrictOfEq {y : I' → (S ⟶ Over.mk f)}
+    {Φ : Limits.pullback S.hom f ⟶ Limits.pullback S.hom f} (hΦ : Φ = 𝟙 _)
+    (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) :
+    GlobalShtuka.pullback (ha := ha) (n := n) Φ (by rw [hΦ, Category.comp_id, Category.id_comp])
+        (fun j ↦ (h j).trans_eq (by rw [hΦ, Scheme.Hom.id_preimage])) ≅ restrict h :=
+  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
+    (ModificationChain.pullbackIsoRestrictOfEq hΦ h)) fun E ↦ by
+    simp only [pullback_obj_frobeniusIso, restrict_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
+      Functor.whiskerLeft_app, ModificationChain.pullbackIsoRestrictOfEq_hom_app_app]
+    have sq : CommSq (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) Φ Φ _ :=
+      ⟨by rw [hΦ, Category.comp_id, Category.id_comp]⟩
+    have h₀ := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_of_eq_id hΦ hΦ sq
+      (E.chain.bundle 0).obj
+    have hn := (pullbackIsoIdOfEq hΦ).hom.naturality E.frobeniusIso.hom
+    -- The bundles of a pulled-back chain are the pulled-back bundles, by definition.
+    exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hn).trans <|
+      (Category.assoc _ _ _).symm.trans (congrArg (· ≫ E.frobeniusIso.hom) h₀)
+
+/-! The components of `pullbackIsoRestrictOfEq` are those of
+`ModificationChain.pullbackIsoRestrictOfEq`. -/
+
+@[simp] theorem pullbackIsoRestrictOfEq_hom_app_hom_hom {y : I' → (S ⟶ Over.mk f)}
+    {Φ : Limits.pullback S.hom f ⟶ Limits.pullback S.hom f} (hΦ : Φ = 𝟙 _)
+    (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) (E : GlobalShtuka ha c n x) :
+    ((pullbackIsoRestrictOfEq hΦ h).hom.app E).hom.hom =
+      (ModificationChain.pullbackIsoRestrictOfEq hΦ h).hom.app E.chain :=
+  natIsoMk_hom_app_hom_hom _ _ E
+
+@[simp] theorem pullbackIsoRestrictOfEq_inv_app_hom_hom {y : I' → (S ⟶ Over.mk f)}
+    {Φ : Limits.pullback S.hom f ⟶ Limits.pullback S.hom f} (hΦ : Φ = 𝟙 _)
+    (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) (E : GlobalShtuka ha c n x) :
+    ((pullbackIsoRestrictOfEq hΦ h).inv.app E).hom.hom =
+      (ModificationChain.pullbackIsoRestrictOfEq hΦ h).inv.app E.chain :=
+  natIsoMk_inv_app_hom_hom _ _ E
+
 variable {Φ hΦ} {Ψ : Limits.pullback S''.hom f'' ⟶ Limits.pullback S'.hom f'}
   {hΨ : partialFrobenius (IsPullback.of_hasPullback S''.hom f'').flip ha ≫ Ψ =
     Ψ ≫ partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha}
@@ -114,11 +151,13 @@ variable {Φ hΦ} {Ψ : Limits.pullback S''.hom f'' ⟶ Limits.pullback S'.hom f
 def pullbackCompIsoOfEq (hΘ : Ψ ≫ Φ = Θ) (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) :
     GlobalShtuka.pullback (n := n) Φ hΦ h ⋙ GlobalShtuka.pullback Ψ hΨ h' ≅
       GlobalShtuka.pullback Θ (by rw [← hΘ, reassoc_of% hΨ, hΦ, Category.assoc])
-        fun j ↦ ((h' j).trans (Ψ.preimage_mono (h j))).trans (by rw [← hΘ]; rfl) :=
+        fun j ↦ ((h' j).trans (Ψ.preimage_mono (h j))).trans_eq
+          (by rw [← hΘ, Scheme.Hom.comp_preimage]) :=
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
     (ModificationChain.pullbackCompIsoOfEq hΘ h h')) fun E ↦ by
     simp only [Functor.comp_obj, pullback_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
       Functor.whiskerLeft_app, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
+    -- The bundles of a pulled-back chain are the pulled-back bundles, by definition.
     exact FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq hΘ hΘ
       ⟨hΨ⟩ ⟨hΦ⟩ _ E.frobeniusIso.hom
 
@@ -197,11 +236,7 @@ def baseChangeId {y : I' → (S ⟶ Over.mk f)}
     (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) :
     baseChange (ha := ha) (n := n) (𝟙 S) (fun j ↦ (h j).trans (by rw [baseChangeMap_id]; rfl)) ≅
       restrict h :=
-  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
-    (ModificationChain.pullbackIsoRestrictOfEq (baseChangeMap_id f S) h)) fun E ↦ by
-    simp only [baseChange_obj_frobeniusIso, restrict_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
-      Functor.whiskerLeft_app, ModificationChain.pullbackIsoRestrictOfEq_hom_app_app]
-    exact frobeniusBaseChangeIso_id_hom_app_comp_map E.frobeniusIso.hom
+  pullbackIsoRestrictOfEq (baseChangeMap_id f S) h
 
 /-! The components of `baseChangeId` are those of `pullbackIsoIdOfEq` for `id_S × id_X = id`. -/
 
@@ -209,13 +244,13 @@ def baseChangeId {y : I' → (S ⟶ Over.mk f)}
     (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) (E : GlobalShtuka ha c n x) :
     ((baseChangeId h).hom.app E).hom.hom =
       (ModificationChain.pullbackIsoRestrictOfEq (baseChangeMap_id f S) h).hom.app E.chain :=
-  natIsoMk_hom_app_hom_hom _ _ E
+  pullbackIsoRestrictOfEq_hom_app_hom_hom (baseChangeMap_id f S) h E
 
 @[simp] theorem baseChangeId_inv_app_hom_hom {y : I' → (S ⟶ Over.mk f)}
     (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) (E : GlobalShtuka ha c n x) :
     ((baseChangeId h).inv.app E).hom.hom =
       (ModificationChain.pullbackIsoRestrictOfEq (baseChangeMap_id f S) h).inv.app E.chain :=
-  natIsoMk_inv_app_hom_hom _ _ E
+  pullbackIsoRestrictOfEq_inv_app_hom_hom (baseChangeMap_id f S) h E
 
 /-- Base change along `φ` and then along `ψ` is base change along `ψ ≫ φ`. -/
 def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S)

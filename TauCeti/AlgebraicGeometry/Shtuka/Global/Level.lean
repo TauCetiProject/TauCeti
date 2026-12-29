@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
@@ -51,7 +52,11 @@ structure is a torsor under the finite group `GL_n(Γ(N, 𝒪_N))`.
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange_smul` with base change;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.nonempty`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.card_eq`: existence and number of level
-  structures over a separably closed field.
+  structures over a separably closed field;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.finite`: there are only finitely many level
+  structures if `N` is finite over `k`, and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.finite_Γ_level`: only finitely many
+  functions on `N`, so that `GL_n(Γ(N, 𝒪_N))` is finite.
 
 ## References
 
@@ -290,6 +295,8 @@ theorem modification_hom_comp_trivialization (φ : LevelStructure h E) (j : Fin 
       (FiniteLocallyFreeSheaf.pullback (legsCompl _ _ j).ι).map
         (trivialization φ j.castSucc).hom := by
   rw [trivialization_hom, trivialization_hom]
+  -- The bundles of the trivial chain are `𝒪^n`, and those of the restriction to `N` are the
+  -- pulled-back bundles, by definition.
   exact (φ.hom.hom.hom.comm j).trans
     ((congrArg (_ ≫ ·) (ModificationChain.trivial_modification_hom j)).trans (Category.comp_id _))
 
@@ -304,6 +311,7 @@ theorem frobeniusIso_hom_comp_trivialization (φ : LevelStructure h E) :
   have hφ := frobeniusIso_hom_app_last φ.hom
   rw [trivial_frobeniusIso] at hφ
   rw [trivialization_hom, trivialization_hom]
+  -- As in `modification_hom_comp_trivialization`, the bundles agree by definition.
   exact hφ
 
 /-- **A level structure is a compatible family of trivializations.** Trivializations of the
@@ -437,8 +445,9 @@ trivializations. -/
 
 /-- Restriction to `N'` commutes with transporting a level structure along an isomorphism of
 shtukas. -/
-theorem restrict_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : LevelStructure h F)
-    (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') :
+@[simp] theorem restrict_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F)
+    (φ : LevelStructure h F) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i')
+    (h' : LegsAvoid c x i') :
     restrict (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) u hu h' =
       (restrictLevel i' h').mapIso e ≪≫ φ.restrict u hu h' := by
   have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp (S := S) hu)).inv.naturality
@@ -449,8 +458,9 @@ theorem restrict_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : Le
     Category.assoc, reassoc_of% hn]
 
 /-- Base change commutes with transporting a level structure along an isomorphism of shtukas. -/
-theorem baseChange_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : LevelStructure h F)
-    (ψ : S' ⟶ S) (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+@[simp] theorem baseChange_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F)
+    (φ : LevelStructure h F) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
     (h' : LegsAvoid c' x' i) :
     baseChange (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) ψ hx h' =
       (restrictLevel i h').mapIso ((GlobalShtuka.baseChange ψ hx).mapIso e) ≪≫
@@ -465,7 +475,7 @@ theorem baseChange_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : 
   exact (reassoc_of% hn.symm) _
 
 /-- Restricting a level structure to `N'` and then to `N''` is restricting it to `N''`. -/
-theorem restrict_restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
+@[simp] theorem restrict_restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
     (hu : u ≫ i = i') (h' : LegsAvoid c x i') {N'' : Over (Spec (.of k))} (v : N'' ⟶ N')
     {i'' : N'' ⟶ Over.mk f} (hv : v ≫ i' = i'') (h'' : LegsAvoid c x i'') :
     (φ.restrict u hu h').restrict v hv h'' =
@@ -481,7 +491,8 @@ theorem restrict_restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ 
   -- Restriction along `𝟙 N` is idempotent, and it is injective, since `id_S × 𝟙 N` is an
   -- isomorphism.
   have : IsIso (levelMap (f := N.hom) S (𝟙 N)) := by
-    rw [show levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ by apply pullback.hom_ext <;> simp]
+    -- The morphism of schemes underlying `𝟙 N` is `𝟙 N.left`, by definition.
+    rw [show levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ from pullback.mapSnd_id S.hom N.hom]
     infer_instance
   have hφ : (φ.restrict (𝟙 N) hi h).restrict (𝟙 N) hi h = φ.restrict (𝟙 N) hi h := by
     simp only [restrict_restrict, Category.comp_id]
@@ -547,8 +558,8 @@ theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype
     (φ.baseChange ψ hx h').baseChange ψ' hx' h'' =
       (restrictLevel i h'').mapIso ((baseChangeComp ψ' ψ hx hx').app E) ≪≫
         φ.baseChange (ψ' ≫ ψ) (fun j ↦
-          ((hx' j).trans ((baseChangeMap f ψ').preimage_mono (hx j))).trans
-            (by rw [baseChangeMap_comp]; rfl)) h'' := by
+          ((hx' j).trans ((baseChangeMap f ψ').preimage_mono (hx j))).trans_eq
+            (by rw [baseChangeMap_comp, Scheme.Hom.comp_preimage])) h'' := by
   have h₀ := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq
     (baseChangeMap_comp N.hom ψ' ψ).symm (baseChangeMap_comp f ψ' ψ).symm
     ⟨levelMap_comp_baseChangeMap i ψ'⟩ ⟨levelMap_comp_baseChangeMap i ψ⟩
@@ -562,6 +573,16 @@ theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype
     baseChangeComp_hom_app_hom_hom, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
   -- The bundles of a base change are pulled-back bundles by definition.
   exact h₀
+
+variable (N) in
+/-- If the level `N` is finite over the finite field `k`, there are only finitely many functions on
+`N`. So the group `GL_n(Γ(N, 𝒪_N))` that acts on level structures is finite, which instance search
+finds from this statement. -/
+theorem finite_Γ_level [Finite k] [IsFinite N.hom] : Finite Γ(N.left, ⊤) :=
+  let _ : Algebra k Γ(N.left, ⊤) :=
+    ((Scheme.ΓSpecIso (.of k)).inv ≫ N.hom.appTop).hom.toAlgebra
+  have : Module.Finite k Γ(N.left, ⊤) := N.hom.moduleFinite_appTop rfl
+  Module.finite_of_finite k
 
 section Spec
 
@@ -661,6 +682,31 @@ theorem baseChange_smul {Ω' : Type u} [CommRing Ω'] [Algebra k Ω']
   exact ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm
 
 end Connected
+
+/-- **Finiteness.** Let `N` be finite over `k` and let `Ω` be a `k`-algebra with connected (or
+empty) spectrum. A global shtuka over `Spec Ω` whose legs avoid `N` has only finitely many level
+structures along `N`. -/
+theorem finite [PreconnectedSpace (PrimeSpectrum Ω)] [IsFinite N.hom] (h : LegsAvoid c y i)
+    (E : GlobalShtuka ha c n y) : Finite (LevelStructure h E) := by
+  have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
+  have := finite_Γ_level N
+  have := full_ofBundle (ha := ha) (n := n) (f := N.hom)
+    (c := (PEmpty.elim : PEmpty.{1} → Fin m))
+    (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
+    fun _ ↦ inferInstance
+  let t := ofBundleFreeIso ha (PEmpty.elim : PEmpty.{1} → Fin m) n
+    (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom))
+  -- The endomorphisms of the trivial shtuka come from the matrices of functions on `N`, and two
+  -- level structures differ by such an endomorphism.
+  have : Finite (FixedRank.free N.left n ⟶ FixedRank.free N.left n) :=
+    .of_injective (fun u ↦ FiniteLocallyFreeSheaf.freeMatrixHomEquiv.symm u.hom) fun _ _ hu ↦
+      ObjectProperty.hom_ext _ (FiniteLocallyFreeSheaf.freeMatrixHomEquiv.symm.injective hu)
+  have := Finite.of_surjective (t.homCongr t ∘ (ofBundle ha _ n _).map)
+    ((t.homCongr t).surjective.comp (Functor.map_surjective _))
+  obtain _ | ⟨⟨φ⟩⟩ := isEmpty_or_nonempty (LevelStructure h E)
+  · infer_instance
+  · exact .of_injective (fun ψ : LevelStructure h E ↦ φ.inv ≫ ψ.hom)
+      fun _ _ hψ ↦ Iso.ext ((cancel_epi _).mp hψ)
 
 end Spec
 
