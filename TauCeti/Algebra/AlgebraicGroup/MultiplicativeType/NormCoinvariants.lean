@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.MonoidHom
 import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
 import TauCeti.RingTheory.Norm.Equiv
 
@@ -383,37 +384,16 @@ theorem mkHom_galoisNorm_eq_one_iff [FiniteDimensional k M] (t : WithConv (H →
     rw [map_div, div_eq_one, hst, ofAdd_toAdd]
   rwa [map_div, MonoidHom.mem_ker.1 hs, div_one, normClass_apply] at this
 
-/-- The map from the points with values in `L` to the coinvariants of the Galois group on the
-cocharacters. -/
-private noncomputable def coinvariantClass (o : Lˣ →* Multiplicative ℤ) :
-    WithConv (H →ₐ[k] L) →* Multiplicative (cocharacterRepresentation k M H).Coinvariants :=
-  (Coinvariants.mk (cocharacterRepresentation k M H)).toAddMonoidHom.toMultiplicative.comp
-    (cocharacterOfPoint hsplit o)
-
-omit [Normal k M] [Coalgebra.IsCocomm k H] [Group.FG (CharacterGroup k M H)]
-  [IsMulTorsionFree (CharacterGroup k M H)] in
-private theorem coinvariantClass_apply (o : Lˣ →* Multiplicative ℤ) (t : WithConv (H →ₐ[k] L)) :
-    coinvariantClass hsplit o t = .ofAdd (Coinvariants.mk (cocharacterRepresentation k M H)
-      (cocharacterOfPoint hsplit o t).toAdd) := by
-  rw [coinvariantClass, MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
-    LinearMap.toAddMonoidHom_coe]
-
-omit [Normal k M] [Coalgebra.IsCocomm k H] [Group.FG (CharacterGroup k M H)]
-  [IsMulTorsionFree (CharacterGroup k M H)] in
-private theorem coinvariantClass_surjective {o : Lˣ →* Multiplicative ℤ} (ho : Surjective o) :
-    Surjective (coinvariantClass hsplit o) := fun c ↦ by
-  obtain ⟨l, hl⟩ := Coinvariants.mk_surjective _ c.toAdd
-  obtain ⟨t, ht⟩ := cocharacterOfPoint_surjective hsplit ho (.ofAdd l)
-  exact ⟨t, by rw [coinvariantClass_apply, ht, toAdd_ofAdd, hl, ofAdd_toAdd]⟩
-
 variable [FiniteDimensional k M]
 
 include hN hφ hσ ho hsurj hlang in
 private theorem ker_normClass : (normClass (H := H) (L := L) σ).ker =
-    (coinvariantClass hsplit (o.comp (Algebra.normUnits K))).ker :=
+    ((cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K))).toCoinvariants
+      (cocharacterRepresentation k M H)).ker :=
   Subgroup.ext fun t ↦ by
-    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, normClass_apply, coinvariantClass_apply,
-      mkHom_galoisNorm_eq_one_iff hsplit hN hφ hσ ho hsurj hlang, ofAdd_eq_one]
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, normClass_apply,
+      mkHom_galoisNorm_eq_one_iff hsplit hN hφ hσ ho hsurj hlang,
+      ← MonoidHom.toAdd_toCoinvariants_apply, toAdd_eq_zero]
 
 /-- **Kottwitz's isomorphism for a torus.** Let `T = Spec H` be a torus over `k` that splits over
 the finite normal extension `M` of `k`, let `σ` be an automorphism of an extension `K` of `k` with
@@ -427,8 +407,8 @@ noncomputable def twistedConjClassesNormMulEquivCoinvariants :
       Multiplicative (cocharacterRepresentation k M H).Coinvariants :=
   (MonoidHom.equivRangeOfSurjective (normClass_surjective hsplit hN)
       (ker_normClass hsplit hN hφ hσ ho hsurj hlang)).trans <|
-    (MulEquiv.subgroupCongr (MonoidHom.range_eq_top.2 <|
-      coinvariantClass_surjective hsplit (comp_normUnits_surjective hN hsurj))).trans
+    (MulEquiv.subgroupCongr (MonoidHom.range_eq_top.2 <| MonoidHom.toCoinvariants_surjective <|
+      cocharacterOfPoint_surjective hsplit (comp_normUnits_surjective hN hsurj))).trans
         Subgroup.topEquiv
 
 /-- The isomorphism sends the class of the norm of a point `t` with values in `L` to the class of
@@ -439,7 +419,8 @@ theorem twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm (t : WithConv (
         (.mk _ (galoisNorm K t)) =
       .ofAdd (Coinvariants.mk (cocharacterRepresentation k M H)
         (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t).toAdd) := by
-  rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← normClass_apply, ← coinvariantClass_apply,
+  rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← normClass_apply,
+    ← MonoidHom.toAdd_toCoinvariants_apply, ofAdd_toAdd,
     twistedConjClassesNormMulEquivCoinvariants, MulEquiv.trans_apply,
     MonoidHom.equivRangeOfSurjective_apply, MulEquiv.trans_apply]
   -- Both remaining isomorphisms between subgroups are the identity on elements.

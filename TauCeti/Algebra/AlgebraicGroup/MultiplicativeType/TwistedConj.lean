@@ -237,9 +237,8 @@ bijection. -/
 private theorem bijective_toCoinvariants_cocharacterOfPoint :
     Bijective (MonoidHom.TwistedConjClasses.toCoinvariants (cocharacterOfPoint hsplit o)
       (toAdd_cocharacterOfPoint_mapValue hsplit ho)) := by
-  refine ⟨fun c d h ↦ ?_, MonoidHom.TwistedConjClasses.toCoinvariants_surjective _ fun l ↦
-    have ⟨_, hu⟩ := hsurj (.ofAdd 1)
-    ⟨_, cocharacterOfPoint_pointOfCocharacter hsplit hu l⟩⟩
+  refine ⟨fun c d h ↦ ?_, MonoidHom.TwistedConjClasses.toCoinvariants_surjective _
+    (cocharacterOfPoint_surjective hsplit hsurj)⟩
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   obtain ⟨b', rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ d
   have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))

@@ -46,15 +46,7 @@ namespace TauCeti
 
 variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   (K : Type*) {L : Type*} [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
-  [IsScalarTower R K L]
-
-/-- The points with values in `K` are the points with values in `L` that come from `K`. -/
-private theorem bijective_mrangeRestrict_mapValue :
-    Function.Bijective (mapValue (H := H) (IsScalarTower.toAlgHom R K L)).mrangeRestrict :=
-  ⟨(MonoidHom.injective_codRestrict _ _ _).2 (mapValue_injective (algebraMap K L).injective),
-    MonoidHom.mrangeRestrict_surjective _⟩
-
-variable [Coalgebra.IsCocomm R H] [FiniteDimensional K L] [IsGalois K L]
+  [IsScalarTower R K L] [Coalgebra.IsCocomm R H] [FiniteDimensional K L] [IsGalois K L]
 
 /-- The product of the Galois conjugates of a point comes from a point with values in `K`. -/
 private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
@@ -71,7 +63,9 @@ private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
 norm `T(L) → T(K)` sends `t` to the product of its conjugates under `Gal(L/K)`; see
 `TauCeti.mapValue_galoisNorm`. -/
 noncomputable def galoisNorm : WithConv (H →ₐ[R] L) →* WithConv (H →ₐ[R] K) :=
-  (MulEquiv.ofBijective _ (bijective_mrangeRestrict_mapValue (H := H) K)).symm.toMonoidHom.comp
+  (MulEquiv.ofLeftInverse' (mapValue (H := H) (IsScalarTower.toAlgHom R K L))
+      (Function.leftInverse_invFun
+        (mapValue_injective (algebraMap K L).injective))).symm.toMonoidHom.comp
     ((∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codRestrict _
       fun t ↦ by rw [_root_.prod_apply]; exact prod_mapValue_mem_mrange K t)
 
@@ -80,8 +74,9 @@ theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
     mapValue (IsScalarTower.toAlgHom R K L) (galoisNorm K t) =
       ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t := by
   rw [galoisNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_mrangeRestrict,
-    MulEquiv.ofBijective_apply_symm_apply, MonoidHom.codRestrict_apply, Subtype.coe_mk,
-    _root_.prod_apply]
+    ← MulEquiv.ofLeftInverse'_apply _ (Function.leftInverse_invFun
+      (mapValue_injective (algebraMap K L).injective)), MulEquiv.apply_symm_apply,
+    MonoidHom.codRestrict_apply, Subtype.coe_mk, _root_.prod_apply]
 
 variable {K}
 
