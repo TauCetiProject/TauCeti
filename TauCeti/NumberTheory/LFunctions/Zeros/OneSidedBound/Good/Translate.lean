@@ -163,20 +163,11 @@ theorem coe_goodProjTranslate_apply_eq_principalRep
     (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
     (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F
 
-/-- For characters injective on the relevant roots of unity, `D.goodProjTranslate` at `1` is
-surjective onto `D.goodForms V μ e T`. -/
+/-- `D.goodProjTranslate` at `1` is surjective onto `D.goodForms V μ e T`. -/
 theorem surjective_goodProjTranslate_one
     {T : ∀ w : D.auxiliaryPrimePlaces,
-      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
-    (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
-      Q.natDegree ≤ Fintype.card ι →
-        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
-          Q.natDegree - 1) = 1}) :
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ} :
     Function.Surjective (D.goodProjTranslate V μ e T 1) := by
-  have he : IsIdempotentElem (SecondMoment.goodIdempotent
-      (k := fun w : D.auxiliaryPrimePlaces ↦ ResidueField (w.val.adicCompletionIntegers E))
-      T ι (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e))) :=
-    D.goodIdempotent_def T ι ▸ D.isIdempotentElem_goodIdempotent hT
   intro y
   have hy : (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) ∈
       V.goodForms μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
@@ -184,7 +175,7 @@ theorem surjective_goodProjTranslate_one
     rw [V.goodForms_def, ← D.goodIdempotent_def, ← D.goodForms_def]
     exact y.property
   obtain ⟨x, hx⟩ := V.surjective_goodProjTranslate_one μ e
-    (D.residuePi_auxiliaryPrimePlaces_surjective ι) he ⟨y, hy⟩
+    (D.residuePi_auxiliaryPrimePlaces_surjective ι) ⟨y, hy⟩
   refine ⟨x, Subtype.ext ?_⟩
   rw [coe_goodProjTranslate_eq_framed]
   exact congrArg Subtype.val hx
@@ -228,10 +219,6 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
     {L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : L →* ℂ}
     {T : ∀ w : D.auxiliaryPrimePlaces,
       MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
-    (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
-      Q.natDegree ≤ Fintype.card ι →
-        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
-          Q.natDegree - 1) = 1})
     (lift : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
       (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
         (Φ.schurWeightRep n μ' e') L χ)
@@ -250,13 +237,9 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
       Algebra (ResidueField (w.val.adicCompletionIntegers E))
         (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) :=
     fun _ ↦ AlgebraicClosure.instAlgebra _
-  have he : IsIdempotentElem (SecondMoment.goodIdempotent
-      (k := fun w : D.auxiliaryPrimePlaces ↦ ResidueField (w.val.adicCompletionIntegers E))
-      T ι (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e))) :=
-    D.goodIdempotent_def T ι ▸ D.isIdempotentElem_goodIdempotent hT
   rw [coe_goodProjTranslate_eq_framed]
   exact V.lift_goodProjTranslate_mem_integralFormsOfLevel μ e
-    (D.residuePi_auxiliaryPrimePlaces_surjective ι) Φ μ' e' p j he lift hγ hlift hz g
+    (D.residuePi_auxiliaryPrimePlaces_surjective ι) Φ μ' e' p j lift hγ hlift hz g
 
 /-- **Archimedean size of a lift on `D.goodProjTranslate`.** Let `V` have rank `3 ^ D.e'` and let
 `lift` map forms of principal level on `V` to functions on the standard definite unitary group of

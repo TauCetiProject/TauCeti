@@ -209,6 +209,20 @@ theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n 
   exact classFunctionIdempotent_coeff_of_mem_virtualCharacters
     (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n) g
 
+/-- Scaling any coefficient of `labelIdempotent T n c` by the order of `GL n k` yields an algebraic
+integer: the scaled coefficient is a product of values of the virtual character `Ξ_c`, so this
+holds whether or not `T` meets the idempotence hypotheses. -/
+theorem isIntegral_card_mul_labelIdempotent_coeff [IsAlgClosed K] (T : MulChar K ℂ) (n : Type*)
+    [Fintype n] [DecidableEq n] (c : k[X]) (g : GL n k) :
+    IsIntegral ℤ ((Nat.card (GL n k) : ℂ) * (labelIdempotent T n c).coeff g) := by
+  classical
+  let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
+  rw [labelIdempotent_eq_classFunctionIdempotent_ite]
+  refine isIntegral_card_mul_classFunctionIdempotent_coeff ?_ g
+  split_ifs with h
+  · exact toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n
+  · simp
+
 /-- For a label `c` of degree `|n|` over an algebraically closed extension `K / k`, with `T`
 injective on `{x : K | x ^ (|k| ^ deg P - 1) = 1}` for the irreducible factors `P` of `c`, the
 character `Ξ_c|_{GL n k}` is the character of an irreducible representation `ρ`, and

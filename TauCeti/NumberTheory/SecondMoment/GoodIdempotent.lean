@@ -99,6 +99,19 @@ theorem goodIdempotent_mem_center (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fi
     goodIdempotent T n π M ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ (∀ w, GL n (k w))) :=
   Subalgebra.sum_mem _ fun c _ ↦ tupleIdempotent_mem_center T n c
 
+/-- Scaling any coefficient of the good idempotent by the order of `∏_w GL n (k w)` yields an
+algebraic integer, with no idempotence hypothesis: `goodIdempotent` is a finite sum of tensor
+products of `labelIdempotent`s, whose scaled coefficients are products of label virtual-character
+values (`TauCeti.HallAlgebra.isIntegral_card_mul_labelIdempotent_coeff`). -/
+theorem isIntegral_card_mul_goodIdempotent_coeff [∀ w, IsAlgClosed (K w)] (T : ∀ w, MulChar (K w) ℂ)
+    (n : Type*) [Fintype n] [DecidableEq n] (π : ι → J) (M : ℕ) (g : ∀ w, GL n (k w)) :
+    IsIntegral ℤ
+      ((Nat.card (∀ w, GL n (k w)) : ℂ) * (goodIdempotent (k := k) T n π M).coeff g) := by
+  rw [goodIdempotent_def, MonoidAlgebra.coeff_sum, _root_.sum_apply, Finset.mul_sum]
+  refine IsIntegral.sum _ fun c _ ↦ ?_
+  rw [coeff_tupleIdempotent, Nat.card_pi, Nat.cast_prod, ← Finset.prod_mul_distrib]
+  exact IsIntegral.prod _ fun w _ ↦ isIntegral_card_mul_labelIdempotent_coeff (T w) n (c w) (g w)
+
 /-- When each `K w` is algebraically closed and each `T w` is injective on the
 `(|k w| ^ deg P - 1)`-th roots of unity for irreducible `P` of degree at most `|n|`, the good
 idempotent is idempotent. -/

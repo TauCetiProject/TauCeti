@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
-import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 import TauCeti.RepresentationTheory.LevelForms.GroupAlgebra
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
@@ -21,8 +20,8 @@ be the good idempotent (`TauCeti.SecondMoment.goodIdempotent`). For each `s ∈ 
 subspace `V.goodForms` of good forms.
 
 This file defines `TauCeti.FramedHermitianSpace.goodProjTranslate`, proves its characteristic
-identities (evaluation, equivariance from `s = 1`, and surjectivity at `s = 1` when `e₀` is
-idempotent), gives the finite-sum value formula for any lift intertwining `principalRep` with
+identities (evaluation, equivariance from `s = 1`, and surjectivity at `s = 1` onto the good
+forms), gives the finite-sum value formula for any lift intertwining `principalRep` with
 right translations, and shows that when the translation representatives are integral at the
 primes induced by a `p`-adic embedding, passing to the good-projected translate preserves
 gauge-based integrality (`TauCeti.CMType.integralFormsOfLevel`).
@@ -37,8 +36,8 @@ gauge-based integrality (`TauCeti.CMType.integralFormsOfLevel`).
 * `TauCeti.FramedHermitianSpace.coe_goodProjTranslate_apply`: the value in `principalForms`.
 * `TauCeti.FramedHermitianSpace.coe_goodProjTranslate_apply_eq_principalRep`: the translate at `s`
   is `principalRep s` applied to the translate at `1`.
-* `TauCeti.FramedHermitianSpace.surjective_goodProjTranslate_one`: when `e₀` is idempotent, the
-  map at `s = 1` is surjective onto the good forms.
+* `TauCeti.FramedHermitianSpace.surjective_goodProjTranslate_one`: the map at `s = 1` is surjective
+  onto the good forms.
 * `TauCeti.FramedHermitianSpace.lift_goodProjTranslate_apply`: value formula for a lift
   intertwining `principalRep` with right translations.
 * `TauCeti.FramedHermitianSpace.lift_goodProjTranslate_mem_integralFormsOfLevel`: passage to the
@@ -112,20 +111,21 @@ theorem coe_goodProjTranslate_apply_eq_principalRep (T : ∀ i, MulChar (K i) �
   simp only [coe_goodProjTranslate_apply, map_one, one_apply_eq_self, map_smul]
   exact congrArg ((Nat.card _ : ℂ) • ·) (LinearMap.congr_fun hcomm.eq F).symm
 
-/-- When the good idempotent is idempotent, `goodProjTranslate` at `1` is surjective onto the good
-forms: on a good form it acts as multiplication by the nonzero integer `|G|`. -/
-theorem surjective_goodProjTranslate_one {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
-    (he : IsIdempotentElem
-      (SecondMoment.goodIdempotent (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E))
-        T ι π M)) :
+/-- `goodProjTranslate` at `1` is surjective onto the good forms: a good form `y` lies in the range
+of `e₀`, say `y = e₀ x`, and `|G|⁻¹ • x` maps to `|G| • e₀ (|G|⁻¹ • x) = e₀ x = y`. -/
+theorem surjective_goodProjTranslate_one {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ} :
     Function.Surjective (V.goodProjTranslate μ e hsurj T π M 1) := by
   let G := ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))
   have : Finite G := Pi.finite
   have hcard : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   intro y
-  refine ⟨(Nat.card G : ℂ)⁻¹ • (y : V.principalForms μ e w), Subtype.ext ?_⟩
-  rw [coe_goodProjTranslate_apply, map_one, one_apply_eq_self, map_smul,
-    (V.mem_goodForms_iff hsurj he).mp y.property, smul_smul, mul_inv_cancel₀ hcard, one_smul]
+  have hy : (y : V.principalForms μ e w) ∈ LinearMap.range
+      ((principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)) := by
+    rw [← V.goodForms_def hsurj T π M]; exact y.property
+  obtain ⟨x, hx⟩ := LinearMap.mem_range.mp hy
+  refine ⟨(Nat.card G : ℂ)⁻¹ • x, Subtype.ext ?_⟩
+  rw [coe_goodProjTranslate_apply, map_one, one_apply_eq_self, map_smul, hx, smul_smul,
+    mul_inv_cancel₀ hcard, one_smul]
 
 /-- **Value formula for a lift on a good-projected translate.** If a linear map `lift` intertwines
 `principalRep` with right translation by `γ`, then its value on `goodProjTranslate g z` is the
@@ -158,10 +158,7 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
     {F : Type*} [NormedField F] [IsUltrametricDist F] (p : ℕ) [Fact p.Prime]
     [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
     {L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : L →* ℂ}
-    {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
-    (he : IsIdempotentElem
-      (SecondMoment.goodIdempotent (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E))
-        T ι π M))
+    [∀ i, IsAlgClosed (K i)] {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
     (lift : V.principalForms μ e w →ₗ[ℂ]
       (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
         (Φ.schurWeightRep n μ' e') L χ)
@@ -180,10 +177,6 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
       (Φ.schurWeightRep n μ' e') L χ →ₗ[ℂ]
       finiteAdelicUnitaryGroup E (Fin n) → WeylCoord (fun _ : InfinitePlace E ↦ n) μ' :=
     (Submodule.subtype _).comp (Submodule.subtype _)
-  have hc : SecondMoment.goodIdempotent (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E))
-      T ι π M ∈ Subring.center _ :=
-    Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp
-      (SecondMoment.goodIdempotent_mem_center T ι π M))
   rw [CMType.mem_integralFormsOfLevel] at hz ⊢
   intro x
   have hval : (lift (V.goodProjTranslate μ e hsurj T π M g z).val).val.val x =
@@ -202,7 +195,7 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
       (SecondMoment.goodIdempotent T ι π M).coeff t)‖ ≤ 1 :=
     RingHom.mem_integralScalarSubring.mp
       (j.mem_integralScalarSubring_of_isIntegral (fun a _ _ ↦ norm_pow a _)
-        (he.isIntegral_card_mul_coeff hc t))
+        (SecondMoment.isIntegral_card_mul_goodIdempotent_coeff T ι π M t))
   exact (mul_le_of_le_one_left (apply_nonneg _ _) hint).trans (hz (x * γ (t * g)))
 
 end TauCeti.FramedHermitianSpace
