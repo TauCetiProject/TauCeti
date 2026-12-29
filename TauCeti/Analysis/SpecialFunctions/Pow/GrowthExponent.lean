@@ -26,6 +26,9 @@ after rescaling the scale variable `ε ↦ a * ε` by a positive constant `a`.
 * `TauCeti.iInf_eventually_le_inv_rpow_le_of_le_mul` and
   `TauCeti.iInf_frequently_le_inv_rpow_le_of_le_mul`: comparison under an eventual rescaled bound
   `N ε ≤ C * M (a * ε)` as `ε → 0⁺`.
+* `TauCeti.iInf_eventually_le_inv_rpow_eq_of_le_of_mul_le` and
+  `TauCeti.iInf_frequently_le_inv_rpow_eq_of_le_of_mul_le`: equality under eventual bounds
+  `N ε ≤ M ε` and `M (a * ε) ≤ N ε` as `ε → 0⁺`.
 -/
 
 public section
@@ -87,5 +90,33 @@ theorem iInf_frequently_le_inv_rpow_le_of_le_mul {N M : ℝ≥0 → ℝ≥0∞} 
   refine iInf₂_le d (hfreq.mp ?_)
   filter_upwards [h, ENNReal.eventually_mul_mul_inv_rpow_le hC ha hlt] with ε hε hpow hMε
   exact hε.trans ((by gcongr : C * M (a * ε) ≤ C * ((a * ε : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₁ : ℝ)).trans hpow)
+
+/-- If `N ε ≤ M ε` and `M (a * ε) ≤ N ε` for small `ε > 0`, with `a > 0`, then `N` and `M`
+have the same upper exponent infimum. -/
+theorem iInf_eventually_le_inv_rpow_eq_of_le_of_mul_le {N M : ℝ≥0 → ℝ≥0∞} {a : ℝ≥0}
+    (ha : 0 < a) (h₁ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, N ε ≤ M ε)
+    (h₂ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, M (a * ε) ≤ N ε) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, N ε ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, M ε ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
+    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
+      (h₁.mono fun _ h ↦ by simpa using h))
+    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (inv_pos.2 ha)
+      (((tendsto_const_mul_nhdsGT_zero (inv_pos.2 ha)).eventually h₂).mono fun ε h ↦ by
+        simpa [mul_inv_cancel_left₀ ha.ne'] using h))
+
+/-- If `N ε ≤ M ε` and `M (a * ε) ≤ N ε` for small `ε > 0`, with `a > 0`, then `N` and `M`
+have the same lower exponent infimum. -/
+theorem iInf_frequently_le_inv_rpow_eq_of_le_of_mul_le {N M : ℝ≥0 → ℝ≥0∞} {a : ℝ≥0}
+    (ha : 0 < a) (h₁ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, N ε ≤ M ε)
+    (h₂ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, M (a * ε) ≤ N ε) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, N ε ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, M ε ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
+    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
+      (h₁.mono fun _ h ↦ by simpa using h))
+    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (inv_pos.2 ha)
+      (((tendsto_const_mul_nhdsGT_zero (inv_pos.2 ha)).eventually h₂).mono fun ε h ↦ by
+        simpa [mul_inv_cancel_left₀ ha.ne'] using h))
 
 end TauCeti

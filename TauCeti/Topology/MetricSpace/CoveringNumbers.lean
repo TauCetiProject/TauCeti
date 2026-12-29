@@ -119,23 +119,6 @@ theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
     ?_⟩
   rw [← hC.encard_eq_coe_toFinset_card, encard_maximalSeparatedSet h]
 
-/-- An infimum of set cardinalities over a predicate `P` is at most a natural number `k` if and
-only if some `Finset` of cardinality at most `k` satisfies `P`. -/
-private theorem iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
-    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ N : Finset α, N.card ≤ k ∧ P N := by
-  constructor
-  · intro h
-    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
-      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
-    simp only [iInf_lt_iff] at hlt
-    obtain ⟨S, hS, hcard⟩ := hlt
-    have hle : S.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
-    have hfin : S.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
-    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
-    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
-  · rintro ⟨N, hcard, hP⟩
-    exact iInf₂_le_of_le (N : Set α) hP (by simpa using hcard)
-
 end TauCeti
 
 namespace Metric
@@ -232,7 +215,7 @@ theorem externalCoveringNumber_le_natCast_iff {X : Type*} [PseudoEMetricSpace X]
     {A : Set X} {k : ℕ} :
     externalCoveringNumber ε A ≤ k ↔ ∃ N : Finset X, N.card ≤ k ∧ IsCover ε A N := by
   rw [externalCoveringNumber]
-  exact TauCeti.iInf_encard_le_natCast_iff
+  exact Set.iInf_encard_le_natCast_iff
 
 /-- The external covering number is finite exactly when a finite cover exists. -/
 theorem externalCoveringNumber_ne_top_iff {X : Type*} [PseudoEMetricSpace X]
@@ -351,7 +334,8 @@ theorem diamCoverNumber_le_natCast_iff {k : ℕ} :
       ∃ S : Finset (Set X), S.card ≤ k ∧ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε := by
   simp only [diamCoverNumber, iInf_and']
   simpa only [Finset.mem_coe] using
-    iInf_encard_le_natCast_iff (P := fun S : Set (Set X) ↦ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε)
+    Set.iInf_encard_le_natCast_iff
+      (P := fun S : Set (Set X) ↦ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε)
 
 /-- Any indexed cover of `A` by sets of extended diameter at most `ε` bounds
 `TauCeti.diamCoverNumber` by the cardinality of the index set. -/

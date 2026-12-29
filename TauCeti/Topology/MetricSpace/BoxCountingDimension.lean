@@ -8,9 +8,9 @@ module
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.GrowthExponent
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -296,34 +296,13 @@ theorem upperBoxDim_eq_top_of_not_totallyBounded (hA : ¬TotallyBounded A) :
   top_unique ((lowerBoxDim_eq_top_of_not_totallyBounded hA).symm.trans_le
     lowerBoxDim_le_upperBoxDim)
 
-/-- For `A ⊆ B` and `d₀ < d`, a bound `N(ε / 2, B) ≤ (ε / 2) ^ (-d₀)` gives
-`N(ε, A) ≤ ε ^ (-d)` for all small `ε > 0`. -/
-private theorem eventually_coveringNumber_le_of_subset (hAB : A ⊆ B) {d₀ d : ℝ≥0} (hd : d₀ < d) :
-    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) →
-        (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
-  have h2 : (2 : ℝ≥0∞) ^ (d₀ : ℝ) ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg d₀.coe_nonneg ENNReal.ofNat_ne_top
-  filter_upwards [ENNReal.eventually_mul_inv_rpow_le h2 (NNReal.coe_lt_coe.2 hd)] with ε hε hB
-  calc (coveringNumber ε A : ℝ≥0∞) ≤ coveringNumber (ε / 2) B :=
-        ENat.toENNReal_le.2 (coveringNumber_subset_le hAB)
-    _ ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hB
-    _ = 2 ^ (d₀ : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := by
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ d₀.coe_nonneg]
-      simp [ENNReal.coe_div, ENNReal.div_eq_inv_mul, ENNReal.mul_inv]
-    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hε
-
 /-- The upper box-counting dimension is monotone in the set. The covering number itself is not,
 because the centres of a cover must lie in the set. -/
 @[gcongr]
-theorem upperBoxDim_mono (hAB : A ⊆ B) : upperBoxDim A ≤ upperBoxDim B := by
-  refine upperBoxDim_le_iff.2 fun d hd => ?_
-  obtain ⟨d₀, hBd₀, hd₀d⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hd
-  have h2 : Tendsto (fun ε : ℝ≥0 => ε / 2) (𝓝[>] 0) (𝓝[>] 0) :=
-    (tendsto_const_mul_nhdsGT_zero (inv_pos.2 two_pos)).congr fun ε => inv_mul_eq_div 2 ε
-  exact (h2.eventually
-    (eventually_coveringNumber_le_of_upperBoxDim_lt hBd₀)).mp
-    (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+theorem upperBoxDim_mono (hAB : A ⊆ B) : upperBoxDim A ≤ upperBoxDim B :=
+  iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
+    (by positivity) (Eventually.of_forall fun ε ↦ by
+      simpa [inv_mul_eq_div] using ENat.toENNReal_le.2 (coveringNumber_subset_le hAB))
 
 /-- The upper box-counting dimension of `A ∪ B` is the maximum of the upper box-counting
 dimensions of `A` and `B`. -/
@@ -351,16 +330,10 @@ theorem upperBoxDim_union (A B : Set X) :
 
 /-- The lower box-counting dimension is monotone in the set. -/
 @[gcongr]
-theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
-  refine lowerBoxDim_le_iff.2 fun d hd => ?_
-  obtain ⟨d₀, hBd₀, hd₀d⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hd
-  -- Substituting `ε = 2 ε'` turns the frequent bound for `B` at `ε'` into one at `ε / 2`.
-  have hB : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) :=
-    (tendsto_const_mul_nhdsGT_zero two_pos).frequently (p := fun ε : ℝ≥0 =>
-      (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ))
-      (by simpa using frequently_coveringNumber_le_of_lowerBoxDim_lt hBd₀)
-  exact hB.mp (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B :=
+  iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
+    (by positivity) (Eventually.of_forall fun ε ↦ by
+      simpa [inv_mul_eq_div] using ENat.toENNReal_le.2 (coveringNumber_subset_le hAB))
 
 /-- An isometry preserves the upper box-counting dimension. -/
 theorem _root_.Isometry.upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}

@@ -287,9 +287,11 @@ theorem toENNReal_log_div_eq_ofReal_log {n : ℕ∞} (hn : n ≠ ⊤) {ε : ℝ�
   have htop : ENNReal.log (n : ℝ≥0∞) ≠ ⊤ := by
     rw [ne_eq, ENNReal.log_eq_top_iff]
     exact ENat.toENNReal_ne_top.2 hn
-  rw [div_eq_mul_inv, hlog_eq, ← EReal.coe_inv, EReal.toENNReal_mul' (EReal.coe_nonneg.2 hlog_inv),
-    EReal.toENNReal_of_ne_top htop, ENNReal.toReal_log, ENat.toReal_toENNReal,
-    EReal.real_coe_toENNReal, ← ENNReal.ofReal_mul' hlog_inv, ← div_eq_mul_inv]
+  have hnum : (ENNReal.log (n : ℝ≥0∞)).toENNReal = ENNReal.ofReal (Real.log n.toNat) := by
+    rw [EReal.toENNReal_of_ne_top htop, ENNReal.toReal_log, ENat.toReal_toENNReal]
+  simp only [div_eq_mul_inv, hlog_eq, ← EReal.coe_inv,
+    EReal.toENNReal_mul' (EReal.coe_nonneg.2 hlog_inv), hnum, EReal.real_coe_toENNReal,
+    ENNReal.ofReal_mul' hlog_inv]
 
 /-- General logarithmic `limsup` formula for the exponent infimum along any family of scales
 eventually in `(0, 1)`. -/

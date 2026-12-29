@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
 import TauCeti.Data.Set.Function
@@ -20,6 +21,7 @@ import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Nat
+import Mathlib.Order.SuccPred.ENat
 
 /-!
 # Cardinalities of images, complements, coverings, preimages, fibres, products and doubled sets
@@ -173,6 +175,9 @@ A union of at most `a` sets indexed by a finset, each with at most `b` elements,
 
 For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
 `Set.ncard`s of the sets (`List.set_ncard_biUnion`).
+
+An infimum of set cardinalities over a predicate is at most a natural number `k` if and only if
+some `Finset` of cardinality at most `k` satisfies the predicate (`Set.iInf_encard_le_natCast_iff`).
 -/
 
 public section
@@ -859,6 +864,23 @@ theorem ncard_eq_sum_ite_of_subset {α : Type*} {s : Set α} {t : Finset α} (hs
   congr 1
   ext a
   simpa using @hs a
+
+/-- An infimum of set cardinalities over a predicate `P` is at most a natural number `k` if and
+only if some `Finset` of cardinality at most `k` satisfies `P`. -/
+theorem iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
+    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ N : Finset α, N.card ≤ k ∧ P N := by
+  constructor
+  · intro h
+    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
+      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
+    simp only [iInf_lt_iff] at hlt
+    obtain ⟨S, hS, hcard⟩ := hlt
+    have hle : S.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
+    have hfin : S.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
+    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
+    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
+  · rintro ⟨N, hcard, hP⟩
+    exact iInf₂_le_of_le (N : Set α) hP (by simpa using hcard)
 
 end Set
 

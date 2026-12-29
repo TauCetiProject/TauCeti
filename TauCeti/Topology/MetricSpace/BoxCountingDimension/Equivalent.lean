@@ -138,38 +138,6 @@ section CountingSchemes
 
 variable {X : Type*} [PseudoEMetricSpace X]
 
-/-- Two `ℕ∞`-valued counting functions satisfying `N ε ≤ M ε` and `M (2 * ε) ≤ N ε` for all
-`ε : ℝ≥0` define the same upper exponent infimum. -/
-private theorem iInf_eventually_eq_of_le_of_two_mul_le {N M : ℝ≥0 → ℕ∞}
-    (h₁ : ∀ ε, N ε ≤ M ε) (h₂ : ∀ ε, M (2 * ε) ≤ N ε) :
-    (⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
-      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (M ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
-  le_antisymm
-    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by simpa using ENat.toENNReal_le.2 (h₁ ε)))
-    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
-      (by positivity) (Eventually.of_forall fun ε ↦ by
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
-          ENat.toENNReal_le.2 (h₂ (ε / 2))))
-
-/-- Two `ℕ∞`-valued counting functions satisfying `N ε ≤ M ε` and `M (2 * ε) ≤ N ε` for all
-`ε : ℝ≥0` define the same lower exponent infimum. -/
-private theorem iInf_frequently_eq_of_le_of_two_mul_le {N M : ℝ≥0 → ℕ∞}
-    (h₁ : ∀ ε, N ε ≤ M ε) (h₂ : ∀ ε, M (2 * ε) ≤ N ε) :
-    (⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
-      ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (M ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
-  le_antisymm
-    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by simpa using ENat.toENNReal_le.2 (h₁ ε)))
-    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
-      (by positivity) (Eventually.of_forall fun ε ↦ by
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
-          ENat.toENNReal_le.2 (h₂ (ε / 2))))
-
 /-- The upper box-counting dimension is unchanged when the internal covering number is replaced by
 the external covering number. -/
 theorem _root_.Set.upperBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
@@ -177,9 +145,11 @@ theorem _root_.Set.upperBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  exact (iInf_eventually_eq_of_le_of_two_mul_le
-    (fun ε ↦ externalCoveringNumber_le_coveringNumber ε A)
-    (fun ε ↦ coveringNumber_two_mul_le_externalCoveringNumber ε A)).symm
+  exact (iInf_eventually_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦
+      ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A))
+    (Eventually.of_forall fun ε ↦
+      ENat.toENNReal_le.2 (coveringNumber_two_mul_le_externalCoveringNumber ε A))).symm
 
 /-- The lower box-counting dimension is unchanged when the internal covering number is replaced by
 the external covering number. -/
@@ -188,9 +158,11 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  exact (iInf_frequently_eq_of_le_of_two_mul_le
-    (fun ε ↦ externalCoveringNumber_le_coveringNumber ε A)
-    (fun ε ↦ coveringNumber_two_mul_le_externalCoveringNumber ε A)).symm
+  exact (iInf_frequently_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦
+      ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A))
+    (Eventually.of_forall fun ε ↦
+      ENat.toENNReal_le.2 (coveringNumber_two_mul_le_externalCoveringNumber ε A))).symm
 
 /-- The upper box-counting dimension is unchanged when the covering number is replaced by the
 packing number. -/
@@ -199,9 +171,11 @@ theorem _root_.Set.upperBoxDim_eq_iInf_packingNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  exact iInf_eventually_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_packingNumber ε A)
-    fun ε ↦ (packingNumber_two_mul_le_externalCoveringNumber ε A).trans
-      (externalCoveringNumber_le_coveringNumber ε A)
+  exact iInf_eventually_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A))
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2
+      ((packingNumber_two_mul_le_externalCoveringNumber ε A).trans
+        (externalCoveringNumber_le_coveringNumber ε A)))
 
 /-- The lower box-counting dimension is unchanged when the covering number is replaced by the
 packing number. -/
@@ -210,9 +184,11 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_packingNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  exact iInf_frequently_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_packingNumber ε A)
-    fun ε ↦ (packingNumber_two_mul_le_externalCoveringNumber ε A).trans
-      (externalCoveringNumber_le_coveringNumber ε A)
+  exact iInf_frequently_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A))
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2
+      ((packingNumber_two_mul_le_externalCoveringNumber ε A).trans
+        (externalCoveringNumber_le_coveringNumber ε A)))
 
 /-- The upper box-counting dimension is unchanged when the covering number is replaced by the
 minimum number of sets of extended diameter at most `ε` covering `A`. -/
@@ -221,9 +197,11 @@ theorem _root_.Set.upperBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  exact iInf_eventually_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_diamCoverNumber ε A)
-    fun ε ↦ (diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
-      (externalCoveringNumber_le_coveringNumber ε A)
+  exact iInf_eventually_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A))
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2
+      ((diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
+        (externalCoveringNumber_le_coveringNumber ε A)))
 
 /-- The lower box-counting dimension is unchanged when the covering number is replaced by the
 minimum number of sets of extended diameter at most `ε` covering `A`. -/
@@ -232,9 +210,11 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  exact iInf_frequently_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_diamCoverNumber ε A)
-    fun ε ↦ (diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
-      (externalCoveringNumber_le_coveringNumber ε A)
+  exact iInf_frequently_le_inv_rpow_eq_of_le_of_mul_le two_pos
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A))
+    (Eventually.of_forall fun ε ↦ ENat.toENNReal_le.2
+      ((diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
+        (externalCoveringNumber_le_coveringNumber ε A)))
 
 end CountingSchemes
 
