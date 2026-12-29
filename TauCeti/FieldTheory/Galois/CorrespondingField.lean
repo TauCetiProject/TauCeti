@@ -75,14 +75,6 @@ namespace ContinuousMulEquiv
 variable {K L E E' : Type*} [Field K] [Field L] [Field E] [Field E'] [Algebra K E] [Algebra L E']
   (σ : Gal(E/K) ≃ₜ* Gal(E'/L))
 
-variable {σ} in
-/-- If `σ` carries the fixing subgroup of `F` onto that of `F'`, then `σ⁻¹` carries the fixing
-subgroup of `F'` onto that of `F`. -/
-theorem map_symm_fixingSubgroup_eq {F : IntermediateField K E} {F' : IntermediateField L E'}
-    (h : F.fixingSubgroup.map σ.toMulEquiv.toMonoidHom = F'.fixingSubgroup) :
-    F'.fixingSubgroup.map σ.symm.toMulEquiv.toMonoidHom = F.fixingSubgroup :=
-  (Subgroup.map_symm_eq_iff_map_eq _).2 h
-
 section OrderIso
 
 variable [IsGalois K E] [IsGalois L E']
@@ -142,14 +134,27 @@ theorem intermediateFieldOrderIso_refl :
     (ContinuousMulEquiv.refl Gal(E/K)).intermediateFieldOrderIso = OrderIso.refl _ :=
   OrderIso.ext <| funext fun _ ↦ intermediateFieldOrderIso_eq_iff.2 <| Subgroup.map_id _
 
-/-- The correspondence of `σ⁻¹` is inverse to that of `σ`. -/
+/-- The inverse of the correspondence of `σ` is the correspondence of `σ⁻¹`. -/
 @[simp]
 theorem intermediateFieldOrderIso_symm :
-    σ.symm.intermediateFieldOrderIso = σ.intermediateFieldOrderIso.symm := by
+    σ.intermediateFieldOrderIso.symm = σ.symm.intermediateFieldOrderIso := by
   refine OrderIso.ext <| funext fun F' ↦ ?_
   obtain ⟨F, rfl⟩ := σ.intermediateFieldOrderIso.surjective F'
-  rw [OrderIso.symm_apply_apply, intermediateFieldOrderIso_eq_iff]
-  exact map_symm_fixingSubgroup_eq (σ.map_fixingSubgroup F)
+  rw [OrderIso.symm_apply_apply, eq_comm, intermediateFieldOrderIso_eq_iff]
+  exact (Subgroup.map_symm_eq_iff_map_eq _).2 (σ.map_fixingSubgroup F)
+
+/-- The field corresponding under `σ⁻¹` to `F^σ` is `F`. -/
+@[simp]
+theorem intermediateFieldOrderIso_symm_apply_apply (F : IntermediateField K E) :
+    σ.symm.intermediateFieldOrderIso (σ.intermediateFieldOrderIso F) = F := by
+  rw [← intermediateFieldOrderIso_symm, OrderIso.symm_apply_apply]
+
+/-- The field corresponding under `σ` to the field that corresponds to `F'` under `σ⁻¹` is
+`F'`. -/
+@[simp]
+theorem intermediateFieldOrderIso_apply_symm_apply (F' : IntermediateField L E') :
+    σ.intermediateFieldOrderIso (σ.symm.intermediateFieldOrderIso F') = F' := by
+  rw [← intermediateFieldOrderIso_symm, OrderIso.apply_symm_apply]
 
 /-- Correspondences compose: `F^(τ ∘ σ) = (F^σ)^τ`. -/
 @[simp]
@@ -159,7 +164,7 @@ theorem intermediateFieldOrderIso_trans {M E'' : Type*} [Field M] [Field E''] [A
       σ.intermediateFieldOrderIso.trans τ.intermediateFieldOrderIso :=
   OrderIso.ext <| funext fun F ↦ intermediateFieldOrderIso_eq_iff.2 <| by
     rw [OrderIso.trans_apply, ← map_fixingSubgroup, ← map_fixingSubgroup, Subgroup.map_map]
-    rfl
+    exact congrArg (F.fixingSubgroup.map ·) (MonoidHom.ext fun g ↦ by simp)
 
 /-- The fixed field of a subgroup `H`, closed or not, corresponds to the fixed field of `σ(H)`. -/
 @[simp]
@@ -167,7 +172,7 @@ theorem intermediateFieldOrderIso_fixedField (H : Subgroup Gal(E/K)) :
     σ.intermediateFieldOrderIso (fixedField H) =
       fixedField (H.map σ.toMulEquiv.toMonoidHom) :=
   eq_of_forall_le_iff fun F' ↦ by
-    rw [← OrderIso.symm_apply_le, ← intermediateFieldOrderIso_symm,
+    rw [← OrderIso.symm_apply_le, intermediateFieldOrderIso_symm,
       le_fixedField_iff_le_fixingSubgroup, le_fixedField_iff_le_fixingSubgroup,
       ← map_fixingSubgroup, Subgroup.map_le_iff_le_comap]
     exact iff_of_eq (congrArg (H ≤ ·) (Subgroup.map_equiv_eq_comap_symm' _ _))
@@ -261,7 +266,7 @@ theorem intermediateFieldOrderIso_conj (g : Gal(E/K)) (F : IntermediateField K E
   congr 2
   ext1 τ
   rw [AlgEquiv.autCongrContinuousMulEquiv_apply, TauCeti.ContinuousAut.conj_apply]
-  rfl
+  exact AlgEquiv.ext fun x ↦ by simp [AlgEquiv.autCongr_apply, AlgEquiv.mul_apply]
 
 /-- **Conjugate fields correspond to conjugate fields**: `g(F)^σ = (σ g)(F^σ)`. -/
 theorem intermediateFieldOrderIso_map (g : Gal(E/K)) (F : IntermediateField K E) :
@@ -309,11 +314,13 @@ theorem ofFixingSubgroups_apply_apply (g : Gal(E/F)) (x : E') :
     σ.ofFixingSubgroups F F' h g x = σ (g.restrictScalars K) x := by
   rw [← restrictScalars_ofFixingSubgroups σ F F' h, AlgEquiv.restrictScalars_apply]
 
+-- `by exact` makes the hypothesis for `σ⁻¹` an auxiliary lemma. A bare term there type-checks only
+-- after unfolding coercions, which makes `rw` fail on terms containing the right-hand side.
 /-- The inverse of the restriction of `σ` is the restriction of `σ⁻¹`. -/
 @[simp]
 theorem ofFixingSubgroups_symm :
     (σ.ofFixingSubgroups F F' h).symm =
-      σ.symm.ofFixingSubgroups F' F (map_symm_fixingSubgroup_eq h) := by
+      σ.symm.ofFixingSubgroups F' F (by exact (Subgroup.map_symm_eq_iff_map_eq _).2 h) := by
   refine ContinuousMulEquiv.ext fun g ↦ ?_
   rw [ContinuousMulEquiv.symm_apply_eq]
   refine AlgEquiv.restrictScalars_injective L ?_
@@ -323,7 +330,7 @@ variable {F F'} in
 /-- The restriction of `σ` to `Gal(E/F)` carries `Gal(E/F₁)` onto `Gal(E'/F₁')`, for `F ≤ F₁` and
 `F' ≤ F₁'`, as soon as `σ` does. With `restrictNormal` this gives the isomorphism
 `Gal(F₁/F) ≃ₜ* Gal(F₁'/F')` for `F₁/F` and `F₁'/F'` normal. -/
-theorem map_fixingSubgroup_extendScalars {F₁ : IntermediateField K E}
+theorem map_ofFixingSubgroups_fixingSubgroup_extendScalars {F₁ : IntermediateField K E}
     {F₁' : IntermediateField L E'}
     (h₁ : F₁.fixingSubgroup.map σ.toMulEquiv.toMonoidHom = F₁'.fixingSubgroup)
     (hle : F ≤ F₁) (hle' : F' ≤ F₁') :
@@ -351,7 +358,7 @@ theorem restrictScalars_intermediateFieldOrderIso_ofFixingSubgroups [IsGalois K 
     intermediateFieldOrderIso_eq_iff.2 h ▸ σ.intermediateFieldOrderIso.monotone hle
   have hM : extendScalars hle = M := SetLike.ext fun _ ↦ Iff.rfl
   rw [← hM, intermediateFieldOrderIso_eq_iff.2
-    (σ.map_fixingSubgroup_extendScalars h (σ.map_fixingSubgroup _) hle hle'),
+    (σ.map_ofFixingSubgroups_fixingSubgroup_extendScalars h (σ.map_fixingSubgroup _) hle hle'),
     extendScalars_restrictScalars, hM]
 
 /-- For `F₁ ≤ F₂`, the extension `F₂^σ/F₁^σ` is Galois exactly when `F₂/F₁` is. -/
@@ -363,7 +370,7 @@ theorem isGalois_extendScalars_intermediateFieldOrderIso_iff [IsGalois K E] [IsG
       IsGalois F₁ (extendScalars hle) := by
   rw [← isGalois_intermediateFieldOrderIso_iff
       (σ.ofFixingSubgroups F₁ (σ.intermediateFieldOrderIso F₁) (σ.map_fixingSubgroup F₁)),
-    intermediateFieldOrderIso_eq_iff.2 (σ.map_fixingSubgroup_extendScalars
+    intermediateFieldOrderIso_eq_iff.2 (σ.map_ofFixingSubgroups_fixingSubgroup_extendScalars
       (σ.map_fixingSubgroup F₁) (σ.map_fixingSubgroup F₂) hle
       (σ.intermediateFieldOrderIso.monotone hle))]
 
@@ -403,7 +410,7 @@ theorem eq_restrictNormal {τ : Gal(F/K) ≃ₜ* Gal(F'/L)}
 @[simp]
 theorem restrictNormal_symm :
     (σ.restrictNormal F F' h).symm =
-      σ.symm.restrictNormal F' F (map_symm_fixingSubgroup_eq h) :=
+      σ.symm.restrictNormal F' F (by exact (Subgroup.map_symm_eq_iff_map_eq _).2 h) :=
   eq_restrictNormal _ fun g ↦ by
     rw [ContinuousMulEquiv.symm_apply_eq, restrictNormal_restrictNormalHom, apply_symm_apply]
 
@@ -419,7 +426,9 @@ theorem restrictNormal_trans {M E'' : Type*} [Field M] [Field E''] [Algebra M E'
     (τ : Gal(E'/L) ≃ₜ* Gal(E''/M)) (F'' : IntermediateField M E'') [Normal M F'']
     (h' : F'.fixingSubgroup.map τ.toMulEquiv.toMonoidHom = F''.fixingSubgroup) :
     (σ.restrictNormal F F' h).trans (τ.restrictNormal F' F'' h') =
-      (σ.trans τ).restrictNormal F F'' (by rw [← h', ← h, Subgroup.map_map]; rfl) :=
+      (σ.trans τ).restrictNormal F F'' (by
+        rw [← h', ← h, Subgroup.map_map]
+        exact congrArg (F.fixingSubgroup.map ·) (MonoidHom.ext fun g ↦ by simp)) :=
   eq_restrictNormal _ fun g ↦ by simp
 
 /-- The isomorphisms induced on two levels `F₁ ≤ F` are compatible with restriction from `F` to
