@@ -164,18 +164,9 @@ theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub 
         ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
           (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have harea : PeriodGroup.area _ _ (hu.productClass hc κ) =
-      τ * PeriodGroup.chern _ _ (hu.productClass hc κ) :=
-    PeriodGroup.area_eq_mul_chern (ω := a.comp (sphericalClasses M 1).subtype)
-      (c := ch.comp (sphericalClasses M 1).subtype) (fun s ↦ hmon _ s.property) _
   rw [hu.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hc hσ ha hK hKH hKH' hH hHs
-    hJ hJt hJe hJe' κ, harea, index_def, Puncture.sum_univ, endSign_zero, endSign_one, endSign_inf,
-    augmentedAction_eq hσ ha hch (hHs .zero) hmon ⟨x .zero, κ .zero⟩,
-    augmentedAction_eq hσ ha hch (hHs .one) hmon ⟨x .one, κ .one⟩,
-    augmentedAction_eq hσ ha hch (hHs .inf) hmon ⟨x .inf, κ .inf⟩]
-  generalize (Module.finrank ℝ E / 2 : ℕ) = n
-  push_cast
-  ring
+    hJ hJt hJe hJe' κ, productClass_eq_pairOfPantsClass, index_eq_pairOfPantsIndex,
+    action_add_action_sub_action_add_area_eq_mul_pairOfPantsIndex_add hσ hch hHs _ _ _ ha hmon]
 
 /-- **The index does not depend on the cap classes.** Recapping an orbit changes its grading by
 twice the first Chern number of the sphere glued in, and the class of the pair of pants

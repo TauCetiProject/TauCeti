@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.LoopLimit
 
@@ -161,7 +162,8 @@ theorem setIntegral_floerEnergyDensity_nonneg (hu : IsRecenteredFloerPairOfPants
     0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  hω.setIntegral_floerEnergyDensity_nonneg_of_floer hJt hu.isComplexLinearMap
+  hω.setIntegral_floerEnergyDensity_nonneg isOpen_thricePuncturedSphereReal.measurableSet hJt
+    hu.isComplexLinearMap
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
@@ -174,7 +176,9 @@ theorem contMDiffOn (hu : IsRecenteredFloerPairOfPants ω c K J x u) (hω : ω.I
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
-  hω.contMDiffOn_thricePuncturedSphereReal_of_floer hK hJ hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
+    (fun z hz x ↦ hK z hz x 1) (fun z hz x ↦ hK z hz x Complex.I) hu.contMDiffOn_one
+    hu.isComplexLinearMap
 
 /-! ### Convergence to the orbits -/
 

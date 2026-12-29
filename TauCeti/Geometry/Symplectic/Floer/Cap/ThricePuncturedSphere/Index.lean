@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Class
 
 /-!
@@ -22,6 +23,15 @@ read at cap classes `κ_q` of the orbits, where `A_u` is the class of `u` relati
 equation plays no role in this; for a Floer pair of pants with nondegenerate orbits the index is the
 Fredholm index of the linearized operator.
 
+If the area of every spherical class is `τ` times its first Chern number, the index determines the
+signed sum `A(x_0, κ_0) + A(x_1, κ_1) - A(x_∞, κ_∞) + σ(A_u)` of the capped actions and the area of
+the class, up to the augmented actions `Â` of the orbits (`TauCeti.Floer.augmentedAction`): it is
+
+`(τ / 2) (ind(u) + n) + Â(x_0) + Â(x_1) - Â(x_∞)`.
+
+For solutions of the Floer equation this sum is the energy plus the integrated curvature of the
+perturbation.
+
 ## Main definitions
 
 * `TauCeti.Floer.pairOfPantsIndex`: the index of a map of the pair of pants with contractible
@@ -33,6 +43,8 @@ In the namespace `TauCeti.Floer`:
 
 * `pairOfPantsIndex_congr`: the index depends only on the values of the map on `S`.
 * `pairOfPantsIndex_eq_pairOfPantsIndex`: the index does not depend on the cap classes.
+* `action_add_action_sub_action_add_area_eq_mul_pairOfPantsIndex_add`: the actions and the area of
+  the class in terms of the index, in a spherically monotone manifold.
 
 ## References
 
@@ -115,5 +127,33 @@ theorem pairOfPantsIndex_eq_pairOfPantsIndex (κ κ' : ∀ q, OrbitCapClass a c 
   simp only [map_sub, map_add] at h
   rw [pairOfPantsIndex_def, pairOfPantsIndex_def]
   linarith [hμ .zero, hμ .one, hμ .inf]
+
+/-- **The index determines the topological energy in a spherically monotone manifold.** Let the area
+of every spherical class of the closed symplectic manifold `(M, σ)` of dimension `2n` be `τ` times
+its first Chern number. For a map `u` of the pair of pants, continuous on `S`, whose loops along the
+ends converge to contractible orbits `x_q` with cap classes `κ_q`, the sum
+`A(x_0, κ_0) + A(x_1, κ_1) - A(x_∞, κ_∞) + σ(A_u)` is
+`(τ / 2) (ind(u) + n) + Â(x_0) + Â(x_1) - Â(x_∞)`, with the augmented actions `Â` of the orbits
+(`TauCeti.Floer.augmentedAction`). -/
+theorem action_add_action_sub_action_add_area_eq_mul_pairOfPantsIndex_add
+    {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0} {τ : ℝ}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s) (κ : ∀ q, OrbitCapClass a c (x q)) :
+    CappedOrbit.hamiltonianAction hσ ha (hHs .zero) ⟨x .zero, κ .zero⟩ +
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) ⟨x .one, κ .one⟩ -
+        CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨x .inf, κ .inf⟩ +
+        PeriodGroup.area _ _ (pairOfPantsClass hu hin hout κ) =
+      τ / 2 * (pairOfPantsIndex hσ hc hHs hu hin hout κ + (Module.finrank ℝ E / 2 : ℕ)) +
+        ∑ q, q.endSign * augmentedAction τ hσ ha hc (hHs q) (x q) := by
+  rw [PeriodGroup.area_eq_mul_chern (ω := a.comp (sphericalClasses M 1).subtype)
+      (c := c.comp (sphericalClasses M 1).subtype) fun s ↦ hmon _ s.property,
+    pairOfPantsIndex_def, Puncture.sum_univ, Puncture.endSign_zero, Puncture.endSign_one,
+    Puncture.endSign_inf,
+    augmentedAction_eq hσ ha hc (hHs .zero) hmon ⟨x .zero, κ .zero⟩,
+    augmentedAction_eq hσ ha hc (hHs .one) hmon ⟨x .one, κ .one⟩,
+    augmentedAction_eq hσ ha hc (hHs .inf) hmon ⟨x .inf, κ .inf⟩]
+  generalize (Module.finrank ℝ E / 2 : ℕ) = n
+  push_cast
+  ring
 
 end TauCeti.Floer

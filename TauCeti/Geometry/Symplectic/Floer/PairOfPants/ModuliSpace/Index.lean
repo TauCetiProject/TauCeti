@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Fredholm
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone
 
 /-!
 # The index of a Floer pair of pants
@@ -221,13 +221,11 @@ theorem index_eq_index (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q
     hu.index hσ hc hHs κ = hu.index hσ hc hHs κ' :=
   pairOfPantsIndex_eq_pairOfPantsIndex hσ hc hHs _ _ _ κ κ'
 
-variable [PathConnectedSpace M]
-
 /-- **The energy of a Floer pair of pants in a spherically monotone manifold.** Let `(M, σ)` be a
-closed connected symplectic manifold of dimension `2n` in which the area of every spherical class is
-`τ` times its first Chern number. Let `K` and `J` be smooth Floer data on the pair of pants, equal
-beyond the height `T₀` on every end `q` to `H_q(t) dt` and, in the positive end chart, to `J_q(t)`,
-with `J` tamed by `σ`. The energy of a Floer pair of pants `u` with contractible orbits `x_q` is
+closed symplectic manifold of dimension `2n` in which the area of every spherical class is `τ` times
+its first Chern number. Let `K` and `J` be smooth Floer data on the pair of pants, equal beyond
+the height `T₀` on every end `q` to `H_q(t) dt` and, in the positive end chart, to `J_q(t)`, with
+`J` tamed by `σ`. The energy of a Floer pair of pants `u` with contractible orbits `x_q` is
 `(τ / 2) (ind(u) + n) + Â(x_0) + Â(x_1) - Â(x_∞) - ∫_S R_K(u)`, with the augmented actions `Â` of
 the orbits (`TauCeti.Floer.augmentedAction`) and the curvature `R_K` of `K`. -/
 theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub {T₀ τ : ℝ}
@@ -255,20 +253,9 @@ theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub 
         ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
           (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have h := hu.setIntegral_floerEnergyDensity_eq_div_two_mul_index_add hσ ha hc
-    (fun y b ↦ by rw [← ha, ← hc, hmon _ (hurewiczIntHom_mem_sphericalClasses y b)])
-    hK hKH hH hHs hJ hJt hJe κ κ
-  -- `h` is stated with `CappedOrbit.action` and `CappedOrbit.grading`, of which
-  -- `CappedOrbit.hamiltonianAction` and `CappedOrbit.hamiltonianGrading` are abbreviations.
-  simp only [fun q ↦ augmentedAction_eq hσ ha hc (hHs q) hmon ⟨x q, κ q⟩, index_def,
-    CappedOrbit.hamiltonianAction, CappedOrbit.hamiltonianGrading]
-  dsimp only at h
-  rw [h]
-  generalize (Module.finrank ℝ E / 2 : ℕ) = n
-  push_cast
-  -- The gradings on the two sides take proofs of the smoothness of the slices `H_q(t)` whose
-  -- statements differ by unfolding `Function.uncurry` and composition, so `ring` matches them only
-  -- at default transparency.
-  ring!
+  rw [hu.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hσ.isNondegenerate ha hK
+      hKH hH hHs hJ hJt hJe κ, productClass_eq_pairOfPantsClass, index_eq_pairOfPantsIndex]
+  exact congrArg (· - _)
+    (action_add_action_sub_action_add_area_eq_mul_pairOfPantsIndex_add hσ hc hHs _ _ _ ha hmon κ)
 
 end TauCeti.SmoothTwoForm.IsFloerPairOfPants
