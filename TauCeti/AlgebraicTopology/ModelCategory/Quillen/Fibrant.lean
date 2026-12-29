@@ -7,8 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import TauCeti.AlgebraicTopology.ModelCategory.Quillen.Basic
-import Mathlib.AlgebraicTopology.ModelCategory.CofibrantObjectHomotopy
-import Mathlib.AlgebraicTopology.ModelCategory.FibrantObjectHomotopy
+import TauCeti.AlgebraicTopology.ModelCategory.LiftingProperty
 
 /-!
 # Quillen adjunctions detected on fibrant or cofibrant objects
@@ -17,20 +16,16 @@ An adjunction `F ⊣ G` between model categories is a Quillen adjunction as soon
 cofibrations and `G` preserves fibrations between fibrant objects. Dually, it is enough that `F`
 preserves cofibrations between cofibrant objects and `G` preserves fibrations.
 
-The proof rests on a statement about one model category: a morphism with the left lifting property
-against the fibrations between fibrant objects is a weak equivalence. To see this, compose the
-morphism with a fibrant replacement of its target, factor the composite as a trivial cofibration
-followed by a fibration, and use the retract argument.
+The proof rests on a statement about one model category, in
+`TauCeti.AlgebraicTopology.ModelCategory.LiftingProperty`: a morphism with the left lifting property
+against the fibrations between fibrant objects is a weak equivalence.
 
 ## Main results
 
-* `HomotopicalAlgebra.weakEquivalence_of_hasLiftingProperty_of_isFibrant`,
-  `HomotopicalAlgebra.weakEquivalence_of_hasLiftingProperty_of_isCofibrant`: detection of weak
-  equivalences by lifting against fibrations between fibrant objects, or cofibrations between
-  cofibrant objects.
-* `CategoryTheory.Adjunction.isQuillen_iff_of_isFibrant`,
-  `CategoryTheory.Adjunction.isQuillen_iff_of_isCofibrant`: the characterizations of Quillen
-  adjunctions.
+* `CategoryTheory.Adjunction.isQuillen_iff_cofibrations_le_and_fibration_map_of_isFibrant`: the
+  characterization by cofibrations and fibrations between fibrant objects.
+* `CategoryTheory.Adjunction.isQuillen_iff_cofibration_map_of_isCofibrant_and_fibrations_le`: the
+  characterization by cofibrations between cofibrant objects and fibrations.
 
 ## References
 
@@ -44,42 +39,6 @@ open CategoryTheory MorphismProperty
 
 universe v v' u u'
 
-namespace HomotopicalAlgebra
-
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
-
-/-- In a model category, a morphism with the left lifting property against every fibration between
-fibrant objects is a weak equivalence. -/
-theorem weakEquivalence_of_hasLiftingProperty_of_isFibrant {A B : C} (f : A ⟶ B)
-    (h : ∀ ⦃X Y : C⦄ (p : X ⟶ Y) [IsFibrant X] [IsFibrant Y] [Fibration p],
-      HasLiftingProperty f p) : WeakEquivalence f := by
-  let j := FibrantObject.HoCat.iResolutionObj B
-  let d := factorizationData (trivialCofibrations C) (fibrations C) (f ≫ j)
-  have : Fibration d.p := ⟨d.hp⟩
-  have : IsFibrant d.Z := isFibrant_of_fibration d.p
-  have := h d.p
-  have : HasLiftingProperty j d.p := hasLiftingProperty_of_wfs _ _ (mem_trivialCofibrations j) d.hp
-  have : WeakEquivalence (f ≫ j) :=
-    (weakEquivalence_iff _).2 (of_retract (RetractArrow.ofLeftLiftingProperty d.fac) d.hi.2)
-  exact weakEquivalence_of_postcomp f j
-
-/-- In a model category, a morphism with the right lifting property against every cofibration
-between cofibrant objects is a weak equivalence. -/
-theorem weakEquivalence_of_hasLiftingProperty_of_isCofibrant {X Y : C} (p : X ⟶ Y)
-    (h : ∀ ⦃A B : C⦄ (i : A ⟶ B) [IsCofibrant A] [IsCofibrant B] [Cofibration i],
-      HasLiftingProperty i p) : WeakEquivalence p := by
-  let q := CofibrantObject.HoCat.pResolutionObj X
-  let d := factorizationData (cofibrations C) (trivialFibrations C) (q ≫ p)
-  have : Cofibration d.i := ⟨d.hi⟩
-  have : IsCofibrant d.Z := isCofibrant_of_cofibration d.i
-  have := h d.i
-  have : HasLiftingProperty d.i q := hasLiftingProperty_of_wfs _ _ d.hi (mem_trivialFibrations q)
-  have : WeakEquivalence (q ≫ p) :=
-    (weakEquivalence_iff _).2 (of_retract (RetractArrow.ofRightLiftingProperty d.fac) d.hp.2)
-  exact weakEquivalence_of_precomp q p
-
-end HomotopicalAlgebra
-
 namespace CategoryTheory.Adjunction
 
 open HomotopicalAlgebra
@@ -89,8 +48,8 @@ variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D] {F : C �
 /-- An adjunction `F ⊣ G` with values in a model category is Quillen exactly when `F` preserves
 cofibrations and `G` preserves fibrations between fibrant objects. On the source it is enough that
 trivial cofibrations and fibrations form a weak factorization system, as in a model category. -/
-theorem isQuillen_iff_of_isFibrant [CategoryWithCofibrations C] [CategoryWithFibrations C]
-    [CategoryWithWeakEquivalences C]
+theorem isQuillen_iff_cofibrations_le_and_fibration_map_of_isFibrant
+    [CategoryWithCofibrations C] [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
     [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)] [ModelCategory D]
     (adj : F ⊣ G) :
     adj.IsQuillen ↔ cofibrations C ≤ (cofibrations D).inverseImage F ∧
@@ -106,8 +65,8 @@ theorem isQuillen_iff_of_isFibrant [CategoryWithCofibrations C] [CategoryWithFib
 /-- An adjunction `F ⊣ G` from a model category is Quillen exactly when `F` preserves cofibrations
 between cofibrant objects and `G` preserves fibrations. On the target it is enough that there are
 the two weak factorization systems of a model category. -/
-theorem isQuillen_iff_of_isCofibrant [ModelCategory C] [CategoryWithCofibrations D]
-    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
+theorem isQuillen_iff_cofibration_map_of_isCofibrant_and_fibrations_le [ModelCategory C]
+    [CategoryWithCofibrations D] [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
     [IsWeakFactorizationSystem (cofibrations D) (trivialFibrations D)]
     [IsWeakFactorizationSystem (trivialCofibrations D) (fibrations D)] (adj : F ⊣ G) :
     adj.IsQuillen ↔
