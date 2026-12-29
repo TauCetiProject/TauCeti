@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import TauCeti.Algebra.BigOperators.Finsupp.OrderedProd
 public import TauCeti.Data.Finsupp.Nat
 import Mathlib.Algebra.Group.End
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Tactic.Group
-import TauCeti.Algebra.BigOperators.Finset.OrderedProd
-import TauCeti.Data.Finset.Sort
 
 /-!
 # Sequences satisfying the relations of Thompson's group `F`
@@ -29,12 +28,13 @@ To get the exponents in this form, we use that `y i * y (n + 1) * (y i)⁻¹ = y
 `aᵢ` and `bᵢ` are nonzero and `aᵢ₊₁ = bᵢ₊₁ = 0`, one can cancel one factor `y i` and one factor
 `(y i)⁻¹` by lowering all larger indices by one.
 
+The ordered product `y 0 ^ b 0 * y 1 ^ b 1 * ⋯`, for finitely supported exponents `b`, is
+`TauCeti.prodPow y b`.
+
 ## Main definitions
 
 * `TauCeti.ThompsonF.SatisfiesRelations y`: the sequence `y` in a group satisfies
   `(y k)⁻¹ * y n * y k = y (n + 1)` for `k < n`.
-* `TauCeti.ThompsonF.prodPow y b`: the product `y 0 ^ b 0 * y 1 ^ b 1 * ⋯`, for finitely supported
-  exponents `b`.
 * `TauCeti.ThompsonF.IsNormal b a`: whenever `b i` and `a i` are both nonzero, `b (i + 1)` or
   `a (i + 1)` is nonzero.
 
@@ -57,8 +57,6 @@ To get the exponents in this form, we use that `y i * y (n + 1) * (y i)⁻¹ = y
 
 public section
 
-noncomputable section
-
 namespace TauCeti
 
 namespace ThompsonF
@@ -79,7 +77,8 @@ theorem satisfiesRelations_iff :
 namespace SatisfiesRelations
 
 /-- The image of a sequence satisfying the relations under a homomorphism satisfies them. -/
-theorem map (hy : SatisfiesRelations y) (φ : G →* H) : SatisfiesRelations fun n ↦ φ (y n) :=
+theorem map {F : Type*} [FunLike F G H] [MonoidHomClass F G H] (hy : SatisfiesRelations y) (φ : F) :
+    SatisfiesRelations fun n ↦ φ (y n) :=
   fun k n hkn ↦ by simp only [← hy hkn, map_mul, map_inv]
 
 /-- Dropping the first term of a sequence preserves the relations. -/
@@ -143,64 +142,12 @@ theorem satisfiesRelations_of_commute (hy : ∀ n, y (n + 1) = (y 0)⁻¹ ^ n * 
     rwa [show m + 1 + k + 1 = k + 1 + m + 1 by omega,
       show m + 1 + k + 2 = k + 1 + m + 1 + 1 by omega] at this
 
-/-! ### Ordered products of powers -/
-
-section Monoid
-
-variable {M N : Type*} [Monoid M] [Monoid N]
-
-/-- The ordered product `y 0 ^ b 0 * y 1 ^ b 1 * y 2 ^ b 2 * ⋯`, for finitely supported exponents
-`b`. -/
-def prodPow (y : ℕ → M) (b : ℕ →₀ ℕ) : M :=
-  orderedProd (fun i ↦ y i ^ b i) b.support
-
-/-- If `b` vanishes from `n` on, then `prodPow y b = y 0 ^ b 0 * ⋯ * y (n - 1) ^ b (n - 1)`. -/
-theorem prodPow_eq_prod_range (y : ℕ → M) {b : ℕ →₀ ℕ} {n : ℕ} (hn : ∀ i, n ≤ i → b i = 0) :
-    prodPow y b = ((List.range n).map fun i ↦ y i ^ b i).prod := by
-  have hsub : b.support ⊆ Finset.range n := fun i hi ↦
-    Finset.mem_range.2 <| not_le.1 fun h ↦ Finsupp.mem_support_iff.1 hi (hn i h)
-  rw [prodPow, orderedProd_def, Finset.prod_map_sort_subset hsub _ fun i _ hi ↦ by
-    rw [Finsupp.notMem_support_iff.1 hi, pow_zero], Finset.sort_range]
-
-@[simp]
-theorem prodPow_zero (y : ℕ → M) : prodPow y 0 = 1 := by
-  simp [prodPow]
-
-@[simp]
-theorem prodPow_single (y : ℕ → M) (i k : ℕ) : prodPow y (.single i k) = y i ^ k := by
-  obtain rfl | hk := eq_or_ne k 0
-  · simp
-  · simp [prodPow, hk]
-
-/-- Homomorphisms map ordered products to ordered products. -/
-theorem map_prodPow (φ : M →* N) (y : ℕ → M) (b : ℕ →₀ ℕ) :
-    φ (prodPow y b) = prodPow (fun n ↦ φ (y n)) b := by
-  simp [prodPow]
-
-/-- The first factor of an ordered product; the others form the ordered product for the sequence
-`y 1, y 2, …` and the exponents `b 1, b 2, …`. -/
-theorem prodPow_eq_pow_mul (y : ℕ → M) (b : ℕ →₀ ℕ) :
-    prodPow y b = y 0 ^ b 0 * prodPow (fun n ↦ y (n + 1)) b.natTail := by
-  obtain ⟨n, hn⟩ := b.exists_forall_le_eq_zero
-  rw [prodPow_eq_prod_range y (n := n + 1) fun i hi ↦ hn i (by omega),
-    prodPow_eq_prod_range (n := n) _ fun i hi ↦ by simpa using hn (i + 1) (by omega),
-    List.range_succ_eq_map, List.map_cons, List.prod_cons, List.map_map]
-  simp [Function.comp_def]
-
-/-- The ordered product for exponents with a prescribed first term. -/
-@[simp]
-theorem prodPow_natCons (y : ℕ → M) (m : ℕ) (b : ℕ →₀ ℕ) :
-    prodPow y (.natCons m b) = y 0 ^ m * prodPow (fun n ↦ y (n + 1)) b := by
-  simp [prodPow_eq_pow_mul y (.natCons m b)]
-
-end Monoid
-
 /-- Moving `y 0` to the left past a product of powers of `y 1, y 2, …` raises the indices by
 one. -/
 private theorem SatisfiesRelations.prodPow_mul (hy : SatisfiesRelations y) (b : ℕ →₀ ℕ) :
     prodPow (fun n ↦ y (n + 1)) b * y 0 = y 0 * prodPow (fun n ↦ y (n + 2)) b := by
   have h : prodPow (fun n ↦ y (n + 2)) b = (y 0)⁻¹ * prodPow (fun n ↦ y (n + 1)) b * y 0 := by
-    have := map_prodPow (MulAut.conj (y 0)⁻¹ : G ≃* G).toMonoidHom (fun n ↦ y (n + 1)) b
+    have := map_prodPow (MulAut.conj (y 0)⁻¹) (fun n ↦ y (n + 1)) b
     simpa [hy (Nat.succ_pos _), mul_assoc] using this.symm
   rw [h]
   group

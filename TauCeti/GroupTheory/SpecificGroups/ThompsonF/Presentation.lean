@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.NormalForm
 import Mathlib.GroupTheory.Commutator.Basic
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.PresentedGroup
 import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Generation
 
