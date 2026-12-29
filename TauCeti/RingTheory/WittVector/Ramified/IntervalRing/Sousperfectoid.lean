@@ -11,19 +11,19 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.PrimePower
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
 /-!
 # The ramified interval rings are sousperfectoid
 
-Let `A` be a perfect algebra over the residue field of `O`, with a power-multiplicative seminorm
-`f`, and let `B_[r,s]` be the interval ring of the ramified Witt vectors of `A`. The ring `B_[r,s]`
-itself is not perfectoid, since `π` has no `p`-th root in it. This file proves that the ring
-`B_[r,s]⟨π ^ ℚ⟩` obtained by adjoining all rational powers of `π`
-(`TauCeti.RationalPowersCompletion`) is perfectoid. The coefficient of `π ^ 0` is a continuous
-`B_[r,s]`-linear retraction of it onto `B_[r,s]`, which is therefore sousperfectoid. The ring `O`
-may have mixed or equal characteristic, and `A` need be neither complete nor a field.
+Let `A` be an algebra over the residue field of `O`, with a power-multiplicative seminorm `f`, and
+let `B_[r,s]` be the interval ring of the ramified Witt vectors of `A`. Let `q` be the cardinality
+of the residue field, and assume that every element of `A` is a `q`-th power, for instance that `A`
+is perfect. This file proves that the ring `B_[r,s]⟨π ^ ℚ⟩` obtained by adjoining all rational
+powers of `π` (`TauCeti.RationalPowersCompletion`) is perfectoid. The coefficient of `π ^ 0` is a
+continuous `B_[r,s]`-linear retraction of it onto `B_[r,s]`. So `B_[r,s]⟨π ^ ℚ⟩` is a perfectoid
+frame for `B_[r,s]`, which is therefore sousperfectoid. The ring `O` may have mixed or equal
+characteristic, and `A` need be neither complete nor a field.
 
 The proof uses that the finite sums `∑ [dᵢ] π ^ i`, over distinct rational exponents `i`, are dense,
 and that there is no cancellation in them: the norm of such a sum is the largest norm of its terms.
@@ -39,6 +39,8 @@ is a `p`-th power up to a multiple of `π`.
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.isPowMul_norm_perfectoidIntervalRing`: the norm of
+  `B_[r,s]⟨π ^ ℚ⟩` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.isPerfectoidTateRing_perfectoidIntervalRing`: `B_[r,s]⟨π ^ ℚ⟩` is a
   perfectoid Tate ring.
 * `TauCeti.RamifiedWittVector.isSousperfectoid_intervalRing`: `B_[r,s]` is sousperfectoid.
@@ -72,7 +74,9 @@ local notation "t" => teichmullerMonomial hpow hπ hc hr hs
 
 /-! ### Adjoining the rational powers of `π` -/
 
-/-- **The perfectoid extension of `B_[r,s]`**, obtained by adjoining all rational powers of `π`. -/
+/-- **The extension `B_[r,s]⟨π ^ ℚ⟩` of `B_[r,s]`**, obtained by adjoining all rational powers of
+`π`. It is perfectoid if every element of `A` is a `q`-th power
+(`TauCeti.RamifiedWittVector.isPerfectoidTateRing_perfectoidIntervalRing`). -/
 abbrev PerfectoidIntervalRing : Type _ :=
   RationalPowersCompletion (u := intervalRingUniformizer hpow hπ hc hr hs) hc.1 fun x ↦ by
     rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
@@ -100,13 +104,13 @@ private theorem norm_algebraMap_mul_power (b : B) (j : ℚ) :
 
 /-- The `n`-th power of the monomial `[a] π ^ j`. -/
 private theorem monomial_pow (j : ℚ) (a : A) (n : ℕ) : m j a ^ n = m (n * j) (a ^ n) := by
-  rw [monomial, monomial, mul_pow, RationalPowersCompletion.power_nsmul, ← map_pow,
+  rw [monomial, monomial, mul_pow, RationalPowersCompletion.power_natCast_mul, ← map_pow,
     teichmullerMonomial_pow, mul_zero]
 
 private theorem norm_monomial_pow (j : ℚ) (a : A) {n : ℕ} (hn : 1 ≤ n) :
     ‖m j a ^ n‖ = ‖m j a‖ ^ n := by
   have h : ‖t 0 a ^ n‖ = ‖t 0 a‖ ^ n := isPowMul_norm_intervalRing hpow hπ hc hr hs _ hn
-  rw [monomial, mul_pow, ← map_pow, ← RationalPowersCompletion.power_nsmul,
+  rw [monomial, mul_pow, ← map_pow, ← RationalPowersCompletion.power_natCast_mul,
     norm_algebraMap_mul_power, norm_algebraMap_mul_power, h, mul_pow,
     ← Real.rpow_mul_natCast hc.1.le]
   push_cast
@@ -116,7 +120,7 @@ private theorem norm_monomial_pow (j : ℚ) (a : A) {n : ℕ} (hn : 1 ≤ n) :
 private theorem coeff_monomial_add_intCast (j : ℚ) (n : ℤ) (a : A) :
     RationalPowersCompletion.coeff _ _ j (m (j + n) a) = t n a := by
   rw [monomial, RationalPowersCompletion.coeff_algebraMap_mul,
-    RationalPowersCompletion.coeff_power_intCast_add, ← teichmullerMonomial_one_right,
+    RationalPowersCompletion.coeff_power_add_intCast, ← teichmullerMonomial_one_right,
     teichmullerMonomial_mul_teichmullerMonomial, zero_add, mul_one]
 
 /-- In a finite sum `∑ [dᵢ] π ^ i` with distinct rational exponents, no term is larger than the
@@ -143,14 +147,15 @@ private theorem norm_monomial_le_norm_sum {S : Finset ℚ} (d : ℚ → A) {j : 
   exact (mul_le_mul_of_nonneg_left h (Real.rpow_nonneg hc.1.le _)).trans
     (RationalPowersCompletion.rpow_mul_norm_coeff_le _ _ j _)
 
-/-- If `A` is perfect, then the finite sums `∑ [dᵢ] π ^ i` with distinct rational exponents are
-dense. -/
-private theorem exists_norm_sub_sum_monomial_lt [PerfectRing A q] (x : D) {ε : ℝ} (hε : 0 < ε) :
+/-- If every element of `A` is a `q`-th power, then the finite sums `∑ [dᵢ] π ^ i` with distinct
+rational exponents are dense. -/
+private theorem exists_norm_sub_sum_monomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (x : D) {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℚ) (d : ℚ → A), ‖x - ∑ i ∈ S, m i (d i)‖ < ε := by
   classical
   obtain ⟨K, b, hK, hx⟩ := RationalPowersCompletion.exists_norm_sub_sum_lt _ _ x hε
-  choose S d _ h using fun k ↦ exists_norm_sub_sum_teichmullerMonomial_lt
-    (PerfectRing.bijective_frobenius (R := A) (p := q)).surjective (b k) (half_pos hε)
+  choose S d _ h using fun k ↦
+    exists_norm_sub_sum_teichmullerMonomial_lt hA (b k) (half_pos hε)
   -- the exponent `k + n` with `k ∈ [0, 1)` and `n ∈ ℤ` determines `k` and `n`
   have hinj : Set.LeftInvOn (fun i : ℚ ↦ (⟨Int.fract i, ⌊i⌋⟩ : Σ _ : ℚ, ℤ))
       (fun l ↦ l.2 + l.1) (K.sigma S) := fun l hl ↦ by
@@ -213,19 +218,23 @@ private theorem norm_sum_pow_prime (S : Finset ℚ) (d : ℚ → A) :
 variable (p) in
 /-- The norm of a `p`-th power is the `p`-th power of the norm. By continuity it suffices to
 consider finite sums of monomials. -/
-private theorem norm_pow_prime [PerfectRing A q] (x : D) : ‖x ^ p‖ = ‖x‖ ^ p := by
+private theorem norm_pow_prime (hA : Function.Surjective fun a : A ↦ a ^ q) (x : D) :
+    ‖x ^ p‖ = ‖x‖ ^ p := by
   have hclosed : IsClosed {x : D | ‖x ^ p‖ = ‖x‖ ^ p} := isClosed_eq (by fun_prop) (by fun_prop)
   have hmem : x ∈ closure {x : D | ‖x ^ p‖ = ‖x‖ ^ p} := Metric.mem_closure_iff.mpr fun ε hε ↦ by
-    obtain ⟨S, d, hx⟩ := exists_norm_sub_sum_monomial_lt hpow hπ hc hr hs x hε
+    obtain ⟨S, d, hx⟩ := exists_norm_sub_sum_monomial_lt hpow hπ hc hr hs hA x hε
     exact ⟨_, norm_sum_pow_prime hpow hπ hc hr hs S d, (dist_eq_norm x _).trans_lt hx⟩
   exact hclosed.closure_eq.subset hmem
 
-variable (p) in
-include p in
-/-- The norm of the extension is power-multiplicative. -/
-private theorem isPowMul_norm_extension [PerfectRing A q] : IsPowMul (‖·‖ : D → ℝ) :=
-  .of_forall_map_pow (μ := normRingSeminorm D) (Nat.Prime.one_lt Fact.out)
-    (norm_pow_prime hpow hπ hc hr hs p)
+omit [Fact p.Prime] [CharP (ResidueField O) p] in
+/-- **The norm of `B_[r,s]⟨π ^ ℚ⟩` is power-multiplicative**, if every element of `A` is a `q`-th
+power. -/
+theorem isPowMul_norm_perfectoidIntervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    IsPowMul (‖·‖ : D → ℝ) := by
+  obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
+  have : Fact p.Prime := ⟨CharP.char_is_prime (ResidueField O) p⟩
+  exact .of_forall_map_pow (μ := normRingSeminorm D) (Nat.Prime.one_lt Fact.out)
+    (norm_pow_prime hpow hπ hc hr hs p hA)
 
 private theorem norm_power_lt_one (h1 : ‖(1 : D)‖ ≤ 1) {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
   rw [← mul_one (ϖ j), RationalPowersCompletion.norm_power_mul]
@@ -243,13 +252,17 @@ instance isTateRing_perfectoidIntervalRing : IsTateRing D :=
         (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one).trans_lt hc.2)
 
 /-- Every element of the unit ball is a `p`-th power up to an element of norm at most `c`. -/
-private theorem exists_norm_sub_pow_le [PerfectRing A q] {x : D} (hx : ‖x‖ ≤ 1) :
+private theorem exists_norm_sub_pow_le (hA : Function.Surjective fun a : A ↦ a ^ q) {x : D}
+    (hx : ‖x‖ ≤ 1) :
     ∃ y : D, ‖y‖ ≤ 1 ∧ ‖x - y ^ p‖ ≤ c := by
   have hp : p.Prime := Fact.out
-  have hpq : p ∣ q := ringChar.eq (ResidueField O) p ▸ ringChar_dvd_natCard (ResidueField O)
-  have : PerfectRing A p := .of_dvd hpq
-  obtain ⟨S, d, hxS⟩ := exists_norm_sub_sum_monomial_lt hpow hπ hc hr hs x hc.1
-  choose e he using fun i ↦ (PerfectRing.bijective_frobenius (R := A) (p := p)).surjective (d i)
+  -- a `q`-th root raised to the power `q / p` is a `p`-th root
+  obtain ⟨k, hk⟩ : p ∣ q := ringChar.eq (ResidueField O) p ▸ ringChar_dvd_natCard (ResidueField O)
+  have hAp (a : A) : ∃ e, e ^ p = a := by
+    obtain ⟨b, rfl⟩ := hA a
+    exact ⟨b ^ k, by rw [← pow_mul, mul_comm k, ← hk]⟩
+  obtain ⟨S, d, hxS⟩ := exists_norm_sub_sum_monomial_lt hpow hπ hc hr hs hA x hc.1
+  choose e he using fun i ↦ hAp (d i)
   let y (i : ℚ) : D := m (i / p) (e i)
   have hy (i : ℚ) : y i ^ p = m i (d i) := by
     rw [monomial_pow, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hp.ne_zero), ← he i]
@@ -269,12 +282,12 @@ private theorem exists_norm_sub_pow_le [PerfectRing A q] {x : D} (hx : ‖x‖ �
   rwa [norm_sub_rev]
 
 variable (p) in
-/-- **The extension of `B_[r,s]` by all rational powers of `π` is perfectoid**, if `A` is perfect.
-The pseudouniformizer is `π ^ (1 / p)`. -/
-theorem isPerfectoidTateRing_perfectoidIntervalRing [PerfectRing A q] :
+/-- **The extension of `B_[r,s]` by all rational powers of `π` is perfectoid**, if every element
+of `A` is a `q`-th power, for instance if `A` is perfect. The pseudouniformizer is `π ^ (1 / p)`. -/
+theorem isPerfectoidTateRing_perfectoidIntervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsPerfectoidTateRing p D := by
   have hp : p.Prime := Fact.out
-  have hpm := isPowMul_norm_extension hpow hπ hc hr hs p
+  have hpm := isPowMul_norm_perfectoidIntervalRing hpow hπ hc hr hs hA
   have hϖ1 := norm_power_lt_one hpow hπ hc hr hs hpm.map_one_le_one
     (j := 1 / p) (by simpa using hp.pos)
   have hϖ : IsPseudoUniformizer (ϖ (1 / p)) :=
@@ -284,7 +297,7 @@ theorem isPerfectoidTateRing_perfectoidIntervalRing [PerfectRing A q] :
   have : NeZero p := ⟨hp.ne_zero⟩
   let ϖ₀ : powerBoundedSubring D := ⟨_, mem_powerBoundedSubring.mpr (hpb.mpr hϖ1.le)⟩
   have hϖ₀ : ((ϖ₀ ^ p : powerBoundedSubring D) : D) = ϖ 1 := by
-    rw [SubmonoidClass.coe_pow, ← RationalPowersCompletion.power_nsmul,
+    rw [SubmonoidClass.coe_pow, ← RationalPowersCompletion.power_natCast_mul,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hp.ne_zero)]
   -- the elements of norm at most `c` are the multiples of `π`
   have hdvd (x : powerBoundedSubring D) (hx : ‖(x : D)‖ ≤ c) : ϖ₀ ^ p ∣ x := by
@@ -298,16 +311,19 @@ theorem isPerfectoidTateRing_perfectoidIntervalRing [PerfectRing A q] :
   refine .of_surjective ϖ₀ hϖ (hdvd _ ?_) fun x ↦ ?_
   · have h := norm_natCast_mul_le hpow hπ hc hr hs (p := p) 1
     rw [mul_one] at h
-    exact h.trans (mul_le_of_le_one_right hc.1.le hpm.map_one_le_one)
-  · obtain ⟨y, hy, hxy⟩ := exists_norm_sub_pow_le hpow hπ hc hr hs (p := p)
+    simpa only [Subring.coe_natCast] using
+      h.trans (mul_le_of_le_one_right hc.1.le hpm.map_one_le_one)
+  · obtain ⟨y, hy, hxy⟩ := exists_norm_sub_pow_le hpow hπ hc hr hs (p := p) hA
       (hpb.mp (mem_powerBoundedSubring.mp x.property))
-    exact ⟨⟨y, mem_powerBoundedSubring.mpr (hpb.mpr hy)⟩, hdvd _ hxy⟩
+    exact ⟨⟨y, mem_powerBoundedSubring.mpr (hpb.mpr hy)⟩,
+      hdvd _ (by simpa only [AddSubgroupClass.coe_sub, Subring.coe_pow] using hxy)⟩
 
 variable (p) in
-/-- **`B_[r,s]` is sousperfectoid**, if `A` is perfect: the coefficient of `π ^ 0` is a retraction
-of the perfectoid extension. -/
-theorem isSousperfectoid_intervalRing [PerfectRing A q] : IsSousperfectoid p B :=
-  have := isPerfectoidTateRing_perfectoidIntervalRing hpow hπ hc hr hs p
+/-- **`B_[r,s]` is sousperfectoid**, if every element of `A` is a `q`-th power, for instance if `A`
+is perfect: the coefficient of `π ^ 0` is a retraction of the perfectoid extension. -/
+theorem isSousperfectoid_intervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    IsSousperfectoid p B :=
+  have := isPerfectoidTateRing_perfectoidIntervalRing hpow hπ hc hr hs p hA
   PerfectoidFrame.isSousperfectoid
     { Rt := D
       ι := algebraMap B D

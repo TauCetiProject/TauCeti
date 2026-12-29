@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
-public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
+import TauCeti.RingTheory.Huber.LocalizationTopology.UniversalProperty
+import TauCeti.RingTheory.Localization.Away.LinearMap
 
 /-!
 # Linear retractions of completed rational localizations
@@ -47,100 +48,36 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] {B : Type*} [CommRing B] 
   (S' : Type*) [CommRing S'] [Algebra B S'] [IsLocalization.Away s' S'] (hs : f s = s')
   (σ : B →+ A) (hσ : ∀ a b, σ (f a * b) = a * σ b)
 
-omit [TopologicalSpace A] [TopologicalSpace B] in
-include hs hσ in
-/-- The localization `b / f(s) ^ n ↦ σ(b) / s ^ n` of an additive map `σ : B → A` which is
-`A`-linear through `f`. It is `A[1/s]`-linear through the localization `φ` of `f`. -/
-private theorem exists_addMonoidHom_localization (φ : S →+* S')
-    (hφ : ∀ a, φ (algebraMap A S a) = algebraMap B S' (f a)) :
-    ∃ G : S' →+ S, (∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) ∧
-      ∀ x y, G (φ x * y) = x * G y := by
-  subst hs
-  let _ : Algebra A B := f.toAlgebra
-  let _ : Algebra A S' := ((algebraMap B S').comp f).toAlgebra
-  have : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
-  let g : B →ₗ[A] A := { σ with map_smul' := fun a b ↦ by rw [Algebra.smul_def]; exact hσ a b }
-  let G : S' →ₗ[A] S := IsLocalizedModule.map (.powers s)
-    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) g
-  let _ : Algebra S S' := φ.toAlgebra
-  have : IsScalarTower A S S' := .of_algebraMap_eq fun a ↦ (hφ a).symm
-  refine ⟨G, IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
-    (Algebra.linearMap A S) g, fun x y ↦ ?_⟩
-  simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra φ] using
-    (IsLocalization.linearMap_compatibleSMul (.powers s) S S' S).map_smul G x y
+variable [IsTopologicalRing A] [IsTopologicalRing B] (hden : P.HasDenominatorPower T s S)
+  (hden' : P'.HasDenominatorPower T' s' S')
 
-include hs in
-/-- If `σ` carries `I'ᵐ` into `Iⁿ`, then its localization carries `D' I'ᵐ` into `Jⁿ`: the ring `D'`
-is spanned over the ring of definition by monomials in the fractions `t / f(s)`, which come from
-`A[1/s]` and hence pass through the localization of `σ`. -/
-private theorem map_mul_algebraMap_mem_locIdealImage (hT : ∀ t ∈ T', ∃ a ∈ T, f a = t)
-    (φ : S →+* S') (hφ : ∀ a, φ (algebraMap A S a) = algebraMap B S' (f a)) (G : S' →+ S)
-    (hG : ∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) (hGφ : ∀ x y, G (φ x * y) = x * G y)
-    {m n : ℕ} (hmn : ∀ b ∈ P'.idealImage m, σ b ∈ P.idealImage n) {d : S'}
-    (hd : d ∈ P'.locSubring T' s' S') :
-    ∀ b ∈ P'.idealImage m, G (d * algebraMap B S' b) ∈ P.locIdealImage T s S n := by
-  have hmono : Submonoid.closure (Set.range fun t : (T' : Set B) ↦ (divBy (t : B) s' : S')) ≤
-      (P.locSubring T s S).toSubmonoid.map (φ : S →* S') := by
+/-- If `σ` is continuous, then so is its localization `G` for the localization topologies. The ring
+of definition of `B[1/f(s)]` is spanned by monomials in the fractions `t / f(s)`. These come from
+the ring of definition of `A[1/s]`, and hence pass through `G`. -/
+private theorem continuous_of_map_mul_eq [IsLocalization.Away (f s) S']
+    (hden' : P'.HasDenominatorPower T' (f s) S') (hT : ∀ t ∈ T', ∃ a ∈ T, f a = t)
+    (hσc : Continuous σ) (G : S' →+ S) (hG : ∀ b, G (algebraMap B S' b) = algebraMap A S (σ b))
+    (hGf : ∀ x y, G (IsLocalization.Away.map S S' f s x * y) = x * G y) :
+    @Continuous _ _ (P'.locTopology T' (f s) S' hden') (P.locTopology T s S hden) G := by
+  let _ := P.locTopology T s S hden
+  have _ := P.nonarchimedeanRing_locTopology T s S hden
+  refine P'.continuous_of_forall_exists_pow_mul_locSubring_mem T' (f s) S' hden' G fun W ↦ ?_
+  obtain ⟨n, -, hn⟩ := (P.hasBasis_nhds_zero_locTopology T s S hden).mem_iff.mp W.mem_nhds_zero
+  obtain ⟨m, -, hm⟩ := (P'.hasBasis_nhds_zero.tendsto_iff P.hasBasis_nhds_zero).mp
+    (hσc.tendsto' 0 0 (map_zero σ)) n trivial
+  have hmono : Submonoid.closure (Set.range fun t : (T' : Set B) ↦ (divBy (t : B) (f s) : S')) ≤
+      (P.locSubring T s S).toSubmonoid.map (IsLocalization.Away.map S S' f s : S →* S') := by
     rw [Submonoid.closure_le]
     rintro _ ⟨⟨t, ht⟩, rfl⟩
     obtain ⟨a, ha, rfl⟩ := hT t ht
-    refine ⟨divBy a s, P.divBy_mem_locSubring T s S ha, ?_⟩
-    subst hs
-    have h : φ = IsLocalization.Away.map S S' f s :=
-      IsLocalization.ringHom_ext (.powers s) (RingHom.ext fun a ↦ by
-        simp [hφ, IsLocalization.Away.map])
-    exact h ▸ f.awayMap_divBy s a
-  rw [locSubring_eq_adjoin, Subalgebra.mem_toSubring, ← Subalgebra.mem_toSubmodule,
-    Algebra.adjoin_eq_span] at hd
-  induction hd using Submodule.span_induction with
-  | mem d hd =>
-    obtain ⟨e, he, rfl⟩ := hmono hd
-    intro b hb
-    obtain ⟨a, ha, hab⟩ := (P.mem_idealImage n).mp (hmn b hb)
-    rw [MonoidHom.coe_ofClass, hGφ, hG, ← hab, mul_comm]
-    exact P.locIdealImage_mul_locSubring_subset T s S n
-      (Set.mul_mem_mul (P.algebraMap_mem_locIdealImage T s S ha) he)
-  | zero => simp
-  | add d e _ _ hd he =>
-    intro b hb
-    simpa [add_mul] using add_mem (hd b hb) (he b hb)
-  | smul c d _ hd =>
-    intro b hb
-    have h := hd _ (P'.mul_mem_idealImage c.property hb)
-    rwa [(algebraMap B S').map_mul, mul_left_comm, ← mul_assoc, ← Algebra.smul_def,
-      ← Subring.smul_def] at h
-
-include hs in
-/-- If `σ` carries `I'ᵐ` into `Iⁿ`, then its localization carries `J'ᵐ` into `Jⁿ`. -/
-private theorem map_mem_locIdealImage (hT : ∀ t ∈ T', ∃ a ∈ T, f a = t) (φ : S →+* S')
-    (hφ : ∀ a, φ (algebraMap A S a) = algebraMap B S' (f a)) (G : S' →+ S)
-    (hG : ∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) (hGφ : ∀ x y, G (φ x * y) = x * G y)
-    {m n : ℕ} (hmn : ∀ b ∈ P'.idealImage m, σ b ∈ P.idealImage n) {x : S'}
-    (hx : x ∈ P'.locIdealImage T' s' S' m) : G x ∈ P.locIdealImage T s S n := by
-  obtain ⟨d, hd, rfl⟩ := (P'.mem_locIdealImage_iff T' s' S' m).mp hx
-  suffices h : ∀ e ∈ P'.locSubring T' s' S', G (e * d) ∈ P.locIdealImage T s S n by
-    simpa using h 1 (one_mem _)
-  clear hx
-  rw [locIdeal_pow_eq_span] at hd
-  induction hd using Submodule.span_induction with
-  | mem d hd =>
-    obtain ⟨b, hb, rfl⟩ := hd
-    intro e he
-    rw [toLocSubring_apply]
-    exact map_mul_algebraMap_mem_locIdealImage P T s S P' f T' s' S' hs σ hT φ hφ G hG hGφ hmn he _
-      ((P'.mem_idealImage m).mpr ⟨b, hb, rfl⟩)
-  | zero => simp
-  | add d d' _ _ hd hd' =>
-    intro e he
-    simpa [mul_add] using add_mem (hd e he) (hd' e he)
-  | smul c d _ hd =>
-    intro e he
-    simpa [mul_assoc] using hd _ (mul_mem he c.property)
-
-variable [IsTopologicalRing A] [IsTopologicalRing B] (hden : P.HasDenominatorPower T s S)
-  (hden' : P'.HasDenominatorPower T' s' S')
+    exact ⟨divBy a s, P.divBy_mem_locSubring T s S ha, f.awayMap_divBy s a⟩
+  refine ⟨m, fun x hx b hb ↦ hn (P'.map_mul_algebraMap_mem_of_mem_locSubring T' (f s) S' G
+    (P.locIdealImage T s S n) (fun μ hμ b hb ↦ ?_) hx b hb)⟩
+  obtain ⟨e, he, rfl⟩ := hmono hμ
+  obtain ⟨a, ha, hab⟩ := (P.mem_idealImage n).mp (hm b ((P'.mem_idealImage m).mpr ⟨b, hb, rfl⟩))
+  rw [MonoidHom.coe_ofClass, hGf, hG, ← hab, mul_comm]
+  exact P.locIdealImage_mul_locSubring_subset T s S n
+    (Set.mul_mem_mul (P.algebraMap_mem_locIdealImage T s S ha) he)
 
 include hσ in
 /-- **Linear maps extend to completed rational localizations.** Let `f : A → B` be a continuous
@@ -158,36 +95,28 @@ theorem exists_continuous_addMonoidHom_completionLocMap_mul (hf : ContinuousAt f
     ∃ τ : Completion S' →+ Completion S, Continuous τ ∧
       (∀ b, τ (P'.toCompletionLoc T' s' S' hden' b) = P.toCompletionLoc T s S hden (σ b)) ∧
       ∀ x y, τ (P.completionLocMap T s S hden P' f hf T' s' S' hden' hs hT x * y) = x * τ y := by
+  subst hs
   let _ := P.locUniformSpace T s S hden
   have _ := P.isUniformAddGroup_locUniformSpace T s S hden
   have _ := P.isTopologicalRing_locUniformSpace T s S hden
-  let _ := P'.locUniformSpace T' s' S' hden'
-  have _ := P'.isUniformAddGroup_locUniformSpace T' s' S' hden'
-  have _ := P'.isTopologicalRing_locUniformSpace T' s' S' hden'
-  have hle : Submonoid.powers s ≤ (Submonoid.powers s').comap f :=
-    Submonoid.powers_le.mpr (by rw [Submonoid.mem_comap, hs]; exact Submonoid.mem_powers s')
-  have hφ (a : A) : IsLocalization.map S' f hle (algebraMap A S a) = algebraMap B S' (f a) :=
-    IsLocalization.map_eq hle a
-  obtain ⟨G, hG, hGφ⟩ := exists_addMonoidHom_localization s S f s' S' hs σ hσ _ hφ
+  let _ := P'.locUniformSpace T' (f s) S' hden'
+  have _ := P'.isUniformAddGroup_locUniformSpace T' (f s) S' hden'
+  have _ := P'.isTopologicalRing_locUniformSpace T' (f s) S' hden'
+  obtain ⟨G, hG, hGf⟩ := IsLocalization.Away.exists_addMonoidHom_map_mul f s S S' σ hσ
   have hGc : Continuous G := by
-    refine continuous_of_continuousAt_zero G ?_
-    rw [ContinuousAt, map_zero, P.locUniformSpace_toTopologicalSpace T s S hden,
-      P'.locUniformSpace_toTopologicalSpace T' s' S' hden']
-    refine ((P'.hasBasis_nhds_zero_locTopology T' s' S' hden').tendsto_iff
-      (P.hasBasis_nhds_zero_locTopology T s S hden)).mpr fun n _ ↦ ?_
-    have h := (hσc.tendsto' 0 0 (map_zero σ))
-    obtain ⟨m, -, hm⟩ := (P'.hasBasis_nhds_zero.tendsto_iff P.hasBasis_nhds_zero).mp h n trivial
-    exact ⟨m, trivial, fun x hx ↦
-      map_mem_locIdealImage P T s S P' f T' s' S' hs σ hT' _ hφ G hG hGφ hm hx⟩
+    rw [P.locUniformSpace_toTopologicalSpace T s S hden,
+      P'.locUniformSpace_toTopologicalSpace T' (f s) S' hden']
+    exact continuous_of_map_mul_eq P T s S P' f T' S' σ hden hden' hT' hσc G hG hGf
   refine ⟨G.completion hGc, G.continuous_completion hGc, fun b ↦ ?_, fun x y ↦ ?_⟩
   · simp [toCompletionLoc_apply, AddMonoidHom.completion_coe, hG]
   · induction x, y using Completion.induction_on₂ with
     | hp =>
-      have := P.continuous_completionLocMap T s S hden P' f hf T' s' S' hden' hs hT
+      have := P.continuous_completionLocMap T s S hden P' f hf T' (f s) S' hden' rfl hT
       have := G.continuous_completion hGc
       exact isClosed_eq (by fun_prop) (by fun_prop)
     | ih x y =>
-      rw [completionLocMap_coe, ← Completion.coe_mul, AddMonoidHom.completion_coe, hGφ,
+      simp only [IsLocalization.Away.map] at hGf
+      rw [completionLocMap_coe, ← Completion.coe_mul, AddMonoidHom.completion_coe, hGf,
         AddMonoidHom.completion_coe, Completion.coe_mul]
 
 include hσ in

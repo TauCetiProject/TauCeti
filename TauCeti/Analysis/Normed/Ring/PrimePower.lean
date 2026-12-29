@@ -15,14 +15,15 @@ import Mathlib.Algebra.CharP.Lemmas
 
 In a commutative ring, `(∑ xᵢ) ^ p - ∑ xᵢ ^ p` is `p` times a combination of monomials of degree `p`
 in the `xᵢ`. In an ultrametric ring in which multiplication by the prime `p` scales the norm by at
-most `c`, the difference therefore has norm at most `c M ^ p` if all `xᵢ` have norm at most `M`.
+most `c ≥ 0`, the difference therefore has norm at most `c M ^ p` if all `xᵢ` have norm at most
+`M ≥ 0`.
 
 ## Main results
 
 * `IsUltrametricDist.norm_add_pow_prime_sub_le`: the bound for the sum of two elements.
 * `IsUltrametricDist.norm_sum_pow_prime_sub_sum_pow_le`: the bound for finite sums.
-* `IsUltrametricDist.norm_sum_pow_prime_of_forall_le`: if `c < 1` and there is no cancellation in
-  `∑ xᵢ ^ p`, then `‖(∑ xᵢ) ^ p‖ = ‖∑ xᵢ‖ ^ p`.
+* `IsUltrametricDist.norm_sum_pow_prime_of_forall_le`: if `c < 1` and
+  `‖xᵢ‖ ^ p ≤ ‖∑ xⱼ ^ p‖` for all `i`, then `‖(∑ xᵢ) ^ p‖ = ‖∑ xᵢ‖ ^ p`.
 -/
 
 public section
@@ -31,7 +32,7 @@ namespace IsUltrametricDist
 
 variable {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R] {p : ℕ} {c M : ℝ}
 
-/-- If multiplication by the prime `p` scales the norm by at most `c`, then
+/-- If multiplication by the prime `p` scales the norm by at most `c ≥ 0`, then
 `(x + y) ^ p` is within `c M ^ p` of `x ^ p + y ^ p` for all `x` and `y` of norm at most `M`. -/
 theorem norm_add_pow_prime_sub_le (hp : p.Prime) (hc : 0 ≤ c)
     (hpc : ∀ x : R, ‖(p : R) * x‖ ≤ c * ‖x‖) {x y : R} (hx : ‖x‖ ≤ M) (hy : ‖y‖ ≤ M) :
@@ -49,7 +50,8 @@ theorem norm_add_pow_prime_sub_le (hp : p.Prime) (hc : 0 ≤ c)
     _ = M ^ p := by rw [← pow_add, Nat.add_sub_cancel' hkp.le]
 
 /-- **The Frobenius congruence.** If multiplication by the prime `p` scales the norm by at most
-`c ≤ 1`, then `(∑ xᵢ) ^ p` is within `c M ^ p` of `∑ xᵢ ^ p` for all `xᵢ` of norm at most `M`. -/
+`c ≥ 0`, then `(∑ xᵢ) ^ p` is within `c M ^ p` of `∑ xᵢ ^ p` for all `xᵢ` of norm at most `M`, where
+`M ≥ 0`. -/
 theorem norm_sum_pow_prime_sub_sum_pow_le {ι : Type*} (hp : p.Prime) (hc : 0 ≤ c)
     (hpc : ∀ x : R, ‖(p : R) * x‖ ≤ c * ‖x‖) (s : Finset ι) {x : ι → R} (hM : 0 ≤ M)
     (hx : ∀ i ∈ s, ‖x i‖ ≤ M) : ‖(∑ i ∈ s, x i) ^ p - ∑ i ∈ s, x i ^ p‖ ≤ c * M ^ p := by
