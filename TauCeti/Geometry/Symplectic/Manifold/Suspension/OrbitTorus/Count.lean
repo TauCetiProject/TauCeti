@@ -22,19 +22,17 @@ almost complex structure `J` on `X_φ` with `J ∂_s = T` along the orbit tori, 
 `(ℝ / ℤ) × γ` of the orbit torus of a point of least period `d` is an embedded `J`-holomorphic
 image, a candidate of Taubes's weighted count of embedded curves
 (`TauCeti.SmoothMappingTorus.isEmbeddedPseudoholomorphicImage_range_orbitTorus`), and its class in
-`H₂(X_φ; ℤ)` is minus the class of the parametrized orbit torus
+`H₂(X_φ; ℤ)` is the class of the parametrized orbit torus
 (`TauCeti.SmoothMappingTorus.uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus`).
 
 This file runs the zeta assembly of `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Zeta` on
 these actual candidates, with their actual classes in `H₂(X_φ; ℤ)`, rather than on an abstract
 index with abstract classes.
 
-**The area.** With the orientation conventions of singular homology used here, the class of an
-embedded orbit torus has negative `Ω`-period: the parametrized orbit torus of a point of period
-`d` has `Ω`-period `d` on its class `[ℝ / ℤ] × [γ]`
-(`SmoothMappingTorus.closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass`),
-and the class of the embedded image is minus that class. The area of a class `A ∈ H₂(X_φ; ℤ)` is
-therefore taken to be `-⟨[Ω], A⟩`, the area homomorphism `TauCeti.areaHom` of `Ω`, and the
+**The area.** The area of a class `A ∈ H₂(X_φ; ℤ)` is its period `⟨[Ω], A⟩`, the area homomorphism
+`TauCeti.areaHom` of `Ω`. The parametrized orbit torus of a point of period `d` has `Ω`-period `d`
+on its class `[ℝ / ℤ] × [γ]`
+(`SmoothMappingTorus.closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass`), so the
 embedded orbit torus over a point of least period `d` has area `d`
 (`TauCeti.SmoothMappingTorus.areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus`).
 This area is the period along which the counts of all classes are collected into a Novikov series.
@@ -125,7 +123,7 @@ theorem areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus [I.Boun
     areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J (range (orbitTorus φ hx))) = d := by
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
   rw [areaHom_apply, uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ,
-    map_neg, closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass, neg_neg]
+    closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass]
 
 /-! ### The orbit tori of a family of periodic orbits -/
 

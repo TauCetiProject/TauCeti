@@ -134,8 +134,8 @@ private theorem cubeBound_of_standard_gridPiece_phase_bound
   have hqi : Set.InjOn q s :=
     Set.LeftInvOn.injOn (f₁' := fun j ↦ 2 ^ j.1 + j.2) fun n hn ↦ (hq n hn).1
   have hcoeff (n : ℕ) (hn : n ∈ s) : haarCoeff (fun x : I ↦ f x) n = v n := by
-    rw [show (fun x : I ↦ f x) = (fun x ↦ ∑ j ∈ s, haarFun j x • v j) from funext he]
-    exact haarCoeff_finsetSum_haarFun_smul s v hn
+    rw [show (fun x : I ↦ f x) = (fun x ↦ ∑ j ∈ s, haarFun j x • v j) from funext he,
+      haarCoeff_finsetSum_haarFun_smul, ite_eq_left hn]
   let c (j : ℕ × ℕ) : 𝕜 := if 2 ^ j.1 + j.2 ∈ s then a (2 ^ j.1 + j.2) else 1
   have hc (j : ℕ × ℕ) : ‖c j‖ = 1 := by
     dsimp only [c]

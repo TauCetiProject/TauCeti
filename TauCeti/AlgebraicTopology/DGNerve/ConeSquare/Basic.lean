@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGNerve.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
-public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 
 /-!
@@ -23,7 +21,10 @@ first square carries `mappingCone.inl f`; the triangle through `X` in the second
 `TauCeti.dgNerve.zeroTriangle` and carry zero homotopies.
 
 For each map with a homotopy cofibre, the edge and vertex formulas compute all four
-sides and corners of both squares in the dg nerve.
+sides and corners of both squares in the dg nerve. With a zero object, the four
+equivalence criteria compare the edges for `f`, `mappingCone.inr f` and `mappingCocone.fst f`
+with their images in the homotopy category. In particular,
+`isEquivalence_edgeFst_mappingCoconeSquare_zero_iff` treats the cocone projection.
 
 These are coherent diagrams, with both triangles specified. No universal property of
 either square is asserted here.
@@ -480,6 +481,15 @@ lemma isEquivalence_edgeSnd_mappingConeSquare_one_iff :
   (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingConeSquare_one_edge R f).trans
     (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
       (isEquivalence_edgeMk_cochainComplex_iff (mappingCone.inr f))
+
+/-- The edge from the mapping cocone to the source of `f` is an equivalence precisely when
+the cocone projection becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeFst_mappingCoconeSquare_zero_iff :
+    (square.edgeFst (mappingCoconeSquare R f) 0).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map (mappingCocone.fst f)) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeFst_mappingCoconeSquare_zero_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff (mappingCocone.fst f))
 
 /-- The cocone square edge is an equivalence precisely when the corresponding
 map becomes invertible in the homotopy category. -/
