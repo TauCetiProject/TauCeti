@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.TypeStar
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -31,7 +31,7 @@ namespace Matrix.SpecialLinearGroup
 /-- If the absolute traces of `A`, `B`, `C`, `A * B`, `B * C` and `A * C` are at most `R`,
 then the absolute trace of `A * B * C` is at most `6 * R ^ 2 + 4 * R ^ 3 + 4`. -/
 theorem abs_trace_mul_mul_le_fin_two {K : Type*} [CommRing K] [LinearOrder K]
-    [IsStrictOrderedRing K] (A B C : SL(2, K)) {R : K}
+    [IsOrderedRing K] (A B C : SL(2, K)) {R : K}
     (hA : |A.val.trace| ≤ R) (hB : |B.val.trace| ≤ R) (hC : |C.val.trace| ≤ R)
     (hAB : |(A * B).val.trace| ≤ R) (hBC : |(B * C).val.trace| ≤ R)
     (hAC : |(A * C).val.trace| ≤ R) :
@@ -56,10 +56,10 @@ theorem abs_trace_mul_mul_le_fin_two {K : Type*} [CommRing K] [LinearOrder K]
       _ ≤ _ := by
         rw [trace_mul_mul_mul_trace_mul_mul_fin_two]
         repeat (first | grw [abs_add_le] | grw [abs_sub])
-        rw [abs_of_nonneg (by norm_num : (0 : K) ≤ 4)]
-        linarith only [hSquare hA, hSquare hB, hSquare hC, hSquare hAB, hSquare hBC,
-          hSquare hAC, hTriple hA hB hAB, hTriple hB hC hBC, hTriple hA hC hAC,
-          hTriple hAB hBC hAC]
+        rw [abs_of_nonneg (zero_le_four : (0 : K) ≤ 4)]
+        grw [hSquare hA, hSquare hB, hSquare hC, hSquare hAB, hSquare hBC, hSquare hAC,
+          hTriple hA hB hAB, hTriple hB hC hBC, hTriple hA hC hAC, hTriple hAB hBC hAC]
+        exact le_of_eq (by ring)
   · calc
       |(A * B * C).val.trace| =
           |(A * B * C).val.trace + (A * C * B).val.trace - (A * C * B).val.trace| := by
@@ -68,7 +68,11 @@ theorem abs_trace_mul_mul_le_fin_two {K : Type*} [CommRing K] [LinearOrder K]
       _ ≤ _ := by
         rw [trace_mul_mul_add_trace_mul_mul_fin_two]
         repeat (first | grw [abs_add_le] | grw [abs_sub])
-        linarith only [hPair hA hBC, hPair hB hAC, hPair hC hAB, hTriple hA hB hC,
-          le_of_not_ge hReverse, sq_nonneg R, pow_nonneg hR 3]
+        grw [hPair hA hBC, hPair hB hAC, hPair hC hAB, hTriple hA hB hC, le_of_not_ge hReverse]
+        calc
+          _ ≤ _ + 3 * (R ^ 2 + R ^ 3 + 1) :=
+            le_add_of_nonneg_right (mul_nonneg zero_le_three
+              (add_nonneg (add_nonneg (sq_nonneg R) (pow_nonneg hR 3)) zero_le_one))
+          _ = _ := by ring
 
 end Matrix.SpecialLinearGroup
