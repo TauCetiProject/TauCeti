@@ -233,13 +233,9 @@ theorem localFixedPointIndex_comp_inclusion {V : Opens E} (hVU : V ≤ U) (f : C
   · rw [(f.comp ι).localFixedPointIndex_eq_localIndex fixedPointOrientation rfl hx,
       f.localFixedPointIndex_eq_localIndex fixedPointOrientation rfl hx]
     -- The displacement of `f` restricted to `V` is that of `f` read through the inclusion `V → U`.
-    have hι : IsOpenEmbedding ι := Opens.isOpenEmbedding_of_le hVU
-    have h := (fixedPointOrientation.comap U.isOpenEmbedding').localIndex_comap
-      fixedPointOrientation rfl hι IsOpenEmbedding.id
-      (f := (f.comp ι).displacement) (g := f.displacement) (x := x)
-      (.of_forall fun z ↦ by rw [displacement_comp_inclusion, comp_apply, id_eq])
-    rwa [HomologicalOrientation.comap_id,
-      HomologicalOrientation.comap_comap_of_comp_eq _ _ hι V.isOpenEmbedding' rfl] at h
+    exact fixedPointOrientation.localIndex_comap_opens fixedPointOrientation rfl
+      V.isOpenEmbedding' (i := ι) (fun _ ↦ rfl) (f := f.displacement)
+      (fun z ↦ by rw [displacement_comp_inclusion, comp_apply]) x
   · rw [(f.comp ι).localFixedPointIndex_of_ne hx, f.localFixedPointIndex_of_ne hx]
 
 /-- **The local fixed-point index at a nondegenerate fixed point** is the sign of

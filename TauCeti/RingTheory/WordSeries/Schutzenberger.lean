@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.WordSeries.Automaton
 public import TauCeti.RingTheory.WordSeries.Hadamard
-public import TauCeti.RingTheory.WordSeries.Rational
+public import TauCeti.RingTheory.WordSeries.Rational.Algebraic
 import TauCeti.RingTheory.WordSeries.LinearSystem
 
 /-!

@@ -39,6 +39,8 @@ number above `x` is an integral multiple of `quantum x`.
   and in the subnormal range.
 * `TauCeti.FloatingPointFormat.add_mem_numbers_of_abs_lt`: **Hauser's lemma**: a sum of two
   numbers is a number whenever its magnitude is below the least positive normal number.
+* `TauCeti.FloatingPointFormat.add_mem_numbers_or_mem_normalRange`: a sum of two numbers that
+  does not overflow is a number or lies in the normal range.
 * `TauCeti.FloatingPointFormat.abs_sub_le_of_adjacent`: the relative spacing of adjacent
   numbers, the first of them normal.
 * `TauCeti.FloatingPointFormat.sub_le_mul_min_abs_of_adjacent`,
@@ -195,6 +197,14 @@ theorem add_mem_numbers_of_abs_lt {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈
   obtain ⟨m, rfl⟩ := F.exists_int_mul_spacing ha
   obtain ⟨n, rfl⟩ := F.exists_int_mul_spacing hb
   exact (mem_numbers_iff_of_abs_lt_minNormal h).2 ⟨m + n, by push_cast; ring⟩
+
+/-- A sum of two numbers of the format that does not overflow is a number of the format or lies
+in the normal range: below the normal range it is a number by Hauser's lemma. -/
+theorem add_mem_numbers_or_mem_normalRange {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
+    (hab : |a + b| ≤ F.maxFinite) : a + b ∈ F.numbers ∨ a + b ∈ F.normalRange := by
+  rcases lt_or_ge |a + b| F.minNormal with hlt | hge
+  · exact .inl (F.add_mem_numbers_of_abs_lt ha hb hlt)
+  · exact .inr (F.mem_normalRange_iff.2 ⟨hge, hab⟩)
 
 /-- An integral multiple `m α` of the subnormal spacing with `|m| < β ^ p` is a number of the
 format. -/

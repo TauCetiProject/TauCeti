@@ -34,6 +34,8 @@ The points-level kernel property is `TauCeti.CommHopfAlgCat.mapPointsFunctor_app
 * `TauCeti.CommHopfAlgCat.kernelSpecι_comp`: the scheme-level triangle.
 * `TauCeti.CommHopfAlgCat.isPullback_kernelSpec`: the kernel square against the identity
   section is a pullback of group schemes.
+* `TauCeti.CommHopfAlgCat.isPullback_hopfSpec_map_of_kerOfSurjective_eq`: the same square with
+  the kernel presented by a surjection whose Hopf kernel is the kernel Hopf ideal.
 
 ## References
 
@@ -231,6 +233,26 @@ theorem isPullback_kernelSpec (f : H ⟶ K) :
   rw [kernelSpecι_underlying, kernelSpec_to_trivial_underlying,
     hopfSpec_map_underlying, trivial_to_hopfSpec_underlying]
   exact isPullback_kernelSpec_scheme f
+
+/-- **The kernel square through a surjection.** If the Hopf kernel of a surjective morphism
+`i : G ⟶ N` is the kernel Hopf ideal of `p : Q ⟶ G`, then `Spec N ⟶ Spec G` is the fibre of
+`Spec G ⟶ Spec Q` over the identity section: the kernel of `Spec p` is presented by `Spec i`. -/
+theorem isPullback_hopfSpec_map_of_kerOfSurjective_eq {G N Q : _root_.CommHopfAlgCat.{u} R}
+    (p : Q ⟶ G) (i : G ⟶ N) (hi : Function.Surjective i.hom)
+    (h : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p) :
+    IsPullback ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map i.op)
+      (0 : _ ⟶ Grp.trivial (Over (Spec (CommRingCat.of R))))
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op)
+      (0 : Grp.trivial (Over (Spec (CommRingCat.of R))) ⟶ _) := by
+  refine (isPullback_kernelSpec p).of_iso
+    ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
+      (quotientIsoOfKerOfSurjectiveEq i hi h).op).symm
+    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ((Grp.isZero_trivial _).eq_of_tgt _ _)
+    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+    ((Grp.isZero_trivial _).eq_of_src _ _)
+  rw [kernelSpecι_def, quotientSpecι_def]
+  simp only [Iso.symm_hom, Functor.mapIso_inv, Iso.op_inv, Iso.refl_hom, Category.comp_id]
+  rw [← Functor.map_comp, ← op_comp, comp_quotientIsoOfKerOfSurjectiveEq_inv]
 
 end CommHopfAlgCat
 
