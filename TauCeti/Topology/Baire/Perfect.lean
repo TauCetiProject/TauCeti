@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Perfect
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.Perfect
 
 /-!
-# Countable sets are meagre in perfect spaces
+# Countable sets in Baire spaces: meagreness and isolated points
 
 In a `T₁` space a point that is not isolated is a closed set with empty interior, so it is nowhere
 dense. Hence in a perfect `T₁` space every countable set is meagre, being a countable union of
@@ -21,12 +23,17 @@ Polish spaces produce uncountably many points: a property holding on a comeagre 
 uncountably many points, and a countable exceptional set is negligible. For example, an
 equivalence relation whose classes are countable has meagre classes.
 
+In particular a nonempty perfect compact Hausdorff space is uncountable, so a nonempty countable
+compact subset of a Hausdorff space has an isolated point.
+
 ## Main results
 
 * `TauCeti.isNowhereDense_singleton`: in a `T₁` space, a non-isolated point is nowhere dense.
 * `Set.Countable.isMeagre`: in a perfect `T₁` space, every countable set is meagre.
 * `TauCeti.not_countable_of_mem_residual`: in a nonempty perfect `T₁` Baire space, every comeagre
-  set is uncountable.
+  set is uncountable; `TauCeti.uncountable_of_perfectSpace`: so is the space itself.
+* `IsCompact.exists_not_accPt`: a nonempty countable compact subset of a Hausdorff space has a point
+  at which it does not accumulate.
 
 ## References
 
@@ -59,4 +66,21 @@ theorem not_countable_of_mem_residual [PerfectSpace X] [BaireSpace X] [Nonempty 
     (hs : s ∈ residual X) : ¬s.Countable :=
   fun h => not_isMeagre_of_mem_residual hs h.isMeagre
 
+variable (X) in
+/-- A nonempty perfect `T₁` Baire space is uncountable. -/
+theorem uncountable_of_perfectSpace [PerfectSpace X] [BaireSpace X] [Nonempty X] : Uncountable X :=
+  not_countable_iff.1 fun _ => not_countable_of_mem_residual (X := X) Filter.univ_mem countable_univ
+
 end TauCeti
+
+omit [T1Space X] in
+/-- **A countable compact set has an isolated point.** A nonempty countable compact subset of a
+Hausdorff space contains a point that is not an accumulation point of it. -/
+theorem IsCompact.exists_not_accPt [T2Space X] {K : Set X} (hK : IsCompact K) (hc : K.Countable)
+    (hne : K.Nonempty) : ∃ x ∈ K, ¬AccPt x (Filter.principal K) := by
+  by_contra! h
+  have := isCompact_iff_compactSpace.1 hK
+  have := hne.to_subtype
+  have : PerfectSpace K := Topology.IsEmbedding.subtypeVal.preperfect_range.1 (by
+    rwa [Subtype.range_coe])
+  exact (TauCeti.uncountable_of_perfectSpace K).not_countable hc.to_subtype

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim.Basic
 import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Process.Tail.Subshift
@@ -98,10 +99,9 @@ theorem condLExp_ae_eq_of_bind_kernel_withDensity [IsFiniteMeasure μ] {Λ : Fin
   have hg := measurable_condLExp (X.exterior Λ) μ f
   -- `f • μ` and `μ⁻[f | 𝓕_{Λᶜ}] • μ` agree on `𝓕_{Λᶜ}`, so they integrate
   -- `𝓕_{Λᶜ}`-measurable functions alike.
-  have htrim : (μ.withDensity μ⁻[f|X.exterior Λ]).trim hm = (μ.withDensity f).trim hm := by
-    refine @Measure.ext _ (X.exterior Λ) _ _ fun s hs => ?_
-    rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs, withDensity_apply _ (hm s hs),
-      withDensity_apply _ (hm s hs), setLIntegral_condLExp hm μ f hs]
+  have htrim : (μ.withDensity μ⁻[f|X.exterior Λ]).trim hm = (μ.withDensity f).trim hm :=
+    (trim_eq_trim_withDensity_of_forall_setLIntegral_eq hm fun s hs => by
+      rw [withDensity_apply _ (hm s hs), setLIntegral_condLExp hm μ f hs]).symm
   have hint {h : X → ℝ≥0∞} (hh : Measurable[X.exterior Λ] h) :
       ∫⁻ ω, h ω ∂(μ.withDensity μ⁻[f|X.exterior Λ]) = ∫⁻ ω, h ω ∂(μ.withDensity f) := by
     rw [← lintegral_trim hm hh, htrim, lintegral_trim hm hh]

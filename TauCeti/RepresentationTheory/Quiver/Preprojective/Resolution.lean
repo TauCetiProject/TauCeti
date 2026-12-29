@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.LengthTwo
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Koszul.Complex
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Sinkless
 import Mathlib.Algebra.DirectSum.Module
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 
 /-!
 # Projective resolutions of preprojective vertex modules
@@ -70,8 +71,6 @@ theorem mem_preprojectiveRightProjective_iff (i : Symmetrify Q) (x : Π) :
 /-- Each right vertex ideal is projective, since multiplication by its idempotent splits its
 inclusion in the regular right module. -/
 instance (i : Symmetrify Q) : Module.Projective Πᵐᵒᵖ (preprojectiveRightProjective k i) := by
-  let : Module.Projective Πᵐᵒᵖ Π :=
-    Module.Projective.of_equiv (MulOpposite.opLinearEquiv Πᵐᵒᵖ (M := Π)).symm
   refine Module.Projective.of_split (preprojectiveRightProjective k i).subtype
     (LinearMap.mulLeft Πᵐᵒᵖ (e i)).rangeRestrict ?_
   ext x

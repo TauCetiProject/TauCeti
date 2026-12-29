@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.GraphClosure
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -174,9 +174,8 @@ theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u
     exact fst.mem_isoLocus_iff_notMem_centre.mp ((fst.le_isoLocus_iff.mpr inferInstance) hU) hz
   -- So `w` has codimension one: it is neither the generic point nor of codimension two.
   have hcoh1 : coheight (snd γ) = 1 := by
-    have : Nonempty p.isoLocus := (IsModification.dense_isoLocus p).nonempty.to_subtype
     have hgen : snd γ ≠ genericPoint W := fun h ↦ p.mem_isoLocus_iff_notMem_centre.mp
-      (by rw [h, p.genericPoint_eq_of_isDominant]; exact Scheme.genericPoint_mem p.isoLocus) hwc
+      (h ▸ p.map_genericPoint_mem_isoLocus p) hwc
     refine le_antisymm (Order.le_of_lt_add_one (lt_of_not_ge fun h ↦
       hw (isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2) hW
         (by exact_mod_cast h)))) ?_

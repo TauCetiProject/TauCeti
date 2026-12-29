@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Independent edge clocks for binomial random graphs
@@ -22,7 +23,13 @@ and it is jointly measurable in the clocks and the time
 (`TauCeti.RandomGraph.measurable_uncurry_atTime`). At time `1` it is the complete graph
 (`TauCeti.RandomGraph.atTime_one`). Reindexing the clocks along an
 injection of unordered pairs, in particular along a permutation, preserves their law
-(`TauCeti.RandomGraph.measurePreserving_clocks_comp`).
+(`TauCeti.RandomGraph.measurePreserving_clocks_comp`). On a finite vertex type the graph changes
+only at the clock values of pairs of distinct vertices
+(`TauCeti.RandomGraph.atTime_eq_or_exists_atTime_apply_eq`), and it is right-continuous in time
+(`TauCeti.RandomGraph.eventually_atTime_eq`) with left limits
+(`TauCeti.RandomGraph.eventually_nhdsLT_atTime_eq`). Testing the
+clock values also shows that the event that the graph has a given property at some time `t ≥ s` is
+measurable (`TauCeti.RandomGraph.measurableSet_setOf_exists_atTime`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
 the law `SimpleGraph.binomialRandom V t`. At time `0` the graph is then almost surely edgeless
@@ -50,7 +57,7 @@ laws of the process.
 
 public section
 
-open MeasureTheory ProbabilityTheory SimpleGraph unitInterval
+open MeasureTheory ProbabilityTheory SimpleGraph Topology unitInterval
 
 namespace TauCeti.RandomGraph
 
@@ -173,6 +180,70 @@ theorem atTime_eq_iff (U : Sym2 V → I) (t : I) (G : SimpleGraph V) :
   rw [← edgeSet_inj, edgeSet_atTime, Set.ext_iff]
   refine forall_congr' fun e => ?_
   by_cases he : e.IsDiag <;> simp [he]
+
+/-- On a finite vertex type, the graph changes only when the clock of a pair of distinct vertices
+rings: if the graphs at times `s ≤ t` differ, then some such clock rings in `(s, t]` and shows the
+same graph as time `t`. -/
+theorem atTime_eq_or_exists_atTime_apply_eq [Finite V] (U : Sym2 V → I) {s t : I} (hst : s ≤ t) :
+    atTime U t = atTime U s ∨
+      ∃ e, ¬e.IsDiag ∧ U e ∈ Set.Ioc s t ∧ atTime U (U e) = atTime U t := by
+  -- The last clock to ring in `(s, t]`, if there is one, shows the graph at time `t`.
+  rcases Set.eq_empty_or_nonempty {e : Sym2 V | ¬e.IsDiag ∧ U e ∈ Set.Ioc s t} with h | h
+  · refine .inl ((atTime_eq_iff _ _ _).2 fun e he => ?_)
+    have : ¬(s < U e ∧ U e ≤ t) := fun hU => Set.eq_empty_iff_forall_notMem.1 h e ⟨he, hU⟩
+    simp only [edgeSet_atTime, Set.mem_sdiff, Set.mem_ofPred_eq, Sym2.mem_diagSet, he,
+      not_false_eq_true, and_true]
+    grind
+  · obtain ⟨e, ⟨he, hU⟩, hmax⟩ := Set.exists_max_image _ U (Set.toFinite _) h
+    refine .inr ⟨e, he, hU, (atTime_eq_iff _ _ _).2 fun f hf => ?_⟩
+    have := hmax f
+    simp only [edgeSet_atTime, Set.mem_sdiff, Set.mem_ofPred_eq, Sym2.mem_diagSet, hf,
+      not_false_eq_true, and_true, true_and, Set.mem_Ioc] at this hU ⊢
+    grind
+
+/-- On a finite vertex type, the graph process is right-continuous: it stays constant for a
+while after each time `s`. -/
+theorem eventually_atTime_eq [Finite V] (U : Sym2 V → I) (s : I) :
+    ∀ᶠ t in 𝓝[≥] s, atTime U t = atTime U s := by
+  have h : ∀ᶠ t in 𝓝[≥] s, ∀ e, s < U e → t < U e :=
+    Filter.eventually_all.2 fun e => Filter.eventually_imp_distrib_left.2 fun he =>
+      nhdsWithin_le_nhds (eventually_lt_nhds he)
+  filter_upwards [h, self_mem_nhdsWithin] with t ht hst
+  ext x y
+  simp only [atTime_adj]
+  exact and_congr_left fun _ =>
+    ⟨fun hU => not_lt.1 fun hs => (ht _ hs).not_ge hU, fun hU => hU.trans hst⟩
+
+/-- On a finite vertex type, the graph process has left limits: shortly before a time `t` it is the
+graph of the pairs whose clocks ring strictly before `t`. -/
+theorem eventually_nhdsLT_atTime_eq [Finite V] (U : Sym2 V → I) (t : I) :
+    ∀ᶠ r in 𝓝[<] t, atTime U r = fromEdgeSet {e | U e < t} := by
+  filter_upwards [Filter.eventually_all.2 fun e =>
+    TauCeti.eventually_nhdsLT_mem_Iic_iff t (U e)] with r hr
+  rw [atTime_def]
+  exact congrArg fromEdgeSet (Set.ext hr)
+
+/-- On a finite vertex type, the clocks for which the graph has the property `P` at some time
+`t ≥ s` form a measurable set: it suffices to test the time `s` and the finitely many clock times
+after it. -/
+theorem measurableSet_setOf_exists_atTime [Finite V] (s : I) (P : SimpleGraph V → Prop) :
+    MeasurableSet {U : Sym2 V → I | ∃ t, s ≤ t ∧ P (atTime U t)} := by
+  have hP : MeasurableSet {G | P G} := .of_discrete
+  have h : {U : Sym2 V → I | ∃ t, s ≤ t ∧ P (atTime U t)} =
+      {U | P (atTime U s)} ∪ ⋃ e, {U | s ≤ U e} ∩ {U | P (atTime U (U e))} := by
+    ext U
+    simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_iUnion, Set.mem_inter_iff]
+    refine ⟨fun ⟨t, hst, ht⟩ => ?_, ?_⟩
+    · rcases atTime_eq_or_exists_atTime_apply_eq U hst with h | ⟨e, -, hUe, h⟩
+      · exact .inl (h ▸ ht)
+      · exact .inr ⟨e, hUe.1.le, h ▸ ht⟩
+    · rintro (h | ⟨e, hse, h⟩)
+      exacts [⟨s, le_rfl, h⟩, ⟨U e, hse, h⟩]
+  rw [h]
+  refine (hP.preimage (measurable_atTime s)).union <| .iUnion fun e =>
+    (measurableSet_le (by fun_prop) (by fun_prop)).inter ?_
+  exact hP.preimage <|
+    measurable_uncurry_atTime.comp (measurable_id.prodMk (measurable_pi_apply e))
 
 section Transition
 

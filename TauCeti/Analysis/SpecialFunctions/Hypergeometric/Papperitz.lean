@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # The Papperitz equation: the point at infinity, Möbius maps and exponent shifts
@@ -476,7 +477,7 @@ theorem riemannEquation_residual_mul_cpow {a₁ a₂ b₁ b₂ c₁ c₂ ℓ μ 
   have hz10 : 1 - z ≠ 0 := slitPlane_ne_zero hz₁
   set p : ℂ → ℂ := fun x => x ^ ℓ * (1 - x) ^ μ with hp
   have hopen : IsOpen {x : ℂ | x ∈ slitPlane ∧ 1 - x ∈ slitPlane} :=
-    isOpen_slitPlane.inter (isOpen_slitPlane.preimage (by fun_prop))
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane
   -- `p′ = p (ℓ/x − μ/(1 − x))` on the open set where both powers are holomorphic.
   have hpd (x : ℂ) (hx : x ∈ slitPlane ∧ 1 - x ∈ slitPlane) :
       HasDerivAt p (p x * (ℓ * x⁻¹ - μ * (1 - x)⁻¹)) x := by

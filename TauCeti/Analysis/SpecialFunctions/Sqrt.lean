@@ -5,13 +5,17 @@ Authors: Claude Fable 5, Claude Opus 4.8, Claude Opus 5
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Weighted square-root bounds, derivatives and regularity
@@ -20,8 +24,8 @@ This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t -
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `x ↦ β x + √(x² + p)`,
 `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as
-smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first two derivatives and graph
-curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
+smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex with explicit first two
+derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
 Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule `d√f = (2 √f)⁻¹ df` for every
 real function `f` on a real normed space. The elementary square-root bounds, identities and
@@ -44,6 +48,7 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`.
 * `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
   derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
+* `Real.strictConvexOn_sqrt_one_add_sq`: `x ↦ √(1 + x²)` is strictly convex on `ℝ`.
 * `Real.curvature_sqrt_one_add_sq`: the curvature `w'' / (1 + w'²)^{3/2}` of the graph of
   `w(x) = √(1 + x²)` is `(1 + 2x²)^{-3/2}`.
 * `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
@@ -55,6 +60,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
 * `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
+* `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
+  tends to `0`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 * `TauCeti.fderiv_sqrt_comp`: the chain rule `d√f = (2 √f)⁻¹ df`, for every real function `f`.
 
@@ -204,6 +211,12 @@ theorem iter_deriv_two_sqrt_one_add_sq (x : ℝ) :
   field_simp
   linear_combination hs
 
+/-- The function `x ↦ √(1 + x²)` is strictly convex on `ℝ`. -/
+theorem strictConvexOn_sqrt_one_add_sq : StrictConvexOn ℝ Set.univ fun x : ℝ ↦ √(1 + x ^ 2) :=
+  strictConvexOn_univ_of_deriv2_pos (contDiff_sqrt_one_add_sq (n := 0)).continuous fun x ↦ by
+    rw [iter_deriv_two_sqrt_one_add_sq]
+    positivity
+
 /-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
 `(1 + 2x²)^{-3/2}`. -/
 theorem curvature_sqrt_one_add_sq (x : ℝ) :
@@ -291,6 +304,24 @@ theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
     refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
     dsimp only
     rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
+
+open Asymptotics Filter in
+/-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends
+to `0`. It is the case of exponent `1 / 2` of the binomial expansion
+`TauCeti.exists_abs_one_add_rpow_sub_sum_le`. -/
+theorem isBigO_sqrt_one_add_sub {α : Type*} {l : Filter α} {δ : α → ℝ}
+    (hδ : Tendsto δ l (𝓝 0)) :
+    (fun a ↦ √(1 + δ a) - (1 + δ a / 2 - δ a ^ 2 / 8)) =O[l] fun a ↦ δ a ^ 3 := by
+  obtain ⟨A, ε, hε, hA⟩ := TauCeti.exists_abs_one_add_rpow_sub_sum_le (1 / 2) 3
+  refine IsBigO.of_bound A ?_
+  have h : ∀ᶠ a in l, |δ a| < ε := by
+    simpa using hδ.abs.eventually_lt_const (show |(0 : ℝ)| < ε by simpa using hε)
+  filter_upwards [h] with a ha
+  rw [norm_pow, norm_eq_abs, norm_eq_abs, sqrt_eq_rpow]
+  refine (hA (δ a) ha).trans_eq' ?_
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Ring.choose_zero_right,
+    Ring.choose_one_right, TauCeti.Ring.choose_two_right]
+  ring_nf
 
 end Real
 

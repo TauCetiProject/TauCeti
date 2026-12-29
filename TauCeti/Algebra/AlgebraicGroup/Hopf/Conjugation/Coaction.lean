@@ -38,6 +38,8 @@ of the quotient map `χ_G : G → G // G` on points.
 * `TauCeti.HopfAlgebra.conjugationCoactAlgHom`: the coordinate morphism of right conjugation.
 * `TauCeti.HopfAlgebra.productMap_comp_conjugationCoactAlgHom`: on points it is
   `(x, g) ↦ g⁻¹ * x * g`.
+* `TauCeti.HopfAlgebra.toConv_mulTensor_comp_conjugationCoactAlgHom`: the same for a linear
+  functional `φ` in place of the point `x`, with convolution products.
 * `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`: the conjugation action as a comodule algebra.
 * `TauCeti.HopfAlgebra.conjugationInvariants`: the conjugation-invariant functions.
 * `TauCeti.HopfAlgebra.mem_conjugationInvariants_iff_forall_conj`: a function is invariant
@@ -45,6 +47,8 @@ of the quotient map `χ_G : G → G // G` on points.
   algebra.
 * `TauCeti.HopfAlgebra.conjugationInvariants_eq_classFunctions`: the invariant functions are the
   class functions.
+* `TauCeti.HopfAlgebra.convMul_convMul_inv_apply_of_mem_classFunctions`: a class function takes the
+  same value on a functional `φ` and on its conjugates `g * φ * g⁻¹`.
 
 ## References
 
@@ -101,6 +105,35 @@ theorem productMap_comp_conjugationCoactAlgHom {A : Type w} [CommSemiring A] [Al
     MonoidHom.id_apply] using
     BialgHom.productMap_comp_twoSidedTranslationCoactAlgHom
       (BialgHom.id R H) (BialgHom.id R H) x g
+
+/-- **Conjugation of linear functionals.** For a linear map `φ : H → B` with values in a commutative
+algebra and a `B`-valued point `g`, evaluating the conjugation coaction at `φ` in the acted-on
+variable and at `g` in the acting variable gives the convolution product `g⁻¹ * φ * g`. -/
+theorem toConv_mulTensor_comp_conjugationCoactAlgHom {B : Type w} [CommSemiring B]
+    [Algebra R B] (φ : WithConv (H →ₗ[R] B)) (g : WithConv (H →ₐ[R] B)) :
+    toConv ((mulTensor φ (toConv g.ofConv.toLinearMap)).ofConv ∘ₗ
+        (conjugationCoactAlgHom R H).toLinearMap) =
+      toConv (g⁻¹).ofConv.toLinearMap * φ * toConv g.ofConv.toLinearMap := by
+  let i₁ : H →ₐ[R] H ⊗[R] H := Algebra.TensorProduct.includeLeft
+  let i₂ : H →ₐ[R] H ⊗[R] H := Algebra.TensorProduct.includeRight
+  have hcoact : toConv (conjugationCoactAlgHom R H).toLinearMap =
+      toConv (toConv i₂)⁻¹.ofConv.toLinearMap * toConv i₁.toLinearMap *
+        toConv i₂.toLinearMap := by
+    rw [← ofConv_toConv (conjugationCoactAlgHom R H), toConv_conjugationCoactAlgHom,
+      AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_convMul]
+  rw [← ofConv_toConv (conjugationCoactAlgHom R H).toLinearMap, hcoact]
+  set ψ := (mulTensor φ (toConv g.ofConv.toLinearMap)).ofConv with hψ
+  -- `ψ` is semilinear over the second tensor factor, along `g`.
+  have hmul (t : H ⊗[R] H) (a : H) : ψ (t * 1 ⊗ₜ a) = ψ t * g.ofConv a := by
+    induction t with
+    | tmul x y => simp [hψ, mul_assoc]
+    | add x y hx hy => rw [add_mul, map_add, hx, hy, map_add, add_mul]
+  have hinner : toConv (ψ ∘ₗ (toConv (toConv i₂)⁻¹.ofConv.toLinearMap *
+      toConv i₁.toLinearMap).ofConv) = toConv (g⁻¹).ofConv.toLinearMap * φ :=
+    LinearMap.toConv_comp_convMul_of_forall ψ fun x y ↦ by simp [hψ, i₁, i₂, mul_comm]
+  refine LinearMap.toConv_comp_convMul_of_forall ψ fun x y ↦ ?_
+  rw [← hinner]
+  simp [i₂, hmul]
 
 /-- **The conjugation action of an affine group on itself, as a comodule algebra structure on
 `H` over itself.** Its coaction is `TauCeti.HopfAlgebra.conjugationCoactAlgHom`. It is not an
@@ -220,6 +253,22 @@ theorem conjugationInvariants_eq_classFunctions :
     conjugationInvariants R H = classFunctions R H :=
   SetLike.ext fun _ ↦
     mem_conjugationInvariants_iff_conjugationAlgHom.trans mem_classFunctions_iff.symm
+
+/-- **Conjugate functionals agree on class functions.** For a linear map `φ : H → B` with values in
+a commutative algebra, a `B`-valued point `g` and a class function `f`, the convolution product
+`g * φ * g⁻¹` takes the same value at `f` as `φ`. For a point `φ` this is
+`TauCeti.HopfAlgebra.apply_mul_mul_inv_of_mem_classFunctions`. -/
+theorem convMul_convMul_inv_apply_of_mem_classFunctions {B : Type w} [CommSemiring B]
+    [Algebra R B] (φ : WithConv (H →ₗ[R] B)) (g : WithConv (H →ₐ[R] B)) {f : H}
+    (hf : f ∈ classFunctions R H) :
+    (toConv g.ofConv.toLinearMap * φ * toConv (g⁻¹).ofConv.toLinearMap).ofConv f =
+      φ.ofConv f := by
+  have h := LinearMap.congr_fun (congrArg ofConv
+    (toConv_mulTensor_comp_conjugationCoactAlgHom φ g⁻¹)) f
+  rw [inv_inv] at h
+  rw [← h, ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    mem_conjugationInvariants.mp (conjugationInvariants_eq_classFunctions R H ▸ hf)]
+  simp
 
 end HopfAlgebra
 

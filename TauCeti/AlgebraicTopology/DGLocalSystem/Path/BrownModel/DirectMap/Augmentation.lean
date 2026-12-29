@@ -56,11 +56,14 @@ cocycle multiplying the augmentations of the generators of index zero by a scala
 multiplication by `r` (`TauCeti.BrownModel.homologyMap_directMap_id_eq_smul_of_augmentation_eq`),
 and the cocycle is joined to `r` times the identity cocycle
 (`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`), a form
-that survives transposition to cochains. So an endomorphism of homology with DG coefficients
-computed by a continuation cocycle of a Brown model is determined by the augmentations of its
-cocycle on the generators of index zero. This is the shape of the relation `f_* f_! = deg f · Id`
-of Barraud, Damian, Humilière and Oancea (Proposition 10.6.1) for a map `f` between closed
-manifolds of the same dimension, in which the augmentations count the preimages of a point.
+that survives transposition to cochains. When the generators of `M` have nonnegative indices, every
+continuation cocycle multiplies the augmentations by exactly one scalar
+(`TauCeti.BrownModel.existsUnique_augmentation_eq_mul`). So an endomorphism of homology with DG
+coefficients computed by a continuation cocycle of a Brown model is determined by the augmentations
+of its cocycle on the generators of index zero. This is the shape of the relation
+`f_* f_! = deg f · Id` of Barraud, Damian, Humilière and Oancea (Proposition 10.6.1) for a map `f`
+between closed manifolds of the same dimension, in which the augmentations count the preimages of a
+point.
 
 For the Barraud–Cornea cocycles of two Morse functions with their evaluated Latour cells
 (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`), the generators are the critical points. When
@@ -97,6 +100,8 @@ no homotopy as input.
   `TauCeti.BrownModel.homologyMap_directMap_id_eq_smul_of_augmentation_eq`,
   `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`: a
   continuation cocycle multiplying augmentations by `r` has `r` times the direct map in homology.
+* `TauCeti.BrownModel.existsUnique_augmentation_eq_mul`: when the generators of `M` have
+  nonnegative indices, every continuation cocycle multiplies the augmentations by a unique scalar.
 
 ## References
 
@@ -406,6 +411,127 @@ theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq
     M.nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq M ν (r • ν') fun x hx ↦ ?_⟩
   rw [hε x hx, augmentation_linearCombination_smul_ν,
     augmentation_comparison_eq_of_ν_eq_refl M ν' hν' x]
+
+/-- The augmentation of the image of a vector under the comparison of a Brown model, in terms of the
+augmentations of its coefficients and of the images of the generators. -/
+private theorem augmentation_linearCombination (N : BrownModel B b H R P ind)
+    (f : P →₀ loopChainAlgebra B b R) :
+    cubicalChainModuleAugmentation (MoorePathFrom B b) H R
+        (linearCombination (loopChainAlgebra B b R) N.comparison f) =
+      f.sum fun x a ↦ loopChainAugmentation B b R a *
+        cubicalChainModuleAugmentation (MoorePathFrom B b) H R (N.comparison x) := by
+  simp only [linearCombination_apply, map_finsuppSum, pathFromChainAugmentation_smul]
+
+/-- Weighting the augmented coefficients of a vector of `K_{m_M}` by the augmentations of the images
+of the generators under a continuation cocycle and the comparison of `N` gives a functional which
+vanishes on boundaries: it is a chain map to `R`, on which the loop chains act through their
+augmentation. -/
+private theorem sum_augmentation_differential_eq_zero (M : BrownModel B b H R P ind)
+    (N : BrownModel B' b' H R Q indQ) {φ : C(B, B')} {hb : φ b = b'}
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle)
+    (f : P →₀ loopChainAlgebra B b R) :
+    (rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m f).sum (fun x a ↦
+      loopChainAugmentation B b R a * cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+        (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))) = 0 := by
+  -- The functional, as the `C_*(Ω_b B)`-linear map to `{}_ε R` with values `e` on the generators.
+  let e : P → Bimodule (loopChainAugmentation B b R).toGradedAlgHom.toAlgHom := fun x ↦
+    Bimodule.of _ (cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+      (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)))
+  have he (f : P →₀ loopChainAlgebra B b R) :
+      linearCombination (loopChainAlgebra B b R) e f =
+        Bimodule.of _ (f.sum fun x a ↦ loopChainAugmentation B b R a *
+          cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+            (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))) := by
+    rw [linearCombination_apply, map_finsuppSum]
+    refine Finsupp.sum_congr fun x _ ↦ ?_
+    simp [e, Algebra.TensorProduct.smul_moduleLeft, Bimodule.smul_of]
+  have hd := (loopChainAugmentation B b R).bimoduleDifferential_eq_zero rfl
+  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
+  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
+  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B b R)
+  have h := linearCombination_rowFiniteTwistedDifferential
+    (loopChainAugmentation B b R).isDGBimodule.toIsDGLeftModule M.cocycle.m (g := e)
+    (fun x ↦ by
+      have hx := congrArg (cubicalChainModuleAugmentation (MoorePathFrom B' b') H R)
+        (linearCombination_comparison_ν_m N ν x)
+      rw [cubicalChainModuleAugmentation_differential, linearCombination_apply, map_finsuppSum,
+        RowFiniteTwistingCocycle.map_m, Finsupp.sum_mapRange_index (by simp)] at hx
+      have hφ (a : loopChainAlgebra B b R) :
+          loopChainAugmentation B' b' R (loopChainMap R φ hb a) = loopChainAugmentation B b R a :=
+        (DGAlgHom.comp_apply ..).symm.trans
+          (DFunLike.congr_fun (loopChainAugmentation_comp_loopChainMap R φ hb) a)
+      simp only [pathFromChainAugmentation_smul, hφ] at hx
+      rw [he, hx, hd, map_zero, LinearMap.zero_apply]) f
+  rw [he, hd, LinearMap.zero_apply] at h
+  exact (Bimodule.of _).map_eq_zero_iff.1 h
+
+/-- **A continuation cocycle multiplies augmentations by a unique scalar.** Let `M` and `N` be Brown
+models at `b` and `b'`, where the generators of `M` have nonnegative indices, as for the cells of a
+CW complex or the critical points of a Morse function, and `φ : B → B'` a map with `φ b = b'`. For
+every continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` there is exactly one scalar `r` with
+`ε(g_N(ν x)) = r ε(g_M(x))` on every generator `x` of index zero. This is the hypothesis of
+`TauCeti.BrownModel.homologyMap_directMap_eq_smul_of_augmentation_eq`, so the direct map along any
+continuation cocycle is a multiple of `φ_*`. The scalar is the map induced by `ν` on the degree-zero
+homology `R` of the augmented models: `M` has a cycle `u₀` whose image has augmentation `1`, and
+every generator `x` of index zero is homologous to `ε(g_M(x)) u₀`. -/
+theorem existsUnique_augmentation_eq_mul (M : BrownModel B b H R P ind)
+    (N : BrownModel B' b' H R Q indQ) (hind : ∀ x, 0 ≤ ind x) {φ : C(B, B')} {hb : φ b = b'}
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle) :
+    ∃! r : R, ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+          (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) =
+        r * cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) := by
+  -- A cycle of augmentation one, over the point chain of the constant path.
+  obtain ⟨u₀, w₀, hu₀, hw₀⟩ := M.exists_differential_eq_and_linearCombination_add_eq 0
+    (cubicalChainModulePoint (MoorePathFrom B b) H R (MoorePathFrom.refl B b)) (map_zero _)
+    (by rw [map_zero, cubicalChainModuleDifferential_cubicalChainModulePoint])
+  have hε₀ : cubicalChainModuleAugmentation (MoorePathFrom B b) H R
+      (linearCombination (loopChainAlgebra B b R) M.comparison u₀) = 1 := by
+    have h := congrArg (cubicalChainModuleAugmentation (MoorePathFrom B b) H R) hw₀
+    rwa [map_add, cubicalChainModuleAugmentation_differential, add_zero,
+      cubicalChainModuleAugmentation_cubicalChainModulePoint] at h
+  let e : P → R := fun x ↦ cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+    (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+  have he (x : P) (hx : ind x ≠ 0) : e x = 0 :=
+    cubicalChainModuleAugmentation_eq_zero_of_mem (neg_ne_zero.2 hx)
+      (linearCombination_comparison_ν_mem N ν x)
+  refine ⟨u₀.sum fun x a ↦ loopChainAugmentation B b R a * e x, fun x hx ↦ ?_, fun r hr ↦ ?_⟩
+  · set c := cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x)
+    have hm : M.cocycle.m x = 0 := Finsupp.ext fun y ↦
+      M.cocycle_m_eq_zero_of_le (hx.trans_le (hind y))
+    -- The generator `x` is a cycle, and so is `x - ε(g_M(x)) u₀`, whose image has augmentation
+    -- zero.
+    set v : P →₀ loopChainAlgebra B b R := single x 1 - c • u₀
+    have hDv : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m v = 0 := by
+      rw [map_sub, map_smul, hu₀, smul_zero, sub_zero,
+        rowFiniteTwistedDifferential_single M.cocycle.m x (SetLike.one_mem_graded _), hm]
+      simp [(loopChain_isDGAlgebra B b R).map_one_eq_zero]
+    obtain ⟨w, hw⟩ := exists_pathFromChainDifferential_eq_of_augmentation_eq_zero
+      (m := linearCombination (loopChainAlgebra B b R) M.comparison v)
+      (by rw [← M.linearCombination_differential, hDv, map_zero])
+      (by simp [v, c, LinearMap.map_smul_of_tower, hε₀])
+    obtain ⟨v', -, hv', -⟩ := M.exists_differential_eq_and_linearCombination_add_eq v w hDv hw.symm
+    have h := M.sum_augmentation_differential_eq_zero N ν v'
+    rw [hv', Finsupp.sum_sub_index (by simp [sub_mul]), Finsupp.sum_smul_index' (by simp),
+      sub_eq_zero] at h
+    simp only [Finsupp.sum_single_index, map_zero, zero_mul, map_one, one_mul] at h
+    rw [show cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+      (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) = e x from rfl]
+    refine h.trans ?_
+    rw [mul_comm, Finsupp.mul_sum]
+    exact Finsupp.sum_congr fun y _ ↦ by rw [map_smul, smul_eq_mul, mul_assoc]
+  · rw [augmentation_linearCombination] at hε₀
+    rw [← mul_one r, ← hε₀, Finsupp.mul_sum]
+    refine Finsupp.sum_congr fun x _ ↦ ?_
+    by_cases hx : ind x = 0
+    · rw [mul_left_comm, ← hr x hx]
+    · rw [he x hx, cubicalChainModuleAugmentation_eq_zero_of_mem (neg_ne_zero.2 hx)
+        (M.comparison_mem x)]
+      simp
 
 /-- **A direct map of the identity multiplying augmentations by a scalar is that scalar in
 homology.** For a Brown model `M` at `b` and a continuation cocycle `ν` from the image of `m_M`

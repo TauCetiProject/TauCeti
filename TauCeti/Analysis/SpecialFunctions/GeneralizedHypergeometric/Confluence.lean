@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -70,12 +69,6 @@ private theorem regularizedHGFunCoeff_cons_left_mul_div_pow (a b : Multiset ℂ)
   simp only [h, prod_div_distrib, prod_const, card_range, regularizedHGFunCoeff_cons_left,
     TauCeti.ascPochhammer_eval_eq_prod_range, div_pow]
   ring
-
-/-- The normalized rising factorial tends to one as its argument tends to infinity. -/
-private theorem tendsto_ascPochhammer_div_pow (n : ℕ) :
-    Tendsto (fun α : ℂ => (ascPochhammer ℂ n).eval α / α ^ n) (cobounded ℂ) (𝓝 1) := by
-  simpa [(monic_ascPochhammer ℂ n).leadingCoeff] using
-    (ascPochhammer ℂ n).tendsto_eval_div_pow_natDegree_cobounded
 
 /-- The majorant of the lower confluence: the series of `𝐅(𝐚; 𝐛; ·)` converges absolutely at
 `‖z‖ / sin (min δ (π / 2))` under the hypotheses of the lower confluence. -/
@@ -148,7 +141,8 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
       Real.norm_of_nonneg hr, div_lt_one hR]
     exact lt_add_one r
   · intro n
-    have hlim := ((tendsto_ascPochhammer_div_pow n).comp (tendsto_fst (g := 𝓝 z))).mul
+    have hlim := ((TauCeti.tendsto_ascPochhammer_eval_div_pow_cobounded (𝕜 := ℂ) n).comp
+      (tendsto_fst (g := 𝓝 z))).mul
       ((tendsto_snd.pow n).const_mul (regularizedHGFunCoeff a b n))
     rw [one_mul] at hlim
     refine hlim.congr fun x => ?_
@@ -215,7 +209,8 @@ theorem tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom
   refine (tendsto_tsum_of_dominated_convergence hsum (f := fun β n =>
     regularizedHGFunCoeff a b n * ((β * z) ^ n / (ascPochhammer ℂ n).eval β))
     (fun n => ?_) ?_).congr' ?_
-  · have hlim := (((tendsto_ascPochhammer_div_pow n).inv₀ one_ne_zero).mono_left
+  · have hlim := (((TauCeti.tendsto_ascPochhammer_eval_div_pow_cobounded (𝕜 := ℂ) n).inv₀
+      one_ne_zero).mono_left
       (show l ≤ cobounded ℂ from inf_le_left)).mul_const (z ^ n)
     rw [inv_one, one_mul] at hlim
     refine (hlim.const_mul (regularizedHGFunCoeff a b n)).congr fun β => ?_

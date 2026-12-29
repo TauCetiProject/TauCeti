@@ -255,10 +255,20 @@ theorem measurable_apply_exterior {Λ : Set I} {i : I} (hi : i ∉ Λ) :
     Measurable[X.exterior Λ] fun ω : X => ω.val i :=
   (measurable_cylinderEvent_apply hi).comp (comap_measurable _)
 
+/-- Reading a spin from a configuration is measurable. -/
+theorem measurable_val_apply (i : I) : Measurable fun ω : X ↦ ω.val i :=
+  (measurable_pi_apply i).comp measurable_subtypeVal
+
+/-- Replacing one spin of a fixed configuration by that of a variable one is measurable. -/
+theorem measurable_update_val [DecidableEq I] (ω : (⊤ : Subshift Γ I S)) (i : I) :
+    Measurable fun η : (⊤ : Subshift Γ I S) ↦
+      (⟨Function.update ω.val i (η.val i), mem_top _⟩ : (⊤ : Subshift Γ I S)) :=
+  ((measurable_update ω.val).comp (measurable_val_apply i)).subtype_mk
+
 /-- Prescribing a single spin gives a measurable event. -/
 theorem measurableSet_setOf_apply_eq [MeasurableSingletonClass S] (i : I) (s : S) :
     MeasurableSet {σ : X | σ.val i = s} :=
-  (measurableSet_singleton _).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+  (measurableSet_singleton _).preimage (measurable_val_apply i)
 
 /-- The configurations that agree with `ω` off `Λ` form an exterior event of `Λ`. -/
 theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]

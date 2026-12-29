@@ -223,7 +223,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchang
   -- The quanta at the points of `C × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (ℝ × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
   have hX (w : ℂ) (α : M) := ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
-    hH hHs w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+    (n := 2) hH hHs w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
       (Ks := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)

@@ -66,6 +66,9 @@ modulo torsion. If `B x x > 0`, or if `B_K` is nondegenerate, `x` has infinite o
   positive cone.
 * `QuadraticForm.polar_pos_iff_polar_pos`: under the same hypotheses, that sign tells the two
   components of the positive cone apart.
+* `LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one`: a symmetric bilinear form with
+  positive index at most one is negative semidefinite on the orthogonal complement of every vector
+  of positive square.
 * `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos`,
   `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`: for the scalar extension
   `B_K` of a symmetric integral form, a class `x` with `B x x > 0`, or of infinite order with
@@ -153,20 +156,27 @@ theorem eq_zero_of_mem_orthogonal_of_nonneg (hQ : Q.Nondegenerate) {P : Submodul
   by_contra hx0'
   exact hQ.polarBilin_ne_zero hx0' (LinearMap.ext fun z ↦ hpolar z)
 
+omit [IsStrictOrderedRing K] [FiniteDimensional K M] in
+/-- When the positive index of inertia is at most one, a vector `y` with `Q y > 0` spans a maximal
+positive-definite subspace, and a vector `x` with `polar Q x y = 0` is orthogonal to it. -/
+private theorem sigPos_le_finrank_span_singleton_and_mem_orthogonal (hsig : sigPos Q ≤ 1)
+    {x y : M} (hy : 0 < Q y) (hxy : polar Q x y = 0) :
+    sigPos Q ≤ finrank K (K ∙ y) ∧ x ∈ LinearMap.BilinForm.orthogonal Q.polarBilin (K ∙ y) := by
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    simp at hy
+  refine ⟨by rwa [finrank_span_singleton hy0],
+    LinearMap.BilinForm.mem_orthogonal_iff.mpr fun w hw ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw
+  rw [polarBilin_apply_apply, polar_smul_left, polar_comm, hxy, smul_zero]
+
 /-- **The light-cone lemma.** If `Q` is nondegenerate with positive index of inertia at most one,
 then a vector `x` with `Q x ≥ 0` which is polar-orthogonal to a vector `y` with `Q y > 0`
 vanishes. -/
 theorem eq_zero_of_polar_eq_zero_of_nonneg (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1)
     {x y : M} (hy : 0 < Q y) (hxy : polar Q x y = 0) (hx : 0 ≤ Q x) : x = 0 := by
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    simp at hy
-  refine eq_zero_of_mem_orthogonal_of_nonneg hQ (P := K ∙ y)
-    (posDef_restrict_span_singleton hy) ?_ ?_ hx
-  · rwa [finrank_span_singleton hy0]
-  · refine LinearMap.BilinForm.mem_orthogonal_iff.mpr fun w hw ↦ ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw
-    rw [polarBilin_apply_apply, polar_smul_left, polar_comm, hxy, smul_zero]
+  obtain ⟨hdim, horth⟩ := sigPos_le_finrank_span_singleton_and_mem_orthogonal hsig hy hxy
+  exact eq_zero_of_mem_orthogonal_of_nonneg hQ (posDef_restrict_span_singleton hy) hdim horth hx
 
 /-- **The sign of a pairing with a causal vector is constant on each half of the positive cone.**
 Let `Q` be nondegenerate with positive index of inertia at most one, and let `x ≠ 0` satisfy
@@ -216,6 +226,19 @@ theorem polar_pos_iff_polar_pos (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1) {
   linarith
 
 end QuadraticForm
+
+/-- **Negativity off a positive vector when the positive index is one.** Let `B` be a symmetric
+bilinear form with positive index of inertia at most one, and let `B h h > 0`. Then `B` is negative
+semidefinite on the orthogonal complement of `h`: `B d d ≤ 0` whenever `B d h = 0`. This is the
+hypothesis of the lemmas in `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex`. -/
+theorem LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one {K M : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {B : LinearMap.BilinForm K M} (hB : B.IsSymm) (hsig : sigPos B.toQuadraticMap ≤ 1) {h d : M}
+    (hh : 0 < B h h) (hd : B d h = 0) : B d d ≤ 0 := by
+  obtain ⟨hdim, horth⟩ := QuadraticForm.sigPos_le_finrank_span_singleton_and_mem_orthogonal
+    (Q := B.toQuadraticMap) (x := d) (y := h) hsig hh
+    (by rw [LinearMap.BilinMap.polar_toQuadraticMap, hB.eq h d, hd, add_zero])
+  exact QuadraticForm.apply_nonpos_of_mem_orthogonal (posDef_restrict_span_singleton hh) hdim horth
 
 /-! ### Scalar extensions of integral forms -/
 

@@ -88,7 +88,8 @@ theorem fderiv_mpullbackWithin_mfderiv_eq_zero_of_forall_eq_zero
       (mdifferentiableAt_timeDependentFlowOf hX₁
         (mem_timeDependentFlowDomain_of_forall_eq_zero (fun u ↦ hz u y) τ u)) hg w
     rw [show timeDependentFlowOf X τ u ∘ g = g from funext fun y' ↦
-      timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ (fun u ↦ hz u y') τ u] at h
+      timeDependentFlowOf_eq_self_of_forall_eq_zero
+        (fun _ ↦ hX₁.contMDiffAt) (fun u ↦ hz u y') τ u] at h
     exact h.symm
   exact apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero hX (fun u ↦ hz u y) τ
     (ContinuousLinearMap.id ℝ E) hconst
@@ -106,7 +107,8 @@ private theorem exists_contMDiffAt_comp_mfderiv_timeDependentFlowOf
           E →L[ℝ] E).comp ((mfderiv I I (timeDependentFlowOf X s t) (g y) : E →L[ℝ] E).comp
             ((trivializationAt E (TangentSpace I) (g r₀.2.2)).symmL ℝ (g y))) := by
   have hfix (s t : ℝ) (y : N) : timeDependentFlowOf X s t (g y) = g y :=
-    timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by simp)) (fun u ↦ hz u y) s t
+    timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ (hX.of_le (by simp)).contMDiffAt) (fun u ↦ hz u y) s t
   refine ⟨_, ContMDiffAt.mfderiv (f := fun r : ℝ × ℝ × N ↦ timeDependentFlowOf X r.1 r.2.1)
     (g := fun r ↦ g r.2.2) (x₀ := r₀) (m := ∞) (n := ∞)
     (contMDiffAt_timeDependentFlowOf_comp (n := ⊤) le_top hX

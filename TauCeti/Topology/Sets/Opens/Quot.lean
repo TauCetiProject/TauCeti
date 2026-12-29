@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Order.Hom.Set
 
 /-!
 # Open sets of a quotient space
@@ -118,16 +119,14 @@ way, to the families of open sets `U i ⊆ X i` with `a.2 ∈ U a.1 ↔ b.2 ∈ 
 def opensQuotSigmaEquiv :
     Opens (Quot r) ≃o
       {U : ∀ i, Opens (X i) // ∀ a b, r a b → (a.2 ∈ U a.1 ↔ b.2 ∈ U b.1)} :=
-  (opensQuotEquiv r).trans
-    { toEquiv := opensSigmaEquiv.toEquiv.subtypeEquiv fun _ => by simp
-      map_rel_iff' := opensSigmaEquiv.map_rel_iff }
+  (opensQuotEquiv r).trans (opensSigmaEquiv.subtypeEquiv fun _ => by simp)
 
 /-- A point of `X i` lies in the `i`-th open set of the family of `V` exactly when its class lies
 in `V`. -/
 @[simp]
 lemma mem_opensQuotSigmaEquiv (V : Opens (Quot r)) (i : ι) (x : X i) :
-    x ∈ (opensQuotSigmaEquiv r V).val i ↔ Quot.mk r ⟨i, x⟩ ∈ V :=
-  Iff.rfl
+    x ∈ (opensQuotSigmaEquiv r V).val i ↔ Quot.mk r ⟨i, x⟩ ∈ V := by
+  simp [opensQuotSigmaEquiv]
 
 /-- The class of a point lies in the open set of a compatible family exactly when the point lies
 in the corresponding open set of the family. -/
@@ -135,8 +134,8 @@ in the corresponding open set of the family. -/
 lemma mem_opensQuotSigmaEquiv_symm
     (U : {U : ∀ i, Opens (X i) // ∀ a b, r a b → (a.2 ∈ U a.1 ↔ b.2 ∈ U b.1)})
     (i : ι) (x : X i) :
-    Quot.mk r ⟨i, x⟩ ∈ (opensQuotSigmaEquiv r).symm U ↔ x ∈ U.val i :=
-  Iff.rfl
+    Quot.mk r ⟨i, x⟩ ∈ (opensQuotSigmaEquiv r).symm U ↔ x ∈ U.val i := by
+  simp [opensQuotSigmaEquiv]
 
 end Sigma
 

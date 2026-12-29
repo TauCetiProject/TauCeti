@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
 # Satake parameters and Satake angles of a newform
@@ -98,28 +99,21 @@ theorem satakeParameters_def (f : Newform N k) (p : ℕ) :
     f.satakeParameters p = (X ^ 2 - C ((qExpansion 1 f.toCuspForm).coeff p) * X +
       C (f.dirichletLift p * (p : ℂ) ^ (k - 1))).roots := (rfl)
 
-/-- The monic quadratic `X² - a X + c` in the shape `C a * X ^ 2 + C b * X + C c` of Mathlib's
-quadratic Vieta formulas. -/
-private theorem X_sq_sub_C_mul_X_add_C (a c : ℂ) :
-    X ^ 2 - C a * X + C c = C 1 * X ^ 2 + C (-a) * X + C c := by
-  simp [sub_eq_add_neg]
-
 /-- **The Satake parameters are characterised by their sum and product**: `{α, β}` are the
 Satake parameters of `f` at `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`. -/
 theorem satakeParameters_eq_pair_iff (f : Newform N k) (p : ℕ) {α β : ℂ} :
     f.satakeParameters p = {α, β} ↔
       α + β = (qExpansion 1 f.toCuspForm).coeff p ∧
         α * β = f.dirichletLift p * (p : ℂ) ^ (k - 1) := by
-  rw [satakeParameters_def, X_sq_sub_C_mul_X_add_C,
-    roots_quadratic_eq_pair_iff_of_ne_zero one_ne_zero]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨by linear_combination h₁, by linear_combination -h₂⟩
+  rw [satakeParameters_def, roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff]
+  exact and_congr eq_comm eq_comm
 
 /-- The Satake parameters at `p` form an unordered pair. -/
 theorem exists_satakeParameters_eq_pair (f : Newform N k) (p : ℕ) :
     ∃ α β : ℂ, f.satakeParameters p = {α, β} := by
   apply Multiset.card_eq_two.mp
-  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree, X_sq_sub_C_mul_X_add_C,
-    natDegree_quadratic one_ne_zero]
+  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree,
+    (isMonicOfDegree_sub_add_two _ _).natDegree_eq]
 
 /-- There are two Satake parameters at `p`, counted with multiplicity. -/
 @[simp]
@@ -134,13 +128,8 @@ theorem mem_satakeParameters_iff (f : Newform N k) (p : ℕ) (z : ℂ) :
     z ∈ f.satakeParameters p ↔
       z ^ 2 - (qExpansion 1 f.toCuspForm).coeff p * z +
         f.dirichletLift p * (p : ℂ) ^ (k - 1) = 0 := by
-  rw [satakeParameters_def, mem_roots', X_sq_sub_C_mul_X_add_C]
-  simp only [IsRoot.def, eval_add, eval_mul, eval_C, eval_pow, eval_X]
-  constructor
-  · rintro ⟨-, h⟩
-    linear_combination h
-  · refine fun h ↦ ⟨fun h0 ↦ by simpa using congrArg (AddMonoidAlgebra.coeff · 2) h0,
-      by linear_combination h⟩
+  rw [satakeParameters_def, mem_roots', and_iff_right (isMonicOfDegree_sub_add_two _ _).ne_zero]
+  simp only [IsRoot.def, eval_add, eval_sub, eval_mul, eval_C, eval_pow, eval_X]
 
 /-- The Satake parameters at `p` sum to the Fourier coefficient `a_p`. -/
 @[simp]

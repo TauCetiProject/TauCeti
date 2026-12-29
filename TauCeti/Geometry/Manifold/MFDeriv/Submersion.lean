@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -41,18 +42,9 @@ theorem mvfderiv_comp_surjective {f : M → F} {x : M}
     (hf : Function.Surjective (mfderiv I 𝓘(𝕜, F) f x))
     (L : F →L[𝕜] G) (hL : Function.Surjective L) :
     Function.Surjective (mvfderiv I (L ∘ f) x) := by
-  by_cases hfd : MDifferentiableAt I 𝓘(𝕜, F) f x
-  · rw [mvfderiv_comp x L.mdifferentiableAt hfd, mvfderiv_eq_fderiv, L.fderiv]
-    exact hL.comp ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) (f x)).surjective.comp hf)
-  -- Without differentiability the derivative is `0`, so `F`, and hence `G`, is the zero space.
-  rw [mfderiv_zero_of_not_mdifferentiableAt hfd] at hf
-  have : Subsingleton G := ⟨fun a b ↦ by
-    obtain ⟨u, rfl⟩ := hL a
-    obtain ⟨v, rfl⟩ := hL b
-    obtain ⟨_, rfl⟩ := hf u
-    obtain ⟨_, rfl⟩ := hf v
-    rfl⟩
-  exact fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
+  rw [mvfderiv, ContinuousLinearMap.coe_comp]
+  exact (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (L (f x))).surjective.comp <|
+    surjective_mfderiv_comp (by rw [L.mfderiv_eq]; exact hL) hf
 
 /-- Finitely many scalar functions with linearly independent differentials at `φ v`, read through a
 map `φ` from a normed space which is differentiable at `v` with surjective differential, have a

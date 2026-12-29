@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Invertible
@@ -22,6 +23,9 @@ holds exactly when `x = y`: the equation says `u • x = u • y`. Such equation
 relations whose two sides share a term, for example the relation of an under-strand at a crossing
 of a link diagram whose incoming arc is also its outgoing arc.
 
+If `c * a = 1`, then combining `a • x + (1 - a) • y` with `y` with weight `c` gives back `x`
+(`TauCeti.smul_add_one_sub_smul_cancel`).
+
 The braid relation `TauCeti.smul_add_one_sub_smul_braid_relation` compares two ways of crossing
 three values pairwise by affine combinations. It is the self-distributivity of the Alexander
 quandle, and gives the invariance of the Alexander module of a link diagram under the third
@@ -35,6 +39,9 @@ additive map commutes with halving (`TauCeti.map_invOf_two_smul`).
 
 Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
 multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
+
+A scalar from a field acts on a nonzero vector of a module over an algebra by zero only if it is
+zero (`TauCeti.algebraMap_smul_eq_zero_iff`).
 -/
 
 public section
@@ -52,6 +59,14 @@ theorem _root_.IsSMulRegular.eq_smul_add_one_sub_smul_iff {R M : Type*} [Ring R]
     exact hu hux
   · rintro rfl
     rw [add_sub_cancel]
+
+/-- If `c * a = 1`, then the affine combination with weight `c` of `a • x + (1 - a) • y` and `y`
+is `x`. -/
+theorem smul_add_one_sub_smul_cancel {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {c a : R} (h : c * a = 1) (x y : M) :
+    c • (a • x + (1 - a) • y) + (1 - c) • y = x := by
+  simp only [smul_add, sub_smul, smul_sub, smul_smul, one_smul, h]
+  abel
 
 /-- **The braid relation for affine combinations.** Three strands enter a triangle with values
 `a`, `b`, `c` and cross pairwise; at a crossing of two strands with entering values `x` and `y`,
@@ -123,5 +138,15 @@ theorem eq_neg_div_smul_of_smul_add_smul_eq_zero {K M : Type*} [Field K] [AddCom
     b = -(s / t) • a := by
   rw [← inv_smul_smul₀ ht b, eq_neg_of_add_eq_zero_right h]
   module
+
+/-- Let `A` be an algebra over a field `k`, and `m` an element of an `A`-module. The image of
+`c : k` in `A` kills `m` exactly when `c = 0` or `m = 0`. No action of `k` on the module is
+assumed. -/
+theorem algebraMap_smul_eq_zero_iff {k A M : Type*} [Semifield k] [Semiring A] [Algebra k A]
+    [AddCommMonoid M] [Module A M] {c : k} {m : M} :
+    algebraMap k A c • m = 0 ↔ c = 0 ∨ m = 0 := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · simpa [hc] using ((IsUnit.mk0 c hc).map (algebraMap k A)).smul_eq_zero
 
 end TauCeti

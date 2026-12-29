@@ -15,9 +15,10 @@ public import Mathlib.Topology.Baire.BaireMeasurable
 
 Let `X` be a measurable space and `Y` a second countable topological space with its Borel
 σ-algebra. For measurable sets `s ⊆ X × Y` and `U ⊆ Y`, the set of `x` whose section
-`(x, ·) ⁻¹' s` is not meagre in `U` is measurable: the category quantifier "for non-meagrely many
-`y ∈ U`" preserves Borel sets. Taking `U = univ`, the sets of `x` whose section is meagre, or
-comeagre, are measurable. No Baire hypothesis on `Y` and no topology on `X` is needed.
+`(x, ·) ⁻¹' s` meets `U` in a set that is not meagre in `Y` is measurable: the category quantifier
+"for non-meagrely many `y ∈ U`" preserves Borel sets. Taking `U = univ`, the sets of `x` whose
+section is meagre, or comeagre, are measurable. No Baire hypothesis on `Y` and no topology on `X` is
+needed.
 
 The proof is an induction over the product σ-algebra, for all open `U` at once; a measurable `U`
 is then absorbed into `s`, since `U ∩ (x, ·) ⁻¹' s` is the section of `s ∩ univ ×ˢ U`. For a
@@ -133,8 +134,8 @@ private theorem MeasurableSet.setOf_not_isMeagre_inter_prodMk_left_of_isOpen {s 
       ofPred_exists] using MeasurableSet.iUnion fun i => ih i hU
 
 /-- **The Montgomery–Novikov theorem.** For measurable sets `s ⊆ X × Y` and `U ⊆ Y`, with `Y`
-second countable and Borel, the set of `x` whose section `(x, ·) ⁻¹' s` is not meagre in `U` is
-measurable. -/
+second countable and Borel, the set of `x` whose section `(x, ·) ⁻¹' s` meets `U` in a set that is
+not meagre in `Y` is measurable. -/
 theorem MeasurableSet.setOf_not_isMeagre_inter_prodMk_left {s : Set (X × Y)} (hs : MeasurableSet s)
     {U : Set Y} (hU : MeasurableSet U) : MeasurableSet {x | ¬ IsMeagre (U ∩ (x, ·) ⁻¹' s)} := by
   -- `U ∩ (x, ·) ⁻¹' s` is the section of `s ∩ univ ×ˢ U` at `x`.

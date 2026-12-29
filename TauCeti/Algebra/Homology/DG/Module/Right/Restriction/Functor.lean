@@ -181,6 +181,37 @@ theorem restrictScalarsCohomologyEquiv_cohomologyAction (f : DGAlgHom hA hB)
         (restrictScalarsCohomologyEquiv f M x) :=
   M.isDGRightModule.restrictScalarsCohomologyEquiv_cohomologyAction f c x
 
+/-- **The identification `H(f^* M) ≃ H(M)` preserves degrees**, on the bundled restricted object: a
+class of the restricted object has degree `p` exactly when its image does. This is
+`TauCeti.IsDGRightModule.restrictScalarsCohomologyEquiv_mem_cohomologyGrading_iff`, stated here
+because `restrictScalars` is not exposed. -/
+@[simp]
+theorem restrictScalarsCohomologyEquiv_mem_cohomologyGrading_iff (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) {p : ℤ}
+    {x : ((restrictScalars f).obj M).isDGRightModule.Cohomology} :
+    restrictScalarsCohomologyEquiv f M x ∈ M.isDGRightModule.cohomologyGrading p ↔
+      x ∈ ((restrictScalars f).obj M).isDGRightModule.cohomologyGrading p :=
+  M.isDGRightModule.restrictScalarsCohomologyEquiv_mem_cohomologyGrading_iff f
+
+/-- **Restriction of scalars does not change module cohomology in a single degree**, on the bundled
+restricted object: the identification `H(f^* M) ≃ H(M)` restricts to `H^p(f^* M) ≃ H^p(M)`. This
+is `TauCeti.IsDGRightModule.restrictScalarsCohomologyGradingEquiv`, stated here because
+`restrictScalars` is not exposed. -/
+noncomputable def restrictScalarsCohomologyGradingEquiv (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) (p : ℤ) :
+    ((restrictScalars f).obj M).isDGRightModule.cohomologyGrading p ≃ₗ[R]
+      M.isDGRightModule.cohomologyGrading p :=
+  M.isDGRightModule.restrictScalarsCohomologyGradingEquiv f p
+
+/-- The identification `H^p(f^* M) ≃ H^p(M)` is the restriction of `H(f^* M) ≃ H(M)`. -/
+@[simp]
+theorem coe_restrictScalarsCohomologyGradingEquiv_apply (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) (p : ℤ)
+    (x : ((restrictScalars f).obj M).isDGRightModule.cohomologyGrading p) :
+    (restrictScalarsCohomologyGradingEquiv f M p x : M.isDGRightModule.Cohomology) =
+      restrictScalarsCohomologyEquiv f M x :=
+  M.isDGRightModule.coe_restrictScalarsCohomologyGradingEquiv_apply f p x
+
 /-- A **morphism into a restriction of scalars** `M ⟶ f^* N`, from a map of the underlying modules
 over the ground ring that is semilinear along `f` for the actions, `φ (x · a) = φ x · f a`,
 preserves the degrees and commutes with the differentials. -/

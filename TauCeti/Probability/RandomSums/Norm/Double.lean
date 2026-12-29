@@ -31,6 +31,11 @@ nonzero moment vanishes only at the zero array
 columns preserves the double norm of a probability law
 (`MeasureTheory.Measure.doubleNorm_extend_zero`).
 
+Conditioning on the column coefficients writes the double norm for a σ-finite law as the Lˢ
+average of the random norms of the resulting combinations of columns
+(`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_lawNorm_left`), so estimates for single random sums
+can be applied for each fixed value of the column coefficients.
+
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
 of the double `u`-random norms of the array multiplied entrywise by independent `g`-distributed
@@ -102,6 +107,16 @@ theorem _root_.MeasureTheory.stronglyMeasurable_sum_sum_mul_smul (x : ι × κ �
 theorem doubleNorm_exponent_zero (x : ι × κ → E) : doubleNorm ν 0 x = 0 := by
   rw [doubleNorm_def,
     eLpNorm_exponent_zero (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+
+/-- Conditioning on the column coefficients: the double random norm of an array is the Lˢ norm,
+over the column coefficients `w`, of the random norms of the tuples `i ↦ ∑ j, wⱼ • x (i, j)`. This
+holds for every σ-finite coefficient law and at every exponent. -/
+theorem doubleNorm_eq_eLpNorm_lawNorm_left [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s x = eLpNorm (fun w : κ → 𝕜 ↦ lawNorm ν s fun i ↦ ∑ j, w j • x (i, j)) s
+      (Measure.pi fun _ : κ ↦ ν) := by
+  rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+  simp only [lawNorm_def, Finset.smul_sum, smul_smul]
 
 /-- The double random norm of an array is lower semicontinuous in the array, for every
 coefficient law and every exponent, including laws without finite moments. -/

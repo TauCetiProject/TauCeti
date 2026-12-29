@@ -36,6 +36,9 @@ counit, giving the suspended module Stasheff equation in the form
   differential.
 * `TauCeti.AInfinityRightModule.ofBarDifferential`: construct a module by checking the
   square-zero law on its Taylor component.
+* `TauCeti.ungradedTaylorMap`: the Taylor map on `M ⊗ Tᶜ(A)` of a family of multilinear maps, with
+  no Koszul twists. It supplies the Taylor maps of `ℤ`-graded structures built from ungraded ones,
+  and, applied to Koszul-twisted operations, that of a curved right `A∞` module.
 
 The convention follows Getzler--Jones, *A-infinity algebras and the cyclic bar complex*,
 Sections 1--2, and Keller, *Introduction to A-infinity algebras and modules*, Section 4.
@@ -235,5 +238,31 @@ theorem ext {MM NN : AInfinityRightModule AA M} (hG : MM.grading = NN.grading)
       rfl
 
 end AInfinityRightModule
+
+/-! ### Taylor maps of families of multilinear maps -/
+
+section UngradedTaylorMap
+
+variable {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- The Taylor map on `M ⊗ Tᶜ(A)` of a family `F n : A^{⊗ n} → Hom(M, N)` of multilinear maps,
+such as the operations of an ungraded `A∞` module or the components of a morphism or of a homotopy
+of ungraded modules: on the summand `M ⊗ A^{⊗ n}` it is `x ⊗ a ↦ F n a x`
+(`TauCeti.ungradedTaylorMap_tmul_of_tprod`). In characteristic two, where Koszul twists are the
+identity, it is the Taylor map of the corresponding `ℤ`-graded structure. -/
+noncomputable def ungradedTaylorMap
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) :
+    (M ⊗[R] TensorWords R A) →ₗ[R] N :=
+  TensorProduct.lift (DirectSum.toModule R ℕ (M →ₗ[R] N) fun n ↦ PiTensorProduct.lift (F n)).flip
+
+/-- On a pure word, the Taylor map of a family evaluates its member with that many inputs. -/
+@[simp]
+theorem ungradedTaylorMap_tmul_of_tprod
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) (n : ℕ)
+    (x : M) (a : Fin n → A) :
+    ungradedTaylorMap F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) = F n a x := by
+  simp [ungradedTaylorMap, TensorWords.of_def]
+
+end UngradedTaylorMap
 
 end TauCeti

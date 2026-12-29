@@ -71,20 +71,11 @@ morphism `ζ : N ⟶ N'` of local systems keeps a cochain vanishing on those sim
 def smallRelativeCochainComplexCoefficientMap (ζ : N ⟶ N') :
     smallRelativeCochainComplex N U V ⟶ smallRelativeCochainComplex N' U V :=
   smallRelativeCochainComplexLift
-    (smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ) (by
-    ext n c : 3
-    obtain ⟨hU, hV⟩ := (exists_smallRelativeCochainComplexι_f_apply_eq_iff N U V n
-      ((smallRelativeCochainComplexι N U V).f n c)).1 ⟨c, rfl⟩
-    -- Restriction to `U` and to `V` commutes with the change of coefficients.
-    obtain ⟨c', hc'⟩ := (exists_smallRelativeCochainComplexι_f_apply_eq_iff N' U V n
-      ((cochainComplexCoefficientMap ζ).f n ((smallRelativeCochainComplexι N U V).f n c))).2
-      ⟨by rw [cochainComplexPullback_coefficient_naturality_f_apply, hU, map_zero],
-        by rw [cochainComplexPullback_coefficient_naturality_f_apply, hV, map_zero]⟩
-    simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
-      HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
-    rw [← hc', ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
-      smallRelativeCochainComplexι_unionCochainComplexToSmall]
-    simp)
+    (smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ)
+    (by rw [Category.assoc, cochainComplexPullback_coefficient_naturality,
+          smallRelativeCochainComplexι_comp_cochainComplexPullback_left_assoc, zero_comp])
+    (by rw [Category.assoc, cochainComplexPullback_coefficient_naturality,
+          smallRelativeCochainComplexι_comp_cochainComplexPullback_right_assoc, zero_comp])
 
 /-- Change of coefficients on the cochains vanishing on the simplices of `U` and of `V` is change of
 coefficients on the cochains of `X`. -/
@@ -92,7 +83,7 @@ coefficients on the cochains of `X`. -/
 lemma smallRelativeCochainComplexCoefficientMap_comp_smallRelativeCochainComplexι (ζ : N ⟶ N') :
     smallRelativeCochainComplexCoefficientMap U V ζ ≫ smallRelativeCochainComplexι N' U V =
       smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ :=
-  smallRelativeCochainComplexLift_ι _ _
+  smallRelativeCochainComplexLift_ι _ _ _
 
 /-- In each degree, the inclusion into the cochains of `X` commutes with change of coefficients. -/
 @[reassoc, elementwise (attr := simp)]

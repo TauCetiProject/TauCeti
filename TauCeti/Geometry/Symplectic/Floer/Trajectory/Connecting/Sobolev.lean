@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Cylinder.W1p
+public import TauCeti.Analysis.Sobolev.Strip.Jet
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+
+/-!
+# Connecting trajectories from Sobolev perturbations
+
+Perturbing an approximate solution of the Floer equation in a symplectic vector space `(V, ω)`, such
+as a pre-glued map `w`, by a section in `W^{1,q}(ℝ × S¹, V)` with `q > 2` gives a solution
+`u` whose derivative differs from that of `w` by an element of `L^q`. Since `q ≠ 2`, this does not
+say that `u` has finite energy. This file shows that it does: a smooth solution `u` with values in a
+compact set on which `ω` tames `J`, whose loops converge uniformly to one-periodic orbits as
+`s → ± ∞`, is a connecting trajectory as soon as `∂_s u` is the sum of a bounded continuous function
+of period one in `t` and of a function in `L^q` for some `2 ≤ q < ∞`
+(`TauCeti.SymplecticForm.isConnectingTrajectory_of_memLp_fderiv_sub`). In particular a weak solution
+`w + ξ` with values in the compact set is a connecting trajectory, when `w` is smooth with bounded
+`∂_s w` and has the right ends and `ξ ∈ W^{1,q}(ℝ × S¹, V)`
+(`TauCeti.SymplecticForm.isConnectingTrajectory_add_continuousValue`).
+
+The finiteness of the energy is the case of data independent of `s` of the corresponding statement
+for continuation cylinders (`TauCeti.SymplecticForm.mem_connectingCylinderSet_of_memLp_fderiv_sub`):
+the derivative of `u` is bounded, so the actions of the loops of `u` converge to the actions of the
+orbits at the ends, and their difference is the energy.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 1, on the equivalence of finite energy and convergence at the ends.
+-/
+
+public section
+
+open Filter Function MeasureTheory Metric Set Topology
+open scoped ENNReal NNReal
+
+namespace TauCeti.SymplecticForm
+
+open CylinderSobolev (continuousValue continuousValue_add_one)
+open StripSobolev (stripMeasure)
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V} {q : ℝ≥0∞}
+
+/-- **Floer solutions at finite `W^{1,q}` distance from a map with bounded `s`-derivative are
+connecting trajectories.** Let `u` be a smooth solution of the Floer equation of period one in `t`,
+with values in a compact set `K` on which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly
+to orbits `x₀` as `s → -∞` and `x₁` as `s → ∞`. Let `g` be a bounded continuous map of period one
+in `t` such that `∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q < ∞`. Then `u` is a
+connecting trajectory from `x₀` to `x₁`; that is, it has finite energy. -/
+theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ ∞)
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hu : ContDiff ℝ (⊤ : ℕ∞) u) (huper : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (huK : ∀ z, u z ∈ K)
+    (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
+    (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop)
+    {g : ℝ × ℝ → V} (hg : Continuous g) (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
+    (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ u :=
+  mem_connectingCylinderSet_comp_snd_iff.1 <|
+    mem_connectingCylinderSet_of_memLp_fderiv_sub
+      (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) hH (R := 0) u)
+      (hH.comp (contDiff_fst.snd.prodMk contDiff_snd))
+      (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) hK (fun z ↦ hJt z.2)
+      hx₀ hx₁ hq hqt hu huper huK hufl hu₀ hu₁ hg hgper hgM hug
+
+/-- **Weak solutions near a map with the right ends are connecting trajectories.** Let `w` be a
+smooth map of period one in `t` with bounded `∂_s w`, whose loops converge uniformly to orbits `x₀`
+as `s → -∞` and `x₁` as `s → ∞`, and let `2 < q < ∞`. If `w + ξ`, with `ξ ∈ W^{1,q}(ℝ × S¹, V)`,
+takes values in a compact set `K` on which `ω` tames `J` and solves the Floer equation almost
+everywhere, then it is a connecting trajectory in `K` from `x₀` to `x₁`. -/
+theorem isConnectingTrajectory_add_continuousValue [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) {w : ℝ × ℝ → V}
+    (hw : ContDiff ℝ (⊤ : ℕ∞) w) (hwper : ∀ s, Periodic (fun t ↦ w (s, t)) 1)
+    (hw₀ : TendstoUniformly (fun s t ↦ w (s, t)) x₀ atBot)
+    (hw₁ : TendstoUniformly (fun s t ↦ w (s, t)) x₁ atTop) {M : ℝ}
+    (hM : ∀ z, ‖fderiv ℝ w z (1, 0)‖ ≤ M) {ξ : CylinderSobolev.W1p V q}
+    (hmem : ∀ z, w z + continuousValue q ξ z ∈ K)
+    (hξ : ∀ᵐ z ∂stripMeasure,
+      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
+          (J z.2 (w z + continuousValue q ξ z)).toLinearMap.toContinuousLinearMap
+            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
+              ω.hamiltonianVectorField (H z.2) (w z + continuousValue q ξ z)) = 0) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ fun z ↦ w z + continuousValue q ξ z := by
+  have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
+  have h1 : (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
+  obtain ⟨hsm, hfl⟩ :=
+    ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt
+      le_top (H := fun z ↦ H z.2) (J := fun z ↦ J z.2)
+      (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hHper)
+      (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) hw hwper hξ
+  have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
+    CylinderSobolev.tendstoUniformly_continuousValue hq hqt ξ hl
+  refine isConnectingTrajectory_of_memLp_fderiv_sub hq.le hqt (hH.of_le h2) (hJ.of_le h2) hJper hK
+    hJt hx₀ hx₁ hsm (fun s t ↦ ?_) hmem
+    hfl (by simpa only [add_zero, Pi.add_def] using hw₀.add (hdecay atBot_le_cocompact))
+    (by simpa only [add_zero, Pi.add_def] using hw₁.add (hdecay atTop_le_cocompact))
+    (((hw.of_le h1).continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t]) hM
+    (CylinderSobolev.memLp_fderiv_add_continuousValue_sub hq hqt (hw.of_le h1) (hsm.of_le h1) _)
+  simp only [hwper s t, continuousValue_add_one hq hqt]
+
+end TauCeti.SymplecticForm

@@ -71,6 +71,10 @@ nonzero maps from only finitely many of a family of pairwise non-isomorphic simp
 * `IsSemisimpleModule.smul_eq_ite_of_injective`: such an element acts in the same way on every
   simple module embedded in the semisimple module.
 
+* `IsSemisimpleModule.exists_forall_smul_eq_ite_of_pairwise`: for finitely many pairwise
+  non-isomorphic simple modules whose product is finite over its endomorphism ring, an element of
+  the ring acts as the identity on one of them and as zero on the others.
+
 * `IsIsotypic.isotypicComponents_eq_singleton_top`: a nonzero isotypic semisimple module is its
   only isotypic component.
 -/
@@ -321,6 +325,24 @@ theorem smul_eq_ite_of_injective {X : Type*} [AddCommGroup X] [Module R X]
   rw [← map_smul, hiff] at hy
   apply hf
   split_ifs at hy ⊢ <;> simpa using hy
+
+/-- **Separating pairwise non-isomorphic simple modules.** For finitely many pairwise
+non-isomorphic simple modules `T j` whose product is finite over its endomorphism ring, some
+`e : R` acts as the identity on `T i` and as zero on every other `T j`: the isotypic projection of
+`∏ j, T j` onto its `T i`-component (`IsSemisimpleModule.exists_forall_smul_eq_ite`). -/
+theorem exists_forall_smul_eq_ite_of_pairwise {ι : Type*} [Finite ι] [DecidableEq ι]
+    {T : ι → Type*} [∀ j, AddCommGroup (T j)] [∀ j, Module R (T j)] [∀ j, IsSimpleModule R (T j)]
+    [Module.Finite (Module.End R (∀ j, T j)) (∀ j, T j)]
+    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (i : ι) :
+    ∃ e : R, ∀ j (y : T j), e • y = if i = j then y else 0 := by
+  cases nonempty_fintype ι
+  obtain ⟨e, he⟩ := exists_forall_smul_eq_ite (R := R) (M := ∀ j, T j) (T i)
+  refine ⟨e, fun j y ↦ ?_⟩
+  rw [smul_eq_ite_of_injective he (LinearMap.single R T j) (Pi.single_injective j)]
+  by_cases hij : i = j
+  · subst hij
+    rw [ite_eq_left ⟨LinearEquiv.refl R _⟩, ite_eq_left rfl]
+  · rw [ite_eq_right fun ⟨g⟩ ↦ (hT hij).false g, ite_eq_right hij]
 
 end Projection
 

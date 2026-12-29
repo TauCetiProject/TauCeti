@@ -38,6 +38,9 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
   on either pair of factors.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
+* `LinearMap.smul_eq_zero_of_lTensor_eq_zero` and `LinearMap.smul_mem_range_lTensor`: if `g ∘ f`,
+  respectively `f ∘ g`, is multiplication by `s`, then `s` kills the kernel, respectively the
+  cokernel, of `P ⊗ f`.
 * `LinearMap.baseChange_bijective_of_comp_eq_smul`: a linear map with scalar inverse composites
   becomes bijective after base change to an algebra in which both scalars are units.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
@@ -60,6 +63,8 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
 * `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
   `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map_of_eq_mul`: the same for semilinear maps, if the functionals agree
+  up to a factor.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm`: contraction against a product of
@@ -178,6 +183,20 @@ theorem lTensor_lTensor_of_comp_eq_smul {W A B : Type*} [Semiring W] [Algebra R 
     g₂.lTensor W (g₁.lTensor W x) = algebraMap R W r • x := by
   rw [← LinearMap.lTensor_comp_apply, hg, LinearMap.lTensor_smul, LinearMap.lTensor_id,
     LinearMap.smul_apply, LinearMap.id_apply, IsScalarTower.algebraMap_smul]
+
+/-- If `g ∘ f` is multiplication by `s`, then `s` kills the kernel of `P ⊗ f`. -/
+theorem smul_eq_zero_of_lTensor_eq_zero {f : M →ₗ[R] N} {g : N →ₗ[R] M} {s : R} (P : Type*)
+    [AddCommMonoid P] [Module R P] (h : g ∘ₗ f = s • .id) {x : P ⊗[R] M}
+    (hx : f.lTensor P x = 0) : s • x = 0 := by
+  have := congr($(congrArg (lTensor P) h) x)
+  simpa [lTensor_comp, hx] using this.symm
+
+/-- If `f ∘ g` is multiplication by `s`, then `s` kills the cokernel of `P ⊗ f`. -/
+theorem smul_mem_range_lTensor {f : M →ₗ[R] N} {g : N →ₗ[R] M} {s : R} (P : Type*)
+    [AddCommMonoid P] [Module R P] (h : f ∘ₗ g = s • .id) (y : P ⊗[R] N) :
+    s • y ∈ range (f.lTensor P) := by
+  have := congr($(congrArg (lTensor P) h) y)
+  exact ⟨g.lTensor P y, by simpa [lTensor_comp] using this⟩
 
 /-- A linear map `f` with two scalar inverse composites, `g ∘ₗ f = r • id` and `f ∘ₗ g = s • id`,
 becomes bijective after base change to any algebra `A` in which both scalars become units. -/
@@ -329,6 +348,19 @@ theorem tensorComponent_map {M' : Type x} {N' : Type y}
   induction t using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul m n => simp
+
+/-- Contraction is natural for semilinear maps `f` and `g` along a ring homomorphism `σ`: if the
+functionals satisfy `psi (g n) = u * σ (phi n)`, then contracting `f m ⊗ g n` against `psi` is `u`
+times the image under `f` of the contraction of `m ⊗ n` against `phi`. -/
+theorem tensorComponent_map_of_eq_mul {A B V W V' W' : Type*} [CommSemiring A] [CommSemiring B]
+    {σ : A →+* B} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+    [AddCommMonoid V'] [Module B V'] [AddCommMonoid W'] [Module B W'] {phi : W →ₗ[A] A}
+    {psi : W' →ₗ[B] B} {g : W →ₛₗ[σ] W'} {u : B} (h : ∀ n, psi (g n) = u * σ (phi n))
+    (f : V →ₛₗ[σ] V') (t : V ⊗[A] W) :
+    tensorComponent psi (TensorProduct.map f g t) = u • f (tensorComponent phi t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m n => simp [h, mul_smul]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 /-- Taking a right tensor component commutes with a map on the left factor. -/
 @[simp]
