@@ -91,7 +91,7 @@ theorem integral_inv_sq_sub_sq_of_re_pos {b : ℂ} (hbre : 0 < b.re) {x y : ℝ}
 
 /-- `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b` with `b = (1 + a²)^{1/2}`, for `Re a > 0`. -/
 theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
-    ∫ u in (0 : ℝ)..1, (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ =
+    ∫ u in (0 : ℝ)..1, (a ^ 2 + 1 - (u : ℂ) ^ 2)⁻¹ =
       log ((1 + sqrt (1 + a ^ 2)) / a) / sqrt (1 + a ^ 2) := by
   set b := sqrt (1 + a ^ 2)
   have hb2 : b ^ 2 = 1 + a ^ 2 := sq_sqrt _
@@ -112,7 +112,7 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
     simpa only [Complex.sqrt] using sq_cpow_two_inv ha
   simp only [ofReal_one, ofReal_zero, one_pow, zero_pow (by decide : 2 ≠ 0), sub_zero,
     add_zero, hr0, hr1, div_self hbne, log_one] at h
-  simpa only [ofReal_pow, hb2, add_comm] using h
+  simpa only [hb2, add_comm] using h
 
 /-- The integral of `1/(c² + u²)` between real endpoints for `Re c ≠ 0`. -/
 theorem integral_inv_sq_add_sq_of_re_ne_zero {c : ℂ} (hcre : c.re ≠ 0) (x y : ℝ) :

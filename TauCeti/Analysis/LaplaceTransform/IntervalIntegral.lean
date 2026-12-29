@@ -8,13 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 
 /-!
-# Laplace transforms of Poisson integrals
+# Laplace transforms of weighted interval integrals
 
-The order-zero Poisson weight is integrable on the unit interval. An exponential bound
-on the kernel therefore allows the Laplace transform to pass under the integral.
+An exponential bound on the kernel allows the Laplace transform to pass under
+an interval integral with any integrable weight.
 
 Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 `DLMF/Struve/Representations/Mellin.lean` (`laplace_poissonWeight`).
@@ -26,26 +25,23 @@ open Complex MeasureTheory Set
 
 namespace TauCeti
 
-/-- Fubini's theorem for the Laplace transform of a Poisson integral of order zero: if the
-kernel `k(t, s)` is measurable and bounded by `e^{βt}` for `t > 0`, `s ∈ (0, 1]`, then for
-`β < Re a` the function `t ↦ ∫₀¹ (1 − s²)^{−1/2} k(t, s) ds` has Laplace transform
-`∫₀¹ (1 − s²)^{−1/2} ∫₀^∞ e^{−at} k(t, s) dt ds`. -/
-theorem hasLaplace_integral_poissonWeight {a : ℂ} {β : ℝ} (hβ : β < a.re)
+/-- The Laplace transform commutes with integration against an integrable weight on
+the unit interval if the measurable kernel grows at most as `C exp(βt)` with `β < Re a`. -/
+theorem hasLaplace_intervalIntegral_mul {a : ℂ} {β C : ℝ} (hβ : β < a.re)
+    {w : ℝ → ℂ} (hw : IntervalIntegrable w volume 0 1)
     {k : ℝ → ℝ → ℂ} (hk : Measurable (Function.uncurry k))
-    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc (0 : ℝ) 1 → ‖k t s‖ ≤ Real.exp (β * t)) :
-    HasLaplace (fun t : ℝ => ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * k t s) a
-      (∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-        ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
-  set w : ℝ → ℂ := fun s => (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ)
-  have hw : IntegrableOn w (Ioc 0 1) := (intervalIntegrable_iff_integrableOn_Ioc_of_le
-    zero_le_one).1 (intervalIntegrable_one_sub_sq_cpow (by norm_num))
+    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc (0 : ℝ) 1 → ‖k t s‖ ≤ C * Real.exp (β * t)) :
+    HasLaplace (fun t : ℝ => ∫ s in (0 : ℝ)..1, w s * k t s) a
+      (∫ s in (0 : ℝ)..1, w s * ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
+  have hw := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 hw
   let μ := (volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioc (0 : ℝ) 1))
   set F : ℝ × ℝ → ℂ := fun p => exp (-a * p.1) * (w p.2 * k p.1 p.2)
   have hFm : AEStronglyMeasurable F μ := by
     have hk' : Measurable fun p : ℝ × ℝ => k p.1 p.2 := hk
-    exact Measurable.aestronglyMeasurable (by fun_prop)
-  have hG : Integrable (fun p : ℝ × ℝ => Real.exp ((β - a.re) * p.1) * ‖w p.2‖) μ :=
-    (integrableOn_exp_mul_Ioi (by linarith) 0).mul_prod hw.norm
+    exact (show Measurable (fun p : ℝ × ℝ => exp (-a * p.1)) by fun_prop).aestronglyMeasurable.mul
+      (hw.aestronglyMeasurable.comp_snd.mul hk'.aestronglyMeasurable)
+  have hG : Integrable (fun p : ℝ × ℝ => Real.exp ((β - a.re) * p.1) * (C * ‖w p.2‖)) μ :=
+    (integrableOn_exp_mul_Ioi (by linarith) 0).mul_prod (hw.norm.const_mul C)
   have hF : Integrable F μ := by
     refine hG.mono' hFm ?_
     simp only [μ]
@@ -55,9 +51,9 @@ theorem hasLaplace_integral_poissonWeight {a : ℂ} {β : ℝ} (hβ : β < a.re)
     have hre : (-a * (p.1 : ℂ)).re = -a.re * p.1 := by simp
     rw [norm_mul, norm_mul, norm_exp, hre]
     calc Real.exp (-a.re * p.1) * (‖w p.2‖ * ‖k p.1 p.2‖)
-        ≤ Real.exp (-a.re * p.1) * (‖w p.2‖ * Real.exp (β * p.1)) := by
+        ≤ Real.exp (-a.re * p.1) * (‖w p.2‖ * (C * Real.exp (β * p.1))) := by
           gcongr; exact hkb p.1 p.2 ht hs
-      _ = Real.exp ((β - a.re) * p.1) * ‖w p.2‖ := by
+      _ = Real.exp ((β - a.re) * p.1) * (C * ‖w p.2‖) := by
         rw [show (β - a.re) * p.1 = -a.re * p.1 + β * p.1 by ring, Real.exp_add]; ring
   have hinner (t : ℝ) : ∫ s in Ioc (0 : ℝ) 1, F (t, s) =
       exp (-a * t) • ∫ s in (0 : ℝ)..1, w s * k t s := by

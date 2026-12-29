@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.LaplaceTransform.PoissonWeight
+import TauCeti.Analysis.LaplaceTransform.IntervalIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexInvQuadratic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -78,6 +78,24 @@ namespace Complex
 
 /-! ### Poisson's integrals at order zero and growth bounds -/
 
+/-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
+a constant times `M x`. -/
+private theorem exists_norm_poisson_one_le :
+    ∃ C : ℝ, ∀ {x M : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) →
+      ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ) * ((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹ *
+        ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2) * k t‖ ≤ C * (M * x) := by
+  set w : ℝ → ℂ := fun t => (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2)
+  refine ⟨‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ∫ t in (0 : ℝ)..1, ‖w t‖,
+    fun {x M k} hx hM => ?_⟩
+  have hint := norm_integral_one_sub_sq_cpow_mul_le (s := (1 : ℂ) - 1 / 2) (by norm_num) hM
+  have h2 : ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ)‖ = x := by
+    rw [cpow_one, mul_div_cancel₀ _ two_ne_zero, norm_real, Real.norm_of_nonneg hx]
+  rw [norm_mul, norm_mul, h2]
+  calc x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ‖∫ t in (0 : ℝ)..1, w t * k t‖
+      ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (M * ∫ t in (0 : ℝ)..1, ‖w t‖) := by
+        gcongr
+    _ = _ := by ring
+
 /-- Poisson's prefactor `2 (z/2)^0 / (√π Γ(½))` is `2/π`. -/
 private theorem poisson_prefactor_zero (z : ℂ) :
     2 * (z / 2) ^ (0 : ℂ) * ((√π : ℂ) * Gamma (0 + 1 / 2))⁻¹ = 2 / π := by
@@ -100,14 +118,25 @@ private theorem struveL_zero_eq_integral (z : ℂ) :
 exponential transforms under the Poisson integral and substitute `s = cos θ`, `u = sin θ`.
 The ordinary and modified cases use `b = i` and `b = 1`, respectively. -/
 private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd : d * b = 1)
-    {k : ℝ → ℝ → ℂ} (hk : Measurable (Function.uncurry k))
-    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc (0 : ℝ) 1 → ‖k t s‖ ≤ Real.exp (|b.re| * t))
-    (heq : ∀ t s : ℝ, k t s = d * sinh (b * s * t)) :
+    {k : ℝ → ℝ → ℂ} (heq : ∀ t s : ℝ, k t s = d * sinh (b * s * t)) :
     HasLaplace (fun t : ℝ => (2 : ℂ) / π *
       ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * k t s) a
       (2 / π * ∫ u in (0 : ℝ)..1, (a ^ 2 - b ^ 2 + b ^ 2 * ((u ^ 2 : ℝ) : ℂ))⁻¹) := by
   rw [← integral_one_sub_sq_cpow_neg_half_mul_comp (fun v => (a ^ 2 - b ^ 2 + b ^ 2 * (v : ℂ))⁻¹)]
-  convert (hasLaplace_integral_poissonWeight hb hk hkb).const_smul (2 / π : ℂ) using 1
+  have hk : Measurable (Function.uncurry k) := by
+    change Measurable (fun p : ℝ × ℝ => k p.1 p.2)
+    simp only [heq]
+    fun_prop
+  have hkb (t s : ℝ) (ht : 0 < t) (hs : s ∈ Ioc (0 : ℝ) 1) :
+      ‖k t s‖ ≤ ‖d‖ * Real.exp (|b.re| * t) := by
+    rw [heq, norm_mul]
+    refine mul_le_mul_of_nonneg_left ((norm_sinh_le_exp_abs_re _).trans
+      (Real.exp_le_exp.mpr ?_)) (norm_nonneg _)
+    simp only [mul_re, ofReal_im, mul_zero, sub_zero, ofReal_re, abs_mul,
+      abs_of_pos ht, abs_of_pos hs.1]
+    exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (abs_nonneg _) hs.2) ht.le
+  have hw := intervalIntegrable_one_sub_sq_cpow (s := -(1 / 2 : ℂ)) (by norm_num)
+  convert (hasLaplace_intervalIntegral_mul hb hw hk hkb).const_smul (2 / π : ℂ) using 1
   rw [smul_eq_mul]
   congr 1
   refine intervalIntegral.integral_congr fun s hs => ?_
@@ -163,15 +192,12 @@ converges absolutely. -/
 theorem hasLaplace_struveH_zero {a : ℂ} (ha : 0 < a.re) :
     HasLaplace (fun t : ℝ => struveH 0 t) a
       (2 / (π * sqrt (1 + a ^ 2)) * log ((1 + sqrt (1 + a ^ 2)) / a)) := by
-  have hk : Measurable (Function.uncurry fun t s : ℝ => sin ((t : ℂ) * s)) := by
-    simp only [Function.uncurry_def]; fun_prop
   have h := hasLaplace_poisson_zero (b := I) (d := -I) (a := a) (by simpa using ha)
-    (by simp) hk (fun t s _ _ => by
-      simpa using norm_sin_le_exp_abs_im ((t : ℂ) * s)) (fun t s => by
+    (k := fun t s : ℝ => sin ((t : ℂ) * s)) (by simp) (fun t s => by
       rw [show I * s * t = (t : ℂ) * s * I by ring, sinh_mul_I]
       linear_combination sin ((t : ℂ) * s) * I_sq)
   simp only [I_sq, sub_neg_eq_add, neg_one_mul, ← sub_eq_add_neg,
-    integral_inv_sq_add_one_sub_sq ha] at h
+    ofReal_pow, integral_inv_sq_add_one_sub_sq ha] at h
   simp only [struveH_zero_eq_integral]
   convert h using 1
   ring
@@ -216,13 +242,8 @@ converges absolutely. -/
 theorem hasLaplace_struveL_zero {a : ℂ} (ha : 1 < a.re) :
     HasLaplace (fun t : ℝ => struveL 0 t) a
       (2 / (π * sqrt (a ^ 2 - 1)) * arctan (sqrt (a ^ 2 - 1))⁻¹) := by
-  have hk : Measurable (Function.uncurry fun t s : ℝ => sinh ((t : ℂ) * s)) := by
-    simp only [Function.uncurry_def]; fun_prop
   have h := hasLaplace_poisson_zero (b := 1) (d := 1) (a := a) (by simpa using ha)
-    (by simp) hk (fun t s ht hs => by
-      refine (norm_sinh_le_exp_abs_re _).trans (Real.exp_le_exp.mpr ?_)
-      simpa [abs_of_pos (mul_pos ht hs.1)] using mul_le_of_le_one_right ht.le hs.2)
-    (fun t s => by simp [mul_comm])
+    (k := fun t s : ℝ => sinh ((t : ℂ) * s)) (by simp) (fun t s => by simp [mul_comm])
   have hc := (sqrt_re_pos_iff _).2 (sq_sub_one_mem_slitPlane_of_one_lt_re ha)
   have hv := integral_inv_sq_add_sq_of_re_ne_zero hc.ne' 0 1
   have hzero : arctan 0 = 0 := by simp [arctan]
