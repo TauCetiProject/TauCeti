@@ -26,6 +26,9 @@ localization using `TauCeti.natTrans_commShift_of_whiskerLeft`.
 The interchange law of any bifunctor that commutes with shifts in both variables only has to be
 checked up to isomorphism in each variable (`Functor.commShift₂_comm_of_iso`).
 
+The commutation with shifts in both variables, together with its interchange law, passes to
+isomorphic bifunctors (`Functor.CommShift₂.ofIso`).
+
 If a bifunctor to a preadditive category satisfies the signed interchange law, so does its
 composite with an additive functor commuting with shifts
 (`Functor.commShift₂IntCompWhiskeringRight`).
@@ -123,6 +126,53 @@ lemma commShift₂_comm_of_iso (h : CommShift₂Setup E M) [∀ Y₁, (G.obj Y�
   simpa [σ] using H₂
 
 end Interchange
+
+section OfIso
+
+variable {C₁ C₂ : Type*} [Category* C₁] [Category* C₂] {M : Type*} [AddCommMonoid M]
+  [HasShift C₁ M] [HasShift C₂ M] [HasShift D M] {F G : C₁ ⥤ C₂ ⥤ D}
+
+/-- If a bifunctor commutes with the shifts in both variables, with a given interchange law, then
+so does every isomorphic bifunctor. This is the version for bifunctors of `Functor.CommShift.ofIso`.
+The isomorphism is then compatible with the shifts, by
+`CategoryTheory.Functor.CommShift₂.ofIso_compatibility`. -/
+@[implicit_reducible]
+def CommShift₂.ofIso (e : F ≅ G) (h : CommShift₂Setup D M) [F.CommShift₂ h] : G.CommShift₂ h :=
+  let e' : F.flip ≅ G.flip := (flipFunctor _ _ _).mapIso e
+  letI (X₁ : C₁) : (G.obj X₁).CommShift M := CommShift.ofIso (e.app X₁) M
+  letI (X₂ : C₂) : (G.flip.obj X₂).CommShift M := CommShift.ofIso (e'.app X₂) M
+  have (X₁ : C₁) : NatTrans.CommShift (e.app X₁).hom M := CommShift.ofIso_compatibility _ _
+  have (X₂ : C₂) : NatTrans.CommShift (e'.app X₂).hom M := CommShift.ofIso_compatibility _ _
+  { commShift_map {X₁ Y₁} f := by
+      rw [show G.map f = (e.app X₁).inv ≫ F.map f ≫ (e.app Y₁).hom by simp]
+      infer_instance
+    commShift_flip_map {X₂ Y₂} f := by
+      rw [show G.flip.map f = (e'.app X₂).inv ≫ F.flip.map f ≫ (e'.app Y₂).hom by
+        rw [Iso.eq_inv_comp]; exact (e'.hom.naturality f).symm]
+      infer_instance
+    comm X₁ X₂ m n := by
+      have h₀ := F.commShift₂_comm h X₁ X₂ m n
+      have a₁ (X : C₁) (Y : C₂) (n : M) := NatTrans.shift_app_comm (e.app X).hom n Y
+      have a₂ (X : C₁) (Y : C₂) (n : M) := NatTrans.shift_app_comm (e'.app Y).hom n X
+      have h₁ := (shiftFunctorComm D m n).inv.naturality ((e.hom.app X₁).app X₂)
+      have h₂ := (h.ε m n).val.naturality ((((e.hom.app X₁).app X₂)⟦m⟧')⟦n⟧')
+      dsimp [e'] at h₀ a₁ a₂ h₁ h₂ ⊢
+      -- Compare both sides after composing with the isomorphism at `X₁⟦m⟧` and `X₂⟦n⟧`.
+      rw [← cancel_epi ((e.hom.app (X₁⟦m⟧)).app (X₂⟦n⟧)), ← reassoc_of% a₁, ← Functor.map_comp,
+        ← a₂, Functor.map_comp, reassoc_of% h₀, ← reassoc_of% a₂, ← Functor.map_comp_assoc,
+        ← a₁, Functor.map_comp_assoc, reassoc_of% h₁, h₂] }
+
+/-- The isomorphism along which a commutation with the shifts in both variables is transported is
+compatible with the shifts. -/
+lemma CommShift₂.ofIso_compatibility (e : F ≅ G) (h : CommShift₂Setup D M) [F.CommShift₂ h] :
+    letI := CommShift₂.ofIso e h
+    NatTrans.CommShift₂ e.hom h :=
+  letI := CommShift₂.ofIso e h
+  { commShift_app X₁ := CommShift.ofIso_compatibility (e.app X₁) M
+    commShift_flipApp X₂ := CommShift.ofIso_compatibility
+      (F := F.flip.obj X₂) (G := G.flip.obj X₂) (((flipFunctor _ _ _).mapIso e).app X₂) M }
+
+end OfIso
 
 variable (F : C ⥤ D ⥤ E) [HasShift C ℤ] [HasShift D ℤ] [HasShift E ℤ] [Preadditive E]
   [∀ a : ℤ, (shiftFunctor E a).Additive] [∀ Y, (F.flip.obj Y).CommShift ℤ]

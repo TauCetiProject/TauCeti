@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import TauCeti.CategoryTheory.Monoidal.Subcategory
 
@@ -26,6 +27,8 @@ shifted morphism.
 
 * `CategoryTheory.ObjectProperty.isStableUnderShift_of_tensorLE_top`: a class of objects closed
   under isomorphisms and arbitrary left tensoring is stable under the shifts;
+* `CategoryTheory.MonoidalCategory.isInvertible_shift`: for shifts by a group, the shifts of an
+  invertible object are invertible;
 * `CategoryTheory.MonoidalCategory.shift_whiskerLeft`: `X⟦a⟧ ◁ f` is conjugate to `(X ◁ f)⟦a⟧'`;
 * `CategoryTheory.MonoidalCategory.shift_tensorUnit_whiskerLeft`: for a morphism `f` from the unit,
   `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms;
@@ -53,6 +56,19 @@ lemma ObjectProperty.isStableUnderShift_of_tensorLE_top {C A : Type*} [Category*
     -- The shift of `X` is isomorphic to the shift of the unit tensored with `X`.
     P.prop_of_iso (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫ (shiftFunctor C a).mapIso (λ_ X))
       (prop_tensor_of_tensorLE_top _ hX)⟩
+
+/-- If the functors `- ⊗ Y` commute with the shifts by a group, then the shifts of an invertible
+object are invertible. -/
+instance MonoidalCategory.isInvertible_shift {C A : Type*} [Category* C] [MonoidalCategory C]
+    [AddGroup A] [HasShift C A] [∀ Y : C, (tensorRight Y).CommShift A] (X : C) [IsInvertible X]
+    (a : A) : IsInvertible (X⟦a⟧) :=
+  -- The object `X⟦a⟧` is isomorphic to `(𝟙_ C)⟦a⟧ ⊗ X`.
+  let e (b : A) (Y : C) : (𝟙_ C)⟦b⟧ ⊗ Y ≅ Y⟦b⟧ :=
+    ((tensorRight Y).commShiftIso b).app (𝟙_ C) ≪≫ (shiftFunctor C b).mapIso (λ_ Y)
+  have : IsInvertible ((𝟙_ C)⟦a⟧) := .of_tensorIso
+    (e a _ ≪≫ (shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app (𝟙_ C))
+    (e (-a) _ ≪≫ (shiftFunctorCompIsoId C a (-a) (add_neg_cancel a)).app (𝟙_ C))
+  .of_iso (e a X)
 
 namespace MonoidalCategory
 
