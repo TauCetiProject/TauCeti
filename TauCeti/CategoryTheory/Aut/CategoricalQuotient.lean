@@ -36,6 +36,8 @@ categorical quotients, such as their uniqueness up to isomorphism, are those of 
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.hom_ext`,
   `TauCeti.CategoryTheory.IsCategoricalQuotient.eq_desc`: a morphism out of the quotient is
   determined by its composite with the quotient morphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.comp_isIso`: a categorical quotient followed by an
+  isomorphism is a categorical quotient.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: a functor which reflects colimits, such as
   `Over S ⥤ C`, reflects categorical quotients.
 -/
@@ -124,6 +126,13 @@ theorem comp_desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f)
 theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {f' : Y ⟶ Z}
     (hf' : q ≫ f' = f) : f' = h.desc f hf :=
   h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
+
+/-- A categorical quotient followed by an isomorphism is a categorical quotient. -/
+theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) where
+  asIso_hom_comp g := h.asIso_hom_comp_assoc g e
+  nonempty_isColimit :=
+    let i : Y ≅ Z := asIso e
+    ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
 
 end IsCategoricalQuotient
 

@@ -132,6 +132,16 @@ theorem hammingDist_indicator_one [DecidableEq ι] (s t : Finset ι) :
 
 end Finset
 
+/-- The Hamming weight of the indicator of the range of an injective family of coordinates is the
+number of members of the family. -/
+@[simp]
+theorem Function.Injective.hammingNorm_indicator_range_one {κ ι A : Type*} [Fintype κ] [Fintype ι]
+    [Zero A] [One A] [NeZero (1 : A)] [DecidableEq A] {v : κ → ι} (hv : Function.Injective v) :
+    hammingNorm ((Set.range v).indicator (1 : ι → A)) = Fintype.card κ := by
+  classical
+  rw [← Set.image_univ, ← Finset.coe_univ, ← Finset.coe_image, Finset.hammingNorm_indicator_one,
+    Finset.card_image_of_injective _ hv, Finset.card_univ]
+
 namespace TauCeti
 
 /-! ### Hamming support -/

@@ -134,18 +134,19 @@ def isoMk {C D : ModificationChain n U} (e : ∀ j, (C.bundle j).obj ≅ (D.bund
 
 /-- Two chains with the same bundles and the same modifications are isomorphic, by the identities of
 the bundles. -/
-private def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
+@[expose]
+def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) :
     (⟨B, m⟩ : ModificationChain n U) ≅ ⟨B, m'⟩ :=
   isoMk (fun j ↦ Iso.refl (B j).obj) fun j ↦ by simp [h j]
 
-@[simp] private lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).hom.app j = 𝟙 (B j).obj := (rfl)
 
-@[simp] private lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).inv.app j = 𝟙 (B j).obj := (rfl)

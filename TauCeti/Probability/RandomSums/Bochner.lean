@@ -28,6 +28,10 @@ column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f 
 (`MeasureTheory.Measure.doubleNorm_Lp_eq_eLpNorm_doubleNorm`). Since the pointwise random norms of
 strongly measurable functions depend measurably on the point, an estimate for the random norms
 of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
+For a random sum of strongly measurable functions, viewed as one function on the product of the
+spatial space and the coefficient space, the `Lᵖ` norm is the spatial `Lᵖ` norm of the pointwise
+random norms for every exponent `p`
+(`MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm`).
 
 These statements rest on the two halves of mixed-norm Minkowski for one finite sum in
 `TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum`. For `p ≤ s`
@@ -142,6 +146,23 @@ theorem eLpNorm_sum_smul_Lp_le_iff [Nontrivial (Lp 𝕜 s μ)]
 end NontriviallyNormedField
 
 end TauCeti
+
+/-- **Random sums of functions on the product space.** The `Lᵖ` norm of `(t, z) ↦ ∑ i, z i • f i t`
+over the product of the spatial and the coefficient space is the spatial `Lᵖ` norm of the random
+norm of the tuple of values. The exponent and spatial measure are arbitrary. The coefficient law
+may be any σ-finite measure for which the identity map is almost everywhere strongly measurable. -/
+theorem MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm {𝕜 E T ι : Type*} [NormedField 𝕜]
+    [MeasurableSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace T]
+    [Fintype ι] {μ : Measure T} {ν : Measure 𝕜} [SigmaFinite ν] {p : ℝ≥0∞}
+    (hν : AEStronglyMeasurable id ν) {f : ι → T → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    eLpNorm (fun z : T × (ι → 𝕜) ↦ ∑ i, z.2 i • f i z.1) p
+        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
+      eLpNorm (fun t ↦ ν.lawNorm p (fun i ↦ f i t)) p μ := by
+  have hz (i : ι) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
+    hν.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ ν) i)
+  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (TauCeti.aestronglyMeasurable_finsetSum_snd_smul_fst _ (fun i _ ↦ hz i) fun i _ ↦ hf i)]
+  simp only [Measure.lawNorm_def]
 
 namespace MeasureTheory.Measure
 

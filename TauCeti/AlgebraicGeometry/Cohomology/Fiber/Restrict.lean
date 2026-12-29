@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
@@ -21,7 +22,10 @@ of an affine open agree with those of the original family. The chart is the cano
 The same comparison computes the finrank using the concrete fibre over the ideal residue field.
 For proper families over a locally Noetherian base with finitely presented coefficients that are
 base-flat over an affine open, the preimage of this open has a Noetherian chart ring, is compact
-and separated, has base-flat coefficient stalks and has finite cohomology in every degree.
+and separated, has base-flat coefficient stalks and has finite cohomology in every degree. If the
+cohomology in some degree vanishes on all the fibres over the affine open, it therefore vanishes on
+the preimage
+(`AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_pullback_preimage_of_isAffineOpen`).
 -/
 
 public section
@@ -99,5 +103,26 @@ theorem isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimag
     fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp
       (hM _ x.property),
     f.finite_cohomology_preimageOverAffineOpen M hU⟩
+
+/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
+open `U` of the base. If the degree `n` cohomology of `M` vanishes on the fibres over `U`, then
+the degree `n` cohomology of the pullback of `M` to `f⁻¹ U` vanishes. -/
+theorem subsingleton_cohomology_pullback_preimage_of_isAffineOpen
+    {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S]
+    (M : X.Modules) [M.IsFinitePresentation] {U : S.Opens} (hU : IsAffineOpen U)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) (n : ℕ)
+    (h : ∀ s ∈ U, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n) := by
+  let := f.preimageOverAffineOpen hU
+  obtain ⟨_, _, _, hN, hfin⟩ :=
+    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
+      M hU hM
+  exact TauCeti.AlgebraicGeometry.subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber
+    _ hN hfin fun I _ ↦
+      (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
+        M hU n I).mp (h _ (hU.range_fromSpec.le ⟨_, rfl⟩))
 
 end AlgebraicGeometry.Scheme.Hom

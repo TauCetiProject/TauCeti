@@ -15,7 +15,8 @@ import TauCeti.Algebra.Group.Action.SemiconjBy
 # Actions of list products
 
 Evaluation of a list product and its inverse in a monoid or group action as a right fold and a
-left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`).
+left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`). Scalars factor out of a
+product of multiples of a single element (`List.prod_map_smul_eq_prod_map_smul_pow`).
 
 For a family `g i` that acts on a type with a zero, nilpotence at a point is expressed by words: all
 products of `t` of the `g i` kill the point.
@@ -51,6 +52,16 @@ theorem inv_prod_smul {G α : Type*} [Group G] [MulAction G α] (l : List G) (a 
   induction l generalizing a with
   | nil => simp
   | cons g l ih => simp [mul_inv_rev, mul_smul, ih]
+
+/-- Scalars factor out of a product of multiples of a single element:
+`∏ (aₓ • c) = (∏ aₓ) • c ^ length`. -/
+theorem prod_map_smul_eq_prod_map_smul_pow {ι M R : Type*} [Monoid M] [Monoid R]
+    [MulAction M R] [IsScalarTower M R R] [SMulCommClass M R R] (l : List ι) (a : ι → M) (c : R) :
+    (l.map fun x ↦ a x • c).prod = (l.map a).prod • c ^ l.length := by
+  induction l with
+  | nil => simp
+  | cons x l ih => rw [map_cons, prod_cons, ih, smul_mul_smul_comm, map_cons, prod_cons,
+      length_cons, pow_succ']
 
 end List
 

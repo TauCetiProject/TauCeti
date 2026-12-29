@@ -34,6 +34,8 @@ and the Coulomb normalising constant by `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ
 
 * `TauCeti.coulombPhase_spec`: `σ_ℓ` is continuous, `σ_ℓ(0) = 0`, and
   `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`.
+* `TauCeti.Gamma_natCast_add_one_sub_mul_I_eq_norm_mul_exp_neg_coulombPhase_mul_I`:
+  `Γ(ℓ + 1 − iη) = |Γ(ℓ + 1 + iη)| e^{−iσ_ℓ(η)}`.
 * `TauCeti.coulombPhase_succ`, `TauCeti.coulombPhase_neg`: `σ_{ℓ+1}(η) = σ_ℓ(η) + arctan(η/(ℓ + 1))`
   and `σ_ℓ(−η) = −σ_ℓ(η)`.
 * `TauCeti.coulombPhase_unique`: the normalized continuous Gamma phase is unique.
@@ -66,7 +68,7 @@ public section
 noncomputable section
 
 open Asymptotics Complex Filter Topology
-open scoped Real Nat
+open scoped Real Nat ComplexConjugate
 
 namespace TauCeti
 
@@ -180,6 +182,17 @@ theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (ℓ 
     generalize Gamma ((n : ℂ) + 1 + η * I) = g at ih ⊢
     conv_lhs => rw [← norm_mul_exp_arctan_natCast_add_one_add_mul_I n η, ih]
     ring
+
+/-- The conjugate polar form of DLMF 33.2.10:
+`Γ(ℓ + 1 − iη) = |Γ(ℓ + 1 + iη)| e^{−iσ_ℓ(η)}`. -/
+theorem Gamma_natCast_add_one_sub_mul_I_eq_norm_mul_exp_neg_coulombPhase_mul_I (ℓ : ℕ) (η : ℝ) :
+    Gamma ((ℓ : ℂ) + 1 - η * I) =
+      ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ * exp (-((coulombPhase ℓ η : ℂ) * I)) := by
+  have hc : (ℓ : ℂ) + 1 - η * I = conj ((ℓ : ℂ) + 1 + η * I) := by
+    simp [conj_ofReal, sub_eq_add_neg]
+  rw [hc, Gamma_conj, Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I, map_mul,
+    ← exp_conj]
+  simp [conj_ofReal]
 
 /-- **The Coulomb phase shift** (DLMF 33.2.10): `σ_ℓ` is continuous, vanishes at `η = 0`, and is
 a phase of `Γ(ℓ + 1 + iη)`: `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`. -/

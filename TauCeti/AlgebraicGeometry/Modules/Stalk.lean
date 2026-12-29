@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
@@ -36,6 +38,10 @@ module structures, the stalk at `x` of the underlying abelian sheaf is the funct
 A morphism of `𝒪_X`-modules which is surjective on sections over every open contained in `U` has
 a cokernel with zero stalks at the points of `U`
 (`AlgebraicGeometry.Scheme.Modules.Hom.subsingleton_stalk_cokernel_of_surjective_app`).
+
+Direct and inverse images of modules along a morphism of schemes `f` are those along the morphism of
+ringed spaces `f.toRingCatSheafHom`, whose stalk maps are the maps of local rings `f.stalkMap x`
+(`AlgebraicGeometry.Scheme.Hom.ringStalkMap_toRingCatSheafHom`).
 -/
 
 public section
@@ -45,6 +51,27 @@ open CategoryTheory Limits AlgebraicGeometry Opposite TopologicalSpace
 universe u
 
 noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The stalk maps of a morphism of schemes, viewed as a morphism of ringed spaces through
+`Scheme.Hom.toRingCatSheafHom`, are its stalk maps `Scheme.Hom.stalkMap`. -/
+@[simp]
+lemma ringStalkMap_toRingCatSheafHom {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
+    TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x = f.stalkMap x := by
+  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
+  ext r
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
+  exact (f.germ_stalkMap_apply U x hx r).symm
+
+/-- If the maps of local rings of `f` are surjective, for instance if `f` is a preimmersion, so are
+the stalk maps of `f` viewed as a morphism of ringed spaces. -/
+theorem ringStalkMap_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [SurjectiveOnStalks f] (x : X) :
+    Function.Surjective (TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x) := by
+  rw [ringStalkMap_toRingCatSheafHom]
+  exact f.stalkMap_surjective x
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Modules
 

@@ -169,6 +169,16 @@ theorem IsMonicMultiplicative.map_prod_pow {F R : Type*} [CommSemiring F] [CommM
         (monic_prod_of_monic _ _ fun j hj ↦ (hP j (mem_insert_of_mem hj)).pow _),
       hlam.map_pow (hP i (mem_insert_self i s)), ih fun j hj ↦ hP j (mem_insert_of_mem hj)]
 
+/-- Extend weights on monic irreducibles multiplicatively by unique factorization.
+The values of `w` on other polynomials are immaterial. -/
+theorem isMonicMultiplicative_prod_normalizedFactors {F : Type*} [CommRing F] [IsDomain F]
+    [NormalizationMonoid F] [UniqueFactorizationMonoid F[X]]
+    {R : Type*} [CommMonoid R] (w : F[X] → R) :
+    IsMonicMultiplicative (fun g ↦ ((normalizedFactors g).map w).prod) := by
+  rw [isMonicMultiplicative_iff]
+  refine ⟨by simp, fun g h hg hh ↦ ?_⟩
+  rw [normalizedFactors_mul hg.ne_zero hh.ne_zero, Multiset.map_add, Multiset.prod_add]
+
 /-! ### Euler factors -/
 
 section Semiring

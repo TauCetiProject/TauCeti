@@ -11,7 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.LeftRightLim
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # The left-limit process

@@ -113,17 +113,17 @@ private theorem eLpNorm_iteratedFDeriv_le_norm (k : ℕ) (φ : 𝓓((⊤ : Opens
     eLpNorm_iteratedFDeriv_le_of_contDiffOn k _ (φ.contDiff.of_le (mod_cast le_top)).contDiffOn
       (value_ofTestFunctionₗ_ae (mu := mu) (p := p) k φ) i hi
 
-/-- **The Moser product estimate for test functions.** For `1 ≤ p < ∞` there is a constant `C` such
+/-- **The Moser product estimate for test functions.** For `1 ≤ p ≤ ∞` there is a constant `C` such
 that `‖φ ψ‖_{W^{k,p}} ≤ C (R ‖ψ‖_{W^{k,p}} + ‖φ‖_{W^{k,p}} S)` for test functions with `|φ| ≤ R` and
 `|ψ| ≤ S`. -/
-private theorem exists_norm_ofTestFunctionₗ_mulTest_le (hp' : p ≠ ∞) (k : ℕ) :
+private theorem exists_norm_ofTestFunctionₗ_mulTest_le (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ ψ : 𝓓((⊤ : Opens E), ℝ)) {R S : ℝ}, (∀ x, ‖φ x‖ ≤ R) →
       (∀ x, ‖ψ x‖ ≤ S) →
       ‖ofTestFunctionₗ (mu := mu) (p := p) k (mulTest φ ψ)‖ ≤
         C * (R * ‖ofTestFunctionₗ (mu := mu) (p := p) k ψ‖ +
           ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ * S) := by
   choose c hc using fun i : ℕ ↦ exists_eLpNorm_iteratedFDeriv_bilinear_le (μ := mu) (F := ℝ)
-    (G := ℝ) (H := ℝ) Fact.out hp' i
+    (G := ℝ) (H := ℝ) (p := p) Fact.out i
   refine ⟨∑ i ∈ Finset.range (k + 1), (c i : ℝ), by positivity, fun φ ψ R S hφ hψ ↦ ?_⟩
   have hR : 0 ≤ R := (norm_nonneg _).trans (hφ 0)
   have hS : 0 ≤ S := (norm_nonneg _).trans (hψ 0)
@@ -219,12 +219,12 @@ functions `φ n` and `ψ n` are bounded by `R` and `S` and converge in `W^{k,p}(
 products `φ n ψ n`. Given `ε`, first fix `N₀` with `φ n` and `ψ n` close to `φ N₀` and `ψ N₀`, then
 split around `N₀` (`norm_sub_le_of_split`): the remainders are small by the Moser estimate, and the
 products with the fixed test functions `ψ N₀` and `φ N₀` are small for large `m, n`. -/
-private theorem cauchySeq_ofTestFunctionₗ_mulTest (hp' : p ≠ ∞) {k : ℕ} {R S : ℝ}
+private theorem cauchySeq_ofTestFunctionₗ_mulTest {k : ℕ} {R S : ℝ}
     {φ ψ : ℕ → 𝓓((⊤ : Opens E), ℝ)} (hφR : ∀ j x, ‖φ j x‖ ≤ R) (hψS : ∀ j x, ‖ψ j x‖ ≤ S)
     (hφψ : CauchySeq fun n ↦ (ofTestFunctionₗ (mu := mu) (p := p) k (φ n),
       ofTestFunctionₗ (mu := mu) (p := p) k (ψ n))) :
     CauchySeq fun n ↦ ofTestFunctionₗ (mu := mu) (p := p) k (mulTest (φ n) (ψ n)) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp' k
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) (p := p) k
   have hR0 : 0 ≤ R := (norm_nonneg _).trans (hφR 0 0)
   have hS0 : 0 ≤ S := (norm_nonneg _).trans (hψS 0 0)
   rw [Metric.cauchySeq_iff]
@@ -349,7 +349,7 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp' : p ≠ ∞) (k : �
       (∀ᵐ x ∂mu, ‖value k v x‖ ≤ S) →
       ∃ w : Wkp mu ⊤ p k, (value k w : E → ℝ) =ᵐ[mu] (fun x ↦ value k u x * value k v x) ∧
         ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp' k
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) (p := p) k
   refine ⟨C, hC0, fun u v R S hR hS ↦ ?_⟩
   -- Approximate `u` and `v` by test functions with the same bounds.
   obtain ⟨φ, hφR, hφ⟩ := exists_testFunction_approximation_norm_le (mu := mu) hp' k u
@@ -357,7 +357,7 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp' : p ≠ ∞) (k : �
   obtain ⟨ψ, hψS, hψ⟩ := exists_testFunction_approximation_norm_le (mu := mu) hp' k v
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hS)
   obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete
-    (cauchySeq_ofTestFunctionₗ_mulTest hp' hφR hψS (hφ.prodMk_nhds hψ).cauchySeq)
+    (cauchySeq_ofTestFunctionₗ_mulTest hφR hψS (hφ.prodMk_nhds hψ).cauchySeq)
   exact ⟨w, value_ae_eq_mul_of_tendsto hφR hS hφ hψ hw, le_of_tendsto_of_tendsto' hw.norm
     (((hψ.norm.const_mul R).add (hφ.norm.mul_const S)).const_mul C)
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩

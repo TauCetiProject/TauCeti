@@ -99,7 +99,8 @@ theorem hallMul_single_single (p : ℕ) (mu nu : FinAbPGroupClass) (a b : ℤ) :
 
 /-- The coefficient of `u_λ` in a sum of multiples of the basis vectors of the classes of size
 `n`. -/
-private theorem sum_single_apply (n : ℕ) (F : FinAbPGroupClass → ℤ) (L : FinAbPGroupClass) :
+theorem sum_single_partition_apply {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (F : FinAbPGroupClass → M) (L : FinAbPGroupClass) :
     (∑ β : Nat.Partition n, single (⟨n, β⟩ : FinAbPGroupClass) (F ⟨n, β⟩)) L =
       if L.1 = n then F L else 0 := by
   obtain ⟨m, L⟩ := L
@@ -116,7 +117,7 @@ private theorem hallMul_single_single_apply_eq_ite (p : ℕ) (mu nu L : FinAbPGr
     (a b : ℤ) :
     hallMul p (single mu a) (single nu b) L =
       if L.1 = mu.1 + nu.1 then a * b * hallCoeff p L mu nu else 0 := by
-  rw [hallMul_single_single, sum_single_apply _ fun L ↦ a * b * (hallCoeff p L mu nu : ℤ)]
+  rw [hallMul_single_single, sum_single_partition_apply _ fun L ↦ a * b * (hallCoeff p L mu nu : ℤ)]
 
 /-- The coefficient of `u_λ` in `(a u_μ) (b u_ν)` is `a b G^λ_{μν}(p)`. -/
 @[simp]

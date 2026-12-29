@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -865,8 +865,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have hx1 : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le one_le_two) hx
   -- The end structures have period one, as the end lift has.
-  have hJep : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
+  have hJep : Periodic Je 1 := periodic_endStructure_of_eq hJeq
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp
     (positive.periodic_comp_realChart_cylindricalEndLift u) hvp hκ hux' hdux' hvx' hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
