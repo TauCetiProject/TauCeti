@@ -46,8 +46,6 @@ commutative monoid.
   `TauCeti.IsCuspidalAt.map`, `TauCeti.IsCuspidalAt.smul`, `TauCeti.IsCuspidalAt.neg`,
   `TauCeti.IsCuspidalAt.sub`: cuspidal functions are closed under sums, additive maps of the
   values, scalar multiples and differences.
-* `TauCeti.IsCuspidalAt.smul_of_const_on_lifts`: a pointwise scalar multiple of a cuspidal
-  function is cuspidal if the multiplier is constant on each lifted radical coset.
 * `TauCeti.IsCuspidalAt.smul_of_rightInvariant`: a pointwise scalar multiple of a cuspidal
   function is cuspidal if the multiplier is right invariant under the integral split subgroup.
 * `TauCeti.IsCuspidalAt.comp_mul_left`: left translates of cuspidal functions are cuspidal.
@@ -156,7 +154,7 @@ theorem IsCuspidalAt.smul {R : Type*} [DistribSMul R M] (hφ : IsCuspidalAt hw �
 
 /-- Pointwise scalar multiplication preserves cuspidality if the multiplier is constant
 on the arguments of each lifted radical sum in the cuspidality condition. -/
-theorem IsCuspidalAt.smul_of_const_on_lifts {R : Type*} [DistribSMul R M]
+private theorem IsCuspidalAt.smul_of_const_on_lifts {R : Type*} [DistribSMul R M]
     (hφ : IsCuspidalAt hw φ) {c : finiteAdelicUnitaryGroup E ι → R}
     (hc : ∀ (T : Set ι), T.Nonempty → T ≠ Set.univ →
       ∀ (t : GL ι (ResidueField (w.adicCompletionIntegers E)))
