@@ -25,7 +25,7 @@ preserves the total degree. We compute the Tate cohomology of the part of total 
   `M_s` is free, this is the Tate cohomology of `M_s` with the trivial action
   (`TauCeti.TateCohomology.isIso_map_koszulFactorPermDiagonal`);
 * if `q` does not divide `t`, it vanishes
-  (`TauCeti.TateCohomology.isZero_koszulFactorPermRep`).
+  (`TauCeti.TateCohomology.isZero_tateCohomology_koszulFactorPermRep`).
 
 The condition on the sign holds when `p = 0` in `k`
 (`MulAction.intCast_sign_toPerm_zpow_eq_one_of_prime_card`): for odd `p` a group of order `p` acts
@@ -44,7 +44,8 @@ of `M` need not be free.
 
 * `TauCeti.TateCohomology.isIso_map_koszulFactorPermOfPiece`,
   `TauCeti.TateCohomology.isIso_map_koszulFactorPermDiagonal` and
-  `TauCeti.TateCohomology.isZero_koszulFactorPermRep`: the computation described above.
+  `TauCeti.TateCohomology.isZero_tateCohomology_koszulFactorPermRep`: the computation described
+  above.
 * `TauCeti.TateCohomology.finrank_tateCohomology_koszulFactorPermRep`: if `p = 0` in `k` and `M_s`
   is free, every Tate cohomology group of the part of total degree `q * s` has the rank of `M_s`.
 
@@ -77,7 +78,7 @@ variable (G ι) in
 order which permutes a finite set `ι` transitively, and let `M` be any graded module. In a total
 degree `t` which is not a multiple of the number of factors, the tensor power has no Tate
 cohomology. -/
-theorem isZero_koszulFactorPermRep (hG : (Nat.card G).Prime) {t : ℤ}
+theorem isZero_tateCohomology_koszulFactorPermRep (hG : (Nat.card G).Prime) {t : ℤ}
     (ht : ¬ (Fintype.card ι : ℤ) ∣ t) (n : ℤ) :
     IsZero (tateCohomology (koszulFactorPermRep G ι 𝒢 t) n) := by
   let := fixedSumAction G ι t
