@@ -36,11 +36,11 @@ namespace LinearMap
 
 section Semiring
 
-variable {k A S M : Type*} [Semiring k] [Semiring A] [SMul k A]
-  [AddCommMonoid S] [Module k S] [Module A S] [IsScalarTower k A S]
-  [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
+variable {k A S M : Type*} [Semiring A] [AddCommMonoid S] [SMul k S] [Module A S]
+  [AddCommMonoid M] [SMul k M] [Module A M] [LinearMap.CompatibleSMul S M k A]
 
-/-- An `A`-linear map carries a `μ`-eigenvector of `z ∈ A` to a `μ`-eigenvector of `z`. -/
+/-- An `A`-linear map carries a `μ`-eigenvector of `z ∈ A` to a `μ`-eigenvector of `z`. Here `k` can
+be any type of scalars that commute with the `A`-linear maps `S →ₗ[A] M`. -/
 theorem smul_apply_of_smul_eq (f : S →ₗ[A] M) {z : A} {μ : k} {s : S}
     (hz : z • s = μ • s) :
     z • f s = μ • f s := by

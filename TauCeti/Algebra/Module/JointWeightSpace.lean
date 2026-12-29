@@ -34,7 +34,8 @@ are the type-1 modules in the convention for quantum induction. In general this 
 eventually kill every vector. With only the `Fᵢ^(n)` one gets the type-1 modules over a Borel
 subalgebra in the same convention. No relation between the elements of `A` is assumed.
 
-For modules over an `R`-algebra `A`, quotients and sums of nilpotent weight modules are nilpotent
+Let `A` be a semiring, for example an `R`-algebra, whose linear maps commute with the action of `R`
+(`LinearMap.CompatibleSMul`). Then quotients and sums of nilpotent weight modules are nilpotent
 weight modules. Now let `R` be a ring. Say that `μ` and `ν` are separated by a unit if some
 `χ μ a - χ ν a` is a unit of `R`. If any two indices `μ ≠ ν` are separated by a unit, then the
 weight spaces are independent. If this holds whenever `χ μ ≠ χ ν`, then submodules of nilpotent
@@ -163,13 +164,13 @@ end DistribSMul
 
 section LinearMap
 
-variable [Semiring A] [Algebra R A]
-  {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
-  {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+variable [Semiring A]
+  {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [SMulCommClass A R M]
+  {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M'] [SMulCommClass A R M']
 
 section JointWeightSpace
 
-variable {t : τ → A} {χ : τ → R}
+variable [LinearMap.CompatibleSMul M M' R A] {t : τ → A} {χ : τ → R}
 
 /-- An `A`-linear map preserves joint weight spaces. -/
 theorem _root_.LinearMap.map_mem_jointWeightSpace (g : M →ₗ[A] M') {m : M}
@@ -192,31 +193,33 @@ namespace IsNilpotentWeightModule
 /-- A module that is the sum of the images of nilpotent weight modules is a nilpotent weight
 module. -/
 theorem of_iSup_range_eq_top {κ : Type*} {N : κ → Type*} [∀ i, AddCommMonoid (N i)]
-    [∀ i, Module R (N i)] [∀ i, Module A (N i)] [∀ i, IsScalarTower R A (N i)]
+    [∀ i, Module R (N i)] [∀ i, Module A (N i)] [∀ i, SMulCommClass A R (N i)]
+    [∀ i, LinearMap.CompatibleSMul (N i) M R A]
     (hN : ∀ i, IsNilpotentWeightModule t χ e (N i)) (g : ∀ i, N i →ₗ[A] M)
-    (hg : ⨆ i, LinearMap.range (g i) = ⊤) : IsNilpotentWeightModule t χ e M := by
-  have h : ⨆ i, LinearMap.range ((g i).restrictScalars R) = ⊤ := by
-    simp only [LinearMap.range_restrictScalars]
-    rw [← Submodule.restrictScalars_iSup, hg, Submodule.restrictScalars_top]
-  refine ⟨top_le_iff.1 (h ▸ iSup_le fun i => ?_), fun m j =>
-    eventually_smul_eq_zero_of_iSup_range_eq_top h (fun i x => ?_) m⟩
-  · rintro _ ⟨m, rfl⟩
-    have hle : ⨆ μ, jointWeightSpace t (χ μ) (N i) ≤
-        (⨆ μ, jointWeightSpace t (χ μ) M).comap ((g i).restrictScalars R) :=
-      iSup_le fun μ m hm => Submodule.mem_iSup_of_mem μ ((g i).map_mem_jointWeightSpace hm)
-    exact hle ((hN i).iSup_jointWeightSpace ▸ Submodule.mem_top)
-  · filter_upwards [(hN i).eventually_smul_eq_zero x j] with n hn
-    rw [LinearMap.restrictScalars_apply, ← map_smul, hn, map_zero]
+    (hg : ⨆ i, LinearMap.range (g i) = ⊤) : IsNilpotentWeightModule t χ e M where
+  iSup_jointWeightSpace := Submodule.eq_top_iff'.2 fun m => by
+    induction m using iSup_range_induction g hg with
+    | image i x =>
+      have hle : ⨆ μ, jointWeightSpace t (χ μ) (N i) ≤
+          (⨆ μ, jointWeightSpace t (χ μ) M).comap ((g i).restrictScalars R) :=
+        iSup_le fun μ m hm => Submodule.mem_iSup_of_mem μ ((g i).map_mem_jointWeightSpace hm)
+      exact hle ((hN i).iSup_jointWeightSpace ▸ Submodule.mem_top)
+    | zero => exact zero_mem _
+    | add x y hx hy => exact add_mem hx hy
+  eventually_smul_eq_zero m j := by
+    refine eventually_smul_eq_zero_of_iSup_range_eq_top hg (fun i x => ?_) m
+    filter_upwards [(hN i).eventually_smul_eq_zero x j] with n hn
+    rw [← map_smul, hn, map_zero]
 
 /-- Quotients of nilpotent weight modules are nilpotent weight modules. -/
-theorem of_surjective (h : IsNilpotentWeightModule t χ e M) (g : M →ₗ[A] M')
-    (hg : Function.Surjective g) : IsNilpotentWeightModule t χ e M' :=
+theorem of_surjective [LinearMap.CompatibleSMul M M' R A] (h : IsNilpotentWeightModule t χ e M)
+    (g : M →ₗ[A] M') (hg : Function.Surjective g) : IsNilpotentWeightModule t χ e M' :=
   of_iSup_range_eq_top (fun _ : Unit => h) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.2 hg])
 
 /-- Being a nilpotent weight module is invariant under `A`-linear equivalences. -/
-theorem of_linearEquiv (h : IsNilpotentWeightModule t χ e M) (g : M ≃ₗ[A] M') :
-    IsNilpotentWeightModule t χ e M' :=
+theorem of_linearEquiv [LinearMap.CompatibleSMul M M' R A] (h : IsNilpotentWeightModule t χ e M)
+    (g : M ≃ₗ[A] M') : IsNilpotentWeightModule t χ e M' :=
   h.of_surjective g.toLinearMap g.surjective
 
 end IsNilpotentWeightModule
@@ -258,9 +261,10 @@ end DistribSMul
 
 /-- If any two different weights are separated by a unit, submodules of nilpotent weight modules are
 nilpotent weight modules. The weights `χ μ` may repeat. -/
-theorem IsNilpotentWeightModule.of_injective [Semiring A] [Algebra R A]
-    {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-    {M' : Type*} [AddCommGroup M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+theorem IsNilpotentWeightModule.of_injective [Semiring A]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [SMulCommClass A R M]
+    {M' : Type*} [AddCommGroup M'] [Module R M'] [Module A M'] [SMulCommClass A R M']
+    [LinearMap.CompatibleSMul M' M R A]
     (hχ : ∀ μ ν, χ μ ≠ χ ν → ∃ a, IsUnit (χ μ a - χ ν a))
     (h : IsNilpotentWeightModule t χ e M) (g : M' →ₗ[A] M) (hg : Function.Injective g) :
     IsNilpotentWeightModule t χ e M' where
