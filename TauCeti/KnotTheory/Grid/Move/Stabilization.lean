@@ -101,28 +101,53 @@ namespace CommutationMovesTo
 variable {G G' G'' : GridDiagram n}
 
 /-- Induction principle for `CommutationMovesTo`: a relation that contains cyclic permutations of
-the rows and of the columns and commutations, and is reflexive, symmetric and transitive along
-connected diagrams, holds between any two connected diagrams. -/
+the rows and of the columns and commutations, and is transitive along connected diagrams, holds
+between any two connected diagrams. No case for reflexivity or symmetry is needed: a commutation is
+reversed by a commutation, and a cyclic permutation has finite order, so repeating it reverses
+it. -/
 @[elab_as_elim]
 theorem induction_on {motive : GridDiagram n → GridDiagram n → Prop}
     (h : CommutationMovesTo G G')
     (rows : ∀ H : GridDiagram n, motive H (H.relabelRows (finRotate n)))
     (columns : ∀ H : GridDiagram n, motive H (H.relabelColumns (finRotate n)))
     (comm : ∀ {H H' : GridDiagram n}, IsCommutation H H' → motive H H')
-    (refl : ∀ H : GridDiagram n, motive H H)
-    (symm : ∀ {H H' : GridDiagram n}, CommutationMovesTo H H' → motive H H' → motive H' H)
     (trans : ∀ {H H' H'' : GridDiagram n}, CommutationMovesTo H H' → CommutationMovesTo H' H'' →
       motive H H' → motive H' H'' → motive H H'') :
     motive G G' := by
-  induction h with
-  | rel H H' h =>
+  let r (H H' : GridDiagram n) : Prop :=
+    H' = H.relabelRows (finRotate n) ∨ H' = H.relabelColumns (finRotate n) ∨ IsCommutation H H'
+  -- A cyclic permutation has finite order, so repeating it leads back to the start. The steps are
+  -- chained and reversed with Mathlib's `Nat.rel_of_forall_rel_succ_of_lt`,
+  -- `Relation.transGen_minimal` and `Relation.TransGen.trans_induction_on`.
+  have back (f : Equiv.Perm (Fin n) → GridDiagram n → GridDiagram n) (hf₁ : ∀ H, f 1 H = H)
+      (hf : ∀ σ τ H, f σ (f τ H) = f (σ * τ) H) (hr : ∀ H, r H (f (finRotate n) H))
+      (H : GridDiagram n) : Relation.TransGen r (f (finRotate n) H) H := by
+    have h := Nat.rel_of_forall_rel_succ_of_lt (Relation.TransGen r)
+      (f := fun i ↦ f (finRotate n ^ i) H) (fun i ↦ .single (by rw [pow_succ', ← hf]; exact hr _))
+      (show 1 < 2 * orderOf (finRotate n) by have := orderOf_pos (finRotate n); omega)
+    rwa [pow_one, pow_mul', pow_orderOf_eq_one, one_pow, hf₁] at h
+  have back_rows := back (fun σ H ↦ H.relabelRows σ)
+    (fun _ ↦ by simp only [Equiv.Perm.one_def, relabelRows_refl])
+    (fun _ _ _ ↦ by simp only [Equiv.Perm.mul_def, relabelRows_relabelRows]) fun _ ↦ .inl rfl
+  have back_columns := back (fun σ H ↦ H.relabelColumns σ)
+    (fun _ ↦ by simp only [Equiv.Perm.one_def, relabelColumns_refl])
+    (fun _ _ _ ↦ by simp only [Equiv.Perm.mul_def, relabelColumns_relabelColumns])
+    fun _ ↦ .inr (.inl rfl)
+  have hsymm {A B} (h : Relation.TransGen r A B) : Relation.TransGen r B A := by
+    refine Relation.transGen_minimal (r' := Function.swap (Relation.TransGen r))
+      (fun A _ h ↦ ?_) A B h
     rcases h with rfl | rfl | h
-    · exact rows H
-    · exact columns H
-    · exact comm h
-  | refl H => exact refl H
-  | symm _ _ h ih => exact symm h ih
-  | trans _ _ _ h h' ih ih' => exact trans h h' ih ih'
+    · exact back_rows A
+    · exact back_columns A
+    · exact .single (.inr (.inr (isCommutation_comm.mp h)))
+  have : IsEquiv _ (Relation.TransGen r) :=
+    { refl := fun H ↦ .head (.inl rfl) (back_rows H)
+      symm := fun _ _ ↦ hsymm }
+  have h : Relation.TransGen r G G' := Relation.eqvGen_le (r := r) (fun _ _ ↦ .single) _ _ h
+  refine h.trans_induction_on (motive := fun {A B} _ ↦ motive A B) (fun {A _} h ↦ ?_) fun h h' ↦
+    trans (Relation.transGen_le_eqvGen _ _ _ h) (Relation.transGen_le_eqvGen _ _ _ h')
+  rcases h with rfl | rfl | h
+  exacts [rows A, columns A, comm h]
 
 /-- Every grid diagram is connected to itself. -/
 @[refl]
@@ -143,7 +168,7 @@ theorem trans (h : CommutationMovesTo G G') (h' : CommutationMovesTo G' G'') :
 /-- Size-preserving grid moves are grid moves. -/
 theorem movesTo (h : CommutationMovesTo G G') : MovesTo G G' :=
   h.induction_on cyclicRows_movesTo cyclicColumns_movesTo IsCommutation.movesTo
-    (fun _ ↦ .refl _) (fun _ ih ↦ ih.symm) (fun _ _ ih ih' ↦ ih.trans ih')
+    (fun _ _ ih ih' ↦ ih.trans ih')
 
 /-- A function on grid diagrams of one size that is invariant under cyclic permutations and
 commutations takes the same value on diagrams connected by these moves. -/
@@ -152,8 +177,8 @@ theorem apply_eq {α : Sort*} (f : GridDiagram n → α)
     (hcolumns : ∀ H : GridDiagram n, f H = f (H.relabelColumns (finRotate n)))
     (hcomm : ∀ {H H' : GridDiagram n}, IsCommutation H H' → f H = f H')
     (h : CommutationMovesTo G G') : f G = f G' :=
-  h.induction_on (motive := fun H H' ↦ f H = f H') hrows hcolumns hcomm (fun _ ↦ rfl)
-    (fun _ ih ↦ ih.symm) (fun _ _ ih ih' ↦ ih.trans ih')
+  h.induction_on (motive := fun H H' ↦ f H = f H') hrows hcolumns hcomm
+    (fun _ _ ih ih' ↦ ih.trans ih')
 
 end CommutationMovesTo
 

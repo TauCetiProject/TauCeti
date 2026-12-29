@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.GroupTheory.Finiteness
+public import TauCeti.Algebra.Group.Pointwise.Set.PowSaturation
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 import TauCeti.Algebra.Group.Ideal
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
@@ -58,6 +59,8 @@ monoid algebra with the ordinary blow-up of a saturated multiple.
   `(kJ')^sat = (knJ)^sat`, with the two inclusions
   `Set.saturatedMultiple_subset_saturatedMultiple_mul` and
   `Set.saturatedMultiple_mul_subset_saturatedMultiple` under weaker hypotheses.
+* `Set.nsmulSaturation_univ_add_nsmul`: `(nJ)^sat` is the saturation `Set.nsmulSaturation` of
+  `nJ`, with the case `n = 1` `Set.nsmulSaturation_univ_add`.
 * `Set.saturatedMultiple_saturatedMultiple`: `(nJ)^sat` is saturated, `(k(nJ)^sat)^sat = (knJ)^sat`,
   using `Set.univ_add_saturatedMultiple`, which says `(nJ)^sat` is an ideal.
 * `Set.exists_finset_saturatedMultiple_eq_univ_add`: in a finitely generated commutative monoid,
@@ -248,6 +251,27 @@ theorem univ_add_saturatedMultiple (s : Set M) (n : ℕ) :
     Set.univ + s.saturatedMultiple n = s.saturatedMultiple n :=
   subset_antisymm (Set.add_subset_iff.mpr fun d _ _ hm ↦ add_mem_saturatedMultiple d hm)
     fun m hm ↦ ⟨0, Set.mem_univ 0, m, hm, zero_add m⟩
+
+/-- The saturation `(nJ)^sat` of the `n`-th multiple of the ideal `J = M + s` is the saturation
+`Set.nsmulSaturation` of `nJ = M + n • s`: the `m` with `c • m ∈ c(nJ)` for some `c ≠ 0`. -/
+theorem nsmulSaturation_univ_add_nsmul (s : Set M) (n : ℕ) :
+    (Set.univ + n • s).nsmulSaturation = s.saturatedMultiple n := by
+  refine Set.Subset.antisymm (fun m hm ↦ ?_) fun m ⟨c, hc, t, hts, htc, d, hd⟩ ↦ ?_
+  · obtain ⟨c, hc, hm⟩ := Set.mem_nsmulSaturation.mp hm
+    refine (nsmul_mem_saturatedMultiple_mul_iff hc).mp (nsmul_saturatedMultiple_subset c n ?_)
+    exact Set.nsmul_subset_nsmul_left ((Set.add_subset_add_left
+      nsmul_subset_saturatedMultiple).trans (univ_add_saturatedMultiple s n).subset) hm
+  · refine Set.mem_nsmulSaturation.mpr ⟨c, hc.ne', ?_⟩
+    rw [nsmul_add, Set.nsmul_univ hc.ne', ← mul_nsmul', hd, add_comm t.sum d]
+    refine Set.add_mem_add (Set.mem_univ d) ?_
+    simpa [htc] using Set.multiset_sum_mem_multiset_sum t (fun _ ↦ s) id hts
+
+/-- The saturation `(1J)^sat` of the ideal `J = M + s` is its saturation `Set.nsmulSaturation`:
+the `m` with `c • m ∈ cJ` for some `c ≠ 0`. This is the case `n = 1` of
+`Set.nsmulSaturation_univ_add_nsmul`. -/
+theorem nsmulSaturation_univ_add (s : Set M) :
+    (Set.univ + s).nsmulSaturation = s.saturatedMultiple 1 := by
+  simpa using nsmulSaturation_univ_add_nsmul s 1
 
 /-- **`(nJ)^sat` is saturated.** The saturated multiples of the ideal `(nJ)^sat` are those of `J`:
 `(k(nJ)^sat)^sat = (knJ)^sat`. For `k = 1` this says `((nJ)^sat)^sat = (nJ)^sat`. -/
