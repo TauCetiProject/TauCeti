@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.RingTheory.Derivation.HasseSchmidt
+public import TauCeti.RingTheory.Derivation.HasseSchmidt.Basic
 import Mathlib.RingTheory.Adjoin.Basic
 
 /-!
@@ -108,7 +108,20 @@ relations of order `n`. Its `R`-algebra maps to `T` are the Hasse–Schmidt deri
 from `A` to `T`, see `TauCeti.HasseSchmidtAlgebra.homEquiv`. -/
 def HasseSchmidtAlgebra (n : ℕ∞) : Type _ :=
   MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)
-deriving CommRing, Algebra R
+deriving CommRing
+
+/-- The algebra of Hasse–Schmidt derivations of `A` over `R` is also an algebra over any `R₀` with
+`Algebra R₀ R`, through `R`. For example, `HasseSchmidtAlgebra S (S ⊗[R] A) n` is an `R`-algebra,
+which the construction of `TauCeti.HasseSchmidtAlgebra.baseChangeAlgEquiv` needs for its
+`R`-algebra map `HasseSchmidtAlgebra R A n →ₐ[R] HasseSchmidtAlgebra S (S ⊗[R] A) n`. -/
+instance HasseSchmidtAlgebra.instAlgebra {R₀ : Type*} [CommSemiring R₀] [Algebra R₀ R]
+    (n : ℕ∞) : Algebra R₀ (HasseSchmidtAlgebra R A n) :=
+  inferInstanceAs (Algebra R₀ (MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)))
+
+instance HasseSchmidtAlgebra.instIsScalarTower {R₀ : Type*} [CommSemiring R₀] [Algebra R₀ R]
+    (n : ℕ∞) : IsScalarTower R₀ R (HasseSchmidtAlgebra R A n) :=
+  inferInstanceAs
+    (IsScalarTower R₀ R (MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)))
 
 /-- The **jet algebra of order `m`** of `A` over `R`, the coordinate ring of the jet scheme
 `J_m(Spec A / Spec R)`: its `T`-points are the `T[u]/(u^{m+1})`-points of `Spec A`, see
@@ -377,6 +390,12 @@ theorem map_surjective {φ : A →ₐ[R] A'} (hφ : Function.Surjective φ) :
   rintro _ ⟨⟨a', k⟩, rfl⟩
   obtain ⟨a, rfl⟩ := hφ a'
   exact ⟨jetCoord R n a k, map_jetCoord φ a k⟩
+
+/-- Composing with a surjective algebra map `ψ : A → A'` does not change the range of the induced
+map of algebras of Hasse–Schmidt derivations. -/
+theorem range_map_comp_of_surjective {ψ : A →ₐ[R] A'} (hψ : Function.Surjective ψ)
+    (φ : A' →ₐ[R] A'') : (map (n := n) (φ.comp ψ)).range = (map (n := n) φ).range := by
+  rw [map_comp, AlgHom.range_comp, (AlgHom.range_eq_top _).2 (map_surjective hψ), Algebra.map_top]
 
 /-- An algebra map `φ` with a left inverse `s`, that is, the inclusion of a retract, induces an
 injective map of algebras of Hasse–Schmidt derivations. -/

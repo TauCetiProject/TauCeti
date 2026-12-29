@@ -21,6 +21,7 @@ derivation-based Lie-group exponential `lieExp`.
 
 * `mulInvariantExp`: the time-one value of the invariant curve attached to a tangent vector.
 * `mulInvariantExp_smul`: scaling a tangent vector is evaluation at the corresponding time.
+* `GroupLieAlgebra.continuous_mulInvariantExp_smul`: the exponential along a line is continuous.
 * `mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul`: the bundled subgroup is the
   exponential along a line.
 * `range_mulInvariantOneParameterSubgroup`: the bundled subgroup traces out the curve
@@ -72,6 +73,14 @@ theorem mulInvariantExp_smul [CompleteSpace E]
     [BoundarylessManifold I G] (v : GroupLieAlgebra I G) (t : ℝ) :
     mulInvariantExp (t • v) = mulInvariantIntegralCurve v 1 t := by
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve, mulInvariantIntegralCurve_smul, one_mul]
+
+/-- Continuity of an exponential line at the regularity needed to define it. -/
+theorem GroupLieAlgebra.continuous_mulInvariantExp_smul [CompleteSpace E]
+    [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+    [BoundarylessManifold I G] (X : GroupLieAlgebra I G) :
+    Continuous (fun t : ℝ ↦ mulInvariantExp (t • X)) := by
+  simpa only [mulInvariantExp_smul] using
+    (isMIntegralCurve_mulInvariantIntegralCurve X 1).continuous
 
 /-- The canonical one-parameter subgroup is the tangent-space exponential along its generating
 line. -/

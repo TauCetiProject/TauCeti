@@ -39,7 +39,9 @@ homology of `|K|` (`TauCeti.orderedSimplicialHomologyIsoSingularHomology`).
   singular homology of the realization, characterized by
   `TauCeti.orderedSimplicialHomologyIsoSingularHomology_hom`. It is natural in simplicial maps
   (`TauCeti.OrderedSimplicialComplexCat.homologyIsoSingularHomology`, in
-  `TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality`).
+  `TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality`). Its agreement
+  with the map induced by sending a simplex to its characteristic singular simplex, which is the
+  isomorphism of Hatcher's Theorem 2.27, is not proved here.
 
 ## References
 
@@ -209,7 +211,8 @@ theorem boundary_cellularChainRealizationLinearEquiv (n : ℕ)
 
 /-- **Simplicial homology is singular homology.** The homology of the ordered simplicial chain
 complex of `K` is the singular homology of its realization `|K|`, through the cellular chain
-complex of `|K|`. -/
+complex of `|K|`. Its agreement with the map induced by sending a simplex to its characteristic
+singular simplex (Hatcher, Theorem 2.27) is not proved here. -/
 def orderedSimplicialHomologyIsoSingularHomology (n : ℕ) :
     (orderedSimplicialChainComplex K R).homology n ≅
       ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj

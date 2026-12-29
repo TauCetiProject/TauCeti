@@ -23,7 +23,7 @@ cell in each degree (`TauCeti.twistedCellularChainGroupIso`). This file computes
 differential from the entries `m_{x,y}` of Brown's twisting cocycle (`TauCeti.brownModel`): for an
 `(m + 1)`-cell `x` and a coefficient `a ∈ L_b`,
 
-`d [x, T_x a] = (-1) ^ m ∑_y [y, T_y (a · m_{x,y})]`
+`d [x, T_x a] = ∑_y [y, T_y (a · m_{x,y})]`
 
 (`TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`), the sum running over
 the `m`-cells `y` in the row of `x`. Here `[j, c]` is the coefficient `c` in the summand of
@@ -45,8 +45,7 @@ skeletal pairs is computed on these representatives
 (`TopPair.twistedCubicalHomologyδ_homologyπ`), carried to singular homology through the
 comparison isomorphisms, and the classes of the characteristic cubes are identified with the
 summands of the cellular chain groups by
-`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`, whose signs
-`(-1) ^ (n choose 2)` in consecutive degrees combine to `(-1) ^ m`.
+`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`.
 
 For a `1`-cell `x` the target is the degree-zero group `H₀(X⁰, X⁻¹; L)`, where there are no
 relative cycles of cubes to compare. There the `(-1)`-skeleton is empty, so the boundary of `e_x^a`
@@ -83,17 +82,19 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MulOpposite TopPair
 
+universe u
+
 namespace TauCeti
 
 open LocalCoefficientSystem LocalCoefficientSystem.NormalizedTwistedCubicalChain
 
 section Skeleton
 
-variable {X : TopCat.{0}} [T2Space X] {C : Set X} [CWComplex C] {R : Type} [CommRing R]
-  (L : LocalCoefficientSystem.{0, 0, 0} R X)
+variable {X : TopCat.{u}} [T2Space X] {C : Set X} [CWComplex C] {R : Type u} [CommRing R]
+  (L : LocalCoefficientSystem.{u, u, u} R X)
 
 /-- The restriction of a local system on `X` to the CW complex `C`. -/
-private abbrev restrictSystem : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of C) :=
+private abbrev restrictSystem : LocalCoefficientSystem.{u, u, u} R (TopCat.of C) :=
   (LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L
 
 /-- The chains of the stage `skeletonLT C k` of the skeletal filtration of `C`, with coefficients in
@@ -177,9 +178,9 @@ private theorem mem_range_map_of_skeletonChainMap_mem_supportedIn {k d : ℕ}
 end Skeleton
 section Brown
 
-variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
+variable {X : TopCat.{u}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween X b (map n j 0))
-  {R : Type} [CommRing R] {L : LocalCoefficientSystem.{0, 0, 0} R X} {H : Type*}
+  {R : Type u} [CommRing R] {L : LocalCoefficientSystem.{u, u, u} R X} {H : Type*}
   (hC : pathComponent b ⊆ C)
 
 /-- A coefficient at `b`, transported to the origin of the characteristic cube of `j` along
@@ -487,28 +488,18 @@ private theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_
           (ContinuousMap.subtypeVal C)).obj L) (m + 1 + 1)).inv
           (Sigma.ι (fun j : cell C (m + 1 + 1) ↦ L.obj (FundamentalGroupoid.mk
             (map (m + 1 + 1) j 0 : X))) x (L.map (cellCenterTransport τ (m + 1 + 1) x) a))) =
-      (-1 : R) ^ (m + 1) •
-        ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨m + 1 + 1, x⟩).support.preimage (Sigma.mk (m + 1))
-            sigma_mk_injective.injOn,
-          (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
-            (ContinuousMap.subtypeVal C)).obj L) (m + 1)).inv
-            (Sigma.ι (fun j : cell C (m + 1) ↦ L.obj (FundamentalGroupoid.mk
-              (map (m + 1) j 0 : X))) y (L.map (cellCenterTransport τ (m + 1) y)
-                (op ((brownModel H R τ hC).cocycle.m ⟨m + 1 + 1, x⟩ ⟨m + 1, y⟩) • a))) := by
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨m + 1 + 1, x⟩).support.preimage (Sigma.mk (m + 1))
+          sigma_mk_injective.injOn,
+        (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L) (m + 1)).inv
+          (Sigma.ι (fun j : cell C (m + 1) ↦ L.obj (FundamentalGroupoid.mk
+            (map (m + 1) j 0 : X))) y (L.map (cellCenterTransport τ (m + 1) y)
+              (op ((brownModel H R τ hC).cocycle.m ⟨m + 1 + 1, x⟩ ⟨m + 1, y⟩) • a))) := by
   have key := twistedCellularDifferential_twistedCubicalCycleOfCube (H := H) τ hC m x a
   rw [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
-    restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient, map_smul] at key
-  simp only [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
-    ← Finset.smul_sum] at key
-  -- The signs combine since `(m + 2 choose 2) = (m + 1) + (m + 1 choose 2)`.
-  have hs₁ : ((-1 : R) ^ (m + 1 + 1).choose 2) * (-1) ^ (m + 1).choose 2 = (-1) ^ (m + 1) := by
-    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, mul_assoc, ← pow_add,
-      Even.neg_one_pow ⟨_, rfl⟩, mul_one]
-  have hs₂ : ((-1 : R) ^ (m + 1 + 1).choose 2) * (-1) ^ (m + 1 + 1).choose 2 = 1 := by
-    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
-  have key' := congrArg (((-1 : R) ^ (m + 1 + 1).choose 2) • ·) key
-  simp only [smul_smul, hs₂, one_smul, hs₁] at key'
-  refine key'.trans (congrArg _ (Finset.sum_congr rfl fun y _ ↦ ?_))
+    restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient] at key
+  simp only [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube] at key
+  refine key.trans (Finset.sum_congr rfl fun y _ ↦ ?_)
   rw [restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient]
   -- The two sides differ only in how the fibres of the restriction of `L` are written.
   rfl
@@ -559,20 +550,16 @@ private theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_
           (ContinuousMap.subtypeVal C)).obj L) (0 + 1)).inv
           (Sigma.ι (fun j : cell C (0 + 1) ↦ L.obj (FundamentalGroupoid.mk
             (map (0 + 1) j 0 : X))) x (L.map (cellCenterTransport τ (0 + 1) x) a))) =
-      (-1 : R) ^ 0 •
-        ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨0 + 1, x⟩).support.preimage (Sigma.mk 0)
-            sigma_mk_injective.injOn,
-          (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
-            (ContinuousMap.subtypeVal C)).obj L) 0).inv
-            (Sigma.ι (fun j : cell C 0 ↦ L.obj (FundamentalGroupoid.mk
-              (map 0 j 0 : X))) y (L.map (cellCenterTransport τ 0 y)
-                (op ((brownModel H R τ hC).cocycle.m ⟨0 + 1, x⟩ ⟨0, y⟩) • a))) := by
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨0 + 1, x⟩).support.preimage (Sigma.mk 0)
+          sigma_mk_injective.injOn,
+        (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L) 0).inv
+          (Sigma.ι (fun j : cell C 0 ↦ L.obj (FundamentalGroupoid.mk
+            (map 0 j 0 : X))) y (L.map (cellCenterTransport τ 0 y)
+              (op ((brownModel H R τ hC).cocycle.m ⟨0 + 1, x⟩ ⟨0, y⟩) • a))) := by
   have key := twistedCellularDifferential_zero_twistedCubicalCycleOfCube (H := H) τ hC x a
   rw [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
     restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient] at key
-  -- The sign `(-1) ^ (1 choose 2)` is `1`.
-  rw [Nat.choose_eq_zero_of_lt (by norm_num), pow_zero, one_smul] at key
-  rw [pow_zero, one_smul]
   exact key.trans (Finset.sum_congr rfl fun y _ ↦
     twistedZeroCellChain_characteristicCube_zero τ y _)
 
@@ -580,9 +567,10 @@ private theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_
 CW complex containing the path component of `b`. In the summands of the cellular chains of `C` with
 coefficients in the restriction of `L` (`TauCeti.twistedCellularChainGroupIso`), the cellular
 differential sends the coefficient `a ∈ L_b`, transported to the centre of an `(m + 1)`-cell `x`
-by `TauCeti.cellCenterTransport`, to `(-1) ^ m` times the sum, over the `m`-cells `y` in the row of
-`x` of Brown's twisting cocycle, of the coefficients `a · m_{x,y}` transported to the centres of the
-cells `y`. The entry `m_{x,y}` acts on `L_b` through its degree-zero part, by monodromy. -/
+by `TauCeti.cellCenterTransport`, to the sum, over the `m`-cells `y` in the
+row of `x` of Brown's twisting cocycle, of the coefficients `a · m_{x,y}` transported to the
+centres of the cells `y`. The entry `m_{x,y}` acts on `L_b` through its degree-zero part, by
+monodromy. -/
 theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (m : ℕ)
     (x : cell C (m + 1)) (a : L.obj (FundamentalGroupoid.mk b)) :
     twistedCellularDifferential C
@@ -591,14 +579,13 @@ theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (m : ℕ
           (ContinuousMap.subtypeVal C)).obj L) (m + 1)).inv
           (Sigma.ι (fun j : cell C (m + 1) ↦ L.obj (FundamentalGroupoid.mk
             (map (m + 1) j 0 : X))) x (L.map (cellCenterTransport τ (m + 1) x) a))) =
-      (-1 : R) ^ m •
-        ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨m + 1, x⟩).support.preimage (Sigma.mk m)
-            sigma_mk_injective.injOn,
-          (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
-            (ContinuousMap.subtypeVal C)).obj L) m).inv
-            (Sigma.ι (fun j : cell C m ↦ L.obj (FundamentalGroupoid.mk
-              (map m j 0 : X))) y (L.map (cellCenterTransport τ m y)
-                (op ((brownModel H R τ hC).cocycle.m ⟨m + 1, x⟩ ⟨m, y⟩) • a))) := by
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨m + 1, x⟩).support.preimage (Sigma.mk m)
+          sigma_mk_injective.injOn,
+        (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L) m).inv
+          (Sigma.ι (fun j : cell C m ↦ L.obj (FundamentalGroupoid.mk
+            (map m j 0 : X))) y (L.map (cellCenterTransport τ m y)
+              (op ((brownModel H R τ hC).cocycle.m ⟨m + 1, x⟩ ⟨m, y⟩) • a))) := by
   rcases m with _ | m
   · exact twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_zero τ hC x a
   · exact twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι_succ τ hC m x a

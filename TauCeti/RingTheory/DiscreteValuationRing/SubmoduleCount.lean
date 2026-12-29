@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.Length.CardQuot
+import TauCeti.RingTheory.Length.Card.Quot
 
 /-!
 # Submodules of given colength in a free module over a discrete valuation ring

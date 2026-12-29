@@ -20,7 +20,7 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -510,6 +510,15 @@ theorem periodComparison_bijective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
     periodComparison_surjective_of_surjective B E r.toLinearMap r.isIntertwining
       (Function.RightInverse.surjective (g := s.toLinearMap) fun y ↦
         congrArg (fun φ : ρ₂.IntertwiningMap ρ₂ ↦ φ y) hrs) hbij.2⟩
+
+/-- Surjectivity of Fontaine's comparison map is invariant under representation equivalences. -/
+theorem periodComparison_surjective_iff_of_equiv (e : ρ₁.Equiv ρ₂) :
+    Function.Surjective (ρ₁.periodComparison B E) ↔
+      Function.Surjective (ρ₂.periodComparison B E) :=
+  ⟨periodComparison_surjective_of_surjective B E e.toLinearEquiv.toLinearMap
+      e.toIntertwiningMap.isIntertwining e.toLinearEquiv.surjective,
+    periodComparison_surjective_of_surjective B E e.symm.toLinearEquiv.toLinearMap
+      e.symm.toIntertwiningMap.isIntertwining e.symm.toLinearEquiv.surjective⟩
 
 /-- Bijectivity (`B`-admissibility) of Fontaine's comparison map is invariant under representation
 equivalences. -/

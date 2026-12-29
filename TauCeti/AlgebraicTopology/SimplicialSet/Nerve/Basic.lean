@@ -72,6 +72,8 @@ with a constant simplicial set.
   `nerve C` and nerve of a discrete category.
 * `CategoryTheory.Functor.mono_nerveMap`: the nerve of a faithful functor that is injective on
   objects is a monomorphism.
+* `CategoryTheory.ObjectProperty.mono_nerveMap_ιOfLE`: the inclusion of a full subcategory in a
+  larger one induces a monomorphism of nerves.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -83,8 +85,13 @@ with a constant simplicial set.
   on objects.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
   `2`-simplex of the image pair.
+* `CategoryTheory.nerve.nonempty_compStruct_of_homEquiv_comp`: edges whose morphisms compose
+  bound a triangle.
 * `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
   sends the edge of a morphism to the edge of its image.
+* `CategoryTheory.nerve.edge_eq_edgeMk_homEquiv`,
+  `CategoryTheory.nerve.morphismProperty_homEquiv_congr`: the `1`-simplex of an edge is the one of
+  its morphism, so a property of the morphism of an edge only depends on the `1`-simplex.
 -/
 
 public section
@@ -484,6 +491,13 @@ theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C �
 
 end CategoryTheory.Functor
 
+/-- The inclusion between the full subcategories of two object properties `P ≤ Q` induces a
+monomorphism of nerves. -/
+instance CategoryTheory.ObjectProperty.mono_nerveMap_ιOfLE {C : Type u} [Category.{v} C]
+    {P Q : ObjectProperty C} (h : P ≤ Q) : Mono (nerveMap (ιOfLE h)) :=
+  (ιOfLE h).mono_nerveMap fun _ _ e ↦
+    FullSubcategory.ext (congrArg (FullSubcategory.obj (P := Q)) e)
+
 namespace CategoryTheory
 
 /-- The map of nerves induced by a functor `F` sends the vertex of an object `X` to the vertex of
@@ -510,6 +524,21 @@ lemma nerveMap_app_mk₂ {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C
     (nerveMap F).app (Opposite.op ⦋2⦌) (ComposableArrows.mk₂ f g) =
       ComposableArrows.mk₂ (F.map f) (F.map g) :=
   ComposableArrows.ext₂_of_arrow rfl rfl
+
+/-- Three edges of a nerve bound a triangle when their morphisms compose. -/
+lemma nerve.nonempty_compStruct_of_homEquiv_comp {C : Type u} [Category.{v} C]
+    {x y z : (nerve C) _⦋0⦌} {e₀₁ : (nerve C).Edge x y} {e₁₂ : (nerve C).Edge y z}
+    {e₀₂ : (nerve C).Edge x z} (h : homEquiv e₀₁ ≫ homEquiv e₁₂ = homEquiv e₀₂) :
+    Nonempty (SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
+  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨z, rfl⟩ := nerveEquiv.symm.surjective z
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e₀₁
+  obtain ⟨g, rfl⟩ := edgeMk_surjective e₁₂
+  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
+  exact (nonempty_compStruct_iff f g k).2 (by
+    simp only [homEquiv_edgeMk] at h
+    exact h)
 
 /-- The map of nerves induced by a functor `F` sends an edge given by a morphism `f` to the edge
 given by `F.map f`. -/
@@ -568,6 +597,20 @@ lemma nerve.morphismProperty_edge_hom_iff {C : Type u} [Category.{v} C] (W : Mor
   -- `(edgeMk f).edge` is `ComposableArrows.mk₁ f` by `edgeMk_edge`, whose arrow is `f`.
   rw [h]
   exact Iff.rfl
+
+/-- The `1`-simplex of an edge of the nerve is the `1`-simplex of its morphism. -/
+lemma nerve.edge_eq_edgeMk_homEquiv {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
+    (e : SSet.Edge x y) : e.edge = (edgeMk (homEquiv e)).edge :=
+  ((mk₁_homEquiv_apply e).trans (ComposableArrows.mk₁_hom e.edge)).symm.trans
+    (edgeMk_edge (homEquiv e)).symm
+
+/-- A property of the morphism of an edge of the nerve only depends on the `1`-simplex of the
+edge. -/
+lemma nerve.morphismProperty_homEquiv_congr {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    {x y x' y' : (nerve C) _⦋0⦌} {e : SSet.Edge x y} {e' : SSet.Edge x' y'}
+    (h : e.edge = e'.edge) : W (homEquiv e) ↔ W (homEquiv e') :=
+  (morphismProperty_edge_hom_iff W (edge_eq_edgeMk_homEquiv e)).symm.trans
+    (morphismProperty_edge_hom_iff W (h.trans (edge_eq_edgeMk_homEquiv e')))
 
 /-- In the nerve of a category, the long edge of a composition triangle whose short edges are the
 edges of `f` and `g` is the edge of `f ≫ g`. -/

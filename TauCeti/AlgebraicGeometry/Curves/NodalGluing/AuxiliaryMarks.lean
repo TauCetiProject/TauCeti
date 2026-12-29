@@ -52,8 +52,8 @@ defined in `TauCeti.AlgebraicGeometry.Curves.NodalGluing.Basic`.
 ## References
 
 * Joel W. Robbin and Dietmar A. Salamon, *A construction of the Deligne–Mumford orbifold*,
-  J. Eur. Math. Soc. 8 (2006), 611–699, for marked nodal Riemann surfaces and their isomorphisms
-  (Definition 3.2) and for the finiteness of the automorphism group of a stable marked curve.
+  J. Eur. Math. Soc. 8 (2006), 611–699, Definitions 3.1–3.3 for Riemann surfaces, nodal
+  structures and markings, and Definition 3.7 for stability via a finite automorphism group.
 * Enrico Arbarello, Maurizio Cornalba, Phillip A. Griffiths, *Geometry of Algebraic Curves,
   Volume II*, Chapter X, for pointed nodal curves and their isomorphisms.
 -/
@@ -413,8 +413,11 @@ end AuxiliaryIso
 
 /-! ### The groupoid -/
 
-/-- **A nodal curve with `N` distinguished and `R` auxiliary marks**, bundled: normalization
-components `X i` indexed by `ι`, flag pairs indexed by `Flag`, and marks labelled by `N ⊕ R`.
+/-- **Gluing data for a nodal curve with `N` distinguished and `R` auxiliary marks.**
+The charted components `X i` are indexed by `ι`, the flag pairs by `Flag`, and the marks by
+`N ⊕ R`. Robbin and Salamon use compact Riemann surfaces with finitely many nodes and marks.
+Here the components can have arbitrary dimension and need not be compact, and the index types
+need not be finite.
 The model `I` and the smoothness `n` do not enter the data; they select the arrows of the
 groupoid `unorderedAuxiliaryIsomorphismGroupoid`, which are the `C^n` arrows `(π, f)`. -/
 structure AuxiliaryMarkedCurve (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (N R : Type*) where

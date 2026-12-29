@@ -35,6 +35,9 @@ and in particular of continuous functions, which is `upperSemicontinuous_iInf`.
   semicontinuous function attains its infimum.
 * `LowerSemicontinuous.lt_ciInf_iff`: on a nonempty compact space, a strict lower bound holds for
   the infimum of a lower semicontinuous function if and only if it holds pointwise.
+* `UpperSemicontinuousOn.le_iSup_of_mem`, `UpperSemicontinuousOn.exists_mem_eq_iSup`: the values
+  of an upper semicontinuous function on a compact set `K` are at most its supremum `⨆ t : K, g t`,
+  which is attained if `K` is nonempty.
 * `LowerSemicontinuous.iInf_of_compactSpace`: the partial infimum of a jointly lower
   semicontinuous function over a compact first factor is lower semicontinuous.
 * `Continuous.iInf_of_compactSpace`, `Continuous.iSup_of_compactSpace`: the partial infimum and
@@ -54,6 +57,24 @@ open Set
 
 variable {X Y β : Type*} [TopologicalSpace X] [TopologicalSpace Y]
   [ConditionallyCompleteLinearOrder β]
+
+namespace UpperSemicontinuousOn
+
+variable {K : Set X} {g : X → β}
+
+/-- The values of an upper semicontinuous function on a compact set are at most its supremum. -/
+theorem le_iSup_of_mem (hg : UpperSemicontinuousOn g K) (hK : IsCompact K) {t : X} (ht : t ∈ K) :
+    g t ≤ ⨆ s : K, g s :=
+  have : Nonempty β := ⟨g t⟩
+  le_ciSup_set (hg.bddAbove_of_isCompact hK) ht
+
+/-- An upper semicontinuous function on a nonempty compact set attains its supremum. -/
+theorem exists_mem_eq_iSup (hg : UpperSemicontinuousOn g K) (hK : IsCompact K)
+    (hne : K.Nonempty) : ∃ t ∈ K, g t = ⨆ s : K, g s := by
+  obtain ⟨t, ht, hmax⟩ := hg.exists_isMaxOn hne hK
+  exact ⟨t, ht, (hmax.iSup_eq ht).symm⟩
+
+end UpperSemicontinuousOn
 
 namespace LowerSemicontinuous
 

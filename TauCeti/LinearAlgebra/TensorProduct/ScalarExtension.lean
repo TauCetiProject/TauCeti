@@ -421,6 +421,35 @@ theorem cancelBaseChange_rTensor (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)
     | add d e hd he => simp only [TensorProduct.tmul_add, map_add, hd, he]
     | tmul b p => simp
 
+/-- Tensor cancellation `T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P`, linear over the commutative `B`-algebra
+`T`, is natural in `T`: the `AlgHom` form of
+`TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor`. -/
+theorem cancelBaseChange_rTensor_algHom {T T' : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [CommSemiring T'] [Algebra R T'] [Algebra B T']
+    [IsScalarTower R B T'] (φ : T →ₐ[B] T') (z : T ⊗[B] (B ⊗[R] P)) :
+    cancelBaseChange R B T' T' P (φ.toLinearMap.rTensor (B ⊗[R] P) z) =
+      (φ.restrictScalars R).toLinearMap.rTensor P (cancelBaseChange R B T T P z) :=
+  cancelBaseChange_rTensor φ.toLinearMap z
+
+/-- Tensor cancellation is transitive along a tower `R → B → T`: cancelling
+`U ⊗[T] (T ⊗[B] (B ⊗[R] P)) ≃ U ⊗[B] (B ⊗[R] P) ≃ U ⊗[R] P` in two steps is cancelling
+`T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P` under `U ⊗[T] -`, followed by `U ⊗[T] (T ⊗[R] P) ≃ U ⊗[R] P`. -/
+theorem cancelBaseChange_cancelBaseChange {T U : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [Semiring U] [Algebra R U] [Algebra B U] [Algebra T U]
+    [IsScalarTower R B U] [IsScalarTower B T U] [IsScalarTower R T U]
+    (x : U ⊗[T] (T ⊗[B] (B ⊗[R] P))) :
+    cancelBaseChange R B U U P (cancelBaseChange B T U U (B ⊗[R] P) x) =
+      cancelBaseChange R T U U P ((cancelBaseChange R B T T P).toLinearMap.baseChange U x) := by
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul u y =>
+    induction y using TensorProduct.inductionOn with
+    | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+    | tmul t y =>
+      induction y using TensorProduct.inductionOn with
+      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | tmul b p => simp [smul_assoc]
+
 end AlgebraTensorModule
 
 end TensorProduct

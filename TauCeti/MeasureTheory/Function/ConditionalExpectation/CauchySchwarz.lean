@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # The conditional Cauchy–Schwarz inequality
@@ -60,7 +60,7 @@ theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 
   have hv2 : Integrable (v ^ 2) P := hv.integrable_sq
   -- The conditional expectation of `(q v - u)²` is nonnegative for all rational `q` at once.
   have hq (q : ℚ) : ∀ᵐ ω ∂P,
-      0 ≤ P[v ^ 2 | m] ω * (q * q) + -2 * P[u * v | m] ω * q + P[u ^ 2 | m] ω := by
+      0 ≤ P[u ^ 2 | m] ω + 2 * q * -P[u * v | m] ω + q ^ 2 * P[v ^ 2 | m] ω := by
     have h_eq : (fun ω ↦ (q * v ω - u ω) ^ 2)
         = (q * q : ℝ) • v ^ 2 + (-2 * q : ℝ) • (u * v) + u ^ 2 := by
       ext ω
@@ -77,12 +77,7 @@ theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 
     simp only [h2, h3, h4, h5, Pi.zero_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h1
     linarith
   filter_upwards [ae_all_iff.2 hq] with ω hω
-  have h_disc := discrim_le_zero fun x : ℝ ↦
-    Rat.denseRange_cast.induction_on (p := fun x : ℝ ↦
-      0 ≤ P[v ^ 2 | m] ω * (x * x) + -2 * P[u * v | m] ω * x + P[u ^ 2 | m] ω) x
-      (isClosed_le continuous_const (by fun_prop)) hω
-  rw [discrim] at h_disc
-  linarith
+  simpa using TauCeti.sq_le_mul_of_forall_rat_nonneg hω
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F} {A : Set Ω}
 

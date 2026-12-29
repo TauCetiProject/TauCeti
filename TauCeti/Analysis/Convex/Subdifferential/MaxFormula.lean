@@ -11,10 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 import TauCeti.Analysis.Convex.Cone.Extension
-import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.LocalUpperBound
-import TauCeti.Analysis.Convex.Subdifferential.Nonempty
-import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -36,14 +33,6 @@ for the evaluation pairing and those for `innerₗ E`.
 
 ## Main results
 
-* `TauCeti.dirDeriv_ne_top_of_eventually_le`: if `f` is bounded above near `x` and `f x ≠ ⊥`,
-  no directional derivative at `x` is `⊤`.
-* `Convex.dirDeriv_ne_bot_of_eventually_le`: if a convex `f` is bounded above near `x` and
-  `f x ≠ ⊥`, no directional derivative at `x` is `⊥`.
-* `Convex.dirDeriv_eq_bot_of_eventually_le_of_eq_bot`: if a convex `f` is bounded above near `x`
-  and `f x = ⊥`, every directional derivative at `x` is `⊥`.
-* `Convex.dirDeriv_add_le_of_eventually_le`: if a convex `f` is bounded above near `x`, its
-  directional derivative at `x` is subadditive in the direction.
 * `TauCeti.isGreatest_dirDeriv_of_eventually_le`: the max formula under a local upper bound.
 * `TauCeti.isGreatest_dirDeriv`: the max formula at a point of continuity where `f` is finite.
 * `TauCeti.isGreatest_dirDeriv_of_mem_interior`: the max formula at an interior point of the
@@ -69,21 +58,6 @@ namespace TauCeti
 
 variable {E : Type*} {f : E → EReal} {x : E}
 
-/-- If `f` is bounded above by a real number near `x` and `f x ≠ ⊥`, then no directional
-derivative of `f` at `x` is `⊤`. No convexity is needed. -/
-theorem dirDeriv_ne_top_of_eventually_le [AddZeroClass E] [SMulWithZero ℝ E] [TopologicalSpace E]
-    [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E] (hxb : f x ≠ ⊥) {M : ℝ}
-    (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : E) : dirDeriv f x d ≠ ⊤ := by
-  obtain ⟨t, htM, ht⟩ := ((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x d).eventually hM).and
-    self_mem_nhdsWithin |>.exists
-  have hx : f x ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) hM.self_of_nhds
-  have hr : f x = ((f x).toReal : EReal) := (EReal.coe_toReal hx hxb).symm
-  refine ne_top_of_le_ne_top ?_ ((dirDeriv_le (Set.mem_Ioi.1 ht)).trans
-    (mul_le_mul_of_nonneg_left (EReal.sub_le_sub htM le_rfl)
-      (EReal.coe_nonneg.2 (inv_nonneg.2 (le_of_lt ht)))))
-  rw [hr, ← EReal.coe_sub, ← EReal.coe_mul]
-  exact EReal.coe_ne_top _
-
 section TopologicalVectorSpace
 
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
@@ -91,76 +65,6 @@ variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E] 
 /-- A real vector space with continuous addition and scalar multiplication is a topological
 additive group: negation is scalar multiplication by `-1`. -/
 local instance : IsTopologicalAddGroup E := { toContinuousNeg := .of_continuousConstSMul ℝ E }
-
-/-- If a function with convex real epigraph is bounded above by a real number near `x` and
-`f x ≠ ⊥`, no directional derivative at `x` is `⊥`: each is at least `u d` for a continuous linear
-subgradient `u`. -/
-theorem _root_.Convex.dirDeriv_ne_bot_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hxb : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : E) : dirDeriv f x d ≠ ⊥ := by
-  obtain ⟨u, hu⟩ := nonempty_subdifferential_of_eventually_le hf hxb hM
-  exact ne_bot_of_le_ne_bot (EReal.coe_ne_bot _)
-    ((mem_subdifferential_iff_forall_le_dirDeriv _).1 hu d)
-
-/-- If a function with convex real epigraph is bounded above by a real number near `x` and takes
-the value `⊥` at `x`, every directional derivative at `x` is `⊥`: the function is `⊥` at the
-midpoint of `x` and any nearby point. -/
-theorem _root_.Convex.dirDeriv_eq_bot_of_eventually_le_of_eq_bot
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M)
-    (hxb : f x = ⊥) (d : E) : dirDeriv f x d = ⊥ := by
-  obtain ⟨t, htM, ht⟩ := ((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x d).eventually hM).and
-    self_mem_nhdsWithin |>.exists
-  have ht : 0 < t := ht
-  have hmid := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hxb
-    (ne_top_of_le_ne_top (EReal.coe_ne_top M) htM) (a := 2⁻¹) (b := 2⁻¹) (by norm_num)
-    (by norm_num) (by norm_num)
-  rw [show (2⁻¹ : ℝ) • x + (2⁻¹ : ℝ) • (x + t • d) = x + (t / 2) • d by module] at hmid
-  refine le_bot_iff.1 ((dirDeriv_le (half_pos ht)).trans_eq ?_)
-  rw [hmid, hxb, EReal.bot_sub, EReal.coe_mul_bot_of_pos (inv_pos.2 (half_pos ht))]
-
-/-- If a function with convex real epigraph is bounded above by a real number near `x`, its
-directional derivative at `x` is subadditive in the direction:
-`dirDeriv f x (d + e) ≤ dirDeriv f x d + dirDeriv f x e`. -/
-theorem _root_.Convex.dirDeriv_add_le_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d e : E) :
-    dirDeriv f x (d + e) ≤ dirDeriv f x d + dirDeriv f x e := by
-  rcases eq_or_ne (f x) ⊥ with hxb | hxb
-  · rw [hf.dirDeriv_eq_bot_of_eventually_le_of_eq_bot hM hxb]
-    exact bot_le
-  have hx : f x ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) hM.self_of_nhds
-  have hbot := apply_ne_bot_of_eventually_le hf hxb hM
-  set r := (f x).toReal
-  have hr : f x = r := (EReal.coe_toReal hx hxb).symm
-  have h2 : Tendsto (fun t : ℝ ↦ 2 * t) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero two_pos).ge
-  -- Near `t = 0`, the values at `x + (2 * t) • d` and `x + (2 * t) • e` are at most `M`.
-  have hnear (v : E) : ∀ᶠ t in 𝓝[>] (0 : ℝ), f (x + (2 * t) • v) ≤ M :=
-    h2.eventually ((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x v).eventually hM)
-  have hlim := EReal.Tendsto.add ((hf.tendsto_dirDeriv x d).comp h2)
-    ((hf.tendsto_dirDeriv x e).comp h2) (.inl (dirDeriv_ne_top_of_eventually_le hxb hM d))
-    (.inl (hf.dirDeriv_ne_bot_of_eventually_le hxb hM d))
-  refine le_of_tendsto_of_tendsto (hf.tendsto_dirDeriv x (d + e)) hlim ?_
-  filter_upwards [hnear d, hnear e, self_mem_nhdsWithin] with t hd he ht
-  have ht : 0 < t := ht
-  have hA := EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top M) hd) (hbot _)
-  have hB := EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top M) he) (hbot _)
-  -- The midpoint of `x + (2 * t) • d` and `x + (2 * t) • e` is `x + t • (d + e)`.
-  have hmid := le_coe_of_convex_epigraph hf (ne_top_of_le_ne_top (EReal.coe_ne_top M) hd)
-    (ne_top_of_le_ne_top (EReal.coe_ne_top M) he) (a := 2⁻¹) (b := 2⁻¹) (by norm_num)
-    (by norm_num) (by norm_num)
-  rw [show (2⁻¹ : ℝ) • (x + (2 * t) • d) + (2⁻¹ : ℝ) • (x + (2 * t) • e) = x + t • (d + e) by
-    module] at hmid
-  have hC := EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hmid) (hbot _)
-  rw [← hC, EReal.coe_le_coe_iff] at hmid
-  simp only [Function.comp_apply]
-  rw [← hA, ← hB, ← hC, hr]
-  norm_cast
-  -- the difference quotient at `t` is at most the average of those at `2 * t`
-  calc t⁻¹ * ((f (x + t • (d + e))).toReal - r)
-      ≤ t⁻¹ * (2⁻¹ * (f (x + (2 * t) • d)).toReal + 2⁻¹ * (f (x + (2 * t) • e)).toReal - r) := by
-        gcongr
-    _ = (2 * t)⁻¹ * ((f (x + (2 * t) • d)).toReal - r) +
-          (2 * t)⁻¹ * ((f (x + (2 * t) • e)).toReal - r) := by
-        ring
 
 /-- **The max formula under a local upper bound.** Let `f : E → EReal` have convex real epigraph
 on a real topological vector space, with `f x ≠ ⊥` and `f` bounded above by a real number near
@@ -170,10 +74,12 @@ theorem isGreatest_dirDeriv_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f 
     (hxb : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : E) :
     IsGreatest ((fun u : StrongDual ℝ E => (u d : EReal)) ''
       subdifferential (topDualPairing ℝ E).flip f x) (dirDeriv f x d) := by
-  have hx : f x ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) hM.self_of_nhds
+  have hint : x ∈ interior {y | f y ≠ ⊤} := mem_interior_iff_mem_nhds.2 <|
+    hM.mono fun _ h ↦ ne_top_of_le_ne_top (EReal.coe_ne_top M) h
+  have hx : f x ≠ ⊤ := interior_subset hint
   have hfin (v : E) : dirDeriv f x v = ((dirDeriv f x v).toReal : EReal) :=
-    (EReal.coe_toReal (dirDeriv_ne_top_of_eventually_le hxb hM v)
-      (hf.dirDeriv_ne_bot_of_eventually_le hxb hM v)).symm
+    (EReal.coe_toReal (dirDeriv_ne_top_of_mem_interior hxb hint v)
+      (hf.dirDeriv_ne_bot_of_mem_interior hxb hint v)).symm
   -- The directional derivative is a real sublinear function, bounded above near `0`.
   have hhom (c : ℝ) (hc : 0 < c) (v : E) :
       (dirDeriv f x (c • v)).toReal = c * (dirDeriv f x v).toReal := by
@@ -181,7 +87,7 @@ theorem isGreatest_dirDeriv_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f 
   have hadd (v w : E) :
       (dirDeriv f x (v + w)).toReal ≤ (dirDeriv f x v).toReal + (dirDeriv f x w).toReal := by
     rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← hfin, ← hfin, ← hfin]
-    exact hf.dirDeriv_add_le_of_eventually_le hM v w
+    exact hf.dirDeriv_add_le_of_mem_interior hint v w
   have hnear : ∀ᶠ v in 𝓝 (0 : E), (dirDeriv f x v).toReal ≤ M - (f x).toReal := by
     have hs : Tendsto (fun v : E ↦ x + v) (𝓝 0) (𝓝 x) :=
       (continuous_const.add continuous_id).tendsto' 0 x (add_zero x)

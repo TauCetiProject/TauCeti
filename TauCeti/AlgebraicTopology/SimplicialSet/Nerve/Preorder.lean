@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import Mathlib.CategoryTheory.Limits.Types.Pushouts
 
 /-!
 # Maps to the nerve of a preorder
@@ -33,6 +35,8 @@ any universes (`CategoryTheory.nerve.toStdSimplex`).
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.nerveMap_comp_eq_of_forall`: a square of nerves of monotone maps commutes
+  when it commutes on elements.
 * `CategoryTheory.nerve.range_nerveMap_subtype`: the diagram in `nerve P` given by the inclusion of
   a subset `s` of `P` has the elements of `s` as vertices.
 * `CategoryTheory.nerve.small_sigma`: the simplices of the nerve of a small preorder form a small
@@ -41,15 +45,19 @@ any universes (`CategoryTheory.nerve.toStdSimplex`).
   monomorphism of nerves.
 * `CategoryTheory.nerve.mem_range_nerveMap_app_iff`: a chain comes from the source of an order
   embedding exactly when all its elements do.
+* `CategoryTheory.nerve.isPushout_nerveMap_of_isLowerSet`: the nerve of a preorder covered by two
+  lower sets is the pushout of their nerves over that of the intersection.
 * `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
   the greatest element of the chain.
 * `CategoryTheory.nerve.toStdSimplex`: the map from the nerve of a category to `Δ[n]` given by a
   functor to `Fin (n + 1)`.
+* `CategoryTheory.nerve.orderHomEquiv`: the `n`-simplices of the nerve of a preorder are the
+  monotone maps from `Fin (n + 1)`.
 -/
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory Limits Opposite Simplicial
 
 universe w v u
 
@@ -96,6 +104,14 @@ lemma hom_ext_of_preorder {f f' : X ⟶ nerve P}
   have hf' := congrArg nerveEquiv (f'.naturality_apply (SimplexCategory.const ⦋0⦌ n.unop i).op s)
   exact hf.symm.trans ((h _).trans hf')
 
+/-- A square of nerves of monotone maps commutes when it commutes on elements. -/
+lemma nerveMap_comp_eq_of_forall {Q Q' S : Type u} [Preorder Q] [Preorder Q'] [Preorder S]
+    {f : P → Q} {g : Q → S} {f' : P → Q'} {g' : Q' → S} (hf : Monotone f) (hg : Monotone g)
+    (hf' : Monotone f') (hg' : Monotone g') (h : ∀ x, g (f x) = g' (f' x)) :
+    nerveMap hf.functor ≫ nerveMap hg.functor = nerveMap hf'.functor ≫ nerveMap hg'.functor :=
+  -- By definition `nerveMap` composes a chain with the functor, so it acts on elements by the map.
+  hom_ext_of_preorder fun x ↦ h (nerveEquiv x)
+
 /-- A functor between preorders that is injective on objects induces a monomorphism of nerves. -/
 lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {F : P ⥤ Q}
     (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
@@ -133,6 +149,40 @@ lemma obj_le_of_isMax {n : ℕ} (s : (nerve P) _⦋n⦌) {i : Fin (n + 1)} (hi :
   obtain h | h := le_total i j
   · exact hi (s.map (homOfLE h)).le
   · exact (s.map (homOfLE h)).le
+
+/-- **The nerve of a preorder covered by two lower sets is a pushout.** Let `a` and `b` be order
+embeddings into `P` whose images are lower sets which cover `P`, and let `f` and `g` be maps from
+`S` to the sources of `a` and `b` which identify `S` with the intersection of the two images. Then
+the nerve of `P` is the pushout of the nerves of the two sources over the nerve of `S`: a chain lies
+in a lower set as soon as its greatest element does. -/
+lemma isPushout_nerveMap_of_isLowerSet {Q₁ Q₂ S : Type u} [Preorder Q₁] [Preorder Q₂] [Preorder S]
+    {f : S ↪o Q₁} {g : S →o Q₂} {a : Q₁ ↪o P} {b : Q₂ ↪o P} (comm : ∀ x, a (f x) = b (g x))
+    (ha : IsLowerSet (Set.range a)) (hb : IsLowerSet (Set.range b))
+    (hab : Set.range a ∪ Set.range b = Set.univ)
+    (hS : ∀ x y, a x = b y → ∃ z, f z = x ∧ g z = y) :
+    IsPushout (nerveMap f.monotone.functor) (nerveMap g.monotone.functor)
+      (nerveMap a.monotone.functor) (nerveMap b.monotone.functor) := by
+  have w : nerveMap f.monotone.functor ≫ nerveMap a.monotone.functor =
+      nerveMap g.monotone.functor ≫ nerveMap b.monotone.functor :=
+    nerveMap_comp_eq_of_forall _ _ _ _ comm
+  refine .of_forall_isPushout_app fun ⟨n⟩ ↦ ?_
+  induction n using SimplexCategory.rec with | _ n
+  refine Types.isPushout_of_isPullback_of_mono' ((Types.isPullback_iff _ _ _ _).2
+    ⟨NatTrans.congr_app w _, fun s t h ↦ ?_, fun s t h ↦ ?_⟩) ?_ fun s t _ _ h ↦ ?_
+  · exact injective_of_mono _ h.1
+  · have hst (i : Fin (n + 1)) : a (s.obj i) = b (t.obj i) := by
+      simpa only [nerveMap_app_obj, Monotone.functor_obj] using congr(($h).obj i)
+    choose z hz hz' using fun i ↦ hS _ _ (hst i)
+    have hz₀ : Monotone z := fun i j hij ↦ by
+      rw [← f.le_iff_le, hz, hz]
+      exact (s.map (homOfLE hij)).le
+    exact ⟨hz₀.functor, nerve.ext_of_isThin (funext hz), nerve.ext_of_isThin (funext hz')⟩
+  · refine Set.eq_univ_of_forall fun s ↦ ?_
+    have hs := hab.symm ▸ Set.mem_univ (s.obj (Fin.last n))
+    exact hs.imp
+      (fun h ↦ (mem_range_nerveMap_app_iff a s).2 fun i ↦ ha (s.map (homOfLE i.le_last)).le h)
+      fun h ↦ (mem_range_nerveMap_app_iff b s).2 fun i ↦ hb (s.map (homOfLE i.le_last)).le h
+  · exact injective_of_mono _ h
 
 /-- Maps from a simplicial set `X` to the nerve of a preorder `P` correspond to maps
 `X _⦋0⦌ → P` on vertices that are monotone along the edges of `X`. -/
@@ -223,6 +273,46 @@ lemma toStdSimplex_comp_yonedaEquiv_symm (H : C ⥤ Fin (n + 1)) (G : Composable
   -- on them, by definition through the composition of functors.
   rfl
 
+/-- The map `nerve C ⟶ Δ[m]` given by `H`, followed by the map of standard simplices of `φ`, is
+given by `H` followed by the functor of `φ`. -/
+@[reassoc]
+lemma toStdSimplex_comp_stdSimplex_map {m n : ℕ} (H : C ⥤ Fin (m + 1)) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
+    toStdSimplex H ≫ SSet.stdSimplex.map φ =
+      toStdSimplex (H ⋙ (SimplexCategory.toCat.map φ).toFunctor) := by
+  -- Both maps send a string `s` to the monotone map `i ↦ φ (H.obj (s.obj i))`, by definition.
+  rfl
+
 end ToStdSimplex
+
+section OrderHom
+
+variable {n : ℕ} {Q : Type u} [Preorder Q]
+
+/-- The `n`-simplices of the nerve of a preorder are the monotone maps from `Fin (n + 1)`. -/
+def orderHomEquiv : (Fin (n + 1) →o P) ≃ (nerve P) _⦋n⦌ :=
+  OrderHom.equivFunctor.trans objEquiv.symm
+
+@[simp]
+lemma orderHomEquiv_obj (s : Fin (n + 1) →o P) (i : Fin (n + 1)) :
+    (orderHomEquiv s).obj i = s i := by
+  simp [orderHomEquiv, objEquiv_symm_eq]
+
+@[simp]
+lemma orderHomEquiv_symm_apply (x : (nerve P) _⦋n⦌) (i : Fin (n + 1)) :
+    orderHomEquiv.symm x i = x.obj i := by
+  rw [← orderHomEquiv_obj, Equiv.apply_symm_apply]
+
+/-- The `i`-th face of a chain omits its `i`-th element. -/
+@[simp]
+lemma δ_orderHomEquiv (s : Fin (n + 2) →o P) (i : Fin (n + 2)) :
+    (nerve P).δ i (orderHomEquiv s) = orderHomEquiv (s.comp i.succAboveOrderEmb.toOrderHom) :=
+  nerve.ext_of_isThin <| funext fun j ↦ (δ_obj i (orderHomEquiv s) j).trans (by simp)
+
+@[simp]
+lemma nerveMap_app_orderHomEquiv (f : P →o Q) (s : Fin (n + 1) →o P) :
+    (nerveMap f.monotone.functor).app _ (orderHomEquiv s) = orderHomEquiv (f.comp s) :=
+  nerve.ext_of_isThin <| funext fun i ↦ by simp [nerveMap_app_obj]
+
+end OrderHom
 
 end CategoryTheory.nerve

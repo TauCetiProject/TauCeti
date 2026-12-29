@@ -64,7 +64,9 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   essentially bounded on the cylinder. Conversely, the coefficients of a realization with a right
   inverse are essentially bounded (`TauCeti.SymplecticForm.memLp_floerJetCoeff_of_comp_eq_id`).
   Along `u + d` it is the operator along `u` of the moved data
-  (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`).
+  (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`), and data that agree
+  near a set have the same operator along maps into it
+  (`TauCeti.SymplecticForm.floerSobolevOperator_congr_data_of_eventually_nhdsSet`).
 * For data cylindrical near the ends (`TauCeti.Floer.IsCylindricalNearEnds`), if the loops of `u`
   converge uniformly at both ends and the slice defects `∂t u - X_{H±_t}(u)` of the end data tend
   uniformly to zero at the corresponding end, the coefficients are bounded
@@ -293,6 +295,16 @@ theorem floerJetCoeff_congr_data (ω : SymplecticForm V) {J J' : ℝ × ℝ → 
   ContinuousLinearMap.ext fun v ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, hJ, hKs, hKt]
 
+/-- The coefficient field of the linearized Floer operator at `z` depends on the Floer data only
+through their germs at the target point `u z`. -/
+theorem floerJetCoeff_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z =ᶠ[𝓝 (u z)] J' z) (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J' Ks' Kt' u z := by
+  rw [floerJetCoeff_def, floerJetCoeff_def,
+    ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ hKs hKt, hJ.eq_of_nhds]
+
 /-- The coefficient field of the linearized Floer operator at `z` only depends on the germ of the
 map at `z`. -/
 theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
@@ -301,6 +313,22 @@ theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
     ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J Ks Kt u' z := by
   rw [floerJetCoeff_def, floerJetCoeff_def,
     ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
+
+/-- **Data that agree near a set have the same linearized operator along maps into it.** If `J'`,
+`H'` agree with `J`, `H` near `K` for all `t`, and `u` takes values in `K`, then the linearized
+Floer operators of the two data along `u` are equal. -/
+theorem floerSobolevOperator_congr_data_of_eventually_nhdsSet
+    (ω : SymplecticForm V) (q : ℝ≥0∞) [Fact (1 ≤ q)] {J J' : ℝ → V → V →L[ℝ] V}
+    {H H' : ℝ → V → ℝ} {K : Set V} (h : ∀ᶠ y in 𝓝ˢ K, ∀ t, J' t y = J t y ∧ H' t y = H t y)
+    {u : ℝ × ℝ → V} (hu : ∀ z, u z ∈ K) :
+    ω.floerSobolevOperator q (fun p ↦ J' p.2) (fun _ _ ↦ 0) (fun p ↦ H' p.2) u =
+      ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u := by
+  rw [floerSobolevOperator_def, floerSobolevOperator_def]
+  congr 2
+  funext z
+  have hz := (eventually_nhdsSet_iff_forall.1 h) (u z) (hu z)
+  exact ω.floerJetCoeff_congr_data_of_eventuallyEq u (hz.mono fun _ hy ↦ (hy z.2).1) .rfl
+    (hz.mono fun _ hy ↦ (hy z.2).2)
 
 /-- **The coefficient field of a translate.** The coefficient field on jets of the data
 `w ↦ (J, K_s, K_t, u) (w + v)` at `z` is that of the data `(J, K_s, K_t, u)` at `z + v`. -/

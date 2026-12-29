@@ -107,6 +107,11 @@ theorem disjoint_union_preimage (hf : Involutive f) {s t : Set α}
   disjoint_union_right.2 ⟨disjoint_of_subset_left subset_union_left h,
     disjoint_left.2 fun x hx hfx ↦ disjoint_left.1 h (Or.inr (by rwa [mem_preimage, hf x])) hfx⟩
 
+/-- For an involution `f`, if `t` is disjoint from `s ∪ f ⁻¹' s`, then so is `t ∪ f ⁻¹' t`. -/
+theorem disjoint_union_preimage_union_preimage (hf : Involutive f) {s t : Set α}
+    (h : Disjoint (s ∪ f ⁻¹' s) t) : Disjoint (s ∪ f ⁻¹' s) (t ∪ f ⁻¹' t) :=
+  hf.disjoint_union_preimage (by rwa [hf.preimage_union_preimage, union_self])
+
 /-- **Extending a partial transversal of an involution.** If `S` is disjoint from `f ⁻¹' S`, it
 lies in a set `T` disjoint from `f ⁻¹' T` such that every point outside `T ∪ f ⁻¹' T` is fixed
 by `f`; that is, `T` holds one point of every orbit `{a, f a}` with `f a ≠ a`. -/

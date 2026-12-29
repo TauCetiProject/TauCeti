@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.PiSystem
@@ -20,6 +21,13 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 
 * `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
   of finite-valued nonnegative factors without assuming measurability.
+* `MeasureTheory.setLIntegral_prod_Icc_ofReal_le` bounds the lower integral over `S × [a, b]` of a
+  function that is integrable and nonnegative on `T × [a, b)`, for `S ⊆ T`, by a bound on its
+  integral there.
+* `MeasureTheory.lintegral_prod_mul_of_ne_top_right` factors the lower integral of a separated
+  product when the right factor is a.e. measurable with finite lower integral.
+* `MeasureTheory.integral_mul_integral_le_integral_mul_integral`: a pointwise bound
+  `f x * f' y ≤ g x * g' y` between separated products gives `(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'`.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `MeasureTheory.setLIntegral_eq_mul_lintegral_of_measurePreserving`: averaging an invariant
@@ -117,6 +125,13 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   unchanged.
 * `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
   space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
+* `MeasureTheory.integral_indicator_prodMk`: integrating `s.indicator f` along a vertical line
+  integrates `f` over the vertical slice of `s`.
+* `MeasureTheory.setIntegral_eq_integral_setIntegral_prodMk_left` is Fubini's theorem on a
+  measurable subset `s` of a product, integrating over the vertical slices `Prod.mk x ⁻¹' s`, and
+  `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
+  integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
+  of a set of finite measure to its measure.
 
 ## References
 
@@ -163,6 +178,36 @@ theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace
       rw [← lintegral_mul_const' _ _ hg]
       exact lintegral_mono fun x =>
         (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
+
+/-- The lower integral of `f` over a closed band `S × [a, b]` is at most any bound on the integral
+of `f` over `T × [a, b)`, if `S ⊆ T` and `f` is integrable and almost everywhere nonnegative on
+`T × [a, b)`. The second measure must not charge points. -/
+theorem setLIntegral_prod_Icc_ofReal_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [PartialOrder Y] {μ : Measure X} {ν : Measure Y} [NullSingletonClass ν] {f : X × Y → ℝ}
+    {S T : Set X} {a b : Y} (hST : S ⊆ T) (hf : IntegrableOn f (T ×ˢ Set.Ico a b) (μ.prod ν))
+    (hf₀ : 0 ≤ᵐ[(μ.prod ν).restrict (T ×ˢ Set.Ico a b)] f) {C : ℝ}
+    (hC : ∫ z in T ×ˢ Set.Ico a b, f z ∂μ.prod ν ≤ C) :
+    ∫⁻ z in S ×ˢ Set.Icc a b, ENNReal.ofReal (f z) ∂μ.prod ν ≤ ENNReal.ofReal C := by
+  rw [setLIntegral_congr (Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm)]
+  refine (lintegral_mono_set (Set.prod_mono_left hST)).trans ?_
+  rw [← ofReal_integral_eq_lintegral_ofReal hf hf₀]
+  exact ENNReal.ofReal_le_ofReal hC
+
+/-- The lower integral of a separated product is the product of the lower integrals if the
+right factor is a.e. measurable with finite lower integral. The left factor is arbitrary. -/
+theorem lintegral_prod_mul_of_ne_top_right {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    [SFinite ν] {f : X → ℝ≥0∞} {k : Y → ℝ≥0∞}
+    (hk : AEMeasurable k ν) (hfin : (∫⁻ y, k y ∂ν) ≠ ⊤) :
+    (∫⁻ z, f z.1 * k z.2 ∂μ.prod ν) = (∫⁻ x, f x ∂μ) * ∫⁻ y, k y ∂ν := by
+  refine le_antisymm ((lintegral_prod_le _).trans ?_) ?_
+  · simp_rw [lintegral_const_mul'' _ hk]
+    exact (lintegral_mul_const' _ f hfin).le
+  · obtain ⟨f', hf', hle, heq⟩ := exists_measurable_le_lintegral_eq μ f
+    rw [heq, ← lintegral_prod_mul hf'.aemeasurable hk]
+    refine lintegral_mono fun z ↦ ?_
+    gcongr
+    exact hle z.1
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/
@@ -215,6 +260,28 @@ theorem integral_mul_sub_comp_prod_eq_sub {α : Type*} [MeasurableSpace α]
       (integral_prod_mul (μ := μ) (ν := ν) (fun x ↦ f x * u x) (fun _ ↦ (1 : ℝ)))
   simp_rw [mul_sub]
   rw [integral_sub (hfu.comp_fst ν) (hf.mul_prod hu), hfst, integral_prod_mul]
+
+/-- **Comparing products of integrals.** If `f x * f' y ≤ g x * g' y` for all `x` and `y`, then
+`(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'` for integrable functions. No sign condition is needed. -/
+theorem integral_mul_integral_le_integral_mul_integral {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} {f g : X → ℝ} {f' g' : Y → ℝ}
+    (hf : Integrable f μ) (hf' : Integrable f' ν) (hg : Integrable g μ) (hg' : Integrable g' ν)
+    (h : ∀ x y, f x * f' y ≤ g x * g' y) :
+    (∫ x, f x ∂μ) * ∫ y, f' y ∂ν ≤ (∫ x, g x ∂μ) * ∫ y, g' y ∂ν := by
+  rw [← integral_mul_const, ← integral_mul_const]
+  refine integral_mono (hf.mul_const _) (hg.mul_const _) fun x ↦ ?_
+  simp only [← integral_const_mul]
+  exact integral_mono (hf'.const_mul _) (hg'.const_mul _) (h x)
+
+/-- Integrating the restriction of `f` to a measurable set `s` along the vertical line through `x`
+integrates `f` over the vertical slice `Prod.mk x ⁻¹' s`. This is the Bochner form of
+`MeasureTheory.lintegral_indicator_prodMk`. -/
+theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {ν : Measure β} {f : α × β → E} {s : Set (α × β)}
+    (hs : MeasurableSet s) (x : α) :
+    ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
+  rw [← integral_indicator (measurable_prodMk_left hs)]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
 
 end MeasureTheory
 
@@ -299,11 +366,7 @@ theorem aestronglyMeasurable_setIntegral_of_measurableSet [SFinite μ] {K : γ �
     {R : γ → α → Prop} (hR : MeasurableSet {z : γ × α | R z.1 z.2}) :
     AEStronglyMeasurable (fun t ↦ ∫ x in {x | R t x}, K t x ∂μ) κ := by
   refine (hK.indicator hR).integral_prod_right'.congr (ae_of_all _ fun t ↦ ?_)
-  dsimp only
-  have hRt : MeasurableSet {x | R t x} := measurable_prodMk_left hR
-  rw [← integral_indicator hRt]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  by_cases h : R t x <;> simp [Set.indicator, h]
+  exact integral_indicator_prodMk hR t
 
 /-- **Tonelli for a weighted integral of truncated integrals.** For a jointly measurable
 truncating relation `R` and a.e.-measurable integrand and weight, integrating first in `x` and then
@@ -1024,6 +1087,30 @@ theorem _root_.Filter.EventuallyEq.integral_prod_left [SFinite ν] [NormedSpace 
     (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
   (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
 
+/-- **Fubini's theorem on a measurable set**: the integral over a measurable subset `s` of a product
+is the integral of the integrals over its vertical slices `Prod.mk x ⁻¹' s`. -/
+theorem setIntegral_eq_integral_setIntegral_prodMk_left [SFinite μ] [SFinite ν] [NormedSpace ℝ E]
+    (f : α × β → E) {s : Set (α × β)} (hs : MeasurableSet s) (hf : IntegrableOn f s (μ.prod ν)) :
+    ∫ z in s, f z ∂μ.prod ν = ∫ x, ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν ∂μ := by
+  rw [← integral_indicator hs, integral_prod _ ((integrable_indicator_iff hs).mpr hf)]
+  simp_rw [integral_indicator_prodMk hs]
+
+/-- The integrals of an integrable function over the vertical slices `Prod.mk x ⁻¹' s` of a
+measurable subset of a product form an integrable function of `x`. -/
+theorem IntegrableOn.integrable_setIntegral_prodMk_left [SFinite ν] [NormedSpace ℝ E]
+    {s : Set (α × β)} (hf : IntegrableOn f s (μ.prod ν)) (hs : MeasurableSet s) :
+    Integrable (fun x ↦ ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν) μ := by
+  simpa only [integral_indicator_prodMk hs] using
+    ((integrable_indicator_iff hs).mpr hf).integral_prod_left
+
+/-- **Cavalieri's principle**: the measures of the vertical slices `Prod.mk x ⁻¹' s` of a
+measurable set of finite measure in a product integrate to its measure. -/
+theorem integral_measureReal_prodMk_left [SFinite ν] {s : Set (α × β)} (hs : MeasurableSet s)
+    (h2s : μ.prod ν s ≠ ⊤) : ∫ x, ν.real (Prod.mk x ⁻¹' s) ∂μ = (μ.prod ν).real s := by
+  simp only [measureReal_def]
+  rw [integral_toReal (measurable_measure_prodMk_left hs).aemeasurable
+    (Measure.ae_measure_lt_top hs h2s), Measure.prod_apply hs]
+
 end MeasureTheory
 
 section WeightedProduct
@@ -1073,3 +1160,46 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+
+/-- Almost every slice of an essentially bounded measurable function on a product is
+locally integrable in the second variable for a locally finite measure. -/
+theorem ae_locallyIntegrable [TopologicalSpace X] [IsLocallyFiniteMeasure ν]
+    {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {v : Y → X → E}
+    (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B) :
+    ∀ᵐ t ∂μ, LocallyIntegrable (v t) ν := by
+  filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
+  exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
+
+variable {v : ℝ → X → E} {a : ℝ}
+  (hv : AEStronglyMeasurable (Function.uncurry v) ((volume.restrict (Ioi a)).prod ν))
+  (hB : ∀ᵐ z ∂((volume.restrict (Ioi a)).prod ν), ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+/-- Weighting a bounded function by an integrable function of the second variable gives an
+integrable function on each strip `(s, t] × X` with `a ≤ s`. -/
+theorem integrable_smul_prod [NormedSpace ℝ E] {ψ : X → ℝ} (hψ : Integrable ψ ν)
+    {s : ℝ} (hs : a ≤ s) (t : ℝ) :
+    Integrable (fun p : ℝ × X ↦ ψ p.2 • v p.1 p.2) ((volume.restrict (Ioc s t)).prod ν) := by
+  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := ν) hs t
+  exact (hψ.comp_snd (volume.restrict (Ioc s t))).smul_bdd B (hv.mono_measure hle)
+    (ae_mono hle hB)
+
+/-- For almost every `x`, the function `τ ↦ v τ x` is integrable and bounded on `(s, t]`. -/
+theorem ae_integrable_slice {s : ℝ} (hs : a ≤ s) (t : ℝ) :
+    ∀ᵐ x ∂ν, Integrable (fun τ ↦ v τ x) (volume.restrict (Ioc s t)) ∧
+      ∀ᵐ τ ∂(volume.restrict (Ioc s t)), ‖v τ x‖ ≤ B := by
+  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := ν) hs t
+  filter_upwards [(hv.mono_measure hle).prodMk_right,
+    Measure.ae_ae_snd_of_ae_prod _ _ (ae_mono hle hB)] with x h1 h2
+  exact ⟨.of_bound h1 B h2, h2⟩
+
+end MeasureTheory.AEStronglyMeasurable

@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Holomorphic
 
 Let `N ≥ 4`, and let `Y_μ(N)` be the base of an elliptic curve `Y` representing the multiplicative
 level problem over `ℂ`. It is a smooth curve over `ℂ`
-(`ModuliProblem.smoothOfRelativeDimension_one_multiplicativeLevel_structureMap`), so its
+(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`), so its
 complex points form a Riemann surface, with the algebraic uniformizers as charts
 (`TauCeti.SchemePointTopology.chartedSpaceOfSmoothCurve`). This file proves that the homeomorphism
 `u_μ : Γ₁(N) \ ℍ ≃ₜ Y_μ(N)(ℂ)` sending `z` to the point classifying `(E_z, α_z)`
@@ -83,7 +83,7 @@ variable [SmoothOfRelativeDimension 1 Y.structureMap]
 
 /-- **The uniformisation `ℍ → Y_μ(N)(ℂ)` is holomorphic.** The map sending `z ∈ ℍ` to the point
 classifying `(E_z, α_z)` is holomorphic. The smoothness of `Y_μ(N)` that gives the charts is
-`ModuliProblem.smoothOfRelativeDimension_one_multiplicativeLevel_structureMap`. -/
+`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`. -/
 theorem mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun z : ℍ ↦ gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧ := by
   intro z

@@ -141,8 +141,8 @@ theorem isIso_homologyMap_orbitMap (x : Fiber p b) {n q : ℕ}
     (hE : ∀ k ≤ n, Subsingleton (π_ k E x.val.point)) (hq : q < n) :
     IsIso (HomologicalComplex.homologyMap
       ((normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))) q) :=
-  have := (isNConnected_orbitMap x hE).isIso_singularHomologyMap R hq
-  (NatIso.isIso_map_iff (singularCubicalHomologyNatIso R q) (TopCat.ofHom (orbitMap x))).1 this
+  (isIso_homologyMap_normalizedCubicalChainComplex_map_iff (TopCat.ofHom (orbitMap x)) q).2
+    ((isNConnected_orbitMap x hE).isIso_singularHomologyMap R hq)
 
 end MooreReplacement.Fiber
 

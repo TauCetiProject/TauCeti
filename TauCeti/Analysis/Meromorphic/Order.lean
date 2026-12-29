@@ -43,6 +43,9 @@ meromorphic order to every point of `closedBall c R`.
 * `exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero`: a negative meromorphic order is `-(m + 1)`
   for some `m : ℕ`.
 * `TauCeti.not_analyticAt_of_meromorphicOrderAt_neg`: a function is not analytic at a pole.
+* `TauCeti.eventuallyEq_zero_of_deriv_eventuallyEq_zero_of_meromorphicOrderAt_ne_zero`: in
+  characteristic zero, a function of nonzero order whose derivative vanishes near the point vanishes
+  near the point.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_exists_ne_zero`: a nonzero value on a connected
   set rules out infinite order throughout the set.
 * `AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero`: an analytic function at `x` has positive
@@ -239,6 +242,19 @@ theorem exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero (h : meromorphicOrderAt
 /-- A function with a pole at `x` (negative meromorphic order) is not analytic at `x`. -/
 theorem TauCeti.not_analyticAt_of_meromorphicOrderAt_neg (h : meromorphicOrderAt g x < 0) :
     ¬ AnalyticAt 𝕜 g x := fun han ↦ han.meromorphicOrderAt_nonneg.not_gt h
+
+/-- In characteristic zero, a function whose order at `x` is not zero and whose derivative vanishes
+on a punctured neighbourhood of `x` vanishes on a punctured neighbourhood of `x`: a nonzero finite
+order would drop by one under differentiation. -/
+theorem TauCeti.eventuallyEq_zero_of_deriv_eventuallyEq_zero_of_meromorphicOrderAt_ne_zero
+    [CharZero 𝕜] [CompleteSpace E] (hd : deriv g =ᶠ[𝓝[≠] x] 0) (h : meromorphicOrderAt g x ≠ 0) :
+    g =ᶠ[𝓝[≠] x] 0 := by
+  refine meromorphicOrderAt_eq_top_iff.1 ?_
+  by_contra htop
+  lift meromorphicOrderAt g x to ℤ using htop with n hn
+  have := meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast h) hn.symm
+  rw [meromorphicOrderAt_eq_top_iff.2 hd] at this
+  exact WithTop.top_ne_coe this
 
 end Bounded
 

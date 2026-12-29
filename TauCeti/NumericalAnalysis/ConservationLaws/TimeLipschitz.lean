@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
@@ -13,7 +14,8 @@ import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Analysis.Convolution.Variation
 import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -55,91 +57,14 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-! ### Rational translates of shrinking mollifiers -/
-
-/-- A sequence of `C¹` mollifiers, with supports shrinking to `0`. -/
-private abbrev mollifier (n : ℕ) : ℝ → ℝ :=
-  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).normed volume
-
-/-- The translated mollifiers are `C¹`. -/
-private theorem contDiff_mollifier_sub (n : ℕ) (q : ℚ) :
-    ContDiff ℝ 1 fun y ↦ mollifier n (q - y) :=
-  ((ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).contDiff_normed (n := 1)).comp
-    (contDiff_const.sub contDiff_id)
-
-/-- The translated mollifiers have compact support. -/
-private theorem hasCompactSupport_mollifier_sub (n : ℕ) (q : ℚ) :
-    HasCompactSupport fun y ↦ mollifier n (q - y) :=
-  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).hasCompactSupport_normed.comp_homeomorph
-    (Homeomorph.subLeft (q : ℝ))
-
-/-! ### Space-time averages of bounded functions -/
-
-section Bounded
-
-/-- On a time interval `(s, t]` with `s ≥ 0`, the product measure is at most that of the half
-plane. -/
-private theorem prod_restrict_Ioc_le {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
-    (volume.restrict (Ioc s t)).prod volume ≤
-      (volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ) :=
-  Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hs)) le_rfl)
-    le_rfl
-
-variable {v : ℝ → ℝ → E} {B : ℝ}
-  (hv : AEStronglyMeasurable (Function.uncurry v) ((volume.restrict (Ioi 0)).prod volume))
-  (hB : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖v z.1 z.2‖ ≤ B)
-
-include hv hB
-
-/-- The product of a bounded function on the half plane and of an integrable function of `x` is
-integrable on a strip `(s, t] × ℝ`. -/
-private theorem integrable_smul_prod {ψ : ℝ → ℝ} (hψ : Integrable ψ) {s : ℝ} (hs : 0 ≤ s)
-    (t : ℝ) : Integrable (fun p : ℝ × ℝ ↦ ψ p.2 • v p.1 p.2)
-      ((volume.restrict (Ioc s t)).prod volume) := by
-  have hle := prod_restrict_Ioc_le hs t
-  exact (hψ.comp_snd (volume.restrict (Ioc s t))).smul_bdd B (hv.mono_measure hle)
-    (ae_mono hle hB)
-
-omit [NormedSpace ℝ E] in
-/-- At almost every time, the slice `v t` is locally integrable. -/
-private theorem ae_locallyIntegrable :
-    ∀ᵐ t ∂(volume.restrict (Ioi 0)), LocallyIntegrable (v t) := by
-  filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
-  exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
-
-omit [NormedSpace ℝ E] in
-/-- For almost every `x`, the function `τ ↦ v τ x` is integrable and bounded on `(s, t]`. -/
-private theorem ae_integrable_slice {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
-    ∀ᵐ x, Integrable (fun τ ↦ v τ x) (volume.restrict (Ioc s t)) ∧
-      ∀ᵐ τ ∂(volume.restrict (Ioc s t)), ‖v τ x‖ ≤ B := by
-  have hle := prod_restrict_Ioc_le hs t
-  filter_upwards [(hv.mono_measure hle).prodMk_right,
-    Measure.ae_ae_snd_of_ae_prod _ _ (ae_mono hle hB)] with x h1 h2
-  exact ⟨.of_bound h1 B h2, h2⟩
-
-/-- Exchange of the integrals over time and space of the flux term, over the interval `(s, t]`. -/
-private theorem integral_sub_integral_eq_integral_slice {k : ℝ → ℝ} (hk : Integrable k) {s t : ℝ}
-    (hs : 0 ≤ s) (hst : s ≤ t) :
-    (∫ τ in (0)..t, ∫ x, k x • v τ x) - ∫ τ in (0)..s, ∫ x, k x • v τ x =
-      ∫ x, k x • ∫ τ in Ioc s t, v τ x := by
-  have hint {r : ℝ} (hr : 0 ≤ r) : IntervalIntegrable (fun τ ↦ ∫ x, k x • v τ x) volume 0 r :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hr).2
-      (integrable_smul_prod hv hB hk le_rfl r).integral_prod_left
-  rw [intervalIntegral.integral_interval_sub_left (hint (hs.trans hst)) (hint hs),
-    intervalIntegral.integral_of_le hst]
-  simp_rw [← integral_smul]
-  exact integral_integral_swap (integrable_smul_prod hv hB hk hs t)
-
-end Bounded
-
 /-! ### The weak equation in time -/
 
-section Weak
+namespace IsWeakConservationLaw
 
 variable {f : E → E} {u₀ : ℝ → E} {u : ℝ → ℝ → E}
 
 /-- The weak equation for a product `χ(t) ψ(x)` of test functions in time and in space. -/
-private theorem integral_prod_test_eq_zero (hu : IsWeakConservationLaw f u₀ u) {χ ψ : ℝ → ℝ}
+theorem integral_prod_test_eq_zero (hu : IsWeakConservationLaw f u₀ u) {χ ψ : ℝ → ℝ}
     (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (hψ : ContDiff ℝ 1 ψ)
     (hψc : HasCompactSupport ψ) :
     (∫ t in Ioi 0, ∫ x, (deriv χ t • ψ x • u t x + χ t • deriv ψ x • f (u t x))) +
@@ -159,7 +84,7 @@ private theorem integral_prod_test_eq_zero (hu : IsWeakConservationLaw f u₀ u)
 
 /-- **The time-integrated weak equation.** For a test function `ψ` in space and almost every
 `t > 0`, `∫ ψ u(t) = ∫ ψ u₀ + ∫₀ᵗ ∫ ψ' f(u(τ)) dx dτ`. -/
-private theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
+theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
     (hfu : AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
       ((volume.restrict (Ioi 0)).prod volume))
     (hB : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B)
@@ -181,8 +106,8 @@ private theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀
   have hψi := hψ.continuous.integrable_of_hasCompactSupport (μ := volume) hψc
   have hψi' := (hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume)
     hψc.deriv
-  have h1 := integrable_smul_prod hum hM hψi le_rfl T
-  have h2 := integrable_smul_prod hfu hB hψi' le_rfl T
+  have h1 := hum.integrable_smul_prod hM hψi le_rfl T
+  have h2 := hfu.integrable_smul_prod hB hψi' le_rfl T
   refine ae_eq_const_add_primitive hT (h1.integral_prod_left.mono_measure
     (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) (h2.integral_prod_left.mono_measure
     (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) fun χ hχ hχc hχT ↦ ?_
@@ -203,7 +128,7 @@ private theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀
 
 /-- The flux of a weak solution with values in a set on which `f` is Lipschitz is measurable and
 essentially bounded. -/
-private theorem aestronglyMeasurable_flux {K : Set E} {L : ℝ≥0} (hf : LipschitzOnWith L f K)
+theorem aestronglyMeasurable_flux {K : Set E} {L : ℝ≥0} (hf : LipschitzOnWith L f K)
     (hu : IsWeakConservationLaw f u₀ u)
     (huK : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ x, u t x ∈ K) :
     AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
@@ -225,7 +150,7 @@ private theorem aestronglyMeasurable_flux {K : Set E} {L : ℝ≥0} (hf : Lipsch
       _ ≤ ‖f (u t₀ 0)‖ + L * ‖u z.1 z.2 - u t₀ 0‖ := by gcongr
       _ ≤ _ := by gcongr; exact (norm_sub_le _ _).trans (by gcongr)
 
-end Weak
+end IsWeakConservationLaw
 
 /-- **Lipschitz continuity in time of weak solutions.** Let `u` be a weak solution of
 `∂ₜu + ∂ₓf(u) = 0` which at almost every time has values in a set `K` on which `f` is
@@ -239,45 +164,46 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ ENNReal.ofReal (C * L * |t - s|) := by
   simp_rw [mul_comm C (L : ℝ), ENNReal.ofReal_mul' (abs_nonneg _),
     ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  obtain ⟨hfu, B, hB⟩ := aestronglyMeasurable_flux hf hu huK
+  obtain ⟨hfu, B, hB⟩ := hu.aestronglyMeasurable_flux hf huK
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
   have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
       eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := by
     filter_upwards [huK, hC] with τ hτK hτC
     exact (hf.comp_eVariationOn_le fun x _ ↦ hτK x).trans (by gcongr)
   -- One null set suffices for the countable family of test functions.
+  let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos
   let P (t : ℝ) : Prop := ∀ (n : ℕ) (q : ℚ),
-    ∫ x, mollifier n (q - x) • u t x = (∫ x, mollifier n (q - x) • u₀ x) +
-      ∫ τ in (0)..t, ∫ x, deriv (fun y ↦ mollifier n (q - y)) x • f (u τ x)
+    ∫ x, (ρ n).normed volume (q - x) • u t x = (∫ x, (ρ n).normed volume (q - x) • u₀ x) +
+      ∫ τ in (0)..t, ∫ x, deriv (fun y ↦ (ρ n).normed volume (q - y)) x • f (u τ x)
   have hid : ∀ᵐ t ∂(volume.restrict (Ioi 0)), P t :=
-    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun q ↦ ae_integral_smul_eq hu hfu hB
-      (contDiff_mollifier_sub n q) (hasCompactSupport_mollifier_sub n q)
+    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun q ↦ hu.ae_integral_smul_eq hfu hB
+      ((ρ n).contDiff_normed_sub volume q) ((ρ n).hasCompactSupport_normed_sub volume q)
   have key {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
       (hus : LocallyIntegrable (u s)) (hut : LocallyIntegrable (u t)) (his : P s) (hit : P t) :
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
     have hV := ae_mono (Measure.restrict_mono
       ((Ioc_subset_Ioi_self : Ioc s t ⊆ Ioi s).trans (Ioi_subset_Ioi hs)) le_rfl) hfV
     refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests
-      (φ := ContDiffBump.shrinking two_pos) (K := 2)
+      (φ := ρ) (K := 2)
       (ContDiffBump.tendsto_rOut_shrinking two_pos)
       (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le)
-      (hut.sub hus) (fun n q ↦ ?_) ((ae_integrable_slice hfu hB hs t).mono fun x hx ↦ hx.1)).trans
+      (hut.sub hus) (fun n q ↦ ?_) ((hfu.ae_integrable_slice hB hs t).mono fun x hx ↦ hx.1)).trans
       ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
         (μ := volume.restrict (Ioc s t))
         (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})
         (fun _ hx ↦ hx)).trans ?_)
-    · have hψ := contDiff_mollifier_sub n q
-      have hc := hasCompactSupport_mollifier_sub n q
+    · have hψ := (ρ n).contDiff_normed_sub (n := 1) volume q
+      have hc := (ρ n).hasCompactSupport_normed_sub volume q
       simp only [Pi.sub_apply, smul_sub]
       rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport hψ.continuous hc)
         (hus.integrable_smul_left_of_hasCompactSupport hψ.continuous hc), hit, his,
         add_sub_add_left_eq_sub]
-      exact integral_sub_integral_eq_integral_slice hfu hB
+      exact hfu.integral_sub_integral_eq_integral_slice hB
         ((hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hc.deriv) hs hst
     · refine (lintegral_mono_ae (Eventually.mono hV fun τ hτ ↦
         (eVariationOn.mono _ (subset_univ _)).trans hτ)).trans_eq ?_
       rw [setLIntegral_const, Real.volume_Ioc]
-  have hgood := (ae_locallyIntegrable hum hM).and (hid.and (ae_restrict_mem measurableSet_Ioi))
+  have hgood := (hum.ae_locallyIntegrable hM).and (hid.and (ae_restrict_mem measurableSet_Ioi))
   filter_upwards [hgood] with s ⟨hus, his, hs⟩
   filter_upwards [hgood] with t ⟨hut, hit, ht⟩
   rcases le_total s t with hst | hts

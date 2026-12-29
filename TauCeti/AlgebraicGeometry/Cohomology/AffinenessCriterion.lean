@@ -21,7 +21,7 @@ import TauCeti.CategoryTheory.Thin
 # Serre's criterion for affineness
 
 A quasi-compact scheme `X` on which every quasi-coherent ideal sheaf has vanishing first
-cohomology is affine: Stacks, Lemma 30.3.1 (01XF), (2) implies (1). The proof has three steps.
+cohomology is affine: Stacks, Lemma 30.3.1 (01XF). The proof has three steps.
 
 * Every closed point `x` of `X` lies in an affine basic open `X_f` of a global function `f`
   (`AlgebraicGeometry.Scheme.exists_isAffineOpen_basicOpen_mem_of_isClosed`). Choose an affine

@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 # Eigenfunction and eigenmeasure of the Ruelle operator
 
 Let `A` be a relation on a finite alphabet with primitive transition matrix, `Σ = sftOneSided A`,
-and `φ` a potential that is Lipschitz for the metric `d_θ`, `0 ≤ θ < 1`
+and `φ` a potential that is Lipschitz for `d_θ`, `0 ≤ θ < 1`
 (`TauCeti.sftLipschitz`). This file proves the existence, uniqueness and convergence parts of the
 **Ruelle–Perron–Frobenius theorem** for the Ruelle operator `L` of `φ`: there are `r > 0`, a
 strictly positive `h`, Lipschitz for `d_θ`, and a Borel probability `ν` with

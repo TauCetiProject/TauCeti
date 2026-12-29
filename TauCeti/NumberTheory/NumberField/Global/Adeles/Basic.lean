@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 
 /-!
 # Topology of the adele ring of a number field
@@ -47,7 +48,9 @@ It also upgrades Mathlib's ring equivalence between the infinite adele ring and 
 mixed space to a homeomorphism.  Each local factor is isometric to `ℝ` or `ℂ`, so the product
 equivalence and its inverse are continuous, giving a continuous additive and a continuous
 multiplicative equivalence (`NumberField.InfiniteAdeleRing.continuousAddEquivMixedSpace`,
-`NumberField.InfiniteAdeleRing.continuousMulEquivMixedSpace`), and the norm of the mixed space
+`NumberField.InfiniteAdeleRing.continuousMulEquivMixedSpace`). The absolute value of a point of the
+mixed space at an infinite place is that of the component of the adele
+(`NumberField.InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace`), and the norm of the mixed space
 (`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring. Read in the
 mixed space, the infinite component of the principal adele of `x ∈ K` is the mixed embedding of `x`
 (`NumberField.AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst`).
@@ -259,6 +262,30 @@ theorem InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm :
   (InfiniteAdeleRing.homeomorphMixedSpace K).symm.continuous.congr fun x ↦
     InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
 
+variable {K} in
+/-- The absolute value at an infinite place `w` of the mixed-space image of an infinite adele is
+the absolute value of its component at `w`. -/
+@[simp↓]
+theorem InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace (x : InfiniteAdeleRing K)
+    (w : InfinitePlace K) :
+    mixedEmbedding.normAtPlace w (InfiniteAdeleRing.ringEquiv_mixedSpace K x) = ‖x w‖ := by
+  by_cases hw : w.IsReal
+  · simp [mixedEmbedding.normAtPlace_apply_of_isReal hw,
+      InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal]
+  · simp [mixedEmbedding.normAtPlace_apply_of_isComplex
+      (InfinitePlace.not_isReal_iff_isComplex.mp hw),
+      InfinitePlace.Completion.norm_extensionEmbedding]
+
+open scoped Classical in
+variable {K} in
+/-- Every component of an infinite adele has absolute value at most the norm of the adele in the
+mixed space, the largest absolute value of its components. -/
+theorem InfiniteAdeleRing.norm_apply_le_norm_ringEquiv_mixedSpace [NumberField K]
+    (x : InfiniteAdeleRing K) (w : InfinitePlace K) :
+    ‖x w‖ ≤ ‖InfiniteAdeleRing.ringEquiv_mixedSpace K x‖ :=
+  (InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace x w).symm.trans_le
+    (TauCeti.NumberField.mixedEmbedding.normAtPlace_le_norm w _)
+
 /-- The norm of the Minkowski mixed-space image of an infinite adele is its norm: the product over
 the infinite places of the local absolute values, squared at the complex places.
 
@@ -272,16 +299,8 @@ theorem InfiniteAdeleRing.mixedEmbedding_norm_ringEquiv_mixedSpace [NumberField 
         InfinitePlace.Completion.extensionEmbeddingOfIsReal v.property (x v),
        fun (v : {w : InfinitePlace K // w.IsComplex}) ↦
         InfinitePlace.Completion.extensionEmbedding v.val (x v)) = ‖x‖ := by
-  rw [mixedEmbedding.norm_apply, InfiniteAdeleRing.norm_def]
-  refine Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ w.mult) ?_
-  by_cases hw : w.IsReal
-  · rw [mixedEmbedding.normAtPlace_apply_of_isReal hw]
-    exact (InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal hw).norm_map_of_map_zero
-      (map_zero _) _
-  · rw [mixedEmbedding.normAtPlace_apply_of_isComplex
-      (InfinitePlace.not_isReal_iff_isComplex.mp hw)]
-    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-      (map_zero _) _
+  simp_rw [← InfiniteAdeleRing.ringEquiv_mixedSpace_apply, mixedEmbedding.norm_apply,
+    InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace, InfiniteAdeleRing.norm_def]
 
 /-- The adele ring is Hausdorff, as the product of the infinite and the finite adele rings. -/
 instance AdeleRing.instT2Space : T2Space (AdeleRing R K) :=
@@ -410,7 +429,7 @@ end NumberField
 
 namespace TauCeti
 
-open NumberField
+open _root_.NumberField
 
 section AdelicVector
 
@@ -487,7 +506,7 @@ end TauCeti
 
 namespace TauCeti.GlobalNumberFields
 
-open NumberField
+open _root_.NumberField
 open scoped NumberField.AdeleRing
 
 variable {K : Type*} [Field K] [NumberField K]

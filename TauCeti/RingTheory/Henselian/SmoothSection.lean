@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.Kaehler.Conormal
-import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.Extension.Cotangent.Etale
 import TauCeti.RingTheory.Kaehler.Localization
 import TauCeti.RingTheory.Smooth.FreeDifferentials
 import TauCeti.RingTheory.TensorProduct.LiftEquiv

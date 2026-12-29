@@ -27,6 +27,8 @@ order of the elements.
 
 * `Multiset.mem_sortAscents_map_univ_iff`: for a weakly increasing word `g`, the ascents of the
   multiset of its letters are the positions where `g` goes up.
+* `StrictMonoOn.sortAscents_map`: the ascents do not change under a relabelling that is strictly
+  monotone on the elements of `M`.
 * `Multiset.sortAscents_eq_range_iff`: every position is an ascent exactly when the elements of `M`
   are distinct.
 
@@ -62,6 +64,19 @@ theorem sortAscents_subset_range (M : Multiset α) :
     M.sortAscents ⊆ Finset.range (M.card - 1) := by
   rw [← M.length_sort (· ≤ ·)]
   exact descentSet_subset_range _
+
+/-- Relabelling the elements of `M` along a map `f` that is strictly monotone on them does not
+change the ascents of the increasing list. -/
+theorem _root_.StrictMonoOn.sortAscents_map {β : Type*} [LinearOrder β] {f : α → β}
+    {M : Multiset α} (hf : StrictMonoOn f {a | a ∈ M}) :
+    (M.map f).sortAscents = M.sortAscents := by
+  have hsort : (M.map f).sort = M.sort.map f :=
+    (map_sort f M (· ≤ ·) (· ≤ ·) fun _ ha _ hb ↦ (hf.le_iff_le ha hb).symm).symm
+  have hmem (i : ℕ) (hi : i < (M.sort (· ≤ ·)).length) : (M.sort (· ≤ ·))[i] ∈ {a | a ∈ M} :=
+    (mem_sort (· ≤ ·)).1 (List.getElem_mem hi)
+  ext j
+  simp only [mem_sortAscents, hsort, List.length_map, List.getElem_map,
+    hf.lt_iff_lt (hmem _ _) (hmem _ _)]
 
 /-- For a weakly increasing word `g` with content `M`, the ascents of the increasing list of `M` are
 the positions where `g` goes up. -/

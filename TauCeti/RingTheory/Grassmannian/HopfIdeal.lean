@@ -56,6 +56,8 @@ antipode commute with base change (`LinearMap.counit_rTensor` and
 * `IsBaseChange.hopfIdealLocus_grassmannianEquiv`: more generally, for a base change `H → H'`
   along `R → R'` whose extension `R' ⊗[R] H ≃ H'` is an isomorphism of bialgebras, the ideal is
   unchanged when a point of the Grassmannian of `H'` is read as a point of the Grassmannian of `H`.
+* `IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv`: the same for a base change
+  `M → M'` of modules identified with such Hopf algebras `H` and `H'`.
 * `Module.Grassmannian.hopfIdealLocus_fg`: for `H` finite over `R`, the ideal `N.hopfIdealLocus` is
   finitely generated.
 
@@ -361,6 +363,37 @@ theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H �
   · exact ((key _).1 (Ideal.Quotient.mkₐ_ker R' _).ge).trans_eq (Ideal.Quotient.mkₐ_ker R' _)
 
 end IsBaseChange
+
+section IsBaseChangeCongr
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
+  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H H' : Type*} [Ring H]
+  [HopfAlgebra R H] [Ring H'] [HopfAlgebra R' H'] {M M' : Type*} [AddCommGroup M] [Module R M]
+  [AddCommGroup M'] [Module R' M'] [Module R M'] [IsScalarTower R R' M'] {j : M →ₗ[R] M'}
+  (hj : IsBaseChange R' j)
+
+/-- **The locus of Hopf ideals along a base change of modules carrying Hopf algebra structures.**
+Let `j : M → M'` be a base change along `R → R'`, and let `e : M ≃ H` and `e' : M' ≃ H'` identify
+`M` and `M'` with Hopf algebras over `R` and `R'`, such that `j`, read through `e` and `e'`, extends
+to an isomorphism of bialgebras `φ : R' ⊗[R] H ≃ H'`. For a point `N` of the Grassmannian of `M'`
+over an `R'`-algebra `A`, the ideal cutting out the Hopf ideals is the same for `N`, read through
+`e'`, and for its image in `G(k, A ⊗[R] M; A)` under `IsBaseChange.grassmannianEquiv`, read through
+`e`. -/
+theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e : M ≃ₗ[R] H)
+    (e' : M' ≃ₗ[R'] H') (φ : R' ⊗[R] H ≃ₐc[R'] H') (hφ : ∀ m, φ (1 ⊗ₜ e m) = e' (j m))
+    (N : G(k, A ⊗[R'] M'; A)) :
+    ((e.baseChange R A M H).grassmannianCongr (hj.grassmannianEquiv A N)).hopfIdealLocus =
+      ((e'.baseChange R' A M' H').grassmannianCongr N).hopfIdealLocus := by
+  -- `H'` is an `R`-module through `R → R'`, and `g = φ (1 ⊗ₜ -)` exhibits it as the base change
+  -- of `H`
+  let _ : Module R H' := Module.compHom _ (algebraMap R R')
+  have _ : IsScalarTower R R' H' := .of_algebraMap_smul fun _ _ ↦ rfl
+  let g : H →ₗ[R] H' := (φ.toLinearMap.restrictScalars R) ∘ₗ TensorProduct.mk _ _ _ 1
+  have hg : IsBaseChange R' g := IsBaseChange.of_equiv φ.toLinearEquiv fun _ ↦ rfl
+  rw [hj.grassmannianCongr_grassmannianEquiv hg e e' (fun m ↦ by simp [g, hφ]) N,
+    hg.hopfIdealLocus_grassmannianEquiv φ fun _ ↦ rfl]
+
+end IsBaseChangeCongr
 
 section BaseChangeEquiv
 

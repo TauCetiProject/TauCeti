@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
-# Exchanging an interval integral with an integral of a continuous function
+# Exchanging an interval integral with a Bochner integral
 
 Mathlib's `MeasureTheory.intervalIntegral_integral_swap` exchanges an interval integral with a
 Bochner integral of a jointly integrable function. For a jointly continuous integrand that vanishes
@@ -60,3 +60,34 @@ theorem integral_smul_intervalIntegral_swap {𝕜 : Type*} [NormedField 𝕜] [N
     smul_comm _ _ _)
 
 end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+  [NormedSpace ℝ E]
+
+variable {v : ℝ → X → E} {a : ℝ}
+  (hv : AEStronglyMeasurable (Function.uncurry v) ((volume.restrict (Ioi a)).prod ν))
+  (hB : ∀ᵐ z ∂((volume.restrict (Ioi a)).prod ν), ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+/-- Exchange of the integrals over time and space of a weighted bounded function
+over the interval `(s, t]`. -/
+theorem integral_sub_integral_eq_integral_slice {k : X → ℝ} (hk : Integrable k ν) {s t : ℝ}
+    (hs : a ≤ s) (hst : s ≤ t) :
+    (∫ τ in a..t, ∫ x, k x • v τ x ∂ν) - ∫ τ in a..s, ∫ x, k x • v τ x ∂ν =
+      ∫ x, k x • (∫ τ in Ioc s t, v τ x) ∂ν := by
+  have hint {r : ℝ} (hr : a ≤ r) :
+      IntervalIntegrable (fun τ ↦ ∫ x, k x • v τ x ∂ν) volume a r :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hr).2
+      (hv.integrable_smul_prod hB hk le_rfl r).integral_prod_left
+  rw [intervalIntegral.integral_interval_sub_left (hint (hs.trans hst)) (hint hs),
+    intervalIntegral.integral_of_le hst]
+  simp_rw [← integral_smul]
+  exact integral_integral_swap (hv.integrable_smul_prod hB hk hs t)
+
+end MeasureTheory.AEStronglyMeasurable

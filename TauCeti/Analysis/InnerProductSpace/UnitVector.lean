@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # Coefficients against a unit vector
@@ -28,6 +29,10 @@ equality, by Pythagoras, when `e` is a unit vector.
 ## Main results
 
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
+* `TauCeti.norm_inner_le_of_norm_le_one`: `‖⟪e, x⟫‖ ≤ ‖x‖` for `‖e‖ ≤ 1`.
+* `TauCeti.inner_sub_inner_smul_self_eq_zero`: `⟪ξ, x - ⟪ξ, x⟫ ξ⟫ = 0` for a unit vector `ξ`.
+* `TauCeti.real_inner_sub_inner_smul_eq_zero`: for a complex unit vector `v`, the remainder
+  `w - ⟪v, w⟫ v` is orthogonal to `v` and `i v` for the real inner product.
 * `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.one_sub_inner_ne_zero_of_ne`: `1 - ⟪b, w⟫ ≠ 0` for distinct vectors `b`, `w` of the
   closed unit ball.
@@ -37,6 +42,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
+* `TauCeti.norm_sub_inner_smul_sq`: `‖x - ⟪e, x⟫ e‖² = ‖x‖² - ‖⟪e, x⟫‖²` for `‖e‖ = 1`, over `ℝ`
+  or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
@@ -54,6 +61,25 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem norm_inner_sub_one_le {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) : ‖⟪ξ, x⟫_𝕜 - 1‖ ≤ ‖x - ξ‖ := by
   rw [← inner_self_eq_one_of_norm_eq_one hξ, ← inner_sub_right]
   simpa [hξ] using norm_inner_le_norm (𝕜 := 𝕜) ξ (x - ξ)
+
+/-- The coefficient of `x` against a vector `e` of the closed unit ball is at most `‖x‖`. -/
+theorem norm_inner_le_of_norm_le_one {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {e : F} (he : ‖e‖ ≤ 1) (x : F) : ‖⟪e, x⟫_𝕜‖ ≤ ‖x‖ :=
+  (norm_inner_le_norm e x).trans (mul_le_of_le_one_left (norm_nonneg x) he)
+
+/-- For a unit vector `ξ`, the remainder `x - ⟪ξ, x⟫ ξ` of `x` is orthogonal to `ξ`. -/
+theorem inner_sub_inner_smul_self_eq_zero {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) :
+    ⟪ξ, x - ⟪ξ, x⟫_𝕜 • ξ⟫_𝕜 = 0 := by
+  rw [inner_sub_right, inner_smul_right, inner_self_eq_one_of_norm_eq_one hξ, mul_one, sub_self]
+
+/-- For a complex unit vector `v`, the remainder `w - ⟪v, w⟫ v` is orthogonal to `v` and to `i v`
+for the real inner product. -/
+theorem real_inner_sub_inner_smul_eq_zero {Y : Type*} [NormedAddCommGroup Y]
+    [InnerProductSpace ℂ Y] [InnerProductSpace ℝ Y] {v : Y} (hv : ‖v‖ = 1) (w : Y) :
+    ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℝ = 0 ∧ ⟪Complex.I • v, w - ⟪v, w⟫_ℂ • v⟫_ℝ = 0 := by
+  have h : ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℂ = 0 := inner_sub_inner_smul_self_eq_zero hv w
+  rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_smul_left, h, mul_zero, map_zero,
+    and_self]
 
 variable (𝕜) in
 /-- The coefficient of a point of the open unit ball against a vector of the closed unit ball is
@@ -137,12 +163,22 @@ theorem enorm_eq_iSup_enorm_real_inner (x : F) :
 
 end Real
 
+/-- **Pythagoras along a unit vector**, over `ℝ` or `ℂ`: removing from `x` its component along a
+unit vector `e` lowers the squared norm by `‖⟪e, x⟫‖²`. -/
+theorem norm_sub_inner_smul_sq {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {e : F} (he : ‖e‖ = 1) (x : F) :
+    ‖x - ⟪e, x⟫_𝕜 • e‖ ^ 2 = ‖x‖ ^ 2 - ‖⟪e, x⟫_𝕜‖ ^ 2 := by
+  have h : ⟪x, ⟪e, x⟫_𝕜 • e⟫_𝕜 = ((‖⟪e, x⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [inner_smul_right, ← inner_conj_symm x e, RCLike.mul_conj, RCLike.ofReal_pow]
+  rw [norm_sub_sq (𝕜 := 𝕜), h, norm_smul, he, RCLike.ofReal_re]
+  ring
+
 /-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
 and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
 theorem inner_sq_add_norm_sub_sq_eq_norm_sq {F : Type*} [SeminormedAddCommGroup F]
     [InnerProductSpace ℝ F] (d : F) {e : F} (he : ‖e‖ = 1) :
     ⟪d, e⟫_ℝ ^ 2 + ‖d - ⟪d, e⟫_ℝ • e‖ ^ 2 = ‖d‖ ^ 2 := by
-  rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, he]
+  rw [real_inner_comm, norm_sub_inner_smul_sq (𝕜 := ℝ) he, Real.norm_eq_abs, sq_abs]
   ring
 
 /-- For `‖e‖ ≤ 1`, the component `⟪d, e⟫` of `d` along `e` and the remainder `d - ⟪d, e⟫ e`

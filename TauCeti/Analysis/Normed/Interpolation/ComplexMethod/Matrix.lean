@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Basic
@@ -68,17 +69,34 @@ variable {X₀ X₁ V : Type*}
   {C : CompatibleCouple ℂ X₀ X₁ V} {ι κ : Type*} [Fintype ι] [Fintype κ]
   {q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] {θ : ℝ}
 
+/-- The matrix `k` acting on `ι → V`. The matrices acting on `ℓ^{q₀}(X₀)` and on `ℓ^{q₁}(X₁)` are
+its restrictions. -/
+private def ambientMatrix (V : Type*) [AddCommGroup V] [Module ℂ V] (k : κ → ι → ℂ) :
+    (ι → V) →ₗ[ℂ] κ → V :=
+  LinearMap.pi fun j => ∑ i, k j i • LinearMap.proj i
+
+omit [ContinuousAdd V] [T1Space V] [Fintype κ] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
+private theorem piLp_embed₀_matrixCLM (k : κ → ι → ℂ) (x : PiLp q₀ fun _ : ι => X₀) :
+    (C.piLp κ q₀ q₁).embed₀ (PiLp.matrixCLM q₀ X₀ k x) =
+      ambientMatrix V k ((C.piLp ι q₀ q₁).embed₀ x) := by
+  ext j
+  simp [ambientMatrix]
+
+omit [ContinuousAdd V] [T1Space V] [Fintype κ] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
+private theorem piLp_embed₁_matrixCLM (k : κ → ι → ℂ) (x : PiLp q₁ fun _ : ι => X₁) :
+    (C.piLp κ q₀ q₁).embed₁ (PiLp.matrixCLM q₁ X₁ k x) =
+      ambientMatrix V k ((C.piLp ι q₀ q₁).embed₁ x) := by
+  ext j
+  simp [ambientMatrix]
+
 omit [T1Space V] in
 /-- The matrix acting on `ℓ^{q₀}(X₀)` and on `ℓ^{q₁}(X₁)` agrees on the intersection. -/
 private theorem matrixCLM_compatible (k : κ → ι → ℂ) (x : (C.piLp ι q₀ q₁).inter) :
     ((C.piLp κ q₀ q₁).fstToSum.comp (PiLp.matrixCLM q₀ X₀ k)) ((C.piLp ι q₀ q₁).interFst x) =
       ((C.piLp κ q₀ q₁).sndToSum.comp (PiLp.matrixCLM q₁ X₁ k))
-        ((C.piLp ι q₀ q₁).interSnd x) := by
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, fstToSum_eq_sndToSum_iff]
-  funext j
-  have hx (i : ι) := congrFun ((C.piLp ι q₀ q₁).embed₀_interFst x) i
-  simp only [piLp_embed₀_apply, piLp_embed₁_apply, interFst_apply, interSnd_apply] at hx
-  simp [hx]
+        ((C.piLp ι q₀ q₁).interSnd x) :=
+  fstToSum_interFst_eq_sndToSum_interSnd_of_embed_eq _ _ (ambientMatrix V k)
+    (piLp_embed₀_matrixCLM k) (piLp_embed₁_matrixCLM k) x
 
 omit [T1Space V] in
 /-- The map of sum spaces induced by the matrix is the matrix acting on `ι → V`. -/
@@ -91,9 +109,9 @@ private theorem sumSpaceEmbed_sumLift_matrixCLM (k : κ → ι → ℂ)
         ((C.piLp κ q₀ q₁).fstToSum.comp (PiLp.matrixCLM q₀ X₀ k))
         ((C.piLp κ q₀ q₁).sndToSum.comp (PiLp.matrixCLM q₁ X₁ k)) h w) j =
       ∑ i, k j i • (C.piLp ι q₀ q₁).sumSpaceEmbed w i := by
-  obtain ⟨x₀, x₁, rfl⟩ := (C.piLp ι q₀ q₁).exists_fstToSum_add_sndToSum_eq w
-  rw [map_add, sumLift_fstToSum, sumLift_sndToSum]
-  simp [Finset.sum_add_distrib]
+  rw [sumSpaceEmbed_sumLift_of_embed_eq _ _ (ambientMatrix V k) (piLp_embed₀_matrixCLM k)
+    (piLp_embed₁_matrixCLM k) h]
+  simp [ambientMatrix]
 
 /-! ### Atom weights -/
 
@@ -291,8 +309,8 @@ private theorem norm_toLp_weightedMatrix_le [Fact (1 ≤ q)] (hθ : θ ∈ Ioo 0
   rw [← LinearIsometryEquiv.norm_map (ComplexMethodSpace.piLpEquiv (C := C) hθ hq), hAy,
     ← LinearIsometryEquiv.norm_map (ComplexMethodSpace.piLpEquiv (C := C) hθ hq)
       (WithLp.toLp q y), NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow]
-  exact ComplexMethodSpace.norm_analyticFamilyMap_le hT (Ioo_subset_Icc_self hθ) C₀.coe_nonneg
-    C₁.coe_nonneg (fun t x => norm_matrixCLM_weightedMatrix_le q₀ X₀ k (hw _ q₀ (by simp)) h₀ x)
+  exact ComplexMethodSpace.norm_analyticFamilyMap_le hT
+    (fun t x => norm_matrixCLM_weightedMatrix_le q₀ X₀ k (hw _ q₀ (by simp)) h₀ x)
     (fun t x => norm_matrixCLM_weightedMatrix_le q₁ X₁ k (hw _ q₁ (by simp)) h₁ x) _
 
 end Weighted

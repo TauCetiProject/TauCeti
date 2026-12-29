@@ -16,6 +16,9 @@ at its image. It has the subspace topology from `B × C(I, K)`, with the compact
 topology on paths. Constant paths include `B` into this replacement; shrinking the
 path by `γ(t) ↦ γ(s * t)` is a strong deformation retraction onto the image of that inclusion.
 
+A map into the replacement is a map to `B` together with a homotopy starting at its composite with
+`f` (`TauCeti.MappingPathSpace.lift`).
+
 Commutative squares act on replacements, compatibly with the source projection,
 endpoint and shrinking homotopy. These constructions require no separation or
 local compactness assumptions on `B` or `K`: only the interval is used as an
@@ -75,6 +78,55 @@ theorem proj_comp_incl : (proj f).comp (incl f) = ContinuousMap.id B := by
 theorem endpoint_comp_incl : (endpoint f).comp (incl f) = f := by
   ext
   rfl
+
+section Lift
+
+variable {f} {Z : Type*} [TopologicalSpace Z]
+
+/-- The map into the mapping-path space given by a continuous family `x` of points of `B` and a
+continuous family `γ` of paths in `K`, the path `γ (z, ·)` starting at `f (x z)`. -/
+def lift (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) :
+    C(Z, MappingPathSpace f) :=
+  ⟨fun z ↦ ⟨(x z, γ.curry z), h z⟩, by fun_prop⟩
+
+@[simp]
+theorem lift_point (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) (z : Z) :
+    (lift x γ h z).val.1 = x z := (rfl)
+
+@[simp]
+theorem lift_path (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) (z : Z) (t : I) :
+    (lift x γ h z).val.2 t = γ (z, t) := (rfl)
+
+@[simp]
+theorem proj_comp_lift (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) :
+    (proj f).comp (lift x γ h) = x := by
+  ext
+  simp
+
+/-- The endpoint of a lift is the family of paths at time `1`. -/
+@[simp]
+theorem endpoint_comp_lift (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) :
+    (endpoint f).comp (lift x γ h) =
+      γ.comp ((ContinuousMap.id Z).prodMk (ContinuousMap.const Z 1)) := by
+  ext
+  simp
+
+/-- Precomposing a lift with `k` reindexes the points and the paths. -/
+@[simp]
+theorem lift_comp {W : Type*} [TopologicalSpace W] (x : C(Z, B)) (γ : C(Z × I, K))
+    (h : ∀ z, γ (z, 0) = f (x z)) (k : C(W, Z)) :
+    (lift x γ h).comp k =
+      lift (x.comp k) (γ.comp (k.prodMap (ContinuousMap.id I))) fun w ↦ by
+        simpa using h (k w) := by
+  ext <;> simp
+
+/-- Every map into the mapping-path space is the lift of its points and its paths. -/
+theorem lift_eta (g : C(Z, MappingPathSpace f)) :
+    lift ((proj f).comp g) ⟨fun q ↦ (g q.1).val.2 q.2, by fun_prop⟩ (fun z ↦ by
+      simpa using (g z).property) = g := by
+  ext <;> simp
+
+end Lift
 
 /-- Shrink a path toward its starting point, keeping the source coordinate fixed. This fixes the
 constant paths throughout, so it is a strong deformation retraction onto the image of `incl f`. -/
@@ -184,6 +236,14 @@ theorem map_comp_incl (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a) :
   · rfl
   · ext _
     exact ContinuousMap.congr_fun h x
+
+/-- The map induced by a commutative square acts on the two components of a lift. -/
+@[simp]
+theorem map_comp_lift {Z : Type*} [TopologicalSpace Z] (a : C(B, B')) (b : C(K, K'))
+    (h : b.comp f = f'.comp a) (x : C(Z, B)) (γ : C(Z × I, K)) (hγ : ∀ z, γ (z, 0) = f (x z)) :
+    (map a b h).comp (lift x γ hγ) = lift (a.comp x) (b.comp γ) fun z ↦
+      (congrArg b (hγ z)).trans (ContinuousMap.congr_fun h (x z)) := by
+  ext <;> simp
 
 @[simp]
 theorem map_id : map (ContinuousMap.id B) (ContinuousMap.id K) (by simp) =
