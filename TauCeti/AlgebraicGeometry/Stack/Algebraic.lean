@@ -96,6 +96,11 @@ theorem smoothAtlas_iff_representableProperty :
   rw [representableProperty_inf_iff, Spaces.smoothSpace_def]
   exact ⟨fun h ↦ ⟨h.smooth, h.surjective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+/-- A smooth atlas is a smooth morphism representable by algebraic spaces. -/
+theorem SmoothAtlas.smoothSpace (ha : SmoothAtlas a) :
+    RepresentableProperty Spaces.SmoothSpace a :=
+  Spaces.smoothSpace_def ▸ ha.smooth
+
 /-- The composite of a smooth atlas with a fibrewise equivalence is a smooth atlas. -/
 theorem SmoothAtlas.comp_of_isEquivalence (ha : SmoothAtlas a) (ψ : X ⟶ Y)
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] : SmoothAtlas (a ≫ ψ) :=
