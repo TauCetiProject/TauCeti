@@ -453,11 +453,14 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le (hτ₀ : 0 
           (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤ C := by
   intro μ
-  obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
-    hσ ha hc hτ hK hKH hH hHs hfin
-  refine ⟨τ / 2 * N + C, fun T₁ J Jq hJ hJt hJe x κ u hu hN ↦ ?_⟩
-  linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,
-    mul_le_mul_of_nonneg_left (Int.cast_le (R := ℝ).2 hN) (div_nonneg hτ₀ zero_le_two)]
+  obtain ⟨B, -, hB⟩ :=
+    hσ.isNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+      isCompact_univ
+  obtain ⟨C, hC⟩ := exists_forall_setIntegral_floerEnergyDensity_le_of_index_le_of_family
+    (P := Unit) (K := fun _ ↦ K) (T₀ := fun _ ↦ T₀) hσ ha hc hτ (fun _ ↦ hK) (fun _ ↦ hKH)
+    (fun _ u ↦ hB u (mapsTo_univ _ _)) hH hHs hfin hτ₀ N
+  exact ⟨C, hC ()⟩
 
 /-- **On a positively monotone manifold the index of Floer pairs of pants is bounded below.** In the
 setting of `exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le`, let `τ > 0`.
@@ -484,12 +487,14 @@ theorem exists_forall_le_index_of_isFloerPairOfPants (hτ₀ : 0 < τ) :
         m ≤ 2 * PeriodGroup.chern _ _ (hu.productClass κ) + μ .zero ⟨x .zero, κ .zero⟩ +
           μ .one ⟨x .one, κ .one⟩ - μ .inf ⟨x .inf, κ .inf⟩ := by
   intro μ
-  obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
-    hσ ha hc hτ hK hKH hH hHs hfin
-  refine ⟨⌊-C / (τ / 2)⌋, fun T₁ J Jq hJ hJt hJe x κ u hu ↦ Int.cast_le (R := ℝ).1 ?_⟩
-  refine (Int.floor_le _).trans ((div_le_iff₀' (half_pos hτ₀)).2 ?_)
-  linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,
-    hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt]
+  obtain ⟨B, -, hB⟩ :=
+    hσ.isNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+      isCompact_univ
+  obtain ⟨m, hm⟩ := exists_forall_le_index_of_isFloerPairOfPants_of_family
+    (P := Unit) (K := fun _ ↦ K) (T₀ := fun _ ↦ T₀) hσ ha hc hτ (fun _ ↦ hK) (fun _ ↦ hKH)
+    (fun _ u ↦ hB u (mapsTo_univ _ _)) hH hHs hfin hτ₀
+  exact ⟨m, hm ()⟩
 
 end Uniform
 

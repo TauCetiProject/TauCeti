@@ -192,7 +192,7 @@ private theorem pantsContinuation_family_hypotheses :
     fun p _ _ x hw ↦ pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z (hYU hz) _) (hs p.2 p.2.property) (ht p.2 p.2.property) hw x, ?_⟩
   obtain ⟨B, hB⟩ := hσ.isNondegenerate
-    |>.exists_forall_abs_setIntegral_curvature_pantsContinuation_add_le hG hH
+    |>.exists_forall_abs_setIntegral_hamiltonianCurvature_pantsContinuation_add_le hG hH
       (fun q ↦ (hGs q).of_le (by simp)) (fun q ↦ (hHs q).of_le (by simp))
       (hδs.of_le (by simp)) (hδt.of_le (by simp)) hA hY hU hYU hcore hs ht
   exact ⟨B, fun p u ↦ hB p.1 p.2 p.2.property u⟩

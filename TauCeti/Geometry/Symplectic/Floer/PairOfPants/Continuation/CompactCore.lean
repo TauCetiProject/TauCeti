@@ -46,8 +46,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   serves every member of the family and every map
   (`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact`), so the bound is
   uniform over the family as well as over the neck positions
-  (`IsNondegenerate.exists_forall_abs_setIntegral_curvature_pantsContinuation_add_le`, on a compact
-  manifold).
+  (`IsNondegenerate.exists_forall_abs_setIntegral_hamiltonianCurvature_pantsContinuation_add_le`,
+  on a compact manifold).
 * **Integrability.** For a nondegenerate two-form on a finite-dimensional manifold and a `C¹`
   perturbation with compact support, the curvature of `K_L + δ` is integrable over `S` along every
   map continuous on `S`
@@ -224,7 +224,7 @@ bounds the integrals over `S` of the curvature of `K_L + δ_p` along all maps, f
 positions `L` and all `p ∈ A`. As in
 `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le`, the
 open set `U` lies in the core and contains `Y`. -/
-theorem IsNondegenerate.exists_forall_abs_setIntegral_curvature_pantsContinuation_add_le
+theorem IsNondegenerate.exists_forall_abs_setIntegral_hamiltonianCurvature_pantsContinuation_add_le
     [FiniteDimensional ℝ E] [CompactSpace M] (hω : ω.IsNondegenerate) {E' F' N : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace F'] {I' : ModelWithCorners ℝ E' F'}
     [TopologicalSpace N] [ChartedSpace F' N] [IsManifold I' 1 N] {δs δt : N → ℝ × ℝ → M → ℝ}
