@@ -759,13 +759,26 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 variable (R κ) in
 /-- The lattice `X ^ (-N) R⟦X⟧^κ`, the largest one bounded by `N`. -/
-noncomputable abbrev windowLattice (N : ℕ) : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩) :=
+noncomputable def windowLattice (N : ℕ) : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩) :=
   diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)
 
+/-- The lattice `X ^ (-N) R⟦X⟧^κ` is the lattice of the constant cocharacter `-N`. -/
+theorem windowLattice_eq_diagonal :
+    windowLattice R κ N =
+      diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X) :=
+  (rfl)
+
 /-- The submodule of the lattice `X ^ (-N) R⟦X⟧^κ`. -/
+@[simp]
 theorem toSubmodule_windowLattice :
-    (windowLattice R κ N).toSubmodule = piLattice R κ (-(N : ℤ)) :=
-  toSubmodule_diagonal _ _
+    (windowLattice R κ N).toSubmodule = piLattice R κ (-(N : ℤ)) := by
+  rw [windowLattice_eq_diagonal, toSubmodule_diagonal]
+
+/-- The vectors of the lattice `X ^ (-N) R⟦X⟧^κ`. -/
+@[simp]
+theorem mem_windowLattice {v : κ → R⸨X⸩} :
+    v ∈ windowLattice R κ N ↔ v ∈ piLattice R κ (-(N : ℤ)) := by
+  rw [← mem_toSubmodule, toSubmodule_windowLattice]
 
 /-- The lattice `X ^ (-N) R⟦X⟧^κ` is bounded by `N`. -/
 theorem isBounded_windowLattice : (windowLattice R κ N).IsBounded N := by
@@ -786,7 +799,8 @@ theorem standard_le_windowLattice : standard R⟦X⟧ R⸨X⸩ κ ≤ windowLatt
 theorem rankAtStalk_relQuotient_windowLattice_standard (𝔭 : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) (RelQuotient (windowLattice R κ N) (standard R⟦X⟧ R⸨X⸩ κ)) 𝔭 =
       N * Fintype.card κ := by
-  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
+  rw [windowLattice_eq_diagonal,
+    ← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
   exact (rankAtStalk_relQuotient_diagonal_const (-(N : ℤ)) 0 𝔭).trans (by simp)
 
 end WindowLattice

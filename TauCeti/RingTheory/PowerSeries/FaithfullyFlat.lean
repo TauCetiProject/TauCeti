@@ -14,7 +14,6 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.AdicComplete
 import TauCeti.RingTheory.Flat.LocalCriterion
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.PowerSeries.Adic.Module
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -39,13 +38,8 @@ the `X`-adically complete ring `S⟦X⟧`: reducing modulo `X` turns `R⟦X⟧ �
 `R → S`. For faithful flatness, a proper ideal of `R⟦X⟧` has proper image under the constant
 coefficient, and this image stays proper in `S`.
 
-Without any hypothesis on `R → S`, the part of flatness that concerns the ideal `(X)` still holds:
-`S⟦X⟧ ⊗ (X) → S⟦X⟧` is injective (`PowerSeries.span_X_subtype_lTensor_injective`).
-
 ## Main results
 
-* `PowerSeries.span_X_subtype_lTensor_injective`: for every `R`-algebra `S`, the ideal `(X)` of
-  `R⟦X⟧` stays a submodule after tensoring with `S⟦X⟧`.
 * `PowerSeries.flat_powerSeries`: for a flat map `R → S` with `R` noetherian, `S⟦X⟧` is flat
   over `R⟦X⟧`.
 * `PowerSeries.faithfullyFlat_powerSeries`: if moreover `R → S` is faithfully flat, then `S⟦X⟧`
@@ -62,18 +56,6 @@ public section
 open Module
 
 namespace PowerSeries
-
-/-- **`Tor₁` with `R⟦X⟧ ⧸ (X)` vanishes.** For every `R`-algebra `S`, flat or not, the map
-`S⟦X⟧ ⊗ (X) → S⟦X⟧ ⊗ R⟦X⟧` over `R⟦X⟧` is injective, since multiplication by `X` is injective on
-`S⟦X⟧`. For commutative rings this is the vanishing of `Tor₁`; over commutative semirings only the
-injectivity is meaningful. -/
-theorem span_X_subtype_lTensor_injective {R S : Type*} [CommSemiring R] [CommSemiring S]
-    [Algebra R S] : Function.Injective ((Ideal.span {(X : R⟦X⟧)}).subtype.lTensor S⟦X⟧) :=
-  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2 <|
-    IsSMulRegular.span_singleton_subtype_rTensor_injective <|
-      (isSMulRegular_algebraMap_iff S⟦X⟧).1 <| by
-        rw [algebraMap_X]
-        exact X_mul_injective
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 

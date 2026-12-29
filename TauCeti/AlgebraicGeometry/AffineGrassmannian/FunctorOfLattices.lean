@@ -227,9 +227,10 @@ open _root_.Module ProjectiveLattice
 variable {A B : CommAlgCat.{u} R} (f : A ⟶ B)
 
 /-- The lattices `X ^ (-N) A⟦X⟧ⁿ` are preserved by every coefficient map. -/
+@[simp]
 theorem latticeMap_windowLattice (N : ℕ) :
-    latticeMap n f (windowLattice A (Fin n) N) = windowLattice B (Fin n) N :=
-  latticeMap_diagonal n f _
+    latticeMap n f (windowLattice A (Fin n) N) = windowLattice B (Fin n) N := by
+  rw [windowLattice_eq_diagonal, latticeMap_diagonal, windowLattice_eq_diagonal]
 
 /-- The kernel of the base change of a bounded lattice is the kernel of the base change of the
 quotient by its kernel. -/
@@ -262,8 +263,7 @@ theorem rankAtStalk_relQuotient_latticeMap {Λ Λ' : ProjectiveLattice A⟦X⟧ 
     rw [← rankAtStalk_quotient_boundedTensorEquiv (R := R) B ⟨_, isBounded_latticeMap n f hΛ⟩,
       ← rankAtStalk_quotient_boundedTensorEquiv (R := R) A ⟨Λ, hΛ⟩,
       coe_boundedTensorEquiv_latticeMap n f ⟨Λ, hΛ⟩,
-      rankAtStalk_eq_of_equiv (Grassmannian.baseChangeMkQEquiv _), rankAtStalk_baseChange,
-      RingHom.algebraMap_toAlgebra]
+      Grassmannian.rankAtStalk_quotient_ker_baseChangeMkQ, RingHom.algebraMap_toAlgebra]
   obtain ⟨N₁, h₁⟩ := Λ.exists_isBounded
   obtain ⟨N₂, h₂⟩ := Λ'.exists_isBounded
   have hΛ := h₁.mono (le_max_left N₁ N₂)

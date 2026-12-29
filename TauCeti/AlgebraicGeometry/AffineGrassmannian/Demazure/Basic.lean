@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Demazure
 
-import TauCeti.RingTheory.PowerSeries.FaithfullyFlat
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -161,6 +160,7 @@ noncomputable def demazureResolutionToLattice : demazureResolution R n μ ⟶ la
   naturality _ _ f := by
     apply ConcreteCategory.hom_ext
     intro x
+    -- By definition both functors act on elements by base change along `f`.
     exact lattice_demazureMap f x
 
 /-- The map to the lattice functor sends a point to its lattice. -/
@@ -220,6 +220,7 @@ noncomputable def demazureResolutionToSchubert :
     demazureResolution R n μ ⟶ (schubertLatticeSubfunctor R n fun j ↦ (μ j : ℤ)).toFunctor :=
   Subfunctor.lift (demazureResolutionToLattice R n μ) <| by
     rintro A _ ⟨x, rfl⟩
+    rw [demazureResolutionToLattice_app_apply]
     exact lattice_mem_schubertLatticeSubfunctor x
 
 variable (R n μ) in
@@ -252,7 +253,9 @@ theorem mem_schubertLatticeSubfunctor_iff_forall_mem_range {Λ : (latticeFunctor
         latticeMap n f Λ ∈
           (Subfunctor.range (demazureResolutionToLattice R n μ)).obj (.of R K) := by
   refine mem_schubertLatticeSubfunctor.trans (forall₄_congr fun K _ _ f ↦ ?_)
-  rw [← mem_schubertLatticeSubfunctor_iff_hasRelativePositionLE]
-  exact mem_schubertLatticeSubfunctor_iff_exists_lattice_eq
+  rw [← mem_schubertLatticeSubfunctor_iff_hasRelativePositionLE,
+    mem_schubertLatticeSubfunctor_iff_exists_lattice_eq]
+  -- Membership in the range is by definition the existence of a preimage.
+  exact exists_congr fun x ↦ by rw [demazureResolutionToLattice_app_apply]
 
 end TauCeti.AffineGrassmannian

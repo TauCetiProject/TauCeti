@@ -84,6 +84,15 @@ variable (N μ) in
 private def familyRank : Fin (N + 2) → ℕ :=
   Fin.cons 0 fun i ↦ N * n + ∑ j, min i.val (μ j)
 
+@[simp]
+private theorem familyRank_zero : familyRank N μ 0 = 0 :=
+  Fin.cons_zero ..
+
+@[simp]
+private theorem familyRank_succ (i : Fin (N + 1)) :
+    familyRank N μ i.succ = N * n + ∑ j, min i.val (μ j) :=
+  Fin.cons_succ ..
+
 /-- The family `X ^ (-N) A⟦X⟧ⁿ, L 0, …, L N` of a chain `L`. -/
 private noncomputable def latticeFamily (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
@@ -93,6 +102,21 @@ private noncomputable def latticeFamily (hμ : ∀ j, μ j ≤ N)
     ⟨x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i,
       x.isBounded_stepLattice i fun j ↦ (min_le_right _ _).trans (hμ j)⟩
 
+@[simp]
+private theorem coe_latticeFamily_zero (hμ : ∀ j, μ j ≤ N)
+    (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
+      (standard A⟦X⟧ A⸨X⸩ (Fin n))) :
+    (latticeFamily hμ x 0).val = windowLattice A (Fin n) N := by
+  rw [latticeFamily, Fin.cons_zero]
+
+@[simp]
+private theorem coe_latticeFamily_succ (hμ : ∀ j, μ j ≤ N)
+    (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
+      (standard A⟦X⟧ A⸨X⸩ (Fin n))) (i : Fin (N + 1)) :
+    (latticeFamily hμ x i.succ).val =
+      x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i := by
+  rw [latticeFamily, Fin.cons_succ]
+
 private theorem rankAtStalk_latticeFamily (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) (i : Fin (N + 2)) (𝔭 : PrimeSpectrum A) :
@@ -100,15 +124,16 @@ private theorem rankAtStalk_latticeFamily (hμ : ∀ j, μ j ≤ N)
         (RelQuotient (windowLattice A (Fin n) N) (latticeFamily hμ x i).val) 𝔭 =
       familyRank N μ i := by
   cases i using Fin.cases with
-  | zero => exact congrFun ((rankAtStalk_relQuotient_eq_zero_iff le_rfl).2 rfl) 𝔭
+  | zero =>
+    rw [coe_latticeFamily_zero, (rankAtStalk_relQuotient_eq_zero_iff le_rfl).2 rfl, Pi.zero_apply,
+      familyRank_zero]
   | succ i =>
     have hle : x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i ≤
         standard A⟦X⟧ A⸨X⸩ (Fin n) :=
       toSubmodule_le_toSubmodule.1 ((x.toSubmodule_stepLattice _ i).trans_le (x.step_le i))
-    refine (congrFun (rankAtStalk_relQuotient_eq_add standard_le_windowLattice hle) 𝔭).trans ?_
-    rw [Pi.add_apply, x.rankAtStalk_relQuotient_stepLattice,
-      rankAtStalk_relQuotient_windowLattice_standard, Fintype.card_fin, add_comm, familyRank,
-      Fin.cons_succ]
+    rw [coe_latticeFamily_succ, rankAtStalk_relQuotient_eq_add standard_le_windowLattice hle,
+      Pi.add_apply, x.rankAtStalk_relQuotient_stepLattice,
+      rankAtStalk_relQuotient_windowLattice_standard, Fintype.card_fin, add_comm, familyRank_succ]
 
 /-- The transitions of a chain, `X ^ N`, `1` and `X`, impose `X ^ N (X ^ (-N) A⟦X⟧ⁿ) ⊆ L 0`,
 `L (i + 1) ⊆ L i` and `X L i ⊆ L (i + 1)` on a family `X ^ (-N) A⟦X⟧ⁿ, L 0, …, L N`. The indices of
@@ -132,7 +157,7 @@ private theorem coe_latticeFamily_clamp (hμ : ∀ j, μ j ≤ N)
     (latticeFamily hμ x (Fin.clamp i N).succ).val =
       x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i := by
   refine toSubmodule_injective ?_
-  simp only [latticeFamily, Fin.cons_succ, x.toSubmodule_stepLattice]
+  simp only [coe_latticeFamily_succ, x.toSubmodule_stepLattice]
   rcases le_total i N with hi | hi
   · simp [hi]
   · simp [hi, x.step_eq_of_forall_le hμ, x.step_eq_of_forall_le fun j ↦ (hμ j).trans hi]
@@ -166,11 +191,12 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
   have hwindow (i : Fin (N + 2)) : (Λ i).val ≤ windowLattice A (Fin n) N :=
     (Λ i).property.le_windowLattice
   have h₀ : (Λ 0).val = windowLattice A (Fin n) N :=
-    ((rankAtStalk_relQuotient_eq_zero_iff (hwindow 0)).1 (funext (hrank 0))).symm
+    ((rankAtStalk_relQuotient_eq_zero_iff (hwindow 0)).1 (funext fun 𝔭 ↦ by
+      rw [hrank, familyRank_zero, Pi.zero_apply])).symm
   let L (i : ℕ) := (Λ (Fin.clamp i N).succ).val
   have hLrank (i : ℕ) (𝔭 : PrimeSpectrum A) : Module.rankAtStalk (R := A)
       (RelQuotient (windowLattice A (Fin n) N) (L i)) 𝔭 = N * n + ∑ j, min i (μ j) := by
-    rw [hrank, familyRank, Fin.cons_succ]
+    rw [hrank, familyRank_succ]
     simp only [Fin.clamp, min_assoc, min_eq_right (hμ _)]
   have hL (i : ℕ) : L (i + 1) ≤ L i := fun v hv ↦ by
     simpa [transitionExponent, transitionTarget] using hT (.inr (.inl i)) v hv
@@ -180,8 +206,8 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
     -- `X ^ N` carries `X ^ (-N) A⟦X⟧ⁿ` onto `A⟦X⟧ⁿ`.
     have := (scalar_smul_le_iff N (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)).2
       (h₀ ▸ hT (.inl ()))
-    simpa only [L, transitionTarget, Sum.elim_inl, windowLattice, diagonal_const, zpow_neg, map_inv,
-      smul_inv_smul] using this
+    simpa only [L, transitionTarget, Sum.elim_inl, windowLattice_eq_diagonal, diagonal_const,
+      zpow_neg, map_inv, smul_inv_smul] using this
   have hstd : L 0 = standard A⟦X⟧ A⸨X⸩ (Fin n) := by
     refine (rankAtStalk_relQuotient_eq_zero_iff hle).1 (funext fun 𝔭 ↦ ?_)
     have := congrFun (rankAtStalk_relQuotient_eq_add (hwindow _) hle) 𝔭
@@ -197,9 +223,9 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
   refine ⟨DemazureSublattice.ofLattices L hstd hL hX hcolength,
     funext fun i ↦ Subtype.ext ?_⟩
   cases i using Fin.cases with
-  | zero => exact h₀.symm
+  | zero => rw [coe_latticeFamily_zero, h₀]
   | succ i =>
-    refine (DemazureSublattice.stepLattice_ofLattices L hstd hL hX hcolength i).trans ?_
+    rw [coe_latticeFamily_succ, DemazureSublattice.stepLattice_ofLattices]
     simp only [L]
     rw [Fin.clamp_val_self]
 
@@ -310,8 +336,8 @@ private theorem latticeFamily_demazureMap (hμ : ∀ j, μ j ≤ N)
         isBounded_latticeMap n f (latticeFamily hμ x i).property⟩ := by
   refine Subtype.ext ?_
   cases i using Fin.cases with
-  | zero => exact (latticeMap_windowLattice n f N).symm
-  | succ i => exact stepLattice_demazureMap f x i
+  | zero => simp
+  | succ i => simp
 
 private theorem familySchemeEquiv_demazureMap (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
@@ -427,10 +453,8 @@ instance isProper_demazureSchemeToLatticeChart_left :
     IsProper (demazureSchemeToLatticeChart R n μ).left := by
   have : IsProper (demazureScheme R n μ).hom :=
     Scheme.IsProjectiveOver.isProper R (X := (demazureScheme R n μ).left)
-  have h : IsProper (latticeChartToSpec R n (univ.sup μ)) := by
-    rw [latticeChartToSpec, ← over_schemeStableLocusCoproduct]
-    exact Scheme.IsProjectiveOver.isProper R
-  have : IsProper (Over.mk (latticeChartToSpec R n (univ.sup μ))).hom := by simpa using h
+  have : IsProper (Over.mk (latticeChartToSpec R n (univ.sup μ))).hom := by
+    simpa using isProper_latticeChartToSpec R n (univ.sup μ)
   exact (demazureSchemeToLatticeChart R n μ).isProper_left
 
 /-- **The bounded piece is the image of the Demazure resolution.** Over a field `k`, a lattice of
