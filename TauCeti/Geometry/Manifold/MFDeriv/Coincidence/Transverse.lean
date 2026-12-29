@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.TypeStar
 import TauCeti.Geometry.Manifold.MFDeriv.Coincidence
 
 /-!
 # Finite transverse coincidences in complementary dimensions
 
-At a transverse coincidence of two maps with injective derivatives, the two tangent ranges
-span the target tangent space. If the source dimensions add to the target dimension, the
-dimension formula for their sum forces the ranges to be disjoint. This gives finiteness of the
-coincidence set for continuous maps from compact manifolds to a Hausdorff manifold.
+At a transverse coincidence of two maps, the derivative ranges together span the target tangent
+space. In complementary dimensions, rank–nullity and the dimension formula for the sum of
+the ranges force both kernels and the intersection of the ranges to be zero. This gives finiteness
+of the coincidence set for continuous maps from compact manifolds to a Hausdorff manifold.
 
 ## Main results
 
@@ -50,38 +51,41 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {f : N₀ → M} {g : N₁ → M}
 
 /-- Two continuous maps from compact manifolds to a Hausdorff manifold have finitely many
-coincidences if the source dimensions sum to the target dimension and at each coincidence the
-derivatives are injective and their ranges span the target tangent space. -/
+coincidences if the source dimensions sum to the target dimension and the derivative ranges at
+each coincidence span the target tangent space. -/
 theorem finite_setOf_apply_eq_apply_of_transverse_mfderiv (hfc : Continuous f) (hgc : Continuous g)
     (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ = finrank 𝕜 E)
-    (hf : ∀ a b, f a = g b → Injective (mfderiv I₀ I f a))
-    (hg : ∀ a b, f a = g b → Injective (mfderiv I₁ I g b))
     (hfg : ∀ a b, f a = g b → LinearMap.range (mfderiv I₀ I f a).toLinearMap ⊔
       LinearMap.range (mfderiv I₁ I g b).toLinearMap = ⊤) :
     {p : N₀ × N₁ | f p.1 = g p.2}.Finite := by
-  refine finite_setOf_apply_eq_apply_of_disjoint_range_mfderiv hfc hgc hf hg ?_
-  intro a b hab
-  -- Express both derivatives as linear maps to the common model of their target tangent spaces.
-  let Df : E₀ →ₗ[𝕜] E := (mfderiv I₀ I f a).toLinearMap
-  let Dg : E₁ →ₗ[𝕜] E := (mfderiv I₁ I g b).toLinearMap
-  change Disjoint Df.range Dg.range
-  have hsup : Df.range ⊔ Dg.range = ⊤ := hfg a b hab
-  have hrank := Df.range.finrank_sup_add_finrank_inf_eq Dg.range
-  rw [hsup, finrank_top, LinearMap.finrank_range_of_inj (f := Df) (hf a b hab),
-    LinearMap.finrank_range_of_inj (f := Dg) (hg a b hab), hdim] at hrank
-  exact disjoint_iff.2 (Submodule.finrank_eq_zero.1 (Nat.add_eq_left.1 hrank))
+  have hderiv (a : N₀) (b : N₁) (hab : f a = g b) :
+      Injective (mfderiv I₀ I f a) ∧ Injective (mfderiv I₁ I g b) ∧
+        Disjoint (LinearMap.range (mfderiv I₀ I f a).toLinearMap)
+          (LinearMap.range (mfderiv I₁ I g b).toLinearMap) := by
+    -- Express both derivatives as linear maps to the common model of their target tangent spaces.
+    let Df : E₀ →ₗ[𝕜] E := (mfderiv I₀ I f a).toLinearMap
+    let Dg : E₁ →ₗ[𝕜] E := (mfderiv I₁ I g b).toLinearMap
+    change Injective Df ∧ Injective Dg ∧ Disjoint Df.range Dg.range
+    have hsup : Df.range ⊔ Dg.range = ⊤ := hfg a b hab
+    have hsum := Df.range.finrank_sup_add_finrank_inf_eq Dg.range
+    rw [hsup, finrank_top] at hsum
+    have hdimf := Df.finrank_range_add_finrank_ker
+    have hdimg := Dg.finrank_range_add_finrank_ker
+    simp only [← LinearMap.ker_eq_bot, disjoint_iff, ← Submodule.finrank_eq_zero]
+    omega
+  exact finite_setOf_apply_eq_apply_of_disjoint_range_mfderiv hfc hgc
+    (fun a b hab ↦ (hderiv a b hab).1) (fun a b hab ↦ (hderiv a b hab).2.1)
+    (fun a b hab ↦ (hderiv a b hab).2.2)
 
 /-- The images of continuous maps from compact manifolds to a Hausdorff manifold meet in
 finitely many points if the source dimensions sum to the target dimension and at each
-coincidence the derivatives are injective and their ranges span the target tangent space. -/
+coincidence the derivative ranges span the target tangent space. -/
 theorem finite_inter_range_of_transverse_mfderiv (hfc : Continuous f) (hgc : Continuous g)
     (hdim : finrank 𝕜 E₀ + finrank 𝕜 E₁ = finrank 𝕜 E)
-    (hf : ∀ a b, f a = g b → Injective (mfderiv I₀ I f a))
-    (hg : ∀ a b, f a = g b → Injective (mfderiv I₁ I g b))
     (hfg : ∀ a b, f a = g b → LinearMap.range (mfderiv I₀ I f a).toLinearMap ⊔
       LinearMap.range (mfderiv I₁ I g b).toLinearMap = ⊤) :
     (range f ∩ range g).Finite := by
-  refine ((finite_setOf_apply_eq_apply_of_transverse_mfderiv hfc hgc hdim hf hg hfg).image
+  refine ((finite_setOf_apply_eq_apply_of_transverse_mfderiv hfc hgc hdim hfg).image
     (fun p ↦ f p.1)).subset ?_
   rintro _ ⟨⟨a, ha⟩, b, hb⟩
   exact ⟨(a, b), ha.trans hb.symm, ha⟩
