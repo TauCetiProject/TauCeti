@@ -36,7 +36,8 @@ cartesian square `g' ≫ f = f' ≫ g` with `g` flat, the pullback along `g` of 
 `L` is the section algebra of `g'^* L`, as graded quasicoherent algebras. This is flat base change
 of graded pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChangeIso`) followed by the
 compatibility `g'^* Sym L ≅ Sym (g'^* L)` of symmetric algebras with pullback
-(`pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the invertible sheaf
+(`InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso` of `LineBundle.SymmetricPower`,
+from `pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the invertible sheaf
 (`InvertibleSheaf.sectionAlgebraBaseChangeNatIso`): it intertwines the algebra maps induced by
 morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_naturality`).
 
@@ -312,8 +313,7 @@ def sectionAlgebraBaseChangeIso (H : IsPullback g' f' f g) [Flat g] (L : Inverti
       (sectionAlgebra f').obj ((pullback g').obj L) :=
   (GradedQuasicoherentAlgebra.pushforwardBaseChangeIso H).app _ ≪≫
     (GradedQuasicoherentAlgebra.pushforward f').mapIso
-      (pullbackGradedSymmetricAlgebraIso g' _ ≪≫ (gradedSymmetricAlgebra X').mapIso
-        ((pullbackToQuasicoherentIso g').app L).symm)
+      (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L)
 
 /-- The flat base change isomorphism of section algebras is the base change morphism of graded
 pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChange`), followed by the pushforward of
@@ -324,10 +324,9 @@ theorem sectionAlgebraBaseChangeIso_hom (H : IsPullback g' f' f g) [Flat g]
     (sectionAlgebraBaseChangeIso H L).hom =
       (GradedQuasicoherentAlgebra.pushforwardBaseChange H.toCommSq).app _ ≫
         (GradedQuasicoherentAlgebra.pushforward f').map
-          ((pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
-            (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L)) := by
+          (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom := by
   rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
-  -- The remaining steps unfold `Iso.trans`, `Iso.app`, `Iso.symm` and `Functor.mapIso`.
+  -- The remaining steps unfold `Iso.trans`, `Iso.app` and `Functor.mapIso`.
   rfl
 
 /-- Flat base change of section algebras is natural in the invertible sheaf, as an isomorphism
@@ -352,8 +351,8 @@ theorem sectionAlgebraBaseChangeNatIso_hom_app (H : IsPullback g' f' f g) [Flat 
   dsimp only [sectionAlgebra, sectionAlgebraBaseChangeNatIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
     Functor.whiskerRight_app, Functor.comp_obj, Iso.symm_hom]
-  rw [sectionAlgebraBaseChangeIso_hom, Functor.map_comp,
-    GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
+  rw [sectionAlgebraBaseChangeIso_hom, pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    Functor.map_comp, GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
     pullbackGradedSymmetricAlgebraNatIso_hom_app]
 
 /-- The inverse components of the natural flat base change comparison are the inverses of the

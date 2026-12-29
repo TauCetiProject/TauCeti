@@ -89,16 +89,6 @@ theorem eq_of_comap_eq_of_isCenteredAt [Algebra.IsAlgebraic K L] {O : ValuationS
   rw [← hcA'.algebraMap_mem_nonunits_iff, mem_nonunits_iff] at hb
   exact hb.ne huA'
 
-/-- The centre of a valuation subring `A` of `L` on the integral closure of `O = A ∩ K` lies over
-the maximal ideal of `O`. -/
-private theorem mem_centerIdeal_algebraMap_iff {O : ValuationSubring K} {A : ValuationSubring L}
-    (hA : O = A.comap (algebraMap K L)) {P : Ideal (integralClosure O L)} (hP : A.IsCenteredAt P)
-    (o : O) : algebraMap O (integralClosure O L) o ∈ P ↔ o ∈ IsLocalRing.maximalIdeal O := by
-  subst hA
-  rw [← hP.algebraMap_mem_nonunits_iff, ← IsScalarTower.algebraMap_apply,
-    IsScalarTower.algebraMap_apply _ K L, ← coe_mem_nonunits_iff, mem_nonunits_comap,
-    ValuationSubring.algebraMap_apply]
-
 variable [IsGalois K L]
 
 /-- **The extensions of a valuation subring to a Galois extension are conjugate.** Let `L / K` be
@@ -117,10 +107,8 @@ theorem exists_algEquiv_smul_eq_of_comap_eq_of_isGalois {A A' : ValuationSubring
   have := hc.isPrime
   have := hc'.isPrime
   have hunder : (A.valuation.centerIdeal _ hA).under O =
-      (A'.valuation.centerIdeal _ hA').under O := by
-    ext o
-    rw [Ideal.under_def, Ideal.mem_comap, Ideal.under_def, Ideal.mem_comap,
-      mem_centerIdeal_algebraMap_iff hO hc, mem_centerIdeal_algebraMap_iff h hc']
+      (A'.valuation.centerIdeal _ hA').under O :=
+    (hc.liesOver_maximalIdeal hO.symm).over.symm.trans (hc'.liesOver_maximalIdeal h.symm).over
   let _ : TopologicalSpace (integralClosure O L) := ⊥
   have : DiscreteTopology (integralClosure O L) := ⟨rfl⟩
   have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
