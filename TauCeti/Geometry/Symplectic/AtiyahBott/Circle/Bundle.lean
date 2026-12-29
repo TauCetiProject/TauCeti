@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Surface
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 
@@ -108,12 +108,8 @@ local notation "liftξ " a:max =>
 
 /-- The real forms on the base embed into the forms on the total space by `a ↦ π^* (a ξ)`. -/
 private theorem lift_injective {k : ℕ} : Injective fun a : SmoothForm IB B ℝ k ↦ liftξ a := by
-  have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ Circle P IB (𝓡 1)
-  refine (SmoothForm.mpullback_injective_of_surjective hsub.contMDiff
-    (ManifoldTotalSpace.proj_surjective Circle P) (hsub.surjective_mfderiv (by simp))).comp ?_
-  intro a a' h
-  simpa [SmoothForm.mapCoeff_mapCoeff, ContinuousLinearEquiv.coe_comp_coe_symm,
-    SmoothForm.mapCoeff_id] using congrArg (SmoothForm.mapCoeff κ₁) h
+  simpa only [realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm] using
+    mpullback_proj_mapCoeff_realToCircleLieAlgebra_injective (IB := IB) (P := P) (k := k)
 
 include hβ in
 /-- The curvature of `A₀ + π^* (a ξ)` is `π^* (da ξ)` when `A₀` is flat: the Lie algebra of the

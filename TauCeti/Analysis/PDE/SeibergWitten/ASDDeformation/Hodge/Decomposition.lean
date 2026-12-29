@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Basic
 
 /-!
 # The Hodge decomposition of the anti-self-dual deformation operator
