@@ -31,10 +31,13 @@ norm at most `1`, so the norm is ultrametric.
 
 The rank hypothesis cannot be dropped. On `k((s))((t))` with its rank-two valuation, in which `t`
 is infinitely small compared with `s`, the valuative topology is the `t`-adic topology, yet `s` has
-valuation `< 1` and `t`-adic norm `1`.
+valuation `< 1` and `t`-adic norm `1`. Without it one inclusion remains: the valuation ring `𝒪[K]`
+lies in the closed unit ball of the norm.
 
 ## Main results
 
+* `TauCeti.norm_le_one_of_valuation_le_one`: the valuation ring lies in the closed unit ball of the
+  norm, for a valuation of any rank.
 * `TauCeti.valuation_lt_one_iff_norm_lt_one`: the open unit balls agree.
 * `TauCeti.valuation_le_one_iff_norm_le_one`: the closed unit balls agree.
 * `TauCeti.isUltrametricDist_of_isValuativeTopology`: the norm is ultrametric.
@@ -57,7 +60,20 @@ theorem valuation_lt_one_iff_norm_lt_one {R : Type*} [NormedCommRing R] [NormMul
     tendsto_pow_atTop_nhds_zero_iff_norm_lt_one
 
 variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
-  [MulArchimedean (ValueGroupWithZero K)]
+
+/-- **The valuation ring lies in the closed unit ball of the norm** when the norm topology is the
+valuative topology, for a valuation of any rank: the inverse of an element of norm greater than `1`
+is topologically nilpotent. -/
+theorem norm_le_one_of_valuation_le_one {x : K} (hx : valuation K x ≤ 1) : ‖x‖ ≤ 1 := by
+  by_contra! h
+  have hinv : IsTopologicallyNilpotent x⁻¹ :=
+    tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.2 (norm_inv x ▸ inv_lt_one_of_one_lt₀ h)
+  have hx₀ : x ≠ 0 := norm_pos_iff.1 (one_pos.trans h)
+  have hlt := hinv.valuation_lt_one
+  rw [map_inv₀, inv_lt_one₀ ((valuation K).pos_iff.2 hx₀)] at hlt
+  exact hx.not_gt hlt
+
+variable [MulArchimedean (ValueGroupWithZero K)]
 
 /-- **The closed unit balls of the norm and of the valuation agree** when the norm topology is the
 valuative topology and the value group is archimedean. -/

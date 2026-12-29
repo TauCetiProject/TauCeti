@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Character.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.RationalTateModule
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -54,6 +54,22 @@ namespace TauCeti.IsLubinTatePolynomial
 
 open FormalGroup
 
+/-- The roots of the iterates of a Lubin–Tate polynomial are topologically nilpotent, in every
+algebra in which the uniformizer is. -/
+theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] {π : O} {q : ℕ} {f : O[X]} {S : Type*} [CommRing S] [Algebra O S]
+    [TopologicalSpace S] [IsTopologicalRing S] [IsLinearTopology S S] (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π q f) (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
+    {s : S} (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
+  have hq : q ^ m ≠ 0 := pow_ne_zero m hf.isLubinTateSeries.exponent_ne_zero
+  have hd := (hf.isDistinguishedAt_iterate m).toIsWeaklyEisensteinAt
+  rw [hπ.maximalIdeal_eq] at hd
+  -- `s ^ (q ^ m)` is a multiple of `π`, since the iterate reduces to `X ^ (q ^ m)`.
+  obtain ⟨y, -, hy⟩ := hd.exists_mem_adjoin_mul_eq_pow_natDegree_le hs
+    (hf.isMonicOfDegree_iterate m).monic (q ^ m)
+    (natDegree_map_le.trans (hf.isMonicOfDegree_iterate m).natDegree_eq.le)
+  exact (isTopologicallyNilpotent_pow_iff hq).1 (hy ▸ hS.mul_right y)
+
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f : O[X]}
   {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
@@ -62,23 +78,6 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π :
 /-! ### Torsion points and roots of the iterates -/
 
 section Torsion
-
-omit [IsUniformAddGroup S] [CompleteSpace S] [T2Space S] in
-include hπ hf in
-/-- The roots of the iterates of a Lubin–Tate polynomial are topologically nilpotent, in every
-algebra in which the uniformizer is. -/
-theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero
-    (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ} {s : S}
-    (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
-  have hq : Nat.card (ResidueField O) ^ m ≠ 0 :=
-    pow_ne_zero m hf.isLubinTateSeries.exponent_ne_zero
-  have hd := (hf.isDistinguishedAt_iterate m).toIsWeaklyEisensteinAt
-  rw [hπ.maximalIdeal_eq] at hd
-  -- `s ^ (q ^ m)` is a multiple of `π`, since the iterate reduces to `X ^ (q ^ m)`.
-  obtain ⟨y, -, hy⟩ := hd.exists_mem_adjoin_mul_eq_pow_natDegree_le hs
-    (hf.isMonicOfDegree_iterate m).monic (Nat.card (ResidueField O) ^ m)
-    (natDegree_map_le.trans (hf.isMonicOfDegree_iterate m).natDegree_eq.le)
-  exact (isTopologicallyNilpotent_pow_iff hq).1 (hy ▸ hS.mul_right y)
 
 /-- On the points of the Lubin–Tate module of `f`, the scalar `π ^ m` is evaluation of the `m`-th
 iterate of `f`. -/
@@ -113,25 +112,6 @@ theorem val_smul_eq_aevalRoot [IsAdicComplete (maximalIdeal O) O] {m : ℕ}
       (φ := PowerSeries.aeval x.hasEval)
       (by rw [← Polynomial.coe_X, PowerSeries.aeval_coe, aeval_X])]
 
-/-- If `x` is not killed by `π ^ (m - 1)`, then `a • x` determines `a` modulo `π ^ m`. -/
-theorem sub_mem_of_smul_topNilpotentPoint_eq {m : ℕ}
-    {x : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S}
-    (hx : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-      π ^ (m - 1) • x ≠ 0) {a b : O}
-    (h : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-      a • x = b • x) :
-    a - b ∈ Ideal.span {π ^ m} := by
-  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
-  by_contra hmem
-  obtain ⟨k, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
-    (fun h ↦ hmem (h ▸ zero_mem _) : a - b ≠ 0) hπ
-  have hk : k ≤ m - 1 := by
-    by_contra hk
-    exact hmem (Ideal.mem_span_singleton.2 (hu ▸ (pow_dvd_pow π (by omega)).mul_left _))
-  have h₀ : π ^ k • x = 0 := by
-    rw [← u.isUnit.smul_eq_zero, smul_smul, ← hu, sub_smul, h, sub_self]
-  exact hx (by rw [← Nat.sub_add_cancel hk, pow_add, mul_smul, h₀, smul_zero])
-
 /-- If `x` is killed by `π ^ m` but not by `π ^ (m - 1)`, then every point killed by `π ^ m` is a
 multiple of `x`. -/
 theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
@@ -164,8 +144,9 @@ theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
   have hg : Function.Injective g := fun c c' h ↦ by
     rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective c,
       ← Function.surjInv_eq Ideal.Quotient.mk_surjective c']
-    exact Ideal.Quotient.eq.2
-      (hf.sub_mem_of_smul_topNilpotentPoint_eq hπ hx' (congrArg Subtype.val h))
+    refine Ideal.Quotient.eq.2 <| (Ideal.torsionOf_eq_span_pow_of_prime hπ.prime hx hx').le ?_
+    rw [Ideal.mem_torsionOf_iff, sub_smul, sub_eq_zero]
+    exact congrArg Subtype.val h
   have hbij := hg.bijective_of_nat_card_le <| by
     rwa [← Submodule.cardQuot_apply, TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ]
   obtain ⟨c, hc⟩ := hbij.surjective ⟨y, hy⟩
@@ -179,32 +160,11 @@ theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero [FaithfulSMul O S]
     letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
     ∃ x : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S,
       π ^ (m + 1) • x = 0 ∧ π ^ m • x ≠ 0 := by
-  -- Find a primitive root in a quotient domain `S ⧸ P` containing `O`, and lift it to a root
-  -- in `S`.
-  obtain ⟨P, hP, hPO⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
-    (FaithfulSMul.algebraMap_injective O S) ⊥ (by simp [IsDomain.minimalPrimes_eq_singleton_bot])
-  have : FaithfulSMul O (S ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
-    rw [RingHom.injective_iff_ker_eq_bot, IsScalarTower.algebraMap_eq O S, ← RingHom.comap_ker,
-      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, hPO]
-  have hquot : ((f.comp^[m + 1] X).map (algebraMap O (S ⧸ P))) =
-      ((f.comp^[m + 1] X).map (algebraMap O S)).map (Ideal.Quotient.mk P) := by
-    rw [Polynomial.map_map, ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero (B := S ⧸ P) hπ hf
-    (hquot ▸ hsplit.map _)
-  obtain ⟨r, hr⟩ := splits_iff_exists_multiset.1 hsplit
-  rw [((hf.isMonicOfDegree_iterate _).monic.map _).leadingCoeff, C_1, one_mul] at hr
-  obtain ⟨s, hs, rfl⟩ : ∃ s ∈ r, Ideal.Quotient.mk P s = t := by
-    rw [← eval_map_algebraMap, hquot, hr, map_multiset_prod_X_sub_C, eval_multiset_prod_X_sub_C,
-      Multiset.prod_eq_zero_iff] at ht
-    simpa only [Multiset.mem_map, sub_eq_zero, exists_eq_right'] using ht
-  have hs₀ : aeval s (f.comp^[m + 1] X) = 0 := by
-    rw [← eval_map_algebraMap, hr]
-    exact isRoot_multiset_prod_X_sub_C_of_mem hs
-  refine ⟨⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs₀⟩, ?_⟩
+  obtain ⟨s, hs, hs'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf hsplit
+  refine ⟨⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs⟩, ?_⟩
   rw [ne_eq, hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ,
     hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ]
-  refine ⟨hs₀, fun h ↦ ht' ?_⟩
-  rw [← Ideal.Quotient.mkₐ_eq_mk O, aeval_algHom_apply, h, map_zero]
+  exact ⟨hs, hs'⟩
 
 /-- If the iterate of index `m + 1` splits over a domain `S`, then every point killed by `π ^ m` is
 divisible by `π`. -/
@@ -277,8 +237,9 @@ theorem exists_smul_universalCover_eq
   have hcauchy (n : ℕ) : a (n + 1) - a n ∈ maximalIdeal O ^ n • (⊤ : Submodule O O) := by
     rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow]
     refine Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π n.le_succ) <|
-      hf.sub_mem_of_smul_topNilpotentPoint_eq hπ (hprim n) ?_
-    rw [ha, ← FormalModule.smul_universalCover_coe_succ t (n + 1), smul_comm, ha,
+      (Ideal.torsionOf_eq_span_pow_of_prime hπ.prime (hzero ht (n + 1)) (hprim n)).le ?_
+    rw [Ideal.mem_torsionOf_iff, sub_smul, sub_eq_zero, ha,
+      ← FormalModule.smul_universalCover_coe_succ t (n + 1), smul_comm, ha,
       FormalModule.smul_universalCover_coe_succ]
   obtain ⟨b, hb⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem hcauchy
   refine ⟨b, FormalModule.universalCover_ext 1 fun n hn ↦ congrArg TopNilpotentPoint.val ?_⟩
@@ -306,36 +267,28 @@ theorem finrank_rationalTateModule (hS : IsTopologicallyNilpotent (algebraMap O 
     Module.finrank K ((hf.isLubinTateSeries.formalModule hπ).rationalTateModule π S K) = 1 := by
   let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
   let _ := (hf.isLubinTateSeries.formalModule hπ).universalCoverModule π S K
-  have := (hf.isLubinTateSeries.formalModule hπ).isScalarTower_universalCoverModule π S K
   -- Lift a nonzero point killed by `π` to a point `z` of the rational Tate module.
   obtain ⟨y, hy, hy'⟩ := hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero hπ hS (hsplit 1)
   rw [pow_zero, one_smul] at hy'
-  obtain ⟨z, hz, hzy⟩ := FormalModule.exists_mem_rationalTateModule_coe_zero_eq (E := K)
+  obtain ⟨z, -, hzy⟩ := FormalModule.exists_mem_rationalTateModule_coe_zero_eq (E := K)
     (fun k _ h ↦ hf.exists_uniformizer_smul_topNilpotentPoint_eq hπ (hsplit (k + 1)) h) hy
-  -- Then `t = π • z` has `t 0 = 0` and `t 1 = y ≠ 0`, and it spans the rational Tate module.
+  -- Then `t = π • z` has `t 0 = 0` and `t 1 = y ≠ 0`, and it spans the Tate module.
   have ht₀ : ((π • z : (hf.isLubinTateSeries.formalModule hπ).universalCover π S) :
       ℕ → (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S) 0 = 0 := by
     rw [Submodule.coe_smul, Pi.smul_apply, hzy, ← hy, Nat.zero_add, pow_one]
   have ht₁ : ((π • z : (hf.isLubinTateSeries.formalModule hπ).universalCover π S) :
       ℕ → (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S) 1 ≠ 0 := by
     rwa [Submodule.coe_smul, Pi.smul_apply, FormalModule.smul_universalCover_coe_succ, hzy]
-  have htmem : π • z ∈ (hf.isLubinTateSeries.formalModule hπ).rationalTateModule π S K := by
-    rw [← algebraMap_smul K]
-    exact Submodule.smul_mem _ _ hz
-  refine finrank_eq_one (⟨π • z, htmem⟩ :
-    (hf.isLubinTateSeries.formalModule hπ).rationalTateModule π S K) ?_ ?_
-  · intro h
-    have h' : π • z = 0 := congrArg Subtype.val h
-    exact ht₁ (by rw [h', Submodule.coe_zero, Pi.zero_apply])
-  · rintro ⟨w, hw⟩
-    obtain ⟨k, hk⟩ := FormalModule.mem_rationalTateModule_iff_exists_pow_smul.1 hw
-    obtain ⟨a, ha⟩ := hf.exists_smul_universalCover_eq hπ ht₀ ht₁ hk
-    have hπK : algebraMap O K (π ^ k) ≠ 0 := by
-      rw [map_pow]
-      exact ((IsLocalization.Away.algebraMap_isUnit π).pow k).ne_zero
-    refine ⟨(algebraMap O K (π ^ k))⁻¹ * algebraMap O K a, Subtype.ext ?_⟩
-    rw [Submodule.coe_smul, mul_smul, algebraMap_smul, ha, ← algebraMap_smul K (π ^ k) w,
-      inv_smul_smul₀ hπK]
+  have hker : LinearMap.ker
+      ((hf.isLubinTateSeries.formalModule hπ).universalCoverProj π S 0).toLinearMap =
+        Submodule.span O {π • z} := by
+    refine le_antisymm (Submodule.le_span_singleton_iff.2 fun w hw ↦ ?_)
+      ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
+    · exact hf.exists_smul_universalCover_eq hπ ht₀ ht₁ (by simpa using hw)
+    · simpa using ht₀
+  rw [FormalModule.rationalTateModule_eq_span hker]
+  refine finrank_span_singleton fun h ↦ ht₁ ?_
+  rw [h, Submodule.coe_zero, Pi.zero_apply]
 
 end RankOne
 

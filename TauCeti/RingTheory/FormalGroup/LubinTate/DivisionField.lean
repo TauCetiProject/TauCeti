@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.LocalField.Henselian
@@ -95,7 +96,7 @@ on `f`.
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
 * `TauCeti.IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero`: primitive roots
-  exist in every domain containing `O` over which the iterate splits.
+  exist in every ring containing `O` over which the iterate splits.
 * `TauCeti.IsLubinTatePolynomial.card_roots_toFinset_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.splits_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.nodup_roots_map_iterate`: in a domain containing a primitive
@@ -221,12 +222,11 @@ theorem finrank_adjoin_eq {K L : Type*} [Field K] [Algebra O K] [IsFractionRing 
   rw [IntermediateField.adjoin.finrank ⟨_, hg.monic.map _, by rwa [← aeval_def]⟩, hmin,
     hg.monic.natDegree_map, hg.natDegree_eq]
 
-/-- **Primitive Lubin–Tate roots exist.** If `f` is a Lubin–Tate polynomial for a uniformizer `π`
-and its `(m + 1)`-st iterate splits over a domain `B` containing `O`, then that iterate has a root
-in `B` which is not a root of the `m`-th iterate. -/
-theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [IsDomain B]
-    [Algebra O B] [FaithfulSMul O B] (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f)
-    {m : ℕ} (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
+/-- The case of a domain in `exists_aeval_iterate_succ_eq_zero_and_ne_zero`. -/
+private theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain {B : Type*}
+    [CommRing B] [IsDomain B] [Algebra O B] [FaithfulSMul O B] (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π q f) {m : ℕ}
+    (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
     ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
   obtain ⟨g, hg, -, -, hfg, h, h₀, rfl⟩ := exists_isEisensteinAt_factor hπ hf m
   have hq := hf.two_le hπ.not_isUnit
@@ -240,6 +240,36 @@ theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [
   refine ⟨t, by rw [hfg, map_mul, ht, mul_zero], fun ht' ↦ ?_⟩
   rw [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
   exact hπ.ne_zero ((FaithfulSMul.algebraMap_injective O B).eq_iff.mp (ht.trans (map_zero _).symm))
+
+/-- **Primitive Lubin–Tate roots exist.** If `f` is a Lubin–Tate polynomial for a uniformizer `π`
+and its `(m + 1)`-st iterate splits over a commutative ring `B` containing `O`, then that iterate
+has a root in `B` which is not a root of the `m`-th iterate. -/
+theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [Algebra O B]
+    [FaithfulSMul O B] (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f)
+    {m : ℕ} (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
+    ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
+  -- Find a primitive root in a quotient domain `B ⧸ P` containing `O`, and lift it to a root
+  -- in `B`.
+  obtain ⟨P, hP, hPO⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
+    (FaithfulSMul.algebraMap_injective O B) ⊥ (by simp [IsDomain.minimalPrimes_eq_singleton_bot])
+  have : FaithfulSMul O (B ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
+    rw [RingHom.injective_iff_ker_eq_bot, IsScalarTower.algebraMap_eq O B, ← RingHom.comap_ker,
+      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, hPO]
+  have hquot : ((f.comp^[m + 1] X).map (algebraMap O (B ⧸ P))) =
+      ((f.comp^[m + 1] X).map (algebraMap O B)).map (Ideal.Quotient.mk P) := by
+    rw [Polynomial.map_map, ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain (B := B ⧸ P)
+    hπ hf (hquot ▸ hB.map _)
+  obtain ⟨r, hr⟩ := splits_iff_exists_multiset.1 hB
+  rw [((hf.isMonicOfDegree_iterate _).monic.map _).leadingCoeff, C_1, one_mul] at hr
+  obtain ⟨s, hs, rfl⟩ : ∃ s ∈ r, Ideal.Quotient.mk P s = t := by
+    rw [← eval_map_algebraMap, hquot, hr, map_multiset_prod_X_sub_C, eval_multiset_prod_X_sub_C,
+      Multiset.prod_eq_zero_iff] at ht
+    simpa only [Multiset.mem_map, sub_eq_zero, exists_eq_right'] using ht
+  refine ⟨s, ?_, fun h ↦ ht' ?_⟩
+  · rw [← eval_map_algebraMap, hr]
+    exact isRoot_multiset_prod_X_sub_C_of_mem hs
+  · rw [← Ideal.Quotient.mkₐ_eq_mk O, aeval_algHom_apply, h, map_zero]
 
 /-- If a domain `B` over `O` does not contain `O`, then the maximal ideal vanishes in `B`, and the
 `m`-th iterate of `f` becomes the power `X ^ q ^ m` over `B`. -/
