@@ -145,6 +145,24 @@ theorem apply_semilinearMap (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
       ← map_mul, ← map_mul, ← map_add, hD.leibniz_involute]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- If the exact one-forms `d a` span `Ω` over `A`, then any `g`-semilinear map `φ : Ω → Ω'` with
+`φ (d a) = d' (g a)` intertwines `D` and `D'` on one-forms. -/
+theorem map_ι_semilinearMap_of_span_range_eq_top (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
+    (hspan : Submodule.span A (Set.range d) = ⊤) (hφ : ∀ a, φ (d a) = d' (g a)) (ω : Ω) :
+    D' (ExteriorAlgebra.ι B (φ ω)) =
+      ExteriorAlgebra.semilinearMap φ (D (ExteriorAlgebra.ι A ω)) := by
+  refine Submodule.span_induction (p := fun ω _ ↦ D' (ExteriorAlgebra.ι B (φ ω)) =
+    ExteriorAlgebra.semilinearMap φ (D (ExteriorAlgebra.ι A ω))) ?_ ?_ ?_ ?_
+    (hspan.symm ▸ Submodule.mem_top : ω ∈ Submodule.span A (Set.range d))
+  · rintro _ ⟨a, rfl⟩
+    rw [hφ, hD'.map_ι_d, hD.map_ι_d, map_zero]
+  · simp
+  · intro x y _ _ hx hy
+    simp only [map_add, hx, hy]
+  · intro a x _ hx
+    simp only [map_smulₛₗ, RingHom.id_apply, hD'.leibniz_smul, hD.leibniz_smul, map_add,
+      map_mul, ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ι, hφ, hx]
+
 end Semilinear
 
 end IsExtDeriv
