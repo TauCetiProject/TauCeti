@@ -37,8 +37,9 @@ constants that depend neither on `r` nor on the solution:
 * the Hermitian curvature theorem `F(v, j v) ≤ C |v|²`, which says that the Hermitian part of the
   real curvature form is bounded below by `-C g`;
 * the density bounds for the defect energy `E_r(B) = (r / 4) ∫_B |1 - |χ|²|`: the upper bound
-  `E_r(B_σ(z)) ≤ b σ²` for `σ ≥ c₀ / √r`, and the lower bound `a σ² ≤ E_r(B_σ(z))` for
-  `c₀ / √r ≤ σ ≤ σ₀` at the points `z` where `|P χ|` is not close to `1`;
+  `E_r(B_σ(z)) ≤ b σ²` for `σ ≥ c₀ / √r`, with any prescribed `c₀ > 0`, and the lower bound
+  `a σ² ≤ E_r(B_σ(z))` for `c₀ / √r ≤ σ ≤ σ₀`, with some `c₀ > 0`, at the points `z` where `|P χ|`
+  is not close to `1`;
 * the bound `N / σ²`, for `2 c₀ / √r ≤ σ ≤ σ₀`, for the number of balls of radius `σ` that cover the
   set where `|P χ|` is not close to `1`, which contains the zeros of `P χ`.
 
@@ -73,9 +74,11 @@ two equations.
   refined bound on `|F⁻|`.
 * `TauCeti.SeibergWitten.exists_forall_apply_vecCons_self_apply_le_of_isLargeParameterSolution`: the
   Hermitian curvature theorem.
+* `TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le_of_isLargeParameterSolution`: the
+  upper density bound for the defect energy, for every `c₀ > 0`.
 * `TauCeti.SeibergWitten.`
-  `exists_forall_defectMeasure_closedBall_le_and_ofReal_mul_sq_le_of_isLargeParameterSolution`: the
-  density bounds for the defect energy.
+  `exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall_of_isLargeParameterSolution`: the lower
+  density bound for the defect energy.
 * `TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_isLargeParameterSolution`: the covering
   bound.
 
@@ -424,35 +427,50 @@ theorem exists_forall_apply_vecCons_self_apply_le_of_isLargeParameterSolution {�
 
 /-! ### The defect energy of a solution -/
 
-/-- **The density bounds for the defect energy of a solution.** On a closed symplectic four-manifold
-with a compatible metric, let `Λ ≥ 0` and `s₀ < 1`. There are constants `c₀, a, b, σ₀ > 0` and `r₀`
-such that for `r ≥ r₀`, for every solution with forcing bounded by `Λ` and every ball of radius
-`σ ≥ c₀ / √r` about a point `z`, the defect energy `E_r(B) = (r / 4) ∫_B |1 - |χ|²|` is at most
-`b σ²`, and it is at least `a σ²` if `|P χ|² ≤ s₀` at `z` and `σ ≤ σ₀`. -/
-theorem exists_forall_defectMeasure_closedBall_le_and_ofReal_mul_sq_le_of_isLargeParameterSolution
-    {Λ s₀ : ℝ} (hΛ : 0 ≤ Λ) (hs₀ : s₀ < 1) :
-    ∃ c₀ > 0, ∃ a > 0, ∃ b > 0, ∃ σ₀ > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1}
-      {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
+/-- **The upper density bound for the defect energy of a solution.** On a closed symplectic
+four-manifold with a compatible metric, let `Λ ≥ 0` and `c₀ > 0`. There are constants `b > 0` and
+`r₀` such that for `r ≥ r₀`, for every solution with forcing bounded by `Λ` and every ball of radius
+`σ ≥ c₀ / √r`, the defect energy `E_r(B) = (r / 4) ∫_B |1 - |χ|²|` is at most `b σ²`. -/
+theorem exists_forall_defectMeasure_closedBall_le_of_isLargeParameterSolution {Λ c₀ : ℝ}
+    (hΛ : 0 ≤ Λ) (hc₀ : 0 < c₀) :
+    ∃ b > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
+      {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
       ∀ (z : M) (σ : ℝ), c₀ / √r ≤ σ →
         defectMeasure (riemannianVolume I M) r (fun x ↦ ‖P x (χ x)‖) (fun x ↦ ‖χ x - P x (χ x)‖)
-          (closedBall z σ) ≤ ENNReal.ofReal (b * σ ^ 2) ∧
-        (‖P z (χ z)‖ ^ 2 ≤ s₀ → σ ≤ σ₀ → ENNReal.ofReal (a * σ ^ 2) ≤
+          (closedBall z σ) ≤ ENNReal.ofReal (b * σ ^ 2) := by
+  obtain ⟨K, hK, r₀, hr₀, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o hQ
+    hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
+  obtain ⟨b, hb, hup⟩ :=
+    exists_forall_defectMeasure_closedBall_le (G := ℝ) (G' := ℝ) hjo hω hK.le hK.le hc₀
+  refine ⟨b, hb, r₀, hr₀, fun r hr θ η χ h z σ hσ ↦ ?_⟩
+  obtain ⟨hcb, -, hmass⟩ := hsol r hr h
+  exact hup r (hr₀.trans hr) _ _ _ hcb hmass z σ hσ
+
+/-- **The lower density bound for the defect energy of a solution.** On a closed symplectic
+four-manifold with a compatible metric, let `Λ ≥ 0` and `s₀ < 1`. There are constants
+`c₀, a, σ₀ > 0` and `r₀` such that for `r ≥ r₀`, for every solution with forcing bounded by `Λ` and
+every point `z` with `|P χ|² ≤ s₀`, the defect energy `E_r(B) = (r / 4) ∫_B |1 - |χ|²|` of the ball
+of radius `σ` about `z` is at least `a σ²` if `c₀ / √r ≤ σ ≤ σ₀`. -/
+theorem exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall_of_isLargeParameterSolution
+    {Λ s₀ : ℝ} (hΛ : 0 ≤ Λ) (hs₀ : s₀ < 1) :
+    ∃ c₀ > 0, ∃ a > 0, ∃ σ₀ > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1}
+      {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
+        (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
+      ∀ z : M, ‖P z (χ z)‖ ^ 2 ≤ s₀ → ∀ σ : ℝ, c₀ / √r ≤ σ → σ ≤ σ₀ →
+        ENNReal.ofReal (a * σ ^ 2) ≤
           defectMeasure (riemannianVolume I M) r (fun x ↦ ‖P x (χ x)‖) (fun x ↦ ‖χ x - P x (χ x)‖)
-            (closedBall z σ)) := by
+            (closedBall z σ) := by
   obtain ⟨K, hK, r₁, hr₁, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o hQ
     hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
   obtain ⟨c₀, hc₀, a, ha, σ₀, hσ₀, r₂, -, hlow⟩ :=
     exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall (G := ℝ) (G' := ℝ) hjo hω hK.le hs₀
-  obtain ⟨b, hb, hup⟩ :=
-    exists_forall_defectMeasure_closedBall_le (G := ℝ) (G' := ℝ) hjo hω hK.le hK.le hc₀
-  refine ⟨c₀, hc₀, a, ha, b, hb, σ₀, hσ₀, max r₁ r₂, le_max_of_le_left hr₁,
-    fun r hr θ η χ h z σ hσ ↦ ?_⟩
+  refine ⟨c₀, hc₀, a, ha, σ₀, hσ₀, max r₁ r₂, le_max_of_le_left hr₁,
+    fun r hr θ η χ h z hz σ hσ hσ' ↦ ?_⟩
   obtain ⟨hr₁', hr₂'⟩ := max_le_iff.1 hr
-  obtain ⟨hcb, hgrow, hmass⟩ := hsol r hr₁' h
-  exact ⟨hup r (hr₁.trans hr₁') _ _ _ hcb hmass z σ hσ, fun hz hσ' ↦
-    hlow r hr₂' _ _ _ hcb z (by rwa [norm_norm]) (by simpa only [norm_norm] using (hgrow · z)) σ hσ
-      hσ'⟩
+  obtain ⟨hcb, hgrow, -⟩ := hsol r hr₁' h
+  exact hlow r hr₂' _ _ _ hcb z (by rwa [norm_norm]) (by simpa only [norm_norm] using (hgrow · z))
+    σ hσ hσ'
 
 omit [MeasurableSpace M] [BorelSpace M] in
 /-- **Taubes's covering bound for the set where the canonical component of a solution is small.** On
