@@ -15,6 +15,7 @@ import Mathlib.Tactic.Module
 import Mathlib.Tactic.TFAE
 import TauCeti.Analysis.Normed.Module.HalfSpace
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Algebra.Module.TranslateCover
 
 /-!
 # Illumination and covering by smaller homothets
@@ -32,7 +33,7 @@ point of the body, so compactness gives a common positive step for the entire bo
 For a convex body with nonempty interior in a real normed space of dimension `d`, the
 least cover size is attained and is at least `d + 1`. Equality holds if every frontier point
 has a unique supporting hyperplane.
-The link is `Set.mem_illuminatedRegion_iff_forall_support`. At a smooth point one only
+The link is `Convex.mem_illuminatedRegion_iff_forall_support`. At a smooth point one only
 needs to test the sign of a single supporting functional. The vertices of any simplex
 containing zero in its interior therefore suffice as directions.
 
@@ -50,7 +51,7 @@ containing zero in its interior therefore suffice as directions.
 public section
 
 open Set Filter
-open scoped Pointwise Topology
+open scoped Pointwise
 
 variable {E : Type*}
 
@@ -82,18 +83,15 @@ theorem empty_isCoveredBySmallerHomothets (m : ℕ) :
     (∅ : Set E).IsCoveredBySmallerHomothets m :=
   ⟨0, fun _ ↦ 1 / 2, fun _ ↦ by norm_num, empty_subset _⟩
 
-/-- Translates of a fixed positive dilate of ratio less than one are smaller homothets. -/
+/-- A cover by `m` translates of a common contraction of `K` gives a cover by `m`
+smaller homothets. -/
 theorem IsCoveredBySmallerHomothets.of_subset_iUnion_vadd_smul {t : ℝ} (ht : t ∈ Ioo 0 1)
     {v : Fin m → E} (h : K ⊆ ⋃ i, v i +ᵥ t • K) : K.IsCoveredBySmallerHomothets m := by
   refine ⟨fun i ↦ (1 - t)⁻¹ • v i, fun _ ↦ t, fun _ ↦ ht, h.trans (iUnion_mono fun i ↦ ?_)⟩
-  intro x hx
-  obtain ⟨y, hy, rfl⟩ := mem_vadd_set.mp hx
-  obtain ⟨z, hz, rfl⟩ := mem_smul_set.mp hy
-  refine ⟨z, hz, ?_⟩
-  simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
-  calc
-    _ = (1 - t) • ((1 - t)⁻¹ • v i) + t • z := by module
-    _ = _ := by rw [smul_inv_smul₀ (sub_pos.mpr ht.2).ne']
+  rw [← image_vadd, ← image_smul, image_image]
+  refine (Set.image_congr fun z _ ↦ ?_).subset
+  rw [AffineMap.homothety_eq_lineMap, AffineMap.lineMap_apply_module,
+    smul_inv_smul₀ (sub_pos.mpr ht.2).ne', vadd_eq_add]
 
 /-- The least number of smaller homothets covering `K`, with value zero if there is no
 finite cover. -/
@@ -104,11 +102,17 @@ noncomputable def homothetyCoveringNumber (K : Set E) : ℕ :=
 theorem homothetyCoveringNumber_def (K : Set E) :
     K.homothetyCoveringNumber = sInf {m | K.IsCoveredBySmallerHomothets m} := (rfl)
 
+/-- If a finite cover exists, the covering number is the least admissible size. -/
+theorem IsCoveredBySmallerHomothets.isLeast_homothetyCoveringNumber
+    (h : K.IsCoveredBySmallerHomothets m) :
+    IsLeast {n | K.IsCoveredBySmallerHomothets n} K.homothetyCoveringNumber := by
+  rw [homothetyCoveringNumber_def]
+  exact isLeast_csInf ⟨m, h⟩
+
 /-- Any cover gives an upper bound for the covering number. -/
 theorem IsCoveredBySmallerHomothets.homothetyCoveringNumber_le
-    (h : K.IsCoveredBySmallerHomothets m) : K.homothetyCoveringNumber ≤ m := by
-  rw [homothetyCoveringNumber_def]
-  exact Nat.sInf_le h
+    (h : K.IsCoveredBySmallerHomothets m) : K.homothetyCoveringNumber ≤ m :=
+  h.isLeast_homothetyCoveringNumber.2 h
 
 @[simp]
 theorem homothetyCoveringNumber_empty : (∅ : Set E).homothetyCoveringNumber = 0 :=
@@ -177,10 +181,12 @@ theorem interior_subset_illuminatedRegion [SeparatelyContinuousAdd E] [Continuou
   TauCeti.exists_pos_add_smul_mem_of_mem_interior (R := ℝ)
     (by rwa [interior_interior]) u
 
-variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+variable [IsTopologicalAddGroup E]
 
-/-- Replace each smaller homothet in a cover by a translate of the interior containing it. -/
-theorem IsCoveredBySmallerHomothets.exists_subset_iUnion_vadd_interior {m : ℕ}
+/-- For a convex set with nonempty interior, a cover by `m` smaller homothets gives a cover
+by `m` translates of the interior. -/
+theorem IsCoveredBySmallerHomothets.exists_subset_iUnion_vadd_interior
+    [ContinuousConstSMul ℝ E] {m : ℕ}
     (h : K.IsCoveredBySmallerHomothets m) (hc : Convex ℝ K) (hi : (interior K).Nonempty) :
     ∃ w : Fin m → E, K ⊆ ⋃ i, w i +ᵥ interior K := by
   obtain ⟨p, hp⟩ := hi
@@ -191,6 +197,8 @@ theorem IsCoveredBySmallerHomothets.exists_subset_iUnion_vadd_interior {m : ℕ}
     (sub_pos.mpr (ht i).2) (add_sub_cancel _ _), ?_⟩
   rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, vadd_eq_add]
   module
+
+variable [ContinuousSMul ℝ E]
 
 /-- Any nonzero functional bounded above on `K` by its value at an illuminated point
 is strictly negative on the illuminating direction. -/
@@ -206,7 +214,7 @@ theorem apply_neg_of_mem_illuminatedRegion (hx : x ∈ K.illuminatedRegion u)
 /-- **Illumination criterion.** For a convex set with nonempty interior, a direction
 illuminates `x` exactly when every nonzero functional bounded above on `K` by its value at
 `x` is strictly negative in that direction. This also applies outside `K`. -/
-theorem mem_illuminatedRegion_iff_forall_support (hc : Convex ℝ K)
+theorem _root_.Convex.mem_illuminatedRegion_iff_forall_support (hc : Convex ℝ K)
     (hi : (interior K).Nonempty) (x u : E) :
     x ∈ K.illuminatedRegion u ↔
       ∀ f : StrongDual ℝ E, f ≠ 0 → (∀ y ∈ K, f y ≤ f x) → f u < 0 := by
@@ -233,8 +241,8 @@ theorem mem_illuminatedRegion_iff_forall_support (hc : Convex ℝ K)
   rw [map_add, map_smul, smul_eq_mul] at hle
   exact ((div_lt_iff_of_neg hneg).mp hlt).not_ge (sub_le_iff_le_add'.mpr hle)
 
-/-- Every nonzero continuous linear functional is negative on at least one direction
-illuminating a nonempty compact set, as seen at a maximizer. -/
+/-- Every nonzero continuous linear functional is negative on some member of any family
+illuminating a nonempty compact set. -/
 theorem IsIlluminatedBy.exists_mem_apply_neg (h : K.IsIlluminatedBy U)
     (hK : IsCompact K) (hne : K.Nonempty) {f : StrongDual ℝ E} (hf : f ≠ 0) :
     ∃ u ∈ U, f u < 0 := by
@@ -253,7 +261,7 @@ theorem HasUniqueSupportAt.mem_illuminatedRegion_iff (hs : K.HasUniqueSupportAt 
     (hc : Convex ℝ K) (hi : (interior K).Nonempty) {f : StrongDual ℝ E} (hf : f ≠ 0)
     (hfx : ∀ y ∈ K, f y ≤ f x) : x ∈ K.illuminatedRegion u ↔ f u < 0 := by
   refine ⟨fun hx ↦ apply_neg_of_mem_illuminatedRegion hx hf hfx, fun hu ↦ ?_⟩
-  refine (mem_illuminatedRegion_iff_forall_support hc hi x u).mpr fun g hg hgx ↦ ?_
+  refine (hc.mem_illuminatedRegion_iff_forall_support hi x u).mpr fun g hg hgx ↦ ?_
   obtain ⟨c, hc, rfl⟩ := hs f g hf hg hfx hgx
   simpa using mul_neg_of_pos_of_neg hc hu
 
@@ -261,38 +269,15 @@ end Directions
 
 end Set
 
-/-- If translates of the interior of `K` cover a compact set, then the same translations
-of a common contraction of `K` still cover it. No convexity is required. -/
-theorem IsCompact.exists_subset_iUnion_vadd_smul_of_subset_iUnion_vadd_interior
-    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul ℝ E] {S K : Set E} (hS : IsCompact S) {ι : Type*} {w : ι → E}
-    (h : S ⊆ ⋃ i, w i +ᵥ interior K) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, S ⊆ ⋃ i, w i +ᵥ t • K := by
-  have hev : ∀ᶠ r : ℝ in 𝓝 1, ∀ x ∈ S, ∃ i, r • (x - w i) ∈ interior K := by
-    apply hS.eventually_forall_of_forall_eventually
-    intro x hx
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (h hx)
-    obtain ⟨y, hy, rfl⟩ := mem_vadd_set.mp hi
-    have hc : Continuous (fun z : ℝ × E ↦ z.1 • (z.2 - w i)) := by fun_prop
-    have hmem := ((isOpen_interior (s := K)).preimage hc).mem_nhds
-      (x := ((1 : ℝ), w i +ᵥ y)) (by simpa [vadd_eq_add] using hy)
-    filter_upwards [hmem] with z hz using ⟨i, hz⟩
-  have hgt : ∀ᶠ r in 𝓝[>] (1 : ℝ), 1 < r := self_mem_nhdsWithin
-  obtain ⟨r, hr, hcov⟩ := (hgt.and (hev.filter_mono nhdsWithin_le_nhds)).exists
-  have hr₀ := zero_lt_one.trans hr
-  refine ⟨r⁻¹, ⟨inv_pos.mpr hr₀, inv_lt_one_of_one_lt₀ hr⟩, fun x hx ↦ ?_⟩
-  obtain ⟨i, hi⟩ := hcov x hx
-  refine mem_iUnion.mpr ⟨i, mem_vadd_set.mpr ⟨_, smul_mem_smul_set (interior_subset hi), ?_⟩⟩
-  rw [vadd_eq_add, inv_smul_smul₀ hr₀.ne', add_sub_cancel]
-
 namespace ConvexBody
 
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] (K : ConvexBody E)
+  [IsTopologicalAddGroup E] (K : ConvexBody E)
 
 /-- If each point of the body is illuminated, one positive step size works simultaneously
 at every point, with the choice of direction allowed to depend on the point. -/
-theorem exists_pos_forall_exists_add_smul_mem_interior {ι : Type*} {u : ι → E}
+theorem exists_pos_forall_exists_add_smul_mem_interior [ContinuousConstSMul ℝ E]
+    {ι : Type*} {u : ι → E}
     (h : ∀ x ∈ K, ∃ i, x ∈ (K : Set E).illuminatedRegion (u i)) :
     ∃ s : ℝ, 0 < s ∧ ∀ x ∈ K, ∃ i, x + s • u i ∈ interior (K : Set E) := by
   have := isCompact_iff_compactSpace.mp K.isCompact
@@ -313,6 +298,8 @@ theorem exists_pos_forall_exists_add_smul_mem_interior {ι : Type*} {u : ι → 
     rwa [smul_smul, div_mul_cancel₀ _ (ne_of_gt t.property)] at hx'
   obtain ⟨s, hs⟩ := isCompact_univ.elim_directed_cover V hV hcov hanti.directed_le
   exact ⟨s, s.property, fun x hx ↦ mem_iUnion.mp (hs (mem_univ ⟨x, hx⟩))⟩
+
+variable [ContinuousSMul ℝ E]
 
 /-- **Boltyanski's equivalence.** For a convex body with nonempty interior and `m > 0`,
 covering by `m` smaller homothets, by `m` translates of a common contraction, by `m` translates
@@ -370,10 +357,8 @@ theorem isCoveredBySmallerHomothets_homothetyCoveringNumber
     refine isIlluminatedBy_iff.mpr fun x hx ↦ ?_
     obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp (hU hx.1)
     exact ⟨u, hu, 1, one_pos, by simpa [add_comm] using hxu⟩
-  rw [homothetyCoveringNumber_def]
-  refine Nat.sInf_mem (s := {m | IsCoveredBySmallerHomothets (K : Set E) m}) ?_
   have he := (K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos U.card)).out 1 4
-  exact ⟨U.card + 1, he.mpr ⟨U, Nat.le_succ _, h⟩⟩
+  exact (he.mpr ⟨U, Nat.le_succ _, h⟩).isLeast_homothetyCoveringNumber.1
 
 /-- For a smooth body with nonempty interior, a family illuminates the body exactly
 when every nonzero continuous linear functional is negative on some member. -/
@@ -392,7 +377,8 @@ open Module
 
 section Bounds
 
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
 
 /-- A nonempty family illuminating a nonempty compact set has at least `dim E + 1` members.
 The empty family is exceptional in the zero space, where the frontier is empty. -/
@@ -423,13 +409,10 @@ theorem Set.IsIlluminatedBy.finrank_add_one_le_card {K : Set E} {U : Finset E}
   rw [hspan, finrank_top] at hcard
   simpa using hcard
 
-namespace ConvexBody
-
-variable (K : ConvexBody E)
-
 /-- Every convex body with nonempty interior requires at least `dim E + 1` smaller
 homothets to cover it. -/
-theorem finrank_add_one_le_homothetyCoveringNumber (hi : (interior (K : Set E)).Nonempty) :
+theorem ConvexBody.finrank_add_one_le_homothetyCoveringNumber (K : ConvexBody E)
+    (hi : (interior (K : Set E)).Nonempty) :
     finrank ℝ E + 1 ≤ homothetyCoveringNumber (K : Set E) := by
   have h := K.isCoveredBySmallerHomothets_homothetyCoveringNumber hi
   have hm : 0 < homothetyCoveringNumber (K : Set E) := by
@@ -437,12 +420,19 @@ theorem finrank_add_one_le_homothetyCoveringNumber (hi : (interior (K : Set E)).
     rw [Nat.eq_zero_of_le_zero he, isCoveredBySmallerHomothets_zero] at h
     exact K.nonempty.ne_empty h
   obtain ⟨U, hU, hdir⟩ := ((K.isCoveredBySmallerHomothets_tfae hi hm).out 1 4).mp h
-  cases subsingleton_or_nontrivial E with
-  | inl hsub => rwa [Module.finrank_zero_of_subsingleton]
-  | inr hnt =>
-    obtain ⟨x, hx⟩ := nonempty_frontier_iff.mpr ⟨K.nonempty, K.isCompact.ne_univ⟩
-    obtain ⟨u, hu, -⟩ := isIlluminatedBy_iff.mp hdir x hx
-    exact (hdir.finrank_add_one_le_card K.isCompact K.nonempty ⟨u, hu⟩).trans hU
+  rcases U.eq_empty_or_nonempty with rfl | hne
+  · have hzero : IsIlluminatedBy (K : Set E) {0} := by
+      rw [IsIlluminatedBy, isIlluminatedBy_empty.mp hdir]
+      exact empty_subset _
+    exact (hzero.finrank_add_one_le_card K.isCompact K.nonempty
+      (Finset.singleton_nonempty _)).trans (by simpa using Nat.succ_le_of_lt hm)
+  exact (hdir.finrank_add_one_le_card K.isCompact K.nonempty hne).trans hU
+
+end Bounds
+
+namespace ConvexBody
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] (K : ConvexBody E)
 
 /-- **Levi's bound for smooth bodies.** When the supporting hyperplane at every
 frontier point is unique, the covering number is exactly one more than the dimension. -/
@@ -473,5 +463,3 @@ theorem homothetyCoveringNumber_eq_of_hasUniqueSupportAt
   exact (he.mpr ⟨U, Finset.card_image_le.trans (by simp), hU⟩).homothetyCoveringNumber_le
 
 end ConvexBody
-
-end Bounds
