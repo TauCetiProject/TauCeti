@@ -87,6 +87,12 @@ omit [TopologicalSpace M] [InnerProductSpace ℝ F] in
 private theorem coe_toTop (φ : M → F) (y : M) : (toTop φ y : F) = φ y :=
   rfl
 
+omit [TopologicalSpace M] [InnerProductSpace ℝ F] in
+private theorem preimage_toTop_preimage_val (φ : M → F) (O : Set M) (s : Set F) :
+    (fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s) = Subtype.val ⁻¹' (φ ⁻¹' s) := by
+  ext y
+  simp only [mem_preimage, coe_toTop]
+
 variable (I φ) in
 /-- The differentials of `φ`, as maps of fibres from the tangent bundle to the trivial bundle. -/
 private def fiberDeriv (y : M) : TangentSpace I y →L[ℝ] Trivial (⊤ : Opens F) F (toTop φ y) :=
@@ -261,6 +267,8 @@ private theorem continuousAt_inCoordinates_restrictDeriv (hO : IsOpen O)
   -- `restrictDeriv` is `fiberDeriv` after the identity of the fibres of the restricted bundle.
   let ι (y : O) : (ContinuousMap.subtypeVal O *ᵖ (TangentSpace I : M → Type _)) y →L[ℝ]
       TangentSpace I (y : M) := ContinuousLinearMap.id ℝ (TangentSpace I (y : M))
+  -- The trivialization of the restricted bundle at `y₀` is by definition the pullback of that of
+  -- the tangent bundle at `(y₀ : M)`, so the coordinates of `v` and of `ι y v` are the same.
   have hι : ContinuousAt (fun y : O ↦ ContinuousLinearMap.inCoordinates E
       (ContinuousMap.subtypeVal O *ᵖ (TangentSpace I : M → Type _)) E (TangentSpace I : M → Type _)
       y₀ y (y₀ : M) (y : M) (ι y)) y₀ :=
@@ -428,9 +436,7 @@ theorem euclideanPushforward_restrict {s : Set F} (hs : MeasurableSet s) :
       (euclideanPushforward I φ O V).restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' s)) := by
   have he := (trivialHomeomorph (⊤ : Opens F) F k).measurable
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
-  have hpre : (Subtype.val ⁻¹' (φ ⁻¹' s) : Set O) =
-      (fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s) := rfl
-  rw [euclideanPushforward, restrictOpens_restrict _ hO, hpre,
+  rw [euclideanPushforward, restrictOpens_restrict _ hO, ← preimage_toTop_preimage_val,
     pushforward_restrict (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
       (continuousAt_inCoordinates_restrictDeriv hO hφ) hs',
     euclideanPushforward, Measure.restrict_map he (measurable_fst hs'),
@@ -454,10 +460,9 @@ theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
     Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in proj ⁻¹' (O ∩ φ ⁻¹' s), ENNReal.ofReal (euclideanJacobian I φ p) ∂V := by
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
-  -- The two preimages in `O` on the right-hand sides agree: `toTop φ y` is `φ y` by definition.
   have hset : inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)) =
-      proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) :=
-    preimage_inclusion_preimage_proj O (φ ⁻¹' s)
+      proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) := by
+    rw [preimage_toTop_preimage_val, preimage_inclusion_preimage_proj]
   -- The weight as an integral over the restricted bundle, from the formula for bundle maps.
   have hweight : Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)),

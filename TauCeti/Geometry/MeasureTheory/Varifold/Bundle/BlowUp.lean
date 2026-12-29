@@ -157,6 +157,13 @@ theorem normalBlowUp_restrict [MeasurableSpace M] [BorelSpace M] (h : IsNormalDo
     ext y
     refine and_congr_right fun hy ↦ ?_
     simp [smul_smul, mul_inv_cancel₀ hr, riemannianLog_mem hy, riemannianExp_riemannianLog hy]
+  -- The restricting set, as an iterated preimage under the first projection.
+  have hpre : {q : (⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k |
+        r • (q.1 : TangentSpace I x) ∈ U ∩ riemannianExp I M x ⁻¹' A} =
+      Prod.fst ⁻¹' (Subtype.val ⁻¹' ((fun w : TangentSpace I x ↦ r • w) ⁻¹'
+        (U ∩ riemannianExp I M x ⁻¹' A))) := by
+    ext q
+    simp only [mem_ofPred_eq, mem_preimage]
   have hOm : MeasurableSet (proj ⁻¹' (riemannianExp I M x '' U) :
       Set (grassmannBundle E (TangentSpace I : M → Type _) k)) :=
     (hO.preimage continuous_proj).measurableSet
@@ -168,8 +175,7 @@ theorem normalBlowUp_restrict [MeasurableSpace M] [BorelSpace M] (h : IsNormalDo
           Measure.restrict_restrict hOm, ← preimage_inter, hset, preimage_inter,
           ← Measure.restrict_restrict hOm, ← euclideanPushforward_of_subset hO hφ hO subset_rfl]
     _ = _ := by
-        rw [euclideanPushforward_restrict hO hφ hs, normalBlowUp]
-        rfl
+        rw [euclideanPushforward_restrict hO hφ hs, normalBlowUp, hpre]
 
 /-! ### Integrals and weight -/
 
