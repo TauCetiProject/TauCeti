@@ -96,6 +96,11 @@ theorem toBall_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (x : 
     (γ • x).toBall = γ • x.toBall :=
   (rfl)
 
+/-- `PU(1, q)` acts transitively on `HyperbolicBall 𝕜 q`, as on the open unit ball. -/
+instance : IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (HyperbolicBall 𝕜 q) :=
+  ⟨fun x y ↦ (exists_smul_eq _ x.toBall y.toBall).imp fun _ h ↦
+    HyperbolicBall.ext (by rw [toBall_smul, h])⟩
+
 /-- **`PU(1, q)` acts by isometries** on the ball with its invariant metric. -/
 instance : IsIsometricSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (HyperbolicBall 𝕜 q) where
   isometry_smul γ := Isometry.of_dist_eq fun x y ↦ by

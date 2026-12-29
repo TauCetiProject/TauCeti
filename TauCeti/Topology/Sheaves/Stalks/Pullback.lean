@@ -26,7 +26,9 @@ of the presheaf adjunction followed by the sheafification of the presheaf invers
 canonical map `(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `TopCat.Sheaf.stalkPullbackIso`
 (`TopCat.Sheaf.stalkFunctor_map_unit_comp_stalkPushforward`): the germ at `x` of the image of a
 section `s` under the unit is the germ of `s` at `f x`
-(`TopCat.Sheaf.pullbackPushforwardAdjunction_unit_app_hom_app_germ`). In particular the unit is a
+(`TopCat.Sheaf.pullbackPushforwardAdjunction_unit_app_hom_app_germ`). So the points at which a
+section of `f⁻¹ F` has the germ defined by a section of `F` form an open set
+(`TopCat.Sheaf.isOpen_setOf_germ_pullback_eq`). In particular the unit is a
 monomorphism if `f` is surjective (`TopCat.Sheaf.mono_pullbackPushforwardAdjunction_unit_app`).
 -/
 
@@ -150,6 +152,31 @@ theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y
   exact (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) <| (Category.assoc _ _ _).trans <|
     (congrArg (_ ≫ ·) (stalkFunctor_map_germ _ x hx _).symm).trans
       (stalkFunctor_map_germ_assoc _ x hx _ _).symm
+
+/-- The set of points `x` at which a section `s` of `f⁻¹ F` has the germ defined by a given section
+`σ` of `F`, through the identification `TopCat.Sheaf.stalkPullbackIso` of the stalk of `f⁻¹ F` at
+`x` with that of `F` at `f x`, is open. -/
+theorem isOpen_setOf_germ_pullback_eq (f : X ⟶ Y) (F : Y.Sheaf A) {M : Opens X}
+    (s : ToType (((pullback A f).obj F).presheaf.obj (op M))) {W : Opens Y}
+    (σ : ToType (F.presheaf.obj (op W))) :
+    IsOpen {x : X | ∃ (hx : x ∈ M) (hW : f x ∈ W), ((pullback A f).obj F).presheaf.germ M x hx s =
+      (stalkPullbackIso A f F x).hom (F.presheaf.germ W (f x) hW σ)} := by
+  let G := ((pullback A f).obj F).presheaf
+  let σ' : ToType (G.obj (op ((Opens.map f).obj W))) :=
+    ((pullbackPushforwardAdjunction A f).unit.app F).hom.app (op W) σ
+  have hσ' (x : X) (hW : f x ∈ W) : G.germ ((Opens.map f).obj W) x hW σ' =
+      (stalkPullbackIso A f F x).hom (F.presheaf.germ W (f x) hW σ) :=
+    pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply A f F W x hW σ
+  convert isOpen_setOf_germ_eq G (U := M ⊓ (Opens.map f).obj W)
+    (G.map (homOfLE inf_le_left).op s) (G.map (homOfLE inf_le_right).op σ') using 1
+  ext x
+  have hs (hx : x ∈ M ⊓ (Opens.map f).obj W) :=
+    G.germ_res_apply (homOfLE inf_le_left : M ⊓ (Opens.map f).obj W ⟶ M) x hx s
+  have ht (hx : x ∈ M ⊓ (Opens.map f).obj W) :=
+    (G.germ_res_apply (homOfLE inf_le_right : M ⊓ (Opens.map f).obj W ⟶ _) x hx σ').trans
+      (hσ' x hx.2)
+  exact ⟨fun ⟨hx, hW, h⟩ ↦ ⟨⟨hx, hW⟩, (hs ⟨hx, hW⟩).trans (h.trans (ht ⟨hx, hW⟩).symm)⟩,
+    fun ⟨hx, h⟩ ↦ ⟨hx.1, hx.2, (hs hx).symm.trans (h.trans (ht hx))⟩⟩
 
 /-- On stalks, the unit `F ⟶ f_* f⁻¹ F` followed by the canonical map
 `(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `F_(f x) ≅ (f⁻¹ F)_x` of

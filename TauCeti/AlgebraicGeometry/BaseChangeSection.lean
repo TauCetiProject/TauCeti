@@ -21,7 +21,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 # Base change of a section of a scheme morphism
 
 A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
-The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`).
+The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`), and for `S` over
+`B` the scheme `T ×_S (S ×_B X)` is the product of `X` and `T` over `B`
+(`isPullback_fiberProduct_fst`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -117,6 +119,13 @@ def pullbackFstBaseChangeIso (φ : T' ⟶ T) :
     pullback φ.left (pullback.fst T.hom f) ≅ pullback T'.hom f :=
   (IsPullback.of_hasPullback φ.left (pullback.fst T.hom f)).isoIsPullback _ _
     (isPullback_baseChangeMap f φ).flip
+
+/-- For `T` over `S`, the scheme `T ×_S (S ×_B X)` is the product of `X` and `T` over `B`. -/
+theorem isPullback_fiberProduct_fst {B : Scheme.{u}} (h : X ⟶ B) (g : S ⟶ B) (T : Over S) :
+    IsPullback (pullback.snd T.hom (pullback.fst g h) ≫ pullback.snd g h)
+      (pullback.fst T.hom (pullback.fst g h)) h (T.hom ≫ g) :=
+  (IsPullback.of_hasPullback T.hom (pullback.fst g h)).flip.paste_horiz
+    (IsPullback.of_hasPullback g h).flip
 
 /-- Under `pullbackFstBaseChangeIso`, the map `φ × id_X` is the projection to `T ×_S X`. -/
 @[reassoc (attr := simp)]

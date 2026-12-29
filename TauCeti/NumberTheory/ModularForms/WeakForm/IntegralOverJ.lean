@@ -31,9 +31,9 @@ this is a way to produce weak forms on noncongruence subgroups.
 
 ## Main results
 
-* `TauCeti.IsWeakForm.exists_monic_map_aeval_j_eq_prod`: a weak form of weight `0` is one of the
-  roots of a monic polynomial over `ℂ[j]` that is a product of linear factors `Y - g` with `g`
-  holomorphic.
+* `TauCeti.IsWeakForm.exists_monic_map_aeval_j_eq_prod`: for a weak form `f` of weight `0`, the
+  product of `Y - g` over the translates `g` of `f` under `SL₂(ℤ)` is a monic polynomial over
+  `ℂ[j]`.
 * `TauCeti.finite_setOf_mdifferentiable_evalEval_j_eq_zero`: a nonzero polynomial over `ℂ[j]` has
   finitely many holomorphic roots.
 * `TauCeti.exists_isWeakForm_of_evalEval_j_eq_zero`: a holomorphic root of a monic polynomial over
@@ -56,10 +56,12 @@ namespace TauCeti
 variable {Γ : Subgroup SL(2, ℤ)} {f g : ℍ → ℂ}
 
 /-- **Weight-zero weak forms are integral over `ℂ[j]`.** A weak form `f` of weight `0` on a
-finite-index subgroup is a root of a monic polynomial over `ℂ[j]`, which is the product of `Y - g`
-over a finite set of holomorphic functions `g`. -/
+finite-index subgroup `Γ` is a root of a monic polynomial over `ℂ[j]`, the product of `Y - g` over
+the finitely many translates `g` of `f` under `SL₂(ℤ)`. They are weak forms on the normal core of
+`Γ`. -/
 theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWeakForm Γ 0 f) :
-    ∃ (S : Finset (ℍ → ℂ)) (P : ℂ[X][Y]), f ∈ S ∧ (∀ g ∈ S, MDiff g) ∧ P.Monic ∧
+    ∃ (S : Finset (ℍ → ℂ)) (P : ℂ[X][Y]), (∀ g, g ∈ S ↔ ∃ γ : SL(2, ℤ), f ∣[(0 : ℤ)] γ = g) ∧
+      (∀ g ∈ S, IsWeakForm Γ.normalCore 0 g) ∧ P.Monic ∧
       P.map (Polynomial.aeval j).toRingHom = ∏ g ∈ S, (X - C g) := by
   classical
   let S := (SlashAction.finite_range_slash_iff.mpr ⟨Γ, inferInstance, hf.slash_eq⟩).toFinset
@@ -109,8 +111,7 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
     exact ⟨P, funext fun τ ↦ by simp [hP]⟩
   obtain ⟨P, hPQ, -, hP⟩ := lifts_and_natDegree_eq_and_monic
     ((lifts_iff_coeff_lifts _).mpr hj) (monic_prod_of_monic _ _ fun g _ ↦ monic_X_sub_C g)
-  exact ⟨S, P, hS.mpr ⟨1, SlashAction.slash_one _ _⟩,
-    fun g hg ↦ (hW.mp (hSW g hg)).mdifferentiable, hP, hPQ⟩
+  exact ⟨S, P, fun _ ↦ hS, fun g hg ↦ hW.mp (hSW g hg), hP, hPQ⟩
 
 /-- A nonzero polynomial over `ℂ[j]` has finitely many roots among the holomorphic functions on the
 upper half-plane. -/

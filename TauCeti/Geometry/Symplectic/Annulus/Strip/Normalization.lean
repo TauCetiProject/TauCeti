@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -26,6 +29,7 @@ what the two deformations share.
   differential at every point of the strip. They are closed under composition
   (`TauCeti.IsStripImmersion.comp`), and a continuous one fixing both boundary lines maps the
   strip onto itself (`TauCeti.IsStripImmersion.bijOn`).
+* `TauCeti.uniqueDiffOn_univ_prod_Icc_zero_one`: derivatives within the strip are unique.
 -/
 
 public section
@@ -37,6 +41,11 @@ open Set Function
 namespace TauCeti
 
 /-! ### Maps of the strip -/
+
+/-- The strip `ℝ × [0, 1]` is a set of unique differentiability. -/
+theorem uniqueDiffOn_univ_prod_Icc_zero_one :
+    UniqueDiffOn ℝ ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
+  uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one
 
 /-- A map of the plane commuting with the deck translations `(x, y) ↦ (x + k, y)`, `k ∈ ℤ`,
 mapping the strip `ℝ × [0, 1]` injectively into itself, with invertible differential at every

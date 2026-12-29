@@ -76,7 +76,15 @@ theorem not_isUnimodular_of_signature_eq_one_zero_twentyOne (hL : L.IsEven)
 /-- **A supersingular K3 lattice of characteristic `p` and Artin invariant `σ`**: an even lattice
 of signature `(1, 0, 21)` whose discriminant group is killed by `p` and has order `p^{2σ}`, so that
 it is `(ℤ/p)^{2σ}` when `p` is prime. The Picard lattice of a K3 surface of Picard rank `22` in
-characteristic `p` has this shape. -/
+characteristic `p` has this shape.
+
+For `p = 2` these conditions also hold for lattices that are not Picard lattices of such surfaces:
+the odd unimodular lattice `I_{1,21}` with its form doubled satisfies them with `σ = 11`, while the
+Artin invariant of a K3 surface is at most `10`. See
+`TauCeti.IntegralLattice.IsSupersingularK3Lattice.le_ten` for the hypothesis needed to conclude
+`σ ≤ 10`. In characteristic `2` the Picard lattices also satisfy `x² ∈ ℤ` for all `x` in the dual
+lattice (they are of type I). This is automatic here for `σ = 1`, but does not follow from the
+conditions of this structure for `2 ≤ σ ≤ 11`. -/
 structure IsSupersingularK3Lattice (L : IntegralLattice V) (p σ : ℕ) : Prop where
   /-- The lattice is even. -/
   isEven : L.IsEven
