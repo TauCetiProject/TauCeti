@@ -22,7 +22,7 @@ of `𝔪` is integrally closed (`Ideal.integralClosure_pow_eq_self`).
 
 ## Main results
 
-* `MvPolynomial.bijective_mvPolynomialHom_idealOfVars`: the polynomial presentation of `gr_𝔪 P` by
+* `MvPolynomial.mvPolynomialHom_idealOfVars_bijective`: the polynomial presentation of `gr_𝔪 P` by
   the classes of the variables is an isomorphism.
 * `MvPolynomial.isReduced_associatedGraded_idealOfVars`: `gr_𝔪 P` is reduced if `R` is.
 -/
@@ -37,7 +37,7 @@ variable (σ R : Type*) [CommRing R]
 
 /-- The associated graded ring of the ideal of the variables is the polynomial ring in the
 degree-one classes of the variables. -/
-theorem bijective_mvPolynomialHom_idealOfVars :
+theorem mvPolynomialHom_idealOfVars_bijective :
     Function.Bijective (AssociatedGraded.mvPolynomialHom (idealOfVars σ R) (a := X)
       fun i ↦ subset_span ⟨i, rfl⟩) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun P hP ↦ ?_,
@@ -51,12 +51,9 @@ theorem bijective_mvPolynomialHom_idealOfVars :
   obtain ⟨G, rfl⟩ := map_surjective _ hC P
   -- the homogeneous component `G_ν` is its own value at the variables, so it lies in `𝔪 ^ (ν + 1)`
   have hG (ν : ℕ) : homogeneousComponent ν G ∈ idealOfVars σ R ^ (ν + 1) := by
-    have h := AssociatedGraded.mvPolynomialHom_homogeneousComponent (I := idealOfVars σ R) (a := X)
-      (fun i ↦ subset_span ⟨i, rfl⟩) ν (G.map ((Ideal.Quotient.mk (idealOfVars σ R)).comp C))
-    rw [hP, DirectSum.zero_apply, map_zero, ← map_homogeneousComponent, ← map_map,
-      AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous _
-        ((homogeneousComponent_isHomogeneous ν G).map C), AssociatedGraded.mk_eq_zero_iff] at h
-    simpa [eval_map, eval₂_eta] using h
+    rw [← map_map] at hP
+    simpa [← map_homogeneousComponent, eval_map, eval₂_eta] using
+      AssociatedGraded.eval_homogeneousComponent_mem_pow_succ _ hP ν
   suffices G = 0 by simp [this]
   ext e
   have := (mem_pow_idealOfVars_iff' _ _).mp (hG e.degree) e (Nat.lt_succ_self _)
@@ -70,7 +67,7 @@ instance isReduced_associatedGraded_idealOfVars [IsReduced R] :
     rw [← ker_constantCoeff]
     exact isReduced_of_injective _ (RingHom.kerLift_injective (constantCoeff (σ := σ) (R := R)))
   exact isReduced_of_injective
-    (AlgEquiv.ofBijective _ (bijective_mvPolynomialHom_idealOfVars σ R)).symm
+    (AlgEquiv.ofBijective _ (mvPolynomialHom_idealOfVars_bijective σ R)).symm
     (AlgEquiv.injective _)
 
 end MvPolynomial

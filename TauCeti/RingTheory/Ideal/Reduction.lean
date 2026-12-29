@@ -59,7 +59,6 @@ of a Noetherian local ring.
 * `Ideal.IsReductionOf.exists_pow_add_eq`: if `J` is a reduction of `I`, then
   `I ^ (n + k) = J ^ k * I ^ n` for some `n` and all `k`.
 * `Ideal.IsReductionOf.trans`: reductions compose.
-* `Ideal.IsReductionOf.pow`: if `J` is a reduction of `I`, then `J ^ m` is a reduction of `I ^ m`.
 * `Ideal.IsReductionOf.exists_fg_le`: every reduction of a finitely generated ideal contains a
   finitely generated one.
 * `Ideal.IsReductionOf.of_le_sup_mul`: for finitely generated `I` and an ideal `𝔞` in the Jacobson
@@ -157,19 +156,6 @@ theorem IsReductionOf.trans (hK : K.IsReductionOf J) (hJ : J.IsReductionOf I) :
     _ ≤ K * J ^ m * I ^ n := mul_mono_left hm
     _ ≤ K * I ^ m * I ^ n := mul_mono_left (mul_mono_right (pow_right_mono hJ.le _))
     _ = K * I ^ (n + m) := by ring
-
-/-- If `J` is a reduction of `I`, then `J ^ m` is a reduction of `I ^ m` for every `m`. -/
-theorem IsReductionOf.pow (h : J.IsReductionOf I) (m : ℕ) : (J ^ m).IsReductionOf (I ^ m) := by
-  obtain rfl | hm := eq_or_ne m 0
-  · simp
-  obtain ⟨n, hn⟩ := h.exists_pow_add_eq
-  refine ⟨pow_right_mono h.le m, n, ?_⟩
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hm))
-  calc (I ^ m) ^ (n + 1) = I ^ (n + m) * I ^ k := by
-        rw [← pow_mul, ← pow_add, mul_add, hk]
-        ring
-    _ = J ^ m * (I ^ m) ^ n := by rw [hn, mul_assoc, ← pow_add, ← hk, pow_mul]
-    _ ≤ _ := le_rfl
 
 /-- If `J` is a reduction of `I`, then so is every ideal `K` with `J ≤ K ≤ I`
 (Huneke–Swanson, Proposition 1.2.4). -/

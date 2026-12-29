@@ -68,6 +68,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.map_surjective`: it is surjective when `f` is and `J ≤ I.map f`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous`: the image of a homogeneous
   polynomial of degree `ν` is the degree-`ν` class of its value.
+* `Ideal.AssociatedGraded.eval_homogeneousComponent_mem_pow_succ`: if the reduction of `F` maps to
+  zero, the degree-`ν` component of `F` has value in `I ^ (ν + 1)`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_surjective`: the map is onto when the `aᵢ` generate `I`.
 
 ## References
@@ -867,6 +869,16 @@ theorem mvPolynomialHom_homogeneousComponent (ha : ∀ i, a i ∈ I)
   · intro hν
     rw [homogeneousComponent_eq_zero ν F (by simp only [Finset.mem_range] at hν; omega)]
     simp
+
+/-- If `mvPolynomialHom` sends the reduction of `F` to zero, then the value at `a` of the
+homogeneous component of `F` of degree `ν` lies in `I ^ (ν + 1)`. -/
+theorem eval_homogeneousComponent_mem_pow_succ (ha : ∀ i, a i ∈ I) {F : MvPolynomial σ R}
+    (hF : mvPolynomialHom I ha (F.map (Ideal.Quotient.mk I)) = 0) (ν : ℕ) :
+    (homogeneousComponent ν F).eval a ∈ I ^ (ν + 1) := by
+  have hν := mvPolynomialHom_homogeneousComponent ha ν (F.map (Ideal.Quotient.mk I))
+  rwa [← map_homogeneousComponent,
+    mvPolynomialHom_map_of_isHomogeneous ha (homogeneousComponent_isHomogeneous _ _), hF,
+    DirectSum.zero_apply, map_zero, mk_eq_zero_iff] at hν
 
 /-- A homogeneous polynomial maps into the summand of the same degree. -/
 theorem mvPolynomialHom_of_isHomogeneous (ha : ∀ i, a i ∈ I) {ν : ℕ}
