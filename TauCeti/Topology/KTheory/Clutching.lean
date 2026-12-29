@@ -211,10 +211,15 @@ theorem clutchingHom_injective [CompactSpace X] [Subsingleton (StableComponentGr
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
   obtain ⟨n, u, rfl⟩ := x.exists_mk
   obtain ⟨N, a, b, h⟩ := (clutchingHom_mk_eq_one_iff sq hm u).1 hx
+  -- By definition `GeneralLinearGroup.map` is `Units.map` of the map on matrices.
+  have hb : StableComponentGroup.mk _ _ (GeneralLinearGroup.map
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom).toRingHom b) = 1 :=
+    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hg b
+  have ha : StableComponentGroup.mk _ _ (GeneralLinearGroup.map
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom a) = 1 :=
+    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hm' a
   have h' := congrArg (StableComponentGroup.mk C(S, 𝕜) (n + N)) h
-  simpa only [GeneralLinearGroup.map, StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul,
-    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hg,
-    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hm'] using h'
+  rwa [StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul, hb, ha, mul_one] at h'
 
 /-- If `A` and `B` are contractible, `B` is paracompact and `X` is connected, every class of `K⁰(X)`
 is the sum of an integer and of a class in the image of the clutching homomorphism. -/

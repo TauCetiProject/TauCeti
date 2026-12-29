@@ -26,7 +26,11 @@ product of two clutched line bundles is clutched by the product of their clutchi
 ## Main results
 
 * `TauCeti.FiniteRankAtlas.monoidalClutchingEquivalenceFunctor` and
-  `TauCeti.FiniteRankAtlas.monoidalClutchingEquivalenceInverse`: clutching is monoidal.
+  `TauCeti.FiniteRankAtlas.monoidalClutchingEquivalenceInverse`: clutching is monoidal, and
+  `TauCeti.FiniteRankAtlas.isMonoidal_clutchingEquivalence`: so is the equivalence.
+* `TauCeti.FiniteRankAtlas.patchingFunctor_μ_fst` and
+  `TauCeti.FiniteRankAtlas.patchingFunctor_μ_snd`: the tensor comparison on the two sides is that of
+  the pullbacks.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_kroneckerHom_iso`: Kronecker products clutch
   tensor products.
 
@@ -44,6 +48,46 @@ namespace TauCeti.FiniteRankAtlas
 
 universe u v
 
+section Patching
+
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {S A B X : Type*} [TopologicalSpace S]
+  [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace X] {m : C(S, A)} {g : C(S, B)}
+  {i : C(A, X)} {j : C(B, X)} (h : i.comp m = j.comp g)
+
+/-- Pulling a bundle back to the two sides of a commutative square is compatible with tensor
+products. -/
+noncomputable instance monoidalPatchingFunctor :
+    (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 h)).Monoidal :=
+  -- `CategoricalPullback.patchingFunctor` is by definition the functor lifted here.
+  CategoricalPullback.liftMonoidal (pullbackFunctor 𝕜 i) (pullbackFunctor 𝕜 j)
+    (pullbackFunctorCompIsoOfCommSq 𝕜 h)
+
+/-- On the first side, the unit comparison of the patching functor is the identity. -/
+@[simp] theorem patchingFunctor_ε_fst :
+    (Functor.LaxMonoidal.ε (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 h))).fst = 𝟙 (𝟙_ (FiniteRankAtlas 𝕜 A)) :=
+  (CategoricalPullback.liftMonoidal_ε_fst _ _ _).trans (pullbackFunctor_ε i)
+
+/-- On the second side, the unit comparison of the patching functor is the identity. -/
+@[simp] theorem patchingFunctor_ε_snd :
+    (Functor.LaxMonoidal.ε (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 h))).snd = 𝟙 (𝟙_ (FiniteRankAtlas 𝕜 B)) :=
+  (CategoricalPullback.liftMonoidal_ε_snd _ _ _).trans (pullbackFunctor_ε j)
+
+/-- On the first side, the tensor comparison of the patching functor is that of the pullback. -/
+@[simp] theorem patchingFunctor_μ_fst (D D' : FiniteRankAtlas 𝕜 X) :
+    (Functor.LaxMonoidal.μ (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 h)) D D').fst = (pullbackTensorIso i D D').hom :=
+  (CategoricalPullback.liftMonoidal_μ_fst _ _ _ D D').trans (pullbackFunctor_μ i D D')
+
+/-- On the second side, the tensor comparison of the patching functor is that of the pullback. -/
+@[simp] theorem patchingFunctor_μ_snd (D D' : FiniteRankAtlas 𝕜 X) :
+    (Functor.LaxMonoidal.μ (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 h)) D D').snd = (pullbackTensorIso j D D').hom :=
+  (CategoricalPullback.liftMonoidal_μ_snd _ _ _ D D').trans (pullbackFunctor_μ j D D')
+
+end Patching
+
 variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B}
   {i : A ⟶ X} {j : B ⟶ X} [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
   (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
@@ -52,12 +96,13 @@ variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g :
 -/
 noncomputable instance monoidalClutchingEquivalenceFunctor :
     (clutchingEquivalence 𝕜 sq hm).functor.Monoidal :=
-  letI := CategoricalPullback.liftMonoidal (pullbackFunctor 𝕜 i.hom) (pullbackFunctor 𝕜 j.hom)
-    (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)
-  -- `CategoricalPullback.patchingFunctor` is by definition the functor lifted here.
-  letI : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
-    sq.toCommSq.hom_comp_eq)).Monoidal := this
   .transport (eqToIso (clutchingEquivalence_functor sq hm).symm)
+
+/-- The tensor structure on the clutching equivalence is that of the patching functor, described on
+the two sides by `patchingFunctor_μ_fst` and `patchingFunctor_μ_snd`. -/
+instance isMonoidal_eqToIso_clutchingEquivalence_functor :
+    NatTrans.IsMonoidal (eqToIso (clutchingEquivalence_functor (𝕜 := 𝕜) sq hm).symm).hom :=
+  Functor.Monoidal.natTransIsMonoidal_of_transport _
 
 /-- **Clutching is compatible with tensor products**: the bundle clutched from the tensor product of
 two clutching data is the tensor product of the clutched bundles, and the bundle clutched from the
@@ -65,6 +110,11 @@ trivial line bundles by the identity is the trivial line bundle. -/
 noncomputable instance monoidalClutchingEquivalenceInverse :
     (clutchingEquivalence 𝕜 sq hm).inverse.Monoidal :=
   (clutchingEquivalence 𝕜 sq hm).inverseMonoidal
+
+/-- The unit and the counit of the clutching equivalence are compatible with tensor products. -/
+instance isMonoidal_clutchingEquivalence : (clutchingEquivalence 𝕜 sq hm).IsMonoidal :=
+  inferInstanceAs (letI := (clutchingEquivalence 𝕜 sq hm).inverseMonoidal
+    (clutchingEquivalence 𝕜 sq hm).IsMonoidal)
 
 /-- **Kronecker products clutch tensor products.** The bundle clutched by the Kronecker product of
 `u` and `v` is the tensor product of the bundles clutched by `u` and by `v`. -/

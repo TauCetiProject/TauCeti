@@ -15,6 +15,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial.Matrix
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Topology.TietzeExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
@@ -128,11 +129,11 @@ private noncomputable def matrixClutchingDataHom {l l' : ℕ} {u : GL (Fin l) C(
   fst := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(A, 𝕜)).submatrix r c)
   snd := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(B, 𝕜)).submatrix r c)
   w := pullbackMap_trivialMatrixHom_comp_iso_hom_eq_iff.2 <| by
+    -- By definition `ContinuousMap.compRightAlgHom` is composition.
     have hS {Y : TopCat.{u}} (f : S ⟶ Y) :
         ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r c).map (·.comp f.hom) =
-          (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c := by
-      ext a b
-      by_cases hab : r a = c b <;> simp [Matrix.one_apply, hab]
+          (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c :=
+      map_submatrix_one (ContinuousMap.compRightAlgHom 𝕜 𝕜 f.hom) r c
     rw [hS, hS, h]
 
 end Data

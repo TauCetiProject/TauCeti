@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -107,9 +108,8 @@ theorem trivialMatrixHom_mul (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
     (N : Matrix (Fin m) (Fin l) C(X, 𝕜)) :
     trivialMatrixHom (M * N) = trivialMatrixHom N ≫ trivialMatrixHom M :=
   hom_ext fun x ↦ by
-    have h : (M * N).map (· x) = M.map (· x) * N.map (· x) := by
-      ext i j
-      simp [Matrix.mul_apply]
+    have h : (M * N).map (· x) = M.map (· x) * N.map (· x) :=
+      Matrix.map_mul (f := FunLike.evalRingHom C(X, 𝕜) x)
     rw [fiberMap_trivialMatrixHom, h, fiberMap_comp]
     -- By unification of the fibres, see `trivialMatrixHom`.
     exact (Matrix.mulVecLin_mul _ _).trans <| congrArg₂ LinearMap.comp
@@ -140,9 +140,9 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
       (DFunLike.congr_fun (fiberCLM_tensorTrivialIso_hom r s x) w)
   refine hom_ext fun x ↦ LinearMap.ext fun v ↦ ?_
   have hMN : reindex finProdFinEquiv finProdFinEquiv (M.map (· x) ⊗ₖ N.map (· x)) =
-      (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) := by
-    ext
-    simp
+      (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) :=
+    congrArg (reindex finProdFinEquiv finProdFinEquiv)
+      (map_kronecker M N (FunLike.evalRingHom C(X, 𝕜) x)).symm
   refine (LinearMap.congr_fun (fiberMap_comp _ _ x) v).trans <|
     (hT _ _ x _).trans <| Eq.trans ?_ (LinearMap.congr_fun (fiberMap_comp _ _ x) v).symm
   refine ((Hom.fiberCLM_apply _ x v).symm.trans

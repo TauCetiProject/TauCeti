@@ -109,12 +109,9 @@ class `x` of winding number `n`. -/
 theorem indexMap_apply (x : Additive (UnitizationKOne ℂ C(Circle, ℂ))) :
     indexMap b x = -circleKOneEquiv x • UnitizationKZero.projectionClass ℂ
       (isStarProjection_compactRankOne_self (b.orthonormal.norm_eq_one 0)) := by
-  have hx : x = circleKOneEquiv x • .ofMul (ofUnits ℂ _ circleCoordinateUnit) := by
-    apply circleKOneEquiv.injective
-    rw [map_zsmul, circleKOneEquiv_ofUnits_of_coe_eq_coordinate coe_circleCoordinateUnit,
-      smul_eq_mul, mul_one]
   conv_lhs =>
-    rw [hx, map_zsmul, indexMap_ofUnits_of_coe_eq_coordinate b coe_circleCoordinateUnit]
+    rw [eq_circleKOneEquiv_zsmul_ofUnits_circleCoordinateUnit x, map_zsmul,
+      indexMap_ofUnits_of_coe_eq_coordinate b coe_circleCoordinateUnit]
   rw [smul_neg, neg_smul]
 
 /-- Under `K₁(C(S¹, ℂ)) ≃ ℤ` and `K₀(K(H)) ≃ ℤ`, with generators `[z]` and `[e₀₀]`, the index map of
