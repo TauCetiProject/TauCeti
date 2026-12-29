@@ -77,6 +77,26 @@ theorem gasHamiltonian_def (s : ℝ) (V : E → ℝ) {N : ℕ} (x : Fin N → E)
   · congr 1
     exact Equiv.sum_comp σ fun i ↦ V (x i)
 
+/-- The Hamiltonian is measurable when the potential is measurable. -/
+@[fun_prop] theorem measurable_gasHamiltonian [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSingletonClass E] [MeasurableSub₂ E] (s : ℝ) {V : E → ℝ}
+    (hV : Measurable V) (N : ℕ) :
+    Measurable (gasHamiltonian s V : (Fin N → E) → EReal) := by
+  classical
+  unfold gasHamiltonian
+  apply Measurable.add
+  · apply Measurable.const_mul
+    apply Finset.measurable_sum
+    intro i _
+    apply Finset.measurable_sum
+    intro j _
+    by_cases hij : i = j
+    · simp only [hij, ite_true]
+      fun_prop
+    · simp only [hij, ite_false]
+      exact (measurable_gasKernel s).comp ((measurable_pi_apply i).sub (measurable_pi_apply j))
+  · fun_prop
+
 end Hamiltonian
 
 section Gibbs
@@ -98,6 +118,15 @@ theorem gasWeight_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) (x : Fin (N
     (σ : Equiv.Perm (Fin (N + 1))) (x : Fin (N + 1) → E) :
     gasWeight s V β N (x ∘ σ) = gasWeight s V β N x := by
   rw [gasWeight, gasWeight, gasHamiltonian_comp_perm]
+
+/-- The Gibbs weight is measurable when the potential is measurable. -/
+@[fun_prop] theorem measurable_gasWeight [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSingletonClass E] [MeasurableSub₂ E] (s : ℝ) {V : E → ℝ}
+    (hV : Measurable V) (β : ℝ) (N : ℕ) :
+    Measurable (gasWeight s V β N) := by
+  unfold gasWeight
+  exact EReal.exp_monotone.measurable.comp
+    ((measurable_const.mul (measurable_gasHamiltonian s hV (N + 1))).neg)
 
 end Gibbs
 
@@ -122,6 +151,43 @@ def gasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) : Measure (Fin (N 
 theorem gasMeasure_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     gasMeasure s V β N =
       (gasPartitionFunction s V β N)⁻¹ • volume.withDensity (gasWeight s V β N) := (rfl)
+
+/-- The total mass of the Gibbs measure is the partition function times its inverse. -/
+theorem gasMeasure_univ (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    gasMeasure s V β N Set.univ =
+      (gasPartitionFunction s V β N)⁻¹ * gasPartitionFunction s V β N := by
+  rw [gasMeasure_def, smul_apply, smul_eq_mul, withDensity_apply _ .univ,
+    Measure.restrict_univ, gasPartitionFunction_def]
+
+/-- The Gibbs measure vanishes when the partition function is zero. -/
+@[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_zero (s : ℝ) (V : E → ℝ)
+    (β : ℝ) (N : ℕ) (hZ : gasPartitionFunction s V β N = 0) :
+    gasMeasure s V β N = 0 := by
+  rw [← Measure.measure_univ_eq_zero, gasMeasure_univ, hZ, mul_zero]
+
+/-- The Gibbs measure vanishes when the partition function is infinite. -/
+@[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_top (s : ℝ) (V : E → ℝ)
+    (β : ℝ) (N : ℕ) (hZ : gasPartitionFunction s V β N = ⊤) :
+    gasMeasure s V β N = 0 := by
+  simp [gasMeasure_def, hZ]
+
+/-- The Gibbs measure is a probability measure exactly when the partition function is
+nonzero and finite. -/
+theorem isProbabilityMeasure_gasMeasure_iff (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    IsProbabilityMeasure (gasMeasure s V β N) ↔
+      gasPartitionFunction s V β N ≠ 0 ∧ gasPartitionFunction s V β N ≠ ⊤ := by
+  rw [isProbabilityMeasure_iff, gasMeasure_univ]
+  by_cases h0 : gasPartitionFunction s V β N = 0
+  · simp [h0]
+  by_cases ht : gasPartitionFunction s V β N = ⊤
+  · simp [ht]
+  simp [h0, ht, ENNReal.inv_mul_cancel h0 ht]
+
+instance instIsFiniteMeasureGasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    IsFiniteMeasure (gasMeasure s V β N) := by
+  refine ⟨?_⟩
+  rw [gasMeasure_univ]
+  exact lt_of_le_of_lt (ENNReal.inv_mul_le_one _) (by simp)
 
 end ConfigurationMeasure
 
@@ -156,38 +222,39 @@ open Finset
 
 variable [SeminormedAddGroup E]
 
-/-- At a collision-free configuration, the logarithmic Hamiltonian is the sum of the external
-field and the sum of `-log ‖xᵢ - xⱼ‖` over increasing pairs. -/
-theorem gasHamiltonian_zero_of_injective (V : E → ℝ) {N : ℕ} {x : Fin N → E}
+/-- At a collision-free configuration, the Hamiltonian is the sum of the external
+field and the sum of the real kernel over increasing pairs. -/
+theorem gasHamiltonian_of_injective (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
     (hx : Function.Injective x) :
-    gasHamiltonian 0 V x =
-      ((-∑ i, ∑ j ∈ Ioi i, Real.log ‖x i - x j‖ + (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) := by
+    gasHamiltonian s V x =
+      ((∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal +
+        (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) := by
   classical
   have hterm (i j : Fin N) :
-      (if i = j then (0 : EReal) else gasKernel 0 (x i - x j)) =
-        ((if i = j then (0 : ℝ) else -Real.log ‖x i - x j‖ : ℝ) : EReal) := by
+      (if i = j then (0 : EReal) else gasKernel s (x i - x j)) =
+        ((if i = j then (0 : ℝ) else (gasKernel s (x i - x j)).toReal : ℝ) : EReal) := by
     split_ifs with hij
     · exact EReal.coe_zero.symm
     · have hne : x i - x j ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (hx h)
-      simp [gasKernel_zero_apply_of_ne_zero hne]
+      simp [coe_toReal_gasKernel s hne]
   rw [gasHamiltonian]
   simp_rw [hterm, ← EReal.coe_finsetSum, ← EReal.coe_mul, ← EReal.coe_add]
   congr 1
   have hdouble :
-      (∑ i, ∑ j, if i = j then (0 : ℝ) else -Real.log ‖x i - x j‖) =
-        2 * ∑ i, ∑ j ∈ Ioi i, -Real.log ‖x i - x j‖ := by
+      (∑ i, ∑ j, if i = j then (0 : ℝ) else (gasKernel s (x i - x j)).toReal) =
+        2 * ∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal := by
     calc
-      _ = ∑ i, ∑ j ∈ univ.erase i, -Real.log ‖x i - x j‖ := by
+      _ = ∑ i, ∑ j ∈ univ.erase i, (gasKernel s (x i - x j)).toReal := by
         apply Finset.sum_congr rfl
         intro i _
         simpa only [eq_comm] using
           (Finset.sum_ite_eq_sum_erase (univ : Finset (Fin N)) i
-            (fun j ↦ -Real.log ‖x i - x j‖))
-      _ = 2 • ∑ i, ∑ j ∈ Ioi i, -Real.log ‖x i - x j‖ :=
-        sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by rw [norm_sub_rev]
+            (fun j ↦ (gasKernel s (x i - x j)).toReal))
+      _ = 2 • ∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal :=
+        sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by
+          rw [← neg_sub (x i) (x j), gasKernel_neg]
       _ = _ := by simp [two_mul]
   rw [hdouble]
-  simp only [Finset.sum_neg_distrib]
   ring
 
 /-- Almost everywhere, the one-dimensional logarithmic Gibbs weight is the beta-gas weight for
@@ -200,8 +267,8 @@ theorem gasWeight_zero_eq_ofReal_betaGasWeight_ae (V : ℝ → ℝ) (β : ℝ) (
   filter_upwards [Probability.ae_injective_pi fun _ : Fin (N + 1) ↦ (volume : Measure ℝ)] with x hx
   rw [gasWeight]
   simp only [neg_zero, zero_div, Real.rpow_zero, mul_one]
-  rw [gasHamiltonian_zero_of_injective V hx]
-  simp only [Real.norm_eq_abs]
+  rw [gasHamiltonian_of_injective 0 V hx]
+  simp only [toReal_gasKernel_zero, Finset.sum_neg_distrib, Real.norm_eq_abs]
   rw [← EReal.coe_mul, ← EReal.coe_neg, EReal.exp_coe]
   have harg :
       -(β * (-∑ i, ∑ j ∈ Ioi i, Real.log |x i - x j| +
