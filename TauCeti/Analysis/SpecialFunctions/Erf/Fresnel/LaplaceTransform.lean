@@ -11,8 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Relations
 import TauCeti.Analysis.SpecialFunctions.Erf.LaplaceTransform
-import TauCeti.Analysis.SpecialFunctions.Exp.Decay
-import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # Laplace transforms of the Fresnel integrals
@@ -252,16 +251,11 @@ private theorem hasLaplace_comp_sq (ha : 0 < a.re) {G g F : ℂ → ℂ} (hg : C
   have hs : 0 < (a / √(2 / π)).re := by
     rw [div_ofReal_re]
     positivity
-  have hcont : Continuous fun t : ℝ ↦ cexp (-(a / √(2 / π)) * t) • g (π * t ^ 2 / 2) :=
-    (by fun_prop : Continuous fun t : ℝ ↦ cexp (-(a / √(2 / π)) * t)).smul
-      (hg.comp (by fun_prop))
+  have hcont : Continuous fun t : ℝ ↦ g (π * t ^ 2 / 2) := hg.comp (by fun_prop)
   have h := hasLaplace_deriv (hG 0).comp_ofReal.continuousAt.continuousWithinAt
     (fun t _ ↦ (hG t).comp_ofReal) (hL _ hs)
-    (integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := 1) hs hcont.aestronglyMeasurable
-      fun t _ ↦ by
-        rw [norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, mul_comm]
-        gcongr
-        simpa using hg1 (π * t ^ (2 : ℕ) / 2))
+    (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (σ := 0) (M := 1) hcont.aestronglyMeasurable
+      (ae_of_all _ fun t ↦ by simpa using hg1 (π * t ^ (2 : ℕ) / 2)) hs)
   have hs0 : a / √(2 / π) ≠ 0 := ne_zero_of_re_pos hs
   have harg : a / √(2 / π) / π = a / √(2 * π) := by
     rw [div_div, ← ofReal_mul]

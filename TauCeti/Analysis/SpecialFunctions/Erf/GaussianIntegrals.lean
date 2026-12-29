@@ -50,9 +50,10 @@ in `√a`.
 * `TauCeti.integral_cexp_neg_mul_sq_div_sq_add_one`: DLMF 7.7.5, for every complex `a`,
   `∫₀¹ e^{−at²} / (t² + 1) dt = (π/4) e^a (1 − (erf √a)²)`.
 * `TauCeti.integral_Ioi_cexp_neg_sq_mul_sq_sub_sq_div_sq`: DLMF 7.7.7, the integral of
-  `e^{−a²t² − b²/t²}` over `(x, ∞)`, for `|ph a| < π/4`, complex `b` and `x > 0`.
+  `e^{−a²t² − b²/t²}` over `(x, ∞)`, for `a ≠ 0` with `|ph a| < π/4`, complex `b` and
+  `x > 0`.
 * `TauCeti.integral_Ioi_zero_cexp_neg_sq_mul_sq_sub_sq_div_sq`: DLMF 7.7.8, the same integral over
-  `(0, ∞)`, for `|ph a| < π/4` and `|ph b| ≤ π/4` or `b = 0`.
+  `(0, ∞)`, for `a ≠ 0` with `|ph a| < π/4`, and `|ph b| ≤ π/4` or `b = 0`.
 
 ## References
 
@@ -241,7 +242,8 @@ private theorem hasDerivAt_erfc_mul_add_div (a b : ℂ) {t : ℝ} (ht : 0 < t) :
   rw [← he]
   ring
 
-/-- **DLMF 7.7.7**: for `|ph a| < π/4`, written as `|Im a| < Re a`, complex `b` and real `x > 0`,
+/-- **DLMF 7.7.7**: for `a ≠ 0` with `|ph a| < π/4`, written as `|Im a| < Re a`, complex `b` and
+real `x > 0`,
 `∫ₓ^∞ e^{−a²t² − b²/t²} dt = (√π/(4a)) (e^{2ab} erfc (ax + b/x) + e^{−2ab} erfc (ax − b/x))`. -/
 theorem integral_Ioi_cexp_neg_sq_mul_sq_sub_sq_div_sq (ha : |a.im| < a.re) (b : ℂ) {x : ℝ}
     (hx : 0 < x) :
@@ -281,9 +283,9 @@ theorem integral_Ioi_cexp_neg_sq_mul_sq_sub_sq_div_sq (ha : |a.im| < a.re) (b : 
   simp only [mul_neg, neg_div, ← sub_eq_add_neg]
   ring
 
-/-- **DLMF 7.7.8**: for `|ph a| < π/4`, written as `|Im a| < Re a`, and `|Im b| ≤ Re b`, which is
-`|ph b| ≤ π/4` or `b = 0`, `∫₀^∞ e^{−a²t² − b²/t²} dt = (√π/(2a)) e^{−2ab}`. DLMF assumes
-`|ph b| < π/4`. -/
+/-- **DLMF 7.7.8**: for `a ≠ 0` with `|ph a| < π/4`, written as `|Im a| < Re a`, and
+`|Im b| ≤ Re b`, which is `|ph b| ≤ π/4` or `b = 0`,
+`∫₀^∞ e^{−a²t² − b²/t²} dt = (√π/(2a)) e^{−2ab}`. DLMF assumes `|ph b| < π/4`. -/
 theorem integral_Ioi_zero_cexp_neg_sq_mul_sq_sub_sq_div_sq (ha : |a.im| < a.re)
     (hb : |b.im| ≤ b.re) :
     ∫ t in Ioi (0 : ℝ), cexp (-a ^ 2 * t ^ 2 - b ^ 2 / t ^ 2) =

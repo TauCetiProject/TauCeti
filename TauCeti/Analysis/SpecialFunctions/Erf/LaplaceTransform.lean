@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Erf.NormBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -603,16 +604,15 @@ theorem hasLaplace_one_div_sqrt_add_sq (ha : 0 < a.re) (hz : 0 < z.re) :
     have h := sqrt_re_le_sqrt_ofReal_add_re ht (z ^ 2)
     rwa [hzs] at h
   have hint : IntegrableOn (fun t : ℝ ↦ cexp (-a * t) • (1 / sqrt (t + z ^ 2))) (Ioi 0) := by
-    refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := 1 / z.re) ha
+    refine integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (σ := 0) (M := 1 / z.re)
       (ContinuousOn.aestronglyMeasurable (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi)
-      fun t (ht : 0 < t) ↦ ?_
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_) ha
     · have hs : ContinuousAt (fun t : ℝ ↦ sqrt (t + z ^ 2)) t :=
         (differentiableAt_sqrt (hmem ht.le)).continuousAt.comp
           (f := fun t : ℝ ↦ (t : ℂ) + z ^ 2) (by fun_prop)
-      exact ((by fun_prop : ContinuousAt (fun t : ℝ ↦ cexp (-a * t)) t).smul
-        (continuousAt_const.div hs
-          (ne_zero_of_re_pos (hz.trans_le (hre ht.le))))).continuousWithinAt
-    · rw [norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, norm_div, norm_one, mul_comm]
+      exact (continuousAt_const.div hs
+        (ne_zero_of_re_pos (hz.trans_le (hre ht.le)))).continuousWithinAt
+    · rw [zero_mul, Real.exp_zero, mul_one, norm_div, norm_one]
       gcongr
       exact (hre ht.le).trans (re_le_norm _)
   refine HasLaplace.intro hint ?_
