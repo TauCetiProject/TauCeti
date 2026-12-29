@@ -239,10 +239,8 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
 theorem resistanceToInfty_biasedNetwork_eq_top (hT : ¬T.IsFinite)
     (hbr : T.branchingNumber < lam) :
     (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ = ⊤ := by
-  rw [← ENNReal.inv_eq_zero]
-  by_contra h0
-  rw [branchingNumber_def] at hbr
-  exact hbr.not_ge (le_sSup ((pos_iff_ne_zero.2 h0).trans_le (le_iInf₂ fun C hC ↦
-    hC.inv_resistanceToInfty_biasedNetwork_le_tsum hT lam)))
+  rw [← ENNReal.inv_eq_zero, ← nonpos_iff_eq_zero,
+    ← iInf_isCutset_tsum_eq_zero_of_branchingNumber_lt hbr]
+  exact le_iInf₂ fun C hC ↦ hC.inv_resistanceToInfty_biasedNetwork_le_tsum hT lam
 
 end TauCeti.LocallyFiniteTree

@@ -6,7 +6,7 @@ Authors: The Tau Ceti Contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.ShortExact
@@ -15,8 +15,8 @@ import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.ShortExact
 # The tangent sequence of a smooth morphism
 
 Let `f : X ⟶ Y` be a morphism of schemes over `Spec R`. Write `T_{X/R} = 𝓗om(Ω_{X/R}, 𝒪_X)`, and
-similarly for `Y`. When the dual of `Ω_{Y/R}` commutes with pullback along `f`, for instance when
-`Y` is smooth over `R`, dualizing the cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` gives the tangent map
+similarly for `Y`. When the dual of `Ω_{Y/R}` commutes with pullback along `f`, for instance for open
+immersions or when `Y` is smooth over `R`, dualizing the cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` gives the tangent map
 `T_{X/R} ⟶ f^* T_{Y/R}`. If moreover `f` is smooth, the dual of the cotangent sequence is the short
 exact tangent sequence
 
@@ -27,7 +27,7 @@ where `T_{X/Y}` is the dual of `Ω_{X/Y}`, the cokernel of the cotangent map.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.tangentMap`: the tangent map `T_{X/R} ⟶ f^* T_{Y/R}`, characterized by
-  `TauCeti.AlgebraicGeometry.eq_tangentMap_iff`. It respects identities and composition through
+  `TauCeti.AlgebraicGeometry.eq_tangentMap_iff`. It respects equality (`tangentMap_congr`), identities and composition through
   the pullback isomorphisms (`TauCeti.AlgebraicGeometry.tangentMap_id` and
   `TauCeti.AlgebraicGeometry.tangentMap_comp`).
 * `TauCeti.AlgebraicGeometry.shortExact_tangentMap`: the tangent sequence of a smooth morphism is
@@ -89,14 +89,24 @@ theorem eq_tangentMap_iff {φ : (ihom (X.relativeDifferentials R)).obj (𝟙_ X.
 
 /-- The tangent map of the identity is the inverse of the pullback identity isomorphism. -/
 @[simp]
-theorem tangentMap_id
-    [IsIso (Scheme.Hom.pullbackInternalDualComparison (𝟙 X) (X.relativeDifferentials R))] :
+theorem tangentMap_id :
     tangentMap R (𝟙 X) = (Scheme.Modules.pullbackId X).inv.app
       ((ihom (X.relativeDifferentials R)).obj (𝟙_ X.Modules)) := by
   symm
   apply eq_tangentMap_iff.mpr
   rw [cotangentMap_id, Scheme.Hom.pullbackInternalDualComparison_def,
     Scheme.Modules.pullbackObjUnitIso_id, pullback_ihomComparison_id, Iso.inv_hom_id_app_assoc]
+
+/-- Equal morphisms have the same tangent map after transport along the pullback isomorphism. -/
+@[reassoc]
+theorem tangentMap_congr {f f' : X ⟶ Y} (h : f = f')
+    [f.IsOver (Spec (.of R))] [f'.IsOver (Spec (.of R))]
+    [IsIso (f.pullbackInternalDualComparison (Y.relativeDifferentials R))]
+    [IsIso (f'.pullbackInternalDualComparison (Y.relativeDifferentials R))] :
+    tangentMap R f ≫ (Scheme.Modules.pullbackCongr h).hom.app
+      ((ihom (Y.relativeDifferentials R)).obj (𝟙_ Y.Modules)) = tangentMap R f' := by
+  subst f'
+  rw [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.comp_id]
 
 /-- The tangent map of a composite is the first tangent map followed by the pullback
 of the second, transported through the composition isomorphism for pullbacks. -/
