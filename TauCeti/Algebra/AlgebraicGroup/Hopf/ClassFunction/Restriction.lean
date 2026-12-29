@@ -33,8 +33,8 @@ enter, as in the definition of `BialgHom.weylGroup`.
 
 * `BialgHom.map_mem_weylInvariants`: the restriction of a class function to `D(X)` is Weyl
   invariant.
-* `BialgHom.apply_eq_self_of_mem_weylGroup`: the restriction to `D(X)` of a character of `G` is
-  fixed by the Weyl group.
+* `BialgHom.apply_eq_self_of_mem_weylGroup_of_map_eq_single`: the restriction to `D(X)` of a
+  character of `G` is fixed by the Weyl group.
 * `BialgHom.classFunctionsRestrict`: restriction as an algebra map from the class functions to
   the Weyl invariants.
 
@@ -65,8 +65,8 @@ theorem map_mem_weylInvariants {f : H} (hf : f ∈ classFunctions R H) :
 
 /-- **The restriction to `D(X)` of a character of `G` is Weyl invariant.** If the character `χ` of
 `G` restricts to the character `x` of `D(X)`, then every element of the Weyl group fixes `x`. -/
-theorem apply_eq_self_of_mem_weylGroup {w : MulAut X} (hw : w ∈ weylGroup π hπ)
-    (χ : GroupLike R H) {x : X} (hx : π χ = MonoidAlgebra.single x 1) : w x = x := by
+theorem apply_eq_self_of_mem_weylGroup_of_map_eq_single {w : MulAut X}
+    (hw : w ∈ weylGroup π hπ) (χ : GroupLike R H) {x : X} (hx : π χ = MonoidAlgebra.single x 1) : w x = x := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   have h := mem_weylInvariants_iff.mp
     (map_mem_weylInvariants π hπ χ.isGroupLikeElem_val.mem_classFunctions) w hw

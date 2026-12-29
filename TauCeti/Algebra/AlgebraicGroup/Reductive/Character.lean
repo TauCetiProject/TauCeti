@@ -75,7 +75,8 @@ private theorem groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal_of_isAlgClos
       (SplitTorus.eq_zero_of_forall_pairing_eq_zero fun ψ₀ ↦ ?_)
     obtain ⟨ψ, hψ, hpair⟩ := DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq
       (BialgHom.weylGroup π T.surjective)
-      (fun w hw ↦ BialgHom.apply_eq_self_of_mem_weylGroup π T.surjective hw χ hx) ψ₀
+      (fun w hw ↦
+        BialgHom.apply_eq_self_of_mem_weylGroup_of_map_eq_single π T.surjective hw χ hx) ψ₀
     have hval : π.cocharacter ψ χ =
         AddMonoidAlgebra.single (DiagonalizableGroup.pairing x ψ) 1 := by
       rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply, hx, BialgHom.cocharacter_id_single,
