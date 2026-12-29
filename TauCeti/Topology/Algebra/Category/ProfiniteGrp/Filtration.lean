@@ -21,7 +21,9 @@ subgroups of a profinite group, with finite relative index at each stage.
 
 * Peter Scholze, *Erratum to 'p-adic Hodge theory for rigid-analytic varieties'*, item (1),
   for the covering condition motivating the filtration.
-* Mathlib, `exists_wellFoundedLT`, and Tau Ceti, `Subgroup.iInf_openNormalSubgroup_eq_bot`.
+* Mathlib, `exists_wellFoundedLT`, `biInf_le_eq_iInf`, `Equiv.iInf_comp`, and
+  `Subgroup.inf_relIndex_right`.
+* Tau Ceti, `Subgroup.iInf_openNormalSubgroup_eq_bot`.
 -/
 
 public section
@@ -46,11 +48,9 @@ private theorem exists_filtration_of_equiv (G : ProfiniteGrp.{u}) {J : Type u}
     refine le_iInf₂ fun i hi ↦ ?_
     rw [le_bot_iff.mp hi, hU]
     exact OpenNormalSubgroup.toSubgroup_top.ge
-  · refine le_bot_iff.mp ?_
-    rw [← Subgroup.iInf_openNormalSubgroup_eq_bot]
-    refine le_iInf fun V ↦ ?_
-    obtain ⟨j, rfl⟩ := U.surjective V
-    exact iInf_le_of_le j (hle le_rfl)
+  · unfold N
+    rw [biInf_le_eq_iInf, U.iInf_comp (g := fun V => V.toSubgroup),
+      Subgroup.iInf_openNormalSubgroup_eq_bot]
   · intro j
     refine ⟨?_, Subgroup.normal_iInf_normal fun i ↦
       Subgroup.normal_iInf_normal fun _ ↦ inferInstance, ?_⟩
@@ -66,8 +66,8 @@ private theorem exists_filtration_of_equiv (G : ProfiniteGrp.{u}) {J : Type u}
       have : (U j).toSubgroup.FiniteIndex :=
         (U j).toOpenSubgroup.toSubgroup.finiteIndex_of_finite_quotient
       have : (U j).toSubgroup.IsFiniteRelIndex P := Subgroup.isFiniteRelIndex_of_finiteIndex
-      rw [h, ← Subgroup.relIndex_inf_mul_relIndex, inf_idem]
-      exact mul_ne_zero Subgroup.relIndex_ne_zero Subgroup.relIndex_ne_zero
+      rw [h, Subgroup.inf_relIndex_right]
+      exact Subgroup.relIndex_ne_zero
 
 /-- A profinite group admits a decreasing well-ordered family of closed normal subgroups
 starting at the whole group and with trivial intersection. Each subgroup has finite index
