@@ -17,7 +17,8 @@ and maps the result back. If it is faithful as well, the lifts are unique and th
 preserves identities and composition.
 
 For a strong monoidal transition, the image of its tensorator and the cocone comparison
-identify the two tensor objects. Under this identification the two computations agree.
+identify the two tensor objects. If both legs are full and the later leg is faithful,
+`Cocone.tensorHomAt_transition` shows that the two computations agree under this identification.
 The target category need not have a tensor product.
 -/
 
