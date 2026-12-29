@@ -171,7 +171,7 @@ def modularPolynomialOrbitMap :
     obtain ⟨γ, rfl⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
     apply Subtype.ext
     refine Prod.ext (j_smul_SL2Z _ _) ?_
-    obtain ⟨c, hc, -, -⟩ := exists_conjScale_mem_Gamma0_of_dvd n 1 n (by simp) γ
+    obtain ⟨c, hc⟩ := CongruenceSubgroup.mem_Gamma0_iff_dvd.mp γ.property
     exact (congrArg j (conjScale_smul_scaleGL_smul _ c hc η).symm).trans (j_smul_SL2Z _ _)
 
 @[simp]
