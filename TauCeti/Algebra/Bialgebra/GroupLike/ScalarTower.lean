@@ -54,6 +54,14 @@ theorem val_groupLikeScalarTowerHom (x : _root_.GroupLike L (L ⊗[k] A)) :
     BialgEquiv.val_mapGroupLike, val_groupLikeBaseChange]
   exact TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L A K x.val
 
+/-- Extending the coefficients of a character from a scalar ring to itself does nothing. -/
+@[simp]
+theorem groupLikeScalarTowerHom_self (x : _root_.GroupLike L (L ⊗[k] A)) :
+    groupLikeScalarTowerHom (K := L) x = x := by
+  apply _root_.GroupLike.val_injective
+  rw [val_groupLikeScalarTowerHom, show IsScalarTower.toAlgHom k L L = AlgHom.id k L from
+    AlgHom.ext fun _ ↦ rfl, Algebra.TensorProduct.map_id, AlgHom.id_apply]
+
 /-- Extending the coefficients of a character through a tower commutes with a bialgebra
 morphism. -/
 @[simp]

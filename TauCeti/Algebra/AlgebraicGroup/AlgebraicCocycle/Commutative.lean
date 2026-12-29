@@ -1,0 +1,328 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
+
+/-!
+# Algebraic 1-cocycles in commutative groups
+
+Let `1 → Lˣ → W → Gal(L/k) → 1` be an extension of groups and let `T` be a commutative affine group
+over `k`. Then the algebraic 1-cocycles `(ν, x)` of `W` in `T(L)` form a commutative group: the
+product of `(ν, x)` and `(ν', x')` is `(ν ν', x x')`, where `ν ν'` is the pointwise product of
+cocharacters, that is, the convolution product of their coordinate maps. The group law descends to
+the set `H¹_alg(W, T(L))` of classes. The maps induced by homomorphisms of commutative groups, and
+the inflation map from `H¹(Gal(L/k), T(L))`, are homomorphisms.
+
+As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicCocycle.instCommGroup`, `TauCeti.AlgebraicH1.instCommGroup`: the group
+  structures on algebraic 1-cocycles and on their classes.
+* `TauCeti.AlgebraicH1.mkHom`: the projection to classes as a homomorphism.
+* `TauCeti.AlgebraicCocycle.mapHom`, `TauCeti.AlgebraicH1.mapHom`: functoriality in `T`.
+* `TauCeti.AlgebraicH1.newtonPointHom`: the Newton point of a class, as a homomorphism to the
+  cocharacters.
+* `TauCeti.AlgebraicH1.ofNonabelianH1Hom`: the map from `H¹(Gal(L/k), T(L))` as a homomorphism.
+
+## Main results
+
+* `TauCeti.AlgebraicCocycle.scalarConjCocharacter_newtonPoint`: Newton points are fixed by
+  `Gal(L/k)`.
+* `TauCeti.AlgebraicH1.range_ofNonabelianH1Hom`,
+  `TauCeti.AlgebraicH1.range_ofNonabelianH1Hom_eq_torsion`: the classes from
+  `H¹(Gal(L/k), T(L))` are those with trivial Newton point, and also those of finite order.
+
+## References
+
+* R. E. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728 (2014), §§2.3–2.4.
+-/
+
+public section
+
+open TauCeti.GaloisPoints WithConv
+open scoped TensorProduct
+
+namespace TauCeti
+
+section Defs
+
+variable {k L W : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [Group W]
+  {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring H]
+  [HopfAlgebra k H] [Coalgebra.IsCocomm k H] [CommSemiring H'] [HopfAlgebra k H']
+  [Coalgebra.IsCocomm k H']
+
+namespace AlgebraicCocycle
+
+/-- **The Newton point is Galois-invariant** if the group is commutative. -/
+@[simp]
+theorem scalarConjCocharacter_newtonPoint (b : AlgebraicCocycle S H) (σ : L ≃ₐ[k] L) :
+    b.newtonPoint.scalarConjCocharacter σ = b.newtonPoint := by
+  obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
+  simpa using b.apply_smul_scalarConjCocharacter w
+
+/-- The product `(ν ν', x x')` of algebraic 1-cocycles in a commutative group. -/
+noncomputable instance instMul : Mul (AlgebraicCocycle S H) where
+  mul b b' :=
+    { newtonPoint := (toConv b.newtonPoint * toConv b'.newtonPoint).ofConv
+      toCrossedCocycle := b.toCrossedCocycle * b'.toCrossedCocycle
+      apply_inl z := by simp
+      apply_smul_scalarConjCocharacter w := by simp }
+
+@[simp]
+theorem newtonPoint_mul (b b' : AlgebraicCocycle S H) :
+    (b * b').newtonPoint = (toConv b.newtonPoint * toConv b'.newtonPoint).ofConv :=
+  (rfl)
+
+@[simp]
+theorem toCrossedCocycle_mul (b b' : AlgebraicCocycle S H) :
+    (b * b').toCrossedCocycle = b.toCrossedCocycle * b'.toCrossedCocycle :=
+  (rfl)
+
+/-- The inverse `(ν⁻¹, x⁻¹)` of an algebraic 1-cocycle in a commutative group. -/
+noncomputable instance instInv : Inv (AlgebraicCocycle S H) where
+  inv b :=
+    { newtonPoint := b.newtonPoint.oppositeCocharacter
+      toCrossedCocycle := b.toCrossedCocycle⁻¹
+      apply_inl z := by simp
+      apply_smul_scalarConjCocharacter w := by simp }
+
+@[simp]
+theorem newtonPoint_inv (b : AlgebraicCocycle S H) :
+    b⁻¹.newtonPoint = b.newtonPoint.oppositeCocharacter :=
+  (rfl)
+
+@[simp]
+theorem toCrossedCocycle_inv (b : AlgebraicCocycle S H) :
+    b⁻¹.toCrossedCocycle = b.toCrossedCocycle⁻¹ :=
+  (rfl)
+
+/-- The algebraic 1-cocycles in a commutative group form a commutative group. -/
+noncomputable instance instCommGroup : CommGroup (AlgebraicCocycle S H) where
+  mul_assoc _ _ _ := AlgebraicCocycle.ext (by simp [mul_assoc]) (mul_assoc ..)
+  one_mul _ := AlgebraicCocycle.ext (by simp) (by simp)
+  mul_one _ := AlgebraicCocycle.ext (by simp) (by simp)
+  inv_mul_cancel _ := AlgebraicCocycle.ext (by simp) (by simp)
+  mul_comm _ _ := AlgebraicCocycle.ext (by simp [mul_comm]) (mul_comm ..)
+
+/-- For a point `g` of a commutative group, `(g • b) * b' = g • (b * b')`. -/
+instance instIsScalarTower :
+    IsScalarTower (GaloisPoints k H L) (AlgebraicCocycle S H) (AlgebraicCocycle S H) where
+  smul_assoc g b b' := AlgebraicCocycle.ext (by simp) (CrossedCocycle.ext fun w ↦ by
+    simp only [smul_eq_mul, toCrossedCocycle_mul, toCrossedCocycle_smul,
+      CrossedCocycle.mul_apply, CrossedCocycle.smul_apply]
+    rw [mul_right_comm, mul_assoc g])
+
+/-- For a point `g` of a commutative group, `b * (g • b') = g • (b * b')`. -/
+instance instSMulCommClass :
+    SMulCommClass (GaloisPoints k H L) (AlgebraicCocycle S H) (AlgebraicCocycle S H) where
+  smul_comm g b b' := by
+    rw [smul_eq_mul, smul_eq_mul, mul_comm b, ← smul_mul_assoc, mul_comm]
+
+/-- Functoriality is compatible with products. -/
+@[simp]
+protected theorem map_mul (φ : H' →ₐc[k] H) (b b' : AlgebraicCocycle S H) :
+    (b * b').map φ = b.map φ * b'.map φ :=
+  AlgebraicCocycle.ext (by
+    have h := map_mul (BialgHom.convPrecomp (LaurentPolynomial L)
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)) (toConv b.newtonPoint)
+        (toConv b'.newtonPoint)
+    simpa using congrArg ofConv h) (CrossedCocycle.ext fun w ↦ by simp)
+
+variable (S) in
+/-- The map on algebraic 1-cocycles of a homomorphism of commutative groups over `k`, given by its
+coordinate map `φ`, as a homomorphism. -/
+noncomputable def mapHom (φ : H' →ₐc[k] H) : AlgebraicCocycle S H →* AlgebraicCocycle S H' where
+  toFun := map φ
+  map_one' := map_one φ
+  map_mul' := AlgebraicCocycle.map_mul φ
+
+@[simp]
+theorem mapHom_apply (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) : mapHom S φ b = b.map φ :=
+  (rfl)
+
+/-- Inflation from `Gal(L/k)` is compatible with products. -/
+@[simp]
+theorem inflate_mul
+    (c d : CrossedCocycle (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L))) :
+    inflate S (c * d) = inflate S c * inflate S d :=
+  AlgebraicCocycle.ext (by simp [trivialCocharacter]) (CrossedCocycle.ext fun w ↦ by simp)
+
+end AlgebraicCocycle
+
+namespace AlgebraicH1
+
+/-- The product of classes, induced by the product of algebraic 1-cocycles. -/
+@[no_expose] noncomputable instance instMul : Mul (AlgebraicH1 S H) where
+  mul x y := lift (fun b ↦ lift (fun b' ↦ mk (b * b')) (fun g b' ↦ by
+    rw [mul_smul_comm, mk_smul]) y) (fun g b ↦ by
+      induction y using induction_on
+      rw [lift_mk, lift_mk, smul_mul_assoc, mk_smul]) x
+
+/-- The class of a product is the product of the classes. -/
+@[simp]
+theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' :=
+  ((lift_mk b).trans (lift_mk b')).symm
+
+/-- The inverse of a class, induced by the inverse of algebraic 1-cocycles. -/
+@[no_expose] noncomputable instance instInv : Inv (AlgebraicH1 S H) where
+  inv := lift (fun b ↦ mk b⁻¹) fun g b ↦ by rw [smul_inv, mk_smul]
+
+/-- The class of the inverse is the inverse of the class. -/
+@[simp]
+theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ :=
+  (lift_mk (f := fun b ↦ mk b⁻¹) b).symm
+
+/-- The classes of algebraic 1-cocycles in a commutative group form a commutative group. -/
+noncomputable instance instCommGroup : CommGroup (AlgebraicH1 S H) where
+  mul_assoc x y z := by
+    induction x using induction_on; induction y using induction_on; induction z using induction_on
+    simp only [← mk_mul, mul_assoc]
+  one_mul x := by
+    induction x using induction_on
+    rw [← mk_one, ← mk_mul, one_mul]
+  mul_one x := by
+    induction x using induction_on
+    rw [← mk_one, ← mk_mul, mul_one]
+  inv_mul_cancel x := by
+    induction x using induction_on
+    rw [← mk_inv, ← mk_mul, inv_mul_cancel, mk_one]
+  mul_comm x y := by
+    induction x using induction_on; induction y using induction_on
+    rw [← mk_mul, ← mk_mul, mul_comm]
+
+variable (S H) in
+/-- The projection from algebraic 1-cocycles in a commutative group to their classes, as a
+homomorphism. -/
+noncomputable def mkHom : AlgebraicCocycle S H →* AlgebraicH1 S H where
+  toFun := mk
+  map_one' := mk_one S H
+  map_mul' := mk_mul
+
+@[simp]
+theorem mkHom_apply (b : AlgebraicCocycle S H) : mkHom S H b = mk b :=
+  (rfl)
+
+/-- Functoriality is compatible with products of classes. -/
+@[simp]
+protected theorem map_mul (φ : H' →ₐc[k] H) (x y : AlgebraicH1 S H) :
+    map φ (x * y) = map φ x * map φ y := by
+  induction x using induction_on; induction y using induction_on
+  rw [← mk_mul, map_mk, map_mk, map_mk, AlgebraicCocycle.map_mul, mk_mul]
+
+variable (S) in
+/-- The map `H¹_alg(W, T(L)) → H¹_alg(W, T'(L))` of a homomorphism `T → T'` of commutative groups
+over `k`, given by its coordinate map `φ`, as a homomorphism. -/
+noncomputable def mapHom (φ : H' →ₐc[k] H) : AlgebraicH1 S H →* AlgebraicH1 S H' where
+  toFun := map φ
+  map_one' := map_one φ
+  map_mul' := AlgebraicH1.map_mul φ
+
+@[simp]
+theorem mapHom_apply (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) : mapHom S φ x = map φ x :=
+  (rfl)
+
+variable (S H) in
+/-- **The Newton point of a class** for a commutative group. It is a cocharacter, and not only a
+conjugacy class of cocharacters, and it is multiplicative in the class. -/
+noncomputable def newtonPointHom :
+    AlgebraicH1 S H →* WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L) where
+  toFun := lift (fun b ↦ toConv b.newtonPoint) fun g b ↦ by simp
+  map_one' := by rw [← mk_one, lift_mk, AlgebraicCocycle.newtonPoint_one]
+  map_mul' x y := by
+    induction x using induction_on; induction y using induction_on
+    rw [← mk_mul, lift_mk, lift_mk, lift_mk, AlgebraicCocycle.newtonPoint_mul, toConv_ofConv]
+
+@[simp]
+theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
+    newtonPointHom S H (mk b) = toConv b.newtonPoint :=
+  lift_mk b
+
+/-- The Newton map sends a class to the conjugacy class of its Newton point, which has only one
+element. -/
+theorem newtonPoint_eq_quotientMk_newtonPointHom (x : AlgebraicH1 S H) :
+    x.newtonPoint = Quotient.mk _ (newtonPointHom S H x).ofConv := by
+  induction x using induction_on
+  rw [newtonPoint_mk, newtonPointHom_mk, ofConv_toConv]
+
+variable (S H) in
+/-- If `Gal(L/k)` is trivial, for instance if `L = k`, a class in a commutative group is the same as
+its Newton point. -/
+theorem newtonPointHom_bijective [Subsingleton (L ≃ₐ[k] L)] :
+    Function.Bijective (newtonPointHom S H) := by
+  refine ⟨fun x y h ↦ ?_, fun ν ↦ ⟨mk (.ofCocharacter ν.ofConv), by simp⟩⟩
+  induction x using induction_on; induction y using induction_on
+  rw [newtonPointHom_mk, newtonPointHom_mk, WithConv.toConv_injective.eq_iff] at h
+  exact congrArg mk (AlgebraicCocycle.newtonPoint_bijective.injective h)
+
+end AlgebraicH1
+
+end Defs
+
+namespace AlgebraicH1
+
+variable {k L W : Type*} [Field k] [Field L] [Algebra k L] [Group W]
+  {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H : Type*} [CommSemiring H] [HopfAlgebra k H]
+  [Coalgebra.IsCocomm k H]
+
+/-- The map from Galois cohomology is compatible with products. -/
+@[simp]
+theorem ofNonabelianH1_mul (x y : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    (ofNonabelianH1 (x * y) : AlgebraicH1 S H) = ofNonabelianH1 x * ofNonabelianH1 y := by
+  obtain ⟨c, rfl⟩ := NonabelianH1.mk_surjective x
+  obtain ⟨d, rfl⟩ := NonabelianH1.mk_surjective y
+  rw [← NonabelianH1.mk_mul, ofNonabelianH1_mk, ofNonabelianH1_mk, ofNonabelianH1_mk, ← mk_mul,
+    ← AlgebraicCocycle.inflate_mul]
+  exact congrArg _ (congrArg _ (CrossedCocycle.ext fun σ ↦ by simp))
+
+variable (S H) in
+/-- The map `H¹(Gal(L/k), T(L)) → H¹_alg(W, T(L))` for a commutative group `T`, as a
+homomorphism. -/
+noncomputable def ofNonabelianH1Hom :
+    NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) →* AlgebraicH1 S H where
+  toFun := ofNonabelianH1
+  map_one' := ofNonabelianH1_one S H
+  map_mul' := ofNonabelianH1_mul
+
+@[simp]
+theorem ofNonabelianH1Hom_apply (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    ofNonabelianH1Hom S H x = ofNonabelianH1 x :=
+  (rfl)
+
+/-- **The kernel of the Newton map is Galois cohomology** if `Gal(L/k)` is discrete, for instance if
+`L/k` is a finite extension. -/
+theorem range_ofNonabelianH1Hom [DiscreteTopology (L ≃ₐ[k] L)] :
+    (ofNonabelianH1Hom S H).range = (newtonPointHom S H).ker := by
+  ext x
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker]
+  refine mem_range_ofNonabelianH1_iff.trans ?_
+  rw [newtonPoint_eq_quotientMk_newtonPointHom, quotientMk_eq_quotientMk_trivialCocharacter_iff,
+    ← WithConv.ofConv_injective.eq_iff]
+
+/-- **The classes from Galois cohomology are the classes of finite order** if `Gal(L/k)` is finite
+and discrete, for instance if `L/k` is a finite extension. -/
+theorem range_ofNonabelianH1Hom_eq_torsion [Finite (L ≃ₐ[k] L)] [DiscreteTopology (L ≃ₐ[k] L)] :
+    (ofNonabelianH1Hom S H).range = CommGroup.torsion (AlgebraicH1 S H) := by
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact (ofNonabelianH1Hom S H).isOfFinOrder (isOfFinOrder_iff_pow_eq_one.mpr
+      ⟨_, Nat.card_pos, NonabelianH1.pow_natCard_eq_one y⟩)
+  · intro hx
+    obtain ⟨n, hn, hx⟩ := isOfFinOrder_iff_pow_eq_one.mp ((newtonPointHom S H).isOfFinOrder hx)
+    rw [range_ofNonabelianH1Hom, MonoidHom.mem_ker]
+    -- a cocharacter with a trivial nonzero power is trivial
+    refine WithConv.ofConv_injective <|
+      BialgHom.powCocharacter_injective (Int.natCast_ne_zero.mpr hn.ne') <|
+        WithConv.toConv_injective ?_
+    simp only [BialgHom.toConv_powCocharacter, toConv_ofConv, hx, one_pow]
+
+end AlgebraicH1
+
+end TauCeti

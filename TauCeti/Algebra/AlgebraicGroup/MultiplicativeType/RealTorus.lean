@@ -35,6 +35,9 @@ these hypotheses.
 * `TauCeti.MultiplicativeType.exists_eq_sub_cocharacterAut_iff`: two cocharacters give equivalent
   pairs exactly when their difference is `l - σ l` for a cocharacter `l`.
 
+The resulting isomorphism of `B(ℝ, T)` with the coinvariants is
+`TauCeti.ClassFieldTheory.WeilGroupReal.torusKottwitzMulEquiv`.
+
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728, (1.3) and §1.3.3.
@@ -52,6 +55,12 @@ variable {H : Type*} [CommRing H] [HopfAlgebra ℝ H] (hsplit : SplitsOver ℝ �
 /-- Complex conjugation acts on the characters as an involution. -/
 private theorem conjAe_smul_smul (χ : CharacterGroup ℝ ℂ H) : conjAe • conjAe • χ = χ := by
   rw [smul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self, one_smul]
+
+/-- Complex conjugation acts on the cocharacters as an involution. -/
+@[simp]
+theorem cocharacterAut_conjAe_conjAe (l : CocharacterGroup ℝ ℂ H) :
+    cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
+  isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
 
 private theorem cocharacterAut_conjAe_apply (l : CocharacterGroup ℝ ℂ H)
     (χ : CharacterGroup ℝ ℂ H) :
@@ -196,10 +205,9 @@ theorem exists_eq_sub_cocharacterAut_iff {μ μ' : CocharacterGroup ℝ ℂ H} :
             (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g)⁻¹ := by
   constructor
   · rintro ⟨l, hl⟩
-    have hinv : cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
-      isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
     obtain rfl : μ = l - cocharacterAut H conjAe l + μ' := eq_add_of_sub_eq hl
-    refine ⟨by rw [map_add, map_sub, hinv]; abel, pointOfCocharacter hsplit (-1) (.ofAdd l), ?_⟩
+    refine ⟨by rw [map_add, map_sub, cocharacterAut_conjAe_conjAe]; abel,
+      pointOfCocharacter hsplit (-1) (.ofAdd l), ?_⟩
     rw [mapValue_pointOfCocharacter, Units.map_neg_one conjAe,
        ← map_inv, ← map_mul, ← map_mul, ← ofAdd_neg,
       ← ofAdd_add, ← ofAdd_add]

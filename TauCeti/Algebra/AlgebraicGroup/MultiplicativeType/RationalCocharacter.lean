@@ -186,6 +186,13 @@ theorem semiconj_characterMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H'] 
   rw [MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
     characterMap_smul]
 
+/-- If `σ` acts trivially on the characters, it acts trivially on the cocharacters. -/
+theorem cocharacterAut_eq_refl_of_smul_eq {σ : L ≃ₐ[k] L}
+    (htriv : ∀ χ : CharacterGroup k L H, σ • χ = χ) : cocharacterAut H σ = .refl _ := by
+  refine AddEquiv.ext fun l ↦ LinearMap.ext fun x ↦ ?_
+  rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, inv_smul_eq_iff.mpr (htriv _).symm,
+    AddEquiv.refl_apply]
+
 /-- If `σ` acts on the characters by inversion, it acts on the cocharacters by `-1`. -/
 theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
     (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) : cocharacterAut H σ = AddEquiv.neg _ := by
