@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
@@ -108,7 +109,6 @@ theorem _root_.AlgEquiv.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_field
     rw [AlgHom.map_fieldRange, this]
     exact σ.surjective.range_comp iK
   have hH : iH.fieldRange.map τ' = iH.fieldRange := by
-    have := Normal.of_algEquiv iH.equivFieldRange
     conv_lhs => rw [← fieldRange_val iH.fieldRange, AlgHom.map_fieldRange]
     exact AlgHom.fieldRange_of_normal _
   have hi : i.fieldRange.map τ' = i.fieldRange := by
@@ -165,10 +165,7 @@ theorem _root_.AlgEquiv.closure_restrictNormalHom_eq_top [FiniteDimensional F H]
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap F K)) :
     Subgroup.closure (insert (AlgEquiv.restrictNormalHom H φ)
       ((restrictRestrictAlgEquivMapHom F H K L).range : Set Gal(H/F))) = ⊤ := by
-  set S := Subgroup.closure (insert (AlgEquiv.restrictNormalHom H φ)
-    ((restrictRestrictAlgEquivMapHom F H K L).range : Set Gal(H/F)))
-  rw [← fixingSubgroup_fixedField S, ← fixingSubgroup_bot]
-  refine congrArg _ (eq_bot_iff.2 fun x hx ↦ mem_bot.2 ?_)
+  refine eq_top_of_fixedField_eq_bot (eq_bot_iff.2 fun x hx ↦ mem_bot.2 ?_)
   rw [mem_fixedField_iff] at hx
   -- `x` is fixed by the restrictions of `Gal(L/K)`, so it comes from an element `y` of `K`.
   obtain ⟨y, hy⟩ := AlgHom.mem_fieldRange.1 <| mem_comap.1 <|
@@ -182,14 +179,15 @@ theorem _root_.AlgEquiv.closure_restrictNormalHom_eq_top [FiniteDimensional F H]
     rw [← hy, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply])⟩
 
 /-- If `K` is the fixed field of `Gal(L/K)`, for instance if `L / K` is Galois, the restrictions of
-`Gal(L/K)` to a finite normal extension `H / F` are exactly the automorphisms of `H` that fix every
-element whose image in `L` comes from `K`. -/
-theorem range_restrictRestrictAlgEquivMapHom [FiniteDimensional F H]
-    [Algebra.IsInvariant K L Gal(L/K)] :
+`Gal(L/K)` to a normal extension `H / F`, if there are only finitely many, are exactly the
+automorphisms of `H` that fix every element whose image in `L` comes from `K`. This applies if
+`H / F` is finite, and also if `Gal(L/K)` is finite. -/
+theorem range_restrictRestrictAlgEquivMapHom
+    [Finite (restrictRestrictAlgEquivMapHom F H K L).range] [Algebra.IsInvariant K L Gal(L/K)] :
     (restrictRestrictAlgEquivMapHom F H K L).range =
       ((IsScalarTower.toAlgHom F K L).fieldRange.comap
         (IsScalarTower.toAlgHom F H L)).fixingSubgroup := by
-  rw [← fixedField_range_restrictRestrictAlgEquivMapHom, fixingSubgroup_fixedField]
+  rw [← fixedField_range_restrictRestrictAlgEquivMapHom, fixingSubgroup_fixedField_of_finite]
 
 section Sup
 

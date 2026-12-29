@@ -17,6 +17,8 @@ import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.RingTheory.Invariant.Units
+import TauCeti.RingTheory.Norm.Units
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -112,16 +114,13 @@ theorem Subgroup.exists_prod_smul_units_eq_of_norm_surjective {K L : Type*}
       (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
     (x : Lˣ) (hx : ∀ s : S, s • x = x) :
     ∃ y : Lˣ, ∏ s : S, s • y = x := by
-  let F := IntermediateField.fixedField S
-  obtain ⟨y, hy⟩ := hN
-    ⟨x, (IntermediateField.mem_fixedField_iff _ _).2 fun s hs ↦ by
-      simpa [Subgroup.smul_def] using congrArg Units.val (hx ⟨s, hs⟩)⟩
-  have hy' : ∏ s : S, s • y = x :=
-    (IsGaloisGroup.algebraMap_norm_eq_prod S F y).symm.trans (congrArg (algebraMap F L) hy)
-  have hy₀ : y ≠ 0 := by
-    rintro rfl
-    exact x.ne_zero (by rw [← hy', Finset.prod_eq_zero (Finset.mem_univ 1) (smul_zero _)])
-  exact ⟨.mk0 y hy₀, Units.ext (by rw [Units.coe_prod]; exact hy')⟩
+  obtain ⟨a, rfl⟩ := TauCeti.Algebra.IsInvariant.exists_unitsMap_eq
+    (A := IntermediateField.fixedField S) (G := S) (u := x) fun s ↦ by
+      simpa [smul_def, AlgEquiv.smul_units_def] using congrArg Units.val (hx s)
+  obtain ⟨y, rfl⟩ := hN.normUnits a
+  refine ⟨y, Units.ext ?_⟩
+  simpa [smul_def, AlgEquiv.smul_units_def] using
+    (IsGaloisGroup.algebraMap_norm_eq_prod S (IntermediateField.fixedField S) (y : L)).symm
 
 namespace Algebra
 

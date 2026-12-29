@@ -222,19 +222,19 @@ theorem residue_eq_pow_of_algebraMap {R S : Type*} [CommRing R] [IsLocalRing R]
   have hcomap : ((maximalIdeal S).comap φ').comap (algebraMap R S) = maximalIdeal R := by
     rw [Ideal.comap_comap, show φ'.comp (algebraMap R S) = (algebraMap R S).comp σ from
       RingHom.ext hφ', ← Ideal.comap_comap, maximalIdeal_comap]
-    exact ((maximalIdeal.isMaximal R).eq_of_le (Ideal.IsPrime.ne_top inferInstance) hσ𝔪).symm
+    exact ((local_hom_tfae σ).out 4 5).1 hσ𝔪
   have hφ𝔪 : (maximalIdeal S).comap φ' = maximalIdeal S := eq_maximalIdeal <|
     Ideal.isMaximal_of_isIntegral_of_isMaximal_comap _ (algebraMap_isIntegral_iff.2 inferInstance) _
       (hcomap ▸ maximalIdeal.isMaximal R)
+  have : IsLocalHom φ' := ((local_hom_tfae φ').out 5 1).1 hφ𝔪
   have : Algebra.IsIntegral R (ResidueField S) := .trans S
   have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
   obtain ⟨r, hr⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral
     (k := ResidueField R) (K := ResidueField S)).surjective (residue S s)
   obtain ⟨r, rfl⟩ := residue_surjective r
   rw [ResidueField.algebraMap_residue] at hr
-  have hs : s - algebraMap R S r ∈ (maximalIdeal S).comap φ' := by
-    rw [hφ𝔪, ← residue_eq_zero_iff, map_sub, hr, sub_self]
-  rw [Ideal.mem_comap, map_sub, hφ', ← residue_eq_zero_iff, map_sub, sub_eq_zero] at hs
-  rw [hs, ← hr, ← ResidueField.algebraMap_residue, hσ, map_pow, ResidueField.algebraMap_residue]
+  have hs := congrArg (ResidueField.map φ') hr
+  rw [ResidueField.map_residue, ResidueField.map_residue, hφ'] at hs
+  rw [← hs, ← hr, ← ResidueField.algebraMap_residue, hσ, map_pow, ResidueField.algebraMap_residue]
 
 end TauCeti.IsLocalRing

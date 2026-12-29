@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.Restriction
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -38,9 +38,6 @@ fixed points are the rational points `G(k)`.
 
 ## Main results
 
-* `AlgHom.mem_range_mapValue_toAlgHom_iff`: for a Galois extension `L/K` of fields over `k`, and
-  more generally if `K` is the ring of invariants of `L`, the group `G(K)` is the group of fixed
-  points of the automorphisms of `L/K` in `G(L)`.
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
@@ -56,24 +53,6 @@ public section
 open WithConv
 
 namespace TauCeti
-
-/-- Let `K` be the ring of invariants of `L`, for instance let `L / K` be a Galois extension of
-fields. The image of `G(K)` in `G(L)` consists of the points fixed by the automorphisms of `L` over
-`K`. -/
-theorem _root_.AlgHom.mem_range_mapValue_toAlgHom_iff {R H : Type*} [CommSemiring R] [Semiring H]
-    [_root_.HopfAlgebra R H] (K : Type*) {L : Type*} [CommSemiring K] [CommSemiring L]
-    [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L] [FaithfulSMul K L]
-    [Algebra.IsInvariant K L (L ≃ₐ[K] L)] {t : WithConv (H →ₐ[R] L)} :
-    t ∈ (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R K L)).range ↔
-      ∀ γ : L ≃ₐ[K] L, AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars R) t = t := by
-  refine (AlgHom.mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective K L)).trans
-    ⟨fun h γ ↦ ?_, fun h x ↦ ?_⟩
-  · refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
-    obtain ⟨a, ha⟩ := h x
-    simp [← ha]
-  · refine Algebra.IsInvariant.isInvariant (self := ‹Algebra.IsInvariant K L (L ≃ₐ[K] L)›) _
-      fun γ ↦ ?_
-    simpa using congrArg (fun s : WithConv (H →ₐ[R] L) ↦ s.ofConv x) (h γ)
 
 section Defs
 
@@ -250,8 +229,9 @@ theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : 
     x ∈ (ofRational k A L).range ↔ ∀ σ : L ≃ₐ[k] L, σ • x = x := by
   obtain ⟨t, rfl⟩ := (equiv k A L).surjective x
   simp only [smul_equiv, EmbeddingLike.apply_eq_iff_eq]
-  refine Iff.trans ?_ (AlgHom.mem_range_mapValue_toAlgHom_iff k)
-  simp only [MonoidHom.mem_range, ofRational_apply, EmbeddingLike.apply_eq_iff_eq]
+  refine Iff.trans ?_ (AlgHom.mem_mrange_mapValue_toAlgHom_iff k)
+  simp only [MonoidHom.mem_range, MonoidHom.mem_mrange, ofRational_apply,
+    EmbeddingLike.apply_eq_iff_eq]
   -- `Algebra.ofId k L` is by definition the structure map of the tower `k → k → L`.
   rfl
 
@@ -334,8 +314,8 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
     rwa [mul_one, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, AlgHom.mapValue_id, MonoidHom.id_apply,
       left_eq_mul] at h
   -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so its values lie in `L`.
-  obtain ⟨b, rfl⟩ : b ∈ (AlgHom.mapValue (H := H) ι).range := by
-    refine (AlgHom.mem_range_mapValue_toAlgHom_iff L).2 fun γ ↦ ?_
+  obtain ⟨b, rfl⟩ : b ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) ι) := by
+    refine (AlgHom.mem_mrange_mapValue_toAlgHom_iff L).2 fun γ ↦ ?_
     have h := hb (γ.restrictScalars K)
     have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
       (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes

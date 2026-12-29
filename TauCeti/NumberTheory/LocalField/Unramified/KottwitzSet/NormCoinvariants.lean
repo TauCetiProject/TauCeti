@@ -138,7 +138,7 @@ theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra 
   obtain ⟨t, rfl⟩ := galoisNorm_surjective (L := L') hsplit
     (norm_surjective_of_isAlgClosed_residueField_of_intermediateField 𝒪[Breve E] (Breve E) L') b
   rw [torusNormKottwitzMulEquiv_mk_galoisNorm,
-    ← AlgHom.galoisNorm_galoisNorm (K := Breve E) (L := L),
+    ← WithConv.galoisNorm_galoisNorm (K := Breve E) (L := L),
     torusNormKottwitzMulEquiv_mk_galoisNorm, cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc,
     Algebra.normUnits_comp_normUnits]
 

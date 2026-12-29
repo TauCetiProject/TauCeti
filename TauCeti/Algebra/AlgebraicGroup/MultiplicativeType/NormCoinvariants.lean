@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.Galois.Compositum
@@ -168,7 +167,7 @@ theorem galoisNorm_surjective [IsGalois K L] :
     splitPointsMulEquiv_mapValue_gal hsplit γ t χ
   obtain ⟨c, hc⟩ := exists_monoidHom_units_eq_prod_smul_of_norm_surjective hN
     (e (AlgHom.mapValue (IsScalarTower.toAlgHom k K L) b)) fun γ χ ↦ by
-      conv_lhs => rw [← (AlgHom.mem_range_mapValue_toAlgHom_iff K).1 ⟨b, rfl⟩ γ]
+      conv_lhs => rw [← (AlgHom.mem_mrange_mapValue_toAlgHom_iff K).1 ⟨b, rfl⟩ γ]
       rw [he, inv_smul_smul]
   refine ⟨e.symm c, AlgHom.mapValue_injective (φ := IsScalarTower.toAlgHom k K L)
     (algebraMap K L).injective (e.injective (MonoidHom.ext fun χ ↦ ?_))⟩
@@ -224,8 +223,7 @@ include hN in
 /-- If `o` is surjective, so is `o ∘ N`. -/
 private theorem comp_normUnits_surjective (hsurj : Surjective o) :
     Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
-  hsurj.comp <| Algebra.normUnits_surjective_of_norm_surjective <|
-    IntermediateField.norm_bot_surjective_iff.1 (hN ⊥)
+  hsurj.comp (IntermediateField.norm_bot_surjective_iff.1 (hN ⊥)).normUnits
 
 omit [Coalgebra.IsCocomm k H] [Group.FG (CharacterGroup k M H)]
   [IsMulTorsionFree (CharacterGroup k M H)] in
@@ -264,14 +262,14 @@ include hφ in
 private theorem normClass_mapValue_div (s : WithConv (H →ₐ[k] L)) :
     normClass σ (AlgHom.mapValue (φ : L →ₐ[k] L) s / s) = 1 := by
   rw [map_div, div_eq_one, normClass_apply, normClass_apply,
-    AlgHom.galoisNorm_mapValue_algEquiv σ φ hφ, eq_comm, ← div_eq_one,
+    AlgEquiv.galoisNorm_mapValue_algEquiv σ φ hφ, eq_comm, ← div_eq_one,
     ← map_div, AlgHom.TwistedConjClasses.mkHom_eq_one_iff]
   exact ⟨_, rfl⟩
 
 private theorem normClass_mapValue_gal_div (γ : Gal(L/K)) (s : WithConv (H →ₐ[k] L)) :
     normClass σ (AlgHom.mapValue (γ.restrictScalars k : L →ₐ[k] L) s / s) = 1 := by
   rw [normClass_apply, AlgEquiv.toAlgHom_restrictScalars, map_div,
-    AlgHom.galoisNorm_mapValue_gal, div_self', map_one]
+    AlgEquiv.galoisNorm_mapValue_gal, div_self', map_one]
 
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- `o ∘ N` is invariant under the Galois group. -/
@@ -295,7 +293,7 @@ private theorem toAdd_cocharacterOfPoint_mem_ker {t : WithConv (H →ₐ[k] L)}
   obtain ⟨s, rfl⟩ := galoisNorm_surjective hsplit hN u
   obtain ⟨c, hc⟩ := exists_eq_prod_mapValue_div_of_galoisNorm_eq_one (K := K) hsplit hN
     (t := t * (AlgHom.mapValue (φ : L →ₐ[k] L) s / s)) (by
-      rw [map_mul, ← hu, map_div, AlgHom.galoisNorm_mapValue_algEquiv σ φ hφ,
+      rw [map_mul, ← hu, map_div, AlgEquiv.galoisNorm_mapValue_algEquiv σ φ hφ,
         MonoidHom.commutatorMap_apply, div_mul_div_cancel, div_self'])
   have h : (v t).toAdd = ∑ γ : Gal(L/K),
       (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M (γ.restrictScalars k))
@@ -466,7 +464,7 @@ theorem twistedConjClassesNormMulEquivCoinvariants_mapDomain {H' : Type u} [Comm
         (twistedConjClassesNormMulEquivCoinvariants hsplit' hN hφ hσ ho hsurj hlang c).toAdd) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit' hN b
-  rw [AlgHom.TwistedConjClasses.mapDomain_mk, ← AlgHom.galoisNorm_mapDomain,
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, ← BialgHom.galoisNorm_mapDomain,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm, toAdd_ofAdd, Coinvariants.map_mk,
     toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', cocharacterIntertwiningMap_apply]

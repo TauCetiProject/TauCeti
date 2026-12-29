@@ -37,8 +37,7 @@ finiteness where the value is computed.
 
 * `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
   norm, for passing between the two forms.
-* `TauCeti.Algebra.normUnits_surjective_of_norm_surjective`: the norm on units is
-  surjective if the norm is.
+* `Function.Surjective.normUnits`: the norm on units is surjective if the norm is.
 * `TauCeti.mem_normGroup_of_norm_eq` accepts a norm witness that need not be given as a unit.
 * `TauCeti.normGroup_eq_bot_of_not_exists_basis` gives the trivial group if `L` has no finite
   basis over `K`, in particular if `L/K` is not finite
@@ -156,7 +155,7 @@ theorem mem_normGroup_of_norm_eq {a : Kˣ} {x : L} (hx : Algebra.norm K x = a) :
     exact Units.val_eq_one.mp hx.symm ▸ Subgroup.one_mem _
 
 /-- If the norm of an algebra is surjective, so is the norm on units. -/
-theorem Algebra.normUnits_surjective_of_norm_surjective {K L : Type*} [CommRing K] [Ring L]
+theorem _root_.Function.Surjective.normUnits {K L : Type*} [CommRing K] [Ring L]
     [Algebra K L] (h : Function.Surjective (Algebra.norm K : L → K)) :
     Function.Surjective (Algebra.normUnits K : Lˣ →* Kˣ) :=
   normGroup_eq_top_iff.1 <| top_unique fun a _ ↦ (h a).elim fun _ ↦ mem_normGroup_of_norm_eq
