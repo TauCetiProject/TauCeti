@@ -155,8 +155,10 @@ private theorem genOp_mul_self (i : S) : genOp R p i * genOp R p i = 0 := by
   by_cases h : i ∈ T <;> simp [genOp_single, h]
 
 /-- For `p ^ 2 = 1` the operators satisfy the commutation relation of the generators. -/
-private theorem genOp_mul_genOp (hp : p ^ 2 = 1) {i j : S} (hij : i ≠ j) :
+private theorem genOp_mul_genOp (hp : p ^ 2 = 1) (i j : S) :
     genOp R p i * genOp R p j = p • (genOp R p j * genOp R p i) := by
+  obtain rfl | hij := eq_or_ne i j
+  · simp [genOp_mul_self]
   ext1 T
   ext1
   by_cases hi : i ∈ T
@@ -182,7 +184,7 @@ private theorem genOp_mul_genOp (hp : p ^ 2 = 1) {i j : S} (hij : i ≠ j) :
 /-- The action of the skew exterior algebra on the free module on the finite subsets. -/
 private noncomputable def finsetAction (hp : p ^ 2 = 1) :
     SkewExteriorAlgebra R p S →ₐ[R] Module.End R (Finset S →₀ R) :=
-  lift (genOp R p) genOp_mul_self fun _ _ ↦ genOp_mul_genOp hp
+  lift (genOp R p) genOp_mul_self fun i j _ ↦ genOp_mul_genOp hp i j
 
 private theorem finsetAction_gen (hp : p ^ 2 = 1) (i : S) :
     finsetAction hp (gen R p i) = genOp R p i := by

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basis
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
-import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Set.PowersetCard
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Module.GradedModule.Basis
@@ -93,15 +93,9 @@ theorem isInternal_wordSpan [DecidableEq Γ] (deg : S → Γ) :
     rw [DirectSum.of_mul_of, ← map_zero (DirectSum.of _ (deg i + deg i))]
     refine congrArg _ (Subtype.ext ?_)
     rw [SetLike.coe_gMul, gen_mul_self, ZeroMemClass.coe_zero]
-  have hof {m n : Γ} (h : m = n) {x : wordSpan R (gen R p) deg m} {y : wordSpan R (gen R p) deg n}
-      (hxy : (x : SkewExteriorAlgebra R p S) = y) :
-      DirectSum.of (fun n ↦ ↥(wordSpan R (gen R p) deg n)) m x = DirectSum.of _ n y := by
-    subst h
-    rw [Subtype.ext hxy]
   have hcomm (i j : S) : e i * e j = p • (e j * e i) := by
     rw [DirectSum.of_mul_of, DirectSum.of_mul_of, ← DirectSum.of_smul]
-    refine hof (add_comm _ _) ?_
-    rw [SetLike.val_smul, SetLike.coe_gMul, SetLike.coe_gMul, gen_mul_gen]
+    exact DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext (add_comm _ _) (gen_mul_gen i j))
   refine isInternal_wordSpan_of_algHom (gen R p) deg (lift e hsq fun i j _ ↦ hcomm i j) ?_ ?_
   · ext i
     simp only [AlgHom.comp_apply, lift_gen, AlgHom.id_apply]
@@ -241,14 +235,13 @@ theorem mem_superGrading_iff (hp : p ^ 2 = 1) {a : ZMod 2} {x : SkewExteriorAlge
 end Coordinates
 
 /-- For `p ^ 2 = 1` and nontrivial coefficients the piece of length `n` on `c` generators has rank
-`c.choose n`. -/
-theorem finrank_lengthGrading [Nontrivial R] [Finite S] (hp : p ^ 2 = 1) (n : ℕ) :
+`c.choose n`. This includes infinite `S`, where `Nat.card S = 0` and infinite ranks count as `0`. -/
+theorem finrank_lengthGrading [Nontrivial R] (hp : p ^ 2 = 1) (n : ℕ) :
     Module.finrank R (lengthGrading R p S n) = (Nat.card S).choose n := by
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
-  have := Fintype.ofFinite S
   rw [Module.finrank_eq_nat_card_basis ((basis hp).decompositionPiece (fun A : Finset S ↦ #A)
-    (lengthGrading R p S) (fun A ↦ by simpa using orderedProd_mem_lengthGrading A) n),
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_finset_len]
+    (lengthGrading R p S) (fun A ↦ by simpa using orderedProd_mem_lengthGrading A) n)]
+  exact Set.powersetCard.card S n
 
 /-! ### The quantum grading -/
 
