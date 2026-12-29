@@ -251,11 +251,10 @@ theorem IsMinusculeModification.baseChange (h : IsMinusculeModification ϖ k Λ 
       (Λ'.baseChange B' S hf) := by
   let A := B ⧸ Ideal.span {ϖ}
   let A' := B' ⧸ Ideal.span {algebraMap B B' ϖ}
-  let : Algebra A A' := (Ideal.quotientMap (Ideal.span {algebraMap B B' ϖ}) (algebraMap B B')
-    (Ideal.span_singleton_le_iff_mem _ |>.2 (Ideal.mem_span_singleton_self _))).toAlgebra
-  have : IsScalarTower B A A' := .of_algebraMap_eq fun b ↦ by
-    rw [RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk,
-      IsScalarTower.algebraMap_apply B B' A', Ideal.Quotient.algebraMap_eq]
+  let : Algebra A A' := Ideal.Quotient.algebraQuotientOfLEComap
+    ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.mem_span_singleton_self _))
+  -- The map `A → A'` is `Ideal.quotientMap`, which is defined on classes by `B → B'`.
+  have : IsScalarTower B A A' := .of_algebraMap_eq' rfl
   -- The quotient of the base changed lattices is the base change of `Λ ⧸ Λ'`, so its reduction is
   -- the base change of the reduction of `Λ ⧸ Λ'` along `A → A'`.
   let e : A' ⊗[B'] RelQuotient (Λ.baseChange B' S hf) (Λ'.baseChange B' S hf) ≃ₗ[A']

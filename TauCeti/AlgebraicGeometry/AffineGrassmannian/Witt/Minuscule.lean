@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCoreprese
 public import TauCeti.RingTheory.Grassmannian.Perfect
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Grassmannian
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
-import TauCeti.RingTheory.Grassmannian.WittVector
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule.WittVector
 
 /-!
 # Minuscule Schubert cells in the Witt vector affine Grassmannian
@@ -126,9 +126,8 @@ private noncomputable def cellEquiv :
   have : PerfectRing A.obj p := hS.1
   ((Equiv.subtypeEquivRight fun _ ↦
     mem_schubertCellWittLatticeSubfunctor_iff_isMinusculeModification (A := A) hμ).trans
-      (bialynickiBirulaEquiv (K := Localization.Away (p : 𝕎 S.obj)) _
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)))).trans
-        (Grassmannian.wittReductionPiEquiv S.property.natCast_eq_zero)
+      (wittBialynickiBirulaEquiv _ (Fin n) S.property.natCast_eq_zero)).trans
+        (TensorProduct.piScalarRight k S.obj S.obj (Fin n)).symm.grassmannianCongr
 
 /-- `cellEquiv` sends a lattice to its reduction modulo `p`. -/
 private theorem mem_cellEquiv_iff
@@ -139,8 +138,9 @@ private theorem mem_cellEquiv_iff
       (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (x i)) ∈
         (Λ.val : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
           (Fin n → Localization.Away (p : 𝕎 S.obj))) := by
-  rw [cellEquiv, Equiv.trans_apply, Grassmannian.mem_wittReductionPiEquiv_iff _ hz,
-    Equiv.trans_apply, mk_mem_bialynickiBirulaEquiv_iff]
+  rw [cellEquiv, Equiv.trans_apply, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    Submodule.mem_map_equiv, LinearEquiv.symm_symm, hz, Equiv.trans_apply,
+    coeff_zero_mem_wittBialynickiBirulaEquiv_iff]
   -- Both sides are membership in the lattice underlying `Λ`: `Equiv.subtypeEquivRight` keeps it.
   exact Iff.rfl
 
@@ -158,25 +158,18 @@ private theorem map_cellEquiv {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
     Grassmannian.map f.hom.hom (cellEquiv S hμ Λ) =
       cellEquiv T hμ ((perfectAlgebraSchubertCellWittLattice p n μ k).map f Λ) := by
   -- Both sides are points of the same rank, so one containment suffices. It is checked on the
-  -- generators of the base change, which are the images of vectors with Witt vector lifts.
+  -- generators of the base change.
   refine Grassmannian.eq_of_le ?_
   rw [Grassmannian.map_toSubmodule_eq_span, Submodule.span_le]
   rintro _ ⟨z, hz, rfl⟩
-  choose x hx using fun i ↦ WittVector.constantCoeff_surjective p
-    (TensorProduct.piScalarRight k S.obj S.obj (Fin n) z i)
-  have hx' : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (x i).coeff 0 :=
-    funext fun i ↦ (hx i).symm
-  refine (mem_cellEquiv_iff T hμ (x := fun i ↦ WittVector.map f.hom.hom (x i)) ?_).2 ?_
-  · refine (TensorProduct.piScalarRight_rTensor S.obj f.hom.hom.toLinearMap z).trans ?_
-    rw [hx']
-    exact funext fun i ↦ (WittVector.map_coeff _ _ 0).symm
-  · -- The image of the vector `x` of `Λ` is its coordinatewise image.
-    rw [coe_perfectAlgebraSchubertCellWittLattice_map,
-      show (fun i ↦ algebraMap (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj))
-          (WittVector.map f.hom.hom (x i))) =
-        (Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj))).compLeft _
-          fun i ↦ algebraMap _ _ (x i) by ext; simp]
-    exact compLeft_mem_awayNatCastBaseChange _ ((mem_cellEquiv_iff S hμ hx').1 hz)
+  simp only [cellEquiv, Equiv.trans_apply, SetLike.mem_coe,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
+    LinearEquiv.symm_symm] at hz ⊢
+  rw [TensorProduct.piScalarRight_rTensor S.obj]
+  exact (toSubmodule_wittBialynickiBirulaEquiv_of_awayNatCastBaseChange_eq
+    (f.hom.hom : S.obj →+* T.obj) ((Equiv.subtypeEquivRight_apply_coe ..).trans
+      (coe_perfectAlgebraSchubertCellWittLattice_map f Λ)).symm).ge
+        (Submodule.subset_span ⟨_, hz, rfl⟩)
 
 variable (p n μ k) in
 /-- **Minuscule Schubert cells are perfected Grassmannians.** If all entries of `μ` are at most one,

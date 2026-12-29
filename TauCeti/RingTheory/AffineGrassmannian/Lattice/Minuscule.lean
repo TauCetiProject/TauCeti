@@ -215,8 +215,8 @@ theorem toSubmodule_bialynickiBirulaEquiv_baseChange (hξ : IsUnit (algebraMap B
               (Ideal.mem_span_singleton_self _)) (y i)) ''
           (bialynickiBirulaEquiv k hξ ⟨Λ, h⟩).toSubmodule) := by
   let : Algebra (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ}) :=
-    (Ideal.quotientMap (Ideal.span {algebraMap B B' ξ}) (algebraMap B B')
-      (Ideal.span_singleton_le_iff_mem _ |>.2 (Ideal.mem_span_singleton_self _))).toAlgebra
+    Ideal.Quotient.algebraQuotientOfLEComap
+      ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.mem_span_singleton_self _))
   -- Both points have quotients of rank `k`, so it suffices to compare the generators.
   refine Grassmannian.toSubmodule_eq_span_of_span_le
     (f := (Algebra.linearMap (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ})).compLeft n)

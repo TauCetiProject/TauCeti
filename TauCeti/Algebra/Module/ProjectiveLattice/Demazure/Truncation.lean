@@ -43,6 +43,8 @@ quotients of `(B' ⊗ Λ) ⧸ n`, naturally in `B'`
 
 * `TauCeti.ProjectiveLattice.DemazureSublattice.isMinusculeModification_stepLattice`: every member
   of a chain is a minuscule modification of the one before it.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.stepLattice_one_bijective`: points of a type with
+  parts at most one are minuscule modifications of `Λ₀`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.eq_of_truncate_eq`: a chain of `m + 1` steps is
   determined by its truncation and the lattice `L (m + 1)`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.existsUnique_truncate_eq_and_mem_step_iff`: the
@@ -98,6 +100,13 @@ theorem isMinusculeModification_stepLattice (hϖ : ϖ ∈ nonZeroDivisors B)
   refine ⟨toSubmodule_le_toSubmodule.1 hle, fun v hv ↦ ?_, h.2.1, h.2.2⟩
   rw [mem_stepLattice] at hv ⊢
   exact x.smul_step_le i (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) hv)
+
+/-- The member `L 1` of the chain of a point of type `μ` is a minuscule modification of `Λ₀`, of
+rank `#{j | 0 < μ j}`. -/
+theorem isMinusculeModification_stepLattice_one (hϖ : ϖ ∈ nonZeroDivisors B)
+    (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) :
+    IsMinusculeModification ϖ #{j | 0 < μ j} Λ₀ (x.stepLattice hϖ 1) := by
+  simpa using x.isMinusculeModification_stepLattice hϖ 0
 
 section Truncate
 
@@ -177,6 +186,20 @@ theorem eq_of_truncate_eq (hμ : ∀ j, μ j ≤ m + 1)
     rw [x.step_eq_of_forall_le hi, x'.step_eq_of_forall_le hi, ← x.step_eq_of_forall_le hμ,
       ← x'.step_eq_of_forall_le hμ, hstep]
 
+/-- **Points with parts at most one.** If all parts of `μ` are at most one, a point of type `μ` is
+the same as a minuscule modification of `Λ₀` of rank `#{j | 0 < μ j}`, the member `L 1` of its
+chain. -/
+theorem stepLattice_one_bijective (hϖ : ϖ ∈ nonZeroDivisors B) (hμ : ∀ j, μ j ≤ 1) :
+    Function.Bijective fun x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀ ↦
+      (⟨x.stepLattice hϖ 1, x.isMinusculeModification_stepLattice_one hϖ⟩ :
+        {Λ : ProjectiveLattice B K V // IsMinusculeModification ϖ #{j | 0 < μ j} Λ₀ Λ}) := by
+  refine ⟨fun x y h ↦ eq_of_truncate_eq (m := 0) (hϖ := hϖ) hμ (by ext1 i; simp) ?_,
+    fun ⟨Λ, hΛ⟩ ↦ ?_⟩
+  · simpa [← toSubmodule_inj] using h
+  · obtain ⟨hle, ⟨F⟩⟩ := (isMinusculeModification_iff_nonempty_demazureFiltration hμ).1 hΛ
+    exact ⟨⟨Λ, hle, F⟩, Subtype.ext <| toSubmodule_injective <|
+      (toSubmodule_stepLattice ..).trans (step_eq_of_forall_le _ hμ)⟩
+
 /-- **Truncation commutes with base change.** For lattices in `B[1/n]^κ` and `f : B →+* B'`, the
 truncation of the base change of `x` along `f` is the base change of the truncation. -/
 theorem truncate_awayNatCastBaseChange {B B' : Type*} [CommRing B] [CommRing B'] {n : ℕ}
@@ -201,42 +224,39 @@ variable (x : G(#{j | m < μ j}, y.lattice.toSubmodule ⧸
 
 /-- The chain of `snoc`. -/
 private def snocStep (i : ℕ) : Submodule B V :=
-  if i ≤ m then y.step i else x.comapMkQ.map y.lattice.toSubmodule.subtype
+  if i ≤ m then y.step i else (ofGrassmannian hϖ hK y.lattice x).toSubmodule
 
-private theorem snocStep_of_le {i : ℕ} (hi : i ≤ m) : snocStep y x i = y.step i :=
+private theorem snocStep_of_le {i : ℕ} (hi : i ≤ m) : snocStep hϖ hK y x i = y.step i :=
   ite_eq_left hi
 
 private theorem snocStep_of_lt {i : ℕ} (hi : m < i) :
-    snocStep y x i = x.comapMkQ.map y.lattice.toSubmodule.subtype :=
+    snocStep hϖ hK y x i = (ofGrassmannian hϖ hK y.lattice x).toSubmodule :=
   ite_eq_right hi.not_ge
 
 private theorem step_eq_lattice : y.step m = y.lattice.toSubmodule :=
   y.step_eq_of_forall_le fun _ ↦ min_le_right _ _
 
-private theorem snocStep_succ :
-    snocStep y x (m + 1) = (ofGrassmannian hϖ hK y.lattice x).toSubmodule :=
-  (snocStep_of_lt y x m.lt_succ_self).trans (toSubmodule_ofGrassmannian ..).symm
-
-include hϖ hK hμ in
+include hμ in
 private theorem isGraded_snocStep (i : ℕ) :
-    IsGraded (Ideal.span {ϖ}) (snocStep y x i) (snocStep y x (i + 1)) #{j | i < μ j} := by
+    IsGraded (Ideal.span {ϖ}) (snocStep hϖ hK y x i) (snocStep hϖ hK y x (i + 1))
+      #{j | i < μ j} := by
   rcases lt_trichotomy i m with hi | rfl | hi
-  · rw [snocStep_of_le y x hi.le, snocStep_of_le y x hi]
+  · rw [snocStep_of_le hϖ hK y x hi.le, snocStep_of_le hϖ hK y x hi]
     have h := y.finite_projective_rankAtStalk_stepQuotient i
     simp only [lt_min_iff, hi, and_true] at h
     exact h
-  · rw [snocStep_of_le y x le_rfl, snocStep_succ hϖ hK, step_eq_lattice]
+  · rw [snocStep_of_le hϖ hK y x le_rfl, snocStep_of_lt hϖ hK y x i.lt_succ_self, step_eq_lattice]
     have h := isMinusculeModification_ofGrassmannian hϖ hK y.lattice x
     exact ⟨inferInstance, h.projective, h.rankAtStalk_eq⟩
-  · rw [snocStep_of_lt y x hi, snocStep_of_lt y x (hi.trans i.lt_succ_self)]
+  · rw [snocStep_of_lt hϖ hK y x hi, snocStep_of_lt hϖ hK y x (hi.trans i.lt_succ_self)]
     have h : #{j | i < μ j} = 0 := by
       simpa [filter_eq_empty_iff] using fun j ↦ (hμ j).trans hi
     exact h ▸ isGraded_self _ _
 
-/-- If all parts of `μ` are at most `i`, the member `i` of the chain of `snoc` is the kernel of
-`Λ → (Λ ⧸ ϖ Λ) ⧸ x`, for `Λ` the lattice of `y`. -/
+/-- If all parts of `μ` are at most `i`, the member `i` of the chain of `snoc` is the lattice
+attached to `x`. -/
 private theorem snocStep_eq (i : ℕ) (hi : ∀ j, μ j ≤ i) :
-    snocStep y x i = x.comapMkQ.map y.lattice.toSubmodule.subtype := by
+    snocStep hϖ hK y x i = (ofGrassmannian hϖ hK y.lattice x).toSubmodule := by
   rcases le_or_gt i m with h | h
   · have hrank : rankAtStalk (R := B ⧸ Ideal.span {ϖ}) ((y.lattice.toSubmodule ⧸
         Ideal.span {ϖ} • (⊤ : Submodule B y.lattice.toSubmodule)) ⧸ x.toSubmodule) = 0 :=
@@ -245,49 +265,51 @@ private theorem snocStep_eq (i : ℕ) (hi : ∀ j, μ j ≤ i) :
         exact fun j _ ↦ ((hi j).trans h).not_gt
     have hx : x.toSubmodule = ⊤ := Submodule.Quotient.subsingleton_iff.1
       (rankAtStalk_eq_zero_iff_subsingleton.1 hrank)
-    rw [snocStep_of_le y x h, Grassmannian.comapMkQ_def, hx, Submodule.restrictScalars_top,
-      Submodule.comap_top, Submodule.map_subtype_top,
+    rw [snocStep_of_le hϖ hK y x h, toSubmodule_ofGrassmannian, Grassmannian.comapMkQ_def, hx,
+      Submodule.restrictScalars_top, Submodule.comap_top, Submodule.map_subtype_top,
       y.step_eq_of_forall_le fun j ↦ (min_le_left _ _).trans (hi j)]
-  · exact snocStep_of_lt y x h
+  · exact snocStep_of_lt hϖ hK y x h
 
 /-- **Extending a chain by one step.** Let `y` be a point whose type consists of the first `m`
 columns of `μ`, where all parts of `μ` are at most `m + 1`, and let `x` be a quotient of
 `Λ ⧸ ϖ Λ` of rank `#{j | m < μ j}`, for `Λ` the lattice of `y`. The chain of `y` followed by the
 kernel of `Λ → (Λ ⧸ ϖ Λ) ⧸ x` is a point of type `μ`. -/
 noncomputable def snoc : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀ :=
-  ofSteps (snocStep y x) (ofGrassmannian hϖ hK y.lattice x)
-    ((snocStep_of_le y x m.zero_le).trans y.step_zero)
+  ofSteps (snocStep hϖ hK y x) (ofGrassmannian hϖ hK y.lattice x)
+    ((snocStep_of_le hϖ hK y x m.zero_le).trans y.step_zero)
     (fun i ↦ by
       rcases lt_trichotomy i m with hi | rfl | hi
-      · rw [snocStep_of_le y x hi.le, snocStep_of_le y x hi]
+      · rw [snocStep_of_le hϖ hK y x hi.le, snocStep_of_le hϖ hK y x hi]
         exact y.step_antitone i.le_succ
-      · rw [snocStep_of_le y x le_rfl, snocStep_succ hϖ hK, step_eq_lattice,
-          toSubmodule_le_toSubmodule]
+      · rw [snocStep_of_le hϖ hK y x le_rfl, snocStep_of_lt hϖ hK y x i.lt_succ_self,
+          step_eq_lattice, toSubmodule_le_toSubmodule]
         exact (isMinusculeModification_ofGrassmannian hϖ hK y.lattice x).le
-      · rw [snocStep_of_lt y x hi, snocStep_of_lt y x (hi.trans i.lt_succ_self)])
+      · rw [snocStep_of_lt hϖ hK y x hi, snocStep_of_lt hϖ hK y x (hi.trans i.lt_succ_self)])
     (fun i ↦ by
       rcases lt_trichotomy i m with hi | rfl | hi
-      · rw [snocStep_of_le y x hi.le, snocStep_of_le y x hi]
+      · rw [snocStep_of_le hϖ hK y x hi.le, snocStep_of_le hϖ hK y x hi]
         exact y.smul_step_le i
-      · rw [snocStep_of_le y x le_rfl, snocStep_succ hϖ hK, step_eq_lattice]
+      · rw [snocStep_of_le hϖ hK y x le_rfl, snocStep_of_lt hϖ hK y x i.lt_succ_self,
+          step_eq_lattice]
         have h := (isMinusculeModification_ofGrassmannian hϖ hK y.lattice x).smul_top_le
         rwa [← Submodule.map_le_iff_le_comap, Submodule.map_smul'', Submodule.map_subtype_top] at h
-      · rw [snocStep_of_lt y x hi, snocStep_of_lt y x (hi.trans i.lt_succ_self)]
+      · rw [snocStep_of_lt hϖ hK y x hi, snocStep_of_lt hϖ hK y x (hi.trans i.lt_succ_self)]
         exact Submodule.smul_le_right)
-    (fun i hi ↦ (snocStep_eq y x i hi).trans (toSubmodule_ofGrassmannian ..).symm)
+    (snocStep_eq hϖ hK y x)
     (fun i ↦ (isGraded_snocStep hϖ hK hμ y x i).1)
     (fun i ↦ (isGraded_snocStep hϖ hK hμ y x i).2.1)
     fun i ↦ (isGraded_snocStep hϖ hK hμ y x i).2.2
 
 /-- Up to the index `m`, the chain of `snoc` is the chain of `y`. -/
 theorem step_snoc_of_le {i : ℕ} (hi : i ≤ m) : (snoc hϖ hK hμ y x).step i = y.step i :=
-  (step_ofSteps ..).trans (snocStep_of_le y x hi)
+  (step_ofSteps ..).trans (snocStep_of_le hϖ hK y x hi)
 
 /-- After the index `m`, the chain of `snoc` is the kernel of `Λ → (Λ ⧸ ϖ Λ) ⧸ x`, for `Λ` the
 lattice of `y`. -/
 theorem step_snoc_of_lt {i : ℕ} (hi : m < i) :
     (snoc hϖ hK hμ y x).step i = x.comapMkQ.map y.lattice.toSubmodule.subtype :=
-  (step_ofSteps ..).trans (snocStep_of_lt y x hi)
+  (step_ofSteps ..).trans <|
+    (snocStep_of_lt hϖ hK y x hi).trans (toSubmodule_ofGrassmannian ..)
 
 /-- The lattice of `snoc` is the sublattice of the lattice of `y` defined by `x`. -/
 @[simp]
