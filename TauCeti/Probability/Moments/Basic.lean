@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
@@ -104,20 +105,30 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
 
-/-- The moment series sums to the moment-generating function at any tilt for which
-the absolute exponential series has an integrable sum. -/
-theorem _root_.AEMeasurable.hasSum_mgf {t : ℝ} (hX : AEMeasurable X μ)
-    (ht : Integrable (fun ω ↦ Real.exp (|t| * |X ω|)) μ) :
-    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ) (mgf X μ t) := by
+/-- The exponential transform of a real or complex variable is given by its moment series
+when the series of absolute values has integrable sum. -/
+theorem _root_.AEMeasurable.hasSum_integral_exp_mul {𝕜 : Type*} [RCLike 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {Y : Ω → 𝕜} {t : 𝕜} (hX : AEMeasurable Y μ)
+    (ht : Integrable (fun ω ↦ Real.exp (‖t‖ * ‖Y ω‖)) μ) :
+    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, Y ω ^ k ∂μ)
+      (∫ ω, NormedSpace.exp (t * Y ω) ∂μ) := by
   simp_rw [← integral_const_mul]
-  refine hasSum_integral_of_dominated_convergence (fun k ω ↦ (|t| * |X ω|) ^ k / k.factorial)
+  refine hasSum_integral_of_dominated_convergence (fun k ω ↦ (‖t‖ * ‖Y ω‖) ^ k / k.factorial)
     (fun k ↦ ((hX.pow_const k).const_mul _).aestronglyMeasurable) (fun k ↦ ?_)
     (.of_forall fun _ ↦ Real.summable_pow_div_factorial _) ?_ (.of_forall fun ω ↦ ?_)
   · exact .of_forall fun ω ↦ by simp [div_mul_eq_mul_div, mul_pow]
   · exact ht.congr (.of_forall fun ω ↦ by
       simp only [Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp _).tsum_eq])
-  · simpa only [div_mul_eq_mul_div, ← mul_pow, ← Real.exp_eq_exp_ℝ] using
-      NormedSpace.expSeries_div_hasSum_exp (t * X ω)
+  · simpa only [div_mul_eq_mul_div, ← mul_pow] using
+      NormedSpace.expSeries_div_hasSum_exp (t * Y ω)
+
+/-- The moment series sums to the moment-generating function at any tilt for which
+the absolute exponential series has an integrable sum. -/
+theorem _root_.AEMeasurable.hasSum_mgf {t : ℝ} (hX : AEMeasurable X μ)
+    (ht : Integrable (fun ω ↦ Real.exp (|t| * |X ω|)) μ) :
+    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ) (mgf X μ t) := by
+  simpa only [Real.exp_eq_exp_ℝ, mgf] using
+    hX.hasSum_integral_exp_mul (t := t) (by simpa only [Real.norm_eq_abs] using ht)
 
 /-- A random variable with a given law has the same moment-generating function as that law. -/
 theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :

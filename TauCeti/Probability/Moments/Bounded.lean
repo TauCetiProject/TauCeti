@@ -24,7 +24,7 @@ variable bounded by `r` are bounded by the powers of `r`.
 
 ## Main results
 
-* `AEMeasurable.hasSum_mgf_of_abs_le`: the moment series for a bounded variable.
+* `AEMeasurable.hasSum_integral_exp_mul_of_norm_le`: the moment series for a bounded variable.
 * `MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le`: the integrated Taylor lower bound.
 * `AEMeasurable.exp_le_mgf_of_abs_le`: the exponential lower bound for a centred bounded variable.
 * `ProbabilityTheory.iIndepFun.exp_le_mgf_sum_of_abs_le`: the bound for independent sums.
@@ -41,14 +41,14 @@ open MeasureTheory ProbabilityTheory Real
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- **The moment-generating function of a bounded variable is the exponential series of its
-moments.** If `μ` is finite, `X` is almost everywhere measurable and `|X| ≤ b` almost everywhere,
-then `E exp (t X) = ∑ k, t ^ k / k! * E X ^ k` for every real `t`. -/
-theorem _root_.AEMeasurable.hasSum_mgf_of_abs_le [IsFiniteMeasure μ] {X : Ω → ℝ} {b : ℝ}
-    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ b) (t : ℝ) :
-    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ) (mgf X μ t) := by
-  exact hX.hasSum_mgf (integrable_exp_mul_of_le |t| b (abs_nonneg t)
-    (continuous_abs.measurable.comp_aemeasurable hX) hb)
+/-- The exponential transform of an almost surely bounded real or complex variable under
+a finite measure is given by its moment series at every tilt. -/
+theorem _root_.AEMeasurable.hasSum_integral_exp_mul_of_norm_le [IsFiniteMeasure μ]
+    {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : Ω → 𝕜} {b : ℝ}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, ‖X ω‖ ≤ b) (t : 𝕜) :
+    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ)
+      (∫ ω, NormedSpace.exp (t * X ω) ∂μ) := by
+  exact hX.hasSum_integral_exp_mul (integrable_exp_mul_of_le ‖t‖ b (norm_nonneg t) hX.norm hb)
 
 namespace ProbabilityTheory
 
