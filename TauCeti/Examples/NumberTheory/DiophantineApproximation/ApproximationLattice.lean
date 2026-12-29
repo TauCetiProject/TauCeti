@@ -20,11 +20,12 @@ import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
 * The integer matrix `Aᵀ * A` is the Gram matrix of the columns of `A` in Euclidean space.
 * De Weger's Lemma 3.7 is the case of the homogeneous bound in which all weights are equal to `γ`,
   and all bounds and the margin are equal to `Y`. His Lemma 3.10 follows from the inhomogeneous
-  bound with the same choices when `Y ≥ 1`.
-* For the linear form `x₀ log 2 + x₁ log 3`, scaled by `10 ^ 8`, the shortest nonzero lattice vector
+  bound with the same choices and `ε = 1` when `Y ≥ 1`.
+* For the linear form `x₀ log 2 + x₁ log 3`, scaled by `10 ^ 8`, a shortest nonzero lattice vector
   is `(-1054, 4513)`. It follows that `|x₀ log 2 + x₁ log 3| ≥ 10 ^ (-5)` for all nonzero integer
   vectors with `|xᵢ| ≤ 1000`.
-* The second reduction step in Tzanakis and de Weger's solution of a quartic Thue equation: if the
+* The second reduction step in Tzanakis and de Weger's solution of a quartic Thue equation, for
+  coefficients and a target rounded with errors at most `1` after scaling by `10 ^ 12`: if the
   absolute value of the inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then a lower
   bound `780` for the distance from the lattice reduces the bound `72` for the unknowns to `10`.
 
@@ -149,7 +150,7 @@ theorem le_norm_sq_of_mem_approximationLattice_log {v : Fin 2 → ℤ}
       subst hq₀
       linarith
     · have hf : IsReducedForm ⟨21478085, -18958106, 566127850⟩ := by decide
-      have := hf.2.1.trans (hf.c_le_eval p hq₀)
+      have := hf.c_le_eval p hq₀
       simp only [BinaryQuadraticForm.eval_mk] at this
       linarith
   rw [norm_sq_approximationMatrix_mulVec]
@@ -177,10 +178,10 @@ theorem le_abs_mul_log_two_add_mul_log_three {x : Fin 2 → ℤ} (hx₀ : x ≠ 
 
 /-! ### A reduction step for a Thue equation -/
 
-/-- The second reduction step of Tzanakis and de Weger, for the scale `10 ^ 12`: if three unknowns
-are bounded by `72`, the distance from the lattice is at least `780`, and the absolute value of the
-inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then the unknowns are bounded by
-`10`. -/
+/-- The second reduction step of Tzanakis and de Weger, for the scale `10 ^ 12`: if the coefficients
+and the target are rounded with errors at most `1`, three unknowns are bounded by `72`, the distance
+from the lattice is at least `780`, and the absolute value of the inhomogeneous form is less than
+`63877.1 * exp (-3.303 * ‖x‖)`, then the unknowns are bounded by `10`. -/
 example {φ : Fin 3 → ℤ} {θ : Fin 3 → ℝ} {β ψ : ℝ} {x : Fin 3 → ℤ}
     (hφ : ∀ i, |(φ i : ℝ) - 10 ^ 12 * θ i| ≤ 1) (hψ : |ψ - 10 ^ 12 * β| ≤ 1)
     (hΓ : ∀ v ∈ approximationLattice (fun _ ↦ 1) φ,
@@ -189,7 +190,7 @@ example {φ : Fin 3 → ℤ} {θ : Fin 3 → ℝ} {β ψ : ℝ} {x : Fin 3 → �
     (hlt : |β + ∑ i, (x i : ℝ) * θ i| < 63877.1 * Real.exp (-(3.303 * ‖x‖))) :
     ∀ i, |x i| ≤ 10 := by
   have h := norm_lt_log_div_of_approximationLattice_sub_single (μ := 216) (X := fun _ ↦ 72)
-    (by positivity) hφ hψ (by norm_num) (by norm_num) hΓ hx (by norm_num) hlt
+    hφ hψ (by norm_num) (by norm_num) hΓ hx (by norm_num) hlt
   have hlog : Real.log (63877.1 * 10 ^ 12 / 216) ≤ 36 := by
     rw [Real.log_le_iff_le_exp (by positivity)]
     calc (63877.1 * 10 ^ 12 / 216 : ℝ) ≤ 2.7 ^ 36 := by norm_num

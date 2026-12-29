@@ -27,8 +27,8 @@ an inhomogeneous form `β + Λ(x)` one uses instead the distance from the lattic
 `(0, …, 0, -ψ)`, where `ψ` is an integer close to `C β`.
 
 This file defines the matrix and the lattice and proves the identities relating the length of a
-lattice vector to the rounded form `∑ i, xᵢ φᵢ`, and the rounded form to `C Λ(x)`. The resulting
-lower bounds for linear forms are in
+lattice vector to the rounded form `∑ i, xᵢ φᵢ`, and the bounds relating the rounded form to
+`C Λ(x)`. The lower bounds for linear forms that follow from bounds for the lattice are in
 `TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Reduction`.
 
 ## Main definitions
@@ -47,6 +47,8 @@ lower bounds for linear forms are in
   vector to `(0, …, 0, -ψ)`; `TauCeti.norm_sq_approximationMatrix_mulVec` is the case `ψ = 0`.
 * `TauCeti.abs_sum_mul_sub_mul_sum_mul_le`, `TauCeti.abs_add_sum_mul_sub_mul_add_sum_mul_le`: the
   error of the rounded form, homogeneous and inhomogeneous.
+* `TauCeti.abs_add_sum_sub_sum_abs_le_mul_abs_add_sum`: for `C ≥ 0`, the lower bound for
+  `C |β + Λ(x)|` in terms of the rounded form.
 
 ## References
 
@@ -203,6 +205,17 @@ theorem abs_add_sum_mul_sub_mul_add_sum_mul_le (hφ : ∀ i, |(φ i : ℝ) - C *
     |(ψ + ∑ i, (x i : ℝ) * φ i) - C * (β + ∑ i, (x i : ℝ) * θ i)| ≤ ε + ∑ i, |(x i : ℝ)| := by
   rw [mul_add, add_sub_add_comm]
   exact (abs_add_le _ _).trans (add_le_add hψ (abs_sum_mul_sub_mul_sum_mul_le hφ x))
+
+/-- **Lower bound for a linear form from its rounded form.** Let `C ≥ 0`. If every `φᵢ` is within
+`1` of `C θᵢ` and `ψ` is within `ε` of `C β`, then `C |β + ∑ i, xᵢ θᵢ|` is at least
+`|ψ + ∑ i, xᵢ φᵢ| - ε - ∑ i, |xᵢ|`. -/
+theorem abs_add_sum_sub_sum_abs_le_mul_abs_add_sum (hC : 0 ≤ C)
+    (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1) (hψ : |ψ - C * β| ≤ ε) (x : ι → ℤ) :
+    |ψ + ∑ i, (x i : ℝ) * φ i| - ε - ∑ i, |(x i : ℝ)| ≤ C * |β + ∑ i, (x i : ℝ) * θ i| := by
+  have herr := abs_add_sum_mul_sub_mul_add_sum_mul_le hφ hψ x
+  have htri := abs_sub_abs_le_abs_sub (ψ + ∑ i, (x i : ℝ) * φ i) (C * (β + ∑ i, (x i : ℝ) * θ i))
+  rw [abs_mul, abs_of_nonneg hC] at htri
+  linarith
 
 end Rounding
 
