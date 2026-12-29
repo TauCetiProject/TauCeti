@@ -384,8 +384,7 @@ theorem IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq (hV : IsPValuation p
   have hint : IsIntegral K β := ⟨X ^ ℓ - C x, monic_X_pow_sub_C x hℓ.ne_zero, by simp [hβ]⟩
   have : FiniteDimensional K K⟮β⟯ := adjoin.finiteDimensional hint
   have hF : finrank K K⟮β⟯ ≤ ℓ :=
-    (TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree (X_pow_sub_C_ne_zero hℓ.pos x)
-      (by simp [hβ])).trans_eq (natDegree_X_pow_sub_C x)
+    TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq hℓ.ne_zero hβ
   -- Prolong `V` to `K⟮β⟯ = K(β)`; the prolongation keeps the p-rank.
   obtain ⟨WF, hWF⟩ := V.exists_comap_eq (algebraMap K K⟮β⟯)
   have hβF : algebraMap K K⟮β⟯ x = ⟨β, mem_adjoin_simple_self K β⟩ ^ ℓ := Subtype.ext (by simp [hβ])
