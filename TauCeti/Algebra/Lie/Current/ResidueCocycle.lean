@@ -183,6 +183,19 @@ theorem residueProductPairing_smul (r : R) :
     residueProductPairing R L (r • Φ) = r • residueProductPairing R L Φ := by
   simp [residueProductPairing, LinearMap.BilinForm.tmul]
 
+/-- The residue pairing of the negative of a form. -/
+@[simp]
+theorem residuePairing_neg : residuePairing R L (-Φ) = -residuePairing R L Φ := by
+  rw [← neg_one_smul R Φ, residuePairing_smul]
+  module
+
+/-- The residue product pairing of the negative of a form. -/
+@[simp]
+theorem residueProductPairing_neg :
+    residueProductPairing R L (-Φ) = -residueProductPairing R L Φ := by
+  rw [← neg_one_smul R Φ, residueProductPairing_smul]
+  module
+
 /-- The residue pairing is additive in the form. -/
 @[simp]
 theorem residuePairing_add (Ψ : LinearMap.BilinForm R L) :

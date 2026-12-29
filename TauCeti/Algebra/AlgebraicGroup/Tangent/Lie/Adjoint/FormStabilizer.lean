@@ -62,6 +62,12 @@ theorem adjointFormStabilizer_le_of_eq_smul {k : R} (h : Ψ = k • Φ) :
   rw [h, adjointFormStabilizer, adjointFormStabilizer, LinearMap.BilinForm.baseChange_smul]
   exact Subgroup.comap_mono (LinearMap.isometryGroup_le_isometryGroup_smul _ _)
 
+/-- A point preserves `-Φ` exactly when it preserves `Φ`. -/
+theorem adjointFormStabilizer_neg :
+    adjointFormStabilizer B (-Φ) = adjointFormStabilizer B Φ :=
+  le_antisymm (adjointFormStabilizer_le_of_eq_smul (k := -1) (by module))
+    (adjointFormStabilizer_le_of_eq_smul (k := -1) (by module))
+
 /-- For a commutative group every point preserves every form. -/
 @[simp]
 theorem adjointFormStabilizer_eq_top_of_isCocomm [Coalgebra.IsCocomm R H] :

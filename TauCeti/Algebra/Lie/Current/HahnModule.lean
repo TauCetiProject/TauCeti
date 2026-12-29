@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
 public import TauCeti.RingTheory.LaurentSeries.Lattice
@@ -18,6 +19,9 @@ The canonical map from tensor currents `R((t)) ⊗[R] V` to `V`-valued Laurent s
 preserves the order filtration. For projective coefficients it is a uniform embedding, and its
 image is dense because it contains all Laurent monomials. The target is Hausdorff and complete
 even when `V` is not finitely generated.
+
+For finitely presented coefficients the comparison is an isomorphism of topological modules
+(`TauCeti.CurrentAlgebra.hahnModuleEquiv`).
 
 Consequently, over a nontrivial commutative ring with free coefficients, the order topology
 on tensor currents is complete exactly when `V` is finitely generated. Over a field this says
@@ -73,6 +77,24 @@ theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
   toIsUniformInducing := AddMonoidHom.isUniformInducing_of_isInducing
     (isInducing_tensorProductToHahnModule R V)
   injective := _root_.HahnModule.tensorProductToHahnModule_injective
+
+/-- **Currents are vector-valued Laurent series**, topologically: for a finitely presented
+coefficient module the coefficient comparison `R((t)) ⊗[R] V → V((t))` is an isomorphism of
+topological modules. -/
+def hahnModuleEquiv [Module.FinitePresentation R V] :
+    currentAlgebra R V ≃L[R] _root_.HahnModule ℤ R V where
+  toLinearEquiv := (LinearEquiv.ofBijective _
+    (_root_.HahnModule.tensorProductToHahnModule_bijective (Γ := ℤ) (R := R) (V := V)))
+      |>.restrictScalars R
+  continuous_toFun := (isInducing_tensorProductToHahnModule R V).continuous
+  continuous_invFun := (isInducing_tensorProductToHahnModule R V).continuous_iff.2 <|
+    continuous_id.congr fun x ↦ (LinearEquiv.apply_ofBijective_symm_apply _ x).symm
+
+/-- The isomorphism of currents with vector-valued Laurent series is the coefficient comparison. -/
+@[simp]
+theorem hahnModuleEquiv_apply [Module.FinitePresentation R V] (u : currentAlgebra R V) :
+    hahnModuleEquiv R V u = _root_.HahnModule.tensorProductToHahnModule ℤ R V u :=
+  (rfl)
 
 /-- Tensor currents are dense in vector-valued Laurent series, even for nonfree coefficient
 modules: their image contains the dense span of Laurent monomials. -/
