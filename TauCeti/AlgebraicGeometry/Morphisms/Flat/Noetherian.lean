@@ -26,10 +26,10 @@ Noetherianity descends along faithfully flat ring maps (`IsNoetherianRing.of_fai
 
 * `AlgebraicGeometry.Scheme.Hom.exists_affineOpens_isNoetherianRing_of_flat`: Noetherian affine
   neighbourhoods of the points of the image.
-* `AlgebraicGeometry.isLocallyNoetherian_of_forall_exists_flat`: descent for a covering by flat open
-  morphisms.
+* `TauCeti.AlgebraicGeometry.isLocallyNoetherian_of_forall_exists_flat`: descent for a covering by
+  flat open morphisms.
 * `AlgebraicGeometry.Scheme.Hom.isLocallyNoetherian_of_flat_of_surjective`: descent along a flat
-  surjective morphism that is locally of finite presentation.
+  surjective morphism that is universally open, for instance locally of finite presentation.
 -/
 
 public section
@@ -50,7 +50,7 @@ theorem Scheme.Hom.exists_affineOpens_isNoetherianRing_of_flat {X Y : Scheme.{u}
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (f x))
   obtain ⟨W, hW, hxW, hWV⟩ :=
     exists_isAffineOpen_mem_and_subset (x := x) (U := f ⁻¹ᵁ V) hxV
-  replace hWV : W ≤ f ⁻¹ᵁ V := hWV
+  replace hWV : W ≤ f ⁻¹ᵁ V := SetLike.coe_subset_coe.1 hWV
   let O : Y.Opens := ⟨f '' (W : Set X), hf _ W.isOpen⟩
   obtain ⟨g, hgO, hxg⟩ := hV.exists_basicOpen_le (V := O) ⟨f x, x, hxW, rfl⟩ hxV
   -- The part `W'` of `W` over `D(g)` is affine and surjects onto `D(g)`.
@@ -66,9 +66,7 @@ theorem Scheme.Hom.exists_affineOpens_isNoetherianRing_of_flat {X Y : Scheme.{u}
     have hw : w ∈ W' := by
       rw [hW'eq]
       refine ⟨hwW, ?_⟩
-      -- Membership in the preimage `f ⁻¹ᵁ D(g)` is membership of `f w` in `D(g)`.
-      change f w ∈ Y.basicOpen g
-      rw [hwy]
+      rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, hwy]
       exact y.property
     exact ⟨⟨w, hw⟩, Subtype.ext ((f.coe_resLE_apply hle ⟨w, hw⟩).trans hwy)⟩
   have hff : h.appTop.hom.FaithfullyFlat :=
@@ -81,6 +79,14 @@ theorem Scheme.Hom.exists_affineOpens_isNoetherianRing_of_flat {X Y : Scheme.{u}
   exact ⟨⟨Y.basicOpen g, hV.basicOpen g⟩, hxg,
     isNoetherianRing_of_ringEquiv Γ(Y.basicOpen g, ⊤)
       (Y.basicOpen g).topIso.commRingCatIsoToRingEquiv⟩
+
+end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
 
 /-- **Descent of local Noetherianity.** A scheme is locally Noetherian if each of its points is in
 the image of a flat open morphism from a locally Noetherian scheme. -/
@@ -96,11 +102,18 @@ theorem isLocallyNoetherian_of_forall_exists_flat {Y : Scheme.{u}}
   ext y
   exact ⟨fun _ ↦ trivial, fun _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨y, hmem y⟩⟩
 
-/-- Local Noetherianity descends along a flat surjective morphism locally of finite presentation. -/
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- Local Noetherianity descends along a flat, universally open and surjective morphism, for
+instance a flat surjective morphism locally of finite presentation. -/
 theorem Scheme.Hom.isLocallyNoetherian_of_flat_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [Flat f] [LocallyOfFinitePresentation f] [Surjective f] [IsLocallyNoetherian X] :
+    [Flat f] [UniversallyOpen f] [Surjective f] [IsLocallyNoetherian X] :
     IsLocallyNoetherian Y :=
-  isLocallyNoetherian_of_forall_exists_flat fun y ↦
+  TauCeti.AlgebraicGeometry.isLocallyNoetherian_of_forall_exists_flat fun y ↦
     ⟨X, f, inferInstance, f.isOpenMap, f.surjective y, inferInstance⟩
 
 end AlgebraicGeometry

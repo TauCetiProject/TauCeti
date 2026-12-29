@@ -15,7 +15,7 @@ A flat morphism induces faithfully flat local homomorphisms on stalks. Consequen
 reducedness of a source stalk implies reducedness of the corresponding target stalk.
 This permits checking reducedness using flat neighbourhoods, in particular étale charts: a scheme
 is reduced if each of its points is in the image of a flat morphism from a reduced scheme
-(`AlgebraicGeometry.isReduced_of_forall_exists_flat`).
+(`TauCeti.AlgebraicGeometry.isReduced_of_forall_exists_flat`).
 
 The faithful-flatness argument on stalks follows Mathlib's `epi_of_flat_of_surjective` in
 `Mathlib.AlgebraicGeometry.Morphisms.Flat`.
@@ -39,23 +39,33 @@ theorem isReduced_stalk_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
 
 end AlgebraicGeometry.Scheme.Hom
 
-namespace AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
 
 universe u
 
 /-- **Descent of reducedness.** A scheme is reduced if each of its points is in the image of a flat
 morphism from a reduced scheme. -/
 theorem isReduced_of_forall_exists_flat {Y : Scheme.{u}}
-    (h : ∀ y : Y, ∃ (X : Scheme.{u}) (f : X ⟶ Y), Flat f ∧ y ∈ Set.range f ∧ IsReduced X) :
-    IsReduced Y := by
+    (h : ∀ y : Y, ∃ (X : Scheme.{u}) (f : X ⟶ Y), Flat f ∧ y ∈ Set.range f ∧
+      _root_.AlgebraicGeometry.IsReduced X) :
+    _root_.AlgebraicGeometry.IsReduced Y := by
   have (y : Y) : _root_.IsReduced (Y.presheaf.stalk y) := by
     obtain ⟨X, f, _, ⟨x, rfl⟩, _⟩ := h y
     exact f.isReduced_stalk_of_flat x
   exact isReduced_of_isReduced_stalk Y
 
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry
+
+universe u
+
 /-- Reducedness descends along a flat surjective morphism. -/
 theorem Scheme.Hom.isReduced_of_flat_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
     [Surjective f] [IsReduced X] : IsReduced Y :=
-  isReduced_of_forall_exists_flat fun y ↦ ⟨X, f, inferInstance, f.surjective y, inferInstance⟩
+  TauCeti.AlgebraicGeometry.isReduced_of_forall_exists_flat fun y ↦
+    ⟨X, f, inferInstance, f.surjective y, inferInstance⟩
 
 end AlgebraicGeometry

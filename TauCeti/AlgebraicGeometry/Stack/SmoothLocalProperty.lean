@@ -34,7 +34,8 @@ morphisms of stacks considered here are those representable by algebraic spaces.
 
 * `TauCeti.AlgebraicGeometry.HasSmoothLocalProperty`: the property of stacks attached to a property
   of schemes.
-* `TauCeti.AlgebraicGeometry.HasSmoothLocalProperty.of_smooth`: schemes smooth over a stack.
+* `TauCeti.AlgebraicGeometry.HasSmoothLocalProperty.prop_of_smoothSpace`: schemes smooth over a
+  stack.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.hasSmoothLocalProperty_iff`: independence of the atlas.
 * `TauCeti.AlgebraicGeometry.hasSmoothLocalProperty_iff_forall_scheme`,
   `TauCeti.AlgebraicGeometry.hasSmoothLocalProperty_iff_forall_algebraicSpace`,
@@ -98,8 +99,8 @@ theorem HasSmoothLocalProperty.mono (hPQ : P ≤ Q) (hX : HasSmoothLocalProperty
 
 /-- **Schemes smooth over a stack.** If a stack has the smooth-local property `P`, so does every
 scheme smooth over it. -/
-theorem HasSmoothLocalProperty.of_smooth [IsSmoothLocal P] (hX : HasSmoothLocalProperty P X)
-    {b : (StackInGroupoids.ofScheme V).toSchPseudofunctor ⟶ X}
+theorem HasSmoothLocalProperty.prop_of_smoothSpace [IsSmoothLocal P]
+    (hX : HasSmoothLocalProperty P X) {b : (StackInGroupoids.ofScheme V).toSchPseudofunctor ⟶ X}
     (hb : RepresentableProperty Spaces.SmoothSpace b) : P V := by
   obtain ⟨U, a, ha, hU⟩ := hX
   have ha' := (smoothAtlas_iff_representableProperty.1 ha).baseChange b
@@ -126,7 +127,8 @@ the source of a given smooth atlas has `P`. -/
 theorem SmoothAtlas.hasSmoothLocalProperty_iff [IsSmoothLocal P]
     {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
     HasSmoothLocalProperty P X ↔ P U :=
-  ⟨fun hX ↦ hX.of_smooth ((smoothAtlas_iff_representableProperty.1 ha).of_le inf_le_left),
+  ⟨fun hX ↦
+      hX.prop_of_smoothSpace ((smoothAtlas_iff_representableProperty.1 ha).of_le inf_le_left),
     fun hU ↦ ⟨U, a, ha, hU⟩⟩
 
 /-- A stack with a smooth atlas has the smooth-local property `P` exactly when every scheme smooth
@@ -138,7 +140,7 @@ theorem hasSmoothLocalProperty_iff_forall_scheme [IsSmoothLocal P]
     HasSmoothLocalProperty P X ↔
       ∀ ⦃V : Scheme.{u}⦄ (b : (StackInGroupoids.ofScheme V).toSchPseudofunctor ⟶ X),
         RepresentableProperty Spaces.SmoothSpace b → P V := by
-  refine ⟨fun h _ _ hb ↦ h.of_smooth hb, fun h ↦ ?_⟩
+  refine ⟨fun h _ _ hb ↦ h.prop_of_smoothSpace hb, fun h ↦ ?_⟩
   obtain ⟨U, a, ha⟩ := hX
   exact ⟨U, a, ha, h a ((smoothAtlas_iff_representableProperty.1 ha).of_le inf_le_left)⟩
 
@@ -163,7 +165,7 @@ theorem HasSmoothLocalProperty.of_smoothSpace [IsSmoothLocal P]
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) hf.isRepresentableBySpaces
     (smoothAtlas_iff_representableProperty.1 ha)
   exact ⟨W, c, smoothAtlas_iff_representableProperty.2 hc,
-    hX.of_smooth ((hc.of_le inf_le_left).comp hf)⟩
+    hX.prop_of_smoothSpace ((hc.of_le inf_le_left).comp hf)⟩
 
 /-- **Descent along smooth surjective morphisms.** Let `f : Y ⟶ X` be a morphism of stacks that is
 representable by algebraic spaces, smooth and surjective. If `Y` has `P`, so does `X`. -/
@@ -199,6 +201,14 @@ theorem hasSmoothLocalProperty_ofScheme_iff [IsSmoothLocal P] :
     HasSmoothLocalProperty P (StackInGroupoids.ofScheme U).toSchPseudofunctor ↔ P U :=
   ((StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2
     ⟨inferInstance, inferInstance⟩).hasSmoothLocalProperty_iff
+
+/-- Agreement for schemes, for the simp-normal form of the stack of `U`: simp rewrites
+`(ofScheme U).toSchPseudofunctor` to the discrete pseudofunctor of the presheaf represented by `U`
+(`StackInGroupoids.ofScheme_toSchPseudofunctor`). -/
+@[simp]
+theorem hasSmoothLocalProperty_ofPresheaf_yoneda_iff [IsSmoothLocal P] :
+    HasSmoothLocalProperty P (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj U)) ↔ P U := by
+  rw [← StackInGroupoids.ofScheme_toSchPseudofunctor, hasSmoothLocalProperty_ofScheme_iff]
 
 /-- **Agreement for algebraic spaces.** The stack of an algebraic space `F` has the smooth-local
 property `P` exactly when the source of a given étale atlas of `F` has `P`. -/

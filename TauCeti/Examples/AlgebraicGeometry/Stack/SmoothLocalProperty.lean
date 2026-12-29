@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.Stack.SmoothLocalProperty
 public import TauCeti.RingTheory.Node.Basic
+import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.RingTheory.Node.Normalization
 import TauCeti.RingTheory.Node.Reduced
 
@@ -39,14 +40,14 @@ theorem isRegularStack_ofScheme_affineSpace (n : Type u) [Finite n] (S : Scheme.
 variable (R : Type u) [CommRing R]
 
 /-- The smoothings `Spec R[x,y]/(xy - a)` of the node over a reduced ring `R` are reduced stacks. -/
-theorem isReducedStack_ofScheme_node [_root_.IsReduced R] (a : R) :
+theorem isReducedStack_ofScheme_nodeAlgebra [_root_.IsReduced R] (a : R) :
     IsReducedStack
       (StackInGroupoids.ofScheme (Spec (.of (NodeAlgebra R a)))).toSchPseudofunctor :=
   isReducedStack_ofScheme_iff.2 ((affine_isReduced_iff _).2 (NodeAlgebra.isReduced a))
 
 /-- The node `Spec R[x,y]/(xy)` over a domain `R` is not a regular stack: a regular ring is
 integrally closed in its total ring of fractions. -/
-theorem not_isRegularStack_ofScheme_node [IsDomain R] :
+theorem not_isRegularStack_ofScheme_nodeAlgebra_zero [IsDomain R] :
     ¬ IsRegularStack
       (StackInGroupoids.ofScheme (Spec (.of (NodeAlgebra R (0 : R))))).toSchPseudofunctor := by
   intro h
@@ -57,13 +58,9 @@ theorem not_isRegularStack_ofScheme_node [IsDomain R] :
 /-- The spectrum of the dual numbers over a nontrivial ring is not a reduced stack. -/
 theorem not_isReducedStack_ofScheme_dualNumber [Nontrivial R] :
     ¬ IsReducedStack
-      (StackInGroupoids.ofScheme (Spec (.of (DualNumber R)))).toSchPseudofunctor := by
-  intro h
-  have : _root_.IsReduced (DualNumber R) :=
-    (affine_isReduced_iff _).1 (isReducedStack_ofScheme_iff.1 h)
-  have h0 : (DualNumber.eps : DualNumber R) = 0 :=
-    IsNilpotent.eq_zero ⟨2, by rw [pow_two, DualNumber.eps_mul_eps]⟩
-  exact one_ne_zero ((DualNumber.snd_eps (R := R)).symm.trans (congrArg TrivSqZeroExt.snd h0))
+      (StackInGroupoids.ofScheme (Spec (.of (DualNumber R)))).toSchPseudofunctor :=
+  fun h ↦ DualNumber.not_isReduced
+    ((affine_isReduced_iff _).1 (isReducedStack_ofScheme_iff.1 h))
 
 /-- Affine space over a field is a regular stack. -/
 example (n : Type u) [Finite n] (k : Type u) [Field k] :
