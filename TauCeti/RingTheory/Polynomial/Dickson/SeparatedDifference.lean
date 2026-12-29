@@ -8,13 +8,12 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Polynomial.Dickson
 public import TauCeti.RingTheory.Polynomial.SeparatedDifference
-import Mathlib.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Polynomial.Bivariate.AlgebraicIndependent
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
-import TauCeti.RingTheory.AlgebraicIndependent.Polynomial
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -140,10 +139,7 @@ private theorem eval_dickson_root {a c : K} {n : ℕ} (hcn : c ^ n = 1) :
       (dickson 1 (algebraMap K (RatFunc K) a) n).eval (root a 1) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [dickson_zero]
-  have hc : c ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn] at hcn
-    exact zero_ne_one hcn
+  have hc : c ≠ 0 := (IsUnit.of_pow_eq_one hcn hn).ne_zero
   have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
   have h (c : K) (hc : c ≠ 0) : algebraMap K (RatFunc K) c * RatFunc.X *
       (algebraMap K _ (c⁻¹ * a) * RatFunc.X⁻¹) = algebraMap K _ a := by
@@ -212,10 +208,10 @@ theorem dickson_one_sub_dickson_one_eq_prod {ζ : K} {m : ℕ} (hζ : IsPrimitiv
         (dickson 1 a (2 * m + 1)).eval₂ MvPolynomial.C (MvPolynomial.X 1)) =
       dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1) -
         C ((dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)).eval (root a 1)) := by
-    change MvPolynomial.aeval ![(X : (RatFunc K)[X]), C (root a 1)]
-      ((dickson 1 a (2 * m + 1)).toMvPolynomial 0 -
-        (dickson 1 a (2 * m + 1)).toMvPolynomial 1) = _
-    simp only [map_sub, MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero,
+    have hEval (p : K[X]) (i : Fin 2) :
+        p.eval₂ MvPolynomial.C (MvPolynomial.X i) = p.toMvPolynomial i := by
+      simp only [Polynomial.toMvPolynomial, Polynomial.aeval_def, MvPolynomial.algebraMap_eq]
+    simp only [hEval, map_sub, MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero,
       Matrix.cons_val_one, aeval_X_left_eq_map, map_dickson]
     rw [← algebraMap_eq, aeval_algebraMap_apply, algebraMap_eq, aeval_def, ← eval_map, map_dickson]
   -- The right side becomes `rootProd a ζ m`, by `aeval_dicksonQuadratic`.

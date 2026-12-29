@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Prime
 
@@ -77,13 +78,16 @@ theorem separatedDifference_monomial (n : ℕ) (a : R) :
       ∑ j ∈ Finset.range n, MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) := by
   rw [separatedDifference_def, sum_monomial_index _ _ (by rw [map_zero, zero_mul])]
 
+private noncomputable def separatedDifferenceLinearMap : R[X] →ₗ[R] MvPolynomial (Fin 2) R :=
+  Polynomial.lsum fun i ↦
+    (LinearMap.mulRight R (∑ j ∈ Finset.range i,
+      MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (i - 1 - j))).comp (Algebra.linearMap R _)
+
 /-- The separated difference is additive. -/
 @[simp]
 theorem separatedDifference_add (f g : R[X]) :
-    separatedDifference (f + g) = separatedDifference f + separatedDifference g := by
-  simp only [separatedDifference_def]
-  exact sum_add_index _ _ _ (fun _ ↦ by rw [map_zero, zero_mul]) fun _ _ _ ↦ by
-    rw [map_add, add_mul]
+    separatedDifference (f + g) = separatedDifference f + separatedDifference g :=
+  map_add separatedDifferenceLinearMap f g
 
 /-- The separated difference of a constant is `0`. -/
 @[simp]
@@ -93,8 +97,8 @@ theorem separatedDifference_C (a : R) : separatedDifference (C a) = 0 := by
 
 /-- The separated difference of zero is `0`. -/
 @[simp]
-theorem separatedDifference_zero : separatedDifference (0 : R[X]) = 0 := by
-  simpa only [map_zero] using separatedDifference_C (0 : R)
+theorem separatedDifference_zero : separatedDifference (0 : R[X]) = 0 :=
+  map_zero separatedDifferenceLinearMap
 
 /-- The separated difference of one is `0`. -/
 @[simp]
@@ -128,10 +132,8 @@ theorem separatedDifference_X_pow (n : ℕ) :
 @[simp]
 theorem separatedDifference_C_mul (a : R) (f : R[X]) :
     separatedDifference (C a * f) = MvPolynomial.C a * separatedDifference f := by
-  induction f using Polynomial.induction_on' with
-  | add p q hp hq => rw [mul_add, separatedDifference_add, hp, hq, separatedDifference_add, mul_add]
-  | monomial n b => rw [C_mul_monomial, separatedDifference_monomial, separatedDifference_monomial,
-      map_mul, mul_assoc]
+  rw [← smul_eq_C_mul, ← MvPolynomial.smul_eq_C_mul]
+  exact map_smul separatedDifferenceLinearMap a f
 
 /-- Multiplication by `X`: `sd(f X) = sd(f) · y + f(x)`. -/
 theorem separatedDifference_mul_X (f : R[X]) :
@@ -201,6 +203,18 @@ end CommSemiring
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- The separated difference commutes with negation. -/
+@[simp]
+theorem separatedDifference_neg (f : R[X]) :
+    separatedDifference (-f) = -separatedDifference f :=
+  map_neg separatedDifferenceLinearMap f
+
+/-- The separated difference commutes with subtraction. -/
+@[simp]
+theorem separatedDifference_sub (f g : R[X]) :
+    separatedDifference (f - g) = separatedDifference f - separatedDifference g :=
+  map_sub separatedDifferenceLinearMap f g
 
 /-- The separated difference of an integer is `0`. -/
 @[simp]
