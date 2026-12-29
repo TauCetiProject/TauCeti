@@ -239,6 +239,11 @@ condition does not depend on the centre `x`
 def HasEuclideanVolumeGrowth (μ : Measure X) (k : ℕ) : Prop :=
   ∀ x, μ.upperDensityAtTop k x < ∞
 
+/-- Euclidean volume growth is finiteness of the upper density at infinity about every point. -/
+theorem hasEuclideanVolumeGrowth_iff_forall :
+    μ.HasEuclideanVolumeGrowth k ↔ ∀ x, μ.upperDensityAtTop k x < ∞ :=
+  Iff.rfl
+
 /-- Euclidean volume growth may be tested about any single point. -/
 theorem hasEuclideanVolumeGrowth_iff (x : X) :
     μ.HasEuclideanVolumeGrowth k ↔ μ.upperDensityAtTop k x < ∞ :=

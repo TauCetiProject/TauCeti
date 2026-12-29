@@ -104,6 +104,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 * `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
   against a weight, as the integral over the levels of its integrals over the superlevel sets of
   the weight;
+* `TauCeti.lintegral_ofReal_le_lintegral_measure_lt` — the upper bound in the layer-cake formula,
+  for functions that need not be measurable;
 * `TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter` — the integral of a product of
   nonnegative functions, as a double integral of intersections of superlevel sets;
 * `TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff` — the `L¹` distance of two real
@@ -201,6 +203,19 @@ theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α)
     _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m :=
         setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
           withDensity_apply₀ h (nullMeasurableSet_le aemeasurable_const hΦ)
+
+/-- **The layer-cake upper bound.** For every real function `f`, measurable or not, the integral of
+its positive part is at most the integral over the levels `t > 0` of the measures of `{t < f}`. -/
+theorem lintegral_ofReal_le_lintegral_measure_lt (m : Measure α) (f : α → ℝ) :
+    ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ t in Ioi 0, m {x | t < f x} := by
+  obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq m fun x ↦ ENNReal.ofReal (f x)
+  have htop (x) : g x ≠ ∞ := ((hgf x).trans_lt ENNReal.ofReal_lt_top).ne
+  rw [hint, ← lintegral_congr fun x ↦ ENNReal.ofReal_toReal (htop x),
+    lintegral_eq_lintegral_meas_lt m (.of_forall fun _ ↦ ENNReal.toReal_nonneg)
+      hg.ennreal_toReal.aemeasurable]
+  refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ measure_mono fun x hx ↦ ?_
+  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le).1
+    (((ENNReal.ofReal_lt_iff_lt_toReal ht.le (htop x)).2 hx).trans_le (hgf x))
 
 /-- **Two-function layer cake.** The integral of the product of two nonnegative functions is the
 double integral of the measures of the intersections of their strict superlevel sets:
