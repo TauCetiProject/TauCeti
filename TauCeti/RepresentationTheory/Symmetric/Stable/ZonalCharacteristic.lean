@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Spherical
-public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
-public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 import TauCeti.RepresentationTheory.Character.Spherical.Integral
 import TauCeti.RepresentationTheory.Character.Spherical.Orthogonality
@@ -36,9 +34,10 @@ The image of the spherical function `ω` of a representation `ρ` of the permuta
 
 for `g_μ` of coset type `μ`. If `ρ` is the Specht module of the shape `2 λ`, for a partition `λ` of
 `n`, this is the zonal symmetric function `Z_λ`. For irreducible representations the functions `Z_ρ`
-are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. Their power-sum coordinates are
-eigenvalues of double coset operators, hence algebraic integers. For Specht modules they are
-integers.
+are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. The coordinate of `Z_ρ` at
+`p_(type g)` is the spherical scalar `|K g K / K| ω(g)`. For irreducible `ρ` it is an algebraic
+integer: it is the eigenvalue of the double coset operator `[K g K]` on `ρ^K` if this fixed space is
+a line, and it vanishes if the fixed space is zero. For Specht modules the coordinates are integers.
 
 The bijection `|K|⁻¹ ch'` is linear only: the convolution of bi-invariant functions on a fixed
 permutation group does not correspond to the product of symmetric functions, which changes the
@@ -57,7 +56,8 @@ degree.
   `ch'(1_(K g K)) = |K g K| p_(type g)`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic`,
   `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic_map_conj`: the isometry, for the
-  bilinear and for the Hermitian pairing.
+  bilinear pairing and for the pairing twisted by a star ring structure, such as the Hermitian
+  pairing over `ℂ`.
 * `TauCeti.PerfectMatching.zonalSymmetricFunction_eq_sum`: the power-sum expansion of `Z_ρ`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalSymmetricFunction`: the orthogonality relations.
 * `TauCeti.PerfectMatching.isIntegral_stablePsumPartBasis_repr_zonalSymmetricFunction`,
@@ -81,18 +81,9 @@ open SymmetricFunction
 variable {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} (D : PerfectMatching α)
   (hα : Fintype.card α = 2 * n)
 
-/-- A sum over the permutations of a function of the coset type, collected by coset types. -/
-private theorem sum_comp_cosetType {M : Type*} [AddCommMonoid M] (F : n.Partition → M) :
-    ∑ g, F (D.cosetType hα g) =
-      ∑ μ, Nat.card {g : Perm α // D.cosetType hα g = μ} • F μ := by
-  rw [← Finset.sum_fiberwise _ (D.cosetType hα)]
-  refine Finset.sum_congr rfl fun μ _ ↦ ?_
-  rw [Finset.sum_congr rfl fun g hg ↦ by rw [(Finset.mem_filter.1 hg).2], Finset.sum_const,
-    Nat.card_eq_fintype_card, Fintype.card_subtype]
+section CommSemiring
 
-section CommRing
-
-variable (R : Type*) [CommRing R]
+variable (R : Type*) [CommSemiring R]
 
 /-- **The unnormalized characteristic of a perfect matching** `D` of `2 n` points: the linear map
 `ch'(f) = ∑_g f(g) p_(type g)` from the functions on the permutations to the symmetric functions of
@@ -117,8 +108,10 @@ theorem cosetTypeCharacteristic_single (g : Perm α) (r : R) :
 theorem cosetTypeCharacteristic_comp_cosetType (F : n.Partition → R) :
     D.cosetTypeCharacteristic hα R (F ∘ D.cosetType hα) =
       ∑ μ, ((Nat.card {g : Perm α // D.cosetType hα g = μ} : R) * F μ) • stablePsumPart R μ := by
-  simp only [cosetTypeCharacteristic_apply, Function.comp_apply, mul_smul, Nat.cast_smul_eq_nsmul]
-  exact D.sum_comp_cosetType hα fun μ ↦ F μ • stablePsumPart R μ
+  simp only [cosetTypeCharacteristic_apply, Function.comp_apply, mul_smul, Nat.cast_smul_eq_nsmul,
+    ← Function.occCount_def]
+  exact (Function.sum_occCount_nsmul (D.cosetType hα) (fun _ ↦ Finset.mem_univ _)
+    fun μ ↦ F μ • stablePsumPart R μ).symm
 
 /-- **The characteristic of a double coset** `K g K` is `|K g K| p_(type g)`: the uniform
 probability distribution on `K g K` corresponds to `p_(type g)`. -/
@@ -141,11 +134,17 @@ theorem cosetTypeCharacteristic_indicator_doubleCoset (g : Perm α) :
 
 /-- The characteristic `ch'` commutes with changing the coefficients. -/
 @[simp]
-theorem stableSymmetricMap_cosetTypeCharacteristic {S : Type*} [CommRing S] (e : R →+* S)
+theorem stableSymmetricMap_cosetTypeCharacteristic {S : Type*} [CommSemiring S] (e : R →+* S)
     (f : Perm α → R) :
     stableSymmetricMap e n (D.cosetTypeCharacteristic hα R f) =
       D.cosetTypeCharacteristic hα S (e ∘ f) := by
   simp [cosetTypeCharacteristic_apply, map_smulₛₗ]
+
+end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
 
 /-- **The characteristic `ch'` is an isometry up to a factor `|K| ^ 2`** on the bi-`K`-invariant
 functions, from the counting pairing `∑_g f(g) h(g)` to the scalar product of the Jack functions for
@@ -160,7 +159,9 @@ theorem jackHallInner_cosetTypeCharacteristic [Algebra ℚ R] {f h : Perm α →
     ((D.biInvariant_iff_factorsThrough_cosetType hα).1 hf)
   obtain ⟨H, rfl⟩ := (Function.factorsThrough_iff _).1
     ((D.biInvariant_iff_factorsThrough_cosetType hα).1 hh)
-  have hsum := D.sum_comp_cosetType hα fun μ ↦ F μ * H μ
+  have hsum := (Function.sum_occCount_nsmul (D.cosetType hα) (T := Finset.univ)
+    (fun _ ↦ Finset.mem_univ _) fun μ ↦ F μ * H μ).symm
+  simp only [Function.occCount_def] at hsum
   simp only [Function.comp_apply, hsum, cosetTypeCharacteristic_comp_cosetType,
     ← DirectSum.lof_eq_of R, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
   simp only [DirectSum.lof_eq_of, jackHallInner_of_stablePsumPart_of_stablePsumPart, smul_eq_mul,
@@ -224,10 +225,8 @@ of which only the linear structure is used. -/
 noncomputable def zonalCharacteristic :
     (centralizer {D.val}).HeckeFunctionAlgebra k ≃ₗ[k] stableSymmetricSubmodule k n :=
   LinearEquiv.ofBijective
-    { toFun := fun f : (centralizer {D.val}).HeckeFunctionAlgebra k ↦
-        (2 ^ n * n ! : k)⁻¹ • D.cosetTypeCharacteristic hα k f
-      map_add' f g := by rw [FunLike.coe_add, map_add, smul_add]
-      map_smul' c f := by rw [FunLike.coe_smul, map_smul, smul_comm, RingHom.id_apply] }
+    ((2 ^ n * n ! : k)⁻¹ • (D.cosetTypeCharacteristic hα k ∘ₗ
+      FunLike.coeLinearMap k ((centralizer {D.val}).HeckeFunctionAlgebra k)))
     (D.bijective_inv_smul_cosetTypeCharacteristic hα k)
 
 variable {k}
@@ -244,11 +243,13 @@ theorem jackHallInner_zonalCharacteristic (f h : (centralizer {D.val}).HeckeFunc
       (DirectSum.of _ n (D.zonalCharacteristic hα k h)) = ∑ g, f g * h g := by
   simp only [zonalCharacteristic_apply, ← DirectSum.lof_eq_of k, map_smul, LinearMap.smul_apply]
   rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of, D.jackHallInner_cosetTypeCharacteristic hα
-    f.isHeckeFunction.biInvariant h.isHeckeFunction.biInvariant, smul_smul, smul_eq_mul, ← sq,
-    ← mul_assoc, ← mul_pow, inv_mul_cancel₀ two_pow_mul_factorial_ne_zero, one_pow, one_mul]
+    f.isHeckeFunction.biInvariant h.isHeckeFunction.biInvariant]
+  simp only [smul_eq_mul]
+  field_simp [two_pow_mul_factorial_ne_zero]
 
 /-- **The power-sum coordinates of the zonal characteristic**: the coefficient of `p_(type g)` is
 `|K g K / K| f(g)`, where `|K g K / K|` is the size of the `K`-orbit of the coset `g K`. -/
+@[simp]
 theorem stablePsumPartBasis_repr_zonalCharacteristic
     (f : (centralizer {D.val}).HeckeFunctionAlgebra k) (g : Perm α) :
     (stablePsumPartBasis k n).repr (D.zonalCharacteristic hα k f) (D.cosetType hα g) =
@@ -284,20 +285,21 @@ theorem zonalCharacteristic_eq_sum (f : (centralizer {D.val}).HeckeFunctionAlgeb
   have hz : (2 ^ Multiset.card μ.parts * zPart μ : k) ≠ 0 := by simp [(zPart_pos _).ne']
   rw [h, stablePsumPartBasis_apply, eq_div_of_mul_eq hz hc]
 
-/-- **The zonal characteristic is an isometry for the Hermitian pairings**: over `ℂ`, conjugating
-the coefficients of the second symmetric function turns the scalar product for `α = 2` into
-`∑_g f(g) conj(h(g))`. -/
-theorem jackHallInner_zonalCharacteristic_map_conj
-    (f h : (centralizer {D.val}).HeckeFunctionAlgebra ℂ) :
-    jackHallInner ℂ 2 (DirectSum.of _ n (D.zonalCharacteristic hα ℂ f))
-      (SymmetricFunction.map (starRingEnd ℂ) (DirectSum.of _ n (D.zonalCharacteristic hα ℂ h))) =
-      ∑ g, f g * starRingEnd ℂ (h g) := by
-  let h' : (centralizer {D.val}).HeckeFunctionAlgebra ℂ :=
-    ⟨starRingEnd ℂ ∘ h, BiInvariant.isHeckeFunction <| biInvariant_iff.2 fun a b x ↦
-      congrArg (starRingEnd ℂ) (biInvariant_iff.1 h.isHeckeFunction.biInvariant a b x)⟩
-  have hcoe : ⇑h' = starRingEnd ℂ ∘ h := HeckeFunctionAlgebra.coe_mk _ _
-  have hh' : stableSymmetricMap (starRingEnd ℂ) n (D.zonalCharacteristic hα ℂ h) =
-      D.zonalCharacteristic hα ℂ h' := by
+/-- **The zonal characteristic is an isometry for the conjugate pairings**: over a field with a star
+ring structure, conjugating the coefficients of the second symmetric function turns the scalar
+product for `α = 2` into `∑_g f(g) conj(h(g))`. Over `ℂ` this is the isometry for the Hermitian
+pairings. -/
+theorem jackHallInner_zonalCharacteristic_map_conj [StarRing k]
+    (f h : (centralizer {D.val}).HeckeFunctionAlgebra k) :
+    jackHallInner k 2 (DirectSum.of _ n (D.zonalCharacteristic hα k f))
+      (SymmetricFunction.map (starRingEnd k) (DirectSum.of _ n (D.zonalCharacteristic hα k h))) =
+      ∑ g, f g * starRingEnd k (h g) := by
+  let h' : (centralizer {D.val}).HeckeFunctionAlgebra k :=
+    ⟨starRingEnd k ∘ h, BiInvariant.isHeckeFunction <| biInvariant_iff.2 fun a b x ↦
+      congrArg (starRingEnd k) (biInvariant_iff.1 h.isHeckeFunction.biInvariant a b x)⟩
+  have hcoe : ⇑h' = starRingEnd k ∘ h := HeckeFunctionAlgebra.coe_mk _ _
+  have hh' : stableSymmetricMap (starRingEnd k) n (D.zonalCharacteristic hα k h) =
+      D.zonalCharacteristic hα k h' := by
     rw [zonalCharacteristic_apply, map_smulₛₗ, stableSymmetricMap_cosetTypeCharacteristic,
       zonalCharacteristic_apply, hcoe]
     simp only [map_inv₀, map_mul, map_pow, map_ofNat, map_natCast]
@@ -325,6 +327,15 @@ noncomputable def zonalSymmetricFunction : stableSymmetricSubmodule k n :=
     ⟨ρ.sphericalFunction (centralizer {D.val}),
       (ρ.biInvariant_sphericalFunction _).isHeckeFunction⟩
 
+/-- The defining equation of the zonal symmetric function of `ρ`: it is the zonal characteristic of
+the spherical function of `ρ`, as an element of the Hecke algebra of the centralizer of the
+matching. -/
+theorem zonalSymmetricFunction_def :
+    D.zonalSymmetricFunction hα ρ = D.zonalCharacteristic hα k
+      ⟨ρ.sphericalFunction (centralizer {D.val}),
+        (ρ.biInvariant_sphericalFunction _).isHeckeFunction⟩ :=
+  (rfl)
+
 /-- The zonal symmetric function of `ρ` is `|K|⁻¹ ch'(ω)`, for `ω` the spherical function of
 `ρ`. -/
 theorem zonalSymmetricFunction_eq_smul_cosetTypeCharacteristic :
@@ -334,6 +345,7 @@ theorem zonalSymmetricFunction_eq_smul_cosetTypeCharacteristic :
 
 /-- **The power-sum coordinates of a zonal symmetric function**: the coefficient of `p_(type g)` is
 `|K g K / K| ω(g)`, for `ω` the spherical function of `ρ`. -/
+@[simp]
 theorem stablePsumPartBasis_repr_zonalSymmetricFunction (g : Perm α) :
     (stablePsumPartBasis k n).repr (D.zonalSymmetricFunction hα ρ) (D.cosetType hα g) =
       Nat.card (MulAction.orbit (centralizer {D.val}) (g : Perm α ⧸ centralizer {D.val})) *
@@ -352,18 +364,14 @@ theorem zonalSymmetricFunction_eq_sum {g : n.Partition → Perm α}
 
 /-- The coefficient of `p_1 ^ n` in the zonal symmetric function of `ρ` is the dimension of the
 space of vectors fixed by the centralizer of the matching. -/
+@[simp]
 theorem stablePsumPartBasis_repr_zonalSymmetricFunction_ones [FiniteDimensional k V] :
     (stablePsumPartBasis k n).repr (D.zonalSymmetricFunction hα ρ) (Nat.Partition.ones n) =
       finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) := by
   let : Invertible (Fintype.card (centralizer {D.val}) : k) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
-  have horb : MulAction.orbit (centralizer {D.val})
-      ((1 : Perm α) : Perm α ⧸ centralizer {D.val}) = {((1 : Perm α) : Perm α ⧸ _)} := by
-    refine Set.eq_singleton_iff_unique_mem.2 ⟨MulAction.mem_orbit_self _, ?_⟩
-    rintro _ ⟨a, rfl⟩
-    exact QuotientGroup.eq.2 (by simp)
   rw [← D.cosetType_one hα, stablePsumPartBasis_repr_zonalSymmetricFunction, sphericalFunction_one,
-    horb]
+    Subgroup.card_orbit_quotientGroup_mk]
   simp
 
 /-- **The zonal symmetric function of the trivial representation** is
@@ -402,15 +410,17 @@ theorem jackHallInner_zonalSymmetricFunction [σ.IsIrreducible] :
   have h := ρ.sphericalFunction_orthogonal σ (centralizer {D.val}) hG
   simp only [D.apply_inv_of_biInvariant_centralizer (σ.biInvariant_sphericalFunction _),
     inv_mul_eq_iff_eq_mul₀ hG] at h
-  rw [zonalSymmetricFunction, zonalSymmetricFunction, jackHallInner_zonalCharacteristic]
+  rw [zonalSymmetricFunction_def, zonalSymmetricFunction_def, jackHallInner_zonalCharacteristic]
   simp only [HeckeFunctionAlgebra.coe_mk]
   rw [h, Fintype.card_perm, hα, mul_ite, mul_zero, mul_div_assoc]
 
 end Irreducible
 
 /-- **The power-sum coordinates of the zonal symmetric function of an irreducible representation are
-algebraic integers.** They are eigenvalues of double coset operators on the vectors fixed by the
-centralizer of the matching. -/
+algebraic integers.** The coordinate at the coset type of `g` is the spherical scalar
+`|K g K / K| ω(g)`, for `K` the centralizer of the matching. It is the eigenvalue of the double
+coset operator `[K g K]` on the `K`-fixed vectors if they form a line, and it vanishes if there are
+no nonzero ones. -/
 theorem isIntegral_stablePsumPartBasis_repr_zonalSymmetricFunction [IsAlgClosed k] {V : Type u}
     [AddCommGroup V] [Module k V] (ρ : Representation k (Perm α) V) [ρ.IsIrreducible]
     (μ : n.Partition) :
