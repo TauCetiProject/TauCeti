@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 
 /-!
 # Recovery of Hecke character blocks by global reciprocity
@@ -151,24 +149,12 @@ theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ
     s = t := by
   classical
   let u := (s + t).toFinset
-  let N := fun p : ↥u ↦ (p.val.1 : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker
-  let U := iInf N
-  have hopen : IsOpen (U : Set (IdeleClassGroup (𝓞 K) K)) := by
-    dsimp only [U]
-    rw [Subgroup.coe_iInf]
-    apply isOpen_iInter_of_finite
-    intro p
-    apply HeckeCharacter.isOpen_ker_of_isFiniteOrder (χ := p.val.1)
-    exact (mem_add.mp (mem_toFinset.mp p.property)).elim (hs _) (ht _)
-  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen U hopen
-  have hlift (p : HeckeCharacter K × ℕ) (hp : p ∈ s + t) :
-      p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := rayClassField 𝔪)) := by
-    rw [HeckeCharacter.mem_range_ofArtin_iff, ker_ideleClassArtinMap,
-      range_ideleClassNormMap_rayClassField]
-    exact h𝔪.trans (iInf_le N ⟨p, mem_toFinset.mpr hp⟩)
-  exact eq_of_eventually_heckeSatake_eq_of_mem_range
-    (fun p hp ↦ hlift p (mem_add.mpr (.inl hp)))
-    (fun p hp ↦ hlift p (mem_add.mpr (.inr hp))) h
+  obtain ⟨𝔪, h𝔪⟩ := HeckeCharacter.exists_forall_mem_range_ofArtin
+    (fun p : ↥u ↦ p.val.1) fun p ↦
+      (mem_add.mp (mem_toFinset.mp p.property)).elim (hs _) (ht _)
+  exact eq_of_eventually_heckeSatake_eq_of_mem_range (L := rayClassField 𝔪)
+    (fun p hp ↦ h𝔪 ⟨p, mem_toFinset.mpr (mem_add.mpr (.inl hp))⟩)
+    (fun p hp ↦ h𝔪 ⟨p, mem_toFinset.mpr (mem_add.mpr (.inr hp))⟩) h
 
 end Langlands
 

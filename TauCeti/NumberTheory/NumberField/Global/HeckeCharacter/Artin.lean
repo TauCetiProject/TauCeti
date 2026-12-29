@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
@@ -113,5 +115,22 @@ theorem GlobalNumberFields.HeckeCharacter.ofArtin_primeIdeleClass
   have he := _root_.NumberField.isArithFrobAt_eq_of_isUnramifiedAt
     (ideleClassArtinMap_isArithFrobAt L v Q) hσ
   rw [HeckeCharacter.ofArtin_apply, he]
+
+/-- Every finite family of finite-order Hecke characters factors through a single
+ray class field. The intersection of the kernels is open and contains a ray subgroup. -/
+theorem GlobalNumberFields.HeckeCharacter.exists_forall_mem_range_ofArtin
+    {ι : Type*} [Finite ι] (χ : ι → HeckeCharacter K) (hχ : ∀ i, (χ i).IsFiniteOrder) :
+    ∃ 𝔪 : Modulus K, ∀ i, χ i ∈ Set.range (HeckeCharacter.ofArtin (K := K)
+      (L := rayClassField 𝔪)) := by
+  let N := fun i ↦ (χ i : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker
+  have hopen : IsOpen (↑(iInf N) : Set (IdeleClassGroup (𝓞 K) K)) := by
+    rw [Subgroup.coe_iInf]
+    exact isOpen_iInter_of_finite fun i ↦
+      HeckeCharacter.isOpen_ker_of_isFiniteOrder (χ := χ i) (hχ i)
+  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen _ hopen
+  refine ⟨𝔪, fun i ↦ ?_⟩
+  rw [HeckeCharacter.mem_range_ofArtin_iff, ker_ideleClassArtinMap,
+    range_ideleClassNormMap_rayClassField]
+  exact h𝔪.trans (iInf_le N i)
 
 end TauCeti
