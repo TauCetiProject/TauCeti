@@ -21,9 +21,9 @@ as
 
 `A → P → B`, `a ↦ (a, ψ a ⊗ 1)`, `(a, γ) ↦ γ (1)`,
 
-a quasi-isomorphism followed by a surjection, which in characteristic zero is a quasi-isomorphism
-exactly when `ψ` is. The inclusion has the first projection `P → A` as a retraction. When `A` and
-`B` are graded-commutative, so is `P`.
+a morphism with a retraction, the first projection `P → A`, followed by a surjection. In
+characteristic zero the first map is a quasi-isomorphism, and the second is a quasi-isomorphism
+when `ψ` is. When `A` and `B` are graded-commutative, so is `P`.
 
 ## Main definitions
 
