@@ -71,25 +71,32 @@ theorem contractFst_tmul (ξ : Module.Dual R M) (m : M) (n : N) :
 theorem contractFst_lTensor (ξ : Module.Dual R M) (f : N →ₗ[R] P) (x : Tensor R A M N) :
     contractFst A ξ ((tensorEquiv R A M P).symm (f.lTensor M (tensorEquiv R A M N x))) =
       f (contractFst A ξ x) := by
-  induction x using Tensor.inductionOn with
-  | htmul m n => simp
-  | hadd x y hx hy => simp only [map_add, hx, hy]
+  rw [contractFst_apply, contractFst_apply, LinearEquiv.apply_symm_apply,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
 /-- The contraction of the image of a tensor under two intertwiners. -/
 theorem contractFst_tensorMap (ξ : Module.Dual R V) (f : M →ₗ[A] V) (g : N →ₗ[A] P)
     (x : Tensor R A M N) : contractFst A ξ (tensorMap R A f g x) =
       g (contractFst A (ξ ∘ₗ f.restrictScalars R) x) := by
-  induction x using Tensor.inductionOn with
-  | htmul m n => simp [LinearMap.map_smul_of_tower]
-  | hadd x y hx hy => simp only [map_add, hx, hy]
+  rw [contractFst_apply, contractFst_apply, tensorEquiv_tensorMap, LinearMap.rTensor_map,
+    ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, LinearMap.lid_lTensor_apply,
+    LinearMap.restrictScalars_apply]
+
+/-- After reassociation, the `V ⊗ N`-valued contraction on `(M ⊗ V) ⊗ N` is the `V`-valued
+contraction on `M ⊗ V`, tensored with `N`. -/
+theorem contractFst_assoc (ξ : Module.Dual R M) (x : Tensor R A (Tensor R A M V) N) :
+    contractFst A ξ (assoc R A M V N x) = (tensorEquiv R A V N).symm
+      ((contractFst A ξ).rTensor N (tensorEquiv R A (Tensor R A M V) N x)) := by
+  rw [contractFst_apply, tensorEquiv_assoc, ← LinearMap.lTensor_def, ← LinearMap.rTensor_def,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply, LinearMap.rTensor_tensor,
+    TensorProduct.lid_tensor]
+  simp [contractFst, LinearMap.rTensor_comp_apply, ← LinearEquiv.coe_rTensor]
 
 /-- The contraction of the first factor of `(M ⊗ V) ⊗ N`, after reassociation, contracts `M ⊗ V`. -/
 @[simp]
 theorem contractFst_assoc_tmul (ξ : Module.Dual R M) (y : Tensor R A M V) (n : N) :
     contractFst A ξ (assoc R A M V N (tmul R A y n)) = tmul R A (contractFst A ξ y) n := by
-  induction y using Tensor.inductionOn with
-  | htmul m v => simp [smul_tmul']
-  | hadd y z hy hz => simp only [map_add, add_tmul, hy, hz]
+  simp [contractFst_assoc]
 
 /-- **Two steps**: let `φ : B → M ⊗ V` be a linear map and `x ∈ B ⊗ N`. The `V ⊗ N`-valued
 contraction of `(φ ⊗ id)(x)` is the image of `x` under `(contraction ∘ φ) ⊗ id`. -/
@@ -98,9 +105,7 @@ theorem contractFst_assoc_rTensor (ξ : Module.Dual R M) (φ : B →ₗ[R] Tenso
     contractFst A ξ (assoc R A M V N ((tensorEquiv R A (Tensor R A M V) N).symm
         (φ.rTensor N (tensorEquiv R A B N x)))) =
       (tensorEquiv R A V N).symm ((contractFst A ξ ∘ₗ φ).rTensor N (tensorEquiv R A B N x)) := by
-  induction x using Tensor.inductionOn with
-  | htmul b n => simp
-  | hadd x y hx hy => simp only [map_add, hx, hy]
+  rw [contractFst_assoc, LinearEquiv.apply_symm_apply, LinearMap.rTensor_comp_apply]
 
 /-! ### The second factor -/
 
