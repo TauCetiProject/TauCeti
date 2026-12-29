@@ -22,6 +22,7 @@ instead of the column-major order of `Matrix.vecLinearEquiv`.
 * `TauCeti.curryMatrixLinearEquiv`: the linear equivalence `(ι × κ → V) ≃ₗ[S] Matrix ι κ V`.
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
+* `Matrix.map_smul_one`: zero-preserving maps preserve scalar matrices on any index type.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
@@ -51,14 +52,21 @@ instance (priority := 100) Matrix.distribSMul {S m n α : Type*}
     [AddZeroClass α] [DistribSMul S α] : DistribSMul S (Matrix m n α) :=
   inferInstanceAs (DistribSMul S (m → n → α))
 
+/-- A zero-preserving map sends a scalar matrix to the scalar matrix of the image,
+even on an infinite index type. -/
+@[simp] theorem Matrix.map_smul_one {m α β F : Type*} [DecidableEq m]
+    [MulZeroOneClass α] [MulZeroOneClass β] [FunLike F α β] [ZeroHomClass F α β]
+    (f : F) (a : α) : (a • (1 : Matrix m m α)).map f = f a • (1 : Matrix m m β) := by
+  ext i j
+  by_cases h : i = j <;> simp [h, smul_eq_mul]
+
 namespace RingHom
 
 /-- `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`. -/
 theorem mapMatrix_smul_one {m α β : Type*} [Fintype m] [DecidableEq m]
     [NonAssocSemiring α] [NonAssocSemiring β] (f : α →+* β) (a : α) :
-    f.mapMatrix (a • (1 : Matrix m m α)) = f a • 1 := by
-  rw [f.mapMatrix_apply, Matrix.map_smul' _ _ _ (map_mul f),
-    Matrix.map_one _ (map_zero f) (map_one f)]
+    f.mapMatrix (a • (1 : Matrix m m α)) = f a • 1 :=
+  Matrix.map_smul_one f a
 
 end RingHom
 
@@ -79,8 +87,7 @@ namespace Matrix
 theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAssocRing C]
     (A : Matrix n n B) (c : B) (φ : B →+* C) :
     (A - c • (1 : Matrix n n B)).map φ = A.map φ - φ c • (1 : Matrix n n C) := by
-  ext i j
-  by_cases h : i = j <;> simp [h]
+  rw [Matrix.map_sub _ (map_sub φ), Matrix.map_smul_one]
 
 /-- Two matrices over `α` are equal when their entrywise images under a jointly injective family of
 maps `ψ : ∀ i, α → β i` agree at every index `i`. -/

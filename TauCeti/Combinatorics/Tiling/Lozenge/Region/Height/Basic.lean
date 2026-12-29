@@ -29,8 +29,10 @@ to `R` commutes with restricting its height function.
 ## Main statements
 
 * `TauCeti.IsHeightFunctionOn.isFreeTiling_tilingOfHeightOn`: the free tiling of a height function
-  on `R` is a free tiling of `R`; `TauCeti.IsHeightFunctionOn.isCochainPrimitiveOn` makes `H` a
-  primitive of its height cochain on `R`.
+  on `R` is a free tiling of `R`, and by `TauCeti.IsHeightFunctionOn.tilingOfHeightOn_eq_of_subset`
+  the only one contained in `TauCeti.tilingOfHeight H`;
+  `TauCeti.IsHeightFunctionOn.isCochainPrimitiveOn` makes `H` a primitive of its height cochain on
+  `R`.
 * `TauCeti.IsCochainPrimitiveOn.isHeightFunctionOn`,
   `TauCeti.IsFreeTiling.tilingOfHeightOn_eq_of_isCochainPrimitiveOn`: a primitive on `R` of the
   height cochain of a free tiling `M` of `R` is a height function on `R` whose free tiling is `M`.
@@ -129,6 +131,13 @@ theorem isFreeTiling_tilingOfHeightOn : IsFreeTiling R (tilingOfHeightOn R H) :=
     hH _ (edges_subset_regionEdges hf (f.edge_mem_edges k))
   exact ⟨e, ⟨mem_tilingOfHeightOn.2 ⟨mem_tilingOfHeight.1 he, edges_subset_regionEdges hf hef⟩,
     hef⟩, fun e' he' => hu e' ⟨mem_tilingOfHeight.2 (mem_tilingOfHeightOn.1 he'.1).1, he'.2⟩⟩
+
+/-- A free tiling of `R` contained in `tilingOfHeight H`, for a height function `H` on `R`, is the
+free tiling of `H`. -/
+theorem tilingOfHeightOn_eq_of_subset (hM : IsFreeTiling R M) (h : M ⊆ tilingOfHeight H) :
+    tilingOfHeightOn R H = M :=
+  (hM.eq_of_subset hH.isFreeTiling_tilingOfHeightOn <|
+    tilingOfHeightOn_def R H ▸ Set.subset_inter h hM.subset_regionEdges).symm
 
 /-- A height function on `R` is a primitive on `R` of the height cochain of its free tiling. -/
 theorem isCochainPrimitiveOn :

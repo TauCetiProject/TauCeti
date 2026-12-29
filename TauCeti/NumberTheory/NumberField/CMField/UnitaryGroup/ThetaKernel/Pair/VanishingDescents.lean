@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
 # Functions with vanishing theta descents
@@ -33,6 +36,9 @@ for all data that are vacua above `A`, that is, with `P^A f = f` for the vacuum 
 
 * `TauCeti.WeilData.DescentsVanish.mono`: vanishing descents above `A` vanish above every larger
   set of places.
+* `TauCeti.WeilData.DescentsVanish.comp_mul_right`: for the quotient measure of `Γ_T \ G(s′)`
+  and `Y` left invariant under `Γ_T`, vanishing descents above `A` pass to the right translate
+  `h ↦ Y(h h₀)` by a point `h₀` that is integral at the places of `A`.
 * `TauCeti.WeilData.descentsVanish_congr_source_character`: the condition does not depend on the
   character `b` of `S`.
 * `TauCeti.WeilData.descentsVanish_compl_iff_forall_lift_eq_zero`: for `Y` of rapid decay and `A`
@@ -40,12 +46,13 @@ for all data that are vacua above `A`, that is, with `P^A f = f` for the vacuum 
   exactly when its descents vanish for the data `v_P ⊗ (Ψ·vac)`, with `v_P` the Fock vector of a
   polynomial `P` and `Ψ` a Schwartz–Bruhat function above `A`. For a definite space `T` every
   automorphic function has rapid decay
-  (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_definite`).
+  (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_forall_eq`).
 
 ## Attribution
 
-Ported from `New.SiegelWeil.DescentsVanish` and `New.SiegelWeil.DescentsVanish.of_schrodingerOp` in
-`src/Lib/Weil/Periods/DescentVanishing.lean` of the community Riemann Hypothesis repository
+Ported from `New.SiegelWeil.DescentsVanish`, `New.SiegelWeil.DescentsVanish.comp_mul_right` and
+`New.SiegelWeil.DescentsVanish.of_schrodingerOp` in `src/Lib/Weil/Periods/DescentVanishing.lean`
+of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `b` is trivial, `θ` and the measure are
 fixed, and `of_schrodingerOp` is one direction of `descentsVanish_compl_iff_forall_lift_eq_zero`
@@ -105,6 +112,33 @@ theorem DescentsVanish.mono (hY : W.DescentsVanish a b h₄ h₇ hθ ν A Y)
     {A' : Set (HeightOneSpectrum (𝓞 E))} (hA : A ⊆ A') :
     W.DescentsVanish a b h₄ h₇ hθ ν A' Y := fun f hf ↦
   hY f (by rw [← hf, ← projOn_union, Set.union_eq_self_of_subset_left hA])
+
+/-- **Right translation by a point integral above `A`.** Over `Γ_T \ G(s′)`, for the cutoff
+measure of a right invariant measure `μ`, let `Y` be measurable and left invariant under `Γ_T`,
+with vanishing descents above `A`. If the finite part of `h₀ ∈ G(s′)` is integral at the places of
+`A`, then `h ↦ Y(h h₀)` has vanishing descents above `A`: its descent with datum `f` is the descent
+of `Y` with datum `ω(1, h₀⁻¹) f`, which is again a vacuum above `A`. -/
+theorem DescentsVanish.comp_mul_right [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    [MeasurableMul₂ (adelicUnitaryGroup E s')] {μ : Measure (adelicUnitaryGroup E s')} [SFinite μ]
+    [μ.IsMulRightInvariant] [SMulInvariantMeasure T.rationalPoints (adelicUnitaryGroup E s') μ]
+    [HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E s')]
+    (hY : W.DescentsVanish a b h₄ h₇ hθ (T.rationalPoints.cutoffMeasure μ) A Y)
+    (hYm : Measurable Y) (hY_inv : ∀ γ ∈ T.rationalPoints, ∀ h, Y (γ * h) = Y h)
+    {h₀ : adelicUnitaryGroup E s'}
+    (hh₀ : adelicUnitaryGroup.finitePart E s' h₀ ∈ finiteAdelicUnitaryGroup.integralOn E n' A) :
+    W.DescentsVanish a b h₄ h₇ hθ (T.rationalPoints.cutoffMeasure μ) A fun h ↦ Y (h * h₀) := by
+  intro f hf
+  ext g
+  set Θ := (W.pairThetaKernel a b h₄ h₇ hθ).swap
+  -- The datum `ω(1, h₀⁻¹) f` is a vacuum above `A`, and `ω(1, h₀)` moves it back to `f`.
+  have hf' : W.projOn (pairSigns s' s) A (Θ.ω (h₀⁻¹, 1) f) = Θ.ω (h₀⁻¹, 1) f := by
+    simp only [Θ, FramedHermitianSpace.ThetaKernel.swap_omega_apply, pairThetaKernel_omega]
+    rw [← W.pairWeilRep_projOn a b h₄ h₇ (by simp [one_mem]) (by simpa using inv_mem hh₀), hf]
+  have hω : Θ.ω (h₀, 1) (Θ.ω (h₀⁻¹, 1) f) = f := by
+    simpa using Θ.ω.toRepresentation.self_inv_apply (h₀, 1) f
+  have h_lift := Θ.lift_omega_comp_mul_right hYm hY_inv (Θ.ω (h₀⁻¹, 1) f) h₀ 1 g (μ := μ)
+  rw [hω, mul_one] at h_lift
+  rw [h_lift, hY _ hf', Pi.zero_apply]
 
 /-- **The character of `S` does not matter**: whether the descents of `Y` vanish does not depend on
 `b`, which multiplies the descent at `g` by the nonzero number `b(det g)⁻¹`. -/

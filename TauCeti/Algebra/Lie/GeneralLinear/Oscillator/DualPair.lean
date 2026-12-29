@@ -41,14 +41,14 @@ The situation is symmetric: renaming `z a c` as `z c a` exchanges the two action
 
 The compact Lie algebra `𝔨 = gl I₊ × gl I₋` is spanned by the matrix units `E a b` with
 `ε a = ε b`. These preserve the degree (`TauCeti.fockRowHom_single_mem_homogeneousSubmodule`),
-and the vacuum `1` is a weight vector for them, of weight `(r - s) / 2` on `I₊` and `(s - r) / 2`
-on `I₋` (`TauCeti.fockRowHom_single_self_one`); every monomial is a weight vector
-(`TauCeti.fockRowHom_single_self_monomial`). The noncompact part `𝔭` is spanned by the `E a b`
-with `ε a ≠ ε b`, and each of them is the sum of a degree-raising part, multiplication by the
-quadratic polynomial `TauCeti.fockRowRaise a b`, and a degree-lowering part, minus the second-order
-operator `TauCeti.fockRowLower a b` (`TauCeti.fockRowHom_single_of_ne`). The same holds for the
-columns. Since every monomial is a weight vector, the weight of a nonzero weight vector bounds its
-degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
+and the vacuum `1` is a weight vector for them, of weight `(r - s) / 2` on `I₊` and `(s - r) / 2` on
+`I₋` if `2 ≠ 0` in `K` (`TauCeti.fockRowHom_single_self_one`); every monomial is a weight vector
+(`TauCeti.fockRowHom_single_self_monomial`). The noncompact part `𝔭` is spanned by the `E a b` with
+`ε a ≠ ε b`, and each of them is the sum of a degree-raising part, multiplication by the quadratic
+polynomial `TauCeti.fockRowRaise a b`, and a degree-lowering part, minus the second-order operator
+`TauCeti.fockRowLower a b` (`TauCeti.fockRowHom_single_of_ne`). The same holds for the columns.
+Since every monomial is a weight vector, in characteristic zero the weight of a nonzero weight
+vector bounds its degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
 
 ## Main definitions
 
@@ -65,7 +65,7 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
   actions agree.
 * `TauCeti.commute_fockRowHom_fockColHom`: the two actions commute.
 * `TauCeti.fockRowHom_single_self_one`, `TauCeti.fockColHom_single_self_one`: the weight of the
-  vacuum.
+  vacuum, if `2 ≠ 0` in `K`.
 * `TauCeti.fockRowHom_single_self_monomial`, `TauCeti.fockColHom_single_self_monomial`: the
   weights of monomials.
 * `TauCeti.fockRowHom_single_mem_homogeneousSubmodule`,
@@ -77,9 +77,9 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
 * `TauCeti.fockRowHom_single_mul_fockRowLower_sub`,
   `TauCeti.fockColHom_single_mul_fockColLower_sub`: the compact matrix units act on the
   Laplacians as on matrix units, `[E x z, Δ a b] = δ z a Δ x b - δ b x Δ a z`.
-* `TauCeti.sum_abs_le_of_fockRowHom_single_self`, `TauCeti.sum_abs_le_of_fockColHom_single_self`:
-  a weight vector of degree `d` whose weight differs from that of the vacuum by `ν` has
-  `∑ |ν| ≤ d`; so a `K`-type of highest weight `μ` occurs only in degrees at least
+* `TauCeti.sum_abs_le_of_fockRowHom_single_self`, `TauCeti.sum_abs_le_of_fockColHom_single_self`: in
+  characteristic zero, a weight vector of degree `d` whose weight differs from that of the vacuum by
+  `ν` has `∑ |ν| ≤ d`; so a `K`-type of highest weight `μ` occurs only in degrees at least
   `∑_{a ∈ I₊} |μ a - (r - s) / 2| + ∑_{a ∈ I₋} |μ a + (r - s) / 2|`.
 * `TauCeti.rename_swap_fockColHom`, `TauCeti.rename_swap_fockRowHom`: exchanging the two members
   of the pair, by renaming `z a c` as `z c a`, exchanges the two actions;
@@ -406,9 +406,9 @@ theorem rename_swap_fockRowHom (A : Matrix I I K) (P : MvPolynomial (I × I') K)
 
 /-! ### The compact parts: weights and degrees -/
 
-/-- **The weight of the vacuum for the rows.** The diagonal matrix unit `E a a` multiplies `1`
-by half the number of columns of the sign of `a` minus half the number of the other sign: by
-`(r - s) / 2` for `a ∈ I₊` and by `(s - r) / 2` for `a ∈ I₋`. -/
+/-- **The weight of the vacuum for the rows**, over a field in which `2 ≠ 0`. The diagonal matrix
+unit `E a a` multiplies `1` by half the number of columns of the sign of `a` minus half the number
+of the other sign: by `(r - s) / 2` for `a ∈ I₊` and by `(s - r) / 2` for `a ∈ I₋`. -/
 theorem fockRowHom_single_self_one [NeZero (2 : K)] (a : I) :
     fockRowHom K ε ε' (single a a 1) 1 =
       (((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2) • 1 := by
@@ -461,9 +461,9 @@ theorem fockRowHom_single_mem_homogeneousSubmodule {a b : I} (h : ε a = ε b) {
   · exact Submodule.smul_mem _ _ hP
   · exact zero_mem _
 
-/-- **The weight of the vacuum for the columns.** The diagonal matrix unit `E c c` multiplies
-`1` by half the number of rows of the sign of `c` minus half the number of the other sign: by
-`(p - q) / 2` for `c ∈ I'₊` and by `(q - p) / 2` for `c ∈ I'₋`. -/
+/-- **The weight of the vacuum for the columns**, over a field in which `2 ≠ 0`. The diagonal matrix
+unit `E c c` multiplies `1` by half the number of rows of the sign of `c` minus half the number of
+the other sign: by `(p - q) / 2` for `c ∈ I'₊` and by `(q - p) / 2` for `c ∈ I'₋`. -/
 theorem fockColHom_single_self_one [NeZero (2 : K)] (c : I') :
     fockColHom K ε ε' (single c c 1) 1 =
       (((#{a | ε a = ε' c} : K) - #{a | ε a ≠ ε' c}) / 2) • 1 := by
@@ -506,10 +506,10 @@ theorem fockColHom_single_mem_homogeneousSubmodule {c d : I'} (h : ε' c = ε' d
 
 /-! ### Weights bound the degree -/
 
-/-- **Weights bound the degree, for the rows.** Let `P ≠ 0` be homogeneous of degree `d` and a
-weight vector for the diagonal matrix units of `gl I`, of weight `ν a` relative to the weight of
-the vacuum. Then `∑ |ν a| ≤ d`. So a `K`-type of highest weight `μ` occurs only in degrees at
-least `∑_{a ∈ I₊} |μ a - (r - s) / 2| + ∑_{a ∈ I₋} |μ a + (r - s) / 2|`. -/
+/-- **Weights bound the degree, for the rows**, in characteristic zero. Let `P ≠ 0` be homogeneous
+of degree `d` and a weight vector for the diagonal matrix units of `gl I`, of weight `ν a` relative
+to the weight of the vacuum. Then `∑ |ν a| ≤ d`. So a `K`-type of highest weight `μ` occurs only in
+degrees at least `∑_{a ∈ I₊} |μ a - (r - s) / 2| + ∑_{a ∈ I₋} |μ a + (r - s) / 2|`. -/
 theorem sum_abs_le_of_fockRowHom_single_self [CharZero K] {d : ℕ} {P : MvPolynomial (I × I') K}
     (hP : P ∈ homogeneousSubmodule (I × I') K d) (hP₀ : P ≠ 0) (ν : I → ℤ)
     (hν : ∀ a, fockRowHom K ε ε' (single a a 1) P =
@@ -550,9 +550,9 @@ theorem sum_abs_le_of_fockRowHom_single_self [CharZero K] {d : ℕ} {P : MvPolyn
   calc ∑ a, |ν a| ≤ ∑ a, ∑ c, (m (a, c) : ℤ) := sum_le_sum fun a _ ↦ h_le a
     _ = d := by exact_mod_cast h_deg
 
-/-- **Weights bound the degree, for the columns.** Let `P ≠ 0` be homogeneous of degree `d` and
-a weight vector for the diagonal matrix units of `gl I'`, of weight `ν c` relative to the weight
-of the vacuum. Then `∑ |ν c| ≤ d`. -/
+/-- **Weights bound the degree, for the columns**, in characteristic zero. Let `P ≠ 0` be
+homogeneous of degree `d` and a weight vector for the diagonal matrix units of `gl I'`, of weight
+`ν c` relative to the weight of the vacuum. Then `∑ |ν c| ≤ d`. -/
 theorem sum_abs_le_of_fockColHom_single_self [CharZero K] {d : ℕ} {P : MvPolynomial (I × I') K}
     (hP : P ∈ homogeneousSubmodule (I × I') K d) (hP₀ : P ≠ 0) (ν : I' → ℤ)
     (hν : ∀ c, fockColHom K ε ε' (single c c 1) P =

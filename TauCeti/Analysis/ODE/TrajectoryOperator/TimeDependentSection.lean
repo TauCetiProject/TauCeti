@@ -571,16 +571,12 @@ theorem contDiffAt_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith K (
       hV'n.uniformContinuousOn
   -- The superposition `t ↦ V' (f t)` along bounded continuous paths `f` with values in `s`; the
   -- Lipschitz constant bounds the derivatives at every time.
-  have hΘ : ∀ f : ℝ →ᵇ F, ∃ Φ : ℝ →ᵇ (ℝ →ᵇ (F →L[ℝ] F)),
-      (∀ t, f t ∈ s) → ∀ t, Φ t = V' (f t) := by
-    intro f
-    by_cases hf : ∀ t, f t ∈ s
-    · exact ⟨.ofNormedAddCommGroup (fun t ↦ V' (f t))
-        (hV'n.continuousOn.comp_continuous f.continuous hf) K fun t ↦
-          (BoundedContinuousFunction.norm_le K.coe_nonneg).2 fun t' ↦
-            (hV' t' _ (hf t)).le_of_lipschitz (hV t'), fun _ _ ↦ rfl⟩
-    · exact ⟨0, fun h ↦ absurd h hf⟩
-  choose Θ hΘ using hΘ
+  have hV'K (x : F) (hx : x ∈ s) : ‖V' x‖ ≤ K :=
+    (BoundedContinuousFunction.norm_le K.coe_nonneg).2 fun t' ↦
+      (hV' t' x hx).le_of_lipschitz (hV t')
+  set Θ := BoundedContinuousFunction.compLeft (α := ℝ) V'
+  have hΘ (f : ℝ →ᵇ F) (hf : ∀ t, f t ∈ s) (t : ℝ) : Θ f t = V' (f t) :=
+    BoundedContinuousFunction.compLeft_apply_of_continuousOn hV'n.continuousOn hV'K hf t
   -- The Sobolev embedding sends `ξ` affinely to the bounded continuous path `γ + ξ`.
   obtain ⟨ι, hιc, hι⟩ := exists_contDiff_add_toZeroAtInfty hγ hb hp
   -- Paths `δ / 4`-close to `ξ₀` stay `δ / 2` inside `s`.

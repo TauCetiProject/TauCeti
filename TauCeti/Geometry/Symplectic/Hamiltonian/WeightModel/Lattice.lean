@@ -286,21 +286,11 @@ of the moment map is the cone `{ν | ν(i(b_k)) ≤ 0 for all k}` cut out by the
 `ν(i(b_k)) = 0`. -/
 theorem range_weightMomentMap_of_basis :
     Set.range (weightMomentMap α) = {ν | ∀ k, ν (i (b k)) ≤ 0} := by
-  ext ν
-  constructor
-  · rintro ⟨x, rfl⟩ k
-    rw [weightMomentMap_apply_basis b hα]
-    nlinarith [sq_nonneg (x.1 k), sq_nonneg (x.2 k)]
-  · intro hν
-    refine ⟨(WithLp.toLp 2 fun k ↦ √(-2 * ν (i (b k))), 0), ?_⟩
-    -- Both functionals agree on the real basis `i(b_k)` of `𝔱`.
-    refine ContinuousLinearMap.ext fun ξ ↦ ?_
-    rw [← sum_apply_smul_of_basis h b hα ξ, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_smul, map_smul, weightMomentMap_apply_basis b hα]
-    simp only [PiLp.zero_apply]
-    rw [Real.sq_sqrt (by linarith [hν k])]
-    ring
+  have hb (k : ι) : h.isBaseChange.basis b k = i (b k) := by simp [IsBaseChange.basis_apply]
+  have hcoord (k : ι) : (h.isBaseChange.basis b).coord k = (α k).toLinearMap :=
+    (h.realCharacter_coord b k).symm.trans (h.eq_realCharacter (hα k)).symm
+  simpa only [hb] using (h.isBaseChange.basis b).range_weightMomentMap_of_repr fun ξ k ↦
+    LinearMap.congr_fun (hcoord k) ξ
 
 include h in
 /-- **The moment cone as a facet polyhedron.** For weights dual to a lattice basis `b`, the image

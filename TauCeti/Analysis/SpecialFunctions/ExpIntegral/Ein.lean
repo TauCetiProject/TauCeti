@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Series

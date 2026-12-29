@@ -19,7 +19,8 @@ with compact supports inside the chart sources such that `∑ᵢ χᵢ² = 1`. T
 which functionals on bundle tests are localized into function spaces on the model space, for
 instance the Sobolev spaces of
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential`. On a compact boundaryless
-manifold one always exists (`TauCeti.exists_squareChartPartition`).
+manifold one always exists (`TauCeti.exists_squareChartPartition`), and conversely a manifold with
+a square chart partition is compact (`TauCeti.SquareChartPartition.compactSpace`).
 
 Read in the `i`-th chart, the `i`-th cutoff is the complex test function `y ↦ χᵢ (cᵢ⁻¹ y)` on the
 chart target (`TauCeti.SquareChartPartition.chartCutoff`), supported in the compact image
@@ -29,6 +30,8 @@ chart target (`TauCeti.SquareChartPartition.chartCutoff`), supported in the comp
 
 * `TauCeti.SquareChartPartition`: finite chart data and a square partition of unity.
 * `TauCeti.exists_squareChartPartition`: existence on compact boundaryless manifolds.
+* `TauCeti.SquareChartPartition.compactSpace`: conversely, a manifold with a square chart
+  partition is compact.
 * `TauCeti.SquareChartPartition.ofIsSubordinate`: the square chart partition built from a finite
   bundle atlas, a partition of unity subordinate to its chart domains, and chart data whose sources
   contain those domains.
@@ -78,6 +81,17 @@ structure SquareChartPartition where
 namespace SquareChartPartition
 
 variable (A : SquareChartPartition ι I F V)
+
+include A in
+/-- **A manifold with a square chart partition is compact**: since the squares of the cutoffs sum
+to one, it is covered by the finitely many compact closed supports of the cutoffs. -/
+theorem compactSpace : CompactSpace M := by
+  refine ⟨(isCompact_iUnion A.isCompact_tsupport_cutoff).of_isClosed_subset isClosed_univ
+    fun x _ ↦ ?_⟩
+  by_contra h
+  simp only [mem_iUnion, not_exists] at h
+  have := A.sum_sq_cutoff x
+  simp [image_eq_zero_of_notMem_tsupport (h _)] at this
 
 /-! ### The cutoffs read in the charts -/
 

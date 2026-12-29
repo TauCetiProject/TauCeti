@@ -30,7 +30,9 @@ inclusions meets the generation hypothesis
 (`fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top`). So `H ⊔ K` is Galois over `K` when `H / F`
 is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
 (`isAbelianGalois_sup_right`), and restriction to `H` is injective when `H / F` is normal
-(`restrictRestrictAlgEquivMapHom_sup_injective`). Nothing is assumed about `K / F`.
+(`restrictRestrictAlgEquivMapHom_sup_injective`), with image the subgroup fixing `H ⊓ K` when
+`H / F` is finite Galois (`range_restrictRestrictAlgEquivMapHom_sup`). Nothing is assumed about
+`K / F`.
 If `H / F` and `K / F` are both normal with solvable automorphism groups, then so is `H ⊔ K`
 (`isSolvable_sup`).
 -/
@@ -102,6 +104,14 @@ theorem fixedField_range_restrictRestrictAlgEquivMapHom [IsGalois K L] :
     rw [← (algebraMap H L).injective.eq_iff, AlgEquiv.restrictNormal_commutes,
       AlgEquiv.restrictScalars_apply]
 
+/-- The restrictions of `Gal(L/K)` to a finite normal extension `H / F` are exactly the
+automorphisms of `H` that fix every element whose image in `L` comes from `K`. -/
+theorem range_restrictRestrictAlgEquivMapHom [FiniteDimensional F H] [IsGalois K L] :
+    (restrictRestrictAlgEquivMapHom F H K L).range =
+      ((IsScalarTower.toAlgHom F K L).fieldRange.comap
+        (IsScalarTower.toAlgHom F H L)).fixingSubgroup := by
+  rw [← fixedField_range_restrictRestrictAlgEquivMapHom, fixingSubgroup_fixedField]
+
 section Sup
 
 variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω] (H K : IntermediateField F Ω)
@@ -136,6 +146,29 @@ theorem restrictRestrictAlgEquivMapHom_sup_injective [Normal F H] :
   letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
   restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
     (fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top H K)
+
+/-- If `H / F` is finite Galois, then the restrictions to `H` of the automorphisms of `H ⊔ K`
+over `K` form the subgroup of `Gal(H/F)` fixing `H ⊓ K`. -/
+theorem range_restrictRestrictAlgEquivMapHom_sup [FiniteDimensional F H] [IsGalois F H] :
+    letI := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
+    letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
+    (restrictRestrictAlgEquivMapHom F H K ↥(H ⊔ K)).range =
+      (K.comap H.val).fixingSubgroup := by
+  let := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
+  let := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
+  have := isGalois_sup_right H K
+  have hK (y : K) : (algebraMap K ↥(H ⊔ K) y : Ω) = y := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact coe_inclusion le_sup_right y
+  have hH (x : H) : (algebraMap H ↥(H ⊔ K) x : Ω) = x := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact coe_inclusion le_sup_left x
+  rw [range_restrictRestrictAlgEquivMapHom]
+  congr 1
+  ext x
+  rw [mem_comap, mem_comap, AlgHom.mem_fieldRange]
+  simp only [IsScalarTower.coe_toAlgHom', Subtype.ext_iff, hK, hH, coe_val, Subtype.exists,
+    exists_prop, exists_eq_right]
 
 /-- If `H / F` is abelian, then `H ⊔ K` is abelian over `K`. -/
 theorem isAbelianGalois_sup_right [IsAbelianGalois F H] :

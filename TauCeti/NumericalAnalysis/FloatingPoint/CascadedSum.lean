@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
 public import TauCeti.NumericalAnalysis.FloatingPoint.TwoSum
 import Mathlib.Algebra.Order.BigOperators.Group.List
+import TauCeti.Data.List.TakeDrop
 import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.StandardModel
 
 /-!
@@ -158,13 +159,7 @@ private theorem abs_rnd_add_le (h : F.IsRoundToNearest rnd) {k : ℕ} {e d : ℝ
     simp only [value_def]
     push_cast
     ring
-  refine ⟨hed.trans ((le_abs_self _).trans (F.abs_le_maxFinite hmem)), ?_⟩
-  rw [abs_le] at hed ⊢
-  have h₁ := h.monotone hed.1
-  have h₂ := h.monotone hed.2
-  rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 hmem)] at h₁
-  rw [h.eq_of_mem hmem] at h₂
-  exact ⟨h₁, h₂⟩
+  exact ⟨hed.trans ((le_abs_self _).trans (F.abs_le_maxFinite hmem)), h.abs_round_le hmem hed⟩
 
 /-! ### The error bound -/
 
@@ -242,12 +237,10 @@ private theorem exists_stateBounds (h : F.IsRoundToNearest rnd) {x₀ : ℝ} (hx
   | nil => exact ⟨0, 0, by constructor <;> simp [hx₀]⟩
   | append_singleton xs x ih =>
     rw [List.length_append, List.length_singleton] at hn
+    obtain ⟨hinit, hlast⟩ := (List.forall_take_getElem_append_singleton_iff
+      (P := fun l x ↦ |(l.foldl (cascadedStep rnd) (x₀, 0)).1 + x| ≤ F.maxFinite)).1 hΩ
     obtain ⟨E, A, hp⟩ := ih (fun y hy ↦ hxs y (List.mem_append_left _ hy))
-      (natCast_mul_lt_one_of_le (Nat.le_succ _) hn) fun i hi ↦ by
-        have := hΩ i (by rw [List.length_append]; omega)
-        rwa [List.take_append_of_le_length hi.le, List.getElem_append_left hi] at this
-    have hlast := hΩ xs.length (by simp)
-    rw [List.take_left, List.getElem_concat_length rfl] at hlast
+      (natCast_mul_lt_one_of_le (Nat.le_succ _) hn) hinit
     simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, List.length_append,
       List.length_singleton, List.sum_append, List.sum_singleton, List.map_append, List.map_cons,
       List.map_nil, ← add_assoc]

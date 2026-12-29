@@ -93,8 +93,7 @@ private theorem exists_forall_lt_hamiltonianAction_add (hH : ContDiff ℝ 1 (unc
       (univ ×ˢ K))
     (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) {b b' : ℝ}
     (hbb' : b ≤ b')
-    (hgap : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hgap : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc b b').Subsingleton) :
     ∃ c ∈ Icc b b', ∀ η > 0, ∃ T : ℝ, ∀ v : ℝ × ℝ → V, ContDiff ℝ 2 v →
       (∀ s, Periodic (fun t ↦ v (s, t)) 1) → (∀ z, v z ∈ K) →
@@ -106,8 +105,7 @@ private theorem exists_forall_lt_hamiltonianAction_add (hH : ContDiff ℝ 1 (unc
         c - η < ω.hamiltonianAction H (fun t ↦ v (s + T, t))) ∧
       ∀ s, ω.hamiltonianAction H (fun t ↦ v (s, t)) ≤ b' →
         ω.hamiltonianAction H (fun t ↦ v (s - T, t)) < c + η := by
-  set Λ := ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}
+  set Λ := ω.hamiltonianAction H '' ω.periodicOrbitsIn H K
   obtain ⟨c₀, hc₀, M₀, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ hJper hJt
   -- The orbit actions in `[b, b']` are at most one value `c ∈ [b, b']`.
   obtain ⟨c, hc, hcΛ⟩ : ∃ c ∈ Icc b b', ∀ a ∈ Λ ∩ Icc b b', a = c := by
@@ -159,8 +157,7 @@ private theorem exists_forall_eventually_exists_forall_dist_lt
     (hL : ∀ k, LipschitzWith L (u k)) {σ σ' : ℕ → ℝ} {b b' : ℝ}
     (hσ : ∀ k, b ≤ ω.hamiltonianAction H (fun t ↦ u k (σ k, t)))
     (hσ' : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ' k, t)) ≤ b')
-    (hgap : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hgap : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc b b').Subsingleton)
     (hσσ' : Tendsto (fun k ↦ σ' k - σ k) atTop atTop) {ε : ℝ} (hε : 0 < ε) :
     ∃ a a' : ℝ, ∀ᶠ k in atTop, ∃ y : ℝ → V,
@@ -251,8 +248,7 @@ theorem tendstoUniformly_atTop_and_tendstoUniformly_atBot_of_tendsto_sub_atTop
     (hL : ∀ k, LipschitzWith L (u k)) {σ σ' τ : ℕ → ℝ} {b b' : ℝ}
     (hσ : ∀ k, b ≤ ω.hamiltonianAction H (fun t ↦ u k (σ k, t)))
     (hσ' : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ' k, t)) ≤ b')
-    (hgap : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hgap : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc b b').Subsingleton)
     (hτ : Tendsto (fun k ↦ τ k - σ k) atTop atTop) (hτ' : Tendsto (fun k ↦ σ' k - τ k) atTop atTop)
     {g g' : ℝ × ℝ → V} {x : ℝ → V}
@@ -348,8 +344,7 @@ theorem tendstoUniformly_atTop_of_forall_tendstoUniformly_atTop
     (hL : ∀ k, LipschitzWith L (u k)) {σ : ℕ → ℝ} {b b' : ℝ}
     (hσ : ∀ k, b ≤ ω.hamiltonianAction H (fun t ↦ u k (σ k, t)))
     (hA : ∀ k s, ω.hamiltonianAction H (fun t ↦ u k (s, t)) ≤ b')
-    (hgap : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hgap : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc b b').Subsingleton)
     {x : ℝ → V} (hux : ∀ k, TendstoUniformly (fun s t ↦ u k (s, t)) x atTop) {g : ℝ × ℝ → V}
     (hg : ∀ z, Tendsto (fun k ↦ u k (z + (σ k, 0))) atTop (𝓝 (g z))) :
@@ -397,8 +392,7 @@ theorem tendstoUniformly_atBot_of_forall_tendstoUniformly_atBot
     (hL : ∀ k, LipschitzWith L (u k)) {σ' : ℕ → ℝ} {b b' : ℝ}
     (hσ' : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ' k, t)) ≤ b')
     (hA : ∀ k s, b ≤ ω.hamiltonianAction H (fun t ↦ u k (s, t)))
-    (hgap : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hgap : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc b b').Subsingleton)
     {x : ℝ → V} (hux : ∀ k, TendstoUniformly (fun s t ↦ u k (s, t)) x atBot) {g' : ℝ × ℝ → V}
     (hg' : ∀ z, Tendsto (fun k ↦ u k (z + (σ' k, 0))) atTop (𝓝 (g' z))) :
@@ -452,10 +446,8 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_and_tendstoUniform
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : ∀ k, LipschitzWith L (u k)) {m : ℕ} {b : Fin (m + 1) → ℝ} (hb : StrictMono b)
-    (hbreg : ∀ i, b i ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
-    (hgap : ∀ i : Fin m, (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+    (hbreg : ∀ i, b i ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
+    (hgap : ∀ i : Fin m, (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
         Icc (b i.castSucc) (b i.succ)).Subsingleton)
     {σ : Fin (m + 1) → ℕ → ℝ}
     (hσ : ∀ i k, ω.hamiltonianAction H (fun t ↦ u k (σ i k, t)) = b i) :

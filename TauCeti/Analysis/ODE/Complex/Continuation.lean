@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Analysis.ODE.Complex.SolutionGerm
 public import TauCeti.Analysis.Complex.Conformal.GlobalBranch
+import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Continuation of solutions of complex linear differential equations
@@ -19,26 +24,33 @@ of the path.
 `LinearEquation.IsSolutionNear.continuesInside` supplies the hypothesis of the monodromy theorem.
 `IsAnalyticContinuationAlong.isSolutionNear` preserves the equation for a caller's continuation.
 
-The subdivision `exists_monotone_Icc_subset_open_cover_unitInterval` splits the compact parameter
-interval into pieces whose images lie in discs inside the domain. The disc initial-value theorem
-`LinearEquation.initialJetEquivOfEqEBall` and germ uniqueness
+The disc initial-value theorem `LinearEquation.initialJetEquivOfEqEBall` and germ uniqueness
 `LinearEquation.initialJetGermEquiv_symm_apply` supply
-`LinearEquation.IsSolutionNear.exists_isSolutionNear_eball` to extend the germ across each piece.
-`IsAnalyticContinuationAlong.union` glues the pieces.
+`LinearEquation.IsSolutionNear.exists_isSolutionNear_eball`, which extends a solution germ over a
+disc inside the domain. `exists_isAnalyticContinuationAlong_of_forall_exists_nhds` glues these
+extensions along the path.
 
-On a simply connected domain, the monodromy theorem `TauCeti.ContinuesInside.exists_analyticOnNhd`
-turns every local solution into the germ of a global solution
-(`LinearEquation.IsSolutionNear.exists_isSolution`); the global branch solves the equation because
-continuation preserves it. Hence every unscaled initial jet has a unique solution on the whole
+On a simply connected domain, every local solution is the germ of a global solution
+(`LinearEquation.IsSolutionNear.exists_isSolution`), by the monodromy theorem in the form
+`TauCeti.exists_analyticOnNhd_of_forall_exists_nhds`, whose global branch keeps the property of
+solving the equation. Hence every unscaled initial jet has a unique solution on the whole
 domain (`LinearEquation.exists_isSolution_of_isSimplyConnected`), the initial jet at any point is a
 linear isomorphism `LinearEquation.initialJetEquivOfIsSimplyConnected` from the solution space onto
 `Fin n → ℂ`, and the solution space has dimension `n`
 (`LinearEquation.finrank_solutionSpace_of_isSimplyConnected`).
 
+For an equation that is not monic, or has singular coefficients, but whose coefficients do not all
+vanish at any point near a point of a set `U`, suppose that near each point of `U` there is a full
+basis of solutions that become analytic at that point after multiplication by a function `Q`. Then
+for every local solution `g` such that `Q g` is analytic at the base point, `Q g` continues along
+every path in `U` (`ContinuesInside.of_solutionBasis`).
+
 ## References
 
 * Gerald Teschl, *Ordinary Differential Equations and Dynamical Systems*, §4.3, Theorem 4.7 and
   its proof.
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
+  38 (2025), proof of Corollary 2.0.5, p. 636.
 -/
 
 public section
@@ -50,32 +62,14 @@ namespace TauCeti.LinearEquation
 
 variable {U : Opens ℂ} {n : ℕ} {E : LinearEquation U n}
 
-private theorem continuation_step {γ : I → ℂ} (hγ : Continuous γ) {a b : I} (hab : a ≤ b)
-    {F : I → ℂ → ℂ} (hF : IsAnalyticContinuationAlong F γ (Iic a))
-    (hsol : ∀ t ≤ a, E.IsSolutionNear (γ t) (F t)) {g : ℂ → ℂ}
-    (hg : ∀ t ∈ Icc a b, E.IsSolutionNear (γ t) g)
-    (hga : g =ᶠ[𝓝 (γ a)] F a) :
-    ∃ G : I → ℂ → ℂ, IsAnalyticContinuationAlong G γ (Iic b) ∧
-      (∀ t ≤ b, E.IsSolutionNear (γ t) (G t)) ∧ G 0 = F 0 := by
-  let G : I → ℂ → ℂ := fun t ↦ if t ≤ a then F t else g
-  have hleft : IsAnalyticContinuationAlong G γ (Iic a) :=
-    hF.congr fun t ht ↦ by simp [G, mem_Iic.mp ht]
-  have hright : IsAnalyticContinuationAlong G γ (Icc a b) := by
-    apply (IsAnalyticContinuationAlong.const hγ.continuousOn
-      (fun t ht ↦ (hg t ht).analyticAt)).congr
-    intro t ht
-    by_cases hta : t ≤ a
-    · have hta' : t = a := le_antisymm hta ht.1
-      subst t
-      simpa only [G, ite_eq_left le_rfl] using hga.symm
-    · simp [G, hta]
-  refine ⟨G, ?_, ?_, by simp [G]⟩
-  · simpa only [Iic_union_Icc_eq_Iic hab] using hleft.union hright isClosed_Iic isClosed_Icc
-  · intro t ht
-    dsimp only [G]
-    split_ifs with hta
-    · exact hsol t hta
-    · exact hg t ⟨le_of_not_ge hta, ht⟩
+/-- Near every point of the coefficient domain, all solution germs extend to a common disc. -/
+private theorem exists_nhds_forall_exists_isSolutionNear {z : ℂ} (hz : z ∈ U) :
+    ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, E.IsSolutionNear w f →
+      ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, E.IsSolutionNear w' g := by
+  obtain ⟨r, hr, hball⟩ := EMetric.mem_nhds_iff.mp (U.isOpen.mem_nhds hz)
+  refine ⟨_, Metric.eball_mem_nhds z hr, fun w hw f hf ↦ ?_⟩
+  obtain ⟨g, hg, hgf⟩ := hf.exists_isSolutionNear_eball (SetLike.coe_subset_coe.mp hball) hw
+  exact ⟨g, hgf, hg⟩
 
 /-- A local solution of an analytic linear equation continues along every continuous path in its
 coefficient domain, remaining a local solution throughout the path. -/
@@ -83,41 +77,8 @@ theorem IsSolutionNear.exists_isAnalyticContinuationAlong {γ : I → ℂ} {f : 
     (hf : E.IsSolutionNear (γ 0) f) (hγ : Continuous γ) (hγU : ∀ t, γ t ∈ U) :
     ∃ F : I → ℂ → ℂ, IsAnalyticContinuationAlong F γ univ ∧
       F 0 =ᶠ[𝓝 (γ 0)] f ∧ ∀ t, E.IsSolutionNear (γ t) (F t) := by
-  choose r hr hball using fun t ↦ Metric.isOpen_iff.mp U.isOpen (γ t) (hγU t)
-  obtain ⟨t, ht0, htmono, ⟨m, hm⟩, htsub⟩ :=
-    exists_monotone_Icc_subset_open_cover_unitInterval
-      (fun i ↦ Metric.isOpen_ball.preimage hγ)
-      (fun u _ ↦ mem_iUnion.mpr ⟨u, Metric.mem_ball_self (hr u)⟩)
-  have hind : ∀ k, ∃ F : I → ℂ → ℂ, IsAnalyticContinuationAlong F γ (Iic (t k)) ∧
-      (∀ u ≤ t k, E.IsSolutionNear (γ u) (F u)) ∧ F 0 =ᶠ[𝓝 (γ 0)] f := by
-    intro k
-    induction k with
-    | zero =>
-      rw [ht0]
-      have hlocal : ∀ u ≤ (0 : I), E.IsSolutionNear (γ u) f := by
-        intro u hu
-        obtain rfl : u = 0 := le_antisymm hu unitInterval.nonneg'
-        exact hf
-      exact ⟨fun _ ↦ f, IsAnalyticContinuationAlong.const hγ.continuousOn
-        (fun u hu ↦ (hlocal u hu).analyticAt), hlocal, .rfl⟩
-    | succ k ih =>
-      obtain ⟨F, hF, hsol, hF0⟩ := ih
-      obtain ⟨i, hi⟩ := htsub k
-      have hak := hi ⟨le_rfl, htmono k.le_succ⟩
-      have hdisc :
-          (⟨Metric.eball (γ i) (ENNReal.ofReal (r i)), Metric.isOpen_eball⟩ : Opens ℂ) ≤ U := by
-        apply SetLike.coe_subset_coe.mp
-        simpa only [Opens.coe_mk, Metric.eball_ofReal] using hball i
-      obtain ⟨g, hg, hga⟩ := (hsol (t k) le_rfl).exists_isSolutionNear_eball hdisc
-        (by simpa only [Metric.eball_ofReal, mem_preimage] using hak)
-      obtain ⟨G, hG, hGsol, hG0⟩ := continuation_step hγ (htmono k.le_succ) hF hsol
-        (fun u hu ↦ hg (γ u) (by simpa only [Metric.eball_ofReal, mem_preimage] using hi hu)) hga
-      exact ⟨G, hG, hGsol, hG0 ▸ hF0⟩
-  obtain ⟨F, hF, hsol, hF0⟩ := hind m
-  rw [hm m le_rfl] at hF hsol
-  have hIic : Iic (1 : I) = univ := eq_univ_of_forall fun _ ↦ unitInterval.le_one'
-  rw [hIic] at hF
-  exact ⟨F, hF, hF0, fun u ↦ hsol u unitInterval.le_one'⟩
+  exact exists_isAnalyticContinuationAlong_of_forall_exists_nhds (P := E.IsSolutionNear) (U := U)
+    (fun _ _ h ↦ h.analyticAt) (fun _ ↦ exists_nhds_forall_exists_isSolutionNear) hγ hγU hf
 
 /-- A germ solving an analytic linear equation continues inside its coefficient domain. -/
 theorem IsSolutionNear.continuesInside {a : ℂ} {f : ℂ → ℂ} (hf : E.IsSolutionNear a f) :
@@ -174,18 +135,11 @@ variable {U : Opens ℂ} {n : ℕ} {E : LinearEquation U n} {a : ℂ} {y : ℂ �
 of `E` near a point of the domain agrees near that point with a solution on the whole domain. -/
 theorem IsSolutionNear.exists_isSolution (hU : IsSimplyConnected (U : Set ℂ))
     (hy : E.IsSolutionNear a y) : ∃ F : ℂ → ℂ, E.IsSolution F ∧ F =ᶠ[𝓝 a] y := by
-  obtain ⟨F, hF, hFy⟩ := hy.continuesInside.exists_analyticOnNhd U.isOpen hU hy.mem
-  refine ⟨F, (isSolution_iff _ _).mpr ⟨hF, fun z hz ↦ ?_⟩, hFy⟩
-  -- `F` continues itself along a path from `a` to `z`, starting at a solution germ.
-  have hjoin := hU.isPathConnected.joinedIn a hy.mem z hz
-  have hcont : IsAnalyticContinuationAlong (fun _ ↦ F) hjoin.somePath univ :=
-    .const hjoin.somePath.continuous.continuousOn fun t _ ↦ hF _ (hjoin.somePath_mem t)
-  have h0 : E.IsSolutionNear (hjoin.somePath 0) F := by
-    rw [hjoin.somePath.source]
-    exact hy.congr hFy.symm
-  obtain ⟨-, -, hzE⟩ := (isSolutionNear_iff.mp (hcont.isSolutionNear isPreconnected_univ
-    (fun t _ ↦ hjoin.somePath_mem t) (mem_univ 0) (mem_univ 1) h0)).self_of_nhds
-  simpa only [hjoin.somePath.target] using hzE
+  obtain ⟨F, hF, hFy, hFE⟩ := exists_analyticOnNhd_of_forall_exists_nhds (P := E.IsSolutionNear)
+    U.isOpen hU (fun _ _ h ↦ h.analyticAt) (fun _ _ _ hfg hf ↦ hf.congr hfg)
+    (fun _ ↦ exists_nhds_forall_exists_isSolutionNear) hy.mem hy
+  exact ⟨F, (isSolution_iff _ _).mpr ⟨hF, fun z hz ↦
+    (isSolutionNear_iff.mp (hFE z hz)).self_of_nhds.2.2⟩, hFy⟩
 
 /-- On a simply connected domain, every unscaled initial jet at a point of the domain is the jet of
 a solution on the whole domain. -/
@@ -275,3 +229,72 @@ theorem finrank_solutionSpace_of_isSimplyConnected (hU : IsSimplyConnected (U : 
   simpa using (E.initialJetEquivOfIsSimplyConnected hU ha).finrank_eq
 
 end TauCeti.LinearEquation
+
+namespace TauCeti
+
+/-- **Continuation through singular points.** Let `∑ i ≤ n, aᵢ y⁽ⁱ⁾ = 0` be a linear differential
+equation whose coefficients do not all vanish at any point near a point of `U`. Suppose that near
+each `α ∈ U` there are `n` linearly independent solutions `f₁, …, fₙ`, analytic on a punctured
+neighbourhood of `α`, such that every product `Q fⱼ` extends to a function analytic at `α`. Let `g`
+be a solution on a punctured neighbourhood of `z₀` such that `Q g` extends to a function `h`
+analytic at `z₀`. Then `h` continues along every path in `U` that starts at `z₀`.
+
+If the `fⱼ` are meromorphic at `α`, the condition on `Q fⱼ` says that `Q` clears the pole of
+`fⱼ`. -/
+theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → ℂ} {Q : ℂ → ℂ}
+    {U : Set ℂ} (ha : ∀ α ∈ U, ∀ᶠ z in 𝓝[≠] α, ∃ i, a i z ≠ 0)
+    (hU : ∀ α ∈ U, ∃ f : Fin n → ℂ → ℂ, (∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (f j) z) ∧
+      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+      (∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (f j) z = 0) ∧
+      ∀ j, ∃ h, AnalyticAt ℂ h α ∧ Q * f j =ᶠ[𝓝[≠] α] h) {z₀ : ℂ} {g h : ℂ → ℂ}
+    (hg : ∀ᶠ z in 𝓝[≠] z₀, AnalyticAt ℂ g z)
+    (hgsol : ∀ᶠ z in 𝓝[≠] z₀, ∑ i, a i z * iteratedDeriv i g z = 0)
+    (hh : AnalyticAt ℂ h z₀) (hgh : Q * g =ᶠ[𝓝[≠] z₀] h) : ContinuesInside h U z₀ := by
+  refine .of_forall_exists_nhds (P := fun z h ↦ AnalyticAt ℂ h z ∧ ∃ g : ℂ → ℂ,
+    ∀ᶠ w in 𝓝[≠] z, AnalyticAt ℂ g w ∧ ∑ i, a i w * iteratedDeriv i g w = 0 ∧ Q w * g w = h w)
+    (fun _ _ h ↦ h.1) (fun α hα ↦ ?_) ⟨hh, g, hg.and (hgsol.and hgh)⟩
+  obtain ⟨f, hf, hli, hsol, hQ⟩ := hU α hα
+  choose k hk hfk using hQ
+  -- On a small disc about `α` the `f j` are analytic solutions away from `α`.
+  obtain ⟨r, hr, hB⟩ := Metric.eventually_nhds_iff_ball.1 <|
+    (eventually_all.2 fun j ↦ (hk j).eventually_analyticAt).and <| eventually_nhdsWithin_iff.1 <|
+      (ha α hα).and <| eventually_all.2 fun j ↦ (hf j).and <| (hsol j).and (hfk j)
+  choose hkB haB hfB using hB
+  refine ⟨_, Metric.ball_mem_nhds α hr, fun w hw u ⟨hu, g, hg⟩ ↦ ?_⟩
+  -- The `f j` stay independent near `w`, so the solution `g` is a combination of them near `w`.
+  have hball {v : ℂ} (hv : v ∈ Metric.ball α r) : ∀ᶠ z in 𝓝[≠] v, z ∈ Metric.ball α r ∧ z ≠ α :=
+    .and (nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds hv))
+      (nhdsWithin_compl_singleton_le v α self_mem_nhdsWithin)
+  have hB' := hball hw
+  have hliw := AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected
+    (S := Metric.ball α r \ {α}) (fun j z hz ↦ (hfB z hz.1 hz.2 j).1)
+    (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
+    (sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _)
+    (by simpa only [smul_eq_mul] using hli)
+    ((eq_or_ne w α).imp_right fun h ↦ ⟨hw, h⟩)
+  obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt
+    (hB'.mono fun z hz ↦ haB z hz.1 hz.2)
+    (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).1)
+    (by simpa only [smul_eq_mul] using hliw)
+    (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).2.1)
+    (hg.mono fun _ h ↦ h.1) (hg.mono fun _ h ↦ h.2.1)
+  have hka : ∀ v ∈ Metric.ball α r, AnalyticAt ℂ (fun z ↦ ∑ j, c j * k j z) v := fun v hv ↦
+    Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hkB v hv j)
+  refine ⟨fun z ↦ ∑ j, c j * k j z, ?_, fun v hv ↦ ⟨hka v hv, fun z ↦ ∑ j, c j * f j z, ?_⟩⟩
+  · refine (ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE (hka w hw).continuousAt
+      hu.continuousAt).1 ?_
+    filter_upwards [hB', hc, hg] with z hz hcz hgz
+    rw [← hgz.2.2, hcz, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [← (hfB z hz.1 hz.2 j).2.2, Pi.mul_apply, mul_left_comm]
+  · filter_upwards [hball hv] with z hz
+    have hfz := hfB z hz.1 hz.2
+    have hs := sum_smul_iteratedDeriv_sum_eq_zero (a := (a · z))
+      (fun j ↦ (hfz j).1.contDiffAt) (by simpa only [smul_eq_mul] using fun j ↦ (hfz j).2.1) c
+    simp only [smul_eq_mul] at hs
+    refine ⟨Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hfz j).1, hs, ?_⟩
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [← (hfz j).2.2, Pi.mul_apply, mul_left_comm]
+
+end TauCeti

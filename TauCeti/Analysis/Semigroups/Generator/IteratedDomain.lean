@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.DomainPow
 

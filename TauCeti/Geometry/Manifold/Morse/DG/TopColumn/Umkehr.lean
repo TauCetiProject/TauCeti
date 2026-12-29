@@ -60,6 +60,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the Umkehr map preserves exactly the classes with nonzero component at the maximum.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`: the Umkehr map of the inclusion of a
   point vanishes on a class exactly when its component at the maximum does.
+* `bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq`: it is bijective in a degree exactly
+  when the component at the maximum is.
 
 ## References
 
@@ -318,6 +320,68 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax hall _).symm.trans ?_
   exact dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
     hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hν hu α
+
+include hxmax hzmax in
+/-- **The Umkehr map of the inclusion of a point is bijective exactly when the component at the
+maximum is.** Under the hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`, the
+shriek map `i_!` is bijective on DG Morse homology in degree `k` exactly when the component at the
+maximum of `-f₁` is bijective there, from the DG Morse homology of `M'` in degree `k` onto the
+cohomology of `𝓕` in degree `k + n'`. -/
+theorem bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
+    (hν : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁),
+      manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = finrank ℝ E' → z ≠ zmax →
+      (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+        Tm T).ν (Set.equivOfEq criticalPoints_neg z) (Set.equivOfEq criticalPoints_neg xmax) = 0)
+    (hu : IsUnit (ContinuationCocycle.indexClassicalClass
+          (loopChain_isDGAlgebra Y y₀ R)
+          (fun _ _ hxy ↦ (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+            hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
+              (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
+          (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
+          (congrArg (fun n : ℕ ↦ -(n : ℤ))
+            ((hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax).trans
+              (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).symm))))
+    (k : ℤ) :
+    Function.Bijective ((HomologicalComplex.homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+          hg H Tm T 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom ↔
+      Function.Bijective ((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+          (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k) := by
+  -- The component at the point `x_max`, the only critical point of `-f₀`, is bijective.
+  have hb₀ := (hX₀.neg hf₀).bijective_dgMorseMaxComponent_of_forall_eq hf₀.neg
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+      (Set.equivOfEq criticalPoints_neg x) y : Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+    (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₀) (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)
+    ((DGLocalSystem.pullback R g hg).obj 𝓕) hxmax hall (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
+  -- The class of the entry has degree zero, so it acts bijectively on each degree.
+  have hA := 𝓕.isDGRightModule.bijective_cohomologyGradingAction_of_isUnit
+    (ContinuationCocycle.indexClassicalClass_mem_cohomologyGrading_zero ..) hu
+      (k + finrank ℝ E')
+  set eC := DGRightModuleCat.restrictScalarsCohomologyGradingEquiv (loopChainMap R g hg) 𝓕
+    (k + ((finrank ℝ E' : ℤ) - finrank ℝ E) + finrank ℝ E)
+  set eQ := LinearEquiv.ofEq (𝓕.isDGRightModule.cohomologyGrading (k + finrank ℝ E'))
+    (𝓕.isDGRightModule.cohomologyGrading (k + ((finrank ℝ E' : ℤ) - finrank ℝ E) + finrank ℝ E))
+    (by rw [add_assoc, sub_add_cancel])
+  set s := ((finrank ℝ E' : ℤ) * k).negOnePow *
+    ((finrank ℝ E : ℤ) * (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))).negOnePow
+  -- Up to these bijections, `i_!` and the component at `z_max` agree, by the formula for `φ_!`.
+  refine (((eC.bijective.comp hb₀).of_comp_iff' _).symm.trans (iff_of_eq (congrArg _
+    (funext fun α ↦ Subtype.ext ?_)))).trans
+      (((MulAction.bijective s).comp (eQ.bijective.comp hA)).of_comp_iff' _)
+  refine (DGRightModuleCat.coe_restrictScalarsCohomologyGradingEquiv_apply ..).trans
+    ((coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hν α).trans ?_)
+  exact (((Submodule.coe_smul_of_tower s _).trans (congrArg (s • ·)
+    ((LinearEquiv.coe_ofEq_apply _ _).trans
+      (𝓕.isDGRightModule.coe_cohomologyGradingAction_apply _ _ _))))).symm
 
 end IsAdaptedPseudoGradient
 

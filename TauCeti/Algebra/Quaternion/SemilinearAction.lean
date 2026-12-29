@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.QuaternionBasis
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -65,6 +65,8 @@ algebra (Ichino–Prasanna, §5.2).
   `TauCeti.QuaternionAlgebra.rightAction_op_j`: `E` acts through its module structure and `j`
   acts by `L`.
 * `TauCeti.QuaternionAlgebra.rightAction_apply`: `x · (p + j q) = p x + q L x`.
+* `TauCeti.QuaternionAlgebra.coe_rightAction_restrict`: an `L`-stable submodule is a right
+  `B`-submodule, whose action is that of the restriction of `L`.
 * `TauCeti.QuaternionAlgebra.skewHermitianForm_rightAction_right`: `⟨x, y γ⟩ = ⟨x, y⟩ γ`.
 * `TauCeti.QuaternionAlgebra.skewHermitianForm_swap`: `⟨y, x⟩ = -⟨x, y⟩*`.
 * `TauCeti.QuaternionAlgebra.skewHermitianForm_rightAction_left`: `⟨x β, y⟩ = β* ⟨x, y⟩`.
@@ -114,8 +116,8 @@ variable [Module R X] [IsScalarTower R (QuadraticAlgebra R a b) X]
 private def basisAux (L : X →ₛₗ[starRingEnd E] X) (hL : ∀ x, L (L x) = algebraMap R E c • x) :
     Basis (Module.End R X)ᵐᵒᵖ a b c where
   i := op (Algebra.lsmul R R X (ω : E))
-  j := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap)
-  k := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap *
+  j := op (L.restrictScalarsₛₗ QuadraticAlgebra.star_algebraMap)
+  k := op (L.restrictScalarsₛₗ QuadraticAlgebra.star_algebraMap *
     Algebra.lsmul R R X (ω : E))
   i_mul_i := by
     rw [← op_mul, ← map_mul]
@@ -207,6 +209,30 @@ theorem rightModule_smul (y : ℍ[R,a,b,c]ᵐᵒᵖ) (x : X) :
     letI := rightModule L hL
     y • x = rightAction L hL y x :=
   (rfl)
+
+/-! ### Restriction to a stable submodule -/
+
+section Restrict
+
+variable {p : Submodule (QuadraticAlgebra R a b) X} (hp : ∀ x ∈ p, L x ∈ p)
+
+include hL in
+/-- The relation `L ∘ L = c` restricts to an `L`-stable submodule `p`, so that `p` is a right
+`ℍ[R,a,b,c]`-module in which `j` acts by the restriction of `L`. -/
+theorem restrict_restrict_eq_algebraMap_smul (x : p) :
+    L.restrict hp (L.restrict hp x) = algebraMap R (QuadraticAlgebra R a b) c • x :=
+  Subtype.ext (by
+    rw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, hL, Submodule.coe_smul])
+
+/-- The right action on an `L`-stable submodule `p`, through the restriction of `L`, is the
+restriction of the right action on `X`: `p` is a right `ℍ[R,a,b,c]`-submodule of `X`. -/
+theorem coe_rightAction_restrict (y : ℍ[R,a,b,c]) (x : p) :
+    (rightAction (L.restrict hp) (restrict_restrict_eq_algebraMap_smul L hL hp) (op y) x : X) =
+      rightAction L hL (op y) x := by
+  rw [rightAction_apply, rightAction_apply, Submodule.coe_add, Submodule.coe_smul,
+    Submodule.coe_smul, LinearMap.restrict_apply]
+
+end Restrict
 
 /-! ### The skew-Hermitian form -/
 

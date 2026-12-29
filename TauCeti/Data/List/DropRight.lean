@@ -13,6 +13,9 @@ public import Mathlib.Data.List.DropRight
 The last `n` entries of `l` form a suffix of `l` (`List.rtake_suffix`) of length
 `min n l.length` (`List.length_rtake`). A suffix `l₁` of `l₂` has the same last `n` entries as
 `l₂` when `n ≤ l₁.length` (`List.IsSuffix.rtake_eq`).
+
+The suffix `l.rtakeWhile p` is the longest suffix of `l` all of whose entries satisfy `p`
+(`List.suffix_rtakeWhile_iff`).
 -/
 
 public section
@@ -41,5 +44,15 @@ entries. -/
 theorem IsSuffix.rtake_eq (h : l₁ <:+ l₂) (hn : n ≤ l₁.length) : l₂.rtake n = l₁.rtake n := by
   obtain ⟨t, rfl⟩ := h
   rw [rtake, rtake, length_append, Nat.add_sub_assoc hn, drop_length_add_append]
+
+/-- The suffixes of `l.rtakeWhile p` are the suffixes of `l` all of whose entries satisfy `p`. -/
+theorem suffix_rtakeWhile_iff {p : α → Bool} :
+    l₁ <:+ l₂.rtakeWhile p ↔ l₁ <:+ l₂ ∧ ∀ a ∈ l₁, p a := by
+  refine ⟨fun h ↦ ⟨h.trans (rtakeWhile_suffix p l₂), fun a ha ↦ mem_rtakeWhile_imp (h.subset ha)⟩,
+    ?_⟩
+  rintro ⟨⟨t, rfl⟩, h⟩
+  rw [rtakeWhile, reverse_append, takeWhile_append_of_pos fun a ha ↦ h a (mem_reverse.1 ha),
+    reverse_append, reverse_reverse]
+  exact suffix_append _ _
 
 end List

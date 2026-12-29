@@ -13,8 +13,9 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
-import TauCeti.RingTheory.HahnSeries.PowerSeries
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Formal currents and their order filtration
@@ -30,14 +31,16 @@ currents of a perfect Lie algebra are perfect.
 Every current has a finite lower bound. The coefficient, order and truncation API
 also applies to any coefficient module, without a Lie structure.
 
-When `L` is free, coefficients determine a current. For any coefficient module, membership
+When `L` is projective, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
 make the filtration independent of a choice of basis. A power-series current that vanishes modulo
-`Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
+`Xⁿ` has order at least `n`, again for any coefficient module; for `n = 0` this gives exactly the
+currents of order at least `0`. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
-`L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
-below some order is the coefficient family of a current.
+`L`-valued Laurent series. When `L` is finite, projective or not, every coefficient family vanishing
+below some order is the coefficient family of a current. The coefficients also detect the currents
+`W((t))` in a submodule `W` with projective quotient `L ⧸ W`.
 
 Polynomial currents embed through `LieAlgebra.ExtendScalars.map` and the existing
 Laurent-polynomial inclusion. Their coefficients agree with Mathlib's
@@ -129,13 +132,34 @@ theorem _root_.HahnModule.coeff_tensorProductToHahnModule {V : Type*}
   | add u v hu hv =>
     simp only [map_add, HahnModule.of_symm_add, HahnSeries.coeff_add, hu, hv]
 
-/-- Coefficients determine a formal current over a free coefficient module. -/
+/-- Coefficients determine a formal current over a projective coefficient module. -/
 @[ext]
-theorem ext [Module.Free R L] {u v : currentAlgebra R L}
+theorem ext [Module.Projective R L] {u v : currentAlgebra R L}
     (h : ∀ n, coeff R L n u = coeff R L n v) : u = v := by
   apply HahnModule.tensorProductToHahnModule_injective
   ext n
   simpa only [HahnModule.coeff_tensorProductToHahnModule] using h n
+
+/-- The coefficients of the image of a formal current under a linear map of coefficient modules. -/
+@[simp]
+theorem coeff_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    (u : currentAlgebra R L) (n : ℤ) :
+    coeff R V n (f.baseChange R⸨X⸩ u) = f (coeff R L n u) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul g x => simp
+  | add u v hu hv => simp only [map_add, hu, hv]
+
+variable {R L} in
+/-- A formal current lies in the extension of scalars of a submodule `W` exactly when all its
+coefficients lie in `W`, provided that `L ⧸ W` is projective. -/
+theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Projective R (L ⧸ W)]
+    {u : currentAlgebra R L} : u ∈ W.baseChange R⸨X⸩ ↔ ∀ n, coeff R L n u ∈ W := by
+  rw [← W.ker_mkQ, ← LinearMap.ker_baseChange_of_surjective _ _ W.mkQ_surjective,
+    LinearMap.mem_ker]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ext R _ fun n ↦ ?_⟩
+  · rw [LinearMap.mem_ker, ← coeff_baseChange, h, map_zero]
+  · rw [coeff_baseChange, map_zero]
+    exact h n
 
 /-- Over a finite coefficient module, every coefficient family vanishing below some order is the
 coefficient family of a formal current. Freeness is not needed. -/
@@ -187,9 +211,9 @@ theorem orderSubmodule_antitone : Antitone (orderSubmodule R L) := by
   rintro u ⟨f, x, hf, rfl⟩
   exact tmul_mem_orderSubmodule R L M ((WithTop.coe_le_coe.mpr hMN).trans hf) x
 
-/-- The order filtration is separated over a free coefficient module. -/
+/-- The order filtration is separated over a projective coefficient module. -/
 @[simp]
-theorem iInf_orderSubmodule [Module.Free R L] :
+theorem iInf_orderSubmodule [Module.Projective R L] :
     ⨅ N, orderSubmodule R L N = ⊥ := by
   apply le_antisymm _ bot_le
   intro u hu
@@ -231,6 +255,21 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | zero => simp
   | add u v _ _ hu hv => simpa only [smul_add] using Submodule.add_mem _ hu hv
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
+
+variable {R L} in
+/-- The extension of scalars of a linear map of coefficient modules preserves the orders of
+currents. -/
+theorem baseChange_mem_orderSubmodule {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    {N : ℤ} {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L N) :
+    f.baseChange R⸨X⸩ u ∈ orderSubmodule R V N := by
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨g, x, hg, rfl⟩ := hu
+    rw [LinearMap.baseChange_tmul]
+    exact tmul_mem_orderSubmodule R V N hg _
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
 
 variable {R L} in
 /-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
@@ -337,6 +376,37 @@ theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
       exact hu n
   simpa [ht] using (orderSubmodule R L N).neg_mem
     (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L N u)
+
+/-- **The currents of order at least `0` are the power-series currents**, for any coefficient
+module. -/
+theorem orderSubmodule_zero :
+    orderSubmodule R L 0 =
+      LinearMap.range ((HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L) := by
+  have h (f : R⸨X⸩) : ((0 : ℤ) : WithTop ℤ) ≤ f.orderTop ↔
+      ∃ g, HahnSeries.ofPowerSeriesAlg ℤ R g = f := by
+    rw [WithTop.coe_zero, HahnSeries.zero_le_orderTop_iff,
+      ← TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order, Set.mem_range,
+      HahnSeries.coe_ofPowerSeriesAlg]
+  rw [orderSubmodule_def, LinearMap.rTensor_def, TensorProduct.range_map_eq_span_tmul]
+  congr 1
+  ext u
+  simp only [h, Set.mem_ofPred_eq, AlgHom.toLinearMap_apply, LinearMap.id_apply]
+  aesop
+
+variable {R L} in
+/-- A current of order at least `0` with values in a submodule `W` is a power-series current with
+values in `W`. -/
+theorem exists_mem_baseChange_rTensor_ofPowerSeriesAlg_eq {W : Submodule R L}
+    {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L 0) (hW : u ∈ W.baseChange R⸨X⸩) :
+    ∃ v ∈ W.baseChange R⟦X⟧, (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L v = u := by
+  obtain ⟨y, rfl⟩ := hW
+  have hy : y ∈ orderSubmodule R W 0 := (mem_orderSubmodule_iff R W 0 y).2 fun n hn ↦
+    W.injective_subtype <| by
+      rw [← coeff_baseChange, coeff_eq_zero_of_mem_orderSubmodule R L hu hn, map_zero]
+  rw [orderSubmodule_zero] at hy
+  obtain ⟨z, rfl⟩ := hy
+  exact ⟨W.subtype.baseChange R⟦X⟧ z, ⟨z, rfl⟩,
+    LinearMap.rTensor_baseChange (HahnSeries.ofPowerSeriesAlg ℤ R) z W.subtype⟩
 
 /-- Polynomial currents of order below `N`, spanned by the modes `t^m ⊗ x` with `m < N`. For
 `N = 0` these are the negative currents `t⁻¹ L[t⁻¹]`. -/
@@ -653,6 +723,23 @@ theorem isCompl_truncSubmodule_orderSubmodule (N : ℤ) :
     rw [← add_sub_cancel (ofLoop R L (trunc R L N u)) u]
     exact Submodule.add_mem_sup (ofLoop_trunc_mem_truncSubmodule R L N u)
       (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
+
+variable {R L} in
+/-- Two linear maps from the currents modulo those of order at least `N` agree as soon as they
+agree on the modes `tᵐ ⊗ x` with `m < N`. -/
+theorem quotient_orderSubmodule_hom_ext {N : ℤ} {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : (currentAlgebra R L ⧸ orderSubmodule R L N) →ₗ[R] M}
+    (h : ∀ m < N, ∀ x : L, f ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x)) =
+      g ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x))) : f = g := by
+  suffices h' : LinearMap.eqLocus (f ∘ₗ (orderSubmodule R L N).mkQ)
+      (g ∘ₗ (orderSubmodule R L N).mkQ) = ⊤ from
+    LinearMap.ext ((orderSubmodule R L N).mkQ_surjective.forall.2
+      (LinearMap.congr_fun (LinearMap.eqLocus_eq_top.1 h')))
+  rw [eq_top_iff, ← (isCompl_truncSubmodule_orderSubmodule R L N).sup_eq_top, truncSubmodule_def]
+  refine sup_le (Submodule.span_le.2 ?_) fun u hu ↦ ?_
+  · rintro _ ⟨m, hm, x, rfl⟩
+    exact h m hm x
+  · simp [(Submodule.Quotient.mk_eq_zero _).2 hu]
 
 /-- **The polynomial currents with orders in a window.** A polynomial current of order below `N`
 and at least `P` is a combination of the modes `t^m ⊗ x` with `P ≤ m < N`. -/

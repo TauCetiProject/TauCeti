@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Measurability
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Cumulative coordinates of random measures on the half-line
@@ -135,8 +136,7 @@ theorem identDistrib_measure_iff_Iic {Ω' : Type*} [MeasurableSpace Ω']
       heqM.mono fun ω hω ↦ by simp [hω]
     have hcN : (fun ω t ↦ N ω (Iic t)) =ᵐ[Q] (fun ω t ↦ N' ω (Iic t)) :=
       heqN.mono fun ω hω ↦ by simp [hω]
-    have h' := (ProbabilityTheory.IdentDistrib.of_ae_eq h.aemeasurable_fst hcM).symm.trans
-      (h.trans (ProbabilityTheory.IdentDistrib.of_ae_eq h.aemeasurable_snd hcN))
+    have h' := h.congr hcM hcN
     refine ⟨hM, hN, ?_⟩
     rw [Measure.map_congr heqM, Measure.map_congr heqN]
     refine Measure.ext fun s hs ↦ ?_

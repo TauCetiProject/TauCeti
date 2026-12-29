@@ -27,7 +27,9 @@ on a punctured domain is extended across a puncture by a cutoff vanishing near i
 for a map `C^n` only on a set that is not open, on the part of the domain covered by open sets
 where the cutoff vanishes or where the map's domain of smoothness is met
 (`TauCeti.contDiffOn_smul_of_eqOn_zero`), in particular when the cutoff is smooth on an open set
-containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). On a space with smooth
+containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). The product rule
+for the derivative at a point holds as soon as the map is differentiable there or the point is off
+the closed support of the cutoff (`TauCeti.hasFDerivAt_smul_of_tsupport`). On a space with smooth
 bump functions, a map `C^n` on `W ×ˢ univ` agrees near `x₀ ∈ W` in the first coordinate with a map
 `C^n` on the whole product (`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`). Every derivative
 within a set vanishes off the closed support of the function
@@ -108,6 +110,18 @@ theorem contDiffOn_smul_of_tsupport_subset {χ : E → 𝕜} {f : E → F} {t U 
   contDiffOn_smul_of_eqOn_zero hχ hf (isClosed_tsupport χ).isOpen_compl hU
     (fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz) subset_rfl
     fun z _ ↦ (em (z ∈ tsupport χ)).elim (fun h ↦ Or.inr (hχU h)) Or.inl
+
+/-- **The product rule for a cutoff.** If `χ` is differentiable at `z`, and `f` is differentiable at
+`z` in case `z` is in the closed support of `χ`, then `χ • f` has the derivative given by the
+product rule at `z`. Off the closed support, both sides vanish. -/
+theorem hasFDerivAt_smul_of_tsupport {χ : E → 𝕜} {f : E → F} {z : E}
+    (hχ : DifferentiableAt 𝕜 χ z) (hf : z ∈ tsupport χ → DifferentiableAt 𝕜 f z) :
+    HasFDerivAt (fun x ↦ χ x • f x) (χ z • fderiv 𝕜 f z + (fderiv 𝕜 χ z).smulRight (f z)) z := by
+  by_cases hz : z ∈ tsupport χ
+  · exact hχ.hasFDerivAt.smul (hf hz).hasFDerivAt
+  · have h := HasFDerivAt.of_notMem_tsupport 𝕜
+      (f := fun x ↦ χ x • f x) fun h ↦ hz (tsupport_smul_subset_left χ f h)
+    simpa [image_eq_zero_of_notMem_tsupport hz, fderiv_of_notMem_tsupport 𝕜 hz] using h
 
 section BumpCutoff
 

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 import TauCeti.Algebra.Lie.InvariantForm.Basic
-
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.RingTheory.LaurentSeries.CoefficientDuality
 
 /-!
@@ -111,6 +111,15 @@ theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
       LaurentSeries.residueProductPairing R f g * Φ x y := by
   rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
 
+/-- The coefficients of the pairing of a formal current with a constant, for the
+`R⸨t⸩`-bilinear extension of `Φ`. -/
+@[simp]
+theorem coeff_baseChange_one_tmul (u : currentAlgebra R L) (x : L) (n : ℤ) :
+    (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)).coeff n = Φ (coeff R L n u) x := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, hu, hv]
+  | tmul f y => simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
+
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
 extension of `Φ`. -/
 theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :
@@ -123,6 +132,32 @@ theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R 
     | tmul f' y =>
       rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
         LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
+
+/-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
+`Res(f u, v) = Res(u, f v)`. -/
+theorem residueProductPairing_smul_left_eq_smul_right (f : R⸨X⸩) (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ (f • u) v = residueProductPairing R L Φ u (f • v) := by
+  simp only [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply]
+
+variable {R L} in
+/-- The residue pairing of the images of two currents under a linear map of coefficient modules is
+their pairing for the pulled back form. -/
+theorem residuePairing_linearMap_baseChange {V : Type*} [AddCommGroup V] [Module R V]
+    (Ψ : LinearMap.BilinForm R V) (f : L →ₗ[R] V) (u v : currentAlgebra R L) :
+    residuePairing R V Ψ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      residuePairing R L (Ψ.compl₁₂ f f) u v := by
+  rw [residuePairing, residuePairing, LinearMap.BilinForm.tmul_compl₁₂_right]
+  simp [LinearMap.baseChange_eq_lTensor]
+
+variable {R L} in
+/-- The residue product pairing of the images of two currents under a linear map of coefficient
+modules is their pairing for the pulled back form. -/
+theorem residueProductPairing_linearMap_baseChange {V : Type*} [AddCommGroup V] [Module R V]
+    (Ψ : LinearMap.BilinForm R V) (f : L →ₗ[R] V) (u v : currentAlgebra R L) :
+    residueProductPairing R V Ψ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      residueProductPairing R L (Ψ.compl₁₂ f f) u v := by
+  rw [residueProductPairing, residueProductPairing, LinearMap.BilinForm.tmul_compl₁₂_right]
+  simp [LinearMap.baseChange_eq_lTensor]
 
 variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
@@ -307,6 +342,14 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
     residueProductPairing_apply_eq_coeff_baseChange, hΦ.baseChange R⸨X⸩ u v w,
     HahnSeries.coeff_neg]
 
+/-- For an invariant form, a current `u` is orthogonal to every multiple `f ⁅u, v⁆` of a bracket
+with `u` under the residue product pairing. -/
+theorem residueProductPairing_self_smul_lie (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
+    (u v : currentAlgebra R L) : residueProductPairing R L Φ u (f • ⁅u, v⁆) = 0 := by
+  rw [← residueProductPairing_smul_left_eq_smul_right, ← neg_eq_zero,
+    ← lieInvariant_residueProductPairing _ _ hΦ, lie_smul, lie_self, smul_zero, map_zero,
+    LinearMap.zero_apply]
+
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]
 theorem residuePairing_ofLoop (Φ : LinearMap.BilinForm R L)
@@ -364,6 +407,19 @@ theorem twoCochainOfBilinear_apply_apply (Φ : LinearMap.BilinForm R L) (hΦ : �
     twoCochainOfBilinear R L Φ hΦ u v =
       (TrivialLieModule.equiv R (currentAlgebra R L) R).symm (residuePairing R L Φ u v) :=
   (rfl)
+
+variable {R L} in
+/-- The residue cochain of the images of two currents under a linear map of coefficient modules is
+their residue cochain for the pulled back form. -/
+theorem twoCochainOfBilinear_linearMap_baseChange {V : Type*} [LieRing V] [LieAlgebra R V]
+    (Ψ : LinearMap.BilinForm R V) (hΨ : Ψ.IsSymm) (f : L →ₗ[R] V)
+    (hf : LinearMap.BilinForm.IsSymm (Ψ.compl₁₂ f f)) (u v : currentAlgebra R L) :
+    twoCochainOfBilinear R V Ψ hΨ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      (TrivialLieModule.equiv R (currentAlgebra R V) R).symm
+        (TrivialLieModule.equiv R (currentAlgebra R L) R
+          (twoCochainOfBilinear R L (Ψ.compl₁₂ f f) hf u v)) := by
+  rw [twoCochainOfBilinear_apply_apply, twoCochainOfBilinear_apply_apply,
+    residuePairing_linearMap_baseChange, LinearEquiv.apply_symm_apply]
 
 /-- The residue cochain restricts to Mathlib's residue cochain on polynomial currents. -/
 theorem twoCochainOfBilinear_ofLoop [HasUniqueDiv R] (Φ : LinearMap.BilinForm R L)

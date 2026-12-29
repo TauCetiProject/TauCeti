@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -15,10 +19,14 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 A representation `M` of an affine group, free of finite rank with basis `c`, is a homomorphism to
 `GLₘ`. On points over the base ring it sends `g` to the matrix of the action of `g` in the basis.
+In a basis of weight vectors for a cocharacter `l`, it sends the value of `l` at a unit `u` to the
+diagonal matrix of the powers of `u`.
 
 ## Main results
 
 * `TauCeti.Comodule.mapDomain_coordinateBialgHom`: the image of a point in `GLₘ`.
+* `TauCeti.Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_pointsHom`: the image of the value
+  of a cocharacter.
 
 ## References
 
@@ -47,5 +55,21 @@ theorem mapDomain_coordinateBialgHom (c : Module.Basis (Fin m) R M) (g : WithCon
     coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
     MonoidHom.coe_toHomUnits]
   exact apply_matrixCoefficient g (c.coord i) (c j)
+
+/-- **Cocharacters are diagonal in a basis of weight vectors.** If the basis vector `c i` has weight
+`wt i` for the cocharacter `l`, then the matrix of the value of `l` at a unit `u` of an `R`-algebra
+is the diagonal matrix with entries `u ^ wt i`. -/
+theorem pointsMulEquiv_mapDomain_coordinateBialgHom_pointsHom {A : Type*} [CommRing A] [Algebra R A]
+    (c : Module.Basis (Fin m) R M) (l : H →ₐc[R] LaurentPolynomial R) {wt : Fin m → ℤ}
+    (hc : ∀ i, c i ∈ l.cocharacterWeightSpace M (wt i)) (u : Aˣ) :
+    pointsMulEquiv m
+        (BialgHom.mapDomain (coordinateBialgHom (H := H) c) (Cocharacter.pointsHom A l u)) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ wt i := by
+  ext i j
+  rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
+    ← toMatrix_endOfPoint c, LinearMap.toMatrix_apply, Module.Basis.baseChange_apply,
+    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 (hc j),
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  obtain rfl | hij := eq_or_ne i j <;> simp [*]
 
 end TauCeti.Comodule

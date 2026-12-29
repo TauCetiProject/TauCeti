@@ -107,9 +107,11 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   weighted grading exactly when it contains the weighted homogeneous components of its elements.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_mem`, `MvPolynomial.IsWeightedHomogeneous.aeval_mem`:
   evaluation at elements of graded pieces of the weights of the variables preserves weighted
-  homogeneity.
+  homogeneity, and `MvPolynomial.IsHomogeneous.aeval_mem` is the case of degree one variables.
 * `MvPolynomial.IsWeightedHomogeneous.aeval`: substituting polynomials that are weighted
   homogeneous of the weights of the variables preserves weighted homogeneity.
+* `MvPolynomial.IsWeightedHomogeneous.polynomial_aeval`: a one-variable polynomial in an element of
+  weight `0` has weight `0`.
 * `MvPolynomial.weightedHomogeneousComponent_aeval`: such a substitution commutes with taking
   weighted homogeneous components.
 * `MvPolynomial.isWeightedHomogeneous_algHom_apply_iff`: an injective algebra homomorphism whose
@@ -117,6 +119,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   reflects weighted homogeneity.
 * `MvPolynomial.aeval_weightedHomogeneousComponent`: evaluation at elements of graded pieces of
   the weights of the variables carries weighted homogeneous components to graded components.
+* `MvPolynomial.map_aeval_weightedHomogeneousSubmodule`: a surjective evaluation at elements of
+  graded pieces of the weights of the variables maps the weighted homogeneous polynomials of
+  weight `m` onto the graded piece of weight `m`.
 * `MvPolynomial.isWeightedHomogeneous_of_isHomogeneous_aeval`: the converse of the homogeneous
   case, for an injective substitution.
 * `MvPolynomial.isWeightedHomogeneous_of_aeval_mem`: for an injective evaluation at elements of
@@ -251,6 +256,15 @@ theorem IsWeightedHomogeneous.aeval_mem {M A S : Type*} [AddCommMonoid M] [CommS
   rw [Algebra.algebraMap_eq_smul_one]
   exact SMulMemClass.smul_mem r SetLike.GradedOne.one_mem
 
+/-- Evaluating a homogeneous polynomial of degree `m` at elements `g i` of the graded piece `𝒜 1`
+of an `ℕ`-graded algebra gives an element of `𝒜 m`. -/
+theorem IsHomogeneous.aeval_mem {A S : Type*} [CommSemiring A] [Algebra R A] [SetLike S A]
+    [AddSubmonoidClass S A] [SMulMemClass S R A] {𝒜 : ℕ → S} [SetLike.GradedMonoid 𝒜]
+    {φ : MvPolynomial σ R} {m : ℕ} (hφ : φ.IsHomogeneous m) {g : σ → A} (hg : ∀ i, g i ∈ 𝒜 1) :
+    MvPolynomial.aeval g φ ∈ 𝒜 m :=
+  -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
+  IsWeightedHomogeneous.aeval_mem (w := 1) hφ hg
+
 /-- Substituting, for each variable `i`, a polynomial that is weighted homogeneous of weight
 `w i` for the weights `v` into a polynomial that is weighted homogeneous of weight `m` for the
 weights `w` gives a polynomial that is weighted homogeneous of weight `m` for the weights `v`. -/
@@ -260,6 +274,14 @@ theorem IsWeightedHomogeneous.aeval {M : Type*} [AddCommMonoid M] {w : σ → M}
     (MvPolynomial.aeval g φ).IsWeightedHomogeneous v m :=
   have := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := v)
   hφ.aeval_mem (𝒜 := weightedHomogeneousSubmodule R v) hg
+
+/-- The polynomials in a single element of weight `0` have weight `0`. -/
+theorem IsWeightedHomogeneous.polynomial_aeval {M : Type*} [AddCommMonoid M] {w : σ → M}
+    {g : MvPolynomial σ R} (hg : g.IsWeightedHomogeneous w 0) (f : Polynomial R) :
+    (Polynomial.aeval g f).IsWeightedHomogeneous w 0 := by
+  rw [Polynomial.aeval_eq_sum_range]
+  refine IsWeightedHomogeneous.sum _ _ _ fun i _ ↦ ?_
+  simpa [smul_eq_C_mul] using (isWeightedHomogeneous_C w (f.coeff i)).mul (hg.pow i)
 
 /-- Renaming variables preserves weighted homogeneity when each renamed variable has its
 original weight. The renaming need not be injective. -/
@@ -355,6 +377,18 @@ theorem aeval_weightedHomogeneousComponent {M A S : Type*} [AddCommMonoid M] [De
   -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`, and
   -- `F φ` unfolds to `aeval g φ`.
   exact F.map_directSumDecompose (weightedHomogeneousSubmodule R w) 𝒜
+
+/-- If evaluation at elements `g i ∈ 𝒜 (w i)` of a graded algebra is surjective, it maps the
+polynomials that are weighted homogeneous of weight `m` for the weights `w` onto `𝒜 m`. -/
+theorem map_aeval_weightedHomogeneousSubmodule {M A : Type*} [AddCommMonoid M] [DecidableEq M]
+    [CommSemiring A] [Algebra R A] (𝒜 : M → Submodule R A) [GradedAlgebra 𝒜] {w : σ → M} {g : σ → A}
+    (hg : ∀ i, g i ∈ 𝒜 (w i)) (hsurj : Function.Surjective (aeval (R := R) g)) (m : M) :
+    (weightedHomogeneousSubmodule R w m).map (aeval g).toLinearMap = 𝒜 m := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun φ hφ ↦ hφ.aeval_mem hg) fun x hx ↦ ?_
+  -- The weight-`m` component of a preimage of `x` maps to the degree-`m` component of `x`.
+  obtain ⟨φ, rfl⟩ := hsurj x
+  exact ⟨weightedHomogeneousComponent w m φ, weightedHomogeneousComponent_mem w φ m,
+    (aeval_weightedHomogeneousComponent 𝒜 hg φ m).trans (DirectSum.decompose_of_mem_same 𝒜 hx)⟩
 
 /-- Substituting, for each variable `i`, a polynomial that is weighted homogeneous of weight
 `w i` for the weights `v` commutes with taking weighted homogeneous components: the component of

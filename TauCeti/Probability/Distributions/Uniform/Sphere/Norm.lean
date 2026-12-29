@@ -11,7 +11,7 @@ import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Probability.Distributions.Chi.Moments
-import TauCeti.Probability.Distributions.Gaussian.Norm
+import TauCeti.Probability.Distributions.Gaussian.Norm.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -32,8 +32,8 @@ seminorm `p : Seminorm ℝ E`), the two-sided chi mean bounds `√(d / 2) ≤ �
 `∫ u, p u ∂uniformSphereMeasure E ≤ √(2 / d) * ∫ x, p x ∂stdGaussian E`.
 
 Combining the lower bound with the Gaussian Rademacher-maximum estimate from
-`TauCeti.Probability.Distributions.Gaussian.Norm` gives the mean-norm lower bound on the sphere:
-if `b` is an orthonormal basis of `E` with `c ≤ p (b i)` for every `i` (where `0 ≤ c`), then
+`TauCeti.Probability.Distributions.Gaussian.Norm.Basic` gives the mean-norm lower bound on the
+sphere: if `b` is an orthonormal basis of `E` with `c ≤ p (b i)` for every `i` (where `0 ≤ c`), then
 
 `c * √(log d / d) / 32 ≤ ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E`
 

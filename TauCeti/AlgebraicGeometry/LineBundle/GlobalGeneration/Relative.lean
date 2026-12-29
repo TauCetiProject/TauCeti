@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # Relatively globally generated line bundles
@@ -44,6 +45,11 @@ quasi-compact quasi-separated open `f⁻¹ V`, some section of `L` over `f⁻¹ 
 
 * `LineBundleClass.IsRelativelyGloballyGenerated.pullback`: relative
   global generation is preserved by pullback along any morphism.
+* `LineBundleClass.IsRelativelyGloballyGenerated.pullback_of_commSq`: relative global generation
+  is preserved by base change along any commutative square with quasi-compact quasi-separated
+  `f'`.
+* `LineBundleClass.IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι`: a relatively
+  globally generated class is globally generated on every fibre.
 * `LineBundleClass.isRelativelyGloballyGenerated_pullback`: pullbacks
   of classes on the base are relatively globally generated.
 * `LineBundleClass.isRelativelyGloballyGenerated_iff_isGloballyGenerated`:
@@ -141,6 +147,19 @@ theorem IsRelativelyGloballyGenerated.pullback {f : X ⟶ S} {a : LineBundleClas
     rw [pullback_comp, morphismRestrict_ι, ← pullback_comp] at h'
     -- `(g ≫ f) ⁻¹ᵁ V` is `g ⁻¹ᵁ f ⁻¹ᵁ V` by definition (`Scheme.Hom.comp_preimage`)
     exact h'
+
+/-- **A relatively globally generated class is globally generated on every fibre.** No hypothesis
+on the morphism is needed: the fibre at `s` lies over an affine open neighbourhood of `s`. -/
+theorem IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι {f : X ⟶ S}
+    {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (s : S) :
+    (LineBundleClass.pullback (f.fiberι s) a).IsGloballyGenerated := by
+  obtain ⟨U, hU, hsU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top s)
+  have hr : Set.range (f.fiberι s) ⊆ Set.range (f ⁻¹ᵁ U).ι := by
+    rw [f.range_fiberι, Scheme.Opens.range_ι]
+    rintro x rfl
+    exact hsU
+  rw [← IsOpenImmersion.lift_fac (f ⁻¹ᵁ U).ι (f.fiberι s) hr, ← pullback_comp]
+  exact (h.isGloballyGenerated_pullback U hU).pullback _
 
 /-- **Pullbacks from the base are relatively globally generated**: for every class `b` on `S`,
 `f^* b` is relatively globally generated for `f`, since `b` is globally generated on every affine
@@ -248,5 +267,26 @@ theorem isRelativelyGloballyGenerated_iff_of_iSup_eq_top {f : X ⟶ S} [QuasiCom
     fun p ↦ p.2.property.image_of_isOpenImmersion _).mpr fun p ↦
       (isGloballyGenerated_pullback_morphismRestrict_preimage_ι_iff _ _).mp
         ((h p.1).isGloballyGenerated_pullback p.2 p.2.property)
+
+/-- **Relative global generation is preserved by base change.** For a commutative square
+`g' ≫ f = f' ≫ g` with `f'` quasi-compact and quasi-separated, the pullback along `g'` of a class
+relatively globally generated for `f` is relatively globally generated for `f'`. Neither flatness
+nor cartesianness is needed. -/
+theorem IsRelativelyGloballyGenerated.pullback_of_commSq {X' S' : Scheme.{u}} {f : X ⟶ S}
+    {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X} [QuasiCompact f'] [QuasiSeparated f']
+    {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (w : CommSq g' f' f g) :
+    (LineBundleClass.pullback g' a).IsRelativelyGloballyGenerated f' := by
+  -- Over an affine open `V'` of `S'` lying over an affine open `V` of `S`, the restriction of `g'`
+  -- maps `f'⁻¹ V'` into `f⁻¹ V`, and pullbacks of globally generated classes are globally
+  -- generated.
+  refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen
+    (fun p : {p : S'.AffineZariskiSite × S.AffineZariskiSite // p.1.toOpens ≤ g ⁻¹ᵁ p.2.toOpens} ↦
+      p.val.1.toOpens) g.isOpenCover_affinePair.iSup_eq_top fun p ↦ p.val.1.property).mpr
+    fun ⟨⟨V', V⟩, hV⟩ ↦ ?_
+  have hle : f' ⁻¹ᵁ V'.toOpens ≤ g' ⁻¹ᵁ f ⁻¹ᵁ V.toOpens := fun x hx ↦ by
+    rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, w.w]
+    exact hV hx
+  have h' := (h.isGloballyGenerated_pullback V.toOpens V.property).pullback (g'.resLE _ _ hle)
+  rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at h'
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

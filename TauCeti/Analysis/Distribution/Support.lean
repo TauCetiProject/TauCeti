@@ -51,6 +51,8 @@ near the support.
   characterization of the open sets on which it vanishes.
 * `Distribution.dsupport_comp_subset_of_disjoint`: the support of `T ∘ P` lies in a closed set `S`
   when `P` takes tests supported off `S` to tests supported off the support of `T`.
+* `Distribution.dsupport_subset_of_tendsto`: the support of a weak limit lies in a closed set `K` if
+  the supports eventually lie in every thickening of `K`.
 * `Distribution.map_eq_map_of_eventuallyEq`: tests that agree near the support have equal values;
   by `Distribution.map_eq_map_of_forall_eventuallyEq` it suffices that they agree near each point
   of the support in `Ω`.
@@ -257,6 +259,21 @@ theorem dsupport_comp_subset_of_disjoint {E' G : Type*} [NormedAddCommGroup E'] 
     map_eq_zero_of_disjoint_dsupport T (hP φ (subset_compl_iff_disjoint_right.1 hφ))
   have h := (hvan.disjoint_dsupport hS.isOpen_compl).subset_compl_left
   rwa [compl_compl] at h
+
+/-- **The support of a weak limit**: if `Sᵢ φ → S' φ` for every test `φ`, and the supports of the
+`Sᵢ` eventually lie in every thickening of a closed set `K`, then the support of `S'` lies in `K`.
+-/
+theorem dsupport_subset_of_tendsto [TopologicalSpace V] [T2Space V] {ι : Type*} {l : Filter ι}
+    [l.NeBot] {S : ι → 𝓕} {S' : 𝓓^{n}(Ω, F) → V} (h : ∀ φ, Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)))
+    {K : Set E} (hK : IsClosed K)
+    (hS : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ K) : dsupport S' ⊆ K := by
+  have hvan : IsVanishingOn S' Kᶜ := fun φ hφ ↦ by
+    obtain ⟨δ, hδ, hδφ⟩ := (subset_compl_iff_disjoint_right.1 hφ).exists_thickenings
+      φ.hasCompactSupport.isCompact hK
+    refine tendsto_nhds_unique (h φ) (tendsto_const_nhds.congr' ((hS δ hδ).mono fun i hi ↦ ?_))
+    exact (map_eq_zero_of_disjoint_dsupport (S i)
+      (hδφ.mono (Metric.self_subset_thickening hδ _) hi)).symm
+  exact hvan.dsupport_subset hK
 
 /-- An additive map on test functions vanishes exactly when its support is empty. -/
 theorem dsupport_eq_empty_iff : dsupport T = ∅ ↔ ⇑T = 0 :=

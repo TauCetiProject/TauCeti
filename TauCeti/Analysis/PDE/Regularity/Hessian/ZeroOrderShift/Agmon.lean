@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Sobolev.W1p.Zero
@@ -35,13 +36,13 @@ import TauCeti.Analysis.InnerProductSpace.Euclidean.HyperplaneReflection
 
 This file proves the zero-order part of the `W^{2,p}` estimate with a zero-order shift, by
 Agmon's device of an extra variable: for `1 < p < ∞` there are `C`, `K > 0` and `δ > 0`, depending
-on `n`, `p`, `λ` and `Λ`, such that for every uniformly elliptic coefficient field `a` on
-`ℝ^{n+1}` whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
+on `n`, `p`, `λ` and `Λ`, such that for every coefficient field `a` on `ℝ^{n+1}`, uniformly elliptic
+almost everywhere, whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
 `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every `μ ≥ K r₀⁻²`
 (`TauCeti.PDE.exists_mul_norm_value_le_of_vmoModulus_le`). The same holds on every half-space
-`H = {x | c₀ < ⟪x, ν⟫}` for `u ∈ W^{2,p}(H)` vanishing on `∂H`
-(`TauCeti.PDE.exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt`). The full estimate, which
-adds the gradient and the Hessian, is in `TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift`.
+`H = {x | c₀ < ⟪x, ν⟫}` for `u ∈ W^{2,p}(H)` vanishing on `∂H`, when `a` is elliptic everywhere
+(`TauCeti.PDE.exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt`). The full estimate, which adds
+the gradient and the Hessian, is in `TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift`.
 
 ## The argument
 
@@ -720,15 +721,16 @@ end Tensor
 variable {n : ℕ}
 
 /-- **The zero-order term of the shifted estimate.** For `1 < p < ∞` there are `C`, `K > 0` and
-`δ > 0`, depending on `n`, `p`, `λ`, `Λ`, such that for every uniformly elliptic coefficient field
-`a` whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
-`u ∈ W^{2,p}(ℝ^{n+1})` satisfies `μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every `μ ≥ K r₀⁻²`. -/
+`δ > 0`, depending on `n`, `p`, `λ`, `Λ`, such that for every coefficient field `a`, uniformly
+elliptic with constants `λ, Λ` almost everywhere, whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a
+radius `r₀ > 0`, every `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for
+every `μ ≥ K r₀⁻²`. -/
 theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
@@ -742,17 +744,20 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ �
     (n := n + 1) hp hp_top (min lam 1) (max Lam 1)
   obtain ⟨K, hK, hsmooth⟩ := exists_mul_lpNorm_le_of_contDiff (p := p) (m := n + 1) C.coe_nonneg
   refine ⟨C, K, δ / 2 ^ (n + 1 + 3), hK, by positivity,
-    fun {a r₀} hloc hell hr₀ hη μ hμ u f heq => ?_⟩
+    fun {a₀ r₀} hloc₀ hell₀ hr₀ hη₀ μ hμ u f heq₀ => ?_⟩
+  -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere.
+  obtain ⟨a, hell, haa₀, hloc, hη⟩ := exists_uniformlyEllipticOn_univ_ae_eq hell₀ hloc₀
+  replace hη := (hη _).trans_le hη₀
   have hest : ExtCoeffEstimate p a C r₀ := hC (locallyIntegrable_toEuclideanCLM_extCoeff hell hloc)
-    (uniformlyEllipticOn_extCoeff hell) hr₀ (vmoModulus_extCoeff_le_ofReal hloc hη)
+    (uniformlyEllipticOn_extCoeff hell).ae hr₀ (vmoModulus_extCoeff_le_ofReal hloc hη)
   have ha : AEStronglyMeasurable a volume :=
     aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
   have h := mul_norm_value_le_of_forall_contDiff hp_top ha
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) (hsmooth hr₀ hest μ hμ) u
   have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
       μ * Wkp.value 2 u x) =ᵐ[volume] f := by
-    filter_upwards [heq] with x hx
-    rw [Matrix.contraction_apply, hx]
+    filter_upwards [heq₀, haa₀] with x hx hax
+    rw [Matrix.contraction_apply, hax, hx]
   rwa [lpNorm_congr_ae hf, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top] at h
 
 section HalfSpace
@@ -858,8 +863,8 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt (hp : 1 < p)
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) hν hH
     (fun hφ hφc hodd g hg hgeq => hshift hr₀ μ hμ lpNorm_nonneg lpNorm_nonneg
       (agmonBound_of_inner_lt C.coe_nonneg hp_top
-        (fun hν' hH' V hV F hF => hC hli (uniformlyEllipticOn_extCoeff hell) hr₀ hηext hν' hH' V hV
-          F hF)
+        (fun hν' hH' V hV F hF => hC hli hr₀ hηext hν' hH' (uniformlyEllipticOn_extCoeff hell).ae
+          V hV F hF)
         hν hH hφ hφc hodd hg hgeq)) u hu
   have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
       μ * Wkp.value 2 u x) =ᵐ[volume.restrict H] f := by

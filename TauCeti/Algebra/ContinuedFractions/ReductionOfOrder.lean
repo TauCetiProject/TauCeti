@@ -51,7 +51,8 @@ Minimal solutions, the converse direction and Pincherle's theorem are in
   convergent is `0`.
 * `TauCeti.contFrac_convs_stable_of_partNum_eq_zero` — if `a_N = 0` with `N ≥ 1`, the convergent
   of any index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
-* `TauCeti.contFrac_contsAux_mul_mul`, `TauCeti.contFrac_dens_mul_mul`,
+* `TauCeti.contFrac_contsAux_mul_mul`, `TauCeti.contFrac_nums_mul_mul`,
+  `TauCeti.contFrac_dens_mul_mul`,
   `TauCeti.contFrac_convs_mul_mul` — the equivalence transformation `aₙ ↦ cₙ₋₁ cₙ aₙ`,
   `bₙ ↦ cₙ bₙ` (`c₀ = 1`) scales the continuants by `c₀ ⋯ cₙ₋₁` and preserves the convergent
   of index `n` when `cₖ ≠ 0` for every `k ≤ n`.
@@ -327,6 +328,22 @@ theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (hc : c 0 = 1) (n : ℕ) :
       GenContFract.contsAux_recurrence (contFrac_s_get? a b n) rfl rfl, Nat.add_sub_cancel]
     simp only [prod_range_succ]
     congr 1 <;> ring
+
+/-- The transformed numerator is scaled by `c₀ ⋯ cₙ`. Since the head is zero, this
+holds even when `c₀ ≠ 1`. -/
+theorem contFrac_nums_mul_mul {a b c : ℕ → K} (n : ℕ) :
+    (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).nums n =
+      (∏ k ∈ range (n + 1), c k) * (contFrac a b).nums n := by
+  rw [contFrac_nums_eq, contFrac_nums_eq]
+  generalize n + 1 = m
+  induction m using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp
+  | more m ih0 ih1 =>
+    rw [GenContFract.contsAux_recurrence (contFrac_s_get? _ _ m) rfl rfl,
+      GenContFract.contsAux_recurrence (contFrac_s_get? a b m) rfl rfl, Nat.add_sub_cancel]
+    simp only [ih0, ih1, prod_range_succ]
+    ring
 
 /-- **Equivalence transformation**, denominators: if `c₀ = 1`, multiplying each partial numerator
 `aₙ` by `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` multiplies the denominator `Bₙ` by

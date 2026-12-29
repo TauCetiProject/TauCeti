@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Group.MeasurableEquiv
 /-!
 # Integration and commutation lemmas for measure convolution
 
-Noncommutative Lebesgue integral, total-mass, set-measure, and commutation lemmas for
+Noncommutative Lebesgue integral, total-mass, monotonicity, set-measure, and commutation lemmas for
 multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together with their
 `@[to_additive]` counterparts:
 
@@ -19,6 +19,7 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
 * `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
   s-finite is nonzero.
+* `MeasureTheory.Measure.mconv_mono`: convolution is monotone in both factors.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
   `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
   and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
@@ -28,6 +29,9 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
   `MeasureTheory.Measure.apply_singleton_mul_apply_singleton_le_mconv`.
 * `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
   measures, the lower integrals of a measurable additive observable in `[0, ∞]` add.
+* `MeasureTheory.Measure.lintegral_mconv_le_of_le_add`: for a measurable subadditive observable in
+  `[0, ∞]`, the lower integral under `μ ∗ₘ ν` is at most the sum of the lower integrals under the
+  factors, each weighted by the total mass of the other factor.
 * `MeasureTheory.Measure.mconv_comm_of_ae_dirac_comm`: if `dirac s` commutes with `ν` for
   `μ`-a.e. `s`, then `μ ∗ₘ ν = ν ∗ₘ μ`.
 * `MeasureTheory.Measure.lintegral_eq_of_dirac_mconv_eq`: in a measurable group,
@@ -68,6 +72,13 @@ theorem mconv_apply_univ (μ ν : Measure M) [SFinite ν] :
 theorem mconv_ne_zero {μ ν : Measure M} [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) : μ ∗ₘ ν ≠ 0 := by
   rw [← measure_univ_ne_zero, mconv_apply_univ]
   exact mul_ne_zero (measure_univ_ne_zero.2 hμ) (measure_univ_ne_zero.2 hν)
+
+/-- Multiplicative convolution is monotone in both factors. -/
+@[to_additive (attr := gcongr) /-- Convolution is monotone in both factors. -/]
+theorem mconv_mono {μ μ' ν ν' : Measure M} [SFinite ν'] (hμ : μ ≤ μ') (hν : ν ≤ ν') :
+    μ ∗ₘ ν ≤ μ' ∗ₘ ν' := by
+  unfold mconv
+  exact map_mono (prod_mono hμ hν) measurable_mul
 
 /-- Integrating against `μ ∗ₘ dirac s` shifts the argument on the right by `s`. -/
 @[to_additive /-- Integrating against `μ ∗ dirac s` shifts the argument on the right by `s`. -/]
@@ -162,5 +173,22 @@ theorem lintegral_eq_of_dirac_mconv_eq {G : Type*} [Group G] [MeasurableSpace G]
     rw [mconv_eq_zero_of_not_sfinite_right _ hμ, mconv_apply_univ] at h1
     have hμ0 : μ = 0 := by simpa using h1.symm
     exact (hμ (by rw [hμ0]; infer_instance)).elim
+
+/-- The lower integral of a measurable subadditive observable `f` with values in `[0, ∞]`, so that
+`f (x * y) ≤ f x + f y`, under `μ ∗ₘ ν` is at most `∫⁻ f ∂μ * ν univ + ∫⁻ f ∂ν * μ univ`. For
+probability measures this is the subadditivity `∫⁻ f ∂(μ ∗ₘ ν) ≤ ∫⁻ f ∂μ + ∫⁻ f ∂ν`. -/
+@[to_additive
+  /-- The lower integral of a measurable subadditive observable `f` with values in `[0, ∞]`, so
+  that `f (x + y) ≤ f x + f y`, under `μ ∗ ν` is at most `∫⁻ f ∂μ * ν univ + ∫⁻ f ∂ν * μ univ`. -/]
+theorem lintegral_mconv_le_of_le_add {M : Type*} [Monoid M] [MeasurableSpace M]
+    [MeasurableMul₂ M] {μ ν : Measure M} [SFinite ν] {f : M → ℝ≥0∞} (hf : Measurable f)
+    (hfa : ∀ x y, f (x * y) ≤ f x + f y) :
+    ∫⁻ x, f x ∂(μ ∗ₘ ν) ≤ (∫⁻ x, f x ∂μ) * ν Set.univ + (∫⁻ x, f x ∂ν) * μ Set.univ := by
+  have hx (x : M) : ∫⁻ y, f (x * y) ∂ν ≤ f x * ν Set.univ + ∫⁻ y, f y ∂ν := by
+    rw [← lintegral_const, ← lintegral_add_left measurable_const]
+    exact lintegral_mono fun y ↦ hfa x y
+  rw [lintegral_mconv hf]
+  refine (lintegral_mono hx).trans_eq ?_
+  rw [lintegral_add_right _ measurable_const, lintegral_mul_const _ hf, lintegral_const]
 
 end MeasureTheory.Measure

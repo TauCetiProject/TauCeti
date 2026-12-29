@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -30,7 +31,11 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
-* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
+* `TauCeti.Probability.uniformOn_univ_apply`: the uniform law on a finite type gives a set its
+  proportion of the points; `TauCeti.Probability.uniformOn_univ_singleton`: in particular each point
+  has mass the inverse of the number of points.
+* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero` and
+  `TauCeti.Probability.uniformOn_univ_real_singleton_pos`: the uniform law on a finite type charges
   every point.
 * `TauCeti.Probability.uniformOn_toReal`: the uniform law on any set `S` gives an event `T` the mass
   `|S ∩ T| / |S|`; `TauCeti.Probability.uniformOn_compl_self`: it gives `Sᶜ` zero mass.
@@ -190,6 +195,28 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
 
+omit [MeasurableSingletonClass α] in
+/-- The uniform law on a finite type gives every point positive real-valued mass, for an arbitrary
+σ-algebra on the type. -/
+theorem uniformOn_univ_real_singleton_pos [Finite α] (a : α) :
+    0 < (uniformOn (Set.univ : Set α)).real {a} :=
+  ENNReal.toReal_pos (uniformOn_univ_singleton_ne_zero a) (measure_ne_top _ _)
+
+/-- The mass of a set under the uniform measure on a finite type is its proportion of the points.
+See `TauCeti.Probability.uniformOn_univ_real` for the real-valued version. -/
+theorem uniformOn_univ_apply [Finite α] (s : Set α) :
+    uniformOn (Set.univ : Set α) s = (s.ncard : ℝ≥0∞) / Nat.card α := by
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [uniformOn_univ, Measure.count_apply s.toFinite.measurableSet, ← s.toFinite.cast_ncard_eq,
+    Nat.card_eq_fintype_card, ENat.toENNReal_coe]
+
+/-- Each point has mass the inverse of the number of points under the uniform measure on a finite
+type. -/
+@[simp]
+theorem uniformOn_univ_singleton [Finite α] (a : α) :
+    uniformOn (Set.univ : Set α) {a} = (Nat.card α : ℝ≥0∞)⁻¹ := by
+  rw [uniformOn_univ_apply, Set.ncard_singleton, Nat.cast_one, one_div]
+
 /-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
 the cardinality of the sampling set. This also covers the zero measure when the sampling set is
 empty or infinite, where both sides vanish. -/
@@ -246,12 +273,7 @@ theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [Nor
     (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
     ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
       (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
-  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
-    integral_uniformOn_univ]
-  congr 1
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← integral_indicator (measurable_prodMk_left hA)]
-  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+  rw [setIntegral_eq_integral_setIntegral_prodMk_left _ hA hh, integral_uniformOn_univ]
 
 end TauCeti.Probability
 

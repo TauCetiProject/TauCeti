@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+import Mathlib.Algebra.Lie.OfAssociative
 
 /-!
 # Commutators with functions and the principal symbol of `d*` and `Δ`
@@ -39,6 +40,8 @@ term of the Witten Laplacian.
 
 ## Main results
 
+* `TauCeti.SmoothForm.lie_lie_comp_funSMulₗ_apply`: the double commutator `[[Q P, f], g]` of a
+  composite of operators whose commutators with functions are fibrewise.
 * `TauCeti.SmoothForm.coe_codifferential_funSMulₗ`, `TauCeti.SmoothForm.codifferential_funSMulₗ`:
   the Leibniz rule `d*(f β) = f d*β - ι_(grad f) β`.
 * `TauCeti.SmoothForm.gradInteriorₗ_apply`: at a point, `ι_(grad f)` is the contraction with the
@@ -85,20 +88,20 @@ section Commutator
 
 variable [IsManifold I ∞ M] {k : ℕ}
 
-/-- The double commutator `[[Q P, f], g]` of a composite of two operators whose commutators
-`[P, h] = A h` and `[Q, h] = B h` with every smooth function `h` are fibrewise is
-`(B g) (A f) + (B f) (A g)`. -/
-private theorem lie_lie_comp_funSMulₗ_apply {j : ℕ}
-    (P : SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ j)
-    (Q : SmoothForm I M ℝ j →ₗ[ℝ] SmoothForm I M ℝ k)
+/-- The double commutator `[[Q P, f], g]` of a composite of two operators on forms with values in
+`F` whose commutators `[P, h] = A h` and `[Q, h] = B h` with every smooth function `h` are
+fibrewise is `(B g) (A f) + (B f) (A g)`. -/
+theorem lie_lie_comp_funSMulₗ_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {j : ℕ}
+    (P : SmoothForm I M F k →ₗ[ℝ] SmoothForm I M F j)
+    (Q : SmoothForm I M F j →ₗ[ℝ] SmoothForm I M F k)
     (A : C^∞⟮I, M; ℝ⟯ → ∀ x : M,
-      (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)
+      (TangentSpace I x [⋀^Fin k]→L[ℝ] F) →ₗ[ℝ] TangentSpace I x [⋀^Fin j]→L[ℝ] F)
     (B : C^∞⟮I, M; ℝ⟯ → ∀ x : M,
-      (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ) →ₗ[ℝ] TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
+      (TangentSpace I x [⋀^Fin j]→L[ℝ] F) →ₗ[ℝ] TangentSpace I x [⋀^Fin k]→L[ℝ] F)
     (hP : ∀ h α x, (P (funSMulₗ h α)).val x = h x • (P α).val x + A h x (α.val x))
     (hQ : ∀ h β x, (Q (funSMulₗ h β)).val x = h x • (Q β).val x + B h x (β.val x))
-    (f g : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M ℝ k) (x : M) :
-    (⁅⁅Q ∘ₗ P, funSMulₗ (F := ℝ) (k := k) f⁆, funSMulₗ g⁆ α).val x =
+    (f g : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M F k) (x : M) :
+    (⁅⁅Q ∘ₗ P, funSMulₗ (F := F) (k := k) f⁆, funSMulₗ g⁆ α).val x =
       B g x (A f x (α.val x)) + B f x (A g x (α.val x)) := by
   -- `P (f g α) = f P (g α) + g P (f α) - f g P α` as smooth forms.
   have hγ : P (funSMulₗ f (funSMulₗ g α)) =
@@ -395,13 +398,8 @@ theorem coe_lie_lie_hodgeLaplacian_funSMulₗ (o : Manifold.Orientation I M (Fin
     module
   · -- In between, `[[Δ, f], g] = -(ι_v ε_u + ε_u ι_v) - (ι_u ε_v + ε_v ι_u) = -2 ⟪u, v⟫`.
     have h : k + 1 + 1 + l = m := by omega
-    -- The ring commutator is additive in its first argument; `add_lie` would need the Lie ring
-    -- structure of `Mathlib.Algebra.Lie.OfAssociative`, which is not imported here.
-    have hadd (a b c d : Module.End ℝ (SmoothForm I M ℝ (k + 1))) :
-        ⁅⁅a + b, c⁆, d⁆ = ⁅⁅a, c⁆, d⁆ + ⁅⁅b, c⁆, d⁆ := by
-      simp only [Ring.lie_def, add_mul, mul_add, sub_mul, mul_sub]
-      abel
-    rw [hodgeLaplacian_add_one_add_one_eq_comp_add_comp o hkl h, hadd]
+    have hadd := (LieRing.ofAssociativeRing (A := Module.End ℝ (SmoothForm I M ℝ (k + 1)))).add_lie
+    rw [hodgeLaplacian_add_one_add_one_eq_comp_add_comp o hkl h, hadd, hadd]
     simp only [LinearMap.add_apply, Submodule.coe_add, Pi.add_apply,
       lie_lie_comp_funSMulₗ_apply _ _ (fun f ↦ gradWedge f (k + 1)) (fun f ↦ -gradContr f (k + 1))
         (mextDerivₗ_funSMulₗ_eq_gradWedge ·) (codifferential_funSMulₗ_apply o h ·),

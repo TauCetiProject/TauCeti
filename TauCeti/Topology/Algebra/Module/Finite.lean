@@ -47,6 +47,8 @@ topology on `M` from typeclass search.
   first-countable topological ring is first countable.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
+* `TauCeti.nonarchimedeanRing_of_isModuleTopology`: a finite algebra over a nonarchimedean ring,
+  with its module topology, is a nonarchimedean ring.
 * `TauCeti.completeSpace_of_isModuleTopology` and `TauCeti.completeSpace_moduleTopology`: over a
   complete first-countable ring it is complete for every uniform additive group structure inducing
   it, in particular for its canonical right uniformity.
@@ -54,6 +56,8 @@ topology on `M` from typeclass search.
   topology on a finite projective module is Hausdorff.
 * `TauCeti.t2Space_moduleTopology_of_compactSpace`: over a compact Hausdorff topological ring the
   module topology on a finitely presented module is Hausdorff.
+* `TauCeti.t2Space_of_isModuleTopology_of_isNoetherianRing`: over a noetherian compact Hausdorff
+  topological ring a finitely generated module with the module topology is Hausdorff.
 
 ## References
 
@@ -96,6 +100,16 @@ theorem nonarchimedeanAddGroup_moduleTopology [TopologicalSpace A]
   exact NonarchimedeanAddGroup.nonarchimedean_of_isOpenMap f
     (IsModuleTopology.continuous_of_linearMap f).continuousAt
     (IsModuleTopology.isOpenQuotientMap_of_surjective hf).isOpenMap
+
+/-- **A finite algebra over a nonarchimedean ring is a nonarchimedean ring** in its module
+topology. The algebra need not be commutative. -/
+theorem nonarchimedeanRing_of_isModuleTopology (A : Type*) [CommRing A] [TopologicalSpace A]
+    [NonarchimedeanRing A] (B : Type*) [Ring B] [Algebra A B] [Module.Finite A B]
+    [TopologicalSpace B] [IsModuleTopology A B] : NonarchimedeanRing B := by
+  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing A B
+  have h := nonarchimedeanAddGroup_moduleTopology (A := A) (M := B)
+  rw [← eq_moduleTopology A B] at h
+  exact { is_nonarchimedean := h.is_nonarchimedean }
 
 /-- **A finite module with its module topology over a complete first-countable ring is complete**,
 for any uniform additive group structure inducing that topology. -/
@@ -140,6 +154,15 @@ theorem t2Space_moduleTopology_of_compactSpace [TopologicalSpace A] [IsTopologic
   obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' A M
   rw [t2Space_moduleTopology_iff_isClosed_ker hf, hfg.linearMap_ker_eq, LinearMap.coe_range]
   exact (isCompact_range g.continuous_on_pi).isClosed
+
+variable (A) in
+/-- **A finitely generated module with the module topology over a noetherian compact Hausdorff
+topological ring is Hausdorff.** -/
+theorem t2Space_of_isModuleTopology_of_isNoetherianRing [TopologicalSpace A] [IsTopologicalRing A]
+    [CompactSpace A] [T2Space A] [IsNoetherianRing A] [TopologicalSpace M] [IsModuleTopology A M] :
+    T2Space M := by
+  have := Module.finitePresentation_of_finite A M
+  exact eq_moduleTopology A M ▸ t2Space_moduleTopology_of_compactSpace (A := A)
 
 end TauCeti
 
