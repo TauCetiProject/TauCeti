@@ -46,7 +46,7 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
 * `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
   has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
 * `TauCeti.mittagLeffler_conj`: `E_{α,conj β}(conj z) = conj E_{α,β}(z)`.
-* `TauCeti.ofReal_re_mittagLeffler`, `TauCeti.mittagLeffler_ofReal_im`,
+* `TauCeti.im_mittagLeffler_eq_zero`, `TauCeti.ofReal_re_mittagLeffler`,
   `TauCeti.hasSum_re_mittagLeffler`: at real parameters and a real argument the value is real, and
   for `0 < α` it is the sum of the real series.
 * `TauCeti.mittagLeffler_one_one`, `TauCeti.mittagLeffler_two_one_neg_sq`: `E_{1,1} = exp` and
@@ -174,22 +174,25 @@ theorem mittagLeffler_conj (α : ℝ) (β z : ℂ) :
   refine tsum_congr fun k ↦ ?_
   rw [map_div₀, map_pow, ← Gamma_conj, map_add, map_mul, conj_ofReal, conj_natCast]
 
-/-- At real parameters and a real argument, the value `E_{α,β}(x)` is real. -/
+/-- If `β` and `z` have zero imaginary part, then so does `E_{α,β}(z)`. The hypotheses are on
+imaginary parts so that `simp` can discharge them for expressions such as `β = 1` or `z = -x` with
+real `x`, which are not coercions of real numbers syntactically. -/
 @[simp]
-theorem ofReal_re_mittagLeffler (α β x : ℝ) :
-    ((mittagLeffler α β x).re : ℂ) = mittagLeffler α β x := by
-  rw [← conj_eq_iff_re, ← mittagLeffler_conj, conj_ofReal, conj_ofReal]
+theorem im_mittagLeffler_eq_zero (α : ℝ) {β z : ℂ} (hβ : β.im = 0) (hz : z.im = 0) :
+    (mittagLeffler α β z).im = 0 := by
+  rw [← conj_eq_iff_im, ← mittagLeffler_conj, conj_eq_iff_im.2 hβ, conj_eq_iff_im.2 hz]
 
-/-- At real parameters and a real argument, the value `E_{α,β}(x)` has zero imaginary part. -/
+/-- If `β` and `z` have zero imaginary part, then `E_{α,β}(z)` equals its real part. -/
 @[simp]
-theorem mittagLeffler_ofReal_im (α β x : ℝ) : (mittagLeffler α β x).im = 0 := by
-  rw [← ofReal_re_mittagLeffler, ofReal_im]
+theorem ofReal_re_mittagLeffler (α : ℝ) {β z : ℂ} (hβ : β.im = 0) (hz : z.im = 0) :
+    ((mittagLeffler α β z).re : ℂ) = mittagLeffler α β z :=
+  Complex.ext (ofReal_re _) (by rw [ofReal_im, im_mittagLeffler_eq_zero α hβ hz])
 
 /-- For `0 < α` and real `β`, `x`, the real series `∑ x ^ k / Γ(α k + β)` has the sum
 `E_{α,β}(x)`. -/
 theorem hasSum_re_mittagLeffler {α : ℝ} (hα : 0 < α) (β x : ℝ) :
     HasSum (fun k : ℕ ↦ x ^ k / Real.Gamma (α * k + β)) (mittagLeffler α β x).re := by
-  rw [← hasSum_ofReal, ofReal_re_mittagLeffler]
+  rw [← hasSum_ofReal, ofReal_re_mittagLeffler α (ofReal_im β) (ofReal_im x)]
   refine (hasSum_mittagLeffler hα β x).congr_fun fun k ↦ ?_
   simp [← Gamma_ofReal]
 
