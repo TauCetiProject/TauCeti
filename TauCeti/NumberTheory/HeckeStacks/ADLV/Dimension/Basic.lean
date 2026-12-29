@@ -245,10 +245,8 @@ theorem dimension_wittSphericalLocus_wittSuperbasicElement (d : ℤ) :
     (fun e ↦ superbasicStratum_le_wittSphericalLocus) fun K hK Λ hΛ ↦ ?_, iSup_prod]
   · simp only [dimension_superbasicStratum_eq _ d, ciSup_const]
   · obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
-    have hΛ' := mem_wittSphericalLocus_field_iff.1 hΛ
-    rw [wittMapGL_wittSuperbasicElement] at hΛ'
-    obtain ⟨E, hE, -⟩ := existsUnique_hasSuperbasicLabel (K := K) hΛ'
-    exact Set.mem_iUnion.2 ⟨(_, E), mem_superbasicStratum_field_iff.2 hE⟩
+    obtain ⟨E, hE⟩ := exists_mem_superbasicStratum_degree hΛ
+    exact Set.mem_iUnion.2 ⟨(_, E), hE⟩
 
 /-- If the set of extended semi-modules for `μ` is finite and nonempty, then in every degree `d` the
 dimension of `X_μ(b)` is attained by one of the strata. For `m` coprime to `h` the set is finite, by
