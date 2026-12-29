@@ -32,8 +32,9 @@ abelian group in which the coefficients `g` satisfy the same inequalities.
   nontrivial and divisible. For every `b : M` and every finite set of pairs `(g, k)` there is
   `c : N` with `p g * b ^ k ≤ 1 ↔ q g * c ^ k ≤ 1` for all of these pairs.
 
-The second result is the algebraic content of the elimination of one quantifier in the theory of
-nontrivial divisible ordered abelian groups (Marker, *Model Theory: An Introduction*, §3.1).
+`TauCeti.exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one` is the algebraic content of the
+elimination of one quantifier in the theory of nontrivial divisible ordered abelian groups (Marker,
+*Model Theory: An Introduction*, §3.1).
 -/
 
 public section
