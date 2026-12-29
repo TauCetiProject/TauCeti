@@ -150,8 +150,8 @@ theorem IsFloerPlane.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
     hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   have hHs' : ContDiff ℝ 3 (uncurry H) := hHs.of_le (by simp)
   -- The decay of the plane, to an orbit that has to be `x`.
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq' hL hnd (hK 1)
-    (hK Complex.I) hJ
+  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq'
+    ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) (hJ.of_le (by simp))
   obtain ⟨y, -, -, -, -, κ₁, hκ₁, C₁, h₁⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane hKH hH hB hJet hJeq'
       hL hnd (hK 1) (hK Complex.I) hJ hu.contDiff hu.mem hu.isComplexLinearMap
@@ -194,8 +194,8 @@ private theorem IsFloerPlane.exists_forall_norm_fderiv_le_and_norm_floerJetCoeff
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
   obtain ⟨hKH, hJeq', hJet, hJe, hJeper, -⟩ := hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by simp)
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt
-    hJeq' hL hnd (hK 1) (hK Complex.I) hJ
+  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq'
+    ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) (hJ.of_le (by simp))
   obtain ⟨Cu, hCu⟩ :=
     exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes hKH hH hB hJet
       hJeq' hL hnd (hK 1) (hK Complex.I) hJ (hE x u hu)
