@@ -97,6 +97,12 @@ private theorem restrictedLinear_comm (f : M ⟶ N) (x : M.restrictHamiltonObj.s
   exact (congrArg (restrictedLinear f) (M.restrictHamiltonObj_j x)).trans
     (h.trans (N.restrictHamiltonObj_j (f x)).symm)
 
+end ModuleCat
+
+namespace TauCeti
+
+open ModuleCat
+
 /-- Restriction to complex scalars with the second generator as operator. -/
 def restrictHamilton : ModuleCat.{u} ℍ ⥤ QuaternionicSpace.{u} where
   obj := restrictHamiltonObj
@@ -109,6 +115,12 @@ def restrictHamilton : ModuleCat.{u} ℍ ⥤ QuaternionicSpace.{u} where
   map_comp f g := ConjLinearSpace.hom_ext (by
     simp only [ConjLinearSpace.hom_comp, ConjLinearSpace.hom_homMk]
     exact (restrictScalars ofComplex.toRingHom).map_comp f g)
+
+end TauCeti
+
+namespace ModuleCat
+
+variable {M N : ModuleCat.{u} ℍ}
 
 /-- Restriction on objects retains the quaternionic operator. -/
 @[simp] theorem restrictHamilton_obj (M : ModuleCat.{u} ℍ) :
@@ -232,7 +244,7 @@ def restrictHamiltonIso : restrictHamilton.obj X.toHamiltonModule ≅ X :=
 
 end TauCeti.QuaternionicSpace
 
-namespace ModuleCat
+namespace TauCeti
 
 /-- Restriction is an equivalence, packaged by `restrictHamilton.asEquivalence`. -/
 instance : restrictHamilton.{u}.IsEquivalence where
@@ -240,17 +252,17 @@ instance : restrictHamilton.{u}.IsEquivalence where
   full := ⟨fun {M N} ↦ (M.restrictHamiltonHomEquiv N).surjective⟩
   essSurj := ⟨fun X ↦ ⟨X.toHamiltonModule, ⟨X.restrictHamiltonIso⟩⟩⟩
 
-end ModuleCat
+end TauCeti
 
 namespace TauCeti.QuaternionicSpace
 
 /-- Restriction is an equivalence from Hamilton modules to quaternionic spaces. -/
 def moduleEquivalence : ModuleCat.{u} ℍ ≌ QuaternionicSpace.{u} :=
-  ModuleCat.restrictHamilton.asEquivalence
+  restrictHamilton.asEquivalence
 
 /-- The forward functor is scalar restriction with the second generator. -/
 @[simp] theorem moduleEquivalence_functor :
-    moduleEquivalence.{u}.functor = ModuleCat.restrictHamilton := (rfl)
+    moduleEquivalence.{u}.functor = restrictHamilton := (rfl)
 
 /-- The explicit extension agrees up to isomorphism with the inverse equivalence. -/
 def inverseIso (X : QuaternionicSpace.{u}) :
