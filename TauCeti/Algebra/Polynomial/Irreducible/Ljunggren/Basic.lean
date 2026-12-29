@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.UnitTrinomial
 public import TauCeti.Algebra.Polynomial.UnitTrinomial
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Nat.GCD
 import Mathlib.GroupTheory.OrderOfElement
@@ -75,8 +76,8 @@ private theorem common_root_cubes (hprod : z ^ n * z ^ m = (ε : ℤ))
     (hquad : (z ^ n) ^ 2 + (ε' : ℤ) * z ^ n + 1 = 0) :
     (z ^ n) ^ 3 = (ε' : ℤ) ∧ (z ^ m) ^ 3 = ((ε * ε' : ℤˣ) : ℤ) := by
   have he' := Int.cast_units_sq (R := R) ε'
-  have hn : (z ^ n) ^ 3 = (ε' : ℤ) := by
-    linear_combination (z ^ n - (ε' : ℤ)) * hquad + z ^ n * he'
+  have hn : (z ^ n) ^ 3 = (ε' : ℤ) :=
+    pow_three_eq_of_sq_add_mul_add_one_eq_zero hquad he'
   refine ⟨hn, ?_⟩
   have hp := congrArg (fun x : R => x ^ 3) hprod
   simp only [mul_pow, hn] at hp
