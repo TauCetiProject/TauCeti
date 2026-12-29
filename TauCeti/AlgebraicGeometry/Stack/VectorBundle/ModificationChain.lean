@@ -105,7 +105,8 @@ section Restrict
 
 variable {Y' : Over S} (g : Y' ⟶ Y) {U} {U' : Fin k → Y'.left.Opens}
 
--- The body is exposed for the same reason as that of `Stack.isoChain.map`.
+-- The body is exposed because the statement of `stepIso_restrict_app_obj_hom` compares morphisms
+-- whose sources and targets involve the bundles of the image of a point.
 /-- **Restriction of chains of modifications.** For a morphism `g : Y' ⟶ Y` over `S` and opens
 `U'_j ⊆ g⁻¹ U_j`, the morphism of stacks that pulls back the bundles of a chain on `Y` along `g` and
 restricts the modifications to the `U'_j`. -/
@@ -170,21 +171,26 @@ end Restrict
 
 section Trivial
 
--- The body is exposed for the same reason as that of `Stack.isoChain.lift`.
+-- The body is exposed because the statement of `stepIso_trivial_app_obj_hom` compares morphisms
+-- whose sources and targets involve the bundles of the image of a point.
 /-- The **trivial chain** `𝒪^n = 𝒪^n = ⋯ = 𝒪^n`, as a point of the stack of chains. -/
 @[expose]
 def trivial : Stack.terminal ⟶ modificationChainStack n U :=
   Stack.isoChain.lift.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _) fun _ ↦ Iso.refl _
 
--- The body is exposed so that the lemmas `Stack.isoChain.structureIso_lift_lift_app_obj_hom` and
--- `_inv`, which are stated with `Stack.isoChain.liftCompProj`, apply to the trivial shtuka.
 /-- The bundles of the trivial chain are the free sheaves of rank `n`, as an isomorphism of points
 of the stack of vector bundles. -/
-@[expose]
 def trivialCompBundle (j : Fin (k + 1)) :
     trivial n U ≫ bundle n U j ≅ Descent.freeVectorBundlePoint n _ :=
   Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _)
     (fun _ ↦ Iso.refl _) j
+
+/-- The isomorphism `trivialCompBundle n U j` is the comparison `Stack.isoChain.liftCompProj` for
+the chain of identities that defines `trivial n U`. -/
+lemma trivialCompBundle_eq (j : Fin (k + 1)) :
+    trivialCompBundle n U j =
+      Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _)
+        (fun _ ↦ Iso.refl _) j := (rfl)
 
 /-- The components of `trivialCompBundle` are identities. -/
 @[simp]

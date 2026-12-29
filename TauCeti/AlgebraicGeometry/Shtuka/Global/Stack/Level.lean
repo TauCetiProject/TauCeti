@@ -87,8 +87,9 @@ variable {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {J : Type w'} [Fintype 
   {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f) {x' : J → (S ⟶ Over.mk N.hom)}
   (h : ∀ j, legsCompl c' x' j ≤ (Over.pullbackLeftHom S.hom i).left ⁻¹ᵁ legsCompl c x j)
 
--- The bodies of `restrict` and `trivial` are exposed so that the lemmas about points of
--- iso-inserters and of stacks of chains apply to them.
+-- The bodies of `restrict` and `trivial` are exposed because the statements of
+-- `structureIso_restrict_app_obj_hom` and `structureIso_trivial_app_obj_hom` compare morphisms
+-- whose sources and targets involve the bundles of the image of a point.
 /-- **Restriction of shtukas**, as a morphism of stacks. For a morphism `i : N ⟶ X` over `k`, it
 pulls back a shtuka on `S × X` along `id_S × i : S × N ⟶ S × X`. The result is a shtuka on `S × N`
 with legs `x'`, provided the complements of the graphs of the new legs are mapped into the
@@ -181,9 +182,11 @@ lemma structureIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
     (Stack.isoInserter.structureIso.{u + 1, u}
         (((trivial ha n c x).app T).toFunctor.obj z)).hom =
-      ((vectorBundleStack.freePointFrobeniusIso f S ha n).hom.as.app T).toNatTrans.app z :=
-  -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
-  Stack.isoChain.structureIso_lift_lift_app_obj_hom.{u + 1, u} _ _ _ _ _ z
+      ((vectorBundleStack.freePointFrobeniusIso f S ha n).hom.as.app T).toNatTrans.app z := by
+  unfold trivial
+  rw [modificationChainStack.trivialCompBundle_eq, modificationChainStack.trivialCompBundle_eq]
+  -- The trivial chain is by definition the morphism `isoChain.lift` in the lemma.
+  exact Stack.isoChain.structureIso_lift_lift_app_obj_hom.{u + 1, u} _ _ _ _ _ z
 
 /-- The inverse of the Frobenius isomorphism of the trivial shtuka, as in
 `structureIso_trivial_app_obj_hom`. -/
@@ -192,9 +195,11 @@ lemma structureIso_trivial_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
     (Stack.isoInserter.structureIso.{u + 1, u}
         (((trivial ha n c x).app T).toFunctor.obj z)).inv =
-      ((vectorBundleStack.freePointFrobeniusIso f S ha n).inv.as.app T).toNatTrans.app z :=
-  -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
-  Stack.isoChain.structureIso_lift_lift_app_obj_inv.{u + 1, u} _ _ _ _ _ z
+      ((vectorBundleStack.freePointFrobeniusIso f S ha n).inv.as.app T).toNatTrans.app z := by
+  unfold trivial
+  rw [modificationChainStack.trivialCompBundle_eq, modificationChainStack.trivialCompBundle_eq]
+  -- The trivial chain is by definition the morphism `isoChain.lift` in the lemma.
+  exact Stack.isoChain.structureIso_lift_lift_app_obj_inv.{u + 1, u} _ _ _ _ _ z
 
 end Trivial
 
