@@ -18,8 +18,9 @@ Let `F` be a local field. The upper-unitriangular subgroup of `GL₁(F) = Fˣ` i
 Rankin–Selberg integrals with a factor `GL₁` are integrals over `Fˣ`.
 
 * For `GL₂ × GL₁`, a function `W` on `GL₂(F)` and a quasi-character `χ` of `Fˣ`, the integral is
-  `∫_{Fˣ} W(diag(a, 1)) χ(a) |a| ^ (s - 1/2) dˣa`, the local integral of the Hecke and
-  Jacquet–Langlands theory (`TauCeti.RankinSelberg.localIntegral_eq_integral_units`).
+  `∫_{Fˣ} W(diag(a, 1)) χ(a) |a| ^ (s - 1/2) dˣa`, times the mass of the one-point space of `0 × 1`
+  matrices, which is `1` in the usual normalization. This is the local integral of the Hecke and
+  Jacquet–Langlands theory (`TauCeti.RankinSelberg.unequalRankIntegral_eq_integral_units`).
 * For `GL₁ × GL₁` and quasi-characters `χ₁`, `χ₂`, it is Tate's local zeta integral of `χ₁ χ₂` and
   `Φ` (`TauCeti.RankinSelberg.equalRankIntegral_eq_localZetaIntegral`).
 
@@ -34,7 +35,7 @@ Rankin–Selberg integrals with a factor `GL₁` are integrals over `Fˣ`.
 public section
 noncomputable section
 
-open Matrix MeasureTheory Measure
+open Matrix GeneralLinearGroup MeasureTheory Measure
 
 open scoped NNReal
 
@@ -95,9 +96,10 @@ variable [IsTopologicalRing F] [LocallyCompactSpace F] (ν : Measure Fˣ)
 /-- **The integral of `GL₂ × GL₁`** is
 `∫_{Fˣ} W(diag(a, 1)) χ(a) |a| ^ (s - 1/2) dν(a)`, times the mass of the space of `0 × 1` matrices,
 which is a point. -/
-theorem localIntegral_eq_integral_units (h : 1 + 0 < 2) [MeasurableSpace (Matrix (Fin 0) (Fin 1) F)]
+theorem unequalRankIntegral_eq_integral_units (h : 1 + 0 < 2)
+    [MeasurableSpace (Matrix (Fin 0) (Fin 1) F)]
     (μ : Measure (Matrix (Fin 0) (Fin 1) F)) (W : GL (Fin 2) F → ℂ) (χ : Fˣ → ℂ) (s : ℂ) :
-    localIntegral h (ν.map (unitsEquivUnipotentQuotient F)) μ W
+    unequalRankIntegral h (ν.map (unitsEquivUnipotentQuotient F)) μ W
         (fun g ↦ χ (GeneralLinearGroup.det g)) s =
       μ.real Set.univ * ∫ a : Fˣ, W (GeneralLinearGroup.diagonal ![a, 1]) * χ a *
         ((distribHaarChar F a : ℝ) : ℂ) ^ (s - 1 / 2) ∂ν := by
@@ -106,9 +108,9 @@ theorem localIntegral_eq_integral_units (h : 1 + 0 < 2) [MeasurableSpace (Matrix
         GeneralLinearGroup.diagonal ![a, 1] := by
     ext i k
     fin_cases i <;> fin_cases k <;> simp [coe_stabilizeGL_apply]
-  rw [localIntegral_index_zero, integral_map_equiv]
+  rw [unequalRankIntegral_index_zero, integral_map_equiv]
   simp only [out_unitsEquivUnipotentQuotient, hdiag, absDet_apply,
-    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm]
+    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm_apply]
   norm_num
 
 /-- **The integral of `GL₁ × GL₁` is Tate's local zeta integral**: for quasi-characters `χ₁` and
@@ -128,7 +130,7 @@ theorem equalRankIntegral_eq_localZetaIntegral {a : F → ℝ}
       Matrix.of_apply]
   dsimp only
   rw [equalRankIntegrand_def, absDet_apply, out_unitsEquivUnipotentQuotient,
-    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm (m := Fin 1),
+    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm_apply (m := Fin 1),
     hrow, ha, mul_apply, Units.val_mul]
   ring
 

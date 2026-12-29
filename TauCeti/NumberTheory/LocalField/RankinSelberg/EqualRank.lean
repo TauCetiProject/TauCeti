@@ -52,7 +52,7 @@ function `Φ` is needed. The rank is written `n + 1`, so that there is a last ro
 public section
 noncomputable section
 
-open Matrix MeasureTheory Measure
+open Matrix GeneralLinearGroup MeasureTheory Measure
 
 open scoped NNReal
 
@@ -66,13 +66,13 @@ Here `eₙ g` is the last row of `g`. -/
 def equalRankIntegrand (W W' : GL (Fin (n + 1)) F → ℂ) (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
     (g : GL (Fin (n + 1)) F) : ℂ :=
   W g * W' g * Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n)) *
-    ((absDet F (n + 1) g : ℝ) : ℂ) ^ s
+    ((absDet g : ℝ) : ℂ) ^ s
 
 theorem equalRankIntegrand_def (W W' : GL (Fin (n + 1)) F → ℂ) (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
     (g : GL (Fin (n + 1)) F) :
     equalRankIntegrand W W' Φ s g =
       W g * W' g * Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n)) *
-        ((absDet F (n + 1) g : ℝ) : ℂ) ^ s :=
+        ((absDet g : ℝ) : ℂ) ^ s :=
   (rfl)
 
 /-- The integrand of right translates: replacing `W`, `W'` and `Φ` by their right translates by `k`
@@ -81,7 +81,7 @@ theorem equalRankIntegrand_comp_mul_right (W W' : GL (Fin (n + 1)) F → ℂ)
     (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ) (k g : GL (Fin (n + 1)) F) :
     equalRankIntegrand (fun a ↦ W (a * k)) (fun a ↦ W' (a * k))
         (fun v ↦ Φ (v ᵥ* (k : Matrix (Fin (n + 1)) (Fin (n + 1)) F))) s g =
-      ((absDet F (n + 1) k : ℝ) : ℂ) ^ (-s) * equalRankIntegrand W W' Φ s (g * k) := by
+      ((absDet k : ℝ) : ℂ) ^ (-s) * equalRankIntegrand W W' Φ s (g * k) := by
   have hrow : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) ᵥ*
       (k : Matrix (Fin (n + 1)) (Fin (n + 1)) F) =
       ((g * k : GL (Fin (n + 1)) F) : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) :=
@@ -99,7 +99,7 @@ theorem equalRankIntegrand_coe_mul {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1))
   have hWW' := hW.mul_apply_mul hW' le_rfl u g g
   rw [stabilizeGL_refl, MonoidHom.id_apply] at hWW'
   rw [equalRankIntegrand_def, equalRankIntegrand_def, hWW',
-    UpperUnitriangularGroup.row_coe_mul_of_isTop u g Fin.le_last, map_mul,
+    Units.val_mul, UpperUnitriangularGroup.row_coe_mul_of_isTop u _ Fin.le_last, map_mul,
     absDet_coe_upperUnitriangularGroup, one_mul]
 
 /-! ### The integral -/
@@ -174,7 +174,7 @@ theorem equalRankIntegral_const_smul_test (c : ℂ) :
 
 /-- **Twisting `W` by `|det| ^ t` translates `s` to `s + t`.** -/
 theorem equalRankIntegral_absDet_cpow_mul_left (t : ℂ) :
-    equalRankIntegral ρ (fun a ↦ ((absDet F (n + 1) a : ℝ) : ℂ) ^ t * W a) W' Φ s =
+    equalRankIntegral ρ (fun a ↦ ((absDet a : ℝ) : ℂ) ^ t * W a) W' Φ s =
       equalRankIntegral ρ W W' Φ (s + t) := by
   simp only [equalRankIntegral_def, equalRankIntegrand_def,
     Complex.cpow_add _ _ (coe_absDet_ne_zero _)]
@@ -183,7 +183,7 @@ theorem equalRankIntegral_absDet_cpow_mul_left (t : ℂ) :
 
 /-- **Twisting `W'` by `|det| ^ t` translates `s` to `s + t`.** -/
 theorem equalRankIntegral_absDet_cpow_mul_right (t : ℂ) :
-    equalRankIntegral ρ W (fun a ↦ ((absDet F (n + 1) a : ℝ) : ℂ) ^ t * W' a) Φ s =
+    equalRankIntegral ρ W (fun a ↦ ((absDet a : ℝ) : ℂ) ^ t * W' a) Φ s =
       equalRankIntegral ρ W W' Φ (s + t) := by
   simp only [equalRankIntegral_def, equalRankIntegrand_def,
     Complex.cpow_add _ _ (coe_absDet_ne_zero _)]
@@ -201,9 +201,9 @@ theorem equalRankIntegral_comp_mul_right [MeasurableMul (GL (Fin (n + 1)) F)]
     (k : GL (Fin (n + 1)) F) :
     equalRankIntegral ρ (fun a ↦ W (a * k)) (fun a ↦ W' (a * k))
         (fun v ↦ Φ (v ᵥ* (k : Matrix (Fin (n + 1)) (Fin (n + 1)) F))) s =
-      ((absDet F (n + 1) k : ℝ) : ℂ) ^ (-s) * equalRankIntegral ρ W W' Φ s := by
+      ((absDet k : ℝ) : ℂ) ^ (-s) * equalRankIntegral ρ W W' Φ s := by
   simp only [equalRankIntegral_def, equalRankIntegrand_comp_mul_right, integral_const_mul]
-  rw [Subgroup.integral_out_mul _ ρ (equalRankIntegrand_coe_mul hW hW' Φ s)]
+  rw [Subgroup.integral_out_mul_eq_self _ ρ (equalRankIntegrand_coe_mul hW hW' Φ s)]
 
 variable {ρ W W' Φ}
 
@@ -211,7 +211,7 @@ omit [MeasurableSpace (GL (Fin (n + 1)) F)] in
 private theorem equalRankIntegrand_ofReal (σ : ℝ) (g : GL (Fin (n + 1)) F) :
     equalRankIntegrand W W' Φ σ g =
       W g * W' g * Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n)) *
-        ((absDet F (n + 1) g : ℝ) ^ σ : ℝ) := by
+        ((absDet g : ℝ) ^ σ : ℝ) := by
   rw [equalRankIntegrand_def, Complex.ofReal_cpow (NNReal.coe_nonneg _)]
 
 /-- **Convergence on a half-plane.** If `Ψ(σ, W, W', Φ)` converges absolutely for every real
@@ -219,22 +219,20 @@ private theorem equalRankIntegrand_ofReal (σ : ℝ) (g : GL (Fin (n + 1)) F) :
 theorem integrable_equalRankIntegrand_of_forall_lt {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun q ↦ equalRankIntegrand W W' Φ σ q.out) ρ) {s : ℂ}
     (hs : α < s.re) : Integrable (fun q ↦ equalRankIntegrand W W' Φ s q.out) ρ := by
-  obtain ⟨σ₁, hα, hσ₁⟩ := exists_between hs
-  have h₁ := hint σ₁ hα
-  have h₂ := hint (s.re + 1) (by linarith)
-  simp only [equalRankIntegrand_ofReal] at h₁ h₂
-  exact integrable_mul_cpow_of_re_mem_Icc (fun q ↦ absDet_pos _) (by linarith) h₁ h₂
-    ⟨hσ₁.le, by linarith⟩
+  simp only [equalRankIntegrand_ofReal] at hint
+  simp only [equalRankIntegrand_def]
+  exact integrable_mul_cpow_of_lt_re (fun q ↦ NNReal.coe_pos.2 (absDet_pos _)) hint hs
 
 /-- **Holomorphy on a half-plane.** If `Ψ(σ, W, W', Φ)` converges absolutely for every real `σ > α`,
 then `Ψ(s, W, W', Φ)` is holomorphic in `s` on `α < re s`. -/
 theorem differentiableOn_equalRankIntegral {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun q ↦ equalRankIntegrand W W' Φ σ q.out) ρ) :
-    DifferentiableOn ℂ (equalRankIntegral ρ W W' Φ) {s | α < s.re} :=
-  differentiableOn_integral_mul_cpow ρ
+    DifferentiableOn ℂ (equalRankIntegral ρ W W' Φ) {s | α < s.re} := by
+  simp only [funext (equalRankIntegral_def ρ W W' Φ), equalRankIntegrand_def]
+  exact differentiableOn_integral_mul_cpow ρ
     (F := fun q ↦ W q.out * W' q.out *
       Φ ((q.out : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n)))
-    (a := fun q ↦ (absDet F (n + 1) q.out : ℝ)) (fun q ↦ absDet_pos _) fun σ hσ ↦ by
+    (a := fun q ↦ (absDet q.out : ℝ)) (fun q ↦ NNReal.coe_pos.2 (absDet_pos _)) fun σ hσ ↦ by
     refine (hint σ hσ).norm.congr (.of_forall fun q ↦ ?_)
     dsimp only
     rw [equalRankIntegrand_ofReal, norm_mul, Complex.norm_real,

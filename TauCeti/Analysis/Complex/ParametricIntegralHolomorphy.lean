@@ -26,6 +26,8 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
   normed space, the integral is analytic.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
   half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`.
+* `TauCeti.integrable_mul_cpow_of_lt_re`: if `∫ F(x) a(x) ^ σ dν` converges absolutely for all real
+  `σ > α`, then `∫ F(x) a(x) ^ s dν` converges absolutely for `α < re s`.
 * `TauCeti.integrable_mul_cpow_of_re_mem_Icc`,
   `TauCeti.differentiableOn_integral_mul_cpow_of_integrable`,
   `TauCeti.continuousOn_integral_mul_cpow_of_integrable`: if the integral `∫ F(x) a(x) ^ s dν`
@@ -180,6 +182,16 @@ theorem integrable_mul_cpow_of_re_mem_Icc {X : Type*} [MeasurableSpace X] {ν : 
   refine (h₁.norm.add h₂.norm).mono' (aestronglyMeasurable_mul_cpow ha hb hba (s := σ₁) ?_ s)
     (ae_of_all _ fun x ↦ norm_mul_cpow_le_add (ha x) (F x) hs)
   simpa only [Complex.ofReal_cpow (ha _).le] using h₁.aestronglyMeasurable
+
+/-- If `∫ F x * a x ^ σ` converges absolutely for every real `σ > α`, then `∫ F x * a x ^ s`
+converges absolutely for every complex `s` with `α < re s`. -/
+theorem integrable_mul_cpow_of_lt_re {X : Type*} [MeasurableSpace X] {ν : Measure X}
+    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ F x * (a x ^ σ : ℝ)) ν) {s : ℂ} (hs : α < s.re) :
+    Integrable (fun x ↦ F x * (a x : ℂ) ^ s) ν := by
+  obtain ⟨σ, hα, hσ⟩ := exists_between hs
+  exact integrable_mul_cpow_of_re_mem_Icc ha (hσ.trans (lt_add_one _)) (hint σ hα)
+    (hint (s.re + 1) (hs.trans (lt_add_one _))) ⟨hσ.le, (lt_add_one _).le⟩
 
 /-- **Holomorphy of a Mellin-type integral on a strip.** Let `a` be a positive function on a
 measure space. If `F a ^ σ₁` and `F a ^ σ₂` are integrable, then

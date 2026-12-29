@@ -152,11 +152,10 @@ theorem adjacentChar_stabilizeGL {m : ℕ} (h : m + 1 ≤ n + 1) (ψ : AddChar R
   congr 1
   rw [← Finset.sum_subset (Finset.subset_univ
     (Finset.univ.map (Fin.castLEEmb (Nat.le_of_succ_le_succ h))))]
-  · simp only [Finset.sum_map, Fin.castLEEmb_apply, coe_stabilizeGL_apply, Fin.val_castSucc,
-      Fin.val_succ, Fin.val_castLE, Fin.is_lt, Nat.lt_succ_of_lt, Nat.succ_lt_succ, and_self,
-      dite_true, Function.comp_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg _ <| congrArg₂ _
-      (Fin.ext (Fin.val_castSucc i).symm) (Fin.ext (Fin.val_succ i).symm)
+  · rw [Finset.sum_map]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Fin.castLEEmb_apply, coe_stabilizeGL_apply, dite_eq_left (by simp)]
+    congr 2
   · intro i _ hi
     have hi' : ¬ (i : ℕ) < m := fun hlt ↦ hi (by simpa using ⟨⟨i, hlt⟩, rfl⟩)
     simp [coe_stabilizeGL_apply, hi', one_apply_ne, i.castSucc_lt_succ.ne]

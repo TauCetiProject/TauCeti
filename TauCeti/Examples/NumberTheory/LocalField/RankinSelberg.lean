@@ -22,7 +22,7 @@ Worked examples over `ℝ` for `TauCeti.NumberTheory.LocalField.RankinSelberg.Un
 * *Equal rank* (`equalRankIntegral_dirac`). At the point `2`, with `Φ = 5` and `s = 1`, the integral
   of `GL₁ × GL₁` is `2 · 3 · 5 · 2 = 60`. With the exponent `s - (n - m) / 2` it would not change,
   but without `Φ` it would be `12`. For `Φ = 0` every equal-rank integral vanishes.
-* *Unequal rank* (`localIntegral_dirac`). At the point `4`, with `s = 1`, the integral of
+* *Unequal rank* (`unequalRankIntegral_dirac`). At the point `4`, with `s = 1`, the integral of
   `GL₂ × GL₁` is `2 · 3 · 4 ^ (1 - 1/2) = 12`. With the exponent `s` it would be `24`.
 * *Three auxiliary indices.* For `n = m + 3` the condition `m + j < n` on `j` means `j ∈ {0, 1, 2}`.
 * *The invariant measure exists*: over `ℝ` the hypotheses on `ρ` in the translation formulas can be
@@ -31,9 +31,11 @@ Worked examples over `ℝ` for `TauCeti.NumberTheory.LocalField.RankinSelberg.Un
 
 public section
 
-open Matrix MeasureTheory Measure
+open Matrix GeneralLinearGroup MeasureTheory Measure
 
-namespace TauCeti.RankinSelberg
+open TauCeti.RankinSelberg
+
+namespace TauCeti.Examples.RankinSelberg
 
 /-- The module of `ℝ` at a positive real number is that number. -/
 private theorem distribHaarChar_mk0 {a : ℝ} (ha : 0 < a) :
@@ -47,18 +49,20 @@ theorem equalRankIntegral_dirac : equalRankIntegral
     (fun _ ↦ 2) (fun _ ↦ 3) (fun _ ↦ 5) 1 = 60 := by
   rw [equalRankIntegral_def, integral_map_equiv, integral_dirac, equalRankIntegrand_def,
     out_unitsEquivUnipotentQuotient, absDet_apply,
-    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm (m := Fin 1), distribHaarChar_mk0 two_pos]
+    GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm_apply (m := Fin 1),
+    distribHaarChar_mk0 two_pos]
   norm_num
 
 /-- The unequal-rank integral for a point mass, `W = 2`, `W' = 3`, `|det| = 4`, `s = 1`. -/
-theorem localIntegral_dirac (h : 1 + 0 < 2) : localIntegral h
+theorem unequalRankIntegral_dirac (h : 1 + 0 < 2) : unequalRankIntegral h
     ((dirac (Units.mk0 (4 : ℝ) four_ne_zero)).map (unitsEquivUnipotentQuotient ℝ)) (dirac 0)
     (fun _ : GL (Fin 2) ℝ ↦ 2) (fun _ ↦ 3) 1 = 12 := by
   have h4 : ((4 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 2 := by
     rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_cpow four_pos.le,
       ← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
     norm_num
-  rw [localIntegral_eq_integral_units _ h _ _ fun _ ↦ 3, integral_dirac, distribHaarChar_mk0 four_pos,
+  rw [unequalRankIntegral_eq_integral_units _ h _ _ fun _ ↦ 3, integral_dirac,
+    distribHaarChar_mk0 four_pos,
     show (1 - 1 / 2 : ℂ) = 1 / 2 by norm_num, h4]
   norm_num
 
@@ -76,4 +80,4 @@ example (m : ℕ) : ∃ ρ : Measure (UnipotentQuotient ℝ m), ρ ≠ 0 ∧ IsF
     SMulInvariantMeasure (GL (Fin m) ℝ)ᵐᵒᵖ (UnipotentQuotient ℝ m) ρ :=
   UpperUnitriangularGroup.exists_smulInvariantMeasure m
 
-end TauCeti.RankinSelberg
+end TauCeti.Examples.RankinSelberg

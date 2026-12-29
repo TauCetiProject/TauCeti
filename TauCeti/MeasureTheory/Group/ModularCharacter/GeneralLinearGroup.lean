@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.Group.Conjugacy
 
 Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)` and of its subgroup
 `N` of upper-unitriangular matrices are trivial. Consequently, if `K` is moreover
-second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure, there
-is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
+second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure,
+there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
 translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
 The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
@@ -85,28 +85,21 @@ private theorem modularCharacter_transvection {n : ℕ} {a : K} (ha₀ : a ≠ 0
     {i j : Fin n} (hij : i < j) (c : K) : modularCharacter (transvection hij c) = 1 := by
   let t : Fin n → Kˣ := Function.update 1 i (Units.mk0 a ha₀)
   let d : K := (a - 1)⁻¹ * c
+  have hc : c + d = a * d := by
+    have : a - 1 ≠ 0 := sub_ne_zero.2 ha₁
+    simp only [d]; field_simp; ring
   have hconj : (upperUnitriangularGroup (Fin n) K).normalizerConj
       ⟨GeneralLinearGroup.diagonal t, diagGL_mem_normalizer t⟩ (transvection hij d) =
       transvection hij c * transvection hij d := by
-    rw [← transvection_add]
-    have hc : c + d = a * d := by
-      have : a - 1 ≠ 0 := sub_ne_zero.2 ha₁
-      simp only [d]; field_simp; ring
-    refine Subtype.ext (((upperUnitriangularGroup (Fin n) K).coe_normalizerConj_apply _ _).trans
-      (Units.ext (Matrix.ext fun k l ↦ ?_)))
-    refine (diagGL_mul_mul_inv_apply t _ k l).trans ?_
-    rw [hc]
-    by_cases h : i = k ∧ j = l
-    · obtain ⟨rfl, rfl⟩ := h
-      simp [t, hij.ne']
-    · rw [coe_transvection_apply_of_ne _ _ h, coe_transvection_apply_of_ne _ _ h]
-      by_cases hkl : k = l
-      · subst hkl; simp
-      · simp [hkl]
+    refine Subtype.ext ?_
+    rw [← transvection_add, hc, Subgroup.coe_normalizerConj_apply, coe_transvection,
+      coe_transvection, InvMemClass.coe_inv, diagGL_mul_transvectionUnit_mul_inv]
+    simp [t, hij.ne']
   have h := (ContinuousMulEquiv.modularCharacter_apply _ _).symm.trans
     (congrArg modularCharacter hconj)
   rw [map_mul] at h
-  exact mul_right_cancel₀ (modularCharacterFun_pos _).ne' (h.symm.trans (one_mul _).symm)
+  exact mul_right_cancel₀ ((Group.isUnit _).map modularCharacter).ne_zero
+    (h.symm.trans (one_mul _).symm)
 
 /-- **The group of upper-unitriangular matrices over a locally compact field is unimodular.** -/
 theorem modularCharacter_eq_one {n : ℕ} :
@@ -123,8 +116,9 @@ theorem modularCharacter_eq_one {n : ℕ} :
     · obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
       exact modularCharacter_transvection ha₀ ha₁ hij c
 
-/-- **The invariant measure on `N \ GLₙ(K)`**: for a second countable locally compact Hausdorff field
-`K`, such as a local field, there is a nonzero measure on the space of cosets `N x` that is finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
+/-- **The invariant measure on `N \ GLₙ(K)`**: for a second countable locally compact Hausdorff
+field `K`, such as a local field, there is a nonzero measure on the space of cosets `N x` that is
+finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
 theorem exists_smulInvariantMeasure [SecondCountableTopology K] (n : ℕ)
     [MeasurableSpace (GL (Fin n) K)] [BorelSpace (GL (Fin n) K)] :
     ∃ ρ : Measure (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)),

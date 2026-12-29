@@ -5,29 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-public import Mathlib.RepresentationTheory.Coinduced
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
-public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
+public import TauCeti.RepresentationTheory.Whittaker.Function
 
 /-!
-# Whittaker functions and block matrices for the local Rankin–Selberg integrals
+# Block matrices for the local Rankin–Selberg integrals
 
 Let `F` be a local field with a nontrivial additive character `ψ`, and `N_n ⊆ GLₙ(F)` the
 upper-unitriangular matrices. The local Rankin–Selberg integral of `GLₙ × GLₘ` pairs a function `W`
 on `GLₙ(F)` with a function `W'` on `GLₘ(F)`, where `W(u g) = ψ_n(u) W(g)` and
 `W'(u g) = ψ_m⁻¹(u) W'(g)` for the character `ψ_n(u) = ψ(u₁₂ + ⋯ + u_{n-1,n})`, over the matrices
 `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` with `g ∈ N_m \ GLₘ(F)` and `x` a `j × m` matrix. This file
-collects these ingredients. The integrals are in
-`TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank` and
+defines these matrices and the space `N_m \ GLₘ(F)`. The equivariance of `W` and `W'` is
+`TauCeti.IsWhittakerFunction`, and `g ↦ |det g|` is `Matrix.GeneralLinearGroup.absDet`. The
+integrals are in `TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank` and
 `TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank`.
 
 ## Main definitions
 
 * `TauCeti.RankinSelberg.blockEmbedding`: the matrix `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]`.
-* `TauCeti.RankinSelberg.IsWhittakerFunction ψ W`: the equivariance `W(u g) = ψ_n(u) W(g)`.
-* `TauCeti.RankinSelberg.absDet`: the homomorphism `g ↦ |det g|`.
 * `TauCeti.RankinSelberg.UnipotentQuotient`: the space `N_n \ GLₙ(F)`.
 
 ## Main results
@@ -35,8 +31,6 @@ collects these ingredients. The integrals are in
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
-* `TauCeti.RankinSelberg.IsWhittakerFunction.mul_apply_mul`: since the characters of `W` and `W'`
-  are opposite, `W(diag(g', I) g) W'(g')` depends only on `N_m g'`.
 
 ## References
 
@@ -49,9 +43,7 @@ collects these ingredients. The integrals are in
 public section
 noncomputable section
 
-open Matrix MeasureTheory Measure
-
-open scoped NNReal
+open Matrix GeneralLinearGroup
 
 namespace TauCeti.RankinSelberg
 
@@ -154,104 +146,11 @@ theorem det_blockEmbedding {R : Type*} [CommRing R] (h : m + j ≤ n) (g : GL (F
 
 end BlockEmbedding
 
-/-! ### Whittaker functions -/
-
-section Whittaker
-
-variable {R : Type*} [Ring R] {n : ℕ}
-
-/-- A function `W` on `GLₙ₊₁(R)` is a *Whittaker function* for the additive character `ψ` if
-`W(u g) = ψ(u₀₁ + u₁₂ + ⋯) W(g)` for upper-unitriangular `u`. No smoothness, growth condition or
-representation is involved. -/
-def IsWhittakerFunction (ψ : AddChar R ℂ) (W : GL (Fin (n + 1)) R → ℂ) : Prop :=
-  ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R),
-    W (u * g) = UpperUnitriangularGroup.adjacentChar ψ 1 u * W g
-
-variable {ψ : AddChar R ℂ} {W : GL (Fin (n + 1)) R → ℂ}
-
-theorem isWhittakerFunction_iff : IsWhittakerFunction ψ W ↔
-    ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R),
-      W (u * g) = UpperUnitriangularGroup.adjacentChar ψ 1 u * W g :=
-  Iff.rfl
-
-/-- For a character `ψ` with values in `ℂˣ`, the Whittaker functions are the elements of the
-representation of `GLₙ₊₁(R)` coinduced from the character of the upper-unitriangular subgroup. In
-particular the functions in a Whittaker model of a representation are Whittaker functions. -/
-theorem isWhittakerFunction_iff_mem_coindV {ψ : AddChar R ℂˣ} :
-    IsWhittakerFunction ((Units.coeHom ℂ).compAddChar ψ) W ↔
-      W ∈ Representation.coindV (upperUnitriangularGroup (Fin (n + 1)) R).subtype
-        (Representation.ofLinearCharacter (UpperUnitriangularGroup.adjacentChar ψ 1)) := by
-  simp [isWhittakerFunction_iff, Representation.mem_coindV]
-
-/-- Right translates of a Whittaker function are Whittaker functions for the same character. -/
-theorem IsWhittakerFunction.comp_mul_right (hW : IsWhittakerFunction ψ W)
-    (k : GL (Fin (n + 1)) R) : IsWhittakerFunction ψ fun g ↦ W (g * k) := fun u g ↦ by
-  dsimp only
-  rw [mul_assoc, hW]
-
-theorem IsWhittakerFunction.add {W' : GL (Fin (n + 1)) R → ℂ} (hW : IsWhittakerFunction ψ W)
-    (hW' : IsWhittakerFunction ψ W') : IsWhittakerFunction ψ (W + W') := fun u g ↦ by
-  rw [Pi.add_apply, Pi.add_apply, hW, hW', mul_add]
-
-theorem IsWhittakerFunction.const_smul (hW : IsWhittakerFunction ψ W) (c : ℂ) :
-    IsWhittakerFunction ψ (c • W) := fun u g ↦ by
-  rw [Pi.smul_apply, Pi.smul_apply, hW, mul_smul_comm]
-
-/-- **Opposite characters cancel**: for `W` on `GLₙ₊₁` with character `ψ` and `W'` on `GLₘ₊₁` with
-character `ψ⁻¹`, the product `W(diag(g', I) g) W'(g')` depends only on the coset `N g'`. -/
-theorem IsWhittakerFunction.mul_apply_mul {m : ℕ} {W' : GL (Fin (m + 1)) R → ℂ}
-    (hW : IsWhittakerFunction ψ W) (hW' : IsWhittakerFunction ψ⁻¹ W')
-    (h : m + 1 ≤ n + 1) (u : upperUnitriangularGroup (Fin (m + 1)) R)
-    (g : GL (Fin (n + 1)) R) (g' : GL (Fin (m + 1)) R) :
-    W (stabilizeGL R h u * g) * W' (u * g') = W g * W' g' := by
-  have hu := hW ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ g
-  rw [UpperUnitriangularGroup.adjacentChar_stabilizeGL, Pi.one_comp] at hu
-  rw [hu, hW', mul_mul_mul_comm, UpperUnitriangularGroup.adjacentChar_mul_adjacentChar_inv,
-    one_mul]
-
-end Whittaker
-
-/-! ### The modulus of the determinant and the quotient by the unipotent matrices -/
-
-section Modulus
-
-variable (F : Type*) [Field F] [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F]
-  (n : ℕ)
-
-/-- The modulus of the determinant, `g ↦ |det g|`, where `|·|` is the module of `F`: the factor by
-which multiplication scales additive Haar measure. This is the normalized absolute value of a
-nonarchimedean local field, the usual one of `ℝ`, and `z ↦ ‖z‖ ^ 2` on `ℂ`. -/
-def absDet : GL (Fin n) F →* ℝ≥0 := (distribHaarChar F).comp GeneralLinearGroup.det
-
-variable {F n}
-
-theorem absDet_apply (g : GL (Fin n) F) :
-    absDet F n g = distribHaarChar F (GeneralLinearGroup.det g) :=
-  (rfl)
-
-theorem absDet_pos (g : GL (Fin n) F) : 0 < absDet F n g := distribHaarChar_pos
-
-theorem coe_absDet_ne_zero (g : GL (Fin n) F) : ((absDet F n g : ℝ) : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.2 (NNReal.coe_ne_zero.2 (absDet_pos g).ne')
-
 @[simp]
-theorem absDet_blockEmbedding {m j : ℕ} (h : m + j ≤ n) (g : GL (Fin m) F)
-    (x : Matrix (Fin j) (Fin m) F) : absDet F n (blockEmbedding h g x) = absDet F m g := by
+theorem absDet_blockEmbedding {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
+    [LocallyCompactSpace F] {m j n : ℕ} (h : m + j ≤ n) (g : GL (Fin m) F)
+    (x : Matrix (Fin j) (Fin m) F) : absDet (blockEmbedding h g x) = absDet g := by
   rw [absDet_apply, absDet_apply, det_blockEmbedding]
-
-@[simp]
-theorem absDet_coe_upperUnitriangularGroup (u : upperUnitriangularGroup (Fin n) F) :
-    absDet F n u = 1 := by
-  rw [absDet_apply, show GeneralLinearGroup.det (u : GL (Fin n) F) = 1 from
-    Units.ext (UpperUnitriangularGroup.isUpperUnitriangular u).det_eq_one, map_one]
-
-theorem absDet_mul_cpow (g k : GL (Fin n) F) (s : ℂ) :
-    ((absDet F n (g * k) : ℝ) : ℂ) ^ s =
-      ((absDet F n g : ℝ) : ℂ) ^ s * ((absDet F n k : ℝ) : ℂ) ^ s := by
-  rw [map_mul, NNReal.coe_mul, Complex.ofReal_mul,
-    Complex.ofReal_mul_cpow (NNReal.coe_nonneg _)]
-
-end Modulus
 
 /-- The quotient `N \ GLₙ(F)` by the upper-unitriangular matrices, acting by left multiplication.
 `GLₙ(F)` acts on it by right translation, `N x ↦ N (x g)`, written `MulOpposite.op g • q`. -/
