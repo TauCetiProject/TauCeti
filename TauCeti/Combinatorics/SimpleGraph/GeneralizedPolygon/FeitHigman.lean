@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.NumberTheory.Niven
 import Mathlib.RingTheory.UniqueFactorizationDomain.Nat
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.DistanceRegular
@@ -188,8 +189,7 @@ private lemma sum_sphereCount_mul_sq {q α : ℝ} (B : ℝ) (hq : q ^ 2 = s * t)
       ring
     · rw [hk h0 (mem_range.1 hi).le, ite_eq_left (mem_range.1 hi), ite_eq_right h0.ne', sub_zero]
   have hcos : cos (G.diam * α) ^ 2 = 1 := by
-    have := sin_sq_add_cos_sq (G.diam * α)
-    rwa [hα, zero_pow two_ne_zero, zero_add] at this
+    rw [cos_sq', hα, zero_pow two_ne_zero, sub_zero]
   have hsum := sum_range_sq_mul_cos_add_mul_sin hα' 1 B hα
   simp only [one_mul, one_pow] at hsum
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ (G.sphereCount i : ℝ) *
@@ -250,21 +250,12 @@ private lemma exists_rat_denominator_eq (ht : 0 < t) {α : ℝ} (hα : sin (G.di
   classical
   have := hG.connected.nonempty
   have h := hG.count_adjSpectrum_of_intersectionB_eq_of_intersectionC_eq hb0 hb hc hcd hα hα'
-  have hN := mul_denominator_eq (sq_sqrt (by positivity : (0 : ℝ) ≤ s * t)) α
-  set P := (1 + s * t - 2 * √(s * t) * cos α) * (s + t + 2 * √(s * t) * cos α)
-  have hP : P ≠ 0 := by
-    refine right_ne_zero_of_mul (a := (s : ℝ)) (hN ▸ ?_)
-    positivity
   have hd0 : (G.diam : ℝ) ≠ 0 := by positivity
   set M := G.adjSpectrum.count (s - 1 + 2 * √(s * t) * cos α)
-  have hM : (M : ℝ) ≠ 0 := by
-    rw [h]
-    positivity
   refine ⟨2 * Fintype.card V * (s * t * (t + 1)) / (G.diam * M), ?_⟩
   push_cast
-  rw [eq_div_iff (mul_ne_zero hd0 hP)] at h
-  field_simp
-  linear_combination h
+  rw [div_mul_eq_mul_div, div_mul_eq_div_div_swap, h, div_div_cancel₀ (by positivity),
+    mul_div_cancel_left₀ _ hd0]
 
 include hs hd in
 /-- The multiplicities of `s - 1 ± 2 √(st) cos α` are integers, so `cos 2α` is rational, and so is
@@ -293,8 +284,7 @@ private lemma exists_rat_cos_two_mul_eq (ht : 1 < t) {α : ℝ} (hα : sin (G.di
       push_cast; exact (eq_div_iff hr).2 hsum⟩
   refine ⟨⟨1 - 2 * σ, ?_⟩, fun hs2 ↦ ⟨(r₁ - r₂) * σ / (4 * ((s - 1) * (t - 1))), ?_⟩⟩
   · push_cast
-    rw [cos_two_mul, ← hσ]
-    linear_combination 2 * sin_sq_add_cos_sq α
+    rw [cos_two_mul_eq_one_sub, hσ]
   · -- the difference of the two equations determines `√(st) cos α`
     have hs1 : (1 : ℝ) < s := by exact_mod_cast hs2
     push_cast
@@ -305,10 +295,8 @@ include hs hd in
 /-- By Niven's theorem, the diameter is `2`, `3`, `4` or `6`, since `cos (2π/d)` is rational. -/
 private lemma diam_mem (ht : 1 < t) : G.diam ∈ ({2, 3, 4, 6} : Finset ℕ) := by
   have hd0 : (G.diam : ℝ) ≠ 0 := by positivity
-  have hd2 : (2 : ℝ) ≤ G.diam := by exact_mod_cast hd
   obtain ⟨r, hr⟩ := (hG.exists_rat_cos_two_mul_eq hs hd hb0 hb hc hcd ht (α := π / G.diam)
-    (by rw [mul_div_cancel₀ _ hd0, sin_pi]) (sin_pos_of_pos_of_lt_pi (by positivity)
-      (div_lt_self pi_pos (by linarith))).ne').1
+    (by rw [mul_div_cancel₀ _ hd0, sin_pi]) (sin_pi_div_pos (by exact_mod_cast hd)).ne').1
   have h := niven_angle_div_pi_eq (r := 2 / G.diam)
     ⟨r, by rw [← hr]; push_cast; congr 1; ring⟩
     ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hd) (by positivity)⟩
@@ -398,7 +386,7 @@ theorem feit_higman (hP : G.IsGeneralizedPolygon m) {c : G.Coloring Bool} {s t :
     have h6 : d ≠ 6 := by
       rintro rfl
       have h := hsq (π / 6) 3 (by rw [Nat.cast_ofNat, mul_div_cancel₀ _ (by simp), sin_pi])
-        (by simp) (by rw [cos_pi_div_six, div_pow, sq_sqrt three_pos.le]; norm_num)
+        (by simp) (by rw [sq_cos_pi_div_six]; norm_num)
       -- both `3st` and `st` are squares, so `3` is a square
       exact Nat.prime_three.prime.not_isSquare (.of_mul_right (by positivity) h (h3 (.inr rfl)))
     refine ⟨?_, fun h ↦ h3 (by omega), fun h ↦ ?_⟩
