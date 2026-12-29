@@ -33,7 +33,7 @@ The subgroup `Eₙ(A, I)` is therefore the commutator subgroup `⁅SLₙ(A), SL�
   `C_I ≃* SK₁,ₙ(A, I)`.
 * `TauCeti.unstableSpecialIdealAlgebraicK1.stabilizeEquiv`: the isomorphism
   `SK₁,ₘ(A, I) ≃* SK₁,ₙ(A, I)`.
-* `TauCeti.idealAlgebraicK1.quotientRelativeElementaryEquiv`: the isomorphism
+* `TauCeti.idealAlgebraicK1.quotientFinRelativeElementarySubgroupGLEquiv`: the isomorphism
   `GLₙ(A, I) ⧸ Eₙ(A, I) ≃* K₁(A, I)`.
 
 ## Main results
@@ -300,7 +300,7 @@ variable [Fact (3 ≤ n)]
 variable (n I) in
 /-- **`K₁(A, I)` in finite rank**: over a Dedekind domain and for `n ≥ 3` the class map induces an
 isomorphism `GLₙ(A, I) ⧸ Eₙ(A, I) ≃* K₁(A, I)`. -/
-def quotientRelativeElementaryEquiv :
+def quotientFinRelativeElementarySubgroupGLEquiv :
     (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ⧸
         (relativeElementarySubgroupGL (Fin n) I.toTwoSided).subgroupOf
           (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ≃*
@@ -311,18 +311,18 @@ def quotientRelativeElementaryEquiv :
         mkGL_eq_one_iff_mem_relativeElementarySubgroupGL Fact.out]
 
 @[simp]
-theorem quotientRelativeElementaryEquiv_mk
+theorem quotientFinRelativeElementarySubgroupGLEquiv_mk
     (g : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    quotientRelativeElementaryEquiv n I (QuotientGroup.mk g) = mkGL n I g :=
+    quotientFinRelativeElementarySubgroupGLEquiv n I (QuotientGroup.mk g) = mkGL n I g :=
   QuotientGroup.liftEquiv_mk ..
 
 /-- The inverse isomorphism `K₁(A, I) ≃* GLₙ(A, I) ⧸ Eₙ(A, I)` sends the stable class of a matrix of
 `GLₙ(A, I)` to its coset. -/
 @[simp]
-theorem quotientRelativeElementaryEquiv_symm_mkGL
+theorem quotientFinRelativeElementarySubgroupGLEquiv_symm_mkGL
     (g : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    (quotientRelativeElementaryEquiv n I).symm (mkGL n I g) = QuotientGroup.mk g := by
-  rw [MulEquiv.symm_apply_eq, quotientRelativeElementaryEquiv_mk]
+    (quotientFinRelativeElementarySubgroupGLEquiv n I).symm (mkGL n I g) = QuotientGroup.mk g := by
+  rw [MulEquiv.symm_apply_eq, quotientFinRelativeElementarySubgroupGLEquiv_mk]
 
 end idealAlgebraicK1
 
