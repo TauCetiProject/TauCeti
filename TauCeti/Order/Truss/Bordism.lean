@@ -234,10 +234,15 @@ theorem rel_iff_singRel (h : t.IsBordism s R) {a : T} {b : S} :
       obtain rfl := hS b₁
       exact h₁
 
-/-- The singular function of a bordism of finite 1-trusses is monotone for the frame orders and
+omit [Finite T] in
+/-- The singular function of a bordism to a finite 1-truss is monotone for the frame orders and
 sends singular endpoints to the endpoints on the same side. -/
 theorem isSingMap (h : t.IsBordism s R) : t.IsSingMap s h.singMap where
-  mono a b hab := (h.singRel_of_rel (h.rel_singMap b) a).1 hab
+  mono a b hab := by
+    rcases hab.eq_or_lt with hab | hab
+    · obtain rfl := Subtype.ext (t.toFrame.injective hab)
+      exact le_rfl
+    · exact le_of_not_gt fun hb => h.bimono hab hb ⟨h.rel_singMap a, h.rel_singMap b⟩
   isMin a ha := by
     -- otherwise the regular element just before the value at `a` comes from an element after `a`
     by_contra hmin
