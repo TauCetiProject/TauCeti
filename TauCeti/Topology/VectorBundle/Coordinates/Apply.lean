@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Basic
+public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
-import Mathlib.Topology.VectorBundle.Constructions
 
 /-!
 # Evaluating the coordinate expression of a fibre map
@@ -85,21 +85,23 @@ variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
 /-- Over the base sets of the trivializations at `x₀`, the coordinate expression of a bilinear fibre
 map `ϕ` with values in a fixed space pairs two model vectors as `ϕ` pairs the fibre vectors with
 these coordinates. -/
-theorem inCoordinates_apply_apply {x₀ x : B} (hx : x ∈ (trivializationAt F V₁ x₀).baseSet)
-    (hx' : x ∈ (trivializationAt F₂ V₂ x₀).baseSet) (ϕ : V₁ x →L[𝕜] V₂ x →L[𝕜] G) (v : F₁) (w : F₂) :
+theorem inCoordinates_apply_apply {x₀ x : B} (hx : x ∈ (trivializationAt F₁ V₁ x₀).baseSet)
+    (hx' : x ∈ (trivializationAt F₂ V₂ x₀).baseSet) (ϕ : V₁ x →L[𝕜] V₂ x →L[𝕜] G) (v : F₁)
+    (w : F₂) :
     inCoordinates F₁ V₁ (F₂ →L[𝕜] G) (fun y ↦ V₂ y →L[𝕜] G) x₀ x x₀ x ϕ v w =
-      ϕ ((trivializationAt F V₁ x₀).symm x v) ((trivializationAt F₂ V₂ x₀).symm x w) := by
+      ϕ ((trivializationAt F₁ V₁ x₀).symm x v) ((trivializationAt F₂ V₂ x₀).symm x w) := by
   rw [inCoordinates_apply_eq₂ (E₃ := Bundle.Trivial B G) hx hx' (by simp)]
   simp
 
 /-- Near `x₀`, the coordinates of a field `β` of bilinear fibre maps on two fixed model vectors are
 the pairing by `β` of the sections given by these vectors in the trivializations at `x₀`. -/
-theorem inCoordinates_apply_apply_eventuallyEq (β : ∀ x, V₁ x →L[𝕜] V₂ x →L[𝕜] G) (x₀ : B) (v : F₁)
-    (w : F₂) :
-    (fun x ↦ inCoordinates F₁ V₁ (F₂ →L[𝕜] G) (fun y ↦ V₂ y →L[𝕜] G) x₀ x x₀ x (β x) v w) =ᶠ[𝓝 x₀]
-      fun x ↦ β x ((trivializationAt F V₁ x₀).symm x v) ((trivializationAt F₂ V₂ x₀).symm x w) := by
-  filter_upwards [(trivializationAt F V₁ x₀).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt F V₁ x₀),
+theorem inCoordinates_apply_apply_eventuallyEq (β : ∀ x, V₁ x →L[𝕜] V₂ x →L[𝕜] G) (x₀ : B)
+    (v : F₁) (w : F₂) :
+    (fun x ↦ inCoordinates F₁ V₁ (F₂ →L[𝕜] G) (fun y ↦ V₂ y →L[𝕜] G) x₀ x x₀ x (β x) v w)
+      =ᶠ[𝓝 x₀] fun x ↦
+        β x ((trivializationAt F₁ V₁ x₀).symm x v) ((trivializationAt F₂ V₂ x₀).symm x w) := by
+  filter_upwards [(trivializationAt F₁ V₁ x₀).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt F₁ V₁ x₀),
     (trivializationAt F₂ V₂ x₀).open_baseSet.mem_nhds
       (FiberBundle.mem_baseSet_trivializationAt F₂ V₂ x₀)] with x hx hx'
   exact inCoordinates_apply_apply hx hx' (β x) v w
