@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -41,6 +42,8 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
   `∫ r in a..b, s * exp (-s * r) = exp (-s * a) - exp (-s * b)` for all `s : ℂ`, including `s = 0`.
 * `TauCeti.intervalIntegral_ofReal_cpow_neg_sub_one`: substitution `x = exp t` identifying
   `∫ x in u..v, x ^ (-z - 1)` with `∫ t in log u..log v, exp (-z * t)` for `0 < u, v`.
+* `TauCeti.re_integral_weighted_exp_pos`: positivity of the real part of a weighted Laplace
+  integral with denominator `t² + 1`.
 * `TauCeti.inv_ofReal_sub_ofReal_mul_I_eq_integral`:
   `1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ` for `ε > 0` and real `x`.
 
@@ -199,6 +202,21 @@ section HalfLine
 
 open Complex
 open scoped Real
+
+/-- For real `x` and a weight `a` positive on `(0, ∞)`, the integral of
+`a(t) exp(-xt) / (t² + 1)` over that half-line has positive real part whenever integrable. -/
+theorem re_integral_weighted_exp_pos {x : ℝ} (a : ℝ → ℝ)
+    (ha : ∀ t, 0 < t → 0 < a t)
+    (hint : IntegrableOn (fun t : ℝ ↦ a t * cexp (-(x * t)) / (t ^ 2 + 1)) (Ioi 0)) :
+    0 < (∫ t in Ioi (0 : ℝ), a t * cexp (-(x * t)) / (t ^ 2 + 1)).re := by
+  rw [← reCLM_apply, ← reCLM.integral_comp_comm hint]
+  refine setIntegral_pos_of_ae_pos (by simp) (reCLM.integrable_comp hint) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+  have h : 0 < a t * Real.exp (-(x * t)) / (t ^ 2 + 1) :=
+    div_pos (mul_pos (ha t ht) (Real.exp_pos _)) (by positivity)
+  rw [← Complex.ofReal_re (a t * Real.exp (-(x * t)) / (t ^ 2 + 1))] at h
+  push_cast at h
+  exact h
 
 /-- **`1 / (x - iε)` as a half-line exponential integral.** For `ε > 0` and real `x`,
 `1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ`. -/

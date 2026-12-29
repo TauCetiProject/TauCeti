@@ -15,7 +15,7 @@ import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlitPlane
 
 /-!
@@ -577,19 +577,6 @@ theorem sinIntegralAuxG_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (sinIntegralAuxG x)
   · simp
   exact Complex.conj_eq_iff_im.1 (by
     rw [← sinIntegralAuxG_conj (ofReal_mem_slitPlane.2 hx), Complex.conj_ofReal])
-
-private theorem re_integral_weighted_exp_pos {x : ℝ} (a : ℝ → ℝ)
-    (ha : ∀ t, 0 < t → 0 < a t)
-    (hint : IntegrableOn (fun t : ℝ ↦ a t * cexp (-(x * t)) / (t ^ 2 + 1)) (Ioi 0)) :
-    0 < (∫ t in Ioi (0 : ℝ), a t * cexp (-(x * t)) / (t ^ 2 + 1)).re := by
-  rw [← reCLM_apply, ← reCLM.integral_comp_comm hint]
-  refine setIntegral_pos_of_ae_pos (by simp) (reCLM.integrable_comp hint) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have h : 0 < a t * Real.exp (-(x * t)) / (t ^ 2 + 1) :=
-    div_pos (mul_pos (ha t ht) (Real.exp_pos _)) (by positivity)
-  rw [← Complex.ofReal_re (a t * Real.exp (-(x * t)) / (t ^ 2 + 1))] at h
-  push_cast at h
-  exact h
 
 /-- `f(x) > 0` for `x ≥ 0`, from its Laplace integral DLMF 6.7.13. -/
 theorem sinIntegralAuxF_ofReal_re_pos {x : ℝ} (hx : 0 ≤ x) : 0 < (sinIntegralAuxF x).re := by
