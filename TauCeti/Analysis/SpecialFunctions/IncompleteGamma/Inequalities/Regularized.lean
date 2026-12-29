@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue.ExpSubOne
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.LogDivOneSubExpNeg
@@ -125,34 +126,23 @@ private theorem alzerFactor_pos (ha : 0 < a) (hc : 0 < c) (hy : 0 < y) :
 `(1 - e^{-cx})^a < P(a, x)`. -/
 private theorem one_sub_exp_neg_rpow_lt_regularizedGamma (ha : 0 < a) (hc : 0 < c)
     (h : ∀ y z, 0 < y → y < z → alzerLog a c y ≤ 0 → alzerLog a c z < 0) (hx : 0 < x) :
-    (1 - Real.exp (-(c * x))) ^ a < regularizedGamma a x := by
-  refine sub_pos.1 (lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (a := 0)
+    (1 - Real.exp (-(c * x))) ^ a < regularizedGamma a x :=
+  sub_pos.1 (lt_apply_of_tendsto_atTop_of_hasDerivAt_mul_exp_sub_one (a := 0)
     (f := fun y => regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a) hx
     (continuous_regularizedGamma_sub ha c).continuousOn
-    (fun y hy => hasDerivAt_regularizedGamma_sub ha hc hy) (by simp [Real.zero_rpow ha.ne'])
-    (tendsto_regularizedGamma_sub ha hc) fun y z hy hyz hle => ?_)
-  refine mul_neg_of_pos_of_neg (alzerFactor_pos ha hc (hy.trans hyz))
-    (sub_neg.2 (Real.exp_lt_one_iff.2 (h y z hy hyz ?_)))
-  by_contra! hpos
-  exact hle.not_gt (mul_pos (alzerFactor_pos ha hc hy) (sub_pos.2 (Real.one_lt_exp_iff.2 hpos)))
+    (fun y hy => hasDerivAt_regularizedGamma_sub ha hc hy) (fun y hy => alzerFactor_pos ha hc hy)
+    (by simp [Real.zero_rpow ha.ne']) (tendsto_regularizedGamma_sub ha hc) h)
 
 /-- If `alzerLog` is positive beyond any point where it is nonnegative, then
 `P(a, x) < (1 - e^{-cx})^a`. -/
 private theorem regularizedGamma_lt_one_sub_exp_neg_rpow (ha : 0 < a) (hc : 0 < c)
     (h : ∀ y z, 0 < y → y < z → 0 ≤ alzerLog a c y → 0 < alzerLog a c z) (hx : 0 < x) :
-    regularizedGamma a x < (1 - Real.exp (-(c * x))) ^ a := by
-  refine sub_neg.1 (neg_pos.1 (lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (a := 0)
-    (f := fun y => -(regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a)) hx
-    (continuous_regularizedGamma_sub ha c).neg.continuousOn
-    (fun y hy => (hasDerivAt_regularizedGamma_sub ha hc hy).fun_neg)
-    (by simp [Real.zero_rpow ha.ne'])
-    (by simpa only [neg_zero] using (tendsto_regularizedGamma_sub ha hc).neg)
-    fun y z hy hyz hle => ?_))
-  refine neg_lt_zero.2 (mul_pos (alzerFactor_pos ha hc (hy.trans hyz))
-    (sub_pos.2 (Real.one_lt_exp_iff.2 (h y z hy hyz ?_))))
-  by_contra! hneg
-  have := mul_neg_of_pos_of_neg (alzerFactor_pos ha hc hy) (sub_neg.2 (Real.exp_lt_one_iff.2 hneg))
-  linarith
+    regularizedGamma a x < (1 - Real.exp (-(c * x))) ^ a :=
+  sub_neg.1 (apply_lt_of_tendsto_atTop_of_hasDerivAt_mul_exp_sub_one (a := 0)
+    (f := fun y => regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a) hx
+    (continuous_regularizedGamma_sub ha c).continuousOn
+    (fun y hy => hasDerivAt_regularizedGamma_sub ha hc hy) (fun y hy => alzerFactor_pos ha hc hy)
+    (by simp [Real.zero_rpow ha.ne']) (tendsto_regularizedGamma_sub ha hc) h)
 
 /-- For `c = Γ(1 + a)^{-1/a}` the constant in `alzerLog` vanishes, and `alzerLog a c y / (c y)` is
 `a - 1` times the strictly decreasing `log (u/(1 - e^{-u}))/u` at `u = c y`, plus a constant. -/
@@ -235,7 +225,7 @@ theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt_half (ha : 0 < a) :
     have hs : 0 < a ^ 2 / t := by positivity
     refine (((TauCeti.hasDerivAt_lowerIncompleteGamma ha hs).comp t
       ((hasDerivAt_const t (a ^ 2)).fun_div (hasDerivAt_id' t) ht.ne')).fun_sub
-        (hasDerivAt_upperIncompleteGamma_ofReal_re a ht)).congr_deriv ?_
+        (Real.hasDerivAt_upperIncompleteGamma_ofReal_re a ht)).congr_deriv ?_
     rw [Real.rpow_sub_one hs.ne', Real.rpow_sub_one ht.ne']
     field_simp
     ring
@@ -250,7 +240,7 @@ theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt_half (ha : 0 < a) :
       have := ((TauCeti.continuous_lowerIncompleteGamma a).tendsto 0).comp
         ((tendsto_const_nhds (x := a ^ 2)).div_atTop tendsto_id)
       simpa [Function.comp_def] using this
-    simpa using h1.sub (tendsto_upperIncompleteGamma_ofReal_re_atTop a)
+    simpa using h1.sub (Real.tendsto_upperIncompleteGamma_ofReal_re_atTop a)
   · have ht0 := ha.trans ht
     have hs : 0 < a ^ 2 / t := by positivity
     refine mul_neg_of_pos_of_neg (inv_pos.2 ht0) (sub_neg.2 ?_)
@@ -280,7 +270,7 @@ theorem half_lt_upperIncompleteGamma_sub_one_ofReal_re_div_Gamma (ha : 1 ≤ a) 
       ((m + s) ^ m * Real.exp (-(m + s)) - (m - s) ^ m * Real.exp (-(m - s))) s := by
     refine (((TauCeti.hasDerivAt_lowerIncompleteGamma ha0 (sub_pos.2 hs)).comp s
       ((hasDerivAt_id' s).const_sub m)).fun_sub
-        ((hasDerivAt_upperIncompleteGamma_ofReal_re (m + 1) (by linarith : 0 < m + s)).comp s
+        ((Real.hasDerivAt_upperIncompleteGamma_ofReal_re (m + 1) (by linarith : 0 < m + s)).comp s
           ((hasDerivAt_id' s).const_add m))).congr_deriv ?_
     rw [add_sub_cancel_right]
     ring
@@ -295,7 +285,7 @@ theorem half_lt_upperIncompleteGamma_sub_one_ofReal_re_div_Gamma (ha : 1 ≤ a) 
   · refine ContinuousWithinAt.sub ?_ ?_
     · exact ((TauCeti.continuous_lowerIncompleteGamma (m + 1)).comp
         (continuous_const.sub continuous_id)).continuousWithinAt
-    · exact ((hasDerivAt_upperIncompleteGamma_ofReal_re (m + 1)
+    · exact ((Real.hasDerivAt_upperIncompleteGamma_ofReal_re (m + 1)
         (by linarith [hs.1] : 0 < m + s)).continuousAt.comp
           (f := fun s => m + s) (by fun_prop)).continuousWithinAt
   · obtain ⟨hs0, hs⟩ := hs

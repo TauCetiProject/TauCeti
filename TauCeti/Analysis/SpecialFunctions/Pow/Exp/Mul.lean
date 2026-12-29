@@ -15,7 +15,8 @@ For continuous real-valued functions, a real exponential weight times a nonnegat
 power of an absolute value is continuous.
 
 For `x > 0`, the weight `x ^ (a - 1) * exp (-x)` of the Gamma integral has the inverse
-`x ^ (1 - a) * exp x`, which normalizes the upper incomplete Gamma function.
+`x ^ (1 - a) * exp x`, which normalizes the upper incomplete Gamma function. So a lower bound for a
+function multiplied by the second weight is a lower bound for the function by the first.
 -/
 
 public section
@@ -32,3 +33,11 @@ theorem Real.rpow_mul_exp_mul_rpow_mul_exp_neg (a : ℝ) {x : ℝ} (hx : 0 < x) 
     x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) = 1 := by
   rw [mul_mul_mul_comm, ← Real.rpow_add hx, ← Real.exp_add]
   simp
+
+/-- For `x > 0`, the lower bound `r < x ^ (1 - a) * exp x * u` says that
+`x ^ (a - 1) * exp (-x) * r < u`. -/
+theorem Real.lt_rpow_mul_exp_mul_iff {a x r u : ℝ} (hx : 0 < x) :
+    r < x ^ (1 - a) * Real.exp x * u ↔ x ^ (a - 1) * Real.exp (-x) * r < u := by
+  rw [← mul_lt_mul_iff_of_pos_left (b := x ^ (a - 1) * Real.exp (-x) * r)
+    (by positivity : 0 < x ^ (1 - a) * Real.exp x), ← mul_assoc,
+    Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]

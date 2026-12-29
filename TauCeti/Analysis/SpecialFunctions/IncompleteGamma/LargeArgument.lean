@@ -11,7 +11,6 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
 # The upper incomplete Gamma function for large argument
@@ -37,8 +36,10 @@ remainder because `0 < G(b, log x) ≤ 1` for `b ≤ 1`. For `a = n + 1` the coe
   `|ph z| ≤ 3π/2 − δ`;
 * `Complex.hasAsymptoticExpansion_upperIncompleteGamma`: the expansion of the principal function
   `Γ(a, z)` as `z → ∞` in the slit plane, up to the cut;
-* `Complex.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop`: its leading term on the
+* `Real.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop`: its leading term on the
   positive axis, `x^{1−a} e^x Γ(a, x) → 1` as `x → ∞` for real `a`;
+* `Real.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`: the recurrence DLMF 8.8.2 for
+  `N(a, x) = x^{1−a} e^x Γ(a, x)`, namely `N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`;
 * `Complex.exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc`: for real `a`, `x > 0`
   and `n ≥ a − 1`, the remainder lies between `0` and the first neglected term `u_n / x^n`.
 
@@ -217,7 +218,7 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
 
 /-- `x^{1−a} e^x Γ(a, x) → 1` as `x → ∞`, for every real `a`. This is the leading term of DLMF
 8.11.2–8.11.3 on the positive axis. -/
-theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) :
+theorem _root_.Real.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) :
     Tendsto (fun x : ℝ => x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re) atTop
       (𝓝 1) := by
   have h := ((hasAsymptoticExpansion_upperIncompleteGamma a).congr_scale fun k =>
@@ -234,23 +235,43 @@ theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) 
   push_cast [ofReal_cpow hx.le]
   rfl
 
-/-- The exact remainder for real `a` and `x > 0`, by iterating the recurrence
-`Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`. -/
+/-- The exact remainder for real `a` and `x > 0`. -/
 private theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) {x : ℝ} (hx : 0 < x)
     (n : ℕ) :
     Real.exp x * x ^ (1 - a) * (upperIncompleteGamma a x).re =
       ∑ k ∈ range n, (descPochhammer ℝ k).eval (a - 1) / x ^ k +
         (descPochhammer ℝ n).eval (a - 1) / x ^ n *
           (Real.exp x * x ^ (1 - (a - n)) * (upperIncompleteGamma (a - n : ℝ) x).re) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h := rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a - n) hx
-    rw [← sub_add_eq_sub_sub] at h
-    rw [ih, sum_range_succ, descPochhammer_succ_eval, mul_comm (Real.exp x), h]
+  have hexp (b : ℝ) : cexp ((1 - b) * Real.log x + cexp (Real.log x)) =
+      ((Real.exp x * x ^ (1 - b) : ℝ) : ℂ) := by
+    rw [Real.rpow_def_of_pos hx, ← ofReal_exp, Real.exp_log hx, ← Real.exp_add]
     push_cast
-    field_simp
-    ring
+    ring_nf
+  have hpow (k : ℕ) : cexp (-(k * Real.log x)) = ((x ^ k)⁻¹ : ℝ) := by
+    rw [exp_neg, exp_natCast_mul, ← ofReal_exp, Real.exp_log hx, ofReal_inv, ofReal_pow]
+  have hu (k : ℕ) : (descPochhammer ℂ k).eval ((a : ℂ) - 1) =
+      ((descPochhammer ℝ k).eval (a - 1) : ℝ) := by
+    simp [descPochhammer_eval_eq_prod_range]
+  have hΓ (b : ℝ) : upperIncompleteGammaLog b (Real.log x) =
+      ((upperIncompleteGamma b x).re : ℝ) := by
+    rw [upperIncompleteGammaLog_ofReal, ← ofReal_exp, Real.exp_log hx]
+    exact Complex.ext (by rw [ofReal_re])
+      (by rw [upperIncompleteGamma_ofReal_im b hx.le, ofReal_im])
+  have h := exp_mul_upperIncompleteGammaLog_eq_sum_add a (Real.log x) n
+  rw [← ofReal_natCast n, ← ofReal_sub, ofReal_natCast] at h
+  simp_rw [hexp, hpow, hu, hΓ] at h
+  simp_rw [div_eq_inv_mul]
+  exact_mod_cast h
+
+/-- The recurrence DLMF 8.8.2 for the normalized function `N(a, x) = x^{1−a} e^x Γ(a, x)`:
+`N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`, the exact remainder of the expansion after one term. So the
+factor `ϑ` of DLMF 8.10.3 is `N(a − 1, x)`. -/
+theorem _root_.Real.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a : ℝ) {x : ℝ}
+    (hx : 0 < x) :
+    x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re =
+      1 + (a - 1) / x *
+        (x ^ (1 - (a - 1)) * Real.exp x * (upperIncompleteGamma (a - 1 : ℝ) x).re) := by
+  simpa [mul_comm (Real.exp x)] using exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq a hx 1
 
 /-- **The remainder is bounded by the first neglected term** (DLMF §8.11(i)): for real `a`,
 `x > 0` and `n ≥ a − 1`, with `u_k = (a − 1)(a − 2)⋯(a − k)`, the remainder

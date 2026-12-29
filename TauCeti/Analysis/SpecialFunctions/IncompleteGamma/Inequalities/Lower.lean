@@ -23,8 +23,9 @@ agrees with `Complex.lowerIncompleteGamma` by `Complex.lowerIncompleteGamma_ofRe
 the integral are stated twice: for `0 < a` through the integral, as in DLMF, and for `0 ≤ a` through
 `γ*`, which includes the limiting case `a = 0`.
 
-Each bound is proved by differentiating the difference of its two sides, which vanishes at `x = 0`
-after multiplication by a power of `x`.
+The bounds 8.10.2 and the upper bound in 8.10.8 are proved by differentiating the difference of the
+two sides, which vanishes at `x = 0` after multiplication by a power of `x`. The lower bound in
+8.10.8 is the upper bound at `a + 1`, by the recurrence of `γ*` in `a`.
 
 ## Main results
 
@@ -131,22 +132,20 @@ private theorem hasDerivAt_rpow_mul_tricomiIncompleteGamma_sub (ha : 0 ≤ a) (h
     HasDerivAt (fun y : ℝ => y ^ a *
         (Real.Gamma (a + 1) * (tricomiIncompleteGamma a (-y)).re - Real.exp y * R y))
       (y ^ (a - 1) * Real.exp y * (a - (a + y) * R y - y * R')) y := by
-  have hG : Real.Gamma (a + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
-  have hT : HasDerivAt (fun y : ℝ => (tricomiIncompleteGamma a (-y)).re)
-      (a * (tricomiIncompleteGamma (a + 1) (-y)).re) y := by
+  have hG : Real.Gamma (a + 1) * (Real.Gamma a)⁻¹ = a := by
+    rcases ha.eq_or_lt with rfl | ha
+    · simp
+    · rw [Real.Gamma_add_one ha.ne', mul_inv_cancel_right₀ (Real.Gamma_pos_of_pos ha).ne']
+  have hT : HasDerivAt (fun y : ℝ => y ^ a * (tricomiIncompleteGamma a (-y)).re)
+      (y ^ (a - 1) * Real.exp y * (Real.Gamma a)⁻¹) y := by
     simpa [Function.comp_def] using
-      (hasDerivAt_re_tricomiIncompleteGamma_ofReal a (-y)).comp y (hasDerivAt_neg y)
-  -- `γ*(a, -y) = -y γ*(a + 1, -y) + e^y / Γ(a + 1)`
-  have hrec : (tricomiIncompleteGamma a (-y)).re =
-      -y * (tricomiIncompleteGamma (a + 1) (-y)).re + Real.exp y / Real.Gamma (a + 1) := by
-    have h := re_tricomiIncompleteGamma_ofReal_sub_mul a (-y)
-    rw [ofReal_neg, neg_neg] at h
-    linarith
-  refine ((Real.hasDerivAt_rpow_const (p := a) (Or.inl hy.ne')).fun_mul
-    ((hT.const_mul _).fun_sub ((Real.hasDerivAt_exp y).fun_mul hR))).congr_deriv ?_
-  rw [hrec, show y ^ a = y ^ (a - 1) * y by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]]
-  field_simp
-  ring
+      (Real.hasDerivAt_rpow_mul_re_tricomiIncompleteGamma_ofReal a (s := -1) (x := -y)
+        (by simpa using hy.ne')).comp y (hasDerivAt_neg y)
+  refine (((hT.const_mul (Real.Gamma (a + 1))).fun_sub ((Real.hasDerivAt_rpow_const (p := a)
+    (Or.inl hy.ne')).fun_mul ((Real.hasDerivAt_exp y).fun_mul hR))).congr_of_eventuallyEq
+      (.of_forall fun y => by ring)).congr_deriv ?_
+  rw [show y ^ a = y ^ (a - 1) * y by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]]
+  linear_combination y ^ (a - 1) * Real.exp y * hG
 
 private theorem continuousOn_rpow_mul_tricomiIncompleteGamma_sub (ha : 0 ≤ a) {R : ℝ → ℝ}
     (hR : ContinuousOn R (Icc 0 x)) :
@@ -155,41 +154,15 @@ private theorem continuousOn_rpow_mul_tricomiIncompleteGamma_sub (ha : 0 ≤ a) 
   have h1 : Continuous fun y : ℝ => y ^ a := continuous_id.rpow_const fun _ => Or.inr ha
   have h2 : Continuous fun y : ℝ => (tricomiIncompleteGamma a (-y)).re := by
     simpa [Function.comp_def] using
-      (continuous_re_tricomiIncompleteGamma_ofReal a).comp continuous_neg
+      (Real.continuous_re_tricomiIncompleteGamma_ofReal a).comp continuous_neg
   exact h1.continuousOn.mul
     ((h2.const_mul _).continuousOn.sub (Real.continuous_exp.continuousOn.mul hR))
 
 /-- `Γ(a + 1) γ*(a, 0) = 1`. -/
 private theorem Gamma_mul_tricomiIncompleteGamma_neg_zero (ha : 0 ≤ a) :
     Real.Gamma (a + 1) * (tricomiIncompleteGamma a (-(0 : ℝ))).re = 1 := by
-  rw [ofReal_zero, neg_zero, re_tricomiIncompleteGamma_zero_right,
+  rw [ofReal_zero, neg_zero, Real.re_tricomiIncompleteGamma_zero_right,
     mul_inv_cancel₀ (Real.Gamma_pos_of_pos (by linarith)).ne']
-
-/-- The left inequality in DLMF 8.10.8, multiplied by `e^x`. -/
-private theorem exp_mul_lt_Gamma_mul_tricomiIncompleteGamma_neg (ha : 0 ≤ a) (hx : 0 < x) :
-    Real.exp x * (((a + 1) * (a + 2) - x) / ((a + 1) * (a + 2 + x))) <
-      Real.Gamma (a + 1) * (tricomiIncompleteGamma a (-x)).re := by
-  have hd {y : ℝ} (hy : 0 ≤ y) :
-      HasDerivAt (fun y => ((a + 1) * (a + 2) - y) / ((a + 1) * (a + 2 + y)))
-        (-(a + 2) ^ 2 / ((a + 1) * (a + 2 + y) ^ 2)) y := by
-    refine (((hasDerivAt_id' y).const_sub _).fun_div (((hasDerivAt_id' y).const_add (a + 2))
-      |>.const_mul (a + 1)) (by positivity)).congr_deriv ?_
-    field_simp
-    ring
-  have h := TauCeti.lt_of_hasDerivAt_pos hx (continuousOn_rpow_mul_tricomiIncompleteGamma_sub ha
-      fun y hy => (hd hy.1).continuousAt.continuousWithinAt)
-    (fun y hy => hasDerivAt_rpow_mul_tricomiIncompleteGamma_sub ha hy.1 (hd hy.1.le))
-    fun y hy => by
-      have hy := hy.1
-      refine mul_pos (by positivity) ?_
-      suffices h : a - (a + y) * (((a + 1) * (a + 2) - y) / ((a + 1) * (a + 2 + y))) -
-          y * (-(a + 2) ^ 2 / ((a + 1) * (a + 2 + y) ^ 2)) =
-          y ^ 3 / ((a + 1) * (a + 2 + y) ^ 2) by rw [h]; positivity
-      field_simp
-      ring
-  rw [Gamma_mul_tricomiIncompleteGamma_neg_zero ha, Real.exp_zero, sub_zero, add_zero,
-    div_self (by positivity), mul_one, sub_self, mul_zero] at h
-  exact sub_pos.1 (pos_of_mul_pos_right h (Real.rpow_nonneg hx.le a))
 
 /-- The right inequality in DLMF 8.10.8, multiplied by `e^x`. -/
 private theorem Gamma_mul_tricomiIncompleteGamma_neg_lt_exp_mul (ha : 0 ≤ a) (hx : 0 < x) :
@@ -213,6 +186,27 @@ private theorem Gamma_mul_tricomiIncompleteGamma_neg_lt_exp_mul (ha : 0 ≤ a) (
   rw [Gamma_mul_tricomiIncompleteGamma_neg_zero ha, Real.exp_zero, add_zero,
     div_self (by positivity), mul_one, sub_self, mul_zero] at h
   exact sub_neg.1 (neg_of_mul_neg_right h (Real.rpow_nonneg hx.le a))
+
+/-- The left inequality in DLMF 8.10.8, multiplied by `e^x`. It is the right inequality at `a + 1`,
+by the recurrence `Γ(a + 1) γ*(a, -x) = e^x - (x/(a + 1)) Γ(a + 2) γ*(a + 1, -x)`. -/
+private theorem exp_mul_lt_Gamma_mul_tricomiIncompleteGamma_neg (ha : 0 ≤ a) (hx : 0 < x) :
+    Real.exp x * (((a + 1) * (a + 2) - x) / ((a + 1) * (a + 2 + x))) <
+      Real.Gamma (a + 1) * (tricomiIncompleteGamma a (-x)).re := by
+  have hG : 0 < Real.Gamma (a + 1) := Real.Gamma_pos_of_pos (by linarith)
+  have h := Gamma_mul_tricomiIncompleteGamma_neg_lt_exp_mul (a := a + 1) (by linarith) hx
+  have hrec := Real.re_tricomiIncompleteGamma_ofReal_sub_mul a (-x)
+  rw [ofReal_neg, neg_neg, eq_div_iff hG.ne'] at hrec
+  rw [Real.Gamma_add_one (by linarith), ofReal_add, ofReal_one] at h
+  have h1 : Real.exp x * (((a + 1) * (a + 2) - x) / ((a + 1) * (a + 2 + x))) =
+      Real.exp x - x / (a + 1) * (Real.exp x * ((a + 1 + 1) / (a + 1 + 1 + x))) := by
+    field_simp
+    ring
+  have h2 : Real.Gamma (a + 1) * (tricomiIncompleteGamma a (-x)).re = Real.exp x -
+      x / (a + 1) * ((a + 1) * Real.Gamma (a + 1) * (tricomiIncompleteGamma (a + 1) (-x)).re) := by
+    field_simp
+    linear_combination hrec
+  rw [h1, h2]
+  gcongr
 
 /-- **DLMF 8.10.8 through `γ*`**: for `0 ≤ a` and `0 < x`, `Γ(a + 1) e^{-x} γ*(a, -x)` lies
 strictly between `((a + 1)(a + 2) - x)/((a + 1)(a + 2 + x))` and `(a + 1)/(a + 1 + x)`. For
@@ -255,7 +249,7 @@ theorem tendsto_mul_rpow_neg_mul_exp_neg_mul_intervalIntegral (hx : 0 < x) :
     Tendsto (fun a : ℝ => a * x ^ (-a) * Real.exp (-x) *
       ∫ t in (0 : ℝ)..x, t ^ (a - 1) * Real.exp t) (𝓝[>] 0) (𝓝 (Real.exp (-x))) := by
   have h1 : ContinuousAt (fun a : ℝ => (tricomiIncompleteGamma a (-x)).re) 0 := by
-    simpa using (continuous_re_tricomiIncompleteGamma_ofReal_left (-x)).continuousAt
+    simpa using (Real.continuous_re_tricomiIncompleteGamma_ofReal_left (-x)).continuousAt
   have h2 : ContinuousAt (fun a : ℝ => Real.Gamma (a + 1)) 0 :=
     ContinuousAt.comp (g := Real.Gamma) (Real.differentiableAt_Gamma fun m => by
       have : (0 : ℝ) ≤ m := m.cast_nonneg

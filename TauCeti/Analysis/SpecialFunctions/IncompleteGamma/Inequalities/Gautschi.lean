@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue.ExpSubOne
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -145,7 +146,7 @@ private theorem hasDerivAt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (h
       rw [gautschiLog, Real.exp_sub, Real.exp_sub, Real.exp_log h1, Real.exp_log h2, epow]
     rw [elog]
     field_simp
-  refine ((hasDerivAt_upperIncompleteGamma_ofReal_re a hy).fun_sub
+  refine ((Real.hasDerivAt_upperIncompleteGamma_ofReal_re a hy).fun_sub
     (((hasDerivAt_neg y).exp.fun_mul ((((hasDerivAt_id' y).add_const c).rpow_const
       (p := a) (Or.inl h3.ne')).fun_sub (Real.hasDerivAt_rpow_const (p := a)
         (Or.inl hy.ne')))).div_const (a * c))).congr_deriv ?_
@@ -163,7 +164,7 @@ private theorem tendsto_gautschi (a c : ℝ) :
   have h0 : Tendsto (fun x : ℝ => x ^ a * Real.exp (-x)) atTop (𝓝 0) := by
     simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero a 1 one_pos
   have h1 := (h0.comp (tendsto_atTop_add_const_right atTop c tendsto_id)).const_mul (Real.exp c)
-  have h2 := (tendsto_upperIncompleteGamma_ofReal_re_atTop a).sub
+  have h2 := (Real.tendsto_upperIncompleteGamma_ofReal_re_atTop a).sub
     ((h1.sub h0).div_const (a * c))
   simp only [mul_zero, sub_zero, zero_div] at h2
   refine h2.congr fun y => ?_
@@ -204,15 +205,14 @@ in between. -/
 private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c)
     (hca : c ^ (a - 1) = a * Real.Gamma a) (hx : 0 < x) :
     (upperIncompleteGamma a x).re < Real.exp (-x) * ((x + c) ^ a - x ^ a) / (a * c) := by
-  refine sub_neg.1 (neg_pos.1 ?_)
-  refine TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (a := 0)
-    (f := fun y : ℝ => -((upperIncompleteGamma a y).re -
-      Real.exp (-y) * ((y + c) ^ a - y ^ a) / (a * c))) hx ?_
-    (fun y hy => (hasDerivAt_gautschi ha ha1 hc hy).fun_neg) ?_
-    (by simpa only [neg_zero] using (tendsto_gautschi a c).neg) fun y z hy hyz h => ?_
-  · refine ((continuous_re.comp_continuousOn
+  refine sub_neg.1 (TauCeti.apply_lt_of_tendsto_atTop_of_hasDerivAt_mul_exp_sub_one
+    (f := fun y : ℝ => (upperIncompleteGamma a y).re -
+      Real.exp (-y) * ((y + c) ^ a - y ^ a) / (a * c)) hx ?_
+    (fun y hy => hasDerivAt_gautschi ha ha1 hc hy) (fun y hy => gautschiFactor_pos ha hc hy) ?_
+    (tendsto_gautschi a c) fun y z hy hyz => gautschiLog_pos ha ha1 hc hy hyz)
+  · refine (continuous_re.comp_continuousOn
       (continuousOn_upperIncompleteGamma_ofReal a (by simpa using ha))).sub
-      (Continuous.continuousOn ?_)).neg
+      (Continuous.continuousOn ?_)
     have _ : Continuous fun y : ℝ => (y + c) ^ a :=
       (continuous_id.add continuous_const).rpow_const fun _ => Or.inr ha.le
     have _ : Continuous fun y : ℝ => y ^ a := continuous_id.rpow_const fun _ => Or.inr ha.le
@@ -227,13 +227,6 @@ private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc 
       hcpow]
     field_simp
     simp
-  · have h1 : 0 ≤ gautschiLog a c y := by
-      by_contra! hneg
-      have := mul_neg_of_pos_of_neg (gautschiFactor_pos ha hc hy)
-        (sub_neg.2 (Real.exp_lt_one_iff.2 hneg))
-      linarith
-    exact neg_lt_zero.2 (mul_pos (gautschiFactor_pos ha hc (hy.trans hyz))
-      (sub_pos.2 (Real.one_lt_exp_iff.2 (gautschiLog_pos ha ha1 hc hy hyz h1))))
 
 /-- **Gautschi's inequalities, DLMF 8.10.10**: for `0 < a < 1` and `0 < x`, with
 `c = Γ(1 + a)^{1/(a-1)}` (DLMF 8.10.9),
