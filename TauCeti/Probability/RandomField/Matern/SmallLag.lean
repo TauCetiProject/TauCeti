@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Theta
 public import TauCeti.Analysis.SpecialFunctions.Matern
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Probability.RandomField.Matern.Spectral
@@ -273,26 +272,15 @@ private lemma maternDeficit_bounds_of_lt_one {ν B t : ℝ} (hν : 0 < ν) (h : 
     calc _ ≤ (ν⁻¹ + (1 - ν)⁻¹) * (B⁻¹ ^ ν * t ^ (2 * ν)) := hup
       _ = (ν⁻¹ + (1 - ν)⁻¹) * B⁻¹ ^ ν / Gamma ν * t ^ (2 * ν) * Gamma ν := by field_simp
 
-/-- The deficit bounds for `ν = 1` at a lag `t` with `log (1/t) ≥ max 1 (-log B)` (so that
-`t ≠ 0` and `t² ≤ B`), as multiples of `t² log (1/t)`. -/
-private lemma maternDeficit_bounds_one {B t : ℝ} (hB : 0 < B) (hl : max 1 (-log B) ≤ log t⁻¹) :
+/-- The deficit bounds for `ν = 1` as multiples of `t² log (1/t)` for positive lags with
+`t² / B ≤ 1` and `log (1/t) ≥ max 1 (-log B)`. -/
+private lemma maternDeficit_bounds_one {B t : ℝ} (hB : 0 < B) (ht : 0 < t)
+    (hs₁ : t ^ 2 / B ≤ 1) (hl : max 1 (-log B) ≤ log t⁻¹) :
     exp (-1) / 2 / B * (t ^ 2 * log t⁻¹) ≤ ∫ u in Ioi 0, maternDeficitKernel 1 (t ^ 2 / B) u ∧
       ∫ u in Ioi 0, maternDeficitKernel 1 (t ^ 2 / B) u ≤
         (4 + |log B|) / B * (t ^ 2 * log t⁻¹) := by
   have hl₁ := (le_max_left _ _).trans hl
   have hl₂ := (le_max_right _ _).trans hl
-  have ht : t ≠ 0 := by
-    rintro rfl
-    norm_num at hl₁
-  -- `log (1/|t|) ≥ max 1 (-log B)` gives `|t| ≤ min 1 B`, so `t² ≤ B`.
-  have hlt : log t⁻¹ = -log |t| := by rw [log_inv, log_abs]
-  have hta : |t| ≤ B := (log_le_log_iff (abs_pos.2 ht) hB).1 (by linarith)
-  have ht1 : |t| ≤ 1 := by
-    by_contra hc
-    linarith [log_pos (not_le.1 hc)]
-  have hs₁ : t ^ 2 / B ≤ 1 := by
-    rw [div_le_one hB, ← sq_abs]
-    nlinarith [abs_nonneg t]
   have hs : 0 < t ^ 2 / B := by positivity
   have hlog : log (t ^ 2 / B)⁻¹ = log B + 2 * log t⁻¹ := by
     rw [inv_div, log_div hB.ne' (by positivity), log_pow, log_inv]
@@ -390,10 +378,10 @@ theorem one_sub_maternCorrelation_isTheta {ν θ : ℝ} (hν : 0 < ν) (hθ : 0 
       one_sub_maternCorrelation_eq_integral hν hθ]
     exact ⟨by positivity, maternDeficit_bounds_of_lt_one hν h hB ht hs₁⟩
   · refine ⟨exp (-1) / 2 / B, (4 + |log B|) / B, by positivity,
-      hev.mono fun t ⟨_, _, hl⟩ ↦ ?_⟩
+      hev.mono fun t ⟨ht, hs₁, hl⟩ ↦ ?_⟩
     simp only [g, ite_true, one_sub_maternCorrelation_eq_integral hν hθ, Gamma_one, div_one]
     exact ⟨mul_nonneg (sq_nonneg t) ((zero_le_one.trans (le_max_left _ _)).trans hl),
-      maternDeficit_bounds_one hB hl⟩
+      maternDeficit_bounds_one hB ht hs₁ hl⟩
   · refine ⟨exp (-2) / 4 / B / Gamma ν, Gamma (ν - 1) / B / Gamma ν, by positivity,
       hev.mono fun t ⟨_, hs₁, _⟩ ↦ ?_⟩
     simp only [g, h.ne', ite_false, min_eq_right (by linarith : 2 ≤ 2 * ν), rpow_two,
