@@ -68,7 +68,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.BMax
+namespace TauCeti.Perfectoid.BMax
 
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -464,4 +464,4 @@ theorem zpow_smul_smul_periodUnit_zpow_neg (c : ℤ) :
 
 end PeriodUnit
 
-end TauCeti.Perfectoid.Canonical.BMax
+end TauCeti.Perfectoid.BMax

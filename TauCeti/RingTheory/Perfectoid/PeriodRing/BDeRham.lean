@@ -65,7 +65,7 @@ open _root_.WittVector Ideal RingTheory.Sequence TauCeti.PreTilt
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [IsDomain R] [CommRing S] [IsDomain S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
@@ -428,4 +428,4 @@ end Mu
 
 end BCris
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

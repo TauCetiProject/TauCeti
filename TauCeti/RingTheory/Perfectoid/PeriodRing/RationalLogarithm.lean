@@ -59,7 +59,7 @@ open scoped TauCeti.Perfectoid.ACris TensorProduct
 
 namespace TauCeti
 
-namespace Perfectoid.Canonical
+namespace Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -337,11 +337,11 @@ theorem BMaxPlus.frobenius_eq_of_mem_periodLine {x : BMaxPlus p R} (hx : x ∈ p
       frobenius_toAMax_tateLogarithm, map_mul, map_natCast, mul_smul_comm]
   | add y z hy hz => simp only [map_add, hy, hz, mul_add]
 
-end Perfectoid.Canonical
+end Perfectoid
 
 namespace PadicComplexInt
 
-open Perfectoid.Canonical
+open Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]

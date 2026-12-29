@@ -18,7 +18,8 @@ it: their `ℤ_[p]`-algebra structures are built on this one.
 
 ## Main definitions
 
-* `TauCeti.Perfectoid.ACris.instAlgebraPadicIntWittVector`: the ring `W(A♭)` as a `ℤ_[p]`-algebra.
+* `TauCeti.Perfectoid.ACris.instAlgebraPadicIntWittVectorPreTilt`: the ring `W(A♭)` as a
+  `ℤ_[p]`-algebra.
 -/
 
 public section
@@ -26,8 +27,8 @@ public section
 namespace TauCeti.Perfectoid.ACris
 
 /-- The ring `A_inf = W(A♭)` is a `ℤ_[p]`-algebra, through `ℤ_[p] = W(𝔽_p) → W(A♭)`. -/
-noncomputable scoped instance instAlgebraPadicIntWittVector (p : ℕ) [Fact p.Prime] (A : Type*)
-    [CommRing A] [Fact ¬IsUnit (p : A)] : Algebra ℤ_[p] (WittVector p (PreTilt A p)) :=
+noncomputable scoped instance instAlgebraPadicIntWittVectorPreTilt (p : ℕ) [Fact p.Prime]
+    (A : Type*) [CommRing A] [Fact ¬IsUnit (p : A)] : Algebra ℤ_[p] (WittVector p (PreTilt A p)) :=
   (TauCeti.WittVector.padicIntHom p (PreTilt A p)).toAlgebra
 
 end TauCeti.Perfectoid.ACris

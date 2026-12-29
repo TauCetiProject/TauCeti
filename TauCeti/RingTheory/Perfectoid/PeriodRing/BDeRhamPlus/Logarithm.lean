@@ -25,7 +25,7 @@ As a consequence, the de Rham logarithm is `ℤ_p`-linear.
 ## Main results
 
 * `ACris.toBDeRhamPlus_logTeichmuller`: the map `A_cris → B_dR⁺` sends `log [x]` to `log [x]`.
-* `bDeRhamLogarithm_eq_mul`: the de Rham logarithm is `ℤ_p`-linear.
+* `PreTilt.bDeRhamLogarithm_eq_mul`: the de Rham logarithm is `ℤ_p`-linear.
 
 ## References
 
@@ -39,7 +39,7 @@ open _root_.WittVector Ideal RingTheory.Sequence TauCeti.PreTilt
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R]
@@ -161,8 +161,9 @@ include h in
 with `p, ξ` weakly regular. If the `p ^ k`-th roots of unity `(y ^ (1 / p ^ k))^♯` are the
 `(c mod p ^ k)`-th powers of `(x ^ (1 / p ^ k))^♯` for every `k`, then `log [y] = c log [x]` in
 `B_dR⁺`, where `c ∈ ℤ_p` acts through `ℤ_p → W(R♭) → B_dR⁺`. -/
-theorem bDeRhamLogarithm_eq_mul (x y : PreTilt R p) (hx : x.untilt = 1) (hy : y.untilt = 1)
-    (c : ℤ_[p]) (hxy : ∀ k, (((_root_.frobeniusEquiv (PreTilt R p) p).symm)^[k] y).untilt =
+theorem _root_.PreTilt.bDeRhamLogarithm_eq_mul (x y : PreTilt R p) (hx : x.untilt = 1)
+    (hy : y.untilt = 1) (c : ℤ_[p])
+    (hxy : ∀ k, (((_root_.frobeniusEquiv (PreTilt R p) p).symm)^[k] y).untilt =
       (((_root_.frobeniusEquiv (PreTilt R p) p).symm)^[k] x).untilt ^ (c.toZModPow k).val) :
     PreTilt.bDeRhamLogarithm y hy =
       TauCeti.toBDeRhamPlus R p (TauCeti.WittVector.padicIntHom p (PreTilt R p) c) *
@@ -175,4 +176,4 @@ theorem bDeRhamLogarithm_eq_mul (x y : PreTilt R p) (hx : x.untilt = 1) (hy : y.
     ACris.toBDeRhamPlus_algebraMap, RingHom.algebraMap_toAlgebra] at hlog
   simpa using hlog
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

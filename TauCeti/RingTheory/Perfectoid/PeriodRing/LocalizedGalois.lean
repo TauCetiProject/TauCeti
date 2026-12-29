@@ -42,7 +42,7 @@ Copyright 2026 Anthropic, PBC), descending from https://github.com/lsernau/grh-l
 
 public section
 
-open _root_.WittVector Filter RingTheory.Sequence TauCeti.Perfectoid.Canonical
+open _root_.WittVector Filter RingTheory.Sequence TauCeti.Perfectoid
 
 open scoped Topology
 

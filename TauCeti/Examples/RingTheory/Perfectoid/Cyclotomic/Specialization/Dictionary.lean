@@ -30,7 +30,7 @@ followed by `B_dR⁺ → B_dR`. For `ε = 1` the localization `A_inf[1/μ] = A_i
 ring, which maps to no nonzero ring, such as a nonzero period ring.
 -/
 
-open Ideal TauCeti.Huber TauCeti.Perfectoid TauCeti.Perfectoid.Canonical
+open Ideal TauCeti.Huber TauCeti.Perfectoid
 open scoped NormedField Valued TauCeti.Perfectoid.ACris
 
 namespace TauCeti.Examples

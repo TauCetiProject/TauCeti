@@ -63,7 +63,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.ACris
+namespace TauCeti.Perfectoid.ACris
 
 open periodPDEnvelopeOfIdeal (Completion)
 
@@ -347,4 +347,4 @@ theorem theta_smul (hp : IsSMulRegular R (p : R)) (g : G) (x : ACris p R) :
 
 end Action
 
-end TauCeti.Perfectoid.Canonical.ACris
+end TauCeti.Perfectoid.ACris

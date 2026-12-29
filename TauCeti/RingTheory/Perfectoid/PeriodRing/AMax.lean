@@ -60,7 +60,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.AMax
+namespace TauCeti.Perfectoid.AMax
 
 open periodMaxEnvelopeOfIdeal (Completion)
 
@@ -254,4 +254,4 @@ theorem theta_smul (hp : IsSMulRegular R (p : R)) (g : G) (x : AMax p R) :
 
 end Action
 
-end TauCeti.Perfectoid.Canonical.AMax
+end TauCeti.Perfectoid.AMax

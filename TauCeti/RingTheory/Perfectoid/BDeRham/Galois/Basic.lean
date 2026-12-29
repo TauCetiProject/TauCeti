@@ -88,7 +88,7 @@ theorem bDeRhamPlusGaloisAction_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.un
   -- A primitive root system supplies the generator `ξ` of `ker θ` used by the comparison.
   obtain ⟨η, hη⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
   rw [bDeRhamPlusGaloisAction_apply, PreTilt.bDeRhamPlusMap_bDeRhamLogarithm]
-  refine Perfectoid.Canonical.bDeRhamLogarithm_eq_mul p
+  refine PreTilt.bDeRhamLogarithm_eq_mul p
     ⟨_, ker_fontaineTheta_eq_span_xi hη, (PreTilt.isRegular_natCast_xi η
       hη.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular⟩ _ _ _ _ _ fun k ↦ ?_
   rw [← (PreTilt.map p (galoisEquiv σ).toRingHom).map_iterate_frobeniusEquiv_symm p,

@@ -46,7 +46,7 @@ public section
 
 open scoped TauCeti.Perfectoid.ACris TensorProduct
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
@@ -87,4 +87,4 @@ theorem BMaxPlus.smul_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] P
   rw [AlgHom.toLinearMap_apply, ← toBMaxPlus_smul, PadicComplexInt.smul_eq_of_mem_periodLine p σ hx,
     ← algebraMap_smul ℚ_[p] _ x, map_smul, PadicInt.algebraMap_apply]
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

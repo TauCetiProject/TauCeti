@@ -57,7 +57,7 @@ open _root_.WittVector Ideal RingTheory.Sequence
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.AMax
+namespace TauCeti.Perfectoid.AMax
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R]
@@ -207,4 +207,4 @@ theorem exists_fontaineThetaBDeRhamPlus_mul_mem_range
   convert fontaineThetaBDeRhamPlus_natCast_pow_mul_mem_range p h hker hy using 2
   ring
 
-end TauCeti.Perfectoid.Canonical.AMax
+end TauCeti.Perfectoid.AMax

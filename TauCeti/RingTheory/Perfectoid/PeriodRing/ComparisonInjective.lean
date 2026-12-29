@@ -59,7 +59,7 @@ theorem PreTilt.IsPrimitiveRootSystem.exists_ker_fontaineTheta_eq_span [IsDomain
   exact ⟨xi p ε, hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ,
     (isRegular_natCast_xi ε hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular⟩
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 section Injective
 
@@ -107,4 +107,4 @@ theorem BCrisPlus.nonzeroClosure_periodLine_le_nonZeroDivisors [IsDomain R]
     rw [hbot, Submodule.nonzeroClosure_bot]
     exact bot_le
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

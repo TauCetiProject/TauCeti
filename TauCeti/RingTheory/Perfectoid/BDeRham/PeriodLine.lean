@@ -129,7 +129,7 @@ theorem bDeRhamTateLogarithm_smul (h : (RingHom.ker (fontaineTheta O p)).IsPrinc
     have hreg := (isRegular_natCast_xi ε
       hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular
     rw [Algebra.smul_def, algebraMap_bDeRhamPlus_padicInt]
-    exact Perfectoid.Canonical.bDeRhamLogarithm_eq_mul p
+    exact PreTilt.bDeRhamLogarithm_eq_mul p
       ⟨_, hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ, hreg⟩ _ _ _ _ c
       (eq_smul_iff_untilt_iterate.mp rfl)
   · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he

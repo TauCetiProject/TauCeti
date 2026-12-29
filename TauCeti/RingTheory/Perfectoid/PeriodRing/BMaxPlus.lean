@@ -46,7 +46,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.BMaxPlus
+namespace TauCeti.Perfectoid.BMaxPlus
 
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -241,4 +241,4 @@ theorem theta_smul (hp : IsSMulRegular R (p : R)) (g : G) (x : BMaxPlus p R) :
 
 end Action
 
-end TauCeti.Perfectoid.Canonical.BMaxPlus
+end TauCeti.Perfectoid.BMaxPlus

@@ -58,7 +58,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.BCris
+namespace TauCeti.Perfectoid.BCris
 
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -387,7 +387,7 @@ theorem smul_unramifiedConstants {G : Type*} [Group G] [MulSemiringAction G R] {
 
 /-- If `R` is a domain such that the kernel of Fontaine's map is principal, the field `K₀` embeds in
 every localization of `B⁺_cris` at the nonzero elements of the period line. -/
-theorem _root_.TauCeti.Perfectoid.Canonical.BCrisPlus.algebraMap_comp_unramifiedConstants_injective
+theorem _root_.TauCeti.Perfectoid.BCrisPlus.algebraMap_comp_unramifiedConstants_injective
     [IsDomain R] (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal) (B : Type*) [CommRing B]
     [Algebra (BCrisPlus p R) B] [IsLocalization (BCrisPlus.periodLine p R).nonzeroClosure B] :
     Function.Injective ((algebraMap (BCrisPlus p R) B).comp (BCrisPlus.unramifiedConstants p ι)) :=
@@ -404,4 +404,4 @@ theorem unramifiedConstants_injective [IsDomain R]
 
 end UnramifiedConstants
 
-end TauCeti.Perfectoid.Canonical.BCris
+end TauCeti.Perfectoid.BCris

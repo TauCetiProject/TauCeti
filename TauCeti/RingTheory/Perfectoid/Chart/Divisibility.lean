@@ -43,7 +43,7 @@ public section
 open _root_.WittVector
 open TauCeti.periodMaxEnvelopeOfIdeal (Completion)
 
-namespace TauCeti.Perfectoid.Canonical.Chart
+namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
@@ -77,4 +77,4 @@ theorem eq_zero_of_forall_z_pow_dvd {y : BMaxPlus p A}
     exact h _
   exact hdvd
 
-end TauCeti.Perfectoid.Canonical.Chart
+end TauCeti.Perfectoid.Chart

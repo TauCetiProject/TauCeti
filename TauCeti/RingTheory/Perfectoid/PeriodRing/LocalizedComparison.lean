@@ -56,7 +56,7 @@ open _root_.WittVector RingTheory.Sequence
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -286,4 +286,4 @@ theorem periodComparison_bCris_surjective_iff (ρ : Representation ℚ_[p] Γ V)
 
 end Representation
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

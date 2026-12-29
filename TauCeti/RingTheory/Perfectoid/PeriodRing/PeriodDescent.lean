@@ -24,7 +24,7 @@ because `φ(τ) = μ` is a nonzerodivisor.
 
 ## Main results
 
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_pow_dvd`:
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_pow_dvd`:
   `φ(τ) ^ n ∣ φ(b)` implies `τ ^ n ∣ b`.
 
 ## Provenance
@@ -42,7 +42,7 @@ public section
 open _root_.WittVector TauCeti.periodMaxEnvelopeOfIdeal
 open scoped NormedField Valued TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.BMaxPlus
+namespace TauCeti.Perfectoid.BMaxPlus
 
 variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
   [CompleteSpace C] [IsPerfectoidTateRing p C] [Fact ¬IsUnit (p : 𝒪[C])]
@@ -86,4 +86,4 @@ theorem algebraMap_frobeniusEquiv_symm_mu_pow_dvd {b : BMaxPlus p 𝒪[C]} {n : 
     simp only [WittVector.frobeniusEquiv_apply] at h0
     rw [h0, map_zero, zero_mul]
 
-end TauCeti.Perfectoid.Canonical.BMaxPlus
+end TauCeti.Perfectoid.BMaxPlus

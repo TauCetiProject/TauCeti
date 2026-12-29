@@ -7,11 +7,11 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Chart.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedGalois
 
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
-import TauCeti.RingTheory.Perfectoid.PeriodRing.Chart.Divisibility
+import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
 import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
@@ -66,7 +66,7 @@ open _root_.WittVector Ideal
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.Chart
+namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {f : ℕ}
 
@@ -147,24 +147,24 @@ private theorem extendedCoord_ratio (hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_�
     {α : PadicAlgCl p} {n : ℕ} {s : WittVector p (PreTilt 𝓞_ℂ_[p] p)} (hs : s ∈ c.S)
     (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {x y : BMaxPlus p 𝓞_ℂ_[p]}
     (h : ι x = PadicAlgCl.toBDeRhamPlus p α * ι y) :
-    ι (extendedCoord c hp hϖ i x) =
-      PadicAlgCl.toBDeRhamPlus p α * ι (extendedCoord c hp hϖ i y) := by
+    ι (c.extendedCoord hp hϖ i x) =
+      PadicAlgCl.toBDeRhamPlus p α * ι (c.extendedCoord hp hϖ i y) := by
   have hkerB := ker_fontaineThetaBDeRhamPlus_eq_span 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
   have hirr : Irreducible (toBDeRhamPlus 𝓞_ℂ_[p] p c.E) := by
     rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
       maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p], hkerB]
   let T : Subalgebra ℚ_[p] (BMaxPlus p 𝓞_ℂ_[p]) :=
-    { (SB c).toSubsemiring with algebraMap_mem' := algebraMap_padic_mem_SB c }
+    { c.SB.toSubsemiring with algebraMap_mem' := c.algebraMap_padic_mem_SB }
   refine AlgHom.map_eq_mul_of_residue_mem_subalgebra ι hirr T
-    (extendedCoord c hp hϖ i).toAddMonoidHom
-    (fun t ht x ↦ extendedCoord_mul_of_mem_SB c hp hϖ i ht x) (fun m x hx ↦ ?_)
+    (c.extendedCoord hp hϖ i).toAddMonoidHom
+    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hp hϖ i ht x) (fun m x hx ↦ ?_)
     (α := PadicAlgCl.toBDeRhamPlus p α) ?_
     ⟨algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s,
-      mul_mem (algebraMap_padic_mem_SB c _) (algebraMap_mem_SB c hs), ?_⟩ h
+      mul_mem (c.algebraMap_padic_mem_SB _) (c.algebraMap_mem_SB hs), ?_⟩ h
   · -- `E ^ m ∣ x` in `B_dR⁺` means `E ^ m ∣ x` in `B⁺_max`, and `E ∈ S_B`
     rw [BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff p _ c.ker_fontaineTheta_eq_span_E] at hx ⊢
     obtain ⟨z, rfl⟩ := hx
-    exact ⟨_, extendedCoord_mul_of_mem_SB c hp hϖ i (pow_mem (algebraMap_E_mem_SB c) m) z⟩
+    exact ⟨_, c.extendedCoord_mul_of_mem_SB hp hϖ i (pow_mem c.algebraMap_E_mem_SB m) z⟩
   · exact (minpoly.irreducible (PadicAlgCl.isIntegral_toBDeRhamPlus α)).separable
   · rw [← Ideal.mem_span_singleton, ← hkerB, ← ker_bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p],
       RingHom.mem_ker, map_sub, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus, sub_eq_zero]
@@ -203,16 +203,16 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
     (i := (IsScalarTower.toAlgHom ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)).comp ι)
     (hinj.comp (BMaxPlus.toBDeRhamPlus_injective p _))
     (g := (BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p)).toRingHom)
-    (BMax.toBDeRham_algebraMap p _) (fun _ ↦ eq_zero_of_forall_z_pow_dvd c hp) (S := SB c)
-    (fun n _ ↦ mem_SB_of_isLeftRegular_mul c (pow_mem (algebraMap_mem_SB c c.z_mem_S) n))
-    (fun _ ↦ eventually_exists_natCast_pow_mul_eq_add_z_mul c hp)
+    (BMax.toBDeRham_algebraMap p _) (fun _ ↦ c.eq_zero_of_forall_z_pow_dvd hp) (S := c.SB)
+    (fun n _ ↦ c.mem_SB_of_isLeftRegular_mul (pow_mem (c.algebraMap_mem_SB c.z_mem_S) n))
+    (fun _ ↦ c.eventually_exists_natCast_pow_mul_eq_add_z_mul hp)
     (PadicAlgCl.isIntegral_toBDeRhamPlus α).algebraMap
-    (fun l ↦ extendedCoord c hp hϖ l) (extendedCoord_mem_SB c hp hϖ)
-    (fun _ ↦ eq_zero_of_forall_extendedCoord_eq_zero c hp hϖ)
+    (fun l ↦ c.extendedCoord hp hϖ l) (c.extendedCoord_mem_SB hp hϖ)
+    (fun _ ↦ c.eq_zero_of_forall_extendedCoord_eq_zero hp hϖ)
     (fun l x y h ↦ (congrArg (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p))
-      (extendedCoord_ratio c hp hϖ l hs hα
+      (c.extendedCoord_ratio hp hϖ l hs hα
         (hinj (h.trans (map_mul _ _ _).symm)))).trans (map_mul _ _ _)) hab
 
 end PadicComplex
 
-end TauCeti.Perfectoid.Canonical.Chart
+end TauCeti.Perfectoid.Chart

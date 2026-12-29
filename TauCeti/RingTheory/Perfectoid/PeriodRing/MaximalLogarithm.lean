@@ -53,7 +53,7 @@ open _root_.WittVector TauCeti.PreTilt
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -139,4 +139,4 @@ theorem toBMaxPlus_tateLogarithm_ne_zero :
 
 end PrimitiveRootSystem
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

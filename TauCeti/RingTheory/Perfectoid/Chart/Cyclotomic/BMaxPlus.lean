@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Invariance
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Chart.BMaxPlus
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 
@@ -14,7 +14,7 @@ import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 # Endomorphisms fixing a chart move `S_B` by multiples of `z φ⁻¹(μ)`
 
 Let `C` be a complete perfectoid field, `c` a chart over `𝒪[C]` with ring `S_B ⊆ B⁺_max`
-(`SB c`), and `ε ∈ 𝒪[C]♭` with `(ε ^ (1 / p))♯` a primitive `p`-th root of unity, `μ = [ε] - 1`.
+(`c.SB`), and `ε ∈ 𝒪[C]♭` with `(ε ^ (1 / p))♯` a primitive `p`-th root of unity, `μ = [ε] - 1`.
 Let `τ` be a ring endomorphism of `𝒪[C]` that fixes the constants of the chart and `θ(z)` (for
 instance a Galois element fixing the chart), and `σ` a ring endomorphism of `B⁺_max` that commutes
 with the Frobenius and extends the map of `A_inf` induced by `τ`. Then `σ` moves `S_B` by multiples
@@ -39,7 +39,7 @@ public section
 open scoped _root_.NormedField Valued
 open _root_.WittVector
 
-namespace TauCeti.Perfectoid.Canonical.Chart
+namespace TauCeti.Perfectoid.Chart
 
 section PerfectoidField
 
@@ -61,14 +61,14 @@ theorem z_mul_frobeniusEquiv_symm_mu_dvd_map_sub
     (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C]) a) =
       algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C])
         (WittVector.map (PreTilt.map p τ) a))
-    (hφ : Function.Commute (BMaxPlus.frobenius p 𝒪[C]) σ) {y : BMaxPlus p 𝒪[C]} (hy : y ∈ SB c) :
+    (hφ : Function.Commute (BMaxPlus.frobenius p 𝒪[C]) σ) {y : BMaxPlus p 𝒪[C]} (hy : y ∈ c.SB) :
     algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C])
       (c.z * (frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε)) ∣ σ y - y := by
   have hzz : c.z ∣ WittVector.map (PreTilt.map p τ) c.z := by
     obtain ⟨d, hd⟩ := c.z_mul_mu_dvd_map_sub ε hε τ hconst hz c.z_mem_S
     exact ⟨1 + mu p ε * d, by rw [eq_add_of_sub_eq hd]; ring⟩
   have := hε.neZero'
-  exact z_mul_dvd_map_sub c (IsRegular.of_ne_zero (NeZero.ne _)).left.isSMulRegular hσ
+  exact c.z_mul_dvd_map_sub (IsRegular.of_ne_zero (NeZero.ne _)).left.isSMulRegular hσ
     (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
     (fun _ ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
       ε hε ha) (WittVector.map_map_subtype_eq _ _ hconst)
@@ -77,4 +77,4 @@ theorem z_mul_frobeniusEquiv_symm_mu_dvd_map_sub
 
 end PerfectoidField
 
-end TauCeti.Perfectoid.Canonical.Chart
+end TauCeti.Perfectoid.Chart

@@ -24,16 +24,16 @@ of the extensions of `θ` to `A_max` and `B⁺_max`.
 
 ## Main results
 
-* `TauCeti.Perfectoid.Canonical.AMax.theta_surjective`,
-  `TauCeti.Perfectoid.Canonical.BMaxPlus.theta_surjective`: the extensions are surjective when
+* `TauCeti.Perfectoid.AMax.theta_surjective`,
+  `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: the extensions are surjective when
   Fontaine's map is.
-* `TauCeti.Perfectoid.Canonical.AMax.ker_theta`,
-  `TauCeti.Perfectoid.Canonical.BMaxPlus.ker_theta`: if `ξ` generates the kernel of Fontaine's map,
+* `TauCeti.Perfectoid.AMax.ker_theta`,
+  `TauCeti.Perfectoid.BMaxPlus.ker_theta`: if `ξ` generates the kernel of Fontaine's map,
   then `ξ / p` generates the kernel on `A_max`, and `ξ` generates the kernel on `B⁺_max`.
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`: if
+* `TauCeti.Perfectoid.BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`: if
   moreover `p, ξ` is weakly regular, then an element of `B⁺_max` whose image under `θ` is a
   nonzerodivisor is a nonzerodivisor.
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero`: if
+* `TauCeti.Perfectoid.BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero`: if
   `ν ∈ W(R♭)` divides every `a` with `θ (φ ^ s j a) = 0` for all `j`, then `ν` divides in `B⁺_max`
   every `y` with `θ (φ ^ s j y) = 0` for all `j`.
 
@@ -57,7 +57,7 @@ open _root_.WittVector TauCeti.periodMaxEnvelopeOfIdeal
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R] (hp : IsSMulRegular R (p : R))
@@ -155,4 +155,4 @@ theorem dvd_of_forall_theta_iterate_frobenius_eq_zero {ε : PreTilt R p}
 
 end BMaxPlus
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

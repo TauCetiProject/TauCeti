@@ -68,7 +68,7 @@ theorem dividedPowers_dpow_algebraMap_mu (hξ : Perfectoid.xi p ε ∈ I) (n : �
 
 end TauCeti.periodPDEnvelopeOfIdeal.Completion
 
-namespace TauCeti.Perfectoid.Canonical.ACris
+namespace TauCeti.Perfectoid.ACris
 
 open _root_.WittVector TauCeti.PreTilt
 open periodPDEnvelopeOfIdeal (Completion)
@@ -305,4 +305,4 @@ theorem frobenius_tateLogarithm (x : T) :
   obtain ⟨y, rfl⟩ := (tateModuleEquiv R p).surjective x
   rw [tateLogarithm_tateModuleEquiv, frobenius_logTeichmuller, map_nsmul, nsmul_eq_mul]
 
-end TauCeti.Perfectoid.Canonical.ACris
+end TauCeti.Perfectoid.ACris

@@ -68,11 +68,12 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   is not a unit.
 * `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
 * `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E`: when `p` is a nonzerodivisor of `A`, the
-  sequence `p, E` is weakly regular in `A_inf`.
+  sequence `p, E` is weakly regular in `A_inf`. A converse
+  for surjective `θ` is `TauCeti.Perfectoid.Chart.isSMulRegular_natCast_of_surjective`.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
-* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
-  modulo `p` and `E` is associated to `ξ`.
+  `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_isSMulRegular` gives `ϖ♭ ≠ 0` when `p` is a
+  nonzerodivisor of `A`.
 * `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
   `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
@@ -80,10 +81,6 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
 * `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_mul`,
   `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul`: `p` and `E` are regular modulo `z`.
-* `TauCeti.Perfectoid.Chart.xi_sub_natCast_mul_eq_z_pow_mul`: `ξ - p u = z ^ e A(z) u` when
-  `E u = ξ`.
-* `TauCeti.Perfectoid.Chart.exists_z_dvd_xi_sub_natCast_mul`: `z ∣ ξ - p b` for some `b` when `E`
-  is associated to `ξ`.
 
 ## References
 
@@ -97,8 +94,7 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   instead of a chosen `ξ`; `z_dvd_E_sub_p`, `z_pow_mem_span_E_p`, `seriesMap_eq_const_add_z_mul`,
   and `exists_eq_const_add_z_mul` are adapted from `New.Lift.Chart.z_dvd_E_sub_p`,
   `New.Lift.Chart.z_pow_mem_span`, and `New.Lift.Chart.exists_eq_const_add_z_mul` in the same file.
-  `z_dvd_of_dvd_E_mul` and `xi_sub_natCast_mul_eq_z_pow_mul` are steps of
-  `New.Lift.Chart.dvd_of_dvd_E_pow_mul` and `New.Lift.Chart.eq_zero_of_z_pow_dvd` in
+  `z_dvd_of_dvd_E_mul` is a step of `New.Lift.Chart.dvd_of_dvd_E_pow_mul` in
   `src/Lib/PadicHodge/Kisin/Bicommutant.lean` of the community Riemann Hypothesis project
   (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
   descending from grh-lean, Copyright 2026 Anthropic, PBC).
@@ -364,22 +360,17 @@ theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
   exact ⟨t, (mul_cancel_left_mem_nonZeroDivisors c.isDistinguished_E.mem_nonZeroDivisors).mp
     (by rw [hy]; ring)⟩
 
-/-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
-chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
-theorem uniformizer_ne_zero_of_associated {ε : PreTilt A p}
-    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
-      (xi p ε)) (hE : Associated c.E (xi p ε)) : c.uniformizer ≠ 0 := by
-  intro h0
-  have hnp : ¬IsUnit (p : WittVector p (PreTilt A p)) := fun h ↦
-    (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map (fontaineTheta A p))
-  obtain ⟨u, hu⟩ := hE
-  rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add] at hu
-  refine hnp (Ideal.span_singleton_eq_top.mp (Ideal.eq_top_of_isUnit_mem _
-    (Ideal.Quotient.eq_zero_iff_mem.mp (hξ ?_)) isUnit_one))
-  dsimp only
-  rw [smul_zero, ← hu, Algebra.smul_def, map_one, mul_one, Ideal.Quotient.algebraMap_eq,
-    Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
+/-- If `θ` is surjective and `E` is regular modulo `p` in `A_inf`, then `p` is a nonzerodivisor of
+`A`. This is a converse of `isWeaklyRegular_natCast_E`. -/
+theorem isSMulRegular_natCast_of_surjective (hθ : Function.Surjective (fontaineTheta A p))
+    (hE : IsSMulRegular (WittVector p (PreTilt A p) ⧸
+      Ideal.span {(p : WittVector p (PreTilt A p))}) c.E) : IsSMulRegular A (p : A) := by
+  refine (isSMulRegular_iff_right_eq_zero_of_smul _).mpr fun a ha ↦ ?_
+  obtain ⟨y, rfl⟩ := hθ a
+  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E, Ideal.mem_span_singleton]
+  refine dvd_of_dvd_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hE ?_
+  rw [← Ideal.mem_span_singleton, ← c.ker_fontaineTheta_eq_span_E, RingHom.mem_ker]
+  simpa using ha
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=
@@ -401,19 +392,6 @@ theorem z_dvd_of_dvd_E_mul {x : WittVector p (PreTilt A p)} (h : c.z ∣ c.E * x
   refine c.z_dvd_of_dvd_natCast_mul ?_
   have := dvd_sub h (c.z_dvd_E_sub_p.mul_right x)
   rwa [← sub_mul, sub_sub_cancel] at this
-
-/-- If `E u = ξ`, then `ξ - p u = z ^ e A(z) u`. -/
-theorem xi_sub_natCast_mul_eq_z_pow_mul {ε : PreTilt A p} {u : WittVector p (PreTilt A p)}
-    (hu : c.E * u = xi p ε) : xi p ε - p * u = c.z ^ c.e * (c.seriesMap c.unitSeries * u) := by
-  rw [← hu, E_def]
-  ring
-
-/-- If `E` is associated to `ξ`, then `z` divides `ξ - p b` for some `b ∈ A_inf`. -/
-theorem exists_z_dvd_xi_sub_natCast_mul {ε : PreTilt A p} (hE : Associated c.E (xi p ε)) :
-    ∃ b : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b := by
-  obtain ⟨u, hu⟩ := hE
-  exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
-               exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
 
 /-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
 theorem z_pow_mem_span_natCast_E :

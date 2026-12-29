@@ -23,15 +23,15 @@ Frobenius `φ` of `B⁺_max`.
 
 ## Main results
 
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius`: the
+* `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius`: the
   contraction principle over a valuation ring `R` in which `p ≠ 0` and every nonzero element
   divides a power of every nonunit, such as the valuation ring of a nonarchimedean field. Let
   `u ∈ A_inf` and let `V` be a subset of `B⁺_max` contained in the image of `A_max`. If every
   `v ∈ V` satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`, then `p ^ (n + 1) V` lies in the image of
   `A_inf`.
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.algebraMap_wittVector_injective`: over such a ring, `A_inf`
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective`: over such a ring, `A_inf`
   embeds in `B⁺_max`.
-* `TauCeti.Perfectoid.Canonical.BMaxPlus.exists_natCast_pow_mul_eq_frobenius_sub`: if every monic
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_frobenius_sub`: if every monic
   polynomial of positive degree over `R♭` has a root, then every `b ∈ B⁺_max` has a multiple
   `p ^ n b = (φ(c) - ξ ^ m c) + μ ^ (m + 1) (d - φ(ξ) φ(d))` with `c ∈ A_inf`.
 
@@ -52,7 +52,7 @@ open _root_.WittVector TauCeti.periodMaxEnvelopeOfIdeal
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical.BMaxPlus
+namespace TauCeti.Perfectoid.BMaxPlus
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -132,4 +132,4 @@ theorem exists_natCast_pow_mul_eq_frobenius_sub [IsAbsolutelyIntegrallyClosed (P
     Completion.exists_natCast_pow_mul_eq_frobenius_sub hker
       (φ := (AMax.frobenius p R : AMax p R →+* AMax p R)) (AMax.frobenius_algebraMap p) m b
 
-end TauCeti.Perfectoid.Canonical.BMaxPlus
+end TauCeti.Perfectoid.BMaxPlus

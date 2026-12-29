@@ -45,7 +45,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris Isocrystal
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -174,4 +174,4 @@ theorem unramifiedConstants_injective : Function.Injective (unramifiedConstants 
 
 end BCrisPlus
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

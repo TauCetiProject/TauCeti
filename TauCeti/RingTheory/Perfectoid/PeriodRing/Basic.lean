@@ -44,7 +44,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -86,13 +86,16 @@ instance BCrisPlus.instAlgebraPadic : Algebra ℚ_[p] (BCrisPlus p R) :=
 instance BCrisPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus p R) :=
   Localization.isScalarTower_awayNatCastAlgebra ℤ_[p] ℚ_[p] p (ACris p R)
 
-/-- The scalar multiplication of `ℚ_p` on `B⁺_cris`. This and the next instance are stated
-separately because otherwise the search for them first tries the normed structures of the
-completion, and can time out. -/
+/-- The scalar multiplication of `ℚ_p` on `B⁺_cris`, a projection of the algebra structure above. It
+is declared for elaboration speed: without it, the search for `SMul ℚ_[p] (BCrisPlus p R)` first
+tries the normed structures on the completion `ACris p R`, and exceeds the default limit for
+instance search. -/
 instance BCrisPlus.instSMulPadic : SMul ℚ_[p] (BCrisPlus p R) :=
   (BCrisPlus.instAlgebraPadic p R).toSMul
 
-/-- The `ℚ_p`-vector space structure of `B⁺_cris`. -/
+/-- The `ℚ_p`-vector space structure of `B⁺_cris`, a projection of the algebra structure above. It
+is declared for the same reason as `BCrisPlus.instSMulPadic`: otherwise the search takes seconds at
+each use. -/
 instance BCrisPlus.instModulePadic : Module ℚ_[p] (BCrisPlus p R) :=
   (BCrisPlus.instAlgebraPadic p R).toModule
 
@@ -104,13 +107,16 @@ instance BMaxPlus.instAlgebraPadic : Algebra ℚ_[p] (BMaxPlus p R) :=
 instance BMaxPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPlus p R) :=
   Localization.isScalarTower_awayNatCastAlgebra ℤ_[p] ℚ_[p] p (AMax p R)
 
-/-- The scalar multiplication of `ℚ_p` on `B⁺_max`. This and the next instance are stated
-separately because otherwise the search for them first tries the normed structures of the
-completion, and can time out. -/
+/-- The scalar multiplication of `ℚ_p` on `B⁺_max`, a projection of the algebra structure above. It
+is declared for elaboration speed: without it, the search for `SMul ℚ_[p] (BMaxPlus p R)` first
+tries the normed structures on the completion `AMax p R`, and exceeds the default limit for instance
+search. -/
 instance BMaxPlus.instSMulPadic : SMul ℚ_[p] (BMaxPlus p R) :=
   (BMaxPlus.instAlgebraPadic p R).toSMul
 
-/-- The `ℚ_p`-vector space structure of `B⁺_max`. -/
+/-- The `ℚ_p`-vector space structure of `B⁺_max`, a projection of the algebra structure above. It is
+declared for the same reason as `BMaxPlus.instSMulPadic`: otherwise the search takes seconds at each
+use. -/
 instance BMaxPlus.instModulePadic : Module ℚ_[p] (BMaxPlus p R) :=
   (BMaxPlus.instAlgebraPadic p R).toModule
 
@@ -141,4 +147,4 @@ theorem toBMaxPlus_algebraMap (x : ACris p R) :
       algebraMap (AMax p R) (BMaxPlus p R) (toAMax p R x) :=
   Localization.awayNatCastMap_algebraMap p (toAMax p R).toRingHom x
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

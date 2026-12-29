@@ -47,7 +47,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris TensorProduct
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -216,4 +216,4 @@ theorem BMaxPlus.finrank_periodLine_of_mem {y : BMaxPlus p R} (hy : y ∈ period
 
 end Dimension
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

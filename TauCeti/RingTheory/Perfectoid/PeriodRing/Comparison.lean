@@ -57,7 +57,7 @@ open _root_.WittVector
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 open periodMaxEnvelopeOfIdeal.Completion (divP frobeniusLiftToPD)
 
@@ -315,4 +315,4 @@ theorem frobeniusToBCrisPlus_smul (y : BMaxPlus p R) :
 
 end Action
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

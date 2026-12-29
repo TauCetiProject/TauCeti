@@ -38,7 +38,7 @@ public noncomputable section
 
 open scoped TauCeti.Perfectoid.ACris
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -115,4 +115,4 @@ theorem map_bCrisPlusFrobeniusEqLocus_toBMaxPlus :
     (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlus p))
     (RingHom.ext (frobeniusToBCrisPlus_toBMaxPlus p))
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid

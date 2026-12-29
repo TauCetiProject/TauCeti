@@ -36,7 +36,7 @@ open _root_.WittVector Ideal RingTheory.Sequence TauCeti.PreTilt
 
 open scoped TauCeti.Perfectoid.ACris TensorProduct
 
-namespace TauCeti.Perfectoid.Canonical
+namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R]
@@ -92,4 +92,4 @@ theorem BMaxPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine {x : BMaxPlus p R}
   rw [AlgHom.toLinearMap_apply, toBDeRhamPlus_toBMaxPlus]
   exact BCrisPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine p h hy
 
-end TauCeti.Perfectoid.Canonical
+end TauCeti.Perfectoid
