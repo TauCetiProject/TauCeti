@@ -9,7 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
 public import TauCeti.Analysis.Sobolev.Embedding
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 import TauCeti.Analysis.Sobolev.GraphStep.Density
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!

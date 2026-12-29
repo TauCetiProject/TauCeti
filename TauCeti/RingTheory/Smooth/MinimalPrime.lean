@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.RingHom.Locally
 public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import TauCeti.RingTheory.Kaehler.Separable
 
-import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Kaehler.BaseChange
+import TauCeti.RingTheory.RingHom.Locally
 import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
@@ -129,19 +129,11 @@ theorem transcendental_and_finrank_kaehlerDifferential_residueField_eq_one {K B 
     (p : Ideal B) [p.IsPrime] (hp : p ∈ minimalPrimes B) :
     Algebra.Transcendental K p.ResidueField ∧
       Module.finrank p.ResidueField Ω[p.ResidueField⁄K] = 1 := by
-  have : Algebra.Smooth K B := RingHom.smooth_algebraMap.mp
-    (RingHom.smooth_iff_locally_isStandardSmooth.mpr (RingHom.locally_of_locally
-      (fun hf ↦ RingHom.IsStandardSmoothOfRelativeDimension.isStandardSmooth 1 _ hf) hB))
+  have : Algebra.Smooth K B :=
+    RingHom.smooth_algebraMap.mp hB.smooth_of_isStandardSmoothOfRelativeDimension
   -- Choose `t ∉ p` such that `B_t` is standard smooth of relative dimension one.
-  obtain ⟨s, hs, hst⟩ := hB
-  obtain ⟨t, hts, htp⟩ : ∃ t ∈ s, t ∉ p := by
-    by_contra! h
-    exact Ideal.IsPrime.ne_top ‹_› (eq_top_iff.mpr (hs ▸ Ideal.span_le.mpr h))
+  obtain ⟨t, htp, _⟩ := hB.exists_isStandardSmoothOfRelativeDimension_away p
   let Bt := Localization.Away t
-  have : Algebra.IsStandardSmoothOfRelativeDimension 1 K Bt := by
-    rw [← RingHom.isStandardSmoothOfRelativeDimension_algebraMap,
-      IsScalarTower.algebraMap_eq K B Bt]
-    exact hst t hts
   -- Since `t ∉ p`, the map `B → κ(p)` factors through `B_t`.
   have hunit : IsUnit (algebraMap B p.ResidueField t) := by
     rwa [isUnit_iff_ne_zero, ne_eq, Ideal.algebraMap_residueField_eq_zero]
