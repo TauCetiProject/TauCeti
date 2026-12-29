@@ -87,32 +87,27 @@ private lemma cochainCoord_cochainOfCohomology (i : Fin 1 → ι) (x : Cohomolog
   exact (globalSectionsLinearEquivSectionsBaseTop_apply A N _).trans
     (cohomologyZeroBaseLinearEquiv_apply A Y N x)
 
-include hV in
-private lemma injective_cochainOfCohomology :
-    Function.Injective (cochainOfCohomology (A := A) V N) := by
-  have := mono_cechAugmentation₀_of_quasiIsoAt V isTerminalTop _
-    (quasiIsoAt_cechAugmentation_zero_of_coversTop V isTerminalTop
-      ((Opens.coversTop_iff Y V).2 hV) ⟨_, isSheaf_sectionsBasePresheafFunctor_obj A N⟩)
-  exact ((ModuleCat.mono_iff_injective _).1 this).comp (LinearEquiv.injective _)
-
-include hV in
-private lemma range_cochainOfCohomology :
-    LinearMap.range (cochainOfCohomology (A := A) V N) =
-      LinearMap.ker (((cechComplexFunctor V).obj
-        ((sectionsBasePresheafFunctor A).obj N)).d 0 1).hom := by
-  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit V isTerminalTop _).1
-    (quasiIsoAt_cechAugmentation_zero_of_coversTop V isTerminalTop
-      ((Opens.coversTop_iff Y V).2 hV) ⟨_, isSheaf_sectionsBasePresheafFunctor_obj A N⟩)
-  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d V isTerminalTop
-    ((sectionsBasePresheafFunctor A).obj N))
-  exact (LinearEquiv.range_comp _ _).trans (S.exact_of_f_is_kernel L).moduleCat_range_eq_ker
-
-/-- The cohomology classes of degree zero are the degree-zero Čech cocycles. -/
+/-- The cohomology classes of degree zero are the degree-zero Čech cocycles: the global sections are
+the kernel of the first Čech differential, by `isIso_kernelLift_cechAugmentation₀_of_coversTop`. -/
 private def cohomologyZeroEquivCocycles :
     Cohomology N 0 ≃ₗ[A] LinearMap.ker (((cechComplexFunctor V).obj
       ((sectionsBasePresheafFunctor A).obj N)).d 0 1).hom :=
-  LinearEquiv.ofInjective _ (injective_cochainOfCohomology V hV N) ≪≫ₗ
-    LinearEquiv.ofEq _ _ (range_cochainOfCohomology V hV N)
+  have := isIso_kernelLift_cechAugmentation₀_of_coversTop V isTerminalTop
+    ((Opens.coversTop_iff Y V).2 hV) ⟨_, isSheaf_sectionsBasePresheafFunctor_obj A N⟩
+  cohomologyZeroBaseLinearEquiv A Y N ≪≫ₗ globalSectionsLinearEquivSectionsBaseTop A N ≪≫ₗ
+    (asIso (kernel.lift _ _ (cechAugmentation₀_comp_d V isTerminalTop
+      ((sectionsBasePresheafFunctor A).obj N))) ≪≫ ModuleCat.kernelIsoKer _).toLinearEquiv
+
+/-- The cocycle of a cohomology class is its degree-zero Čech cochain. -/
+private lemma coe_cohomologyZeroEquivCocycles (x : Cohomology N 0) :
+    (cohomologyZeroEquivCocycles (A := A) V hV N x :
+      ((cechComplexFunctor V).obj ((sectionsBasePresheafFunctor A).obj N)).X 0) =
+      cochainOfCohomology V N x := by
+  have hd := cechAugmentation₀_comp_d V isTerminalTop ((sectionsBasePresheafFunctor A).obj N)
+  have h : (kernel.lift _ _ hd ≫ (ModuleCat.kernelIsoKer _).hom) ≫
+      ModuleCat.ofHom (LinearMap.ker _).subtype = cechAugmentation₀ V isTerminalTop _ := by
+    rw [Category.assoc, ModuleCat.kernelIsoKer_hom_ker_subtype, kernel.lift_ι]
+  exact ConcreteCategory.congr_hom h _
 
 end Augmentation
 
@@ -257,7 +252,8 @@ private lemma cechZeroBaseChange_cohomologyZeroPullbackEquivKer (hcover : ⨆ i,
     (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
     cechZeroBaseChange H U M hU (cohomologyZeroPullbackEquivKer H U M hU hcover x) =
       cochainOfCohomology _ _ x :=
-  (cechZeroBaseChange H U M hU).apply_symm_apply _
+  ((cechZeroBaseChange H U M hU).apply_symm_apply _).trans <| coe_cohomologyZeroEquivCocycles _
+    (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]) _ x
 
 /-- **Naturality in the algebra.** For a map `f : A → B` of `R`-algebras and the corresponding
 morphism `h : Z = X ×_R B ⟶ Y = X ×_R A` of base changes, `cohomologyZeroPullbackEquivKer` carries

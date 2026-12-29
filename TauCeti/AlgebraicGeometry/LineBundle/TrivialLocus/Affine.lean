@@ -110,18 +110,6 @@ private theorem finrank_tensorProduct_eq_one_of_linearEquiv {A K : Type u} [Comm
   rw [← Subspace.dual_finrank_eq, ← N.finrank_cohomology_zero_eq_one_of_mk_eq_one K hN]
   exact ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E).finrank_eq
 
-/-- The pullback of a line bundle, with underlying sheaf the pullback of sheaves of modules. -/
-private noncomputable abbrev pullbackBundle {X Y : Scheme.{u}} (g : Y ⟶ X)
-    (L : InvertibleSheaf X) : InvertibleSheaf Y :=
-  ⟨(Scheme.Modules.pullback g).obj L.obj, inferInstance⟩
-
-/-- The class of `pullbackBundle g L` is the pullback of the class of `L`. -/
-private theorem mk_pullbackBundle {X Y : Scheme.{u}} (g : Y ⟶ X) (L : InvertibleSheaf X) :
-    LineBundleClass.mk (pullbackBundle g L) =
-      LineBundleClass.pullback g (LineBundleClass.mk L) := by
-  rw [LineBundleClass.pullback_mk]
-  exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj g L)).symm⟩
-
 /-- For each `R`-algebra `A` separately, the global sections of the base change of `L` to `A` are
 isomorphic to `Hom_R(Q, A)`. This pointwise comparison does not ask for naturality in `A`, which the
 proofs below do not use; the corepresentability of the functor of sections, with naturality, is
@@ -132,7 +120,7 @@ private abbrev PointwiseCorepresents (R : Type u) [CommRing R] {X : Scheme.{u}}
   ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))] (g : Y ⟶ X),
     IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R A))) →
-    Nonempty ((Q →ₗ[R] A) ≃ₗ[A] Cohomology (pullbackBundle g L).obj 0)
+    Nonempty ((Q →ₗ[R] A) ≃ₗ[A] Cohomology ((InvertibleSheaf.pullback g).obj L).obj 0)
 
 section
 
@@ -159,7 +147,7 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : Invert
   have key {P : Type u} [AddCommGroup P] [Module R P] [Module.Finite R P] {N : InvertibleSheaf X}
       (hP : PointwiseCorepresents R N P)
       (hN : Module.annihilator R P ≤ RingHom.ker (algebraMap R K)) :
-      ∃ s : Γ((pullbackBundle g N).obj, ⊤), s ≠ 0 := by
+      ∃ s : Γ(((InvertibleSheaf.pullback g).obj N).obj, ⊤), s ≠ 0 := by
     have : Nontrivial (K ⊗[R] P) := by
       by_contra! h
       obtain ⟨r, hr, hrP⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (F := K) h
@@ -168,11 +156,11 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : Invert
     have := ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E ≪≫ₗ
       cohomologyZeroBaseLinearEquiv K Z _).symm.toEquiv.nontrivial
     exact exists_ne 0
-  rw [← mk_pullbackBundle]
+  rw [LineBundleClass.pullback_mk]
   refine (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField
     (Z.isField_globalSections_of_isReduced_of_connectedSpace K) ?_).2 ⟨key hQ hK, key hQ' hK'⟩
-  rw [mk_pullbackBundle, mk_pullbackBundle, ← LineBundleClass.pullback_mul, hLL',
-    LineBundleClass.pullback_one]
+  rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mul,
+    hLL', LineBundleClass.pullback_one]
 
 variable [IsNoetherianRing R] [Flat (X ↘ Spec (.of R))]
 
@@ -208,7 +196,8 @@ private theorem finrank_residueField_eq_one {L : InvertibleSheaf X} {Q : Type u}
   have : IsProper (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   have : GeometricallyIntegral (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   obtain ⟨E⟩ := hQ K Z g H
-  exact finrank_tensorProduct_eq_one_of_linearEquiv _ ((mk_pullbackBundle g L).trans hL) E
+  exact finrank_tensorProduct_eq_one_of_linearEquiv _
+    ((LineBundleClass.pullback_mk g L).symm.trans hL) E
 
 /-- **Triviality from fibres and the annihilator of the sections.** On a proper, flat, geometrically
 integral family over a Noetherian affine base, possibly nonreduced, a line bundle trivial on each
@@ -266,19 +255,21 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker {L L' : InvertibleSheaf
     .tensorProduct_of_annihilator_le_ker hA fun m _ ↦
       (finrank_residueField_eq_one hQ (H' ⟨m, inferInstance⟩) (hK ⟨m, inferInstance⟩)).le
   obtain ⟨E⟩ := hQ A Y g H
-  have : FaithfulSMul A (Cohomology (pullbackBundle g L).obj 0) := by
+  have : FaithfulSMul A (Cohomology ((InvertibleSheaf.pullback g).obj L).obj 0) := by
     rw [← Module.annihilator_eq_bot,
       ← ((LinearMap.liftBaseChangeEquiv A).symm ≪≫ₗ E).annihilator_eq, Module.annihilator_eq_bot]
     infer_instance
-  rw [← mk_pullbackBundle]
+  rw [LineBundleClass.pullback_mk]
   refine InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomology_zero _ he
-    (fun p ↦ ?_) (by rwa [mk_pullbackBundle, LineBundleClass.pullback_comp])
+    (fun p ↦ ?_) (by rwa [← LineBundleClass.pullback_mk, LineBundleClass.pullback_comp])
   -- The points of `Spec (.of A)` are by definition the elements of `PrimeSpectrum A`.
-  have key := (LineBundleClass.mk (pullbackBundle g L)).pullback_eq_one_iff_pullback_fiberι_eq_one
-    (Y ↘ Spec (.of A)) (IsPullback.of_hasPullback q (r p))
+  have key := (LineBundleClass.pullback g
+    (LineBundleClass.mk L)).pullback_eq_one_iff_pullback_fiberι_eq_one
+      (Y ↘ Spec (.of A)) (IsPullback.of_hasPullback q (r p))
   rw [show r p (IsLocalRing.closedPoint _) = p from Spec.map_algebraMap_residueField_closedPoint p]
     at key
-  exact key.1 (by rw [mk_pullbackBundle, LineBundleClass.pullback_comp, hK p])
+  rw [← LineBundleClass.pullback_mk]
+  exact key.1 (by rw [LineBundleClass.pullback_comp, hK p])
 
 /-- **The triviality ideal of a line bundle.** Let `X` be proper, flat and geometrically integral
 over a Noetherian ring `R`, with a section `e`, and `L` a line bundle on `X` trivial along `e`.
@@ -312,10 +303,10 @@ theorem InvertibleSheaf.exists_ideal_pullback_mk_eq_one_iff_le_ker (L : Invertib
     let : Y.Over (Spec (.of A)) := ⟨q⟩
     obtain ⟨E⟩ := hQ A Y g H
     obtain ⟨E'⟩ := hQ' A Y g H
-    have := (pullbackBundle g L).faithfulSMul_cohomology_zero_of_mk_eq_one
-      ((mk_pullbackBundle g L).trans h) he'
-    have := (pullbackBundle g L').faithfulSMul_cohomology_zero_of_mk_eq_one (by
-      rw [mk_pullbackBundle, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv, h,
+    have := ((InvertibleSheaf.pullback g).obj L).faithfulSMul_cohomology_zero_of_mk_eq_one
+      ((LineBundleClass.pullback_mk g L).symm.trans h) he'
+    have := ((InvertibleSheaf.pullback g).obj L').faithfulSMul_cohomology_zero_of_mk_eq_one (by
+      rw [← LineBundleClass.pullback_mk, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv, h,
         inv_one]) he'
     exact sup_le (annihilator_le_ker_of_linearEquiv E) (annihilator_le_ker_of_linearEquiv E')
   · intro h
@@ -333,8 +324,7 @@ theorem InvertibleSheaf.exists_ideal_pullback_mk_eq_one_iff_le_ker (L : Invertib
     have hw : g ≫ (X ↘ Spec (.of R)) = (q ≫ Spec.map (CommRingCat.ofHom ψ)) ≫ t := by
       rw [H.w, Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
         show ψ.comp π = φ from Ideal.Quotient.lift_comp_mk _ _ _]
-    rw [← Limits.pullback.lift_fst _ _ hw, ← LineBundleClass.pullback_comp, hI,
-      LineBundleClass.pullback_one]
+    exact LineBundleClass.pullback_eq_one_of_comp_eq hI hw
 
 end
 

@@ -101,14 +101,6 @@ theorem trivialLocus_le {c : LineBundleClass X} {π : X ⟶ S} {J : S.IdealSheaf
     (hJ : pullback (Limits.pullback.fst π J.subschemeι) c = 1) : c.trivialLocus π ≤ J :=
   sInf_le hJ
 
-/-- A line-bundle class trivial on the base change along `t` is trivial on the base change along
-every morphism factoring through `t`. -/
-private theorem pullback_eq_one_of_isPullback_comp {c : LineBundleClass X} {π : X ⟶ S}
-    {T T' X' X'' : Scheme.{u}} {t : T ⟶ S} {l : T' ⟶ T} {g : X' ⟶ X} {q : X' ⟶ T}
-    (H : IsPullback g q π t) {g' : X'' ⟶ X} {q' : X'' ⟶ T'} (w : g' ≫ π = q' ≫ l ≫ t)
-    (h : pullback g c = 1) : pullback g' c = 1 := by
-  rw [← H.lift_fst g' (q' ≫ l) (by rw [w, Category.assoc]), ← pullback_comp, h, pullback_one]
-
 /-- Over an affine open `U` of the base, triviality after base change is the vanishing of an ideal
 of `Γ(S, U)`. -/
 private theorem exists_ideal_pullback_eq_one_iff_le_ker [IsLocallyNoetherian S] (π : X ⟶ S)
@@ -212,18 +204,20 @@ theorem trivialLocus_le_ker_iff_of_isPullback (he : e ≫ π = 𝟙 S) (c : Line
   -- `J` lies in the kernel of every base map over which `c` is trivial, as one checks on charts.
   have hle {T Y : Scheme.{u}} {t : T ⟶ S} {g : Y ⟶ X} {q : Y ⟶ T} (H : IsPullback g q π t)
       (h : pullback g c = 1) : J ≤ t.ker := by
+    have ht : pullback (Limits.pullback.fst π t) c = 1 := by
+      rw [← H.lift_fst _ _ Limits.pullback.condition, ← pullback_comp, h, pullback_one]
     refine (J.le_ker_iff t).2 fun U V hVU ↦ ?_
     have hV := IsAffineOpen.SpecMap_appLE_fromSpec t U.property V.property hVU
-    exact (hJ U (IsPullback.of_hasPullback π _)).1 (pullback_eq_one_of_isPullback_comp H
-      (Limits.pullback.condition.trans (congrArg (_ ≫ ·) hV)) h)
+    exact (hJ U (IsPullback.of_hasPullback π _)).1 (pullback_eq_one_of_comp_eq ht
+      ((Limits.pullback.condition.trans (congrArg (_ ≫ ·) hV)).trans (Category.assoc _ _ _).symm))
   have hJc : c.trivialLocus π = J := by
     refine le_antisymm (sInf_le hcJ) (le_sInf fun K hK ↦ ?_)
     exact (hle (IsPullback.of_hasPullback π K.subschemeι) hK).trans K.ker_subschemeι.le
   rw [hJc]
   refine ⟨fun h ↦ ?_, hle H⟩
-  exact pullback_eq_one_of_isPullback_comp (IsPullback.of_hasPullback π J.subschemeι)
-    (q' := q) (l := IsClosedImmersion.lift J.subschemeι t (J.ker_subschemeι.trans_le h))
-    (by rw [IsClosedImmersion.lift_fac, H.w]) hcJ
+  exact pullback_eq_one_of_comp_eq hcJ
+    (x := q ≫ IsClosedImmersion.lift J.subschemeι t (J.ker_subschemeι.trans_le h))
+    (by rw [Category.assoc, IsClosedImmersion.lift_fac, H.w])
 
 /-- **The triviality locus represents triviality**, for the canonical pullback: a morphism
 `t : T ⟶ S` factors through the closed subscheme `c.trivialLocus π` if and only if `c` is trivial

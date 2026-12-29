@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.ClosedSubscheme
 public import TauCeti.AlgebraicGeometry.Pullback.Over
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -125,32 +127,16 @@ theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S)
         (pullback (Limits.pullback.fst G.hom s) c) =
       c.pairingKernelIdeal.comap (Limits.pullback.fst G.hom s) := by
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  let G' := (Over.pullback s).obj G
-  let e := (Over.mapPullbackAdj s).homEquiv (G' ⊗ G') G
-  -- The projection `G' ×_{S'} G' ⟶ G ×_S G`, along which the Mumford class of `c` pulls back to
-  -- that of its pullback, is the base change of `G' ⟶ G` along the first projection.
-  let m : (Over.map s).obj (G' ⊗ G') ⟶ G ⊗ G :=
-    CartesianMonoidalCategory.lift (e.symm (fst G' G')) (e.symm (snd G' G'))
-  have hm : pullback m.left (mumfordClass G c) =
-      mumfordClass G' (pullback (Limits.pullback.fst G.hom s) c) := by
-    rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, pullback_pairing, lift_fst, lift_snd]
-    exact (pairing_pullback_fst s _ _ _).symm
-  have h₁ : m.left ≫ Limits.pullback.fst G.hom G.hom =
-      Limits.pullback.fst G'.hom G'.hom ≫ Limits.pullback.fst G.hom s :=
-    (congrArg (·.left) (lift_fst (e.symm (fst G' G')) _)).trans
-      (Over.mapPullbackAdj_homEquiv_symm_left _ _ _ _)
-  have h₂ : m.left ≫ Limits.pullback.snd G.hom G.hom =
-      Limits.pullback.snd G'.hom G'.hom ≫ Limits.pullback.fst G.hom s :=
-    (congrArg (·.left) (lift_snd _ (e.symm (snd G' G')))).trans
-      (Over.mapPullbackAdj_homEquiv_symm_left _ _ _ _)
-  have H : IsPullback m.left (Limits.pullback.fst G'.hom G'.hom)
-      (Limits.pullback.fst G.hom G.hom) (Limits.pullback.fst G.hom s) := by
-    refine .of_right ?_ h₁ (IsPullback.of_hasPullback G.hom G.hom).flip
-    rw [h₂, Limits.pullback.condition]
-    exact (IsPullback.of_hasPullback G'.hom G'.hom).flip.paste_horiz (.of_hasPullback G.hom s)
+  have hp := Limits.pullback.condition (f := G.hom) (g := s)
+  -- Let `G' = G ×_S S'`. The projection `G' ×_{S'} G' ⟶ G ×_S G`, along which the Mumford class of
+  -- `c` pulls back to that of its pullback, is the base change of `G' ⟶ G` along the first
+  -- projection.
+  have hm := pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ hp.symm
+    (pullback_mapGrp_one_left_fst s (Grp.mk G) (𝟙_ (Over S'))) (pullback_mul_left_fst s) c
   rw [pairingKernelIdeal_def, pairingKernelIdeal_def, ← hm]
   exact (comap_trivialLocus (lift_id_unit_left_comp_fst G) _
-    (pullback_lift_id_unit_mumfordClass G c) H).symm
+    (pullback_lift_id_unit_mumfordClass G c)
+    (IsPullback.pullback_map_fst hp.symm (IsPullback.of_hasPullback G.hom s).flip)).symm
 
 variable (c : LineBundleClass G.left)
 
