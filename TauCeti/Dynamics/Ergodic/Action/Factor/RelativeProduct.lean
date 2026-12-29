@@ -8,7 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
 public import TauCeti.Dynamics.Ergodic.Action.Joining
 public import TauCeti.MeasureTheory.MeasurableSpace.Graph
-import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Composition.KernelLemmas
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The relatively independent product over a common factor
@@ -118,6 +119,25 @@ theorem relativeIndependentJoining_eq_comp (hπ : MeasurePreserving π μ ρ) :
       (factorDisintegration π μ ×ₖ factorDisintegration q ν) ∘ₘ ρ := by
   rw [relativeIndependentJoining_def, hπ.map_eq]
 
+/-- The relatively independent product first samples `x` from `μ`. It then samples the second
+coordinate from `factorDisintegration q ν (π x)`. Only `π` needs to be measurable. -/
+theorem relativeIndependentJoining_eq_compProd (hπ : Measurable π) :
+    relativeIndependentJoining π q μ ν = μ ⊗ₘ (factorDisintegration q ν).comap π hπ := by
+  have hp : MeasurePreserving π μ (μ.map π) := ⟨hπ, rfl⟩
+  have hg : Measurable (fun x ↦ (π x, x)) := hπ.prodMk measurable_id
+  rw [relativeIndependentJoining_def, ← Measure.snd_compProd,
+    ← Kernel.compProd_prodMkRight_eq_prod, Measure.snd, ← Measure.compProd_assoc',
+    Measure.map_map measurable_snd (by fun_prop), compProd_factorDisintegration hp,
+    ← Measure.map_prodMap_compProd_comap μ _ hg,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  change (μ ⊗ₘ (factorDisintegration q ν).comap π hπ).map id = _
+  exact Measure.map_id
+
+/-- The relative self-joining first samples a point and then samples its conditional law. -/
+theorem relativeSelfJoining_eq_compProd (hπ : Measurable π) :
+    relativeSelfJoining π μ = μ ⊗ₘ (factorDisintegration π μ).comap π hπ := by
+  rw [relativeSelfJoining_def, relativeIndependentJoining_eq_compProd hπ]
+
 /-- **First marginal.** If `π` carries `μ` to `ρ`, the first marginal of the relatively independent
 product of `μ` and `ν` is `μ`. -/
 theorem fst_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ) :
@@ -182,27 +202,6 @@ theorem relativeIndependentJoiningFiber_def (π : X → Z) (q : Y → Z) (μ : M
     relativeIndependentJoiningFiber π q μ ν =
       (relativeIndependentJoining π q μ ν).comap Subtype.val :=
   (rfl)
-
-section
-
-variable [MeasurableEq Z] {a : X → Z}
-
-/-- The relative self-joining first samples a point and then samples its conditional law. -/
-theorem relativeSelfJoining_eq_compProd (ha : Measurable a) :
-    relativeSelfJoining a μ = μ ⊗ₘ (factorDisintegration a μ).comap a ha := by
-  apply Measure.ext_prod
-  intro s t hs ht
-  let κ := factorDisintegration a μ
-  rw [relativeSelfJoining_def, relativeIndependentJoining_def,
-    Measure.bind_apply (hs.prod ht) (κ ×ₖ κ).aemeasurable,
-    lintegral_map ((κ ×ₖ κ).measurable_coe (hs.prod ht)) ha,
-    compProd_apply_prod_eq_lintegral_of_bind_eq (ha.invariant_factorDisintegration_comap μ).def
-      (ha.ae_ae_factorDisintegration_comap_eq μ) hs ht]
-  apply lintegral_congr
-  intro x
-  rw [Kernel.prod_apply_prod, Kernel.comap_apply, mul_comm]
-
-end
 
 variable [MeasurableEq Z]
 
