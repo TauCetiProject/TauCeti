@@ -43,6 +43,11 @@ families, these are the computations behind the class `ε(x, y)` of two generato
 * `TauCeti.CircleSystem.arc`: the arc from a marked point to the next one.
 * `TauCeti.CircleSystem.arcChain`: the singular `1`-chain of an integer function on the arcs.
 * `TauCeti.CircleSystem.circuitClass`: the class of a circle in `H₁(X; ℤ)`.
+
+## Main results
+
+* `TauCeti.CircleSystem.arc_notMem` and `TauCeti.CircleSystem.arc_eq_arc_iff`: the arcs meet the
+  marked points only in their ends, and their interiors are disjoint and embedded.
 -/
 
 public section
@@ -117,6 +122,32 @@ theorem arc_apply_zero (x : P) : S.arc hc hP x 0 = x := by
 theorem arc_apply_one (x : P) : S.arc hc hP x 1 = S.next hP x := by
   obtain ⟨⟨i, θ, hθ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
   simp
+
+/-- The arcs run along the circles. -/
+theorem arc_mem_support (x : P) (t : I) : S.arc hc hP x t ∈ S.support := by
+  obtain ⟨⟨i, θ, hθ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  simp
+
+/-- The interior of an arc contains no marked point. -/
+theorem arc_notMem (x : P) {t : I} (ht₀ : 0 < t) (ht₁ : t < 1) : S.arc hc hP x t ∉ P := by
+  obtain ⟨⟨i, θ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  rw [markedEquiv_symm_apply, arc_curve]
+  exact fun h ↦ AddCircle.positiveArc_cyclicSucc_notMem θ ht₀ ht₁ (S.mem_markedParams.2 h)
+
+/-- **The arcs do not overlap.** An interior point of an arc lies on no other arc, and the arc
+passes through it only once. -/
+theorem arc_eq_arc_iff {x x' : P} {t t' : I} (ht₀ : 0 < t) (ht₁ : t < 1) :
+    S.arc hc hP x' t' = S.arc hc hP x t ↔ x' = x ∧ t' = t := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  obtain ⟨⟨i, θ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  obtain ⟨⟨i', θ'⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x'
+  rw [markedEquiv_symm_apply, markedEquiv_symm_apply, arc_curve, arc_curve] at h
+  obtain rfl : i' = i := by
+    by_contra hne
+    exact disjoint_left.1 (S.pairwise_disjoint_range hne) ⟨_, rfl⟩ ⟨_, h.symm⟩
+  obtain ⟨rfl, rfl⟩ := (AddCircle.positiveArc_cyclicSucc_eq_iff ht₀ ht₁).1
+    (S.curve_injective i' h)
+  exact ⟨rfl, rfl⟩
 
 /-- The singular `1`-chain of an integer function on the marked points, read as a chain on the arcs:
 the coefficient at `x` is that of the arc starting at `x`. -/

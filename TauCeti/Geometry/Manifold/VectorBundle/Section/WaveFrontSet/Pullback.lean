@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
@@ -505,6 +506,45 @@ theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
   refine mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
     Prod.ext rfl ?_⟩
   exact (adjoint_fderiv_readCovector hx hfz f.contMDiff.continuous.continuousAt ξ).symm.trans he
+
+/-- A covector of `U` is read in the preferred chart of `Y` at `α` as it is read in that of `U`. -/
+theorem readCovector_openInclusion {U : Opens Y} (α : U) {p : CotangentBundle J U}
+    (hp : p.proj ∈ (scalarDensityChart J α).source) :
+    readCovector J (α : Y) (CotangentBundle.openInclusion U p).proj
+      (CotangentBundle.openInclusion U p).snd = readCovector J α p.proj p.snd := by
+  have hz := (scalarDensityChart J α).map_source hp
+  have hev : Subtype.val ∘ (scalarDensityChart J α).symm =ᶠ[𝓝 (scalarDensityChart J α p.proj)]
+      (scalarDensityChart J (α : Y)).symm :=
+    Filter.eventuallyEq_of_mem ((scalarDensityChart J α).open_target.mem_nhds hz)
+      fun w hw ↦ coe_scalarDensityChart_opens_symm_apply α hw
+  refine (readCovector_def _ _ _).trans (Eq.trans ?_ (readCovector_def _ _ _).symm)
+  refine congrArg (InnerProductSpace.toDual ℝ E').symm (ContinuousLinearMap.ext fun v ↦ ?_)
+  have h1 := (Manifold.mfderiv_subtype_val_comp_apply (J := 𝓘(ℝ, E')) (I := J)
+    (f := (scalarDensityChart J α).symm) (x := scalarDensityChart J α p.proj) v).symm
+  rw [hev.mfderiv_eq] at h1
+  rw [CotangentBundle.proj_openInclusion, ← scalarDensityChart_opens_apply]
+  exact (CotangentBundle.openInclusion_snd_apply U p _).trans
+    (congrArg p.snd ((Manifold.tangentSpaceOpenEquiv_symm_apply _ _).trans h1.symm))
+
+/-- Over a part `B` of the target of the preferred chart of `U` at `α`, the covectors of `Γ` read in
+the chart of `Y` are the readings in the chart of `U` of the covectors of `U` lying in `Γ`. -/
+theorem chartCone_inter_subset_chartCone_preimage_openInclusion {U : Opens Y} (α : U)
+    (Γ : Set (CotangentBundle J Y)) {B : Set E'} (hB : B ⊆ (scalarDensityChart J α).target) :
+    chartCone J Γ (α : Y) ∩ B ×ˢ univ ⊆
+      chartCone J (CotangentBundle.openInclusion U ⁻¹' Γ) α ∩ B ×ˢ univ := by
+  rintro q ⟨hq, hqB⟩
+  refine ⟨?_, hqB⟩
+  obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
+  have hpU := coe_scalarDensityChart_opens_symm_apply α (hB hqB.1)
+  rw [(scalarDensityChart J (α : Y)).left_inv hps] at hpU
+  obtain ⟨z, rfl⟩ : p ∈ range (CotangentBundle.openInclusion (I := J) U) := by
+    rw [CotangentBundle.range_openInclusion]
+    exact (CotangentBundle.mem_overOpen U p).2 (by rw [← hpU]; exact Subtype.property _)
+  rw [CotangentBundle.proj_openInclusion] at hps
+  have hz := (mem_scalarDensityChart_opens_source_iff α).2 hps
+  exact mem_chartCone_iff.2 ⟨z, hp, hz,
+    Prod.ext ((scalarDensityChart_opens_apply α _).trans
+      (by rw [CotangentBundle.proj_openInclusion])) (readCovector_openInclusion α hz).symm⟩
 
 end ChartCone
 

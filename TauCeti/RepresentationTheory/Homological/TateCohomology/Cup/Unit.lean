@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # The unit of the Tate cup product
@@ -14,6 +16,9 @@ The class of `1` in degree-zero Tate cohomology of the trivial representation is
 for the cup product in every integer degree. The two unit laws use the right and left unitors
 of the tensor product of representations. These identities normalize the cup product used in
 Tate's theorem, including when the order of the finite group vanishes in the coefficient ring.
+
+Over any commutative ring, `cupH0_smul_bijective_of_isCoprime` gives bijectivity of cup product
+with a scalar multiple of the unit when the scalar is coprime to the group order.
 
 The construction follows the standard normalization of the cup product in Artin and Tate,
 *Class Field Theory*, Preliminaries §2.
@@ -33,6 +38,11 @@ variable {k G : Type u} [CommRing k] [Group G] [Fintype G]
 def cupUnit : tateCohomology (𝟙_ (Rep k G)) 0 :=
   H0π _ ⟨1, fun _ ↦ rfl⟩
 
+/-- The unit of the cup product is `trivialOne` of the base ring: the underlying representation of
+the monoidal unit `𝟙_ (Rep k G)` is the trivial representation on `k`. -/
+theorem cupUnit_eq_trivialOne : cupUnit (k := k) (G := G) = trivialOne k :=
+  (trivialOne_def k).symm
+
 /-- The class of `1` is a right unit for the Tate cup product, after the right unitor identifies
 `M ⊗ 𝟙` with `M`. -/
 @[simp]
@@ -50,6 +60,15 @@ theorem cup_right_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
       using congrArg (TensorProduct.rid k M.V) ht
   simp [h]
 
+/-- Cup product with the class of `1` is bijective in every degree. -/
+theorem cupH0_cupUnit_bijective (M : Rep k G) (p : ℤ) :
+    Function.Bijective fun x : tateCohomology M p ↦ cupH0 M (𝟙_ (Rep k G)) p x cupUnit := by
+  have h : (fun x : tateCohomology M p ↦ (tateCohomologyFunctor p).map (ρ_ M).hom
+      (cupH0 M (𝟙_ (Rep k G)) p x cupUnit)) = id := funext (cup_right_unit M p)
+  refine ((ConcreteCategory.bijective_of_isIso
+    ((tateCohomologyFunctor p).map (ρ_ M).hom)).of_comp_iff' _).1 ?_
+  exact (congrArg Function.Bijective h).mpr Function.bijective_id
+
 /-- The class of `1` is a left unit for the Tate cup product, after the left unitor identifies
 `𝟙 ⊗ M` with `M`. -/
 @[simp]
@@ -59,5 +78,26 @@ theorem cup_left_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
   rw [cup0H_apply, ← ModuleCat.comp_apply, ← Functor.map_comp,
     braiding_leftUnitor]
   simpa only [cup_zero_right] using cup_right_unit M p x
+
+/-- Cup product with a scalar multiple of the unit is bijective when the scalar is coprime
+to the group order in the coefficient ring. -/
+theorem cupH0_smul_bijective_of_isCoprime (M : Rep k G) {r : ℤ} {m : k}
+    (hm : IsCoprime m (Nat.card G : k)) :
+    Function.Bijective fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial k G k) r x (m • trivialOne k) := by
+  have hone : Function.Bijective fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial k G k) r x (trivialOne k) := by
+    rw [← cupUnit_eq_trivialOne]
+    exact cupH0_cupUnit_bijective M r
+  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial k G k) r ↦ m • t :=
+    TauCeti.bijective_smul_of_forall_exists_isCoprime_smul_eq_zero (R := k) (a := m)
+      fun t ↦ ⟨_, hm, (Nat.cast_smul_eq_nsmul k (Nat.card G) t).trans
+        (natCard_nsmul_eq_zero (A := M ⊗ Rep.trivial k G k) (n := r) t)⟩
+  have hmap : (fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial k G k) r x (m • trivialOne k)) =
+        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial k G k) r x (trivialOne k) :=
+    funext fun x ↦ map_smul _ m _
+  rw [hmap]
+  exact hm'.comp hone
 
 end TauCeti.TateCohomology

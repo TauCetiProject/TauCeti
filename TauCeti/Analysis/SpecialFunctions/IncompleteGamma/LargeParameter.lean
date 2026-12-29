@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
+import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
@@ -241,9 +242,7 @@ theorem regularizedGamma_isEquivalent_atTop {x : ℝ} (hx : 0 ≤ x) :
       push_cast [Complex.ofReal_log hx.le, Complex.ofReal_log ha.le]
       ring
   -- both sides are real, so the complex equivalence is the real one
-  refine IsLittleO.isEquivalent
-    (Complex.isLittleO_ofReal_left.1 (Complex.isLittleO_ofReal_right.1 ?_))
-  exact hC.isLittleO.congr_left fun a => by simp
+  exact Complex.isEquivalent_ofReal.1 hC
 
 /-- At `x = 1`: `P(a, 1) ∼ e^{a−1} a^{−a−1/2} / √(2π)` as `a → +∞`. -/
 example : (fun a => regularizedGamma a 1) ~[atTop]

@@ -80,8 +80,8 @@ theorem translation_comp (hF : IsIwahoriChain D n F) (v : σ →₀ ℤ) :
   rank_eq d := hF.rank_eq (d + v)
   exists_cokernel_iso i f h :=
     hF.exists_cokernel_iso i ((Shift.translation v).map f) (by simp [h, add_right_comm])
-  exists_iso_tensor i f h :=
-    hF.exists_iso_tensor i ((Shift.translation v).map f) (by simp [h, add_right_comm])
+  hasZeroIdeal_map i f h :=
+    hF.hasZeroIdeal_map i ((Shift.translation v).map f) (by simp [h, add_right_comm])
 
 /-- Tensoring an Iwahori chain with a line bundle gives an Iwahori chain. -/
 theorem comp_tensorLeft (hF : IsIwahoriChain D n F) (L : InvertibleSheaf X) :
@@ -101,10 +101,7 @@ theorem comp_tensorLeft (hF : IsIwahoriChain D n F) (L : InvertibleSheaf X) :
       whiskerLeftIso L.obj e ≪≫
       asIso ((D i).subschemeι.tensorPushforwardHom
         ((InvertibleSheaf.toFiniteLocallyFree X).obj L).obj M)
-  exists_iso_tensor {d d'} i f h := by
-    obtain ⟨e, he⟩ := hF.exists_iso_tensor i f h
-    refine ⟨whiskerLeftIso L.obj e ≪≫ (α_ _ _ _).symm, ?_⟩
-    simp [Scheme.IdealSheafData.tensorSheafι_tensor, ← he]
+  hasZeroIdeal_map i f h := (hF.hasZeroIdeal_map i f h).whiskerLeft L.obj
 
 end IsIwahoriChain
 

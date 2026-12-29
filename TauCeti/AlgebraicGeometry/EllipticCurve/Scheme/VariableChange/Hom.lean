@@ -32,12 +32,17 @@ isomorphisms between iterated coefficient extensions, absorbs the identification
 
 * `WeierstrassCurve.projModelHom`: the morphism of projective Weierstrass models given by a ring
   homomorphism and a change of variables.
+* `WeierstrassCurve.projModelHomOfAlgHom`: for a curve `W` over `F` and an `F`-algebra homomorphism
+  `σ : R → R'`, the morphism `projModel (W⁄R') ⟶ projModel (W⁄R)` over `Spec σ`. For `R = R'` this
+  is the action of the automorphisms of `R` over `F` on the projective model over `R`.
 
 ## Main results
 
 * `WeierstrassCurve.projModelHom_id` and `WeierstrassCurve.projModelHom_comp`: the identity and
   composition laws.
 * `WeierstrassCurve.isPullback_projModelHom`: the morphism is a base change.
+* `WeierstrassCurve.projModelHomOfAlgHom_id` and `WeierstrassCurve.projModelHomOfAlgHom_comp`: the
+  morphisms given by algebra homomorphisms are functorial, so automorphisms of `R` over `F` act.
 * `WeierstrassCurve.isKernelPair_projModelBaseChange`: the kernel pair of a base change of
   projective models is the base change of the kernel pair.
 * `WeierstrassCurve.existsUnique_eq_projModelHom`: pointed cartesian morphisms of projective
@@ -153,6 +158,82 @@ theorem projModelHom_projModelBaseChange {φ : R →+* R'} {ψ : R' →+* R''} {
       W.projModelBaseChange χ := by
   rw [← projModelHom_one, ← projModelHom_one, projModelHom_comp]
   exact projModelHom_congr h (by rw [VariableChange.map_one, one_mul]) _
+
+section AlgHom
+
+variable {F : Type*} [CommRing F] (W : WeierstrassCurve F) [Algebra F R] [Algebra F R']
+  [Algebra F R'']
+
+/-- For a curve `W` over `F` and an `F`-algebra homomorphism `σ : R → R'`, the morphism
+`projModel (W⁄R') ⟶ projModel (W⁄R)` over `Spec σ`, given by the trivial change of variables. For
+`R = R'` a Galois extension of a field `F`, these morphisms are the Galois action on `projModel
+(W⁄R)` over `projModel W`; it is a right action (`projModelHomOfAlgHom_comp`). -/
+noncomputable def projModelHomOfAlgHom (σ : R →ₐ[F] R') : (W⁄R').projModel ⟶ (W⁄R).projModel :=
+  projModelHom (σ : R →+* R') 1 ((one_smul _ _).trans (W.map_baseChange σ))
+
+/-- The morphism `W.projModelHomOfAlgHom σ` as a morphism `projModelHom`. -/
+theorem projModelHomOfAlgHom_def (σ : R →ₐ[F] R') : W.projModelHomOfAlgHom σ =
+    projModelHom (σ : R →+* R') 1 ((one_smul _ _).trans (W.map_baseChange σ)) :=
+  (rfl)
+
+/-- The morphism given by the identity of `R` is the identity. -/
+@[simp]
+theorem projModelHomOfAlgHom_id : W.projModelHomOfAlgHom (.id F R) = 𝟙 _ := by
+  simp only [projModelHomOfAlgHom_def, AlgHom.id_toRingHom, projModelHom_id]
+
+/-- The composite of the morphisms given by `τ` and `σ` is the one given by `τ.comp σ`. -/
+@[reassoc (attr := simp)]
+theorem projModelHomOfAlgHom_comp (σ : R →ₐ[F] R') (τ : R' →ₐ[F] R'') :
+    W.projModelHomOfAlgHom τ ≫ W.projModelHomOfAlgHom σ = W.projModelHomOfAlgHom (τ.comp σ) := by
+  simp only [projModelHomOfAlgHom_def, projModelHom_comp]
+  exact projModelHom_congr (AlgHom.comp_toRingHom τ σ).symm
+    (by rw [VariableChange.map_one, one_mul]) _
+
+/-- The morphism `W.projModelHomOfAlgHom σ` lies over `Spec σ`. -/
+@[reassoc (attr := simp)]
+theorem projModelHomOfAlgHom_projModelOver (σ : R →ₐ[F] R') :
+    W.projModelHomOfAlgHom σ ≫ (W⁄R).projModelOver =
+      (W⁄R').projModelOver ≫ Spec.map (CommRingCat.ofHom (σ : R →+* R')) := by
+  rw [projModelHomOfAlgHom_def, projModelHom_projModelOver]
+
+/-- The morphism `W.projModelHomOfAlgHom σ` carries the zero section to the zero section. -/
+@[reassoc (attr := simp)]
+theorem projModelZero_projModelHomOfAlgHom (σ : R →ₐ[F] R') :
+    (W⁄R').projModelZero ≫ W.projModelHomOfAlgHom σ =
+      Spec.map (CommRingCat.ofHom (σ : R →+* R')) ≫ (W⁄R).projModelZero := by
+  rw [projModelHomOfAlgHom_def, projModelZero_projModelHom]
+
+/-- The morphism `W.projModelHomOfAlgHom σ` exhibits `projModel (W⁄R')` as the base change of
+`projModel (W⁄R)` along `Spec σ`. -/
+theorem isPullback_projModelHomOfAlgHom (σ : R →ₐ[F] R') :
+    IsPullback (W.projModelHomOfAlgHom σ) (W⁄R').projModelOver (W⁄R).projModelOver
+      (Spec.map (CommRingCat.ofHom (σ : R →+* R'))) := by
+  rw [projModelHomOfAlgHom_def]
+  exact isPullback_projModelHom _ _ _
+
+/-- The morphism `W.projModelHomOfAlgHom σ` lies over `projModel W`. -/
+@[simp]
+theorem projModelHomOfAlgHom_projModelBaseChange {F : Type u} [CommRing F] [Algebra F R]
+    [Algebra F R'] (W : WeierstrassCurve F) (σ : R →ₐ[F] R') :
+    W.projModelHomOfAlgHom σ ≫ W.projModelBaseChange (algebraMap F R) =
+      W.projModelBaseChange (algebraMap F R') := by
+  rw [projModelHomOfAlgHom_def]
+  -- `W⁄R` is by definition the curve `W.map (algebraMap F R)` on which base change is defined.
+  exact projModelHom_projModelBaseChange σ.comp_algebraMap
+
+-- Stated by hand: `reassoc` leaves the left side as `(_ ≫ _) ≫ h`, which `simp` never meets, since
+-- `Category.assoc` does not rewrite across the unfolding of `W⁄R` to `W.map (algebraMap F R)`.
+/-- The morphism `W.projModelHomOfAlgHom σ` lies over `projModel W`, reassociated. -/
+@[simp]
+theorem projModelHomOfAlgHom_projModelBaseChange_assoc {F : Type u} [CommRing F] [Algebra F R]
+    [Algebra F R'] (W : WeierstrassCurve F) (σ : R →ₐ[F] R') {Z : Scheme.{u}}
+    (h : W.projModel ⟶ Z) :
+    W.projModelHomOfAlgHom σ ≫ W.projModelBaseChange (algebraMap F R) ≫ h =
+      W.projModelBaseChange (algebraMap F R') ≫ h :=
+  (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ h) (W.projModelHomOfAlgHom_projModelBaseChange σ))
+
+end AlgHom
 
 variable (W) in
 /-- **The kernel pair of a base change of projective models.** Let `Spec x`, `Spec y` be a kernel
