@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelativeProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
 
@@ -19,6 +20,14 @@ the Zariski-locality comparison criterion
 `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
 (and its specialization `isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup`).
 
+`IdealFamily.exists_relativeProduct_supported_of_eq_on_botLocus` uses this criterion to transport
+the support of a relative cup product. For coefficients with Zariski descent and a diagram
+realizing maximal ideals as kernels, if `L` and `L'` agree on the zero locus of `J`, the diagonal
+pullback of a class relative to the unit loci of `L` and `J` lifts to the relative quotient for
+the unit locus of `L'`. The diagonal first factors through the quotient relative to the
+intersection of the unit locus of `L'` with the union of those of `L` and `J`. Excision extends
+the class to the desired quotient.
+
 ## Provenance
 
 Adapted from `New.Variety.IdealFamily.topPoints` and
@@ -26,13 +35,19 @@ Adapted from `New.Variety.IdealFamily.topPoints` and
 (`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
 arbitrary categories and universe levels.
+
+The support transport theorem adapts the support step in
+`New.Variety.IdealFamily.exists_move_kernel_of_eq_imp_eq`
+(`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in
+[riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6),
+Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w w' v u v' u'
+universe t w w' v u v' u'
 
 namespace CategoryTheory
 
@@ -136,6 +151,44 @@ theorem isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup
       (I.pullbackSection g s').topLocus.{w}.ι).IsZariskiLocallyTop (g ⋙ ι) :=
   isZariskiLocallyTop_preimage_topLocus_inf_sup hmax fun c' hc' ↦ by
     rw [pullbackSection_ideal, pullbackSection_ideal, hagree c' hc']
+
+section SupportTransport
+
+open Limits Abelian
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+
+local notation "Q[" U "]" => cokernel (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+local notation "π[" U "]" =>
+  cokernel.π (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+
+/-- If `L` and `L'` agree wherever `J` is zero, a diagonal pullback of a class from the tensor
+of the relative quotients for `L.topLocus` and `J.topLocus` has a lift to the relative quotient
+for `L'.topLocus`. This requires Zariski descent for `F` and a morphism realizing each maximal ideal
+of `ι.obj c` as the kernel of its ring map. The two sides are compared after forgetting
+supports. -/
+theorem exists_relativeProduct_supported_of_eq_on_botLocus
+    {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
+    (hmax : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal →
+      ∃ (d : C) (f : c ⟶ d), RingHom.ker (ι.map f).hom = m)
+    {L L' J : IdealFamily ι} (heq : ∀ c : C, J.ideal c = ⊥ → L.ideal c = L'.ideal c)
+    {n : ℕ} (δ : Ext.{t} (((objectwiseTensor C).obj Q[L.topLocus.{max u v w}]).obj
+      Q[J.topLocus.{max u v w}]) F n) :
+    ∃ γ : Ext.{t} Q[L'.topLocus.{max u v w}] F n,
+      (Ext.mk₀ π[L'.topLocus.{max u v w}]).comp γ (zero_add n) =
+        (Ext.mk₀ (π[⊥] ≫
+          Subfunctor.relFreeToTensor L.topLocus.{max u v w} J.topLocus
+            (𝟙 _) (𝟙 _) bot_le)).comp δ
+          (zero_add n) := by
+  let U := L.topLocus.{max u v w}
+  let U' := L'.topLocus.{max u v w}
+  let V := J.topLocus.{max u v w}
+  refine Subfunctor.exists_ext_lift_relFreeToTensor_of_isDenseFor U V U' (𝟙 _) (𝟙 _) ?_ δ
+  rw [U.preimage_id, V.preimage_id]
+  exact (hasZariskiDescent_iff ι F).mp hF _
+    (isZariskiLocallyTop_preimage_topLocus_inf_sup hmax heq)
+
+end SupportTransport
 
 end ZariskiLocal
 
