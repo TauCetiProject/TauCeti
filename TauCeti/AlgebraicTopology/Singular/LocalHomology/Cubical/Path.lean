@@ -18,8 +18,9 @@ of the class of the standard simplex of `I¹` (`TauCeti.cubeRelClass`) under the
 (`TauCeti.pathPairHom`), is represented by the singular `1`-cube `γ`
 (`TauCeti.isLocalCubicalRepresentative_ofCube_pathPairHom`).
 
-In particular the positive local orientation of `ℝ` at `x` is represented by every path crossing
-`x` from right to left (`TauCeti.isLocalCubicalRepresentative_ofCube_realLocalOrientation`), so that
+In particular minus the positive local orientation of `ℝ` at `x` is represented by every path
+crossing `x` from right to left
+(`TauCeti.isLocalCubicalRepresentative_ofCube_neg_realLocalOrientation`), so that
 cross products with it can be computed on cubical chains.
 -/
 
@@ -75,14 +76,14 @@ theorem isLocalCubicalRepresentative_ofCube_pathPairHom {X : Type} [TopologicalS
     exact pathPairHom_fst_apply (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁ (z 0)
   rwa [he] at hc
 
-/-- The positive local orientation of `ℝ` at `x` is represented by every path crossing `x` from
-right to left, as a singular `1`-cube. -/
-theorem isLocalCubicalRepresentative_ofCube_realLocalOrientation (γ : C(I, ℝ)) {x : ℝ}
+/-- Minus the positive local orientation of `ℝ` at `x` is represented by every path crossing `x`
+from right to left, as a singular `1`-cube. -/
+theorem isLocalCubicalRepresentative_ofCube_neg_realLocalOrientation (γ : C(I, ℝ)) {x : ℝ}
     (h₀ : x < γ 0) (h₁ : γ 1 < x) :
     IsLocalCubicalRepresentative {x}
       (NormalizedCubicalChain.ofCube ℝ ℤ (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩))
-      (realLocalOrientation x).val := by
-  rw [coe_realLocalOrientation_eq_pathPairHom γ h₀ h₁]
+      (-(realLocalOrientation x)).val := by
+  rw [LocalOrientation.coe_neg, coe_realLocalOrientation_eq_neg_pathPairHom γ h₀ h₁, neg_neg]
   exact isLocalCubicalRepresentative_ofCube_pathPairHom γ _ _
 
 end TauCeti
