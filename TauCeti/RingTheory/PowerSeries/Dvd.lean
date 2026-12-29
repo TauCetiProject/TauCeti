@@ -12,6 +12,9 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import Mathlib.Tactic.LinearCombination
+-- Proof-only: monomials that are nonzerodivisors, and monomials as products.
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.PowerSeries.Trunc
 -- Proof-only: units of power series.
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
@@ -33,6 +36,12 @@ Multiplication by `C r` is injective exactly when multiplication by `r` is.
 
 The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of `a ^ n`
 and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
+Divisibility by `X - C a` descends along a family of ring homomorphisms out of `R` which detects
+divisibility by `a` and sends `a` to regular elements.
+
+A power series is regular if its constant coefficient is. The difference
+`(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in `R`, since it is `X`
+times a power series with constant coefficient `n c ^ (n - 1)`.
 
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
 coefficient of `X` is a unit. A power series is coprime to `X` exactly when its constant coefficient
@@ -45,6 +54,7 @@ a field it has unit leading coefficient.
 ## Main results
 
 * `PowerSeries.C_dvd_iff_dvd_coeff`: `C r ∣ f ↔ ∀ n, r ∣ coeff n f`.
+* `PowerSeries.X_mul_C_dvd_iff`: `X * C r ∣ f` if and only if `constantCoeff f = 0` and `C r ∣ f`.
 * `PowerSeries.dvd_coeff_mul_of_dvd_constantCoeff`: if `r` divides the constant coefficients of
   `f` and `g`, it divides the coefficients of `f * g` in degrees `0` and `1`.
 * `PowerSeries.C_dvd_iff_map_mk_eq_zero`: `C r` divides `f` if and only if `f` vanishes in
@@ -53,10 +63,16 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
+  only if `r` is one of `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
   and `coeff 1 f` is a unit.
 * `PowerSeries.isCoprime_X_iff`: over a commutative ring, `f` is coprime to `X` if and only if
   `constantCoeff f` is a unit.
+* `PowerSeries.isRegular_of_isRegular_constantCoeff`: `f` is regular if `constantCoeff f` is.
+* `PowerSeries.isRegular_X_add_C_pow_sub_one`: `(X + C c) ^ n - 1` is regular if `c ^ m = 1` for a
+  multiple `m` of `n` which is regular in `R`.
+* `PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map`: descent of divisibility by `X - C a`.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -85,6 +101,16 @@ theorem C_dvd_iff_dvd_coeff (r : R) (f : R⟦X⟧) : C r ∣ f ↔ ∀ n, r ∣ 
   · rw [← coeff_def (s := d) (n := d ()) rfl]
     exact h (d ())
 
+/-- `X * C r` divides `f` if and only if the constant coefficient of `f` vanishes and `C r`
+divides `f`. -/
+theorem X_mul_C_dvd_iff {r : R} {f : R⟦X⟧} : X * C r ∣ f ↔ constantCoeff f = 0 ∧ C r ∣ f := by
+  refine ⟨fun h ↦ ⟨X_dvd_iff.1 (dvd_of_mul_right_dvd h), ?_⟩, fun ⟨h₀, h⟩ ↦ ?_⟩
+  · rw [X_mul] at h
+    exact dvd_of_mul_right_dvd h
+  obtain ⟨g, rfl⟩ := X_dvd_iff.2 h₀
+  refine mul_dvd_mul_left X ((C_dvd_iff_dvd_coeff r g).2 fun n ↦ ?_)
+  simpa [coeff_succ_X_mul] using (C_dvd_iff_dvd_coeff r _).1 h (n + 1)
+
 /-- If `r` divides the constant coefficients of `f` and `g`, it divides the coefficients of
 `f * g` in degrees `0` and `1`. -/
 theorem dvd_coeff_mul_of_dvd_constantCoeff {R : Type*} [CommSemiring R] {r : R} {f g : R⟦X⟧}
@@ -112,6 +138,12 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
     IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
   rw [← isLeftRegular_iff_isRegular, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
     isLeftRegular_iff, isSMulRegular_C_iff]
+
+/-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
+theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :
+    X * C r ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
+  rw [X_mul, ← pow_one X, ← monomial_eq_C_mul_X_pow]
+  exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
 /-- Over a commutative semiring, a natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only
 if it is one of `R`. -/
@@ -153,6 +185,48 @@ theorem isCoprime_X_iff {R : Type*} [CommRing R] {f : R⟦X⟧} :
     fun h ↦ isCoprime_one_right.of_isCoprime_of_dvd_right <|
       isUnit_iff_dvd_one.mp (isUnit_iff_constantCoeff.mpr h)⟩
   simpa using congrArg constantCoeff h
+
+section Regular
+
+variable {R : Type*} [Ring R]
+
+/-- A power series over a ring is regular if its constant coefficient is. -/
+theorem isRegular_of_isRegular_constantCoeff {f : R⟦X⟧} (hf : IsRegular (constantCoeff f)) :
+    IsRegular f :=
+  -- `R⟦X⟧` is by definition the ring of power series in the variables indexed by `Unit`.
+  isRegular_iff_mem_nonZeroDivisors.2 <|
+    MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff hf.mem_nonZeroDivisors
+
+/-- The difference `(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in
+`R`. -/
+theorem isRegular_X_add_C_pow_sub_C_pow {c : R} {n : ℕ} (hn : IsRegular (n : R))
+    (hc : IsRegular c) : IsRegular ((X + C c : R⟦X⟧) ^ n - C c ^ n) := by
+  have hX : IsRegular (X : R⟦X⟧) := ⟨X_mul_injective, mul_X_injective⟩
+  have hcomm : Commute (X + C c : R⟦X⟧) (C c) := (commute_X _).symm.add_left (.refl _)
+  rw [← hcomm.mul_geom_sum₂ n, add_sub_cancel_right]
+  refine hX.mul (isRegular_of_isRegular_constantCoeff ?_)
+  have h : constantCoeff (∑ i ∈ Finset.range n, (X + C c : R⟦X⟧) ^ i * C c ^ (n - 1 - i)) =
+      n * c ^ (n - 1) := by
+    simpa using geom_sum₂_self c n
+  rw [h]
+  exact hn.mul (hc.pow _)
+
+/-- If `c ^ m = 1` for a natural number `m` which is regular in `R`, the power series
+`(X + C c) ^ n - 1` is regular for every divisor `n` of `m`. -/
+theorem isRegular_X_add_C_pow_sub_one {c : R} {n m : ℕ} (hc : c ^ m = 1) (hm : IsRegular (m : R))
+    (hnm : n ∣ m) : IsRegular ((X + C c : R⟦X⟧) ^ n - 1) := by
+  obtain rfl | h0 := eq_or_ne m 0
+  · -- If `0` is regular, the ring is trivial.
+    rw [Nat.cast_zero] at hm
+    have := hm.subsingleton
+    exact ⟨Function.injective_of_subsingleton _, Function.injective_of_subsingleton _⟩
+  obtain ⟨k, rfl⟩ := hnm
+  have h := isRegular_X_add_C_pow_sub_C_pow hm (IsUnit.of_pow_eq_one hc h0).isRegular
+  rw [← map_pow, hc, map_one, pow_mul] at h
+  exact ⟨.of_mul (geom_sum_mul ((X + C c : R⟦X⟧) ^ n) k ▸ h.left),
+    .of_mul (mul_geom_sum ((X + C c : R⟦X⟧) ^ n) k ▸ h.right)⟩
+
+end Regular
 
 section PolynomialFactor
 
@@ -220,6 +294,45 @@ theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson 
   · intro h
     rw [h]
     exact dvd_zero _
+
+/-- **Descent of a linear factor.** Let `j i : R →+* B i` be ring homomorphisms which send `a` to
+left regular elements and detect divisibility by `a`. If `X - C (j i a)` divides the image of a
+power series `f` in `(B i)⟦X⟧` for every `i`, then `X - C a` divides `f`. -/
+theorem X_sub_C_dvd_of_forall_X_sub_C_dvd_map {R ι : Type*} {B : ι → Type*} [Ring R]
+    [∀ i, Ring (B i)] (j : ∀ i, R →+* B i) {a : R} (ha : ∀ i, IsLeftRegular (j i a))
+    (hdvd : ∀ b, (∀ i, j i a ∣ j i b) → a ∣ b) {f : R⟦X⟧}
+    (h : ∀ i, X - C (j i a) ∣ map (j i) f) : X - C a ∣ f := by
+  choose g hg using h
+  choose! s hs using hdvd
+  have hg0 (i) : j i (coeff 0 f) = j i a * -coeff 0 (g i) := by
+    simpa using congrArg (coeff 0) (hg i)
+  have hgs (i) (k : ℕ) : j i (coeff (k + 1) f) = coeff k (g i) - j i a * coeff (k + 1) (g i) := by
+    simpa [coeff_succ_X_sub_C_mul] using congrArg (coeff (k + 1)) (hg i)
+  -- The coefficients of the quotient, found one after the other.
+  let b : ℕ → R := fun k ↦ Nat.rec (-s (coeff 0 f)) (fun k b ↦ s (b - coeff (k + 1) f)) k
+  have hb0 : coeff 0 f = a * -b 0 := by
+    simpa [b] using hs (coeff 0 f) fun i ↦ ⟨_, hg0 i⟩
+  have hb (k : ℕ) : (∀ i, j i (b k) = coeff k (g i)) ∧ b k - coeff (k + 1) f = a * b (k + 1) := by
+    have hstep (k : ℕ) (h : ∀ i, j i (b k) = coeff k (g i)) :
+        b k - coeff (k + 1) f = a * b (k + 1) :=
+      hs _ fun i ↦ ⟨coeff (k + 1) (g i), by rw [map_sub, h, hgs, sub_sub_cancel]⟩
+    induction k with
+    | zero =>
+      have h0 (i) : j i (b 0) = coeff 0 (g i) := ha i <| by
+        have := hg0 i
+        rw [hb0] at this
+        simpa using this
+      exact ⟨h0, hstep 0 h0⟩
+    | succ k ih =>
+      have h1 (i) : j i (b (k + 1)) = coeff (k + 1) (g i) := ha i <| by
+        have := congrArg (j i) ih.2
+        rw [map_sub, ih.1, hgs, map_mul] at this
+        simpa using this.symm
+      exact ⟨h1, hstep (k + 1) h1⟩
+  refine ⟨mk b, ext fun k ↦ ?_⟩
+  cases k with
+  | zero => simpa using hb0
+  | succ k => rw [coeff_succ_X_sub_C_mul, coeff_mk, coeff_mk, ← (hb k).2, sub_sub_cancel]
 
 end LinearFactor
 

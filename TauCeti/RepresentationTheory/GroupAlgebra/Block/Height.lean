@@ -12,6 +12,8 @@ import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.Character.Spherical
 import TauCeti.RepresentationTheory.CharacterTable.Values
+import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
+import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift
 import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 import TauCeti.RepresentationTheory.Induction.Cyclotomic.SplittingField
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -250,10 +252,11 @@ theorem brauer_height {ζ : K} (hζ : IsPrimitiveRoot ζ (Monoid.exponent G))
   have hpr : p.Prime := Fact.out
   have : NeZero (Monoid.exponent G) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   have hi : D.index.factorization p = padicValNat p (Nat.card G) - padicValNat p (Nat.card D) := by
-    rw [← D.card_mul_index, ← Nat.factorization_eq_padicValNat _ hpr,
-      ← Nat.factorization_eq_padicValNat _ hpr,
-      Nat.factorization_mul Nat.card_pos.ne' Subgroup.FiniteIndex.index_ne_zero, add_apply,
-      Nat.add_sub_cancel_left]
+    have hbk := (bijOn_centerMapRingHom_isBlockIdempotent (maximalIdeal O) residue_surjective
+      ker_residue).mapsTo hb
+    rw [hbk.factorization_index_eq_sub_blockDefect hD, ← Nat.factorization_eq_padicValNat _ hpr,
+      ← Nat.factorization_eq_padicValNat _ hpr, hbk.card_eq_pow_blockDefect hD,
+      Nat.factorization_pow_self hpr]
   refine ⟨fun χ hχ ↦ ?_, ?_⟩
   · obtain ⟨m, ρ, -, rfl, -⟩ := mem_blockCharacters_iff.1 hχ
     exact ⟨_, ρ.char_one, hi ▸ hb.ordProj_index_dvd_of_mem_blockCharacters hD hχ ρ.char_one⟩

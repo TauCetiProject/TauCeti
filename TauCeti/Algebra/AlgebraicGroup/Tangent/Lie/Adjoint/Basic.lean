@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
@@ -28,6 +29,8 @@ the Lie-algebra structure.
 * `Derivation.adDerivation_lie`: `Ad g ⁅d₁, d₂⁆ = ⁅Ad g d₁, Ad g d₂⁆`.
 * `Derivation.adDerivationLieEquiv`: the adjoint action on counit-valued derivations,
   bundled as a Lie automorphism.
+* `Derivation.adDerivationLieEquiv_pointInCounitAlgebra`: for a point with values in the
+  coefficient algebra, it acts by `Derivation.adjointRepresentation`.
 * `TauCeti.derivationCompLieHom_pointConjugationBialgEquiv`: the Lie differential of conjugation
   by a rational point is `Derivation.adDerivationLieEquiv`.
 -/
@@ -109,6 +112,13 @@ theorem adDerivationLieEquiv_apply
     ((adRepresentation B).asGroupHom g) d = _
   simp only [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
     Representation.asGroupHom_apply, adRepresentation_apply]
+
+/-- For a point with values in the coefficient algebra, the adjoint Lie automorphism acts by the
+adjoint representation. -/
+theorem adDerivationLieEquiv_pointInCounitAlgebra (g : WithConv (A →ₐ[R] B))
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    adDerivationLieEquiv B (pointInCounitAlgebra B g) d = adjointRepresentation R A B g d := by
+  rw [adDerivationLieEquiv_apply, adjointRepresentation_apply]
 
 /-- **The Lie differential of conjugation by a rational point is the adjoint Lie automorphism.** -/
 theorem _root_.TauCeti.derivationCompLieHom_pointConjugationBialgEquiv

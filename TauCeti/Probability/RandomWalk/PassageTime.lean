@@ -38,10 +38,12 @@ generating function `G` of `T₁` satisfies `G(z) = z (1 + G(z)²) / 2`. At `z =
 
 Each theorem is in the namespace `TauCeti.Probability.IsSimpleRandomWalk`.
 
-* `natCast_mul_measure_hittingAfter_natCast_eq`: the hitting-time theorem.
+* `natCast_mul_measure_hittingAfter_natCast_eq`,
+  `natCast_mul_measureReal_hittingAfter_natCast_eq`: the hitting-time theorem.
 * `measureReal_hittingAfter_natCast_eq_add_two_mul`, `measure_hittingAfter_natCast_eq_eq_zero`: the
   law of `Tₙ`.
 * `ae_hittingAfter_singleton_ne_top`: the walk visits every `x : ℤ` almost surely.
+* `measureReal_untopD_hittingAfter_singleton_eq`: `.untopD 0` does not change `P(Tₙ = m)`.
 * `map_untopD_hittingAfter_natCast`, `identDistrib_sum_range_untopD_hittingAfter`: `Tₙ` is
   distributed as a sum of `n` independent copies of `T₁`.
 * `integral_pow_untopD_hittingAfter_one`: the generating function of `T₁` is
@@ -110,6 +112,13 @@ theorem natCast_mul_measure_hittingAfter_natCast_eq (h : IsSimpleRandomWalk P ξ
   simp only [partialSum_apply, Pi.neg_apply, sum_neg_distrib, ← sub_eq_add_neg, sub_eq_zero,
     eq_comm (a := (n : ℤ))]
 
+/-- **The hitting-time theorem for the simple random walk**, with real-valued probabilities. -/
+theorem natCast_mul_measureReal_hittingAfter_natCast_eq (h : IsSimpleRandomWalk P ξ) (n m : ℕ) :
+    (m : ℝ) * P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m} =
+      n * P.real {ω | partialSum ξ m ω = n} := by
+  simpa [measureReal_def] using
+    congrArg ENNReal.toReal (h.natCast_mul_measure_hittingAfter_natCast_eq n m)
+
 /-- The passage time to `n` takes no finite value outside `{n, n + 2, n + 4, …}`: it is at least
 `n` and has the parity of `n`. -/
 theorem measure_hittingAfter_natCast_eq_eq_zero (h : IsSimpleRandomWalk P ξ) {n m : ℕ}
@@ -138,9 +147,8 @@ theorem measureReal_hittingAfter_natCast_eq_add_two_mul (h : IsSimpleRandomWalk 
     rw [Nat.cast_add, Nat.cast_mul, Nat.cast_two, add_sub_cancel_right] at this
     rw [measureReal_def, this]
     simp
-  have key := congrArg ENNReal.toReal (h.natCast_mul_measure_hittingAfter_natCast_eq n (n + 2 * j))
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-    ← measureReal_def, ← measureReal_def, hbin, Nat.cast_add, Nat.cast_mul, Nat.cast_two] at key
+  have key := h.natCast_mul_measureReal_hittingAfter_natCast_eq n (n + 2 * j)
+  rw [hbin, Nat.cast_add, Nat.cast_mul, Nat.cast_two] at key
   rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm, key]
 
 /-- The passage time to `0` is `0`. -/
@@ -296,7 +304,7 @@ private theorem integral_pow_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
   rw [integral_smul_measure, integral_add_measure (hint _) (hint _), integral_dirac,
     integral_map (by fun_prop) (by fun_prop)]
   simp only [fun k : ℕ ↦ pow_succ z k, integral_mul_const,
-    Measure.integral_pow_convolutionPower ν 2 hz, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
+    Measure.integral_pow_convolutionPower ν 2 z, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
     RCLike.real_smul_eq_coe_mul, pow_zero]
   push_cast
   ring
@@ -358,6 +366,15 @@ private theorem map_untopD_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
   have hid : (fun x : WithTop ℕ ↦ x.untopD 0) ∘ ((↑) : ℕ → WithTop ℕ) = id :=
     funext fun m ↦ by rw [Function.comp_apply, Nat.cast_withTop, WithTop.untopD_coe, id]
   rw [hid, Measure.map_id]
+
+/-- The natural-number version of the passage time to `x : ℤ`, which is `0` if `x` is never reached,
+is equal to `m` with the same probability as the passage time itself, also for `m = 0`. -/
+theorem measureReal_untopD_hittingAfter_singleton_eq (h : IsSimpleRandomWalk P ξ) (x : ℤ) (m : ℕ) :
+    P.real {ω | (hittingAfter (partialSum ξ · ω) {x} 0).untopD 0 = m} =
+      P.real {ω | hittingAfter (partialSum ξ · ω) {x} 0 = m} := by
+  refine measureReal_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_hittingAfter_singleton_ne_top x] with ω hω
+  simp [WithTop.untopD_eq_iff, hω]
 
 /-- The law of the passage time to `n` is the `n`-fold convolution power of the law of the passage
 time to `1`. -/

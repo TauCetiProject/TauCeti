@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.ReducedLevi
 import TauCeti.Topology.Algebra.Star.Unitary
@@ -27,6 +28,8 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
+* `TauCeti.FramedHermitianSpace.besselLeviSection_reindexEquivOfEq`: relabelling the block `X` of
+  the grading and the argument along the same bijection does not change `σ`.
 * `TauCeti.FramedHermitianSpace.besselLeviSection_mem_besselRationalPoints`: `σ` carries the
   rational points of the definite group `U(X)` into `R(E)`.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent`:
@@ -112,6 +115,23 @@ def besselLeviSection : adelicUnitaryGroup E (1 : X → ℤˣ) →* adelicUnitar
     V.finiteGradedCoords Y (V.besselLeviSection Y a) =
       gradedInclusion X m _ (unitaryEquivOfEq rfl (finitePart E 1 a)) := by
   simp [besselLeviSection]
+
+/-- **The section does not depend on the labelling of the definite block**, nor on the constant `c`:
+for two gradings of the same Gram matrix whose identifications differ by a bijection `e : X ≃ X'`
+of the blocks, the section for `Y'` at `a` reindexed along `e` is the section for `Y` at `a`. -/
+theorem besselLeviSection_reindexEquivOfEq {X' : Type*} [Fintype X'] [DecidableEq X'] {c' : E}
+    (Y' : V.gram.Grading X' m N c') {e : X ≃ X'}
+    (h : Y'.indexEquiv = Y.indexEquiv.trans (e.sumCongr (Equiv.refl _)))
+    (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+    V.besselLeviSection Y' (reindexEquivOfEq E e (Pi.one_comp _) a) = V.besselLeviSection Y a := by
+  have hsymm : ⇑(e.sumCongr (Equiv.refl (Fin m))).symm = Sum.map e.symm id := rfl
+  refine V.ext_gradedCoords Y' (unitaryGroupOf.ext ?_) (unitaryGroupOf.ext ?_)
+  · rw [V.coe_infiniteGradedCoords_of_indexEquiv_eq_trans Y Y' h (V.besselLeviSection Y a),
+      infiniteGradedCoords_besselLeviSection, infiniteGradedCoords_besselLeviSection, hsymm]
+    simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.fromBlocks_submatrix_sumMap]
+  · rw [V.coe_finiteGradedCoords_of_indexEquiv_eq_trans Y Y' h (V.besselLeviSection Y a),
+      finiteGradedCoords_besselLeviSection, finiteGradedCoords_besselLeviSection, hsymm]
+    simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.fromBlocks_submatrix_sumMap]
 
 /-- The section takes values in `R(𝔸)`. -/
 theorem besselLeviSection_mem_besselGroup (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :

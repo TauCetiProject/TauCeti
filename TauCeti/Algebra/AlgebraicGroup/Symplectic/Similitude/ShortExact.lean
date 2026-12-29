@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
+import TauCeti.Algebra.Polynomial.Laurent.Smooth
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -46,9 +48,12 @@ over `R` (`TauCeti.Symplectic.instFaithfullyFlatCoordinateHopfAlgebra`), base ch
 * `TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`: `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ) ≃ O(GSp₂ₘ)`,
   computed on points by `hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight`
   and `pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm`.
+* `TauCeti.SymplecticSimilitude.instSmoothCoordinateHopfAlgebra`: `GSp₂ₘ` is smooth over `R`.
 * `TauCeti.SymplecticSimilitude.faithfullyFlat_multiplierCoordinateMap`: `ν` is faithfully flat.
 * `TauCeti.SymplecticSimilitude.isShortExact_multiplierCoordinateMap`: the exact sequence
   `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1`.
+* `TauCeti.SymplecticSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap`: on
+  points the inclusion of `Sp₂ₘ` is `h ↦ (h, 1)`.
 
 ## References
 
@@ -249,6 +254,12 @@ theorem pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm {A : Type u} [CommRing
   rw [tensorCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.toAlgHom_ofAlgHom]
   exact pointsMulEquiv_comp_fromTensor R m f
 
+/-- `GSp₂ₘ` is smooth over every commutative ring, since it is `𝔾_m × Sp₂ₘ` as a scheme. -/
+instance instSmoothCoordinateHopfAlgebra : Algebra.Smooth R (coordinateHopfAlgebra R m) :=
+  have : Algebra.Smooth R (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m) :=
+    .comp R R[T;T⁻¹] _
+  .of_equiv (tensorCoordinateAlgEquiv R m)
+
 /-- **The multiplier `ν : GSp₂ₘ → 𝔾_m` is faithfully flat**, over every commutative ring. -/
 theorem faithfullyFlat_multiplierCoordinateMap :
     (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom.toRingHom.FaithfullyFlat := by
@@ -272,6 +283,20 @@ theorem isShortExact_multiplierCoordinateMap :
       (kernelInclusionCoordinateMap R (m + m) (JFin m R)) :=
   (ConstantFormSimilitude.isShortExact_multiplierCoordinateMap_iff R _ _).mpr
     (faithfullyFlat_multiplierCoordinateMap R m)
+
+variable {R m} in
+/-- **On points the inclusion `Sp₂ₘ → GSp₂ₘ` is `h ↦ (h, 1)`**, for the matrices of symplectic
+points given by `TauCeti.Symplectic.pointsMulEquiv` and value algebras in any universe. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
+theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [CommRing A]
+    [Algebra R A] (q : WithConv (Symplectic.coordinateHopfAlgebra R m →ₐ[R] A)) :
+    (pointsMulEquiv R m A
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom q) :
+      GL (Fin (m + m)) A × Aˣ) =
+      ((Symplectic.pointsMulEquiv R m (A := A) q : GL (Fin (m + m)) A), 1) := by
+  rw [← Symplectic.pointsMulEquiv_coe, ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap q
 
 end Coordinate
 

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -40,6 +42,9 @@ moved inside the integral using absolute summability, which is the integrability
   formula on the measured orbit quotient.
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
   function is the integral over a fundamental domain of its orbit sum.
+* `MeasureTheory.IsFundamentalDomain.setLIntegral_eNorm_sq_le_of_hasSum_smul`: the `L²` bound of the
+  orbit sum of a function supported in a set `K`, when at most `N` group elements move any given
+  point of the space into `K`.
 * `MeasureTheory.IsFundamentalDomain.integrable_and_integral_eq_tsum_apply_setIntegral`: unfolding
   a function whose translates are linear images `T g (F x)` with summable operator norms.
 
@@ -113,6 +118,38 @@ theorem integral_quotient_eq_of_ae_eq_tsum [SFinite μ]
   exact (integral_congr_ae heq).trans hI
 
 end Prod
+
+section SquareIntegrable
+
+variable {G α E : Type*} [Group G] [MulAction G α] [MeasurableSpace α] [Countable G]
+  [MeasurableConstSMul G α] [NormedAddCommGroup E] {s : Set α} {μ : Measure α}
+  [SMulInvariantMeasure G α μ]
+
+/-- **Orbit sums in `L²`.** Let at most `N` elements of the group move any given point into `K`, let
+`p` vanish almost everywhere outside `K`, and let `q` be almost everywhere the orbit sum of `p`.
+Then the squared `L²` norm of `q` over a fundamental domain is at most `N` times that of `p` over
+the whole space. -/
+@[to_additive /-- **Orbit sums in `L²`.** Let at most `N` elements of the group move any given point
+into `K`, let `p` vanish almost everywhere outside `K`, and let `q` be almost everywhere the orbit
+sum of `p`. Then the squared `L²` norm of `q` over a fundamental domain is at most `N` times that of
+`p` over the whole space. -/]
+theorem setLIntegral_eNorm_sq_le_of_hasSum_smul (hs : IsFundamentalDomain G s μ) {K : Set α} {N : ℕ}
+    (hN : ∀ x : α, {g : G | g • x ∈ K}.encard ≤ N) {p q : α → E} (hpm : AEStronglyMeasurable p μ)
+    (hpK : ∀ᵐ x ∂μ, x ∉ K → p x = 0) (hq : ∀ᵐ x ∂μ, HasSum (fun g : G ↦ p (g • x)) (q x)) :
+    ∫⁻ x in s, ‖q x‖ₑ ^ 2 ∂μ ≤ N * ∫⁻ x, ‖p x‖ₑ ^ 2 ∂μ := by
+  have hsmul (g : G) := (measurePreserving_smul g μ).quasiMeasurePreserving
+  have hpt : ∀ᵐ x ∂μ, ‖q x‖ₑ ^ 2 ≤ N * ∑' g : G, ‖p (g • x)‖ₑ ^ 2 := by
+    filter_upwards [ae_all_iff.2 fun g ↦ (hsmul g).ae hpK, hq] with x hx hqx
+    exact hqx.eNorm_sq_le_of_encard_le hx (hN x)
+  have hm (g : G) : AEMeasurable (fun x ↦ ‖p (g • x)‖ₑ ^ 2) (μ.restrict s) :=
+    ((hpm.comp_quasiMeasurePreserving (hsmul g)).eNorm.pow_const 2).restrict
+  calc ∫⁻ x in s, ‖q x‖ₑ ^ 2 ∂μ ≤ ∫⁻ x in s, N * ∑' g : G, ‖p (g • x)‖ₑ ^ 2 ∂μ :=
+        lintegral_mono_ae (ae_restrict_of_ae hpt)
+    _ = N * ∑' g : G, ∫⁻ x in s, ‖p (g • x)‖ₑ ^ 2 ∂μ := by
+        rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top N), lintegral_tsum hm]
+    _ = N * ∫⁻ x, ‖p x‖ₑ ^ 2 ∂μ := by rw [hs.lintegral_eq_tsum'' fun x ↦ ‖p x‖ₑ ^ 2]
+
+end SquareIntegrable
 
 section Unfolding
 

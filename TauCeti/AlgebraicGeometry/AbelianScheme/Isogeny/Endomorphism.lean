@@ -68,13 +68,10 @@ theorem isIsogeny_of_isFinite (f : A ⟶ A) [IsFinite (toOverHom f).left] : IsIs
   have : IsFinite (toOverHom g).left := by
     rw [toOverHom_baseChangeFunctor_map]
     exact MorphismProperty.overPullbackMap (S.fromSpecResidueField s) (toOverHom f) ‹_›
-  refine (isIsogeny_toAbelianVarietyFunctor_map_iff (k := S.residueField s) g).mp ?_
-  have h : AbelianVariety.Hom.toSchemeHom
-      (toAbelianVarietyFunctor (K := S.residueField s) |>.map g) = (toOverHom g).left :=
-    congrArg Over.Hom.left (toOverHom_toAbelianVarietyFunctor_map (K := S.residueField s) g)
+  refine (isIsogeny_toAbelianVarietyHom_iff (k := S.residueField s) g).mp ?_
   have : IsFinite (AbelianVariety.Hom.toSchemeHom
-      (toAbelianVarietyFunctor (K := S.residueField s) |>.map g)) := by
-    rw [h]
+      (toAbelianVarietyHom (K := S.residueField s) g)) := by
+    rw [toSchemeHom_toAbelianVarietyHom]
     exact this
   exact AbelianVariety.isIsogeny_of_isFinite _ le_rfl
 

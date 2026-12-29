@@ -88,6 +88,8 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.IsAffineOpen.exists_SpecMap_comp_fromSpec_eq`: a morphism `Spec R ⟶ X` with
   image in an affine open `U` is the spectrum of a ring map `Γ(X, U) ⟶ R` followed by
   `Spec Γ(X, U) ⟶ X`.
+* `AlgebraicGeometry.IsAffineOpen.exists_SpecMap_comp_fromSpec_eq_of_comp_eq`: the same conclusion
+  when the morphism factors through `Spec Γ(X, U)` after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec`: a morphism `f : Y ⟶ X` with image
   in an affine open `U` is `Y ⟶ Spec Γ(Y, ⊤) ⟶ Spec Γ(X, U) ⟶ X`, the middle map being induced by
   `f`.
@@ -478,6 +480,19 @@ theorem IsAffineOpen.exists_SpecMap_comp_fromSpec_eq {X : Scheme.{u}} {R : CommR
   rw [Spec.map_comp_assoc, IsAffineOpen.SpecMap_appLE_fromSpec f hU (isAffineOpen_top _) hle,
     IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc, Iso.inv_hom_id,
     Spec.map_id, Category.id_comp]
+
+/-- A morphism `l : Spec R ⟶ X` whose composition with a morphism `q : Z ⟶ Spec R`, surjective on
+points, factors through `Spec Γ(X, U)` for an affine open `U` of `X`, is itself the spectrum of a
+ring map `Γ(X, U) ⟶ R` followed by `Spec Γ(X, U) ⟶ X`. -/
+theorem IsAffineOpen.exists_SpecMap_comp_fromSpec_eq_of_comp_eq {X Z : Scheme.{u}}
+    {R : CommRingCat.{u}} {U : X.Opens} (hU : IsAffineOpen U) {q : Z ⟶ Spec R}
+    (hq : Function.Surjective q) {l : Spec R ⟶ X} {a : Z ⟶ Spec Γ(X, U)}
+    (h : q ≫ l = a ≫ hU.fromSpec) :
+    ∃ φ : Γ(X, U) ⟶ R, Spec.map φ ≫ hU.fromSpec = l := by
+  refine IsAffineOpen.exists_SpecMap_comp_fromSpec_eq l hU ?_
+  have h' : l ∘ q = hU.fromSpec ∘ a := congrArg (fun m : Z ⟶ X ↦ ⇑m) h
+  rw [← hU.range_fromSpec, ← hq.range_comp l, h']
+  exact Set.range_comp_subset_range _ _
 
 /-- The coordinate ring isomorphism induced by an open immersion from `Spec R` to `X`,
 from the sections over its image to `R`. -/
@@ -1261,3 +1276,14 @@ lemma Scheme.Hom.range_subset_compl_zeroLocus_iff {T W : Scheme.{u}} [IsAffine W
   exact PrimeSpectrum.zeroLocus_empty_iff_eq_top
 
 end AlgebraicGeometry
+
+/-- The inverse image of a closed subset `Z = V(I)` under an affine scheme map is the
+zero locus of the image ideal. -/
+lemma TopologicalSpace.Closeds.coe_preimage_specMap_eq_zeroLocus_map
+    {A B : CommRingCat.{u}} (Z : Closeds (Spec A)) (I : Ideal A)
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (φ : A ⟶ B) :
+    (Z.preimage (Spec.map φ).continuous : Set (Spec B)) =
+      PrimeSpectrum.zeroLocus (I.map φ.hom) := by
+  -- On prime spectra the underlying map is contraction of prime ideals.
+  exact (congrArg (fun s : Set (Spec A) ↦ PrimeSpectrum.comap φ.hom ⁻¹' s) hZ).trans
+    (by rw [PrimeSpectrum.preimage_comap_zeroLocus, Ideal.map, PrimeSpectrum.zeroLocus_span])

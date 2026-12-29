@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Etale.FrobeniusLift
+public import TauCeti.RingTheory.Etale.FrobeniusLift.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.PadicHabiroRing
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
@@ -49,9 +50,10 @@ Constant families do not give `H_R` the structure of an `R`-algebra in general: 
 components `a` belongs to `H_R` exactly when every `φ_p` fixes the image of `a`
 (`TauCeti.algebraMap_mem_arithmeticHabiroRing_iff`), so they do precisely when every `φ_p` fixes the
 image of `R`. If a ring `A` is epi over `ℤ`, such as a localization of `ℤ`, and `R` is an
-`A`-algebra, then the constant families from `A` belong to `H_R`. Write `A[q]^ℕ` for the completion
-of `A[q]` at all cyclotomic polynomials; for `A = ℤ` it is the classical Habiro ring. Taylor
-expansion at the roots `ζ_m` is then a ring homomorphism `A[q]^ℕ → H_R`
+`A`-algebra, then the constant families from `A` belong to `H_R` and make it an `A`-algebra
+(`TauCeti.arithmeticHabiroRing.constAlgebra`). Write `A[q]^ℕ` for the completion of `A[q]` at all
+cyclotomic polynomials; for `A = ℤ` it is the classical Habiro ring. Taylor expansion at the roots
+`ζ_m` is then a ring homomorphism `A[q]^ℕ → H_R`
 (`TauCeti.arithmeticHabiroRing.ofCycloCompletion`).
 
 If `R` itself is epi over `ℤ`, for instance `R = ℤ[1/Δ]`, then every `φ_p` is the identity, and
@@ -67,6 +69,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
 * `TauCeti.arithmeticHabiroRing R`: the arithmetic Habiro ring `H_R`, a subring of
   `TauCeti.TaylorProduct R`.
 * `TauCeti.arithmeticHabiroRing.taylor m`: the component `H_R →+* A_m(R)⟦x⟧`.
+* `TauCeti.arithmeticHabiroRing.constAlgebra R A`: the `A`-algebra structure on `H_R` given by the
+  constant families, for `A` epi over `ℤ`.
 * `TauCeti.arithmeticHabiroRing.toPadic R p`, `TauCeti.arithmeticHabiroRing.toLocal R p`: the image
   of `H_R` in the families over `R̂_p` glued along `φ_p`, and its components of order prime to `p`.
 * `TauCeti.arithmeticHabiroRing.map g`: the ring homomorphism `H_R →+* H_S` induced by
@@ -75,6 +79,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
   epi over `ℤ`.
 * `TauCeti.arithmeticHabiroRing.cycloCompletionEquiv R`: Taylor expansion as an isomorphism
   `R[q]^ℕ ≃+* H_R`, for `R` epi over `ℤ`.
+* `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`, with component `ζ_m + x` in order
+  `m`.
 
 ## Main results
 
@@ -86,6 +92,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
   component of order `m`.
 * `TauCeti.mem_arithmeticHabiroRing_iff_exists_taylorAt_eq_padicTwist`: for `R` étale over `ℤ`, the
   elements of `H_R` are the families whose twisted images over all `R̂_p` are Taylor families.
+* `TauCeti.constants_mem_arithmeticHabiroRing_iff`: the families of constants in `H_R`, where the
+  constant may depend on the order.
 * `TauCeti.algebraMap_mem_arithmeticHabiroRing_iff`: the constant families in `H_R`.
 * `TauCeti.taylorAt_mem_arithmeticHabiroRing`: Taylor families of elements of a cyclotomic
   completion of `A[q]` belong to `H_R` if the constant families from `A` do.
@@ -143,6 +151,16 @@ theorem mem_arithmeticHabiroRing_iff {f : TaylorProduct R} :
           (TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f) n := by
   simp only [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing, mem_padicHabiroRing_iff]
 
+omit [Algebra.FormallyEtale ℤ R] in
+/-- If `p` is invertible in `R`, the `p`-adic completion of `R` is zero, and with it the ring
+`A_n(R̂_p)⟦x⟧` in which the gluing equations at `p` are stated. -/
+theorem subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion {p : ℕ}
+    (hu : IsUnit (p : R)) (n : ℕ) :
+    Subsingleton (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R)))) :=
+  have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
+    subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
+  Module.subsingleton (AdicCompletion (span {(p : R)}) R) _
+
 /-- A prime `p` that is invertible in `R` imposes no gluing condition, as the `p`-adic completion of
 `R` is then zero. -/
 theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct R} :
@@ -155,10 +173,7 @@ theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct 
   refine mem_arithmeticHabiroRing_iff.trans
     ⟨fun hf p _ m n h _ ↦ hf p h, fun hf p _ m n h ↦ ?_⟩
   by_cases hu : IsUnit (p : R)
-  · have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
-      subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
-    have := Module.subsingleton (AdicCompletion (span {(p : R)}) R)
-      (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R))))
+  · have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion hu n
     exact Subsingleton.elim _ _
   · exact hf p h hu
 
@@ -218,6 +233,26 @@ theorem map_mem_arithmeticHabiroRing {S : Type*} [CommRing S] [Algebra.FormallyE
     map_mem_padicHabiroRing (isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ g.toIntAlgHom
       span_natCast_le_comap) (hf p)
 
+/-- **Families of constants.** The family with the constant component `a m` in each order `m`
+satisfies the gluing equations exactly when for every prime `p` and every edge `m → n = p * m` the
+completed Frobenius at `p` sends `a n` to `a m`. -/
+theorem constants_mem_arithmeticHabiroRing_iff {a : ℕ+ → R} :
+    TaylorProduct.constants R a ∈ arithmeticHabiroRing R ↔
+      ∀ (p : ℕ) [Fact p.Prime] ⦃m n : ℕ+⦄, (n : ℕ) = p * m →
+        isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R (algebraMap R _ (a n)) =
+          algebraMap R _ (a m) := by
+  rw [mem_arithmeticHabiroRing_iff]
+  refine forall₂_congr fun p hp ↦ forall₃_congr fun m n hmn ↦ ?_
+  simp only [TaylorProduct.map_constants, TaylorProduct.constants_apply, Function.comp_apply,
+    AlgHom.commutes]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  -- Compare the reduced coordinates of degree zero at the order `n`.
+  have key (x : AdicCompletion (span {(p : R)}) R) := TaylorProduct.coord_algebraMap n 0 0 x
+  simp only [TaylorProduct.coord_apply, Pi.algebraMap_apply, and_self, ite_true] at key
+  have := congr((AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (n : ℕ) _)).coeff
+    (PowerSeries.coeff 0 $h) 0)
+  rwa [key, key, eq_comm] at this
+
 /-- **Constant families.** The constant family of `a : R` satisfies the gluing equations exactly
 when every completed Frobenius fixes `a`. So `R` does not embed into its arithmetic Habiro ring by
 constant families in general. -/
@@ -225,28 +260,31 @@ theorem algebraMap_mem_arithmeticHabiroRing_iff {a : R} :
     algebraMap R (TaylorProduct R) a ∈ arithmeticHabiroRing R ↔ ∀ (p : ℕ) [Fact p.Prime],
       isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R (algebraMap R _ a) =
         algebraMap R _ a := by
-  rw [mem_arithmeticHabiroRing_iff]
-  refine forall_congr' fun p ↦ forall_congr' fun hp ↦ ?_
-  simp only [TaylorProduct.map_algebraMap, Pi.algebraMap_apply, AlgHom.commutes]
-  refine ⟨fun h ↦ ?_, fun h m n _ ↦ by rw [h]⟩
-  -- Compare the reduced coordinates of degree zero at the order `p`.
-  let n : ℕ+ := ⟨p, hp.out.pos⟩
-  have key (x : AdicCompletion (span {(p : R)}) R) := TaylorProduct.coord_algebraMap n 0 0 x
-  simp only [TaylorProduct.coord_apply, Pi.algebraMap_apply, and_self, ite_true] at key
-  have := congr((AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (n : ℕ) _)).coeff
-    (PowerSeries.coeff 0 $(h (m := 1) (n := n) (by simp [n]))) 0)
-  rwa [key, key, eq_comm] at this
+  rw [← TaylorProduct.constants_const, constants_mem_arithmeticHabiroRing_iff]
+  exact forall₂_congr fun p hp ↦
+    ⟨fun h ↦ h (m := 1) (n := ⟨p, hp.out.pos⟩) (by simp), fun h _ _ _ ↦ h⟩
+
+/-- If the constant family of `a : R` satisfies the gluing equations, then `a ^ p ≡ a` modulo `p`
+for every prime `p`. -/
+theorem pow_sub_self_mem_of_algebraMap_mem_arithmeticHabiroRing {a : R}
+    (ha : algebraMap R (TaylorProduct R) a ∈ arithmeticHabiroRing R) (p : ℕ) [Fact p.Prime] :
+    a ^ p - a ∈ span {(p : R)} := by
+  have h := (isFrobeniusLift_id_int.isFrobeniusLift_completedEtaleFrobenius (p := p) R).dvd_sub_pow
+    (algebraMap R _ a)
+  rw [algebraMap_mem_arithmeticHabiroRing_iff.mp ha p, ← map_pow, ← map_sub] at h
+  rw [← neg_sub, neg_mem_iff, mem_span_singleton, ← pow_one (p : R),
+    ← AdicCompletion.natCast_pow_dvd_algebraMap_iff, pow_one]
+  exact h
 
 /-- If `A` is epi over `ℤ`, for instance a localization of `ℤ`, the constant families from `A`
 belong to the arithmetic Habiro ring of every formally étale `ℤ`-algebra which is an `A`-algebra. -/
 theorem algebraMap_algebraMap_mem_arithmeticHabiroRing {A : Type*} [CommRing A] [Algebra A R]
     [Algebra.IsEpi ℤ A] (a : A) :
     algebraMap R (TaylorProduct R) (algebraMap A R a) ∈ arithmeticHabiroRing R :=
-  algebraMap_mem_arithmeticHabiroRing_iff.mpr fun p _ ↦ by
-    have h : ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R).comp
-        (algebraMap R _)).comp (algebraMap A R) = (algebraMap R _).comp (algebraMap A R) :=
-      Algebra.IsEpi.ringHom_ext (R := ℤ) (Subsingleton.elim _ _)
-    exact RingHom.congr_fun h a
+  algebraMap_mem_arithmeticHabiroRing_iff.mpr fun p _ ↦
+    Algebra.IsEpi.ringHom_apply_algebraMap_eq
+      ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R).comp (algebraMap R _))
+      (algebraMap R _) a
 
 /-- **Taylor families glue.** Let `R` be an `A`-algebra such that the constant families from `A`
 belong to the arithmetic Habiro ring of `R`. Then so does the family of Taylor expansions at the
@@ -304,6 +342,28 @@ theorem taylor_apply (m : ℕ+) (f : arithmeticHabiroRing R) :
 @[ext]
 theorem ext {f g : arithmeticHabiroRing R} (h : ∀ m, taylor m f = taylor m g) : f = g :=
   Subtype.ext (funext fun m ↦ by simpa using h m)
+
+section Constants
+
+variable (R) (A : Type*) [CommRing A] [Algebra A R] [Algebra.IsEpi ℤ A]
+
+/-- The `A`-algebra structure on the arithmetic Habiro ring of an `A`-algebra `R` given by the
+constant families, for a ring `A` that is epi over `ℤ`, such as `ℤ[1/Δ]`. It is not an instance, as
+for `A = ℤ` there is already the canonical `ℤ`-algebra structure. -/
+@[implicit_reducible]
+noncomputable def constAlgebra : Algebra A (arithmeticHabiroRing R) :=
+  (((algebraMap R (TaylorProduct R)).comp (algebraMap A R)).codRestrict _
+    algebraMap_algebraMap_mem_arithmeticHabiroRing).toAlgebra
+
+/-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
+@[simp]
+theorem coe_algebraMap_constAlgebra (a : A) :
+    letI := constAlgebra R A
+    (algebraMap A (arithmeticHabiroRing R) a : TaylorProduct R) =
+      algebraMap R _ (algebraMap A R a) :=
+  (rfl)
+
+end Constants
 
 section Local
 
@@ -489,6 +549,29 @@ instance isDomain_int : IsDomain (arithmeticHabiroRing ℤ) :=
   (cycloCompletionEquiv ℤ).symm.toMulEquiv.isDomain _
 
 end CycloCompletionEquiv
+
+variable (R) in
+/-- The element `q` of the arithmetic Habiro ring, the image of the variable of `ℤ[q]`. Its
+component of order `m` is `ζ_m + x`. -/
+noncomputable def q : arithmeticHabiroRing R :=
+  ofCycloCompletion R ℤ (CycloCompletion.fromPoly ℤ _ X)
+
+variable (R) in
+/-- The element `q` of `H_R` is the image of the variable of `ℤ[q]`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X :
+    ofCycloCompletion R ℤ (CycloCompletion.fromPoly ℤ _ X) = q R := (rfl)
+
+@[simp]
+theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
+  rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
+  simp
+
+@[simp]
+theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
+    map g (q R) = q S :=
+  map_ofCycloCompletion g _
 
 end arithmeticHabiroRing
 

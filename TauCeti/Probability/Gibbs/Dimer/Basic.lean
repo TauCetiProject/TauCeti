@@ -27,12 +27,13 @@ and a configuration `ω : G.edgeSet → Bool`, the weight of `ω` on `F` is
   masses and the partition function are finite sums, over the configurations `η` on `F`, of
   functions of the gluing of `η` to `ω` off `F`
   (`SimpleGraph.dimerBoltzmann_apply_eq_sum_updateFinset`,
-  `SimpleGraph.dimerPartitionFunction_eq_sum_updateFinset`), and it is carried by dimer
-  configurations (`SimpleGraph.dimerBoltzmann_setOf_not_isDimerConfiguration`). If `E` contains
+  `SimpleGraph.dimerPartitionFunction_eq_sum_updateFinset`), and on a locally finite graph with
+  countably many edges it is carried by dimer configurations
+  (`SimpleGraph.dimerBoltzmann_setOf_not_isDimerConfiguration`). If `E` contains
   every edge sharing a vertex with an edge of `F`, then for dimer configurations `ω`, `η` it gives
   the cylinder `[ω]_E` the mass `w(ω ∩ F) / Z^w_F(η)` when `η` agrees with `ω` on `E ∖ F`, and
-  `0` otherwise (`SimpleGraph.dimerBoltzmann_setOf_forall_mem_eq`). The laws are consistent:
-  for `Λ ⊆ Δ`, `∫ γ^w_Λ(A | ω'') dγ^w_Δ(ω'' | ω) = γ^w_Δ(A | ω)`
+  `0` otherwise (`SimpleGraph.dimerBoltzmann_setOf_forall_mem_eq`). On a graph with countably many
+  edges the laws are consistent: for `Λ ⊆ Δ`, `∫ γ^w_Λ(A | ω'') dγ^w_Δ(ω'' | ω) = γ^w_Δ(A | ω)`
   (`SimpleGraph.lintegral_dimerBoltzmann_dimerBoltzmann`), since resampling `Λ` changes neither
   the weight on `Δ ∖ Λ` nor the partition function of `Λ`.
 * A measure `μ` on configurations is **dimer Gibbs** for `w` (`SimpleGraph.IsDimerGibbs`) when it
@@ -40,7 +41,10 @@ and a configuration `ω : G.edgeSet → Bool`, the weight of `ω` on `F` is
   and for dimer configurations `ω`, `ω'` agreeing off a finite set `F`, and every finite `E`
   containing the edges that share a vertex with an edge of `F`, the cylinder identity
   `w(ω' ∩ F) · μ[ω]_E = w(ω ∩ F) · μ[ω']_E` holds, `[ω]_E` being the cylinder of the
-  configurations agreeing with `ω` on `E`. This form needs no conditional probability. Summed
+  configurations agreeing with `ω` on `E`. This form needs no conditional probability. It is meant
+  for locally finite `G`, where every `F` has such an `E`; the comparison with the Gibbs measures of
+  the dimer specification (`SimpleGraph.isDimerGibbs_iff_exists_isGibbs`) assumes this. In general
+  nothing is asked for an `F` whose edges share a vertex with infinitely many edges. Summed
   over the completion set `Ω_F(ω)`, the cylinder identities give
   `w(ω ∩ F) / Z^w_F(ω) · μ[ω]_{E ∖ F} = μ[ω]_E`
   (`SimpleGraph.IsDimerGibbs.ofReal_mul_measure_setOf_forall_mem_notMem_eq`). Separately, for
@@ -233,7 +237,8 @@ theorem dimerBoltzmann_apply_eq_sum_updateFinset [DecidableEq G.edgeSet] (w : G.
         G.dimerPartitionFunction w F ω)) (updateFinset ω F η) := by
   rw [dimerBoltzmann_apply w F ω hs, sum_dimerCompletionSet_eq_sum_updateFinset]
 
-/-- The partition function as a sum over configurations on `F`. -/
+/-- The partition function `Z^w_F(ω)` as a sum over the configurations on `F` whose gluing to `ω`
+off `F` is a dimer configuration. -/
 theorem dimerPartitionFunction_eq_sum_updateFinset [DecidableEq G.edgeSet] (w : G.edgeSet → ℝ)
     (F : Finset G.edgeSet) (ω : G.edgeSet → Bool)
     [DecidablePred fun η : F → Bool => G.IsDimerConfiguration (updateFinset ω F η)] :
@@ -263,7 +268,8 @@ theorem measurableSet_setOf_isDimerConfiguration [G.LocallyFinite] [Countable G.
     MeasurableSet {ω : G.edgeSet → Bool | G.IsDimerConfiguration ω} :=
   isClosed_setOf_isDimerConfiguration.measurableSet
 
-/-- The Boltzmann law `γ^w_F(· | ω)` is carried by dimer configurations. -/
+/-- On a locally finite graph with countably many edges, the Boltzmann law `γ^w_F(· | ω)` is carried
+by dimer configurations. -/
 theorem dimerBoltzmann_setOf_not_isDimerConfiguration [G.LocallyFinite] [Countable G.edgeSet]
     (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
     G.dimerBoltzmann w F ω {ω' | ¬ G.IsDimerConfiguration ω'} = 0 := by
@@ -319,8 +325,8 @@ theorem dimerBoltzmann_setOf_forall_mem_eq (w : G.edgeSet → ℝ) {F E : Finset
 
 /-! ### Consistency -/
 
-/-- The Boltzmann law integrates a function as the weighted sum of its values on the completion
-set. -/
+/-- On a graph with countably many edges, the Boltzmann law integrates a function as the weighted
+sum of its values on the completion set. -/
 theorem lintegral_dimerBoltzmann [Countable G.edgeSet] (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.edgeSet → Bool) (f : (G.edgeSet → Bool) → ℝ≥0∞) :
     ∫⁻ ω', f ω' ∂G.dimerBoltzmann w F ω = ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset,
@@ -328,9 +334,10 @@ theorem lintegral_dimerBoltzmann [Countable G.edgeSet] (w : G.edgeSet → ℝ) (
   rw [dimerBoltzmann_eq_sum, lintegral_finsetSum_measure]
   simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
 
-/-- For `Λ ⊆ Δ` and `ω'` in the completion set of `ω` at `Δ`, resampling `Λ` inside the Boltzmann
-law of `Δ` gives back the Boltzmann mass of `ω'`:
-`∑_{ω'' ∈ Ω_Λ(ω')} γ^w_Δ({ω''} | ω) γ^w_Λ({ω'} | ω'') = γ^w_Δ({ω'} | ω)`. -/
+/-- For a positive weight `w`, `Λ ⊆ Δ` and a dimer configuration `ω'`,
+`∑_{ω'' ∈ Ω_Λ(ω')} (w(ω'' ∩ Δ) / Z^w_Δ(ω)) (w(ω' ∩ Λ) / Z^w_Λ(ω'')) = w(ω' ∩ Δ) / Z^w_Δ(ω)`. For
+`ω'` in the completion set of `ω` at `Δ` this says that resampling `Λ` inside the Boltzmann law of
+`Δ` gives back the Boltzmann mass of `ω'`. -/
 private theorem sum_dimerCompletionSet_mul_eq {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
     {Λ Δ : Finset G.edgeSet} (h : Λ ⊆ Δ) (ω : G.edgeSet → Bool) {ω' : G.edgeSet → Bool}
     (hω' : G.IsDimerConfiguration ω') :
@@ -374,7 +381,8 @@ private theorem sum_dimerCompletionSet_mul_eq {w : G.edgeSet → ℝ} (hw : ∀ 
         simp only [K, a]
         field_simp
 
-/-- **Consistency of the Boltzmann laws.** For `Λ ⊆ Δ`, resampling `Λ` from `γ^w_Λ` inside a
+/-- **Consistency of the Boltzmann laws.** Let `w` be a positive weight on a graph with countably
+many edges. For `Λ ⊆ Δ`, resampling `Λ` from `γ^w_Λ` inside a
 configuration drawn from `γ^w_Δ(· | ω)` gives `γ^w_Δ(· | ω)` back:
 `∫ γ^w_Λ(A | ω'') dγ^w_Δ(ω'' | ω) = γ^w_Δ(A | ω)`. -/
 theorem lintegral_dimerBoltzmann_dimerBoltzmann [Countable G.edgeSet] {w : G.edgeSet → ℝ}
@@ -408,7 +416,14 @@ variable (G) in
 configurations that are not dimer configurations are `μ`-null, and for dimer configurations `ω`,
 `ω'` agreeing off a finite set `F` of edges and every finite `E` containing each edge that shares
 a vertex with an edge of `F`, `w(ω' ∩ F) · μ[ω]_E = w(ω ∩ F) · μ[ω']_E`, where `[ω]_E` is the
-cylinder of the configurations agreeing with `ω` on `E`. -/
+cylinder of the configurations agreeing with `ω` on `E`.
+
+A finite `E` as above exists for `F` exactly when only finitely many edges share a vertex with an
+edge of `F`; for every other `F` the cylinder condition is empty. On a locally finite graph every
+`F` has such an `E`, and for a countable edge set and positive `w` the dimer Gibbs measures are then
+the push-forwards of the Gibbs probability measures of the dimer specification
+(`SimpleGraph.isDimerGibbs_iff_exists_isGibbs`). If every vertex has infinite degree, the cylinder
+condition is empty for every nonempty `F`. -/
 def IsDimerGibbs (w : G.edgeSet → ℝ) (μ : Measure (G.edgeSet → Bool)) : Prop :=
   IsProbabilityMeasure μ ∧ μ {ω | ¬ G.IsDimerConfiguration ω} = 0 ∧
     ∀ (F E : Finset G.edgeSet) (ω ω' : G.edgeSet → Bool),

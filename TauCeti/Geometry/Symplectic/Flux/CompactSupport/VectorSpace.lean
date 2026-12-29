@@ -68,7 +68,7 @@ theorem exists_mem_compactHamiltonianGroup_coe_eq_hamiltonianFlow (hH : ContDiff
   refine ⟨_, SmoothForm.final_globalFlowDiffeotopy_mem_compactHamiltonianGroup
     (isClosed_constSmooth ω) hnd hHs hHc hXH hc a, ?_⟩
   funext x
-  have h := congrFun (ω.flowOf_hamiltonianVectorField_constSmooth (hH.of_le (by simp)) hX a) x
+  have h := congrFun (ω.flowOf_hamiltonianVectorField_constSmooth hX a) x
   rw [flowOf_apply] at h
   simpa [Diffeotopy.final_apply, X] using h
 

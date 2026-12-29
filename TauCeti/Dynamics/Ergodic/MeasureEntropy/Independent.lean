@@ -182,6 +182,7 @@ private lemma measure_biInter_range_eq_prod [IsProbabilityMeasure μ]
     rw [Finset.range_add_one, Finset.set_biInter_insert, Set.inter_comm, hN, ih,
       Finset.prod_insert Finset.notMem_range_self, mul_comm]
 
+omit [Countable ι] in
 /-- **Maximal itinerary entropies force independence.** For a measure-preserving map of a
 probability space and a measurable label with finitely many values, if every itinerary has the
 largest possible entropy, `H(join_n a) = n * H(a)`, then the labels `a ∘ T^[k]` are
@@ -226,6 +227,7 @@ theorem iIndepFun_of_forall_countablePartitionEntropy_iteratedPartitionLabel_eq 
   rw [← hinter, key, ← Finset.prod_subset hN fun i _ hi ↦ by simp [t, hi]]
   exact Finset.prod_congr rfl fun i hi ↦ by simp [t, hi]
 
+omit [Countable ι] in
 /-- **Maximal rate forces independence.** For a measure-preserving map of a probability space and
 a measurable label with finitely many values, if the entropy rate of `a` equals its entropy, the
 labels `a ∘ T^[k]` are independent. -/
@@ -236,6 +238,7 @@ theorem iIndepFun_of_partitionEntropyRate_eq [Finite ι] [IsProbabilityMeasure �
   iIndepFun_of_forall_countablePartitionEntropy_iteratedPartitionLabel_eq hT ha
     ((partitionEntropyRate_eq_iff_forall hT ha).mp h)
 
+omit [Countable ι] in
 /-- **Equality case of `h_μ(T, a) ≤ H_μ(a)`.** For a measure-preserving map of a probability space
 and a measurable label with finitely many values, the entropy rate of `a` equals its entropy
 exactly when the labels `a ∘ T^[k]` are independent. -/

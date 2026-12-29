@@ -25,6 +25,8 @@ Consequently, in the dominance order on coweights of the general linear group, t
 a composite of modifications is bounded by the sum of their types. The ascending order of
 `cartanExponents` means that partial sums of the smallest exponents have the reverse inequality.
 This applies equally to negative exponents (modifications with poles).
+In particular the largest exponent is subadditive (`cartanExponents_mul_le`,
+`cartanExponents_list_prod_le`).
 
 We use the factorization `exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map`
 and the compound matrix representation of minors, via `Matrix.compound_mul`.
@@ -183,5 +185,23 @@ theorem majorizes_cartanExponents_list_prod {gs : List (GL (Fin n) K)}
     rw [List.sum_cons, List.prod_cons]
     exact ⟨h.1.add ih.1, (majorizes_cartanExponents_mul g gs.prod).trans
       (h.2.add_of_monotone ih.2 h.1 ih.1)⟩
+
+/-- **The largest Cartan exponent is subadditive**: if the Cartan exponents of `g` are at most `c`
+and those of `h` are at most `d`, then those of `g * h` are at most `c + d`. -/
+theorem cartanExponents_mul_le {g h : GL (Fin n) K} {c d : ℤ}
+    (hg : ∀ i, g.cartanExponents R i ≤ c) (hh : ∀ i, h.cartanExponents R i ≤ d) (i : Fin n) :
+    (g * h).cartanExponents R i ≤ c + d :=
+  (majorizes_cartanExponents_mul g h).apply_le (fun j ↦ add_le_add (hg j) (hh j)) i
+
+/-- Upper bounds for the Cartan exponents of the matrices in a list add up to an upper bound for the
+Cartan exponents of their product. -/
+theorem cartanExponents_list_prod_le {gs : List (GL (Fin n) K)} {cs : List ℤ}
+    (h : List.Forall₂ (fun g c ↦ ∀ i, g.cartanExponents R i ≤ c) gs cs) (i : Fin n) :
+    gs.prod.cartanExponents R i ≤ cs.sum := by
+  induction h generalizing i with
+  | nil => simp
+  | cons hg _ ih =>
+    rw [List.prod_cons, List.sum_cons]
+    exact cartanExponents_mul_le hg ih i
 
 end Matrix.GeneralLinearGroup

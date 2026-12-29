@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Dualit
 
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.FieldTheory.GaloisCohomology.FiniteOrder
 
 /-!
 # Local Tate duality and Euler characteristic at archimedean places
@@ -164,57 +165,17 @@ theorem two_nsmul_infiniteH2MuToZMod_eq_zero (x : continuousCohomology 2 (muNRep
 
 end InfiniteInvariant
 
-private theorem smul_kummerCoeff_eq_neg_iff {F : Type*} [Field F] {n : ℕ}
-    (g : AbsoluteGaloisGroup F) (y : KummerCoeff F n) :
-    g • y = -y ↔
-      g (((y.toMul : rootsOfUnity n (SeparableClosure F)) : (SeparableClosure F)ˣ) :
-        SeparableClosure F) =
-      (((y.toMul : rootsOfUnity n (SeparableClosure F)) : (SeparableClosure F)ˣ) :
-        SeparableClosure F)⁻¹ := by
-  rw [← Additive.toMul.injective.eq_iff, Subtype.ext_iff, Units.ext_iff]
-  simp [AlgEquiv.smul_units_def]
-
-private theorem smul_kummerCoeff_congr_eq_neg {F L : Type*} [Field F] [Field L] (e : F ≃+* L)
-    {n : ℕ} (hF : ∀ g : AbsoluteGaloisGroup F, g ≠ 1 → ∀ y : KummerCoeff F n, g • y = -y)
-    {g : AbsoluteGaloisGroup L} (hg : g ≠ 1) (y : KummerCoeff L n) : g • y = -y := by
-  have hg' : e.absoluteGaloisGroupCongr g ≠ 1 := fun h =>
-    hg (e.absoluteGaloisGroupCongr.injective (h.trans (map_one _).symm))
-  let u : (SeparableClosure L)ˣ := (y.toMul : rootsOfUnity n (SeparableClosure L))
-  let uF : (SeparableClosure F)ˣ := Units.map e.separableClosureCongr.toRingHom.toMonoidHom u
-  have huF : uF ∈ rootsOfUnity n (SeparableClosure F) :=
-    (mem_rootsOfUnity n uF).mpr
-        (by rw [← map_pow, (mem_rootsOfUnity n u).mp y.toMul.property, map_one])
-  have hval := (smul_kummerCoeff_eq_neg_iff (e.absoluteGaloisGroupCongr g)
-    (Additive.ofMul ⟨uF, huF⟩)).mp (hF _ hg' (Additive.ofMul ⟨uF, huF⟩))
-  rw [smul_kummerCoeff_eq_neg_iff]
-  refine e.separableClosureCongr.injective ?_
-  rw [map_inv₀]
-  simpa [u, uF, RingEquiv.absoluteGaloisGroupCongr_apply] using hval
-
 /-- **At an infinite place, any nontrivial element of `Gal(K_wˢ/K_w)` inverts every root of
 unity.** -/
 theorem smul_kummerCoeff_completion_eq_neg {K : Type*} [Field K] (w : InfinitePlace K)
     {n : ℕ} [NeZero n] {g : AbsoluteGaloisGroup w.Completion} (hg : g ≠ 1)
-    (y : KummerCoeff w.Completion n) : g • y = -y := by
-  set σ : Gal(AlgebraicClosure w.Completion/w.Completion) :=
-    (absoluteGaloisGroupRestrictEquiv w.Completion).symm g
-  have hσ : σ ≠ 1 := fun h => hg <|
-    (absoluteGaloisGroupRestrictEquiv w.Completion).symm.injective (h.trans (map_one _).symm)
-  let u : (SeparableClosure w.Completion)ˣ :=
-    (y.toMul : rootsOfUnity n (SeparableClosure w.Completion))
-  have hz : ((u : SeparableClosure w.Completion) : AlgebraicClosure w.Completion) ^ n = 1 := by
-    have hu : (u : SeparableClosure w.Completion) ^ n = 1 := by
-      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity n u).mp y.toMul.property, Units.val_one]
-    exact_mod_cast hu
-  have hinv := fieldAbsoluteGaloisGroup_apply_eq_inv w hσ (NeZero.ne n) hz
-  rw [absoluteGaloisGroupRestrictEquiv_symm_apply_coe] at hinv
-  exact (smul_kummerCoeff_eq_neg_iff _ _).mpr (Subtype.ext hinv)
+    (y : KummerCoeff w.Completion n) : g • y = -y :=
+  smul_kummerCoeff_eq_neg_of_isOfFinOrder (isOfFinOrder_of_finite g) hg y
 
 /-- **Complex conjugation inverts every root of unity** in `KummerCoeff ℝ n`. -/
 theorem smul_kummerCoeff_real_eq_neg {n : ℕ} [NeZero n] {g : AbsoluteGaloisGroup ℝ} (hg : g ≠ 1)
     (y : KummerCoeff ℝ n) : g • y = -y :=
-  smul_kummerCoeff_congr_eq_neg (Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace)
-    (fun _ h => smul_kummerCoeff_completion_eq_neg Rat.infinitePlace h) hg y
+  smul_kummerCoeff_eq_neg_of_isOfFinOrder (isOfFinOrder_of_finite g) hg y
 
 local notation "Gal" => AbsoluteGaloisGroup
 
@@ -326,16 +287,11 @@ section InfiniteDuality
 
 variable {K : Type*} [Field K] (w : InfinitePlace K)
 
-private theorem natCard_eq_two_or_subsingleton_completion :
-    Nat.card (Gal w.Completion) = 2 ∨ Subsingleton (Gal w.Completion) :=
-  w.isReal_or_isComplex.imp (natCard_absoluteGaloisGroup_of_isReal w)
-    (subsingleton_absoluteGaloisGroup_of_isComplex w)
-
 /-- At any infinite place `w`, every class in `H¹(G_{K_w}, A)` is `2`-torsion. -/
 theorem two_nsmul_H1_eq_zero_completion {A : Type*} [AddCommGroup A] [TopologicalSpace A]
     [IsTopologicalAddGroup A] [DistribMulAction (Gal w.Completion) A]
     [ContinuousSMul (Gal w.Completion) A] (x : H1 (Gal w.Completion) A) : 2 • x = 0 := by
-  rcases natCard_eq_two_or_subsingleton_completion w with h2 | _
+  rcases natCard_eq_two_or_subsingleton_absoluteGaloisGroup w with h2 | _
   · exact h2 ▸ natCard_nsmul_H1_eq_zero x
   · have := subsingleton_H1_of_subsingleton (Gal w.Completion) A
     exact Subsingleton.elim _ _
@@ -396,7 +352,7 @@ theorem natCard_H1_internalHom_kummerCoeff_completion (hA : ∀ a : A, n • a =
     Nat.card (H1 (Gal w.Completion)
       (InternalHom (Gal w.Completion) A (KummerCoeff w.Completion n))) =
       Nat.card (H1 (Gal w.Completion) A) := by
-  rcases natCard_eq_two_or_subsingleton_completion w with h2 | _
+  rcases natCard_eq_two_or_subsingleton_absoluteGaloisGroup w with h2 | _
   · exact natCard_H1_internalHom_eq_of_natCard_eq_two h2
       (kummerCoeffAddEquivZMod (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n))) hA
       (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
@@ -410,15 +366,17 @@ theorem natCard_H1_internalHom_kummerCoeff_completion (hA : ∀ a : A, n • a =
 theorem dualityMap1_kummerCoeff_completion_bijective (hA : ∀ a : A, n • a = 0) :
     Function.Bijective (dualityMap1 (Gal w.Completion) A (KummerCoeff w.Completion n)) :=
   dualityMap1_kummerCoeff_bijective_of_natCard_eq_two_or_subsingleton
-    (natCard_eq_two_or_subsingleton_completion w) (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) hA
+    (natCard_eq_two_or_subsingleton_absoluteGaloisGroup w)
+    (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) hA
     (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
 
 /-- **Archimedean local Tate duality in degree one (`ℤ/n` target).** -/
 theorem infiniteTatePairing_bijective (hA : ∀ a : A, n • a = 0) :
     Function.Bijective (infiniteTatePairing w A n) :=
   tatePairingOfH2MuHom_bijective_of_natCard_eq_two_or_subsingleton
-    (natCard_eq_two_or_subsingleton_completion w) (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n))
-    (infiniteH2MuToZMod_injective w n) hA (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
+    (natCard_eq_two_or_subsingleton_absoluteGaloisGroup w)
+    (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) (infiniteH2MuToZMod_injective w n) hA
+    (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
 
 end InfiniteDuality
 

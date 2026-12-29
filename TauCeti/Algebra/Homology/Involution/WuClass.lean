@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
-public import TauCeti.Algebra.Homology.Involution.PairingComplex
+public import TauCeti.Algebra.Homology.Involution.Pairing.Basic
 public import TauCeti.Algebra.Module.Involution.Tate
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -33,7 +33,7 @@ an `n`-dimensional symmetric structure on `C`. The structure is *even* when it v
 
 In dimension `0` the Wu class of a symmetric form `b` is its diagonal `x ↦ [b(x, x)]`, so it
 vanishes exactly when every `b(x, x)` is a norm. In positive dimension it depends on the higher
-coherence `φ_n`: it vanishes on every structure given by a strictly symmetric pairing.
+coherence `φ_n`: it vanishes on every class given by a strictly symmetric pairing.
 
 For forms with values in a commutative ring, the diagonal modulo `2` and its relation to even forms
 are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
@@ -47,6 +47,8 @@ are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
 * `TauCeti.ModuleWithInvolution.symmetricFormClass`,
   `TauCeti.ModuleWithInvolution.singleFormClass`: the zero-dimensional classes given by a symmetric
   form on `K_0`, and by a symmetric form on a module placed in degree `0`.
+* `TauCeti.ModuleWithInvolution.singleFormClassEquiv`: the group of symmetric forms on a module `P`
+  is the group of zero-dimensional symmetric classes on `P` placed in degree `0`.
 
 ## Main results
 
@@ -57,6 +59,10 @@ are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
 * `TauCeti.ModuleWithInvolution.wuClass_singleFormClass` and
   `TauCeti.ModuleWithInvolution.wuClass_singleFormClass_eq_zero_iff`: the Wu class of a form on a
   module, and its vanishing.
+* `TauCeti.ModuleWithInvolution.exists_symmetricFormClass_eq` and
+  `TauCeti.ModuleWithInvolution.symmetricFormClass_inj`: on a complex which vanishes in negative
+  degrees, the symmetric classes of degree `0` are those of the symmetric forms on `K_0` which
+  vanish on boundaries, each given by a unique form.
 
 ## References
 
@@ -322,8 +328,7 @@ theorem wuClass_homologyMap_symmetricPairingComplexMap (f : K' ⟶ K)
     moduleCat_homologyMap_homologyπ, wuClass_homologyπ_homologyπ, wuClass_homologyπ_homologyπ]
   congr 1
   rw [addCommGrpCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply,
-    ← AddCommGrpCat.comp_apply, symmetricPairingComplexMap_f_coeff, AddCommGrpCat.comp_apply,
-    pairingComplexMap_f_apply]
+    symmetricPairingComplexMap_f_coeff_apply]
 
 /-- Pulling back along a chain map which is surjective on `H_(-n)`, for instance a
 quasi-isomorphism, preserves and reflects the vanishing of the Wu class. -/
@@ -336,7 +341,7 @@ theorem wuClass_homologyMap_symmetricPairingComplexMap_eq_zero_iff (f : K' ⟶ K
 
 end WuClass
 
-/-! ### Strictly symmetric structures -/
+/-! ### Strictly symmetric classes -/
 
 section Strict
 
@@ -377,6 +382,32 @@ theorem symmetricPairingHomologyForget_strictSymmetricClass :
   rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_homotopyFixedPointsπ_f,
     AddCommGrpCat.id_apply]
 
+/-- The class of a sum of closed symmetric pairings is the sum of their classes. -/
+theorem strictSymmetricClass_add (b' : (J.pairingComplex K K).X m)
+    (hb' : ((J.pairingTranspose K K).f m).hom b' = b')
+    (hd' : ((J.pairingComplex K K).d m (m - 1)).hom b' = 0) :
+    strictSymmetricClass (b + b') (by rw [map_add, hb, hb']) (by rw [map_add, hd, hd', add_zero]) =
+      strictSymmetricClass b hb hd + strictSymmetricClass b' hb' hd' := by
+  rw [strictSymmetricClass, strictSymmetricClass, strictSymmetricClass, ← map_add]
+  congr 1
+  exact addCommGrpCat_iCycles_injective _ _ (by simp)
+
+/-- The pullback of the class of a closed symmetric pairing `b` along a chain map is the class of
+the pullback of `b`. The hypotheses `hb'` and `hd'` always hold; they are needed to state the
+equation. -/
+theorem homologyMap_symmetricPairingComplexMap_strictSymmetricClass (φ : K' ⟶ K)
+    (hb' : ((J.pairingTranspose K' K').f m).hom (((J.pairingComplexMap φ φ).f m).hom b) =
+      ((J.pairingComplexMap φ φ).f m).hom b)
+    (hd' : ((J.pairingComplex K' K').d m (m - 1)).hom (((J.pairingComplexMap φ φ).f m).hom b) = 0) :
+    (homologyMap (J.symmetricPairingComplexMap φ) m).hom (strictSymmetricClass b hb hd) =
+      strictSymmetricClass _ hb' hd' := by
+  rw [strictSymmetricClass, homologyMap_homologyπ_addCommGrpCatCyclesMk, strictSymmetricClass]
+  congr 1
+  apply addCommGrpCat_iCycles_injective
+  rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply,
+    symmetricPairingComplexMap_def, ChainComplex.homotopyFixedPointsι_homotopyFixedPointsMap_f,
+    AddCommGrpCat.comp_apply]
+
 /-- In dimension `0` the Wu class of a closed symmetric pairing `b` is its diagonal,
 `[y] ↦ [b(y, y)]`. -/
 theorem wuClass_zero_strictSymmetricClass_homologyπ (hm : ((0 : ℕ) : ℤ) = m) (y : K.cycles p)
@@ -389,7 +420,7 @@ theorem wuClass_zero_strictSymmetricClass_homologyπ (hm : ((0 : ℕ) : ℤ) = m
     ChainComplex.homotopyFixedPointsι_coeff_zero, pairingComplex_XIsoOfEq_hom_apply]
 
 /-- In positive dimension the Wu class of a closed symmetric pairing vanishes: the Wu class
-only sees the higher coherences of a symmetric structure. -/
+only sees the higher coherences of a symmetric class. -/
 theorem wuClass_succ_strictSymmetricClass_eq_zero (n : ℕ) (hm : ((n + 1 : ℕ) : ℤ) = m) :
     J.wuClass K (n + 1) hm hp (strictSymmetricClass b hb hd) = 0 :=
   moduleCat_linearMap_ext_homologyπ fun y ↦ by
@@ -410,7 +441,7 @@ variable (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
   (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0)
 
 /-- The class in `H_0(Hom_R(K, DK)^{hC₂})` of a symmetric form `b` on `K_0` which vanishes on
-boundaries. For a module `P` placed in degree `0`, this is the zero-dimensional symmetric structure
+boundaries. For a module `P` placed in degree `0`, this is the zero-dimensional symmetric class
 given by a symmetric `M`-valued form on `P`. -/
 def symmetricFormClass : (J.symmetricPairingComplex K).homology 0 :=
   strictSymmetricClass (J.formPairing K K b) (by rw [pairingTranspose_formPairing, hb])
@@ -425,6 +456,113 @@ theorem symmetricFormClass_def
     (hd' : ((J.pairingComplex K K).d 0 (0 - 1)).hom (J.formPairing K K b) = 0) :
     symmetricFormClass b hb hd = strictSymmetricClass (J.formPairing K K b) hb' hd' :=
   (rfl)
+
+/-- The class of a sum of symmetric forms is the sum of their classes. -/
+theorem symmetricFormClass_add (b' : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb' : J.formTranspose b' = b')
+    (hd' : ∀ x y, b' ((K.d 1 0).hom x) y = 0) :
+    symmetricFormClass (b + b') (by rw [map_add, hb, hb']) (by simp [hd, hd']) =
+      symmetricFormClass b hb hd + symmetricFormClass b' hb' hd' := by
+  simp only [symmetricFormClass, formPairing_add]
+  exact strictSymmetricClass_add ..
+
+/-- The pullback of the class of a symmetric form `b` along a chain map `φ` is the class of the
+pullback of `b` along the component of `φ` in degree `0`. -/
+@[simp]
+theorem homologyMap_symmetricPairingComplexMap_symmetricFormClass (φ : K' ⟶ K) :
+    (homologyMap (J.symmetricPairingComplexMap φ) 0).hom (symmetricFormClass b hb hd) =
+      symmetricFormClass (J.formDualMap (φ.f 0).hom ∘ₗ b ∘ₗ (φ.f 0).hom)
+        (by rw [formTranspose_formDualMap_comp_comp, hb])
+        (fun x y ↦ by
+          simp only [LinearMap.comp_apply, formDualMap_apply]
+          rw [← ModuleCat.comp_apply, ← φ.comm, ModuleCat.comp_apply]
+          exact hd _ _) := by
+  have h := J.pairingComplexMap_formPairing φ φ b
+  rw [symmetricFormClass, homologyMap_symmetricPairingComplexMap_strictSymmetricClass]
+  · simp only [h, symmetricFormClass]
+  · rw [h, pairingTranspose_formPairing, formTranspose_formDualMap_comp_comp, hb]
+  · rw [← AddCommGrpCat.comp_apply, (J.pairingComplexMap φ φ).comm, AddCommGrpCat.comp_apply,
+      d_formPairing_eq_zero b hd (fun x y ↦ by rw [← hb, formTranspose_apply, hd, map_zero]),
+      map_zero]
+
+omit b hb hd in
+/-- On a complex which vanishes in negative degrees, the components of a pairing of nonnegative
+degree vanish outside degrees `(0, 0)`. -/
+private lemma pairing_apply_eq_zero_of_ne (hK : ∀ i < 0, IsZero (K.X i)) {n : ℤ} (hn : 0 ≤ n)
+    (f : (J.pairingComplex K K).X n) {p q : ℤ} (h : p + q + n = 0) (hpq : p ≠ 0 ∨ q ≠ 0)
+    (x : K.X p) (y : K.X q) : f p q ⟨h⟩ x y = 0 := by
+  rcases lt_or_ge p 0 with hp | hp
+  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
+    rw [Subsingleton.elim x 0, map_zero, zero_apply]
+  · have := ModuleCat.subsingleton_of_isZero (hK q (by omega))
+    rw [Subsingleton.elim y 0, map_zero]
+
+/-- On a complex which vanishes in negative degrees, a symmetric form is determined by its class. -/
+theorem symmetricFormClass_inj (hK : ∀ i < 0, IsZero (K.X i))
+    {b' : K.X 0 →ₗ[R] J.FormDual (K.X 0)} {hb' : J.formTranspose b' = b'}
+    {hd' : ∀ x y, b' ((K.d 1 0).hom x) y = 0} :
+    symmetricFormClass b hb hd = symmetricFormClass b' hb' hd' ↔ b = b' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  have h' := congrArg (J.symmetricPairingHomologyForget K 0) h
+  rw [symmetricFormClass, symmetricFormClass, symmetricPairingHomologyForget_strictSymmetricClass,
+    symmetricPairingHomologyForget_strictSymmetricClass, ← sub_eq_zero, ← map_sub,
+    addCommGrpCat_homologyπ_eq_zero_iff _ ((down ℤ).prev_eq' (show (down ℤ).Rel 1 0 by simp))] at h'
+  obtain ⟨y, hy⟩ := h'
+  obtain rfl : y = 0 := pairingComplex_X_ext fun p q h u v ↦ by
+    rw [pairing_apply_eq_zero_of_ne hK (by omega) y h (by omega), pairingComplex_X_zero_apply,
+      LinearMap.zero_apply, zero_apply]
+  rw [map_zero, map_sub, iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, eq_comm,
+    sub_eq_zero] at hy
+  ext x y
+  have h₀ := congr($hy 0 0 ⟨by simp⟩ x y)
+  rwa [formPairing_apply, formPairing_apply] at h₀
+
+/-- **Zero-dimensional symmetric classes are symmetric forms.** On a complex `K` which vanishes
+in negative degrees, every symmetric class of degree `0` is the class of a symmetric form on `K_0`
+which vanishes on boundaries. The form is unique by `symmetricFormClass_inj`. -/
+theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
+    (q : (J.symmetricPairingComplex K).homology 0) :
+    ∃ (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
+      (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0), symmetricFormClass b hb hd = q := by
+  obtain ⟨z, rfl⟩ := addCommGrpCat_homologyπ_surjective _ _ q
+  set φ := ((J.symmetricPairingComplex K).iCycles 0).hom z with hφ
+  have hφd : ((J.symmetricPairingComplex K).d 0 (0 - 1)).hom φ = 0 :=
+    addCommGrpCat_d_iCycles_apply _ _ _ z
+  have hd₀ (x : K.X 0) : (K.d 0 (0 - 1)).hom x = 0 :=
+    have := ModuleCat.subsingleton_of_isZero (hK (0 - 1) (by simp))
+    Subsingleton.elim _ _
+  let b : K.X 0 →ₗ[R] J.FormDual (K.X 0) := (J.symmetricPairingCoeff K 0 0).hom φ 0 0 ⟨by simp⟩
+  have hb : J.formTranspose b = b := by
+    ext x y
+    rw [formTranspose_apply]
+    exact (coeff_apply_eq_apply_coeff_swap hφd _ (by simp) (hd₀ x) (hd₀ y)).symm
+  have hd (x : K.X 1) (y : K.X 0) : b ((K.d 1 0).hom x) y = 0 := by
+    have h := symmetricPairingComplex_d_coeff_zero_apply φ (p := 1) (q := 0) (q' := 0 - 1)
+      (p' := 0) (m := 0 - 1) (by simp) (by simp) (by simp) x y
+    rw [coeff_d_apply_eq_zero hφd, hd₀, map_zero, smul_zero, zero_add, eq_comm,
+      smul_eq_zero_iff_eq] at h
+    exact h
+  refine ⟨b, hb, hd, ?_⟩
+  rw [symmetricFormClass, strictSymmetricClass]
+  congr 1
+  apply addCommGrpCat_iCycles_injective
+  rw [iCycles_addCommGrpCatCyclesMk, ← hφ]
+  -- Both families have the coefficient `b` in position `0` and vanish in the other positions.
+  refine Concrete.isLimit_ext _ ((J.pairingComplex K K).homotopyFixedPointsIsLimit _ _ 0) _ _
+    fun ⟨s⟩ ↦ pairingComplex_X_ext fun p q h x y ↦ ?_
+  dsimp only at h
+  simp only [Fan.mk_π_app]
+  rw [← AddCommGrpCat.comp_apply]
+  rcases s with _ | s
+  · rw [ChainComplex.homotopyFixedPointsι_coeff_zero, pairingComplex_XIsoOfEq_hom_apply]
+    by_cases hp : p = 0
+    · obtain rfl : q = 0 := by omega
+      subst hp
+      rw [formPairing_apply]
+    · rw [formPairing_eq_zero _ _ hp, pairing_apply_eq_zero_of_ne hK (by simp) _ _ (.inl hp),
+        LinearMap.zero_apply, zero_apply]
+  · rw [ChainComplex.homotopyFixedPointsι_coeff_succ, AddCommGrpCat.zero_apply,
+      pairingComplex_X_zero_apply, LinearMap.zero_apply, zero_apply,
+      pairing_apply_eq_zero_of_ne hK (by omega) _ _ (by omega)]
 
 /-- **The Wu class of a symmetric form** is its diagonal `[y] ↦ [b(y, y)]`. -/
 theorem wuClass_symmetricFormClass_homologyπ (y : K.cycles 0)
@@ -441,7 +579,7 @@ when all its diagonal values are norms `a + J a`. -/
 theorem wuClass_symmetricFormClass_eq_zero_iff :
     J.wuClass K 0 Nat.cast_zero (add_zero 0) (symmetricFormClass b hb hd) = 0 ↔
       ∀ x, (K.d 0 (-1)).hom x = 0 → ∃ a, a + J a = b x x := by
-  have hbs (x : K.X 0) : J (b x x) = b x x := by conv_rhs => rw [← hb, formTranspose_apply]
+  have hbs (x : K.X 0) : J (b x x) = b x x := apply_eq_apply_swap_of_formTranspose_eq hb x x
   constructor
   · intro h x hx
     have := LinearMap.congr_fun h
@@ -463,7 +601,7 @@ section Single
 
 variable {P : ModuleCat.{v} R} (b : P →ₗ[R] J.FormDual P) (hb : J.formTranspose b = b)
 
-/-- The zero-dimensional symmetric structure given by a symmetric `M`-valued form `b` on a module
+/-- The zero-dimensional symmetric class given by a symmetric `M`-valued form `b` on a module
 `P`: a class in `H_0(Hom_R(K, DK)^{hC₂})` for the complex `K` with `P` in degree `0`. -/
 def singleFormClass :
     (J.symmetricPairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)).homology 0 :=
@@ -488,6 +626,72 @@ theorem singleFormClass_def
         ((((single (ModuleCat.{v} R) (down ℤ) 0).obj P).d 1 0).hom x) y = 0) :
     singleFormClass b hb = symmetricFormClass _ hb' hd' :=
   (rfl)
+
+/-- The pullback of the class of a form `b` on `P` along a linear map `g : P' ⟶ P` is the class of
+the form `(x, y) ↦ b (g x, g y)`. -/
+@[simp]
+theorem homologyMap_symmetricPairingComplexMap_singleFormClass {P' : ModuleCat.{v} R} (g : P' ⟶ P) :
+    (homologyMap (J.symmetricPairingComplexMap ((single (ModuleCat.{v} R) (down ℤ) 0).map g)) 0).hom
+        (singleFormClass b hb) =
+      singleFormClass (J.formDualMap g.hom ∘ₗ b ∘ₗ g.hom)
+        (by rw [formTranspose_formDualMap_comp_comp, hb]) := by
+  simp only [singleFormClass, homologyMap_symmetricPairingComplexMap_symmetricFormClass]
+  congr 1
+  ext x y
+  simp [single_map_f_self]
+
+/-- The class of a sum of symmetric forms on a module is the sum of their classes. -/
+theorem singleFormClass_add (b' : P →ₗ[R] J.FormDual P) (hb' : J.formTranspose b' = b') :
+    singleFormClass (b + b') (by rw [map_add, hb, hb']) =
+      singleFormClass b hb + singleFormClass b' hb' := by
+  simp only [singleFormClass]
+  rw [← symmetricFormClass_add]
+  congr 1
+  ext x y
+  simp
+
+/-- A symmetric form on a module is determined by its class. -/
+theorem singleFormClass_inj {b' : P →ₗ[R] J.FormDual P} {hb' : J.formTranspose b' = b'} :
+    singleFormClass b hb = singleFormClass b' hb' ↔ b = b' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  rw [singleFormClass, singleFormClass, symmetricFormClass_inj _ _ _
+    fun i hi ↦ isZero_single_obj_X (down ℤ) 0 P i hi.ne] at h
+  ext x y
+  simpa using congr($h ((singleObjXSelf (down ℤ) 0 P).inv.hom x)
+    ((singleObjXSelf (down ℤ) 0 P).inv.hom y))
+
+variable (J P) in
+/-- **Zero-dimensional symmetric classes on a module** `P` are the symmetric `M`-valued forms on
+`P`: sending a form to its class is an isomorphism from the group of symmetric forms onto
+`H_0(Hom_R(K, DK)^{hC₂})`, for the complex `K` with `P` in degree `0`. -/
+def singleFormClassEquiv : J.symmetricPairings P ≃+
+    (J.symmetricPairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)).homology 0 :=
+  AddEquiv.ofBijective
+    (AddMonoidHom.mk' (fun b ↦ singleFormClass b.val (mem_symmetricPairings.1 b.property))
+      fun b b' ↦ singleFormClass_add _ _ _ _) <| by
+    refine ⟨fun b b' h ↦ Subtype.ext ((singleFormClass_inj b.val
+      (mem_symmetricPairings.1 b.property) (hb' := mem_symmetricPairings.1 b'.property)).1 h),
+      fun q ↦ ?_⟩
+    obtain ⟨b, hb, hd, rfl⟩ := exists_symmetricFormClass_eq
+      (fun i hi ↦ isZero_single_obj_X (down ℤ) 0 P i hi.ne) q
+    refine ⟨⟨J.formDualMap (singleObjXSelf (down ℤ) 0 P).inv.hom ∘ₗ b ∘ₗ
+      (singleObjXSelf (down ℤ) 0 P).inv.hom, ?_⟩, ?_⟩
+    · rw [mem_symmetricPairings, formTranspose_formDualMap_comp_comp, hb]
+    · simp only [AddMonoidHom.mk'_apply, singleFormClass]
+      congr 1
+      ext x y
+      simp
+
+/-- The isomorphism `singleFormClassEquiv` sends a symmetric form to its class. -/
+@[simp]
+theorem singleFormClassEquiv_apply (b : J.symmetricPairings P) :
+    J.singleFormClassEquiv P b = singleFormClass b.val (mem_symmetricPairings.1 b.property) :=
+  (rfl)
+
+/-- The class of the negative of a symmetric form on a module is the negative of its class. -/
+theorem singleFormClass_neg :
+    singleFormClass (-b) (by rw [map_neg, hb]) = -singleFormClass b hb :=
+  map_neg (J.singleFormClassEquiv P) ⟨b, mem_symmetricPairings.2 hb⟩
 
 /-- **The Wu class of a form `b` on `P`** is its diagonal `x ↦ [b(x, x)]`, for the identification of
 `P` with the homology of the complex with `P` in degree `0`. -/
@@ -519,7 +723,7 @@ forms. -/
 theorem wuClass_singleFormClass_eq_zero_iff :
     J.wuClass _ 0 Nat.cast_zero (add_zero 0) (singleFormClass b hb) = 0 ↔
       ∀ x, ∃ a, a + J a = b x x := by
-  have hbs (x : P) : J (b x x) = b x x := by conv_rhs => rw [← hb, formTranspose_apply]
+  have hbs (x : P) : J (b x x) = b x x := apply_eq_apply_swap_of_formTranspose_eq hb x x
   let e := (singleObjHomologySelfIso (down ℤ) 0 P).toLinearEquiv
   rw [← LinearMap.cancel_right e.symm.surjective, LinearMap.zero_comp, LinearMap.ext_iff]
   refine forall_congr' fun x ↦ ?_

@@ -22,7 +22,8 @@ applies `CategoryTheory.Over.isSheaf_over_iff_isSheaf_sigmaPresheaf`. In that ca
 ## Main declarations
 
 * `CategoryTheory.Over.sigmaPresheafOverYonedaEquivPresheafOverIso F`: the presheaf on `C`
-  assembled from the presheaf on `Over X` attached to `F` is isomorphic to `F.left`.
+  assembled from the presheaf on `Over X` attached to `F` is isomorphic to `F.left`, naturally in
+  `F` (`CategoryTheory.Over.sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality`).
 * `CategoryTheory.GrothendieckTopology.isSheaf_overYonedaEquivPresheafOver_iff`: `F.left` is a
   sheaf for `J` if and only if the attached presheaf on `Over X` is a sheaf for `J.over X`.
 * `CategoryTheory.GrothendieckTopology.isSheaf_overPost_yoneda_op_comp`: if `F.left` is a sheaf
@@ -73,6 +74,23 @@ lemma sigmaPresheafOverYonedaEquivPresheafOverIso_inv_app_apply_fst (F : Over (y
     (T : Cᵒᵖ) (y : F.left.obj T) :
     ((sigmaPresheafOverYonedaEquivPresheafOverIso F).inv.app T y).1 = F.hom.app T y :=
   (rfl)
+
+/-- The isomorphism `sigmaPresheafOverYonedaEquivPresheafOverIso F` is natural in `F`. -/
+@[reassoc]
+lemma sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality {F G : Over (yoneda.obj X)}
+    (f : F ⟶ G) :
+    sigmaPresheafMap ((overYonedaEquivPresheafOver X).functor.map f) ≫
+        (sigmaPresheafOverYonedaEquivPresheafOverIso G).hom =
+      (sigmaPresheafOverYonedaEquivPresheafOverIso F).hom ≫ f.left := by
+  refine NatTrans.ext (funext fun T ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, sigmaPresheafMap_app_apply,
+    sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply]
+  -- The image of `f` under the equivalence is by definition `OverArrows.map₁ f.left`
+  -- (`TauCeti.overYonedaEquivPresheafOver_functor_map_app`), which applies `f.left` to the
+  -- underlying section.
+  exact (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply G T _).trans
+    (OverPresheafAux.OverArrows.map₁_val _ _ _ (Over.w f))
 
 end Over
 

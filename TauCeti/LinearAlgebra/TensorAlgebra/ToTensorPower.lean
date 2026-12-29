@@ -23,6 +23,7 @@ the components of `TensorAlgebra.toDirectSum`.
 
 * `TensorAlgebra.ofDirectSum_of`, `TensorAlgebra.toDirectSum_toTensorAlgebra`: the identification
   with the direct sum restricts to `TensorPower.toTensorAlgebra` in each degree.
+* `TensorPower.toTensorAlgebra_injective`: each tensor power embeds in the tensor algebra.
 * `TensorPower.toTensorAlgebra_mem_range_ι_pow`: a degree-`n` tensor lies in `range ι ^ n`.
 * `TensorAlgebra.coe_decompose_eq_toTensorAlgebra_toDirectSum`: the degree-`n` component for
   `TensorAlgebra.gradedAlgebra` is the image of the degree-`n` component of `toDirectSum`.
@@ -53,6 +54,12 @@ theorem toDirectSum_toTensorAlgebra {n : ℕ} (x : ⨂[R]^n M) :
 end TensorAlgebra
 
 open TensorAlgebra
+
+/-- Each tensor power of `M` embeds in the tensor algebra of `M`. -/
+theorem TensorPower.toTensorAlgebra_injective (n : ℕ) :
+    Function.Injective (TensorPower.toTensorAlgebra : ⨂[R]^n M →ₗ[R] TensorAlgebra R M) :=
+  fun x y h => DirectSum.of_injective (β := fun n => ⨂[R]^n M) n <| by
+    simpa only [toDirectSum_toTensorAlgebra] using congrArg toDirectSum h
 
 /-- A degree-`n` tensor lies in the `n`-th piece `range ι ^ n` of the grading
 `TensorAlgebra.gradedAlgebra` of the tensor algebra. -/

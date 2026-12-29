@@ -100,6 +100,9 @@ on a σ-finite measure space.
 * `MeasureTheory.withDensityᵥ_of_not_integrable`: the junk value of `ν.withDensityᵥ g`.
 * `MeasureTheory.Integrable.range_withDensityᵥ`: for integrable `g`, the values of
   `ν.withDensityᵥ g` are exactly the set integrals of `g` over all sets.
+* `MeasureTheory.restrict_withDensityᵥ` and `MeasurableEmbedding.map_withDensityᵥ_comp`: the
+  restriction of `ν.withDensityᵥ g` to a measurable set, and its image under a measurable
+  embedding.
 * `MeasureTheory.Measure.totallyBounded_range_withDensityᵥ` and
   `MeasureTheory.Measure.isCompact_closure_range_withDensityᵥ`: a vector measure with a density
   has relatively norm compact range.
@@ -391,6 +394,36 @@ theorem Measure.isCompact_closure_range_withDensityᵥ (ν : Measure X) (g : X �
   · simp [withDensityᵥ_of_not_integrable hg]
 
 end Range
+
+section RestrictMap
+
+/-! ### Restriction and image of a vector measure with density -/
+
+/-- For an integrable density `g`, restricting `ν.withDensityᵥ g` to a measurable set `s` is taking
+the density `g` against `ν.restrict s`. Integrability is needed: if `g` is integrable on `s` but
+not on `X`, the left-hand side is `0` while the right-hand side need not be. -/
+theorem restrict_withDensityᵥ {g : X → F} (hg : Integrable g ν) {s : Set X}
+    (hs : MeasurableSet s) :
+    (ν.withDensityᵥ g).restrict s = (ν.restrict s).withDensityᵥ g := by
+  ext t ht
+  rw [VectorMeasure.restrict_apply _ hs ht, withDensityᵥ_apply hg (ht.inter hs),
+    withDensityᵥ_apply hg.restrict ht, Measure.restrict_restrict ht]
+
+/-- The image of `ν.withDensityᵥ (g ∘ e)` under a measurable embedding `e` is the vector measure
+with density `g` against the image measure `ν.map e`. -/
+theorem _root_.MeasurableEmbedding.map_withDensityᵥ_comp {Y : Type*} [MeasurableSpace Y]
+    {e : X → Y} (he : MeasurableEmbedding e) (ν : Measure X) (g : Y → F) :
+    (ν.withDensityᵥ (g ∘ e)).map e = (ν.map e).withDensityᵥ g := by
+  by_cases hg : Integrable g (ν.map e)
+  · ext s hs
+    rw [VectorMeasure.map_apply _ he.measurable hs,
+      withDensityᵥ_apply (he.integrable_map_iff.1 hg) (he.measurable hs), withDensityᵥ_apply hg hs,
+      he.setIntegral_map, Function.comp_def]
+  · rw [withDensityᵥ_of_not_integrable hg,
+      withDensityᵥ_of_not_integrable (fun h => hg (he.integrable_map_iff.2 h)),
+      VectorMeasure.map_zero]
+
+end RestrictMap
 
 variable {𝕜 : Type*} [RCLike 𝕜] [IsFiniteMeasure ν]
 

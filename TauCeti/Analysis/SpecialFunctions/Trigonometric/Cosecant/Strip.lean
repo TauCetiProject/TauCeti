@@ -22,17 +22,16 @@ open scoped Real
 
 namespace Complex
 
-/-- The strip `|Im t| < ¾ Im τ`. -/
-def cosecantStrip (τ : ℂ) : Set ℂ := {t | |t.im| < 3 / 4 * τ.im}
+/-- The open horizontal strip of points at distance less than `c` from the real axis. -/
+def horizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
 
-@[simp] theorem mem_cosecantStrip {τ t : ℂ} :
-    t ∈ cosecantStrip τ ↔ |t.im| < 3 / 4 * τ.im := (Iff.rfl)
+@[simp] theorem mem_horizontalStrip {c : ℝ} {t : ℂ} :
+    t ∈ horizontalStrip c ↔ |t.im| < c := (Iff.rfl)
 
-theorem zero_mem_cosecantStrip {τ : ℂ} (hτ : 0 < τ.im) : (0 : ℂ) ∈ cosecantStrip τ := by
-  rw [mem_cosecantStrip]
-  simp [hτ]
+theorem zero_mem_horizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ horizontalStrip c := by
+  simp [hc]
 
-theorem isOpen_cosecantStrip (τ : ℂ) : IsOpen (cosecantStrip τ) :=
+theorem isOpen_horizontalStrip (c : ℝ) : IsOpen (horizontalStrip c) :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
 
 /-- Subtracting a suitable multiple of `τ` puts any point within `Im τ/2` of the real axis. -/

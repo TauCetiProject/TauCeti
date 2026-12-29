@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -25,6 +26,8 @@ of `Spec R` at which `ΨSqₘ(x)` vanishes.
 ## Main definitions and results
 
 * `WeierstrassCurve.affineSection W h`: the section `[x : y : 1]`.
+* `WeierstrassCurve.exists_eq_affineSection`: a section meeting the zero section nowhere is given by
+  affine coordinates.
 * `WeierstrassCurve.pointsPullback_affineSection`: base change of `[x : y : 1]` along `f` is
   `[f x : f y : 1]`.
 * `WeierstrassCurve.toEllipticCurveGeomPointsMulEquiv_affineSection`: over a field, it is the point
@@ -85,6 +88,25 @@ theorem affineSection_left_apply_eq_iff {x' y' : R} (h : W.toAffine.Equation x y
     (toEllipticCurveGeomIso W).inv.homeomorph.injective
   rw [affineSection_left, affineSection_left, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact hinj.eq_iff.trans (W.projModelAffinePoint_apply_eq_iff h h' s)
+
+/-- **A section meeting the zero section nowhere is given by affine coordinates**: if `P` meets the
+zero section over no point of `Spec R`, then it is `[x : y : 1]` for a solution `(x, y)` over `R` of
+the affine equation of `W`. -/
+theorem exists_eq_affineSection
+    {P : 𝟙_ (Over (Spec (.of R))) ⟶ Over.mk W.toEllipticCurveGeom.structureMap}
+    (hP : ∀ s, P.left s ≠ W.toEllipticCurveGeom.zero s) :
+    ∃ (x y : R) (h : W.toAffine.Equation x y), P = W.affineSection h := by
+  have hinj : Function.Injective W.toEllipticCurveGeomIso.hom :=
+    W.toEllipticCurveGeomIso.hom.homeomorph.injective
+  obtain ⟨x, y, h, hxy⟩ := W.exists_eq_projModelAffinePoint
+    (P := P.left ≫ W.toEllipticCurveGeomIso.hom)
+    (by rw [Category.assoc, toEllipticCurveGeomIso_hom_projModelOver,
+      EllipticCurveGeom.left_comp_structureMap])
+    fun s ↦ by
+      rw [← zero_toEllipticCurveGeomIso_hom, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply,
+        hinj.ne_iff]
+      exact hP s
+  exact ⟨x, y, h, Over.OverMorphism.ext (by rw [affineSection_left, ← hxy]; simp)⟩
 
 /-- **Base change of a section given by coordinates**: along `f : R →+* R'`, the section
 `[x : y : 1]` of the curve of `W` pulls back to the section `[f x : f y : 1]` of the curve of

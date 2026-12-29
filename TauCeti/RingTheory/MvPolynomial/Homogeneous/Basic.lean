@@ -86,7 +86,9 @@ nonzero form of degree zero is the unit ideal (`hp.eq_top_of_mem`). With no vari
 homogeneous polynomial of positive degree is zero
 (`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
 and in finitely many variables a degree-`n` homogeneous polynomial has at most `card σ ^ n`
-monomials (`MvPolynomial.card_support_le_pow_of_isHomogeneous`). Furthermore,
+monomials (`MvPolynomial.card_support_le_pow_of_isHomogeneous`). Over a commutative ring, a
+polynomial of total degree at most one is its constant term plus a homogeneous polynomial of
+degree one (`MvPolynomial.isHomogeneous_sub_C_of_totalDegree_le_one`). Furthermore,
 a submodule contains `homogeneousSubmodule σ R d` iff it contains every degree-`d` monomial
 (`MvPolynomial.homogeneousSubmodule_le_iff`), when `μ` is the unique exponent of degree `ℓ` then
 `{c • monomial μ 1}` spans `homogeneousSubmodule σ R ℓ` iff `c` is a unit
@@ -202,6 +204,16 @@ theorem eval_smul_ne_zero_iff {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
     {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n) {s : R} (hs : s ≠ 0) (x : σ → R) :
     _root_.MvPolynomial.eval (s • x) p ≠ 0 ↔ _root_.MvPolynomial.eval x p ≠ 0 := by
   rw [hp.eval_smul, mul_ne_zero_iff, and_iff_right (pow_ne_zero _ hs)]
+
+/-- A nonzero linear form has a nonzero coefficient at some variable. -/
+theorem exists_coeff_single_ne_zero {σ R : Type*} [CommSemiring R] {l : MvPolynomial σ R}
+    (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) : ∃ j : σ, l.coeff (Finsupp.single j 1) ≠ 0 := by
+  obtain ⟨d, hd⟩ := _root_.MvPolynomial.exists_coeff_ne_zero hl0
+  have he : d.degree = 1 := by
+    rw [Finsupp.degree_eq_weight_one]
+    exact hl hd
+  obtain ⟨j, rfl⟩ := (Finsupp.range_single_one ▸ he : d ∈ Set.range fun j ↦ Finsupp.single j 1)
+  exact ⟨j, hd⟩
 
 /-- The coefficient of `X_j ^ n` in a homogeneous polynomial of degree `n` is its value at the
 `j`-th basis vector: every other monomial involves a variable other than `X_j`. -/
@@ -818,6 +830,16 @@ theorem isHomogeneous_coeff_prod_X_sub_C {ι : Type*} (s : Finset ι)
           omega
         rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt, zero_mul]
         exact isHomogeneous_zero σ R _
+
+/-- If `p` has total degree at most one, then `p` minus its constant term is homogeneous of
+degree one. -/
+theorem isHomogeneous_sub_C_of_totalDegree_le_one {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ 1) : (p - C (constantCoeff p)).IsHomogeneous 1 := by
+  have h := sum_homogeneousComponent_of_totalDegree_le hp
+  rw [Finset.sum_range_succ, Finset.sum_range_one, homogeneousComponent_zero,
+    ← constantCoeff_eq] at h
+  rw [sub_eq_of_eq_add' h.symm]
+  exact homogeneousComponent_isHomogeneous 1 p
 
 end CommRing
 

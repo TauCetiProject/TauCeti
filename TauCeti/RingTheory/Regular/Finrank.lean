@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.RingTheory.Ideal.Quotient.Colon
 
 /-!
 # Dimension counts modulo a regular element
@@ -22,6 +21,10 @@ injective on `A ⧸ I`. Rank–nullity then gives Philippon's exact-sequence bou
 
 `dim (F + I + (P)) / (I + (P)) + dim (F' + I) / I ≤ dim (F + I) / I`.
 
+This is the case `(I : P) = I` (`IsSMulRegular.colon_singleton_eq`) of the dimension count
+`TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`, which holds for
+every `P`.
+
 Applied to the polynomials of bounded multidegree, this is the inequality between Hilbert
 functions of W00, Lemma 5.4 and Lemma 8.5.
 
@@ -29,6 +32,8 @@ functions of W00, Lemma 5.4 and Lemma 8.5.
 
 * `IsSMulRegular.finrank_map_sup_span_singleton_add_finrank_map_le`: the exact-sequence bound for
   arbitrary subspaces `F, F'` of a `K`-algebra with `P F' ⊆ F`.
+* `IsSMulRegular.finrank_map_sup_span_singleton_add_finrank_map`: equality in the bound, when
+  every element of `F` in `I + (P)` is congruent modulo `I` to `P` times an element of `F'`.
 
 ## References
 
@@ -58,33 +63,26 @@ theorem finrank_map_sup_span_singleton_add_finrank_map_le {I : Ideal A} {P : A}
     finrank K (F.map (Quotient.mkₐ K (I ⊔ span {P})).toLinearMap) +
         finrank K (F'.map (Quotient.mkₐ K I).toLinearMap) ≤
       finrank K (F.map (Quotient.mkₐ K I).toLinearMap) := by
-  -- With `ν : A ⧸ I → A ⧸ (I + (P))` the quotient map and `U, V` the images of `F, F'` in `A ⧸ I`,
-  -- rank–nullity for `ν` on `U` reduces the claim to embedding `V` into `U ⊓ ker ν`, which
-  -- multiplication by `P` does.
-  set π := (Quotient.mkₐ K I).toLinearMap
-  set ν := (Quotient.factorₐ K (le_sup_left : I ≤ I ⊔ span {P})).toLinearMap
-  set U := F.map π
-  set V := F'.map π
-  let μ := LinearMap.mulLeft K (Ideal.Quotient.mk I P)
-  have hμ : Function.Injective μ := fun x y hxy ↦ hP <| by
-    simp only [μ, LinearMap.mulLeft_apply] at hxy
-    simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq] using hxy
-  have hVU : V.map μ ≤ U ⊓ LinearMap.ker ν := by
-    rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-    have hy' : μ (π y) = π (P * y) := by simp [π, μ]
-    rw [hy', Submodule.mem_inf, LinearMap.mem_ker]
-    refine ⟨⟨P * y, hPF y hy, rfl⟩, ?_⟩
-    simp only [π, ν, AlgHom.toLinearMap_apply, Quotient.mkₐ_eq_mk, Quotient.factorₐ_apply,
-      Quotient.factor_mk, Quotient.eq_zero_iff_mem]
-    exact mul_mem_right y _ (mem_sup_right (mem_span_singleton_self P))
-  have hmap : F.map (Quotient.mkₐ K (I ⊔ span {P})).toLinearMap = U.map ν := by
-    rw [← Quotient.factorₐ_comp_mk K (le_sup_left : I ≤ I ⊔ span {P}), AlgHom.comp_toLinearMap,
-      Submodule.map_comp]
-  have h₁ := ν.finrank_map_add_finrank_inf_ker U
-  have h₂ : finrank K V = finrank K (V.map μ) :=
-    (Submodule.equivMapOfInjective μ hμ V).finrank_eq
-  have h₃ : finrank K (V.map μ) ≤ finrank K ↥(U ⊓ LinearMap.ker ν) := Submodule.finrank_mono hVU
-  rw [hmap, h₂]
-  omega
+  have h := TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le
+    (I := I) hPF
+  rwa [hP.colon_singleton_eq] at h
+
+/-- **Equality in Philippon's exact-sequence bound.** Let `P` be a nonzerodivisor modulo an ideal
+`I` of a `K`-algebra `A`, and let `F, F'` be subspaces of `A` with `P F' ⊆ F`, such that every
+element of `F` lying in `I + (P)` is congruent modulo `I` to `P y` for some `y ∈ F'`. Then the
+dimension of the image of `F` modulo `I + (P)` plus that of the image of `F'` modulo `I` is the
+dimension of the image of `F` modulo `I`. This applies to graded algebras, with `I` a homogeneous
+ideal, `P` homogeneous of degree `d`, `F` the elements of degree at most `t` and `F'` those of
+degree at most `t - d`. -/
+theorem finrank_map_sup_span_singleton_add_finrank_map {I : Ideal A} {P : A}
+    (hP : IsSMulRegular (A ⧸ I) P) {F F' : Submodule K A} (hPF : ∀ x ∈ F', P * x ∈ F)
+    (hF : ∀ x ∈ F, x ∈ I ⊔ span {P} → ∃ y ∈ F', x - P * y ∈ I)
+    [FiniteDimensional K (F.map (Quotient.mkₐ K I).toLinearMap)] :
+    finrank K (F.map (Quotient.mkₐ K (I ⊔ span {P})).toLinearMap) +
+        finrank K (F'.map (Quotient.mkₐ K I).toLinearMap) =
+      finrank K (F.map (Quotient.mkₐ K I).toLinearMap) := by
+  have h := TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon
+    (I := I) hPF hF
+  rwa [hP.colon_singleton_eq] at h
 
 end IsSMulRegular

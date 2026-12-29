@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
+import TauCeti.Dynamics.Flow.ConnectingOrbit
 
 /-!
 # Orbits that lose little height stay close to where they start
@@ -39,6 +40,8 @@ by the values of `f`.
   an orbit staying above its level stays close.
 * `TauCeti.IsAdaptedPseudoGradient.exists_mem_nhds_forall_flow_neg_mem_of_le`: the same backwards
   in time, below the level.
+* `TauCeti.IsAdaptedPseudoGradient.eventually_closure_orbit_subset`: every neighbourhood of the
+  closure of a trajectory contains the closures of the nearby trajectories with the same ends.
 
 ## References
 
@@ -171,6 +174,48 @@ theorem exists_mem_nhds_forall_flow_neg_mem_of_le (hf : IsMorse 𝓘(ℝ, E) f) 
   have := hVU y hy t ht
   simp only [hX.neg_flow hf, Flow.reverse_apply, Pi.neg_apply, neg_le_neg_iff] at this
   exact this hle
+
+/-- **Nearby trajectories with the same ends stay close.** Let the trajectory of `y` run from the
+critical point `p` to the critical point `q`, and let `U` be an open neighbourhood of its closure.
+Then `U` contains the closure of the trajectory of every point close to `y` whose trajectory also
+runs from `p` to `q`. -/
+theorem eventually_closure_orbit_subset (hf : IsMorse 𝓘(ℝ, E) f) {y p q : M}
+    (hp : y ∈ hX.flow.unstableSet p) (hq : y ∈ hX.flow.stableSet q) {U : Set M} (hU : IsOpen U)
+    (hyU : closure (hX.flow.orbit y) ⊆ U) :
+    ∀ᶠ z in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q] y,
+      closure (hX.flow.orbit z) ⊆ U := by
+  have hyU' := hyU
+  rw [Flow.closure_orbit hp hq, insert_subset_iff, insert_subset_iff] at hyU'
+  obtain ⟨hpU, hqU, hoU⟩ := hyU'
+  obtain ⟨V, hV, hVU⟩ := hX.exists_mem_nhds_forall_flow_mem_of_le
+    (hX.mfderiv_eq_zero_of_mem_stableSet hq) (hU.mem_nhds hqU)
+  obtain ⟨V', hV', hVU'⟩ := hX.exists_mem_nhds_forall_flow_neg_mem_of_le hf
+    (hX.mfderiv_eq_zero_of_mem_unstableSet hp) (hU.mem_nhds hpU)
+  -- The trajectory of `y` is close to `q` at the time `b` and close to `p` at the time `a`.
+  obtain ⟨b, hb⟩ :=
+    ((Flow.mem_stableSet.1 hq).eventually (eventually_mem_nhds_iff.2 hV)).exists
+  obtain ⟨a, ha⟩ :=
+    ((Flow.mem_unstableSet.1 hp).eventually (eventually_mem_nhds_iff.2 hV')).exists
+  have hmid : ∀ᶠ z in 𝓝 y, ∀ t ∈ Icc a b, hX.flow t z ∈ U :=
+    isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦
+      (hX.flow.cont'.tendsto (t, y)).comp (continuous_swap.tendsto (y, t))
+        |>.eventually (hU.mem_nhds (hoU (hX.flow.mem_orbit y t)))
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hmid,
+    nhdsWithin_le_nhds ((hX.flow.continuous_toFun b).continuousAt.eventually hb),
+    nhdsWithin_le_nhds ((hX.flow.continuous_toFun a).continuousAt.eventually ha)]
+    with z ⟨hzp, hzq⟩ hz hzb hza
+  rw [Flow.closure_orbit hzp hzq, insert_subset_iff, insert_subset_iff]
+  refine ⟨hpU, hqU, fun w hw ↦ ?_⟩
+  obtain ⟨t, rfl⟩ := hX.flow.mem_orbit_iff.1 hw
+  rcases le_total b t with hbt | hbt
+  · have := hVU _ hzb (t - b) (sub_nonneg.2 hbt)
+    rw [← Flow.map_add, sub_add_cancel] at this
+    exact this (hX.apply_le_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).2 hzq))
+  rcases le_total t a with hta | hta
+  · have := hVU' _ hza (a - t) (sub_nonneg.2 hta)
+    rw [← Flow.map_add, neg_sub, sub_add_cancel] at this
+    exact this (hX.apply_le_of_mem_unstableSet ((Flow.apply_mem_unstableSet_iff _ t).2 hzp))
+  · exact hz t ⟨hta, hbt⟩
 
 end IsAdaptedPseudoGradient
 

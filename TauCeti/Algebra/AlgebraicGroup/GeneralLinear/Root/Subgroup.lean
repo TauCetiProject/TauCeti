@@ -81,13 +81,13 @@ namespace TauCeti
 
 namespace GeneralLinear
 
-universe u w
+universe u w x
 
 variable {R : Type u} [CommRing R] {N : ℕ} {i j : Fin N}
 
 section Points
 
-variable {A : Type w} [CommRing A] [Algebra R A] {B : Type w} [CommRing B] [Algebra R B]
+variable {A : Type w} [CommRing A] [Algebra R A] {B : Type x} [CommRing B] [Algebra R B]
 
 /-- The root subgroup homomorphism on `A`-points: it sends the `A`-point `c` of `𝔾ₐ` to the
 elementary matrix `xᵢⱼ(c)`, an `A`-point of `GLₙ`. -/
@@ -169,33 +169,35 @@ noncomputable def rootSubgroupCoordinateMap (hij : i ≠ j) :
     coordinateHopfAlgebra R N ⟶ AdditiveGroup.coordinateHopfAlgebra R :=
   CommHopfAlgCat.homOfPointsMap (rootSubgroupPointsMap.{u, u} (R := R) (N := N) hij)
 
-/-- Precomposition by the root-subgroup coordinate morphism is the previously constructed
-natural map on convolution points. -/
-theorem mapPointsFunctor_rootSubgroupCoordinateMap (hij : i ≠ j) :
-    (CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u}
-      (rootSubgroupCoordinateMap (R := R) (N := N) hij) :
-      HopfAlgebra.pointsFunctor (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) ⟶
-        HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R N)) =
-      (rootSubgroupPointsMap.{u, u} hij :
-        HopfAlgebra.pointsFunctor (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) ⟶
-          HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R N)) :=
-  CommHopfAlgCat.mapPointsFunctor_homOfPointsMap _
-
-/-- On every same-universe value algebra, the map induced by the root-subgroup coordinate
-morphism is the elementary root subgroup homomorphism already constructed on points. -/
+/-- Over any value-algebra universe, the map induced by the root-subgroup coordinate morphism is
+the elementary root subgroup homomorphism already constructed on points. -/
 @[simp]
 theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
-    (A : CommAlgCat.{u} R)
+    (A : CommAlgCat.{w} R)
     (f : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
     (CommHopfAlgCat.Hom.mapPointsFunctor
       (rootSubgroupCoordinateMap (R := R) (N := N) hij)).app A f =
       rootSubgroupPoints hij f := by
-  rw [mapPointsFunctor_rootSubgroupCoordinateMap, rootSubgroupPointsMap_app]
-  rfl
+  rw [rootSubgroupCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+    rootSubgroupPointsMap_app]
+  -- Applying `GrpCat.ofHom (rootSubgroupPoints hij)` is applying `rootSubgroupPoints hij`;
+  -- `GrpCat.ofHom_apply` does not fire because the source is spelled `pointsFunctor.obj`.
+  refine (mapValue_rootSubgroupPoints f.ofConv hij _).trans ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
+/-- Precomposition by the root-subgroup coordinate morphism is the previously constructed
+natural map on convolution points, for value algebras in any universe. -/
+theorem mapPointsFunctor_rootSubgroupCoordinateMap (hij : i ≠ j) :
+    CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, w}
+        (rootSubgroupCoordinateMap (R := R) (N := N) hij) =
+      rootSubgroupPointsMap hij :=
+  HopfAlgebra.pointsFunctor_hom_ext fun A f ↦ by
+    rw [mapPointsFunctor_rootSubgroupCoordinateMap_app, rootSubgroupPointsMap_app]
+    exact (GrpCat.ofHom_apply _ _).symm
 
 /-- **Precomposition by the root-subgroup coordinate morphism** sends a point `c` of `𝔾ₐ` to the
 point of `GLₙ` given by the elementary matrix `xᵢⱼ(c)`. -/
-theorem mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type u} [CommRing A]
+theorem mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type w} [CommRing A]
     [Algebra R A] (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     BialgHom.mapDomain (rootSubgroupCoordinateMap (R := R) (N := N) hij).hom f =
       rootSubgroupPoints hij f :=

@@ -27,6 +27,7 @@ import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.Algebra.CrossedProduct.Splitting.Basic
 import TauCeti.Algebra.Matrix.BaseChange
+import TauCeti.Algebra.Star.Opposite
 import Mathlib.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
@@ -320,13 +321,7 @@ theorem reducedTrace_op (a : A) :
 @[simp]
 theorem reducedTrace_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule K A] (a : A) :
     reducedTrace K A (star a) = reducedTrace K A a := by
-  -- The involution is a `K`-algebra isomorphism `A ≃ₐ[K] Aᵐᵒᵖ`.
-  let f : A ≃ₐ[K] Aᵐᵒᵖ :=
-    { starRingEquiv with map_smul' := fun c x ↦ by simp [star_smul] }
-  -- `f` is `starRingEquiv` with the commutation proof attached, so it evaluates through
-  -- `starRingEquiv_apply`.
-  have hf : f a = MulOpposite.op (star a) := starRingEquiv_apply a
-  rw [← reducedTrace_op, ← hf, reducedTrace_algEquiv]
+  rw [← reducedTrace_op, ← starOpAlgEquiv_apply K, reducedTrace_algEquiv]
 
 /-- **The reduced trace is compatible with base change**: on `L ⊗[K] A`, central simple over `L`,
 the reduced trace of `l ⊗ a` is `l` times the reduced trace of `a`. -/

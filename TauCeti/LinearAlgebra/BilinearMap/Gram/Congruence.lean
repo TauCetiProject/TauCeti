@@ -36,6 +36,9 @@ argument. This gives the involution-transpose formula for a sesquilinear form.
 * `LinearMap.det_toMatrix₂_basis_change`: under a change of basis, the determinant of the
   matrix of a form semilinear in its first argument for `σ` is multiplied by the norm
   `σ (det P) * det P` of the change-of-basis matrix `P`.
+* `LinearMap.toMatrix₂Aux_sum_smul`: replacing the two families by linear combinations with
+  coefficient matrices `P` and `Q` multiplies the matrix of a bilinear map by `Pᵀ` and `Q`, pushed
+  into the codomain.
 * `LinearMap.toMatrix₂Aux_mul_map_basis_toMatrix`: the change-of-basis law, oriented as Mathlib's
   is, with the change-of-basis matrices pushed into the codomain. The codomain need only be a
   possibly noncommutative semiring, and the new families need not be bases.
@@ -177,31 +180,33 @@ section BasisChange
 variable {R S M₁ M₂ ι₁ ι₂ ι₁' ι₂' : Type*} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
   [AddCommMonoid M₂] [Module R M₂] [Semiring S] [Algebra R S]
 
+/-- **The matrix of a bilinear map on linear combinations.** Replacing the families `u` and `v` by
+the combinations `∑ i, P i j • u i` and `∑ i, Q i j • v i` multiplies the matrix of `B` by `Pᵀ` on
+the left and `Q` on the right, with entries pushed into the codomain along `algebraMap R S`. The
+codomain need not be commutative: the images of `algebraMap` are central, which is all the proof
+uses. -/
+theorem toMatrix₂Aux_sum_smul [Fintype ι₁] [Fintype ι₂] (B : M₁ →ₗ[R] M₂ →ₗ[R] S) (u : ι₁ → M₁)
+    (v : ι₂ → M₂) (P : Matrix ι₁ ι₁' R) (Q : Matrix ι₂ ι₂' R) :
+    toMatrix₂Aux R (fun j ↦ ∑ i, P i j • u i) (fun j ↦ ∑ i, Q i j • v i) B =
+      (P.map (algebraMap R S))ᵀ * toMatrix₂Aux R u v B * Q.map (algebraMap R S) := by
+  ext i j
+  simp only [toMatrix₂Aux_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.map_apply,
+    map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.sum_mul, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  -- The second scalar has to cross `B (u k) (v l)`, which `Algebra.commutes` does.
+  rw [Algebra.smul_def, Algebra.smul_def, Algebra.commutes]
+
 /-- **The change-of-basis law for the matrix of a bilinear map valued outside the scalars.** The
 change-of-basis matrices enter through `algebraMap R S`, since the matrix of `B` has entries in
 `S`. Compare `LinearMap.toMatrix₂_mul_basis_toMatrix`, which is the case `S = R`. The codomain
-need not be commutative: the images of `algebraMap` are central, which is all the proof uses.
-The new families `c₁` and `c₂` need not be bases. -/
+need not be commutative. The new families `c₁` and `c₂` need not be bases. -/
 @[simp]
 theorem toMatrix₂Aux_mul_map_basis_toMatrix [Fintype ι₁] [Fintype ι₂] (B : M₁ →ₗ[R] M₂ →ₗ[R] S)
     (b₁ : Module.Basis ι₁ R M₁) (b₂ : Module.Basis ι₂ R M₂) (c₁ : ι₁' → M₁) (c₂ : ι₂' → M₂) :
     ((b₁.toMatrix c₁).map (algebraMap R S))ᵀ * toMatrix₂Aux R (b₁ : ι₁ → M₁) (b₂ : ι₂ → M₂) B *
         ((b₂.toMatrix c₂).map (algebraMap R S)) =
       toMatrix₂Aux R c₁ c₂ B := by
-  ext i j
-  simp only [toMatrix₂Aux_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.map_apply,
-    Module.Basis.toMatrix_apply, Finset.sum_mul]
-  -- Expand `B` over `b₁` and `b₂` with Mathlib's basis expansion, then align the two double
-  -- sums: the matrix side sums over the second index outermost, the expansion over the first.
-  rw [← LinearMap.sum_repr_mul_repr_mul b₁ b₂ (c₁ i) (c₂ j),
-    Finsupp.sum_fintype _ _ fun _ ↦ by simp]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Finsupp.sum_fintype _ _ fun _ ↦ by simp]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  -- The second coordinate's scalar has to cross `B (b₁ k) (b₂ l)`, which `Algebra.commutes` does.
-  simp only [Algebra.smul_def]
-  rw [mul_assoc, ← Algebra.commutes]
+  simp only [← toMatrix₂Aux_sum_smul, Module.Basis.sum_toMatrix_smul_self]
 
 variable {M₁' M₂' : Type*} [AddCommMonoid M₁'] [Module R M₁'] [AddCommMonoid M₂'] [Module R M₂']
 

@@ -541,7 +541,7 @@ theorem traceRadical_starPositiveFunctional (htr : IsMarkovTrace ℂ (δ : ℂ) 
 trace-radical quotient `htr.Quotient n`, packaged as a faithful `TauCeti.StarPositiveFunctional`
 whose underlying linear map is `LinearMap.quotientTrace`. -/
 def quotientStarPositiveFunctional (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     StarPositiveFunctional (htr.Quotient n) :=
   (htr.starPositiveFunctional hδ n).quotientTrace (htr.map_mul_comm n)
 
@@ -549,15 +549,14 @@ def quotientStarPositiveFunctional (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
 `LinearMap.quotientTrace`. -/
 @[simp]
 theorem toLinearMap_quotientStarPositiveFunctional (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     (htr.quotientStarPositiveFunctional hδ n).toLinearMap =
       (tr n).quotientTrace (htr.map_mul_comm n) :=
   (htr.starPositiveFunctional hδ n).toLinearMap_quotientTrace (htr.map_mul_comm n)
 
 /-- Evaluating `quotientStarPositiveFunctional` computes `LinearMap.quotientTrace`. -/
 theorem quotientStarPositiveFunctional_apply (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar]
-    (x : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) (x : htr.Quotient n) :
     htr.quotientStarPositiveFunctional hδ n x =
       (tr n).quotientTrace (htr.map_mul_comm n) x :=
   LinearMap.congr_fun (htr.toLinearMap_quotientStarPositiveFunctional hδ n) x
@@ -565,22 +564,20 @@ theorem quotientStarPositiveFunctional_apply (htr : IsMarkovTrace ℂ (δ : ℂ)
 /-- On a quotient class `mk x`, `quotientStarPositiveFunctional` evaluates to `tr n x`. -/
 @[simp]
 theorem quotientStarPositiveFunctional_mk (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar]
-    (x : TemperleyLieb ℂ (δ : ℂ) n) :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) (x : TemperleyLieb ℂ (δ : ℂ) n) :
     htr.quotientStarPositiveFunctional hδ n (Ideal.Quotient.mk (htr.traceRadical n) x) = tr n x :=
   (htr.starPositiveFunctional hδ n).quotientTrace_mk (htr.map_mul_comm n) x
 
 /-- Evaluating `quotientStarPositiveFunctional` at `1` gives `δ ^ n`. -/
 @[simp]
 theorem quotientStarPositiveFunctional_one (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     htr.quotientStarPositiveFunctional hδ n 1 = (δ : ℂ) ^ n := by
   rw [htr.quotientStarPositiveFunctional_apply, LinearMap.quotientTrace_one, htr.map_one]
 
 /-- The positive quotient trace is tracial. -/
 theorem quotientStarPositiveFunctional_mul_comm (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar]
-    (x y : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) (x y : htr.Quotient n) :
     htr.quotientStarPositiveFunctional hδ n (x * y) =
       htr.quotientStarPositiveFunctional hδ n (y * x) :=
   (htr.starPositiveFunctional hδ n).quotientTrace_mul_comm (htr.map_mul_comm n) x y
@@ -590,22 +587,21 @@ exactly when `x = 0`. -/
 @[simp]
 theorem quotientStarPositiveFunctional_star_mul_self_eq_zero_iff
     (htr : IsMarkovTrace ℂ (δ : ℂ) tr) (hδ : δ ∈ jonesLoopParameters) (n : ℕ)
-    [(htr.traceRadical n).IsStar] (x : htr.Quotient n) :
+    (x : htr.Quotient n) :
     htr.quotientStarPositiveFunctional hδ n (star x * x) = 0 ↔ x = 0 :=
   (htr.starPositiveFunctional hδ n).quotientTrace_star_mul_self_eq_zero_iff
     (htr.map_mul_comm n) x
 
 /-- The positive quotient trace has trivial GNS null space. -/
 theorem nullSubmodule_quotientStarPositiveFunctional (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     (htr.quotientStarPositiveFunctional hδ n).nullSubmodule = ⊥ :=
   (htr.starPositiveFunctional hδ n).nullSubmodule_quotientTrace (htr.map_mul_comm n)
 
 /-- Separation principle for `quotientStarPositiveFunctional`: elements with equal pairings against
 all elements are equal. -/
 theorem eq_of_forall_quotientStarPositiveFunctional_mul_eq (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
-    {a b : htr.Quotient n}
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} {a b : htr.Quotient n}
     (h : ∀ x, htr.quotientStarPositiveFunctional hδ n (x * a) =
       htr.quotientStarPositiveFunctional hδ n (x * b)) :
     a = b := by
@@ -618,8 +614,7 @@ theorem eq_of_forall_quotientStarPositiveFunctional_mul_eq (htr : IsMarkovTrace 
 /-- `quotientStrandIncl` scales the unnormalized `quotientStarPositiveFunctional` by `δ`. -/
 @[simp]
 theorem quotientStarPositiveFunctional_quotientStrandIncl (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar]
-    [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) (x : htr.Quotient n) :
     htr.quotientStarPositiveFunctional hδ (n + 1) (htr.quotientStrandIncl n x) =
       (δ : ℂ) * htr.quotientStarPositiveFunctional hδ n x := by
   rw [htr.quotientStarPositiveFunctional_apply, htr.quotientStarPositiveFunctional_apply,
@@ -628,7 +623,7 @@ theorem quotientStarPositiveFunctional_quotientStrandIncl (htr : IsMarkovTrace �
 /-- The **normalized faithful positive trace** `δ⁻ⁿ • quotientStarPositiveFunctional` on
 `htr.Quotient n`. -/
 noncomputable def normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     StarPositiveFunctional (htr.Quotient n) where
   toLinearMap := ((δ : ℂ)⁻¹ ^ n) • (htr.quotientStarPositiveFunctional hδ n).toLinearMap
   square_nonneg x := by
@@ -639,15 +634,14 @@ noncomputable def normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) tr
 
 /-- Evaluating `normalizedQuotientTrace` scales `quotientStarPositiveFunctional` by `δ⁻¹ ^ n`. -/
 theorem normalizedQuotientTrace_apply (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
-    (x : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} (x : htr.Quotient n) :
     htr.normalizedQuotientTrace hδ n x =
       (δ : ℂ)⁻¹ ^ n * htr.quotientStarPositiveFunctional hδ n x := (rfl)
 
 /-- The linear map underlying the normalized positive trace is the algebraic quotient
 trace scaled by the inverse loop parameter to the power `n`. -/
 theorem toLinearMap_normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     (htr.normalizedQuotientTrace hδ n).toLinearMap =
       ((δ : ℂ) ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n) := by
   ext x
@@ -657,22 +651,21 @@ theorem toLinearMap_normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) 
 /-- `normalizedQuotientTrace` is a state: it sends `1` to `1`. -/
 @[simp]
 theorem normalizedQuotientTrace_one (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     htr.normalizedQuotientTrace hδ n 1 = 1 := by
   rw [normalizedQuotientTrace_apply, htr.quotientStarPositiveFunctional_one, inv_pow,
     inv_mul_cancel₀ (pow_ne_zero n (isUnit_of_mem_jonesLoopParameters hδ).ne_zero)]
 
 /-- `normalizedQuotientTrace` is tracial on `htr.Quotient n`. -/
 theorem normalizedQuotientTrace_mul_comm (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
-    (x y : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} (x y : htr.Quotient n) :
     htr.normalizedQuotientTrace hδ n (x * y) = htr.normalizedQuotientTrace hδ n (y * x) := by
   simp only [normalizedQuotientTrace_apply, htr.quotientStarPositiveFunctional_mul_comm]
 
 /-- `normalizedQuotientTrace` is faithful on `htr.Quotient n`. -/
 @[simp]
 theorem nullSubmodule_normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :
     (htr.normalizedQuotientTrace hδ n).nullSubmodule = ⊥ := by
   ext
   simp [StarPositiveFunctional.mem_nullSubmodule_iff_apply_star_mul_self_eq_zero,
@@ -684,8 +677,7 @@ theorem nullSubmodule_normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ
 /-- `normalizedQuotientTrace` is invariant along the tower inclusions `quotientStrandIncl`. -/
 @[simp]
 theorem normalizedQuotientTrace_quotientStrandIncl (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
-    [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} (x : htr.Quotient n) :
     htr.normalizedQuotientTrace hδ (n + 1) (htr.quotientStrandIncl n x) =
       htr.normalizedQuotientTrace hδ n x := by
   rw [← StarPositiveFunctional.toLinearMap_apply, ← StarPositiveFunctional.toLinearMap_apply
@@ -697,8 +689,7 @@ theorem normalizedQuotientTrace_quotientStrandIncl (htr : IsMarkovTrace ℂ (δ 
 /-- The first-strand shift preserves the normalized quotient trace. -/
 @[simp↓]
 theorem normalizedQuotientTrace_quotientShift (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
-    [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} (x : htr.Quotient n) :
     htr.normalizedQuotientTrace hδ (n + 1) (htr.quotientShift n x) =
       htr.normalizedQuotientTrace hδ n x := by
   rw [← StarPositiveFunctional.toLinearMap_apply, ← StarPositiveFunctional.toLinearMap_apply

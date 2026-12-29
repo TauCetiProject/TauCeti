@@ -16,9 +16,13 @@ An embedding of complex shapes `e : c.Embedding c'` which reflects the relations
 (`ComplexShape.Embedding.IsRelIff`) and whose index map `e.f` is surjective identifies the two
 shapes: it carries previous and next indices of `c` to those of `c'`
 (`ComplexShape.Embedding.prev_f_of_surjective`, `ComplexShape.Embedding.next_f_of_surjective`).
-So the restriction of a complex along `e` has, at every index `j`, the homology of the complex at
-`e.f j` (`HomologicalComplex.restrictionHomologyIsoOfSurjective`), naturally in the complex
-(`HomologicalComplex.homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom`) and
+So the restriction of a complex along `e` has, at every index `j`, the cycles and the homology of
+the complex at `e.f j` (`HomologicalComplex.restrictionCyclesIsoOfSurjective`,
+`HomologicalComplex.restrictionHomologyIsoOfSurjective`), compatibly with the classes of cycles
+(`HomologicalComplex.homologyπ_restrictionHomologyIsoOfSurjective_hom`,
+`HomologicalComplex.homologyπ_restrictionHomologyIsoOfSurjective_inv`), naturally in the complex
+(`HomologicalComplex.cyclesMap_restrictionMap_restrictionCyclesIsoOfSurjective_hom`,
+`HomologicalComplex.homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom`) and
 sending the class of a cycle to the class of the same cycle
 (`HomologicalComplex.liftCycles_homologyπ_restrictionHomologyIsoOfSurjective_hom`). This
 is Mathlib's `HomologicalComplex.restrictionHomologyIso`, whose compatibility hypotheses on
@@ -27,7 +31,10 @@ identification of the short complexes of the restriction at `j` and of the compl
 (`HomologicalComplex.restrictionScIsoOfSurjective`,
 `HomologicalComplex.homologyMap_restrictionScIsoOfSurjective_hom`). In particular, restriction
 along such an embedding preserves and reflects quasi-isomorphisms
-(`HomologicalComplex.quasiIso_restrictionMap_iff_of_surjective`). Such embeddings are given by
+(`HomologicalComplex.quasiIso_restrictionMap_iff_of_surjective`), and the restriction has
+projective cycles, or cycles which split off, where the complex does
+(`HomologicalComplex.projective_restriction_cycles_of_surjective`,
+`HomologicalComplex.isSplitMono_restriction_iCycles_of_surjective`). Such embeddings are given by
 bijections of indices compatible with the relations (`ComplexShape.Embedding.mk'`); they are used
 to read a complex, or the pages of a spectral sequence, in other coordinates.
 
@@ -35,14 +42,18 @@ The renumbering `n ↦ n + k` of chain complexes indexed by `ℤ` is such an emb
 (`ComplexShape.embeddingDown'Add_f_surjective`). For it, the comparison is stated with the
 transports `HomologicalComplex.XIsoOfEq` between degrees `n + k` and `n'` with `n + k = n'`
 (`ChainComplex.restrictionAddHomologyIso`), so that it applies to the shifted complexes that
-appear in long exact sequences, such as `n ↦ n + 2` and `n ↦ n - 2`.
+appear in long exact sequences, such as `n ↦ n + 2` and `n ↦ n - 2`. The maps in homology induced
+by chain maps out of and into such a restriction are computed on classes of cycles
+(`ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap`,
+`ChainComplex.liftCycles_homologyπ_homologyMap_restrictionAddHomologyIso_hom`).
 
 ## Main definitions
 
 * `HomologicalComplex.restrictionScIsoOfSurjective`: the short complexes of a restriction along a
   surjective embedding of complex shapes.
-* `HomologicalComplex.restrictionHomologyIsoOfSurjective`: the homology of a restriction along a
-  surjective embedding of complex shapes.
+* `HomologicalComplex.restrictionCyclesIsoOfSurjective`,
+  `HomologicalComplex.restrictionHomologyIsoOfSurjective`: the cycles and the homology of a
+  restriction along a surjective embedding of complex shapes.
 * `ChainComplex.restrictionAddHomologyIso`: the homology of the restriction of a chain complex
   indexed by `ℤ` along `n ↦ n + k`, in degree `n`, is its homology in degree `n + k`.
 -/
@@ -85,6 +96,103 @@ noncomputable def restrictionHomologyIsoOfSurjective (K : HomologicalComplex C c
     (K.restriction e).homology j ≅ K.homology j' :=
   K.restrictionHomologyIso e _ j _ rfl rfl rfl hj rfl
     (by rw [← hj, e.prev_f_of_surjective he j]) (by rw [← hj, e.next_f_of_surjective he j])
+
+/-- The cycles of the restriction of a complex along a surjective embedding of complex shapes which
+reflects the relations are the cycles of the complex at the corresponding index `j'`, the image of
+`j`. -/
+noncomputable def restrictionCyclesIsoOfSurjective (K : HomologicalComplex C c') (j : ι)
+    (j' : ι') (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j] :
+    (K.restriction e).cycles j ≅ K.cycles j' :=
+  K.restrictionCyclesIso e j _ rfl hj rfl (by rw [← hj, e.next_f_of_surjective he j])
+
+/-- `restrictionCyclesIsoOfSurjective` is compatible with the inclusions of the cycles. -/
+@[reassoc (attr := simp)]
+lemma restrictionCyclesIsoOfSurjective_hom_iCycles (K : HomologicalComplex C c') (j : ι)
+    (j' : ι') (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j] :
+    (K.restrictionCyclesIsoOfSurjective e he j j' hj).hom ≫ K.iCycles j' =
+      (K.restriction e).iCycles j ≫ (K.restrictionXIso e hj).hom :=
+  K.restrictionCyclesIso_hom_iCycles ..
+
+/-- The inverse of `restrictionCyclesIsoOfSurjective` is compatible with the inclusions of the
+cycles. -/
+@[reassoc (attr := simp)]
+lemma restrictionCyclesIsoOfSurjective_inv_iCycles (K : HomologicalComplex C c') (j : ι)
+    (j' : ι') (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j] :
+    (K.restrictionCyclesIsoOfSurjective e he j j' hj).inv ≫ (K.restriction e).iCycles j =
+      K.iCycles j' ≫ (K.restrictionXIso e hj).inv :=
+  K.restrictionCyclesIso_inv_iCycles ..
+
+/-- At the index `e.f j` itself, where `(K.restriction e).X j` is `K.X (e.f j)` by definition, the
+inverse of `restrictionCyclesIsoOfSurjective` followed by the inclusion of the cycles of the
+restriction is the inclusion of the cycles of `K`. Not `@[simp]`: `simp` rewrites the left-hand
+side with `restrictionCyclesIsoOfSurjective_inv_iCycles` instead. -/
+@[reassoc]
+lemma restrictionCyclesIsoOfSurjective_inv_iCycles_self (K : HomologicalComplex C c') (j : ι)
+    [K.HasHomology (e.f j)] [(K.restriction e).HasHomology j] :
+    (K.restrictionCyclesIsoOfSurjective e he j _ rfl).inv ≫ (K.restriction e).iCycles j =
+      K.iCycles (e.f j) := by
+  -- `restrictionXIso` at `rfl` is `eqToIso rfl`, the identity
+  rw [restrictionCyclesIsoOfSurjective_inv_iCycles, restrictionXIso, eqToIso_refl, Iso.refl_inv]
+  exact Category.comp_id _
+
+/-- `restrictionCyclesIsoOfSurjective` is compatible with the corestrictions of the differentials
+to the cycles. -/
+@[reassoc]
+lemma toCycles_restrictionCyclesIsoOfSurjective_hom (K : HomologicalComplex C c') (i j : ι)
+    (i' j' : ι') (hi : e.f i = i') (hj : e.f j = j') [K.HasHomology j']
+    [(K.restriction e).HasHomology j] :
+    (K.restriction e).toCycles i j ≫ (K.restrictionCyclesIsoOfSurjective e he j j' hj).hom =
+      (K.restrictionXIso e hi).hom ≫ K.toCycles i' j' := by
+  subst hi hj
+  rw [← cancel_mono (K.iCycles _)]
+  simp [restrictionXIso]
+
+/-- The comparison `restrictionHomologyIsoOfSurjective` sends the class of a cycle to the class of
+the corresponding cycle under `restrictionCyclesIsoOfSurjective`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_restrictionHomologyIsoOfSurjective_hom (K : HomologicalComplex C c') (j : ι)
+    (j' : ι') (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j] :
+    (K.restriction e).homologyπ j ≫ (K.restrictionHomologyIsoOfSurjective e he j j' hj).hom =
+      (K.restrictionCyclesIsoOfSurjective e he j j' hj).hom ≫ K.homologyπ j' :=
+  K.homologyπ_restrictionHomologyIso_hom ..
+
+/-- The inverse of `restrictionHomologyIsoOfSurjective` sends the class of a cycle to the class of
+the corresponding cycle under `restrictionCyclesIsoOfSurjective`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_restrictionHomologyIsoOfSurjective_inv (K : HomologicalComplex C c') (j : ι)
+    (j' : ι') (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j] :
+    K.homologyπ j' ≫ (K.restrictionHomologyIsoOfSurjective e he j j' hj).inv =
+      (K.restrictionCyclesIsoOfSurjective e he j j' hj).inv ≫ (K.restriction e).homologyπ j :=
+  K.homologyπ_restrictionHomologyIso_inv ..
+
+include he in
+/-- If the cycles of `K` at `j' = e.f j` are projective, then so are those of its restriction along
+a surjective embedding of complex shapes at `j`. -/
+lemma projective_restriction_cycles_of_surjective (K : HomologicalComplex C c') {j : ι} {j' : ι'}
+    (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j]
+    [Projective (K.cycles j')] : Projective ((K.restriction e).cycles j) :=
+  Projective.of_iso (K.restrictionCyclesIsoOfSurjective e he j j' hj).symm inferInstance
+
+include he in
+/-- If the cycles of `K` split off at `j' = e.f j`, then so do those of its restriction along a
+surjective embedding of complex shapes at `j`. -/
+lemma isSplitMono_restriction_iCycles_of_surjective (K : HomologicalComplex C c') {j : ι}
+    {j' : ι'} (hj : e.f j = j') [K.HasHomology j'] [(K.restriction e).HasHomology j]
+    [IsSplitMono (K.iCycles j')] : IsSplitMono ((K.restriction e).iCycles j) := by
+  have h := K.restrictionCyclesIsoOfSurjective_inv_iCycles e he j j' hj
+  rw [Iso.inv_comp_eq] at h
+  rw [h]
+  infer_instance
+
+/-- The comparison `restrictionCyclesIsoOfSurjective` is natural in the complex. -/
+@[reassoc (attr := simp)]
+lemma cyclesMap_restrictionMap_restrictionCyclesIsoOfSurjective_hom
+    {K L : HomologicalComplex C c'} (φ : K ⟶ L) (j : ι) (j' : ι') (hj : e.f j = j')
+    [K.HasHomology j'] [L.HasHomology j'] [(K.restriction e).HasHomology j]
+    [(L.restriction e).HasHomology j] :
+    cyclesMap (restrictionMap φ e) j ≫ (L.restrictionCyclesIsoOfSurjective e he j j' hj).hom =
+      (K.restrictionCyclesIsoOfSurjective e he j j' hj).hom ≫ cyclesMap φ j' :=
+  restrictionCyclesIso_hom_naturality φ e ..
 
 /-- The comparison `restrictionHomologyIsoOfSurjective` is natural in the complex. -/
 @[reassoc (attr := simp)]
@@ -244,6 +352,28 @@ lemma comp_restriction_embeddingDown'Add_d_eq_zero_iff {n n' m m' : ℤ} (hn : n
   rw [restriction_embeddingDown'Add_d, Category.assoc, XIsoOfEq_hom_comp_d,
     ← K.d_comp_XIsoOfEq_hom hm, ← Category.assoc, ← cancel_mono (K.XIsoOfEq hm).hom, zero_comp]
 
+variable {K k} in
+/-- A chain map `φ` out of the restriction of `K` along `n ↦ n + k` sends a cycle of `K` in degree
+`n' = n + k` to a cycle in degree `n`. -/
+lemma comp_XIsoOfEq_hom_f_d_eq_zero {L : ChainComplex C ℤ}
+    (φ : K.restriction (ComplexShape.embeddingDown'Add 1 k) ⟶ L) {n n' m m' : ℤ}
+    (hn : n + k = n') (hm : m + k = m') {A : C} (z : A ⟶ K.X n') (hz : z ≫ K.d n' m' = 0) :
+    (z ≫ (K.XIsoOfEq hn.symm).hom ≫ φ.f n) ≫ L.d n m = 0 := by
+  have h := (K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn hm
+    (z ≫ (K.XIsoOfEq hn.symm).hom)).2 (by simpa using hz)
+  rw [Category.assoc, Category.assoc, φ.comm, ← Category.assoc, ← Category.assoc, h, zero_comp]
+
+variable {K k} in
+/-- A chain map `φ` into the restriction of `K` along `n ↦ n + k` sends a cycle in degree `n` to a
+cycle of `K` in degree `n' = n + k`. -/
+lemma comp_f_XIsoOfEq_hom_d_eq_zero {L : ChainComplex C ℤ}
+    (φ : L ⟶ K.restriction (ComplexShape.embeddingDown'Add 1 k)) {n n' m m' : ℤ}
+    (hn : n + k = n') (hm : m + k = m') {A : C} (z : A ⟶ L.X n) (hz : z ≫ L.d n m = 0) :
+    (z ≫ φ.f n ≫ (K.XIsoOfEq hn).hom) ≫ K.d n' m' = 0 := by
+  have h := (K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn hm (z ≫ φ.f n)).1
+    (by rw [Category.assoc, φ.comm, reassoc_of% hz, zero_comp])
+  rwa [Category.assoc z] at h
+
 variable [CategoryWithHomology C]
 
 /-- The homology of the restriction of `K` along the renumbering `n ↦ n + k` in degree `n` is the
@@ -309,5 +439,41 @@ lemma homologyMap_restrictionAddHomologyIso_inv (φ : K ⟶ L) (n n' : ℤ) (hn 
         homologyMap (restrictionMap φ (ComplexShape.embeddingDown'Add 1 k)) n := by
   rw [Iso.comp_inv_eq, Category.assoc, homologyMap_restrictionMap_restrictionAddHomologyIso_hom,
     Iso.inv_hom_id_assoc]
+
+variable {k}
+
+/-- The map from the homology of `K` in degree `n' = n + k` to that of `L` in degree `n` induced by
+a chain map `φ` out of the restriction of `K` along `n ↦ n + k` sends the class of a cycle to the
+class of its image under `φ`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap
+    (φ : K.restriction (ComplexShape.embeddingDown'Add 1 k) ⟶ L) {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ K.X n') (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m') (hz : z ≫ K.d n' m' = 0) :
+    K.liftCycles z m' hm' hz ≫ K.homologyπ n' ≫ (K.restrictionAddHomologyIso k n n' hn).inv ≫
+        homologyMap φ n =
+      L.liftCycles (z ≫ (K.XIsoOfEq hn.symm).hom ≫ φ.f n) m hm
+          (comp_XIsoOfEq_hom_f_d_eq_zero φ hn (by simp at hm hm'; omega) z hz) ≫
+        L.homologyπ n := by
+  rw [liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc K k hn z m m' hm hm' hz,
+    homologyπ_naturality, liftCycles_comp_cyclesMap_assoc]
+  simp only [Category.assoc]
+
+/-- The map from the homology of `L` in degree `n` to that of `K` in degree `n' = n + k` induced by
+a chain map `φ` into the restriction of `K` along `n ↦ n + k` sends the class of a cycle to the
+class of its image under `φ`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_homologyMap_restrictionAddHomologyIso_hom
+    (φ : L ⟶ K.restriction (ComplexShape.embeddingDown'Add 1 k)) {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ L.X n) (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m') (hz : z ≫ L.d n m = 0) :
+    L.liftCycles z m hm hz ≫ L.homologyπ n ≫ homologyMap φ n ≫
+        (K.restrictionAddHomologyIso k n n' hn).hom =
+      K.liftCycles (z ≫ φ.f n ≫ (K.XIsoOfEq hn).hom) m' hm'
+          (comp_f_XIsoOfEq_hom_d_eq_zero φ hn (by simp at hm hm'; omega) z hz) ≫
+        K.homologyπ n' := by
+  rw [homologyπ_naturality_assoc, liftCycles_comp_cyclesMap_assoc,
+    liftCycles_homologyπ_restrictionAddHomologyIso_hom K k hn _ m m' hm hm']
+  simp only [Category.assoc]
 
 end ChainComplex

@@ -59,7 +59,7 @@ for parameters in the closed unit ball.
 * `TauCeti.perturbedFlow f h hf hh hc`: the flow of the field
   `(x, s) ↦ (-∇ f x - ∑ᵢ a(s)ᵢ ∇ hᵢ x, 0)` on `E × EuclideanSpace ℝ ι`, where `a` is the cutoff of
   the parameter. `TauCeti.contDiff_perturbedFlow` says it is `C¹` jointly in time, space and
-  parameter (`TauCeti.contDiff_perturbedFlow_of_contDiff`: `C^{n+1}` for `C^{n+2}` data), and
+  parameter (`TauCeti.contDiff_perturbedFlow_of_contDiff`: `C^n` for `C^{n+1}` data), and
   `TauCeti.perturbedFlow_apply_of_norm_le` that, for `‖s‖ ≤ 1`, it is the
   negative-gradient flow of `perturb f h s`, with the parameter carried along
   (`TauCeti.snd_perturbedFlow_apply`); `TauCeti.perturbedFlow_congr`: it does not depend on the
@@ -887,26 +887,21 @@ theorem perturbedFlow_congr {K' : ℝ≥0} (hf : LipschitzWith K (∇ f)) (hf' :
     ((flowOfLipschitz_congr _ _).trans (perturbedFlow_eq_flowOfLipschitz hf' hh hc).symm)
 
 /-- **Higher regularity of the perturbed flow**: if `f` and the perturbing functions are
-`C^{n+2}`, the perturbed flow is `C^{n+1}` jointly in time, the initial condition and the
-parameter. -/
-theorem contDiff_perturbedFlow_of_contDiff (n : ℕ) (hfs : ContDiff ℝ (n + 2) f)
+`C^{n+1}`, the perturbed flow is `C^n` jointly in time, the initial condition and the parameter, for
+every `n : ℕ∞`. The hypothesis `hh` is only used to define the flow. -/
+theorem contDiff_perturbedFlow_of_contDiff (n : ℕ∞) (hfs : ContDiff ℝ (n + 1) f)
     (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) (hhs : ∀ i, ContDiff ℝ (n + 2) (h i)) :
-    ContDiff ℝ (n + 1) (Function.uncurry (perturbedFlow f h hf hh hc)) := by
-  have e : (((n + 1 : ℕ) : ℕ∞) : WithTop ℕ∞) + 1 = n + 2 := by
-    push_cast
-    rw [add_assoc, one_add_one_eq_two]
-  have hF : ContDiff ℝ (((n + 1 : ℕ) : ℕ∞) : WithTop ℕ∞) (perturbedField f h) :=
-    contDiff_perturbedField_of (by rw [e]; exact hfs) fun i ↦ by rw [e]; exact hhs i
+    (hc : ∀ i, HasCompactSupport (h i)) (hhs : ∀ i, ContDiff ℝ (n + 1) (h i)) :
+    ContDiff ℝ n (Function.uncurry (perturbedFlow f h hf hh hc)) := by
   rw [perturbedFlow_eq_flowOfLipschitz]
-  exact contDiff_flowOfLipschitz n _ _ (by exact_mod_cast hF)
+  exact contDiff_flowOfLipschitz n _ _ (contDiff_perturbedField_of hfs hhs)
 
 /-- **The perturbed flow is `C¹`**, jointly in time, the initial condition and the parameter. -/
 theorem contDiff_perturbedFlow (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i)) :
     ContDiff ℝ 1 (Function.uncurry (perturbedFlow f h hf hh hc)) := by
-  simpa using contDiff_perturbedFlow_of_contDiff 0 (by simpa using hfs) hf hh hc
-    fun i ↦ by simpa using hh i
+  simpa using contDiff_perturbedFlow_of_contDiff 1 (by simpa [one_add_one_eq_two] using hfs) hf hh
+    hc fun i ↦ by simpa [one_add_one_eq_two] using hh i
 
 /-- **The parameter is constant along the perturbed flow.** -/
 @[simp]
@@ -1099,7 +1094,7 @@ theorem fst_fderiv_perturbedFlow_apply_eq_neg_integral (hfs : ContDiff ℝ 2 f)
   have hcont : Continuous fun σ ↦ -(N σ (b σ)) := by
     have hN' : Continuous fun σ ↦ N σ := continuous_fderiv_negativeGradientFlow_neg f hf hfs x
     have horb : Continuous fun σ ↦ φ σ x :=
-      (contDiff_negativeGradientFlow f hf hfs).continuous.comp
+      (contDiff_negativeGradientFlow f hf (n := 0) (hfs.of_le (by simp))).continuous.comp
         (continuous_id.prodMk continuous_const)
     have hb : Continuous b := continuous_finsetSum _ fun i _ ↦ continuous_const.smul
       ((((hh i).gradient_right (m := 1) (by norm_num)).continuous).comp horb)
