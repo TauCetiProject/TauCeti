@@ -49,6 +49,8 @@ its adelic points.
 
 * `TauCeti.PointTopology.instContinuousMulWithConv`: the convolution product on the points of a
   bialgebra is continuous.
+* `TauCeti.PointTopology.instSeparatelyContinuousMulWithConv`: on points with values in the base
+  ring it is separately continuous for every topology on that ring.
 * `TauCeti.PointTopology.instContinuousInvWithConv`: the convolution inverse on the points of a
   Hopf algebra is continuous.
 * `TauCeti.PointTopology.isTopologicalGroup`: the points of a Hopf algebra form a topological
@@ -71,6 +73,8 @@ its adelic points.
 * `TauCeti.PointTopology.coe_baseChangeConvHomeomorph_symm`: for a bialgebra, the inverse of the
   base-change homeomorphism of points is the convolution-monoid isomorphism
   `AlgHom.baseChangePointsMulEquiv`.
+* `TauCeti.PointTopology.baseChangePointsContinuousMulEquiv`: base change as an equivalence of
+  topological monoids of points.
 
 ## References
 
@@ -106,6 +110,28 @@ instance instContinuousMulWithConv : ContinuousMul (WithConv (H →ₐ[k] R)) wh
     · exact (continuous_eval_ofConv _).comp continuous_snd
 
 end Bialgebra
+
+section BaseRing
+
+variable [Bialgebra k H] [TopologicalSpace k]
+
+/-- The convolution product on the points of a bialgebra with values in the base ring `k` is
+separately continuous, for every topology on `k`: for fixed `g`, the values of `f * g` and `g * f`
+at `h` are values of `f` at elements of `H`. -/
+instance instSeparatelyContinuousMulWithConv :
+    SeparatelyContinuousMul (WithConv (H →ₐ[k] k)) where
+  continuous_const_mul {g} := continuous_withConv_iff.2 fun h ↦ by
+    refine (continuous_eval_ofConv
+      (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).left i) • (ℛ k h).right i)).congr fun f ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp
+  continuous_mul_const {g} := continuous_withConv_iff.2 fun h ↦ by
+    refine (continuous_eval_ofConv
+      (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).right i) • (ℛ k h).left i)).congr fun f ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp [mul_comm]
+
+end BaseRing
 
 section HopfAlgebra
 
@@ -351,6 +377,48 @@ theorem coe_baseChangeConvHomeomorph_symm :
   rw [Homeomorph.symm_apply_eq]
   ext a
   simp
+
+open scoped TensorProduct
+
+/-- Base change identifies the topological monoids of points. The forward map extends a point
+of `A` to `K ⊗[k] A` and the inverse restricts along `a ↦ 1 ⊗ a`. -/
+noncomputable def baseChangePointsContinuousMulEquiv :
+    WithConv (A →ₐ[k] R) ≃ₜ* WithConv (K ⊗[k] A →ₐ[K] R) :=
+  AlgHom.baseChangePointsMulEquiv.toContinuousMulEquiv fun s ↦ by
+    rw [← coe_baseChangeConvHomeomorph_symm]
+    exact Homeomorph.isOpen_preimage _
+
+/-- Extending a point uses the convolution monoid equivalence. -/
+@[simp]
+theorem baseChangePointsContinuousMulEquiv_apply (x : WithConv (A →ₐ[k] R)) :
+    baseChangePointsContinuousMulEquiv (K := K) x =
+      AlgHom.baseChangePointsMulEquiv (K := K) x := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- Its inverse restricts a point along the canonical map into the tensor product. -/
+@[simp]
+theorem baseChangePointsContinuousMulEquiv_symm_apply (x : WithConv (K ⊗[k] A →ₐ[K] R)) :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R)).symm x =
+      (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm x := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- Forgetting continuity recovers the convolution monoid equivalence. -/
+@[simp]
+theorem toMulEquiv_baseChangePointsContinuousMulEquiv :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R) :
+      WithConv (A →ₐ[k] R) ≃* WithConv (K ⊗[k] A →ₐ[K] R)) =
+      AlgHom.baseChangePointsMulEquiv := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- The underlying homeomorphism is the inverse of restriction of points. -/
+@[simp]
+theorem toHomeomorph_baseChangePointsContinuousMulEquiv :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R)).toHomeomorph =
+      (baseChangeConvHomeomorph k K A R).symm := by
+  apply Homeomorph.ext
+  intro x
+  rw [coe_baseChangeConvHomeomorph_symm]
+  exact baseChangePointsContinuousMulEquiv_apply x
 
 end BaseChangeMulEquiv
 

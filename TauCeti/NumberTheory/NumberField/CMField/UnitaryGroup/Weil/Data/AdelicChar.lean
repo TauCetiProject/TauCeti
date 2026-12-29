@@ -23,6 +23,7 @@ number `c` with `|c|² = |d|` at an idele class `d`, and `c conj m > 0` for some
 * `TauCeti.WeilData.infinityType_adelicChar`: the infinity type of `χ_𝔸 = υ |·|^{−1/2}` is
   algebraic, with exponent `0` on `Φ` and `−1` on the conjugate embeddings.
 * `TauCeti.WeilData.adelicChar_mk`: at the class of an idele `d`, `χ_𝔸(d) = υ(d) / √|d|`.
+* `TauCeti.WeilData.conj_adelicChar_mk`: `conj χ_𝔸(d) = υ(d)⁻¹ / √|d|`.
 * `TauCeti.WeilData.adelicChar_of_mem_normOneIdeles`: on the norm-one ideles, `χ_𝔸 = υ`.
 * `TauCeti.WeilData.norm_map_finitePart_adelicChar`: for every ring endomorphism `σ` of `ℂ`,
   `|σ(χ_𝔸(y))| = ‖y‖^{−1/2}` at every finite idele `y`.
@@ -41,7 +42,10 @@ of the proofs of `New.Space.Splitting.homSource_zeroTerm_pairWeil` and
 riemann-hypothesis repository at commit `bc0e48a9c6`. The conjugate norms
 `TauCeti.WeilData.norm_map_finitePart_adelicChar` are a step of `New.Parameters.norm_gal_vacuumRoot`
 in `src/New/Derivatives/Field/WeilData.lean` of the same repository, here derived from
-`MonoidHom.norm_map_eq_ideleNorm_rpow` instead of a reciprocity law.
+`MonoidHom.norm_map_eq_ideleNorm_rpow` instead of a reciprocity law. The evaluation
+`TauCeti.WeilData.conj_adelicChar_mk` is a step of `New.pairWeil_schrodingerOp_of_mem_supportedOn`
+in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean (https://github.com/lsernau/grh-lean
+at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -121,6 +125,14 @@ theorem adelicChar_mk (d : IdeleGroup (𝓞 E) E) :
   rw [adelicChar_apply, ideleClassNorm_mk, Complex.cpow_neg, Real.sqrt_eq_rpow,
     Complex.ofReal_cpow hpos.le]
   norm_num
+
+open GlobalNumberFields in
+/-- At the class of an idele `d`, `conj χ_𝔸(d) = υ(d)⁻¹ / √|d|`, as `υ` has modulus one. -/
+theorem conj_adelicChar_mk (d : IdeleGroup (𝓞 E) E) :
+    conj (W.adelicChar (d : IdeleClassGroup (𝓞 E) E) : ℂ) =
+      (W.υ d : ℂ)⁻¹ * ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
+  rw [W.adelicChar_mk, map_mul, map_inv₀, Complex.conj_ofReal,
+    ← Complex.inv_eq_conj (W.isSplitting.norm_apply _)]
 
 open GlobalNumberFields _root_.NumberField.IsCMField in
 /-- On a norm-one idele `d`, one whose norm to the maximal real subfield is `1`, the character

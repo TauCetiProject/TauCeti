@@ -75,6 +75,9 @@ variable, such as for the cup product in Tate cohomology.
   an isomorphism.
 * `CategoryTheory.ShortComplex.ShortExact.exists_cycles_lift_δ`: the connecting map of a short
   exact sequence of complexes, computed on all cycles at once through a pullback lift.
+* `CategoryTheory.ShortComplex.ShortExact.homologyMap_comp_δ_of_defect`: for maps between two short
+  exact sequences that commute with the differentials of the middle terms only up to a defect `h`,
+  the connecting maps satisfy `H(e) ≫ δ = δ ≫ H(a) + H(h)`; the case `h = 0` is naturality.
 * `CategoryTheory.ShortComplex.ShortExact.δ_eq_homologyMap_comp_shiftIso_hom_app`: the connecting
   map of a short exact sequence of cochain complexes is induced by a cochain map
   `ψ : S.X₃ ⟶ S.X₁⟦1⟧` once a section of `S.X₂ ⟶ S.X₃` in one degree has differential `σ' d + f ψ`.
@@ -363,6 +366,90 @@ lemma exists_cycles_lift_δ {i j : ι} (hij : c.Rel i j) :
     simp [← cancel_mono (S.X₃.iCycles i)]
   have := hS.δ_eq i j hij (a₃ ≫ S.X₃.iCycles i) (by simp) a₂ h₂ a₁ h₁ _ rfl
   rwa [e₃] at this
+
+end CategoryTheory.ShortComplex.ShortExact
+
+/-! ### Maps that commute with the differential up to a defect
+
+Let `S` and `T` be short exact sequences of complexes, with morphisms of complexes
+`a : S.X₁ ⟶ T.X₁` and `e : S.X₃ ⟶ T.X₃`, and let `b` be compatible maps between the terms of `S.X₂`
+and `T.X₂` that commute with the differential only up to a map `h` from the quotient complex to the
+subcomplex, `b ≫ d = d ≫ b + g ≫ h ≫ f`. Then `H(e) ≫ δ = δ ≫ H(a) + H(h)`.
+
+For `X` over `T` over a base `k`, with `K` the Koszul filtration on the absolute forms
+`Ω^•_{X/k}`, an example is the multiplication by a function `r` on `T` on the sequence
+`K^1/K^2 ⟶ K^0/K^2 ⟶ K^0/K^1`: it commutes with the differentials of the outer terms, and its
+defect on the middle term is the exterior product with `dr`. The formula is then the Leibniz rule
+for `δ` (Katz–Oda, *On the differentiation of de Rham cohomology classes with respect to
+parameters*, §2). -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open HomologicalComplex Limits
+
+variable {S T : ShortComplex (HomologicalComplex C c)} (hS : S.ShortExact) (hT : T.ShortExact)
+  {i j : ι} (hij : c.Rel i j) (a : S.X₁ ⟶ T.X₁) (e : S.X₃ ⟶ T.X₃)
+  {bi : S.X₂.X i ⟶ T.X₂.X i} {bj : S.X₂.X j ⟶ T.X₂.X j} {h : S.X₃.X i ⟶ T.X₁.X j}
+
+include hS hT in
+/-- The defect sends cycles to cycles. -/
+lemma iCycles_comp_defect_comp_d (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι) :
+    (S.X₃.iCycles i ≫ h) ≫ T.X₁.d j k = 0 := by
+  have := hT.mono_f
+  by_cases hij : c.Rel i j; swap
+  · -- both differentials in `hd` vanish, so the defect is zero
+    have := hS.epi_g
+    have h0 : h = 0 := by
+      rw [← cancel_epi (S.g.f i), ← cancel_mono (T.f.f j)]
+      simpa [S.X₂.shape i j hij, T.X₂.shape i j hij] using hd.symm
+    simp [h0]
+  obtain ⟨P, p, x₂, x₁, h₂, h₁, _, _, _⟩ := hS.exists_cycles_lift_δ hij
+  have := hS.mono_f
+  have hx₁ : x₁ ≫ S.X₁.d j k = 0 := by
+    rw [← cancel_mono (S.f.f k), Category.assoc, ← S.f.comm, reassoc_of% h₁, d_comp_d, comp_zero,
+      zero_comp]
+  have key : x₂ ≫ S.g.f i ≫ h ≫ T.f.f j = x₂ ≫ bi ≫ T.X₂.d i j - x₁ ≫ a.f j ≫ T.f.f j := by
+    rw [hd, ← hf, reassoc_of% h₁, Preadditive.comp_add, add_sub_cancel_left]
+  rw [← cancel_epi p, ← cancel_mono (T.f.f k), comp_zero, zero_comp]
+  calc _ = (x₂ ≫ S.g.f i ≫ h ≫ T.f.f j) ≫ T.X₂.d j k := by simp [reassoc_of% h₂]
+    _ = 0 := by simp [key, reassoc_of% hx₁]
+
+/-- The formula `H(e) ≫ δ = δ ≫ H(a) + H(h)` on cycles. -/
+lemma homologyπ_homologyMap_comp_δ_of_defect (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hg : bi ≫ T.g.f i = S.g.f i ≫ e.f i)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι)
+    (hk : c.next j = k) :
+    S.X₃.homologyπ i ≫ HomologicalComplex.homologyMap e i ≫ hT.δ i j hij =
+      S.X₃.homologyπ i ≫ hS.δ i j hij ≫ HomologicalComplex.homologyMap a j +
+        T.X₁.liftCycles (S.X₃.iCycles i ≫ h) k hk
+          (hS.iCycles_comp_defect_comp_d hT a hf hd k) ≫ T.X₁.homologyπ j := by
+  subst hk
+  obtain ⟨P, p, x₂, x₁, h₂, h₁, hx₁, _, hδ⟩ := hS.exists_cycles_lift_δ hij
+  rw [← cancel_epi p]
+  have hT' := hT.δ_eq i j hij (p ≫ S.X₃.iCycles i ≫ e.f i) (by simp) (x₂ ≫ bi)
+    (by rw [Category.assoc, hg, reassoc_of% h₂]) (x₁ ≫ a.f j + p ≫ S.X₃.iCycles i ≫ h)
+    (by simp [hd, ← hf, reassoc_of% h₁, reassoc_of% h₂]) _ rfl
+  have e₂ : T.X₃.liftCycles (p ≫ S.X₃.iCycles i ≫ e.f i) j (c.next_eq' hij) (by simp) =
+      p ≫ HomologicalComplex.cyclesMap e i := by simp [← cancel_mono (T.X₃.iCycles i)]
+  rw [e₂] at hT'
+  rw [HomologicalComplex.homologyπ_naturality_assoc, ← Category.assoc, hT']
+  simp only [Preadditive.comp_add, reassoc_of% hδ, HomologicalComplex.homologyπ_naturality]
+  simp only [← Category.assoc, ← Preadditive.add_comp]
+  congr 1
+  simp [← cancel_mono (T.X₁.iCycles j)]
+
+/-- The formula `H(e) ≫ δ = δ ≫ H(a) + H(h)`, for a map `H` on homology induced by the defect. -/
+theorem homologyMap_comp_δ_of_defect (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hg : bi ≫ T.g.f i = S.g.f i ≫ e.f i)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι)
+    (hk : c.next j = k) (H : S.X₃.homology i ⟶ T.X₁.homology j)
+    (hH : S.X₃.homologyπ i ≫ H = T.X₁.liftCycles (S.X₃.iCycles i ≫ h) k hk
+      (hS.iCycles_comp_defect_comp_d hT a hf hd k) ≫ T.X₁.homologyπ j) :
+    HomologicalComplex.homologyMap e i ≫ hT.δ i j hij =
+      hS.δ i j hij ≫ HomologicalComplex.homologyMap a j + H := by
+  rw [← cancel_epi (S.X₃.homologyπ i), Preadditive.comp_add, hH,
+    hS.homologyπ_homologyMap_comp_δ_of_defect hT hij a e hf hg hd k hk]
 
 end CategoryTheory.ShortComplex.ShortExact
 

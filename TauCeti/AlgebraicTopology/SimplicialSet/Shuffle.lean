@@ -231,6 +231,24 @@ lemma d_constZeroChain :
   ext x
   simp [Fin.sum_univ_two]
 
+/-- The cone on simplicial chains of `Δ[a]` is natural in the coefficient object. -/
+@[reassoc]
+lemma coneChain_chainComplexFunctor_map_app_f {T' : C} (u : T ⟶ T') (m : ℕ) :
+    coneChain a T m ≫ (((chainComplexFunctor C).map u).app (Δ[a] : SSet.{w})).f (m + 1) =
+      (((chainComplexFunctor C).map u).app (Δ[a] : SSet.{w})).f m ≫ coneChain a T' m := by
+  ext x
+  rw [ιChainComplex_coneChain_assoc, SSet.ιChainComplex_chainComplexFunctor_map_app_f,
+    SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc, ιChainComplex_coneChain]
+
+/-- Collapsing every vertex onto the vertex `0` is natural in the coefficient object. -/
+@[reassoc]
+lemma constZeroChain_chainComplexFunctor_map_app_f {T' : C} (u : T ⟶ T') :
+    constZeroChain a T ≫ (((chainComplexFunctor C).map u).app (Δ[a] : SSet.{w})).f 0 =
+      (((chainComplexFunctor C).map u).app (Δ[a] : SSet.{w})).f 0 ≫ constZeroChain a T' := by
+  ext x
+  rw [ιChainComplex_constZeroChain_assoc, SSet.ιChainComplex_chainComplexFunctor_map_app_f,
+    SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc, ιChainComplex_constZeroChain]
+
 /-- The cone from the vertex `(0, 0)`, as a map raising the degree of the simplicial chains of
 `Δ[a] ⊗ Δ[b]` by one.  It is a contracting homotopy in positive degrees
 (`SSet.stdSimplex.prodConeChain_d`). -/

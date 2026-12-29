@@ -57,6 +57,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.exists_apply_eq_apply_iterate`: for `0 < T`, the time-`t` map with `t ≥ N • T` is a
   time-`s` map, `0 ≤ s < T`, after at least `N` iterates of the time-`T` map.
 * `Flow.nsmul_apply_eq_self`: a point fixed at time `L` is fixed at every multiple of `L`.
+* `Flow.frequently_apply_eq_self_of_apply_eq_self`: if a point returns to itself at a positive time
+  of a directed Archimedean ordered time monoid, it does so at arbitrarily late times.
 * `Flow.orbit_eq_of_apply_eq_self`: if a point returns to itself at a positive time of an
   Archimedean ordered time monoid, every point of its orbit has the same orbit. For a semiflow the
   orbit is the forward orbit.
@@ -78,6 +80,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   by `c`.
 * `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
   invariant under its reversal and under its time changes.
+* `Flow.isInvariant_reverse_iff`: a set is invariant under the reversed flow exactly when it is
+  invariant under the flow.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
 * `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
@@ -86,6 +90,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   compact set sufficiently long after time `s` is in the backward-invariant set at time `s`.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
+* `Flow.tendsto_apply_add_of_tendsto`, `Flow.tendsto_apply_of_tendsto_sub`: if `ϕ (a n) (x n)`
+  converges, so do the points at the times `e + a n`, and at times whose differences with `a n`
+  converge.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
 * `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
 * `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
@@ -300,6 +307,15 @@ theorem nsmul_apply_eq_self [AddMonoid τ] {ϕ : Flow τ α} {x : α} {L : τ} (
   rw [map_nsmul]
   exact Function.IsFixedPt.iterate hx n
 
+/-- A point that returns to itself at a positive time returns to itself at arbitrarily late times,
+for a directed Archimedean ordered time monoid. -/
+theorem frequently_apply_eq_self_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ]
+    [IsDirectedOrder τ] [Archimedean τ] {ϕ : Flow τ α} {x : α} {L : τ} (hL : 0 < L)
+    (hx : ϕ L x = x) : ∃ᶠ t in Filter.atTop, ϕ t x = x :=
+  Filter.frequently_atTop.2 fun s ↦
+    let ⟨n, hn⟩ := Archimedean.arch s hL
+    ⟨n • L, hn, nsmul_apply_eq_self hx n⟩
+
 /-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` has the same orbit as
 `x`. The times form an Archimedean ordered monoid; for a semiflow, whose times are the nonnegative
 reals, the orbit is the forward orbit. -/
@@ -448,6 +464,12 @@ theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNe
     {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
   fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
 
+/-- A set is invariant under the reversed flow if and only if it is invariant under the flow. -/
+@[simp]
+theorem isInvariant_reverse_iff [SubtractionCommMonoid τ] [ContinuousNeg τ] {ϕ : Flow τ α}
+    {s : Set α} : IsInvariant ϕ.reverse s ↔ IsInvariant ϕ s :=
+  ⟨fun h ↦ ϕ.reverse_reverse ▸ h.flow_reverse, IsInvariant.flow_reverse⟩
+
 /-- A set invariant under a flow is invariant under every time change of it. -/
 theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]
     {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) (c : τ) : IsInvariant (ϕ.timeChange c) s :=
@@ -529,6 +551,33 @@ theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y�
     ((Filter.not_eventually.1 hK).mono fun n hn ↦ ⟨t n, abs_le.1 (not_le.1 hn).le, rfl⟩)
     (hy.prodMk_nhds hz)
   exact h s hs
+
+/-- **Convergence after a fixed time.** If `ϕ (a n) (x n) → u`, then `ϕ (e + a n) (x n) → ϕ e u` for
+every time `e`. -/
+theorem tendsto_apply_add_of_tendsto [AddMonoid τ] (ϕ : Flow τ α) {ι : Type*} {l : Filter ι}
+    {x : ι → α} {a : ι → τ} {u : α} (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (e : τ) : Filter.Tendsto (fun n ↦ ϕ (e + a n) (x n)) l (nhds (ϕ e u)) :=
+  (((ϕ.continuous_toFun e).tendsto u).comp hu).congr fun _ ↦ (ϕ.map_add _ _ _).symm
+
+/-- **Convergence along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of
+the times converge to `e`, then `ϕ (c n) (x n) → ϕ e u`. -/
+theorem tendsto_apply_of_tendsto_sub [AddGroup τ] (ϕ : Flow τ α) {ι : Type*} {l : Filter ι}
+    {x : ι → α} {a c : ι → τ} {u : α} {e : τ}
+    (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (he : Filter.Tendsto (fun n ↦ c n - a n) l (nhds e)) :
+    Filter.Tendsto (fun n ↦ ϕ (c n) (x n)) l (nhds (ϕ e u)) :=
+  ((ϕ.cont'.tendsto (e, u)).comp (he.prodMk_nhds hu)).congr fun n ↦
+    ((congrArg (ϕ · (x n)) (sub_add_cancel (c n) (a n)).symm).trans (ϕ.map_add _ _ _)).symm
+
+/-- **Limits along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of the
+times converge to `e`, then the limit of `ϕ (c n) (x n)` is `ϕ e u`. -/
+theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {x : ι → α} {a c : ι → τ} {u f : α} {e : τ}
+    (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (hf : Filter.Tendsto (fun n ↦ ϕ (c n) (x n)) l (nhds f))
+    (he : Filter.Tendsto (fun n ↦ c n - a n) l (nhds e)) :
+    ϕ e u = f :=
+  tendsto_nhds_unique (ϕ.tendsto_apply_of_tendsto_sub hu he) hf
 
 /-- **Homotopy along flow lines.** Two maps into a space `Z` embedded in `α` which send each `y` to
 the flow line of `p y` at the times `τ₀ y` and `τ₁ y` are homotopic, provided the flow line stays

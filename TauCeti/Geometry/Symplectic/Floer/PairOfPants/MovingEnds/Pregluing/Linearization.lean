@@ -230,8 +230,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   · simpa only [hρ] using tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq
       hJeq hK hx huq hF hUx hdUx
   filter_upwards [eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le ω hH hHs
-    hJq hJqp hT₀ hJeq hK hx hxp huq hF hv hvp (fun z _ ↦ hvF z) (fun ζ _ ↦ hvB ζ) hUx hdUx hvx
-    hdvx hκ hux' hdux' hvx' hdvx' (by positivity : 0 < min δ 1 / 2),
+    hJq hJqp hT₀ hJeq hK hx hxp huq hF (S₀ := 0) (fun _ _ ↦ hv.contDiffAt) hvp (fun z _ ↦ hvF z)
+    hUx hdUx hvx hdvx hκ hux' hdux' hvx' hdvx' (by positivity : 0 < min δ 1 / 2),
     eventually_ge_atTop (T₀ + 2)] with R hRn hRbig
   have hR1 : 1 ≤ R := by linarith
   refine memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart ω hΩ hJ hKs hKt
@@ -248,7 +248,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   · refine ⟨fun h ↦ absurd h (by linarith), fun _ ↦ ?_⟩
     rw [floerConformalJetCoeff_preglueEnd_comp_eq_of_add_one_lt ω
       (Hv := fun p ↦ positiveEndHamiltonian H inf p.2)
-      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hζ)
+      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω (hH _) hHs' (hT₀.trans hζ)
+        (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
         (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 hf)
       hx1 hxp huq hv hvp hvF hR1 (by linarith) hζN, sub_self, norm_zero]
     positivity

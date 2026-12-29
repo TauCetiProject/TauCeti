@@ -19,11 +19,11 @@ neighbourhood `U` of `x` and a function `f` smooth on `U` with `T φ = ∫ φ �
 function `φ` supported in `U`. It is a relatively closed subset of `Ω` contained in the support of
 `T`.
 
-Off its singular support, `T` is one smooth function: the local smooth representatives agree on
-overlaps, because a continuous function is determined by its integrals against test functions,
-and glue to a function smooth on `Ω \ singularSupport T`. In particular `T` has empty singular
-support exactly when it is a function smooth on `Ω`. This is the form in which regularity
-theorems, such as elliptic regularity, give smooth solutions.
+Off its singular support, `T` is one smooth function: for values in a Banach space, the local smooth
+representatives agree on overlaps, because a continuous function is determined by its integrals
+against test functions, and glue to a function smooth on `Ω \ singularSupport T`. In particular `T`
+has empty singular support exactly when it is a function smooth on `Ω`. This is the form in which
+regularity theorems, such as elliptic regularity, give smooth solutions.
 
 ## Main declarations
 
@@ -44,8 +44,9 @@ theorems, such as elliptic regularity, give smooth solutions.
   singular support.
 * `Distribution.singularSupport_eq_empty_iff`: the singular support is empty exactly when the
   distribution is a function smooth on `Ω`.
-* `Distribution.singularSupport_mapCLM_subset`: a continuous linear map of the values does not
-  enlarge the singular support.
+* `Distribution.singularSupport_mapCLM_subset`: a continuous linear map of the values into a Banach
+  space does not enlarge the singular support.
+* `Distribution.singularSupport_conj`: complex conjugation preserves the singular support.
 
 ## References
 
@@ -204,9 +205,9 @@ theorem singularSupport_sub_subset (S T : 𝓓'(Ω, F)) :
     (S - T).singularSupport ⊆ S.singularSupport ∪ T.singularSupport := by
   simpa [sub_eq_add_neg] using singularSupport_add_subset S (-T)
 
-/-- A continuous linear map of the values does not enlarge the singular support: where `T` is a
-smooth function `f` and `F` is complete, the distribution `A ∘ T` is the smooth function `A ∘ f`;
-if `F` is not complete, `T` and hence `A ∘ T` vanish there. -/
+/-- A continuous linear map of the values into a Banach space `F'` does not enlarge the singular
+support: where `T` is a smooth function `f` and `F` is complete, the distribution `A ∘ T` is the
+smooth function `A ∘ f`; if `F` is not complete, `T` and hence `A ∘ T` vanish there. -/
 theorem singularSupport_mapCLM_subset {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
     [CompleteSpace F'] (A : F →L[ℝ] F') (T : 𝓓'(Ω, F)) :
     (mapCLM A T).singularSupport ⊆ T.singularSupport := by
@@ -221,6 +222,15 @@ theorem singularSupport_mapCLM_subset {F' : Type*} [NormedAddCommGroup F'] [Norm
   -- Without completeness every integral in `F` is `0`, so `T`, hence `A ∘ T`, vanishes near `x`.
   refine ⟨U, hU, hxU, fun _ ↦ 0, contDiffOn_const, fun φ hφ ↦ ?_⟩
   simp [mapCLM_apply, hT φ hφ, integral_of_not_completeSpace hF]
+
+/-- Complex conjugation does not change the singular support of a complex distribution. -/
+@[simp]
+theorem singularSupport_conj (T : 𝓓'(Ω, ℂ)) :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).singularSupport = T.singularSupport :=
+  (singularSupport_mapCLM_subset _ T).antisymm (by
+    simpa only [mapCLM_conj_mapCLM_conj] using
+      singularSupport_mapCLM_subset Complex.conjCLE.toContinuousLinearMap
+        (mapCLM Complex.conjCLE.toContinuousLinearMap T))
 
 /-! ### The distribution is a smooth function off its singular support -/
 

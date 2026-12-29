@@ -10,18 +10,23 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.LinearAlgebra.Matrix.Unique
 
 /-!
-# Reduced products and reduced matrix rings
+# Reduced rings, reduced products and reduced matrix rings
+
+In a reduced ring an element is determined by its square and its cube
+(`TauCeti.eq_of_sq_eq_sq_of_pow_three_eq`).
 
 A product of monoids with zero is reduced exactly when every factor is (`TauCeti.isReduced_pi_iff`;
 Mathlib supplies the instance for the converse direction).  A matrix ring over a nonzero reduced
 semiring is reduced exactly when it has at most one index (`Matrix.isReduced_iff_subsingleton`):
 for `i ≠ j` the matrix unit `Eᵢⱼ` is nonzero and squares to zero.
 
-Together these read off the shape of a reduced ring from an Artin--Wedderburn decomposition: every
-matrix block has size one.
+The last two results read off the shape of a reduced ring from an Artin--Wedderburn decomposition:
+every matrix block has size one.
 
 ## Main results
 
+* `TauCeti.eq_of_sq_eq_sq_of_pow_three_eq`: two elements of a reduced ring with the same square
+  and the same cube are equal.
 * `TauCeti.isReduced_pi_iff`: a product of monoids with zero is reduced if and only if every factor
   is.
 * `Matrix.subsingleton_of_isReduced`: a reduced matrix ring over a nonzero semiring has at most one
@@ -39,6 +44,24 @@ therefore rewrites along `Subsingleton.elim` first.
 -/
 
 public section
+
+/-- In a reduced ring, commutative or not, an element is determined by its square and its cube. -/
+theorem TauCeti.eq_of_sq_eq_sq_of_pow_three_eq {A : Type*} [Ring A] [IsReduced A] {z w : A}
+    (h₂ : z ^ 2 = w ^ 2) (h₃ : z ^ 3 = w ^ 3) : z = w := by
+  -- In a reduced ring `a ^ 2 * d = 0` implies `a * d * a = 0`, and this implies `a * d = 0`.
+  have key {a : A} (h : a ^ 2 * (z - w) = 0) : a * (z - w) = 0 := by
+    have h₁ : a * (z - w) * a = 0 := IsReduced.eq_zero _ ⟨2, by
+      calc (a * (z - w) * a) ^ 2 = a * (z - w) * (a ^ 2 * (z - w)) * a := by
+            simp only [sq, mul_assoc]
+        _ = 0 := by rw [h, mul_zero, zero_mul]⟩
+    exact IsReduced.eq_zero _ ⟨2, by rw [sq, ← mul_assoc, h₁, zero_mul]⟩
+  have hz : z ^ 2 * (z - w) = 0 := by
+    rw [mul_sub, sub_eq_zero]
+    calc z ^ 2 * z = w ^ 3 := (pow_succ z 2).symm.trans h₃
+      _ = z ^ 2 * w := by rw [pow_succ, h₂]
+  have hw : w ^ 2 * (z - w) = 0 := by rw [← h₂, hz]
+  refine sub_eq_zero.1 (IsReduced.eq_zero _ ⟨2, ?_⟩)
+  rw [sq, sub_mul, key hz, key hw, sub_self]
 
 /-- **A product of monoids with zero is reduced exactly when every factor is.**  A nilpotent element
 of one factor extends by zero, via `Pi.single`, to a nilpotent element of the product. -/

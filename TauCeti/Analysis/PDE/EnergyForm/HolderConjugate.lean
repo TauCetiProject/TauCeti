@@ -34,6 +34,9 @@ all of `W^{1,q}_0(Ω)`. This is how the `W^{1,p}` theory of the Dirichlet proble
 * `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`: the
   equation `a(u, v) = -∫_Ω ⟪F, ∇v⟫` holds for every `v ∈ W^{1,q}_0(Ω)` exactly when it holds for
   every `v ∈ C_c^∞(Ω)`.
+* `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_ofExponentLEL_eq`: on a domain of
+  finite measure, a weak solution in `W^{1,p}_0(Ω)`, tested against `C_c^∞(Ω)`, is for `s ≤ p` a
+  solution in `W^{1,s}_0(Ω)`, tested against `W^{1,t}_0(Ω)` for the exponent `t` conjugate to `s`.
 * `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq`: for `2 ≤ q`, on
   a domain of finite measure, it holds for every `v ∈ W^{1,q}_0(Ω)` exactly when it holds for every
   `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`, provided every such `v` has the gradient of an element of
@@ -150,6 +153,30 @@ theorem UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction
         simp only [Set.mem_ofPred_eq, (hφ φ).1, (hφ φ).2]
         exact hu φ
     exact hsub v.property
+
+/-- **Lowering the exponent of a weak solution.** On a set of finite measure, let `a` be
+measurable and uniformly elliptic on `Ω`, let `s ≤ p`, let `t` be the exponent conjugate to `s` and
+let `F ∈ Lˢ(Ω; ℝⁿ)`. A weak solution `u ∈ W^{1,p}_0(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, tested against
+`C_c^∞(Ω)`, is a solution in `W^{1,s}_0(Ω)`, tested against `W^{1,t}_0(Ω)`: the exponent-lowered
+function has the same gradient, so it solves the same equation against test functions, and
+`TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction` applies. -/
+theorem UniformlyEllipticOn.forall_energyFormIntegral_ofExponentLEL_eq [DecidableEq ι]
+    [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))] {s t : ℝ≥0∞}
+    [Fact (1 ≤ s)] [Fact (1 ≤ t)] [s.HolderConjugate t] (hsp : s ≤ p)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hF : MemLp F s (mu.restrict Omega)) {u : W1p0 mu Omega p}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), ∫ x in Omega, matrixBilinearForm (a x)
+        (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
+      -∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    (v : W1p0 mu Omega t) :
+    energyFormIntegral (mu.restrict Omega) a 0 0
+        (jetField (W1p0.ofExponentLEL hsp u : W1p mu Omega s))
+        (jetField (v : W1p mu Omega t)) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega t) x⟫_ℝ ∂mu :=
+  (h.forall_energyFormIntegral_eq_iff_forall_testFunction ha hF _).2 (fun φ => by
+    rw [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE, hu φ]) v
 
 /-- **The `W^{1,q}_0(Ω)` test class.** Let `Ω` have finite measure and `2 ≤ q`, and suppose that
 every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient of an element of `W^{1,q}_0(Ω)`. A function
