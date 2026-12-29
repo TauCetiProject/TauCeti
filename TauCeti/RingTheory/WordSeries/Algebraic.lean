@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WordSeries.Inverse
 public import TauCeti.RingTheory.WordSeries.Polynomial
 public import TauCeti.RingTheory.WordSeries.ProperSystem
-public import TauCeti.RingTheory.WordSeries.Support
 import Mathlib.Basic.Finite.Sum
 
 /-!
@@ -16,7 +14,8 @@ import Mathlib.Basic.Finite.Sum
 
 A word series over a commutative semiring is *algebraic* when it is the sum of its constant term and
 a component of the solution of a proper algebraic system with finitely many unknowns. Only the
-number of unknowns is finite; the alphabet is arbitrary.
+number of unknowns is finite; the alphabet is arbitrary, but an algebraic series only involves
+letters of a system that defines it, so finitely many.
 
 The algebraic series form a subalgebra that contains the polynomials, and over a commutative ring
 this subalgebra is closed under inverses. For sums, products and inverses, an unknown is adjoined to
@@ -53,6 +52,9 @@ coefficients.
 * `TauCeti.WordSeries.IsAlgebraicSeries.map`: algebraic series under a change of coefficients.
 * `TauCeti.WordSeries.IsAlgebraicSeries.ofLanguage_support`: the characteristic series of the
   support of an algebraic series with coefficients `0` and `1`.
+* `TauCeti.WordSeries.IsAlgebraicSeries.exists_finset`,
+  `Language.IsAlgebraicSupport.exists_finset`: algebraic series and algebraic supports only involve
+  finitely many letters.
 
 ## References
 
@@ -282,10 +284,8 @@ end IsAlgebraicSeries
 /-- Evaluating a noncommutative polynomial at algebraic series gives an algebraic series. -/
 theorem isAlgebraicSeries_freeAlgebra_lift {F : κ → WordSeries ι R}
     (hF : ∀ k, IsAlgebraicSeries (F k)) (q : FreeAlgebra R κ) :
-    IsAlgebraicSeries (FreeAlgebra.lift R F q) := by
-  suffices h : (FreeAlgebra.lift R F).range ≤ algebraicSubalgebra R ι from h ⟨q, rfl⟩
-  rw [← Algebra.adjoin_range_eq_range_freeAlgebra_lift, Algebra.adjoin_le_iff]
-  exact Set.range_subset_iff.2 hF
+    IsAlgebraicSeries (FreeAlgebra.lift R F q) :=
+  q.lift_mem (S := algebraicSubalgebra R ι) fun _ _ k _ => hF k
 
 /-- Substituting algebraic series for the unknowns of a polynomial gives an algebraic series. -/
 theorem isAlgebraicSeries_substSystem {r : κ → WordSeries ι R} (hr : ∀ k, IsAlgebraicSeries (r k))
@@ -313,6 +313,19 @@ theorem IsAlgebraicSeries.map {S : Type*} [CommSemiring S] (hf : IsAlgebraicSeri
   algebraize [φ]
   refine ⟨κ, hκ, _, _, k, hp.baseChange S, hr.baseChange S, ?_⟩
   rw [RingHom.algebraMap_toAlgebra, constantCoeff_map, ← map_C, ← map_add, h]
+
+/-- An algebraic series only involves finitely many letters. -/
+theorem IsAlgebraicSeries.exists_finset (hf : IsAlgebraicSeries f) :
+    ∃ s : Finset ι, ∀ w, coeff w f ≠ 0 → ∀ i ∈ w.toList, i ∈ s := by
+  obtain ⟨κ, _, p, r, k, hp, hr, h⟩ := hf
+  have hs : {i | ∃ k, ∃ u ∈ ((FreeAlgebra.basisFreeMonoid R (ι ⊕ κ)).repr (p k)).support,
+      .inl i ∈ u.toList}.Finite := by
+    simp only [Set.ofPred_exists, ← exists_prop]
+    exact Set.finite_iUnion fun k => Set.Finite.biUnion (Finset.finite_toSet _) fun u _ =>
+      (List.finite_toSet u.toList).preimage Sum.inl_injective.injOn
+  have hrk : r k ∈ supported R (hs.toFinset : Set ι) := hr.mem_supported hp
+    (fun k u hu i hi => by simpa using ⟨k, u, hu, hi⟩) k
+  exact ⟨hs.toFinset, mem_supported.1 (h ▸ add_mem (C_mem_supported _) hrk)⟩
 
 /-- If every coefficient of an algebraic series over `R` is `0` or `1`, then the characteristic
 series of its support is algebraic over every commutative semiring `S` with a homomorphism
@@ -344,6 +357,13 @@ language is an algebraic support over `R`. -/
 theorem IsAlgebraicSeries.isAlgebraicSupport_of_ofLanguage [Nontrivial R]
     (hL : IsAlgebraicSeries (ofLanguage R L)) : L.IsAlgebraicSupport R :=
   support_ofLanguage (R := R) L ▸ hL.isAlgebraicSupport_support
+
+/-- The words of an algebraic support only involve finitely many letters. -/
+theorem _root_.Language.IsAlgebraicSupport.exists_finset (hL : L.IsAlgebraicSupport R) :
+    ∃ s : Finset ι, ∀ l ∈ L, ∀ i ∈ l, i ∈ s := by
+  obtain ⟨f, hf, rfl⟩ := hL
+  obtain ⟨s, hs⟩ := hf.exists_finset
+  exact ⟨s, fun l hl => by simpa using hs (.ofList l) (mem_support.1 hl)⟩
 
 end AlgebraicSupport
 

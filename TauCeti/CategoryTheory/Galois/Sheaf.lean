@@ -199,6 +199,14 @@ def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ 
 
 variable {G}
 
+omit [IsTopologicalGroup G] in
+/-- Forgetting the action after inclusion gives the fiber map on points. -/
+theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
+    (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
+  -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
+  -- takes in fiberFunctor. Neither changes its value or the carrier.
+  (rfl)
+
 /-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
 -- The germ map uses the inverse equivalence by reduction.
 @[expose]
@@ -213,7 +221,8 @@ theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction Fintyp
     (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
     homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
       homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
-  Action.homPresheafObjEquiv_map (toAction G) X f φ t
+  (Action.homPresheafObjEquiv_map (toAction G) X f φ t).trans
+    (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
 
 omit [IsTopologicalGroup G] in
 /-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
@@ -236,8 +245,14 @@ theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) :=
   Action.isSheaf_homPresheaf (toAction G)
-    (fun h ↦ mem_jointlySurjectiveTopology_iff.1 h)
-    (fun f k t v h ↦ exists_fiberFunctor_pullback f k t v h) X
+    (fun h s ↦ by
+      obtain ⟨T, f, hf, t, ht⟩ := mem_jointlySurjectiveTopology_iff.1 h s
+      exact ⟨T, f, hf, t, (toAction_map_hom_apply f t).trans ht⟩)
+    (fun f k t v h ↦ by
+      have h' := (toAction_map_hom_apply f t).symm.trans (h.trans (toAction_map_hom_apply k v))
+      obtain ⟨p, hp, hp'⟩ := exists_fiberFunctor_pullback f k t v h'
+      exact ⟨p, (toAction_map_hom_apply (pullback.fst f k) p).trans hp,
+        (toAction_map_hom_apply (pullback.snd f k) p).trans hp'⟩) X
 
 /-- Evaluation of germs of `G`-maps into `X` at the point. -/
 noncomputable def evalStalk (X : Action (Type u) G) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
+public import Mathlib.RepresentationTheory.Rep.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import TauCeti.CategoryTheory.Action.Sheaf
 public import TauCeti.RepresentationTheory.FunLeft
@@ -23,6 +24,7 @@ Descent for those maps therefore gives descent for the modules of sections.
 * `Action.modulePresheaf` restricts sections by precomposition.
 * `Action.modulePresheafMap` acts by postcomposition with an intertwiner.
 * `Action.moduleSheaf` bundles the presheaf when the underlying maps form a sheaf.
+* `Action.moduleSheafFunctor` makes this construction functorial in the representation.
 -/
 
 public section
@@ -38,8 +40,6 @@ variable {C : Type*} [Category* C] {G : Type u} [Group G] (F : C ⥤ Action (Typ
   (ρ : Representation Λ G M)
 
 /-- The presheaf of equivariant functions, with restriction by precomposition. -/
--- The finite-site torsor and point equivalences use the invariant subtype directly.
-@[expose]
 noncomputable def modulePresheaf : Cᵒᵖ ⥤ ModuleCat.{u} Λ where
   obj S := ModuleCat.of Λ (ρ.funLeft (F.obj S.unop).V).invariants
   map f := ModuleCat.ofHom
@@ -69,8 +69,6 @@ noncomputable def modulePresheaf : Cᵒᵖ ⥤ ModuleCat.{u} Λ where
       ((congrArg F.map (unop_comp (f := f) (g := k))).trans (F.map_comp k.unop f.unop))
 
 /-- The sections over a site object as equivariant functions. -/
--- These equivalences evaluate the same functions on both sites.
-@[expose]
 noncomputable def modulePresheafObjEquiv (S : C) :
     (modulePresheaf F ρ).obj (op S) ≃ₗ[Λ] (ρ.funLeft (F.obj S).V).invariants :=
   LinearEquiv.refl _ _
@@ -93,6 +91,9 @@ theorem modulePresheafObj_ext {S : C} {φ ψ : (modulePresheaf F ρ).obj (op S)}
 noncomputable def modulePresheafCompForgetIso :
     modulePresheaf F ρ ⋙ forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u} ⋙
       CategoryTheory.forget AddCommGrpCat.{u} ≅ (homPresheaf F).obj ρ.toAction :=
+  -- The action on M in ρ.toAction is MulAction.compHom M ρ, so g acts by ρ g.
+  -- The let below records the underlying type through ToType. Both directions and
+  -- restriction keep the same function, which gives the inverse laws and naturality.
   NatIso.ofComponents (fun S ↦ Equiv.toIso
     { toFun φ := (⟨φ.val, (Representation.mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
         (F.obj S.unop).V →[G] ρ.toAction.V)
@@ -121,7 +122,8 @@ theorem isSheaf_modulePresheaf (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.t
       ((Presheaf.isSheaf_of_iso_iff (modulePresheafCompForgetIso F ρ)).2 h))
 
 /-- The sheaf of equivariant functions when the underlying maps form a sheaf. -/
--- The two site functors act on the underlying presheaves.
+-- The public map_hom equality needs the underlying presheaf of each sheaf
+-- in its source and target types, before the equality can be stated.
 @[expose]
 noncomputable def moduleSheaf (h : Presheaf.IsSheaf J ((homPresheaf F).obj ρ.toAction)) :
     Sheaf J (ModuleCat.{u} Λ) :=
@@ -153,7 +155,7 @@ noncomputable def modulePresheafMap (f : ρ.IntertwiningMap ρ') :
 
 /-- Evaluation of the induced map of presheaves. -/
 @[simp]
-theorem modulePresheafMap_app_apply (f : ρ.IntertwiningMap ρ') (S : C)
+theorem modulePresheafObjEquiv_modulePresheafMap_app (f : ρ.IntertwiningMap ρ') (S : C)
     (φ : (modulePresheaf F ρ).obj (op S)) (s : (F.obj S).V) :
     (modulePresheafObjEquiv F ρ' S ((modulePresheafMap F f).app (op S) φ)).val s =
       f ((modulePresheafObjEquiv F ρ S φ).val s) :=
@@ -173,5 +175,32 @@ theorem modulePresheafMap_comp (f : ρ.IntertwiningMap ρ') (f' : ρ'.Intertwini
   (rfl)
 
 end Map
+
+variable (Λ) in
+/-- Representations give module sheaves when maps into every action satisfy descent. -/
+-- The finite-site equivalence states its unit directly on the presheaves
+-- of equivariant functions. Its type needs the functor's object formula.
+@[expose]
+noncomputable def moduleSheafFunctor
+    (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X)) :
+    Rep.{u} Λ G ⥤ Sheaf J (ModuleCat.{u} Λ) where
+  obj V := moduleSheaf F V.ρ (h V.ρ.toAction)
+  map f := ObjectProperty.homMk (modulePresheafMap F f.hom)
+  map_id V := ObjectProperty.hom_ext _ (modulePresheafMap_id F V.ρ)
+  map_comp f g := ObjectProperty.hom_ext _ (modulePresheafMap_comp F f.hom g.hom)
+
+/-- The functor assigns the sheaf of equivariant functions to a representation. -/
+@[simp]
+theorem moduleSheafFunctor_obj (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X))
+    (V : Rep.{u} Λ G) :
+    (moduleSheafFunctor F Λ h).obj V = moduleSheaf F V.ρ (h V.ρ.toAction) :=
+  (rfl)
+
+/-- The map of sheaves acts by postcomposition with the intertwiner. -/
+@[simp]
+theorem moduleSheafFunctor_map_hom (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X))
+    {V W : Rep.{u} Λ G} (f : V ⟶ W) :
+    ((moduleSheafFunctor F Λ h).map f).hom = modulePresheafMap F f.hom :=
+  (rfl)
 
 end Action

@@ -280,13 +280,12 @@ noncomputable def fromModuleSheaf :
 
 /-- **From representations to sheaves of modules**: a smooth representation of `G` gives the sheaf
 of `G`-maps into it. -/
+-- The unit and counit below use the underlying presheaf in their types.
 @[expose]
 noncomputable def toModuleSheaf :
-    SmoothRep.{u} Λ G ⥤ Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) where
-  obj V := moduleSheaf V.obj.ρ
-  map f := ObjectProperty.homMk (modulePresheafMap f.hom.hom)
-  map_id V := ObjectProperty.hom_ext _ (modulePresheafMap_id V.obj.ρ)
-  map_comp f f' := ObjectProperty.hom_ext _ (modulePresheafMap_comp f.hom.hom f'.hom.hom)
+    SmoothRep.{u} Λ G ⥤ Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) :=
+  (SmoothRep.isSmoothProperty Λ G).ι ⋙
+    Action.moduleSheafFunctor (toAction G) Λ isSheaf_homPresheaf
 
 variable {Λ G}
 
@@ -314,7 +313,8 @@ theorem toModuleSheaf_obj (V : SmoothRep.{u} Λ G) :
 @[simp]
 theorem toModuleSheaf_map_hom {V W : SmoothRep.{u} Λ G} (f : V ⟶ W) :
     ((toModuleSheaf Λ G).map f).hom = modulePresheafMap f.hom.hom :=
-  (rfl)
+  (Action.moduleSheafFunctor_map_hom (toAction G) (Λ := Λ) isSheaf_homPresheaf f.hom).trans
+    (modulePresheafMap_eq f.hom.hom).symm
 
 variable (Λ G)
 
@@ -336,7 +336,8 @@ noncomputable def moduleSheafEquivUnit :
       -- The right side is `modulePresheafMap` applied to the germs of `z`.
       exact (modulePresheafObjEquiv_modulePresheafMap_app ((fromModuleSheaf Λ G).map f).hom.hom S
         ((moduleGermNatTrans F.obj).app (op S) z) s).symm
-    exact ObjectProperty.hom_ext _ h
+    exact ObjectProperty.hom_ext _ (h.trans (congrArg (fun m ↦ moduleGermNatTrans F.obj ≫ m)
+      (toModuleSheaf_map_hom ((fromModuleSheaf Λ G).map f)).symm))
 
 /-- The counit of `moduleSheafEquiv`: evaluation of germs of `G`-maps into a smooth
 representation. -/
@@ -352,6 +353,7 @@ noncomputable def moduleSheafEquivCounit :
     refine (congrArg (evalModuleStalk W.obj.ρ)
       (fromModuleSheaf_map_germ ((toModuleSheaf Λ G).map f) S s φ)).trans ?_
     refine (evalModuleStalk_germ W.obj.ρ S s _).trans ?_
+    rw [toModuleSheaf_map_hom]
     exact (modulePresheafObjEquiv_modulePresheafMap_app f.hom.hom S φ s).trans
       (congrArg f.hom.hom (evalModuleStalk_germ V.obj.ρ S s φ).symm)
 

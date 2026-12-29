@@ -34,6 +34,7 @@ discrete and `M ≠ 0` it has a nonzero section over the left regular `G`-set
 * `ContAction.modulePresheafObjEquivOfBijective`: over a finite `G`-set on which `G` acts simply
   transitively, evaluation at a point identifies `G`-maps into `ρ` with `M`.
 * `ContAction.modulePresheafObjEquivInvariants`: sections over a terminal `G`-set are invariants.
+* `ContAction.modulePresheafMap_eq`: comparison with the shared map for `toAction G`.
 * `ContAction.modulePresheafMap f`: the map of presheaves given by composing `G`-maps with an
   intertwining map `f`.
 
@@ -60,31 +61,36 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 /-- The `Λ`-module of `G`-equivariant maps from the underlying set of a finite continuous `G`-set
 `S` to a representation `ρ` of `G` on `M`. -/
 noncomputable def equivariantMaps (S : ContAction FintypeCat.{u} G) :
-    Submodule Λ ((fiberFunctor G).obj S → M) :=
-  (ρ.funLeft ((fiberFunctor G).obj S)).invariants
+    Submodule Λ (S.obj.V → M) :=
+  (ρ.funLeft S.obj.V).invariants
 
 @[simp]
 theorem mem_equivariantMaps {S : ContAction FintypeCat.{u} G}
-    (φ : (fiberFunctor G).obj S → M) :
+    (φ : S.obj.V → M) :
     φ ∈ equivariantMaps ρ S ↔ ∀ (g : G) s, φ (g • s) = ρ g (φ s) :=
   Representation.mem_invariants_funLeft_iff ρ
 
 /-- The presheaf of `Λ`-modules of `G`-equivariant maps into a representation `ρ` of `G`, on
 finite continuous `G`-sets; restriction is precomposition. -/
+-- The unit of the finite-site equivalence has this presheaf as its target.
+@[expose]
 noncomputable def modulePresheaf : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ ModuleCat.{u} Λ :=
   Action.modulePresheaf (toAction G) ρ
 
 /-- The sections of `modulePresheaf ρ` over `S` are the `G`-maps from `S` into `ρ`. -/
 noncomputable def modulePresheafObjEquiv (S : ContAction FintypeCat.{u} G) :
     (modulePresheaf ρ).obj (op S) ≃ₗ[Λ] equivariantMaps ρ S :=
+  -- The carrier of toAction is the fiber functor's set with its original action.
   Action.modulePresheafObjEquiv (toAction G) ρ S
 
 /-- Restriction of `G`-equivariant maps is precomposition. -/
+@[simp]
 theorem modulePresheafObjEquiv_map_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
-    (φ : (modulePresheaf ρ).obj (op S)) (t : (fiberFunctor G).obj T) :
+    (φ : (modulePresheaf ρ).obj (op S)) (t : T.obj.V) :
     (modulePresheafObjEquiv ρ T ((modulePresheaf ρ).map f.op φ)).val t =
       (modulePresheafObjEquiv ρ S φ).val ((fiberFunctor G).map f t) :=
-  Action.modulePresheafObjEquiv_map_apply (toAction G) ρ f φ t
+  (Action.modulePresheafObjEquiv_map_apply (toAction G) ρ f φ t).trans
+    (congrArg (modulePresheafObjEquiv ρ S φ).val (toAction_map_hom_apply f t))
 
 /-- Sections of `modulePresheaf ρ` are determined by their values. -/
 theorem modulePresheafObj_ext {S : ContAction FintypeCat.{u} G}
@@ -106,8 +112,12 @@ noncomputable def modulePresheafObjEquivOfBijective {S : ContAction FintypeCat.{
   { toFun φ := (modulePresheafObjEquiv ρ S φ).val s₀
     invFun m := (modulePresheafObjEquiv ρ S).symm ⟨fun s ↦ ρ (e.symm s) m,
       (mem_equivariantMaps ρ _).2 fun g s ↦ by rw [he, map_mul, mul_apply_eq_comp]⟩
-    map_add' _ _ := rfl
-    map_smul' _ _ := rfl
+    map_add' φ ψ :=
+      (congrArg (fun u : equivariantMaps ρ S ↦ u.val s₀)
+        (map_add (modulePresheafObjEquiv ρ S) φ ψ))
+    map_smul' c φ :=
+      (congrArg (fun u : equivariantMaps ρ S ↦ u.val s₀)
+        (map_smul (modulePresheafObjEquiv ρ S) c φ))
     left_inv φ := modulePresheafObj_ext ρ fun s ↦ by
       rw [LinearEquiv.apply_symm_apply]
       let ψ := modulePresheafObjEquiv ρ S φ
@@ -165,13 +175,20 @@ noncomputable def modulePresheafMap (f : ρ.IntertwiningMap ρ') :
     modulePresheaf ρ ⟶ modulePresheaf ρ' :=
   Action.modulePresheafMap (toAction G) f
 
+/-- On finite continuous sets the map of presheaves is the shared map for `toAction G`. -/
+-- Keep the finite map head for the simp lemmas on evaluation and identity.
+theorem modulePresheafMap_eq (f : ρ.IntertwiningMap ρ') :
+    modulePresheafMap f = Action.modulePresheafMap (toAction G) f :=
+  (rfl)
+
 /-- `modulePresheafMap f` composes `G`-maps with `f`. -/
+@[simp]
 theorem modulePresheafObjEquiv_modulePresheafMap_app (f : ρ.IntertwiningMap ρ')
     (S : ContAction FintypeCat.{u} G) (φ : (modulePresheaf ρ).obj (op S))
-    (s : (fiberFunctor G).obj S) :
+    (s : S.obj.V) :
     (modulePresheafObjEquiv ρ' S ((modulePresheafMap f).app (op S) φ)).val s =
       f ((modulePresheafObjEquiv ρ S φ).val s) :=
-  Action.modulePresheafMap_app_apply (toAction G) f S φ s
+  Action.modulePresheafObjEquiv_modulePresheafMap_app (toAction G) f S φ s
 
 variable (ρ) in
 /-- The identity intertwining map induces the identity. -/
@@ -211,7 +228,9 @@ Noetherian ring form a finitely generated module. -/
 instance instModuleFiniteModulePresheafObj [IsNoetherianRing Λ] [Module.Finite Λ M]
     (S : (ContAction FintypeCat.{u} G)ᵒᵖ) : Module.Finite Λ ((modulePresheaf ρ).obj S) :=
   have : Finite ((fiberFunctor G).obj S.unop) := inferInstanceAs (Finite S.unop.obj.V)
-  Module.Finite.of_injective (equivariantMaps ρ S.unop).subtype Subtype.val_injective
+  letI : Module.Finite Λ (equivariantMaps ρ S.unop) :=
+    Module.Finite.of_injective (equivariantMaps ρ S.unop).subtype Subtype.val_injective
+  Module.Finite.equiv (modulePresheafObjEquiv ρ S.unop).symm
 
 variable [IsTopologicalGroup G]
 
@@ -220,18 +239,24 @@ whose underlying set is a point, evaluation at that point identifies the `G`-map
 `ρ` with the invariants of `ρ`. -/
 noncomputable def modulePresheafObjEquivInvariants {S : ContAction FintypeCat.{u} G}
     (hS : IsTerminal S) : (modulePresheaf ρ).obj (op S) ≃ₗ[Λ] Representation.invariants ρ :=
-  letI : Unique ((fiberFunctor G).obj S) :=
-    Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
-  { toFun φ := ⟨(modulePresheafObjEquiv ρ S φ).val default, fun g ↦ by
+  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
+  let p : S.obj.V := point.default
+  have unique : ∀ x y : S.obj.V, x = y := fun x y ↦
+    (point.uniq x).trans (point.uniq y).symm
+  { toFun φ := ⟨(modulePresheafObjEquiv ρ S φ).val p, fun g ↦ by
       rw [← (mem_equivariantMaps ρ _).1 (modulePresheafObjEquiv ρ S φ).property,
-        Subsingleton.elim (g • default) default]⟩
+        unique (g • p) p]⟩
     invFun v := (modulePresheafObjEquiv ρ S).symm ⟨fun _ ↦ v,
       (mem_equivariantMaps ρ _).2 fun g _ ↦ (v.property g).symm⟩
-    map_add' _ _ := rfl
-    map_smul' _ _ := rfl
+    map_add' φ ψ := Subtype.ext
+      (congrArg (fun u : equivariantMaps ρ S ↦ u.val p)
+        (map_add (modulePresheafObjEquiv ρ S) φ ψ))
+    map_smul' c φ := Subtype.ext
+      (congrArg (fun u : equivariantMaps ρ S ↦ u.val p)
+        (map_smul (modulePresheafObjEquiv ρ S) c φ))
     left_inv φ := modulePresheafObj_ext ρ fun s ↦ by
       rw [LinearEquiv.apply_symm_apply]
-      exact congrArg (modulePresheafObjEquiv ρ S φ).val (Subsingleton.elim default s)
+      exact congrArg (modulePresheafObjEquiv ρ S φ).val (unique p s)
     right_inv v := Subtype.ext (by
       dsimp only
       rw [LinearEquiv.apply_symm_apply]) }
@@ -240,10 +265,12 @@ noncomputable def modulePresheafObjEquivInvariants {S : ContAction FintypeCat.{u
 theorem coe_modulePresheafObjEquivInvariants_apply {S : ContAction FintypeCat.{u} G}
     (hS : IsTerminal S) (φ : (modulePresheaf ρ).obj (op S)) (s : (fiberFunctor G).obj S) :
     (modulePresheafObjEquivInvariants ρ hS φ : M) = (modulePresheafObjEquiv ρ S φ).val s := by
-  let : Unique ((fiberFunctor G).obj S) :=
-    Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
-  rw [Subsingleton.elim s default]
-  rfl
+  let point := Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
+  let p : S.obj.V := point.default
+  have hp : p = s := (point.uniq s).symm
+  -- The point is inside the equivalence definition, so rewriting cannot reach it.
+  change (modulePresheafObjEquiv ρ S φ).val p = _
+  exact congrArg (modulePresheafObjEquiv ρ S φ).val hp
 
 /-- **`G`-maps from the left regular `G`-set.** For a finite discrete group `G` and `M ≠ 0`, there
 is a nonzero `G`-map from the left regular `G`-set into `ρ`: the orbit map `g ↦ ρ g m` of a

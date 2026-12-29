@@ -92,6 +92,8 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
         (F.map (pullback.fst f k)).hom p = t ∧ (F.map (pullback.snd f k)).hom p = v)
     (X : Action (Type u) G) :
     Presheaf.IsSheaf J ((homPresheaf F).obj X) := by
+  -- This is one descent step: the same unique glued function supplies equivariance,
+  -- the restriction equations and uniqueness of the equivariant map.
   rw [isSheaf_iff_isSheaf_of_type]
   intro S R hR x hx
   obtain ⟨y, hy, unique⟩ := Types.existsUnique_glue_of_jointlySurjective
