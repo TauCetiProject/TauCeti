@@ -66,6 +66,9 @@ when the support is infinite.
 * `TauCeti.finprod_mem_union_le` and `TauCeti.finsum_mem_union_le`: a product over a union of two
   finite sets is at most the product of the two products if the common factors are at least `1`,
   and likewise for sums with nonnegative common terms.
+* `TauCeti.inter_nonempty_of_finprod_lt_mul` and `TauCeti.inter_nonempty_of_finsum_lt_add`: two
+  sets meet if the product of the products over them exceeds the product over everything, and
+  likewise for sums.
 * `TauCeti.exists_ne_one_of_finprod_ne_one`, `TauCeti.exists_ne_zero_of_finsum_ne_zero`: a
   product that is not `1` has a factor that is not `1`, and likewise for sums.
 * `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
@@ -264,6 +267,20 @@ theorem finprod_mem_union_le (hs : s.Finite) (ht : t.Finite) (hg : ∀ a ∈ s �
     ∏ᶠ a ∈ s ∪ t, g a ≤ (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a := by
   rw [← finprod_mem_union_inter hs ht]
   exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- A pigeonhole principle for finitely supported products: if the products over `s` and `t`
+multiply to more than the product over everything, and the factors outside `s ∪ t` are at least
+`1`, then `s` and `t` have a common element. -/
+@[to_additive /-- A pigeonhole principle for finitely supported sums: if the sums over `s` and `t`
+add up to more than the sum over everything, and the terms outside `s ∪ t` are nonnegative, then
+`s` and `t` have a common element. -/]
+theorem inter_nonempty_of_finprod_lt_mul (hf : HasFiniteMulSupport g) (hg : ∀ a ∉ s ∪ t, 1 ≤ g a)
+    (h : ∏ᶠ a, g a < (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a) : (s ∩ t).Nonempty := by
+  by_contra hst
+  rw [← finprod_mem_union' (disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp hst))
+    (hf.inter_of_right _) (hf.inter_of_right _),
+    ← finprod_mem_mul_finprod_mem_compl hf (s ∪ t)] at h
+  exact h.not_ge (le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a)))
 
 end Ordered
 

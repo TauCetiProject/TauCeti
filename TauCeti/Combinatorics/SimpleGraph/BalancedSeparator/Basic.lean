@@ -45,17 +45,7 @@ open Set TauCeti
 
 namespace SimpleGraph
 
-variable {V : Type*} [Finite V] {G : SimpleGraph V} {w : V → ℝ} {X C D : Set V}
-
-/-- For nonnegative weights, two sets containing more than half of the total weight each have a
-common vertex. -/
-private theorem inter_nonempty_of_half_lt (hw : 0 ≤ w) (hC : (∑ᶠ v, w v) / 2 < ∑ᶠ v ∈ C, w v)
-    (hD : (∑ᶠ v, w v) / 2 < ∑ᶠ v ∈ D, w v) : (C ∩ D).Nonempty := by
-  by_contra h
-  have h₁ : D ⊆ Cᶜ := subset_compl_iff_disjoint_left.mpr
-    (disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp h))
-  linarith [finsum_mem_le_finsum_mem_of_subset h₁ (toFinite _) fun v _ ↦ hw v,
-    finsum_mem_add_finsum_mem_compl (f := w) (toFinite _) C]
+variable {V : Type*} [Finite V] {G : SimpleGraph V} {w : V → ℝ} {X : Set V}
 
 /-- **The separator theorem of Alon, Seymour and Thomas**. Let `G` be a graph on `n` vertices
 without a covey of `h` members, that is, without a complete minor on `h` vertices. For every
@@ -71,9 +61,9 @@ theorem exists_forall_isFlap_finsum_le_half {h : ℕ} (hG : ¬∃ 𝒞, G.IsCove
   have hX := (Nat.cast_le.mpr (ncard_le_ncard hXY)).trans hY
   -- The flap of `X` containing `β Y` is heavy, so it is `β X`.
   obtain ⟨D, hD, hYD⟩ := (hβ Y hY).1.exists_superset hXY
-  exact (hβ X hX).1.eq_of_inter_nonempty hD (inter_nonempty_of_half_lt hw (hβ X hX).2
-    ((hβ Y hY).2.trans_le
-      (finsum_mem_le_finsum_mem_of_subset hYD (toFinite _) fun v _ ↦ hw v))) ▸ hYD
+  have hDw := finsum_mem_le_finsum_mem_of_subset hYD (toFinite _) fun v _ ↦ hw v
+  exact (hβ X hX).1.eq_of_inter_nonempty hD (inter_nonempty_of_finsum_lt_add (g := w) (toFinite _)
+    (fun v _ ↦ hw v) (by linarith [(hβ X hX).2, (hβ Y hY).2])) ▸ hYD
 
 /-- For nonnegative weights, if every `X`-flap has at most two thirds of the total weight, then the
 `X`-flaps can be divided into two classes with at most two thirds of the total weight each. Here `T`

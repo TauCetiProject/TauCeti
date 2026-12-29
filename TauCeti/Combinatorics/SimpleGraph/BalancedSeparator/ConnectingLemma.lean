@@ -100,24 +100,18 @@ private theorem mem_smallReach_of_connected {m : ℕ} {C : Set V} (hC : (G.induc
 /-- Among the first `t` layers, one has at most `k * n / t` elements. -/
 private theorem exists_ncard_smallReach_diff_le [Finite V] {t : ℕ} (ht : 0 < t) :
     ∃ m < t, t * (smallReach G A k (m + 1) \ smallReach G A k m).ncard ≤ Nat.card V * k := by
-  by_contra! h
-  have hsum : ∑ m ∈ Finset.range t, (smallReach G A k (m + 1) \ smallReach G A k m).ncard ≤
-      Nat.card V * k := by
-    suffices H : ∑ m ∈ Finset.range t, (smallReach G A k (m + 1) \ smallReach G A k m).ncard =
-        (smallReach G A k t).ncard by
-      rw [H]
-      exact (ncard_le_card _).trans (by simp [Nat.card_prod])
-    clear h ht
-    induction t with
-    | zero => simp [smallReach_zero]
-    | succ t ih =>
-      rw [Finset.sum_range_succ, ih, add_comm,
-        ncard_sdiff_add_ncard_of_subset (smallReach_mono t.le_succ)]
-  have hlt : ∑ _m ∈ Finset.range t, Nat.card V * k <
-      ∑ m ∈ Finset.range t, t * (smallReach G A k (m + 1) \ smallReach G A k m).ncard :=
-    Finset.sum_lt_sum_of_nonempty ⟨0, by simpa⟩ fun m hm ↦ h m (Finset.mem_range.mp hm)
-  rw [Finset.sum_const, Finset.card_range, smul_eq_mul, ← Finset.mul_sum] at hlt
-  exact absurd (Nat.lt_of_mul_lt_mul_left hlt) hsum.not_gt
+  have hsum : ∑ m ∈ Finset.range t, (smallReach G A k (m + 1) \ smallReach G A k m).ncard =
+      (smallReach G A k t).ncard := by
+    simp_rw [fun m ↦ ncard_sdiff' (smallReach_mono (G := G) (A := A) (k := k) (Nat.le_succ m))]
+    simpa [smallReach_zero] using Finset.sum_range_tsub
+      (f := fun m ↦ (smallReach G A k m).ncard) (fun _ _ h ↦ ncard_le_ncard (smallReach_mono h)) t
+  obtain ⟨m, hm, h⟩ := Finset.exists_le_of_sum_le (s := Finset.range t) ⟨0, by simpa⟩
+    (f := fun m ↦ t * (smallReach G A k (m + 1) \ smallReach G A k m).ncard)
+    (g := fun _ ↦ Nat.card V * k) (by
+      rw [← Finset.mul_sum, hsum, Finset.sum_const, Finset.card_range, smul_eq_mul]
+      gcongr
+      exact (ncard_le_card _).trans (by simp [Nat.card_prod]))
+  exact ⟨m, Finset.mem_range.mp hm, h⟩
 
 /-- The connecting lemma for the `k + 1 ≥ 2` sets `A 0, …, A k`. -/
 private theorem exists_connected_or_exists_forall_connected_of_nat [Finite V] (hk : 0 < k) {r : ℝ}

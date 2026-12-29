@@ -30,6 +30,10 @@ graph underlying `G` have the same components away from `X`.
   underlying `G`.
 * `Graph.FlapsWeighAtMost.superset`: for nonnegative weights on a finite vertex set, the condition
   persists when the deleted set grows.
+* `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W`, every
+  component of `G - X` has weight at most `2 * W / 3` if and only if `X = A ∩ B` for sets `A` and
+  `B` that cover the vertices, have no edge between `A \ B` and `B \ A`, and leave weight at most
+  `2 * W / 3` in each of these differences.
 * `Graph.exists_balanced_vertex_separator`: a multigraph on `n` vertices without a complete minor
   on `h` vertices has a balanced vertex separator of at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
 * `Graph.exists_separation_finsum_le`: the same theorem for separations.
@@ -105,6 +109,42 @@ theorem FlapsWeighAtMost.superset [Finite V(G)] (h : G.FlapsWeighAtMost w X a)
 theorem flapsWeighAtMost_vertexSet : G.FlapsWeighAtMost w V(G) a := by
   simp [flapsWeighAtMost_iff]
 
+/-- For nonnegative weights on a finite vertex set, every component of `G - X` has at most two
+thirds of the total weight if and only if `X = A ∩ B` for sets `A` and `B` that cover all vertices,
+have no edge between `A \ B` and `B \ A`, and leave at most two thirds of the total weight in each
+of these differences. -/
+theorem flapsWeighAtMost_iff_exists_separation [Finite V(G)] (hw : ∀ v ∈ V(G), 0 ≤ w v)
+    (hX : X ⊆ V(G)) : G.FlapsWeighAtMost w X (2 * G.totalWeight w / 3) ↔
+      ∃ A B : Set V, A ∪ B = V(G) ∧ A ∩ B = X ∧ (∀ a ∈ A \ B, ∀ b ∈ B \ A, ¬G.Adj a b) ∧
+        ∑ᶠ v ∈ A \ B, w v ≤ 2 * G.totalWeight w / 3 ∧
+        ∑ᶠ v ∈ B \ A, w v ≤ 2 * G.totalWeight w / 3 := by
+  have hinj : Function.Injective (Subtype.val : V(G) → V) := Subtype.val_injective
+  obtain ⟨X, rfl⟩ : ∃ X' : Set V(G), Subtype.val '' X' = X :=
+    ⟨Subtype.val ⁻¹' X, by simpa using hX⟩
+  have hadj (A B : Set V(G)) : (∀ a ∈ A \ B, ∀ b ∈ B \ A, ¬G.toSimpleGraph.Adj a b) ↔
+      ∀ a ∈ Subtype.val '' (A \ B), ∀ b ∈ Subtype.val '' (B \ A), ¬G.Adj a b := by
+    simp only [forall_mem_image, toSimpleGraph_adj]
+    exact forall₂_congr fun a ha ↦ forall₂_congr fun b hb ↦
+      not_congr (and_iff_right fun h ↦ ha.2 (h ▸ hb.1))
+  have hcover (A B : Set V(G)) :
+      A ∪ B = univ ↔ (Subtype.val '' A ∪ Subtype.val '' B : Set V) = V(G) := by
+    rw [← image_union, ← hinj.image_injective.eq_iff, image_univ, Subtype.range_coe]
+  rw [flapsWeighAtMost_iff, preimage_image_eq _ hinj, totalWeight_eq_finsum_coe,
+    SimpleGraph.forall_isFlap_finsum_le_iff_exists_separation (w := fun v : V(G) ↦ w v)
+      fun v ↦ hw v v.property]
+  simp only [hadj, hcover, ← hinj.image_injective.eq_iff (b := X), image_inter hinj,
+    ← finsum_mem_image (f := w) hinj.injOn, image_sdiff hinj]
+  constructor
+  · rintro ⟨A, B, h⟩
+    exact ⟨_, _, h⟩
+  · rintro ⟨A, B, hAB, h⟩
+    refine ⟨Subtype.val ⁻¹' A, Subtype.val ⁻¹' B, ?_⟩
+    have hA : A ⊆ V(G) := hAB ▸ subset_union_left
+    have hB : B ⊆ V(G) := hAB ▸ subset_union_right
+    rw [Subtype.image_preimage_coe, Subtype.image_preimage_coe, inter_eq_right.mpr hA,
+      inter_eq_right.mpr hB]
+    exact ⟨hAB, h⟩
+
 /-- **The separator theorem of Alon, Seymour and Thomas** for multigraphs. Let `G` be a multigraph
 on `n` vertices whose underlying simple graph has no covey of `h` members, that is, no complete
 minor on `h` vertices. For every nonnegative weight on the vertices, at most
@@ -135,17 +175,11 @@ theorem exists_separation_finsum_le (hV : V(G).Finite) {h : ℕ}
       ∑ᶠ v ∈ A \ B, w v ≤ 2 * G.totalWeight w / 3 ∧
       ∑ᶠ v ∈ B \ A, w v ≤ 2 * G.totalWeight w / 3 := by
   have := hV.to_subtype
-  obtain ⟨A, B, hAB, hcard, hadj, h₁, h₂⟩ := SimpleGraph.exists_separation_finsum_le
-    (G := G.toSimpleGraph) hG (w := fun v : V(G) ↦ w v) fun v ↦ hw v v.property
-  have hinj : Function.Injective (Subtype.val : V(G) → V) := Subtype.val_injective
-  refine ⟨Subtype.val '' A, Subtype.val '' B, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← image_union, hAB, image_univ, Subtype.range_coe]
-  · rwa [← image_inter hinj, ncard_image_of_injective _ hinj]
-  · rw [← image_sdiff hinj, ← image_sdiff hinj]
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-    exact hadj a ha b hb (toSimpleGraph_adj .. |>.mpr
-      ⟨fun h ↦ ha.2 (h ▸ hb.1), hab⟩)
-  · rwa [← image_sdiff hinj, finsum_mem_image hinj.injOn, totalWeight_eq_finsum_coe]
-  · rwa [← image_sdiff hinj, finsum_mem_image hinj.injOn, totalWeight_eq_finsum_coe]
+  obtain ⟨X, hXV, hcard, hX⟩ := exists_balanced_vertex_separator hV hG hw
+  have hW : 0 ≤ G.totalWeight w :=
+    G.totalWeight_eq_finsum_coe w ▸ finsum_nonneg fun v ↦ hw v v.property
+  obtain ⟨A, B, hAB, rfl, h⟩ := (flapsWeighAtMost_iff_exists_separation hw hXV).mp
+    (hX.mono (by linarith))
+  exact ⟨A, B, hAB, hcard, h⟩
 
 end Graph
