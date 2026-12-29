@@ -33,8 +33,8 @@ right-continuous in `s` wherever they are finite somewhere to the right of `s`
 after `a`, for instance those strictly before a given time, is the supremum over `t ∈ S` of the
 lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`).
 
-For an atomless measure, the cumulative lower integral takes every value `c > 0` below a finite
-value of it, and there is a last point where it does
+For an atomless measure on a conditionally complete linear order, the cumulative lower integral
+attains every positive level below a finite value of the integral at a last point
 (`TauCeti.exists_setLIntegral_Iic_eq_and_forall_le_iff`).
 
 The cumulative lower integral of any integrand is measurable, being monotone
@@ -169,8 +169,9 @@ theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrd
   rw [h_eq, setLIntegral_iUnion_of_directed f h_dir]
   exact iSup_le fun n ↦ le_iSup₂_of_le (v n : ι) (v n).property le_rfl
 
-/-- **The last point where a cumulative lower integral reaches a value.** For an atomless measure,
-if `0 < c` is strictly below the lower integral of `f` over `(-∞, y]` and the latter is finite, then
+/-- **The last point where a cumulative lower integral reaches a value.**
+For an atomless measure on a conditionally complete linear order, suppose `0 < c` is strictly below
+the finite lower integral of `f` over `(-∞, y]`. Then
 some `x < y` has `∫_{(-∞, x]} f = c` and `{t | ∫_{(-∞, t]} f ≤ c} = (-∞, x]`. No measurability of
 `f` is needed. -/
 theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}

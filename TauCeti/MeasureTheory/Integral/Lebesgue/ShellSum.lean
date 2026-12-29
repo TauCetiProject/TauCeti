@@ -102,9 +102,10 @@ theorem pairwise_disjoint_preimage_Ioc_zpow {α : Type*} {r : ℝ≥0∞} (hr : 
       F ⁻¹' Set.Ioc (r ^ k) (r ^ (k + 1))) := fun _ _ hij ↦
   ((ENNReal.monotone_zpow hr).pairwise_disjoint_on_Ioc_succ hij).preimage F
 
-/-- **Geometric decomposition of a lower integral by the values of `F`.** If `h` vanishes almost
-everywhere where `F` is `0` or `∞`, then its integral is at most the sum of its integrals over the
-sets where `F` lies in the geometric intervals `(r ^ k, r ^ (k + 1)]`, for integers `k`. -/
+/-- **Geometric decomposition of a lower integral by the values of `F`.**
+If `1 < r` and `h` vanishes almost everywhere where `F` is `0` or `∞`, then its integral is at most
+the sum of its integrals over the sets where `F` lies in the geometric intervals
+`(r ^ k, r ^ (k + 1)]`, for integers `k`. -/
 theorem lintegral_le_tsum_setLIntegral_preimage_Ioc_zpow {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {F h : α → ℝ≥0∞} {r : ℝ≥0∞} (hr : 1 < r)
     (hh : ∀ᵐ x ∂μ, F x = 0 ∨ F x = ⊤ → h x = 0) :
