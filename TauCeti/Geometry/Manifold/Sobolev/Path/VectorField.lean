@@ -195,6 +195,12 @@ private theorem apply_pathTubeField_of_hasMFDerivAt (h : IsPathTube J x y Θ) {s
   have key := (h.mdifferentiableAt hv).mfderiv_snd_apply (1, pathTubeField J Θ X (s, v))
   rw [hsnd.mfderiv_eq, mfderiv_comp_snd, hL.mfderiv, h.mfderiv_apply_pathTubeField hv,
     timeDependentSuspensionField_snd, h.fst_apply hv] at key
+  -- The left side of `key` is the composite `L ∘ snd` evaluated at `(1, Y (s, v))`, for the field
+  -- `Y` in the tube, followed by the cast between the tangent spaces at two expressions for the
+  -- point `(Θ (s, v)).2`, which is the identity by definition. The factors are typed on tangent
+  -- spaces, while `L` is a map `E →L[ℝ] E`, so `ContinuousLinearMap.comp_apply` and
+  -- `ContinuousLinearMap.coe_snd'` do not rewrite; the evaluation to `L (Y (s, v))` is
+  -- definitional.
   exact key
 
 omit [NormedSpace ℝ E] in

@@ -82,7 +82,8 @@ theorem eventually_mpullback_extChartAt_symm_eq_fderiv {f : N → M}
   have huw : φ (φ.symm u) = u := φ.right_inv hut
   have hχd : MDifferentiableAt I 𝓘(𝕜, E) χ (f (φ.symm u)) :=
     mdifferentiableAt_extChartAt (by simpa [χ] using hfus)
-  have hcomp := mfderiv_comp (φ.symm u) hχd (hfu.mdifferentiableAt one_ne_zero)
+  have hcomp := mfderiv_comp_apply (φ.symm u) hχd (hfu.mdifferentiableAt one_ne_zero)
+    (V (φ.symm u))
   have hcomp' := mfderiv_eq_fderiv_comp_mfderiv_extChartAt (I := J) (f := χ ∘ f) hus
     (by rw [← hφ, huw, Function.comp_assoc]; exact hgu.differentiableAt one_ne_zero)
   have h₁ : mpullback 𝓘(𝕜, E) I χ.symm V' ((χ ∘ f ∘ φ.symm) u) =
@@ -92,8 +93,11 @@ theorem eventually_mpullback_extChartAt_symm_eq_fderiv {f : N → M}
     conv_lhs => rw [← huw]
     exact mpullback_extChartAt_symm_apply_eq_mfderiv V hus (by simp [J.range_eq_univ])
   rw [← hφ, huw] at hcomp'
-  rw [h₁, h₂, ← hrel]
-  exact (DFunLike.congr_fun hcomp (V (φ.symm u))).symm.trans (DFunLike.congr_fun hcomp' _)
+  rw [h₁, h₂, ← hrel, ← hcomp, hcomp']
+  -- The left side is the composite `Dg(u) ∘ dφ` evaluated at `V (φ⁻¹ u)`. Here `dφ` takes values in
+  -- the tangent space of `E'` at `φ (φ⁻¹ u)`, which is `E'` only by definition, so
+  -- `ContinuousLinearMap.comp_apply` does not rewrite; evaluating the composite is definitional.
+  rfl
 
 /-- **The linearizations of related vector fields at a zero are intertwined.** Let `f : N → M` be
 `C¹` at `z`, let `V` and `V'` be vector fields, differentiable at `z` and at `f z`, which are
@@ -135,7 +139,10 @@ theorem vectorFieldChartDerivative_mfderiv_apply_of_eventually_related {f : N �
   have h₂ := (hU'.comp (φ z) (hgC.differentiableAt one_ne_zero).hasFDerivAt).congr_of_eventuallyEq
     (hrel.mono fun _ h ↦ h.symm)
   have key := DFunLike.congr_fun (h₂.unique h₁) v
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply] at key
   rw [vectorFieldChartDerivative_def, vectorFieldChartDerivative_def, hDf]
+  -- The goal is `key` with `U` and `U'` unfolded. Its vectors are typed in the tangent spaces at
+  -- `z` and `f z`, which are `E'` and `E` only by definition, so `simpa` does not identify the two.
   exact key
 
 end TauCeti
