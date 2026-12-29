@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
 public import TauCeti.Topology.MetricSpace.Intrinsic.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Topology.Instances.ENNReal
 
@@ -97,11 +98,9 @@ theorem dist_val_le_dist (u v : AngleSphere V) : dist u.val v.val ≤ dist u v :
 /-- The angle is at most `π / 2` times the chord. -/
 theorem dist_le_pi_div_two_mul_dist_val (u v : AngleSphere V) :
     dist u v ≤ π / 2 * dist u.val v.val := by
-  have h := mul_le_sin (x := dist u v / 2) (by positivity) (by linarith [dist_le_pi u v])
   rw [dist_val_val]
-  calc dist u v = π * (2 / π * (dist u v / 2)) := by field_simp
-    _ ≤ π * sin (dist u v / 2) := by gcongr
-    _ = π / 2 * (2 * sin (dist u v / 2)) := by ring
+  linarith [le_pi_div_two_mul_sin (θ := dist u v / 2) (by positivity)
+    (by linarith [dist_le_pi u v])]
 
 /-- For small angles the ratio of angle to chord is close to one. -/
 private theorem dist_le_mul_dist_val {c : ℝ} (hc : 1 < c) {u v : AngleSphere V}

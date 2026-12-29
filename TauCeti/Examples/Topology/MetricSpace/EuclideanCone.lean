@@ -14,8 +14,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Data.ZMod.QuotientGroup
-import TauCeti.Analysis.InnerProductSpace.Sphere.Chord
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Examples of Euclidean cones
@@ -179,13 +180,8 @@ instance : IsIsometricSMul (rotations k) ℂ :=
 
 variable [NeZero k]
 
-private theorem isOfFinOrder_exp : IsOfFinOrder (Circle.exp (2 * π / k)) :=
-  isOfFinOrder_iff_pow_eq_one.2 ⟨k, NeZero.pos k, by
-    rw [← Circle.exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (NeZero.ne (k : ℝ)),
-      Circle.exp_two_pi]⟩
-
 instance : Finite (rotations k) :=
-  IsOfFinOrder.finite_zpowers (isOfFinOrder_exp k)
+  IsOfFinOrder.finite_zpowers (Circle.isOfFinOrder_exp_iff.2 ⟨2 / k, by push_cast; ring⟩)
 
 private theorem norm_le_pi (θ : AddCircle (2 * π / k)) : ‖θ‖ ≤ π := by
   have hk : (1 : ℝ) ≤ k := Nat.one_le_cast.2 (NeZero.pos k)
