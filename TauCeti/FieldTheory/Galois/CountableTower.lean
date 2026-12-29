@@ -7,44 +7,64 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import Mathlib.Order.PartialSups
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
-# Finite Galois towers in countable Galois extensions
+# Cofinal towers of finite Galois subextensions
 
-`FiniteGaloisIntermediateField.exists_monotone_cofinal_of_countable` enumerates the extension
-and takes successive composita of the Galois closures of the individual elements.
-A primitive element places each finite subextension in a single level.
+Cofinality lets us compute colimits over the directed system of finite subextensions
+using a single increasing sequence. Every finite intermediate field lies in a level,
+even if the intermediate field is not normal.
+
+* `TauCeti.FiniteGaloisIntermediateField.exists_monotone_cofinal_of_adjoin_eq_top`
+  constructs such a tower from a sequence of generators of a Galois extension.
+* `TauCeti.FiniteGaloisIntermediateField.exists_monotone_cofinal_of_countable`
+  specializes this construction to a countable extension field.
 
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, §10.
-* Mathlib's `FiniteGaloisIntermediateField.adjoin`, `partialSups` and
-  `Field.exists_primitive_element`.
+* `FiniteGaloisIntermediateField.adjoin`, `partialSups` and
+  `IntermediateField.exists_le_of_le_iSup_of_directed`.
 -/
 
 public section
 
-namespace FiniteGaloisIntermediateField
+open FiniteGaloisIntermediateField
+
+namespace TauCeti.FiniteGaloisIntermediateField
+
+variable (F K : Type*) [Field F] [Field K] [Algebra F K] [IsGalois F K]
+
+/-- A sequence generating a Galois extension gives an increasing sequence of finite Galois
+subextensions covering the extension and cofinal among all finite intermediate fields. -/
+theorem exists_monotone_cofinal_of_adjoin_eq_top (e : ℕ → K)
+    (he : IntermediateField.adjoin F (Set.range e) = ⊤) :
+    ∃ L : ℕ →o FiniteGaloisIntermediateField F K,
+      (∀ x : K, ∃ n, x ∈ (L n).toIntermediateField) ∧
+      ∀ E : IntermediateField F K, FiniteDimensional F E → ∃ n, E ≤ (L n).toIntermediateField := by
+  let A := fun n ↦ adjoin F {e n}
+  let S := fun n ↦ (partialSups A n).toIntermediateField
+  have hS : Monotone S := fun _ _ h ↦ (le_iff _ _).mp ((partialSups A).monotone h)
+  have dir := hS.directed_le
+  have cover : (⊤ : IntermediateField F K) ≤ ⨆ n, S n := by
+    rw [← he, IntermediateField.adjoin_le_iff]
+    rintro _ ⟨n, rfl⟩
+    exact (IntermediateField.mem_iSup_of_directed dir).mpr
+      ⟨n, adjoin_simple_le_iff.mp (le_partialSups A n)⟩
+  refine ⟨partialSups A, fun x ↦ (IntermediateField.mem_iSup_of_directed dir).mp
+    (cover (IntermediateField.mem_top (x := x))), ?_⟩
+  intro E hE
+  exact IntermediateField.exists_le_of_le_iSup_of_directed dir (F := E) (le_top.trans cover)
 
 /-- A countable Galois extension is exhausted by an increasing sequence of finite Galois
-subextensions. Every finite intermediate field, even one that is not normal, lies in a level. -/
-theorem exists_monotone_cofinal_of_countable (F K : Type*) [Field F] [Field K] [Algebra F K]
-    [IsGalois F K] [Countable K] :
+subextensions cofinal among all finite intermediate fields. -/
+theorem exists_monotone_cofinal_of_countable [Countable K] :
     ∃ L : ℕ →o FiniteGaloisIntermediateField F K,
       (∀ x : K, ∃ n, x ∈ (L n).toIntermediateField) ∧
       ∀ E : IntermediateField F K, FiniteDimensional F E → ∃ n, E ≤ (L n).toIntermediateField := by
   obtain ⟨e, he⟩ := exists_surjective_nat K
-  let A := fun n ↦ adjoin F {e n}
-  have cover : ∀ x : K, ∃ n, x ∈ (partialSups A n).toIntermediateField := by
-    intro x
-    obtain ⟨n, rfl⟩ := he x
-    exact ⟨n, adjoin_simple_le_iff.mp (le_partialSups A n)⟩
-  refine ⟨partialSups A, cover, ?_⟩
-  intro E hE
-  obtain ⟨x, hx⟩ := Field.exists_primitive_element F E
-  obtain ⟨n, hn⟩ := cover (E.val x)
-  refine ⟨n, IntermediateField.comap_val_eq_top.mp ?_⟩
-  rw [eq_top_iff, ← hx, IntermediateField.adjoin_simple_le_iff]
-  exact IntermediateField.mem_comap.mpr hn
+  exact exists_monotone_cofinal_of_adjoin_eq_top F K e (by
+    rw [Set.range_eq_univ.mpr he, IntermediateField.adjoin_univ])
 
-end FiniteGaloisIntermediateField
+end TauCeti.FiniteGaloisIntermediateField
