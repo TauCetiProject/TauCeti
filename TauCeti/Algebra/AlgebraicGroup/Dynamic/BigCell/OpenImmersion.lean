@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
@@ -37,6 +38,8 @@ is étale, and an étale monomorphism is an open immersion.
   `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, whose coordinate morphism is also defined there.
 * `BialgHom.isDominant_specMap_tripleBigCellCoordinateMap`: for a smooth connected affine group over
   a field, the last map is dominant.
+* `BialgHom.eq_bot_of_le_of_le_of_le`: hence a closed subgroup of such a group that contains
+  `U_G(-λ)`, `Z_G(λ)` and `U_G(λ)` is the whole group.
 
 ## References
 
@@ -153,6 +156,40 @@ theorem isDominant_specMap_tripleBigCellCoordinateMap [Algebra.Smooth k H]
     (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k
       (_root_.CommHopfAlgCat.of k H)).irreducibleSpace k _
   infer_instance
+
+/-- For a smooth connected affine group `G` over a field, a function on `G` is determined by its
+pullback along multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G`. -/
+theorem tripleBigCellCoordinateMap_injective [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] : Function.Injective l.tripleBigCellCoordinateMap := by
+  have : IsReduced H := isReduced_of_smooth k H
+  exact (RingHom.denseRange_comap_iff_injective _).mp
+    l.isDominant_specMap_tripleBigCellCoordinateMap.denseRange
+
+/-- **The factors of the big cell generate the group.** A closed subgroup of a smooth connected
+affine group `G` over a field that contains `U_G(-λ)`, `Z_G(λ)` and `U_G(λ)` is equal to `G`. In
+the order on Hopf ideals, `I ≤ J` says that the subgroup cut out by `I` contains the one cut out
+by `J`. -/
+theorem eq_bot_of_le_of_le_of_le [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    {I : HopfIdeal k H} (hv : I ≤ l.oppositeCocharacter.unipotentDefiningHopfIdeal)
+    (hz : I ≤ leviDefiningHopfIdeal l) (hu : I ≤ l.unipotentDefiningHopfIdeal) : I = ⊥ := by
+  -- The multiplication map is a point of `G` over the coordinate ring of the big cell. It is the
+  -- product of three points of the subgroup cut out by `I`.
+  have key := l.toConv_comp_tripleBigCellCoordinateMap (A := l.TripleBigCellRing) (.id k _)
+  rw [AlgHom.id_comp] at key
+  have hmem {J : HopfIdeal k H} (hJ : I ≤ J) (f : H ⧸ J.toIdeal →ₐ[k] l.TripleBigCellRing) :
+      toConv (f.comp (Ideal.Quotient.mkₐ k J.toIdeal)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
+          (CommAlgCat.of k l.TripleBigCellRing) := by
+    refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_
+    simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr (hJ hx))]
+  have hprod : toConv l.tripleBigCellCoordinateMap ∈
+      CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
+        (CommAlgCat.of k l.TripleBigCellRing) := by
+    rw [key]
+    exact mul_mem (mul_mem (hmem hv _) (hmem hz _)) (hmem hu _)
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hprod
+  exact eq_bot_iff.mpr fun x hx ↦ HopfIdeal.mem_bot.mpr <|
+    l.tripleBigCellCoordinateMap_injective ((hprod x hx).trans (map_zero _).symm)
 
 end Field
 
