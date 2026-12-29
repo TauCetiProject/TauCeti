@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Weight
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.AmbientMap
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Realization
 
 /-!
 # Embedded curves under a change of the almost complex structure
@@ -22,12 +21,16 @@ Let `J` and `J'` be almost complex structures on a manifold `X`, and let `S` be 
   is the same, and hence so are its normal Chern number, the self-intersection `[S] · [S]`, the
   index `[S] · [S] - κ · [S]`
   (`TauCeti.apply_self_sub_apply_canonicalClass_eq_of_eqOn`) and the property of being a
-  square-zero torus (`TauCeti.mem_squareZeroTorusImages_iff_of_eqOn`). Here `J` and `J'` define the
-  orientations and the canonical classes, which are not compared on all of `X`.
-* **If `J'` agrees with `J` near `S`**, then the normal Cauchy–Riemann operators agree as well, and
+  square-zero torus (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff_of_eqOn`). Here
+  `J` and `J'` define the orientations and the canonical classes, which are not compared on all of
+  `X`.
+* **If `J'` agrees with `J` near `S`**, then the normal Cauchy–Riemann operators agree as well. So
   the incidence signs of `S` through finitely many points are the same
-  (`TauCeti.embeddedCurveIncidenceSign_eq_of_eventuallyEq`). Agreement along `S` is not enough for
-  this: the normal operator involves the derivative of the structure in the normal directions.
+  (`TauCeti.embeddedCurveIncidenceSign_eq_of_eventuallyEq`,
+  `TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign_eq_of_eventuallyEq`), and so is the label
+  `(σ, i)` of `S` as a torus (`TauCeti.embeddedTorusLabel_eq_of_eventuallyEq`). Agreement along `S`
+  is not enough for this: the normal operator involves the derivative of the structure in the normal
+  directions.
 
 So the almost complex structure can be changed near one curve of a disjoint family without affecting
 the contributions of the others to a count.
@@ -93,6 +96,18 @@ theorem homologyClass_changeStructure :
   exact congrArg _ (DFunLike.coe_injective (((C.changeStructure h).coe_toContinuousMap.trans
     (C.toFun_changeStructure h)).trans C.coe_toContinuousMap.symm))
 
+/-- The parametrizing surface has the same genus. -/
+@[simp]
+theorem genus_changeStructure :
+    RiemannSurface.genus (C.changeStructure h).carrier = RiemannSurface.genus C.carrier :=
+  (rfl)
+
+/-- The parametrizing surface has the same Euler characteristic. -/
+@[simp]
+theorem eulerChar_changeStructure :
+    eulerChar (C.changeStructure h).carrier = eulerChar C.carrier :=
+  (rfl)
+
 end EmbeddedPseudoholomorphicCurve
 
 variable {S : Set X}
@@ -125,6 +140,24 @@ theorem embeddedCurveClass_eq_of_eqOn [T2Space X]
   · rw [embeddedCurveClass_of_not hS,
       embeddedCurveClass_of_not ((isEmbeddedPseudoholomorphicImage_iff_of_eqOn h).not.2 hS)]
 
+/-- A square-zero torus image for `J` is one for `J'` if `J'` agrees with `J` at its points. -/
+private theorem mem_squareZeroTorusImages_of_eqOn [T2Space X] {B : IntersectionForm X}
+    (hS : S ∈ squareZeroTorusImages J B) (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
+    S ∈ squareZeroTorusImages J' B := by
+  obtain ⟨⟨C, rfl, hg⟩, hsq⟩ := mem_squareZeroTorusImages.1 hS
+  refine mem_squareZeroTorusImages.2 ⟨⟨C.changeStructure h, C.range_toFun_changeStructure h,
+    (C.genus_changeStructure h).trans hg⟩, ?_⟩
+  rwa [embeddedCurveClass_eq_of_eqOn h]
+
+/-- **Whether an image is a square-zero torus** for a given intersection form depends only on the
+almost complex structure at its points. For two orientations of a closed four-manifold see
+`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff_of_eqOn`. -/
+theorem mem_squareZeroTorusImages_iff_of_eqOn [T2Space X] {B : IntersectionForm X}
+    (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
+    S ∈ squareZeroTorusImages J' B ↔ S ∈ squareZeroTorusImages J B :=
+  ⟨fun hS ↦ mem_squareZeroTorusImages_of_eqOn hS fun y hy ↦ (h y hy).symm,
+    fun hS ↦ mem_squareZeroTorusImages_of_eqOn hS h⟩
+
 end Image
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
@@ -137,6 +170,17 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {X : Type}
   [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
   {J J' : SmoothAlmostComplexStructure I X}
+
+/-- The curve `C` for the structure `J'` has the same smooth embedding. -/
+@[simp]
+theorem EmbeddedPseudoholomorphicCurve.toSmoothEmbedding_changeStructure
+    (C : EmbeddedPseudoholomorphicCurve J)
+    (h : ∀ y ∈ range C.toFun, J'.toEndomorphism y = J.toEndomorphism y) :
+    (C.changeStructure h).toSmoothEmbedding = C.toSmoothEmbedding :=
+  -- The two embeddings are defined on `(C.changeStructure h).carrier` and on `C.carrier`, which
+  -- agree only by unfolding `changeStructure`, so the coercion lemmas are chained as terms.
+  DFunLike.coe_injective (((C.changeStructure h).coe_toSmoothEmbedding.trans
+    (C.toFun_changeStructure h)).trans C.coe_toSmoothEmbedding.symm)
 
 /-- The smooth embedding of an embedded `J`-holomorphic curve is `J'`-holomorphic if `J'` agrees
 with `J` along the curve. -/
@@ -213,32 +257,23 @@ theorem apply_self_sub_apply_canonicalClass_eq_of_eqOn (G' : Type) [NormedAddCom
   · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
     have h' := (C.changeStructure h).eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
     rw [C.normalChernNumber_changeStructure, ← embeddedCurveClass_range,
-      C.range_toFun_changeStructure] at h'
+      C.range_toFun_changeStructure, C.eulerChar_changeStructure] at h'
     rw [← h', embeddedCurveClass_range]
     exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
   · simp [embeddedCurveClass_of_not hS,
       embeddedCurveClass_of_not ((isEmbeddedPseudoholomorphicImage_iff_of_eqOn h).not.2 hS)]
 
-/-- A square-zero torus image for `J` is one for `J'` if `J'` agrees with `J` at its points. -/
-private theorem mem_squareZeroTorusImages_of_eqOn (hS : S ∈ squareZeroTorusImages J BJ)
-    (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
-    S ∈ squareZeroTorusImages J' BJ' := by
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
-    (isEmbeddedPseudoholomorphicImage_of_mem_squareZeroTorusImages hS)
-  obtain ⟨hg, hsq⟩ := C.range_mem_squareZeroTorusImages_iff.1 hS
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE] at hsq
-  refine (C.changeStructure h).range_mem_squareZeroTorusImages_iff.2 ⟨hg, ?_⟩
-  rw [(C.changeStructure h).intersectionForm_homologyClass_self_eq_normalChernNumber hE,
-    C.normalChernNumber_changeStructure, hsq]
-
 /-- **Whether an image is a square-zero torus** depends only on the almost complex structure at its
-points. The square is taken for the orientation of `X` by `J'` on the left, and by `J` on the
-right. -/
-theorem mem_squareZeroTorusImages_iff_of_eqOn
+points, and not on the orientation of the closed four-manifold `X`: the squares on the two sides are
+taken for arbitrary orientations `o'` and `o`, for example those by `J'` and `J`. -/
+theorem HomologicalOrientation.mem_squareZeroTorusImages_iff_of_eqOn
+    (o o' : HomologicalOrientation X E 4)
     (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
-    S ∈ squareZeroTorusImages J' BJ' ↔ S ∈ squareZeroTorusImages J BJ :=
-  ⟨fun hS ↦ mem_squareZeroTorusImages_of_eqOn hE hS fun y hy ↦ (h y hy).symm,
-    fun hS ↦ mem_squareZeroTorusImages_of_eqOn hE hS h⟩
+    S ∈ squareZeroTorusImages J' (o'.intersectionForm hE rfl) ↔
+      S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) := by
+  rw [TauCeti.mem_squareZeroTorusImages_iff_of_eqOn h,
+    o'.mem_squareZeroTorusImages_iff_exists_range_eq hE,
+    o.mem_squareZeroTorusImages_iff_exists_range_eq hE]
 
 end Closed
 
@@ -252,6 +287,27 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)]
   (hE : finrank ℝ E = 4) {S : Set X} {ι : Type*} [Finite ι]
 
+/-- **The incidence sign of an embedded curve depends only on the almost complex structure near
+it.** If `J'` agrees with `J` near the curve `C`, then the incidence signs of `C` for `J'` and for
+`J` through the same parameters agree. -/
+theorem EmbeddedPseudoholomorphicCurve.incidenceSign_changeStructure
+    (C : EmbeddedPseudoholomorphicCurve J)
+    (h : ∀ᶠ y in 𝓝ˢ (range C.toFun), J'.toEndomorphism y = J.toEndomorphism y)
+    (x : ι → C.carrier) :
+    (C.changeStructure h.self_of_nhdsSet).incidenceSign hE x = C.incidenceSign hE x := by
+  -- The parameters `x` of `C` are read as parameters of `C.changeStructure _`, whose carrier is
+  -- `C.carrier` only by unfolding `changeStructure`. So `rw` cannot replace the curve on the left
+  -- (its motive is not type correct), and the formulas for the two signs are chained as terms.
+  have hf' := C.isPseudoholomorphic_toSmoothEmbedding_of_eqOn h.self_of_nhdsSet
+  have hC := C.changeStructure_eq_ofSmoothEmbedding h.self_of_nhdsSet
+  refine (incidenceSign_eq_of_range_eq _ (ofSmoothEmbedding C.toSmoothEmbedding hf') hE
+    (congrArg (fun C' ↦ range C'.toFun) hC) (x' := x) fun i ↦ ?_).trans
+      ((incidenceSign_ofSmoothEmbedding C.toSmoothEmbedding hf' hE x).trans
+        (.trans ?_ (C.incidenceSign_def hE x).symm))
+  · rw [toFun_ofSmoothEmbedding, coe_toSmoothEmbedding, toFun_changeStructure]
+  · exact SmoothEmbedding.normalIncidenceSign_eq_of_eventuallyEq _ _ _ _
+      (fun z ↦ h.filter_mono (nhds_le_nhdsSet (by simp))) _ _ x
+
 /-- **The incidence sign of an embedded image depends only on the almost complex structure near
 it.** If `J'` agrees with `J` near `S`, then the incidence signs of `S` for `J'` and for `J` through
 the same points agree. -/
@@ -262,20 +318,61 @@ theorem embeddedCurveIncidenceSign_eq_of_eventuallyEq
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · by_cases hy : ∀ i, y i ∈ S
     · obtain ⟨C, x, rfl, rfl, hC⟩ := hS.exists_embeddedCurveIncidenceSign_eq hE hy
-      rw [hC]
-      have hf' := C.isPseudoholomorphic_toSmoothEmbedding_of_eqOn hS'
-      have hx := embeddedCurveIncidenceSign_range hE
-        (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding C.toSmoothEmbedding hf') x
-      rw [EmbeddedPseudoholomorphicCurve.toFun_ofSmoothEmbedding, C.coe_toSmoothEmbedding,
-        EmbeddedPseudoholomorphicCurve.incidenceSign_ofSmoothEmbedding] at hx
-      refine hx.trans (.trans ?_ (C.incidenceSign_def hE x).symm)
-      exact SmoothEmbedding.normalIncidenceSign_eq_of_eventuallyEq _ _ _ _
-        (fun z ↦ h.filter_mono (nhds_le_nhdsSet (by simp))) _ _ x
+      rw [hC, ← C.incidenceSign_changeStructure hE h]
+      -- `x` is read as parameters of `C.changeStructure _`, whose carrier and map are those of `C`
+      -- by unfolding `changeStructure`.
+      exact embeddedCurveIncidenceSign_range hE (C.changeStructure hS') x
     · obtain ⟨i, hi⟩ := not_forall.1 hy
       rw [embeddedCurveIncidenceSign_of_notMem hE hi, embeddedCurveIncidenceSign_of_notMem hE hi]
   · rw [embeddedCurveIncidenceSign_of_not hE hS, embeddedCurveIncidenceSign_of_not hE
       ((isEmbeddedPseudoholomorphicImage_iff_of_eqOn hS').not.2 hS)]
 
 end IncidenceSign
+
+section PointIncidenceSign
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
+  [ChartedSpace E X] [IsManifold I ∞ X] {J J' : SmoothAlmostComplexStructure I X}
+  [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)]
+
+/-- **The sign of a component of a configuration depends only on the almost complex structure near
+it.** If `J'` agrees with `J` near `S`, then the signs of `S` for `J'` and for `J` through those of
+the points `y i` which lie on it agree. -/
+theorem SmoothAlmostComplexStructure.pointIncidenceSign_eq_of_eventuallyEq
+    (hE : finrank ℝ E = 4) {P : Type*} [Finite P] (y : P → X) {S : Set X}
+    (h : ∀ᶠ z in 𝓝ˢ S, J'.toEndomorphism z = J.toEndomorphism z) :
+    J'.pointIncidenceSign hE y S = J.pointIncidenceSign hE y S := by
+  rw [pointIncidenceSign_def, pointIncidenceSign_def,
+    embeddedCurveIncidenceSign_eq_of_eventuallyEq hE h]
+
+end PointIncidenceSign
+
+section TorusLabel
+
+variable {W H' X : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ W H'} [I'.Boundaryless]
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
+  {J J' : SmoothAlmostComplexStructure I' X}
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
+
+/-- **The label of a torus depends only on the almost complex structure near it.** If `J'` agrees
+with `J` near `S`, then the labels `(σ, i)` of `S` for `J'` and for `J` agree. -/
+theorem embeddedTorusLabel_eq_of_eventuallyEq (hW : finrank ℝ W = 4) {S : Set X}
+    (h : ∀ᶠ y in 𝓝ˢ S, J'.toEndomorphism y = J.toEndomorphism y) :
+    embeddedTorusLabel J' hW S = embeddedTorusLabel J hW S := by
+  by_cases hS : ∃ T : NormallyFramedTorus J hW, range T.toSmoothEmbedding = S
+  · obtain ⟨T, rfl⟩ := hS
+    obtain ⟨T', hΛ, hr, hν, hμ⟩ := T.exists_torusCoeff_eq_of_eventuallyEq h
+    rw [embeddedTorusLabel_range, ← hr, embeddedTorusLabel_range,
+      NormallyFramedTorus.label_eq_of_torusCoeff_eq hΛ hν hμ]
+  · rw [embeddedTorusLabel_of_not hS, embeddedTorusLabel_of_not]
+    rintro ⟨T', rfl⟩
+    obtain ⟨T, -, hr, -⟩ := T'.exists_torusCoeff_eq_of_eventuallyEq (h.mono fun _ hy ↦ hy.symm)
+    exact hS ⟨T, hr⟩
+
+end TorusLabel
 
 end TauCeti
