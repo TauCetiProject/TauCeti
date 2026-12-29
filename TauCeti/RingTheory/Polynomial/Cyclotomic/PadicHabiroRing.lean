@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+import TauCeti.Data.Nat.Factorization.Cofactor
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -238,18 +239,6 @@ theorem mem_padicHabiroRing_id_iff_exists_taylorAt {f : TaylorProduct B} :
   rw [mem_padicHabiroRing_iff, TaylorProduct.map_id, RingHom.id_apply]
   exact (CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p).symm
 
-omit hp [IsAdicComplete (span {(p : B)}) B] in
-/-- The orders `p ^ v * d` are closed under multiplication and division by `p`, if `p ∤ d`. -/
-theorem exists_eq_pow_mul_iff {d m n : ℕ+} (hd : ¬p ∣ (d : ℕ)) (hn : (n : ℕ) = p * m) :
-    (∃ v, (n : ℕ) = p ^ v * d) ↔ ∃ v, (m : ℕ) = p ^ v * d := by
-  have hp : 0 < p := Nat.pos_of_ne_zero fun h ↦ n.ne_zero (by rw [hn, h, zero_mul])
-  constructor
-  · rintro ⟨_ | v, hv⟩
-    · exact absurd ⟨m, by rw [← hn, hv, pow_zero, one_mul]⟩ hd
-    · exact ⟨v, Nat.eq_of_mul_eq_mul_left hp (by rw [← hn, hv, pow_succ', mul_assoc])⟩
-  · rintro ⟨v, hv⟩
-    exact ⟨v + 1, by rw [hn, hv, pow_succ', mul_assoc]⟩
-
 /-- **Families glued along one chain.** Let `F m`, for `m = p ^ v * d` with `p ∤ d`, be power
 series that satisfy the untwisted gluing equations. They are the Taylor expansions of an element of
 the full cyclotomic completion which vanishes at all other orders. -/
@@ -267,7 +256,7 @@ theorem exists_taylorAt_eq_of_chain {d : ℕ+} (hd : ¬p ∣ (d : ℕ))
     (f := fun m ↦ if ∃ v, (m : ℕ) = p ^ v * d then F m else 0)).1 <|
       mem_padicHabiroRing_iff.2 fun m n hn ↦ by
         rw [TaylorProduct.map_id, RingHom.id_apply]
-        simp only [exists_eq_pow_mul_iff hd hn]
+        simp only [hn, Nat.exists_mul_eq_pow_mul_iff hp.out.ne_zero hd]
         split_ifs with h
         · exact hF _ m n h.choose_spec hn
         · exact map_zero _

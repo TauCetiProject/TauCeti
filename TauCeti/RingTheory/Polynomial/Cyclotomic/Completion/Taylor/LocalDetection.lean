@@ -136,9 +136,7 @@ theorem X_add_C_root_sub_one_dvd_of_forall_adicCompletion {m : ℕ}
         (map_cyclotomic m _).symm.dvd) f) :
     PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic m R)) - 1 ∣ f := by
   obtain rfl | hm0 := eq_or_ne m 0
-  · have : Subsingleton (AdjoinRoot (cyclotomic 0 R)) := by
-      rw [cyclotomic_zero, AdjoinRoot, Ideal.span_singleton_one]
-      infer_instance
+  · have := subsingleton_adjoinRoot_cyclotomic_zero R
     exact ⟨0, Subsingleton.elim _ _⟩
   obtain rfl | hm := eq_or_ne m 1
   · rw [root_adjoinRoot_cyclotomic_one, map_one, add_sub_cancel_right]

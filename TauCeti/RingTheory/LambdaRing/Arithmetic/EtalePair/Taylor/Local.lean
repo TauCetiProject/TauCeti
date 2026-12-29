@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Equalizer
 public import TauCeti.RingTheory.PowerSeries.WeightIdeal
+import TauCeti.Data.Nat.Factorization.Cofactor
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Approximation
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PadicHabiroRing
@@ -147,10 +148,11 @@ theorem taylorLocal_taylorFactorMap {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
     PowerSeries.coeff_map, coeff_taylorLocal]
 
 /-- The local Taylor map does not depend on the way in which `m` is written as `p ^ v * d`. -/
-private theorem taylorLocal_congr {w : ℕ} (h : (m : ℕ) = p ^ v * d) (h' : (m : ℕ) = p ^ w * d)
-    (f : P.TaylorFactor m) : P.taylorLocal p h f = P.taylorLocal p h' f := by
-  obtain rfl : v = w := Nat.pow_right_injective hp.out.two_le
-    (Nat.eq_of_mul_eq_mul_right d.pos (h.symm.trans h'))
+private theorem taylorLocal_congr {w : ℕ} (hd : ¬p ∣ (d : ℕ)) (h : (m : ℕ) = p ^ v * d)
+    (h' : (m : ℕ) = p ^ w * d) (f : P.TaylorFactor m) :
+    P.taylorLocal p h f = P.taylorLocal p h' f := by
+  obtain ⟨rfl, -⟩ :=
+    (Nat.pow_mul_eq_pow_mul_iff_of_not_dvd hp.out.ne_zero hd hd).1 (h.symm.trans h')
   rfl
 
 /-- The gluing equation on an edge `m → n = p * m`, over `(R^(m))^_p`, is the untwisted equation
@@ -193,16 +195,17 @@ theorem exists_taylorAt_eq_taylorLocal {f : ∀ n : ℕ+, P.TaylorFactor n} (hf 
     (fun m ↦ if h : ∃ v, (m : ℕ) = p ^ v * d then P.taylorLocal p h.choose_spec (f m) else 0)
     fun v m n h hn ↦ by
       have hm : ∃ v, (m : ℕ) = p ^ v * d := ⟨v, h⟩
-      have hn' : ∃ v, (n : ℕ) = p ^ v * d := (exists_eq_pow_mul_iff hd hn).2 hm
+      have hn' : ∃ v, (n : ℕ) = p ^ v * d := by
+        rwa [hn, Nat.exists_mul_eq_pow_mul_iff hp.out.ne_zero hd]
       have hs : (n : ℕ) = p ^ (hm.choose + 1) * d := by
         rw [hn, pow_succ', mul_assoc, ← hm.choose_spec]
       rw [dite_eq_left hm, dite_eq_left hn',
         (taylorExtend_eq_taylorFrobenius_iff_taylorLocal p hm.choose_spec hn hs).1
           (mem_taylorEqualizer_iff.1 hf p hn)]
-      exact taylorLocal_congr p _ _ _
+      exact taylorLocal_congr p hd _ _ _
   refine ⟨x, fun v m h ↦ ((hx m).1 ⟨v, h⟩).trans ?_, fun m ↦ (hx m).2⟩
   rw [dite_eq_left (⟨v, h⟩ : ∃ v, (m : ℕ) = p ^ v * d)]
-  exact taylorLocal_congr p _ _ _
+  exact taylorLocal_congr p hd _ _ _
 
 /-- **Local description of the Taylor equalizer.** A family `(f_m)` belongs to the Taylor equalizer
 exactly when for every prime `p` and every order `d` prime to `p` the images of its components of
@@ -216,8 +219,7 @@ theorem mem_taylorEqualizer_iff_exists_taylorAt {f : ∀ n : ℕ+, P.TaylorFacto
             P.taylorLocal p h (f m) := by
   refine ⟨fun hf p _ d hd ↦ (exists_taylorAt_eq_taylorLocal p hf hd).imp fun _ ↦ And.left,
     fun hf ↦ mem_taylorEqualizer_iff.2 fun p hp m n hn ↦ ?_⟩
-  obtain ⟨v, d, hd, h⟩ := Nat.exists_eq_pow_mul_and_not_dvd m.ne_zero p hp.out.ne_one
-  lift d to ℕ+ using Nat.pos_of_ne_zero fun h0 ↦ m.ne_zero (by rw [h, h0, mul_zero])
+  obtain ⟨v, d, hd, h⟩ := m.exists_eq_pow_mul_and_not_dvd hp.out.ne_one
   obtain ⟨x, hx⟩ := hf p d hd
   have hn' : (n : ℕ) = p ^ (v + 1) * d := by rw [hn, h, pow_succ', mul_assoc]
   rw [taylorExtend_eq_taylorFrobenius_iff_taylorLocal p h hn hn', ← hx, ← hx]
@@ -233,12 +235,7 @@ private theorem exists_forall_natCast_dvd_sub_taylorLocalCoeff (m : ℕ+) {n : �
       (h : (m : ℕ) = (i.1 : ℕ) ^ v * (i.2 : ℕ+)),
         (n : AdjoinRoot (cyclotomic (m : ℕ) (P.TwistCompletion i.1 i.2))) ∣
           z i - P.taylorLocalCoeff i.1 h a := by
-  have hd (p : Nat.Primes) : ∃ (d : ℕ+) (v : ℕ),
-      ¬(p : ℕ) ∣ (d : ℕ) ∧ (m : ℕ) = (p : ℕ) ^ v * d := by
-    obtain ⟨v, d, hd, h⟩ := Nat.exists_eq_pow_mul_and_not_dvd m.ne_zero p p.property.ne_one
-    lift d to ℕ+ using Nat.pos_of_ne_zero fun h0 ↦ m.ne_zero (by rw [h, h0, mul_zero])
-    exact ⟨d, v, hd, h⟩
-  choose d v hd hm using hd
+  choose v d hd hm using fun p : Nat.Primes ↦ m.exists_eq_pow_mul_and_not_dvd p.property.ne_one
   have hfact (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
   -- The iterated twist Frobenius maps are surjective on completions.
   obtain ⟨a, ha⟩ := AdjoinRoot.exists_forall_natCast_dvd_sub_map
@@ -247,11 +244,9 @@ private theorem exists_forall_natCast_dvd_sub_taylorLocalCoeff (m : ℕ+) {n : �
       P.TwistCompletion p (d p))) (fun p ↦ (map_cyclotomic (m : ℕ) _).symm) hn
     fun p ↦ z ⟨p, d p, hd p⟩
   refine ⟨a, fun ⟨p, d', hd'⟩ _ w h ↦ ?_⟩
-  obtain rfl : d p = d' := PNat.eq <| by
-    rw [← Nat.ordCompl_pow_mul_of_not_dvd (v p) p.property (hd p), ← hm, h,
-      Nat.ordCompl_pow_mul_of_not_dvd w p.property hd']
-  obtain rfl : v p = w := Nat.pow_right_injective p.property.two_le
-    (Nat.eq_of_mul_eq_mul_right (d p).pos ((hm p).symm.trans h))
+  obtain ⟨rfl, h'⟩ := (Nat.pow_mul_eq_pow_mul_iff_of_not_dvd p.property.ne_zero (hd p) hd').1
+    ((hm p).symm.trans h)
+  obtain rfl := PNat.eq h'
   exact ha p
 
 /-- **Approximation in the Taylor equalizer.** A family `f` is congruent, up to weight `N`, to an
@@ -291,6 +286,6 @@ theorem exists_mem_taylorEqualizer_sub_mem_weightIdeal_iff {N : ℕ}
   obtain ⟨x, hx⟩ := hg ⟨⟨p, hp.out⟩, d, hd⟩
   exact ⟨x, fun v m h ↦ by
     rw [hx m ⟨v, h⟩, ← taylorLocal_apply]
-    exact taylorLocal_congr p _ _ _⟩
+    exact taylorLocal_congr p hd _ _ _⟩
 
 end TauCeti.EtaleLambdaPair

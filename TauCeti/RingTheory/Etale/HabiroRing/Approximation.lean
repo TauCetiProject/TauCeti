@@ -118,8 +118,7 @@ theorem exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff {N : ℕ} {f : T
     (fun m n hn z ↦ (exists_forall_natCast_dvd_sub_map_completedEtaleFrobenius_pow m hn z).imp
       fun _ ha p _ ↦ ha p) hf
   refine ⟨g, mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing.2 fun p hp ↦
-    mem_padicHabiroRing_id_iff_exists_taylorAt.2 ?_, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2
-      (PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 hgf)⟩
+    mem_padicHabiroRing_id_iff_exists_taylorAt.2 ?_, hgf⟩
   obtain ⟨x, hx⟩ := hg ⟨p, hp.out⟩
   exact ⟨x, fun m ↦ (hx m trivial).trans (hu p g m)⟩
 

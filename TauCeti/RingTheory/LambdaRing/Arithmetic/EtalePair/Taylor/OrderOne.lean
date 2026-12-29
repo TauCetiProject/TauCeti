@@ -8,14 +8,11 @@ module
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
-import Mathlib.Algebra.Regular.Pi
-import TauCeti.RingTheory.AdjoinRoot.RegularSequence
+import TauCeti.Data.Nat.Factorization.Cofactor
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The Taylor equalizer at `q = 1`
@@ -100,13 +97,11 @@ variable (P : EtaleLambdaPair.{u, u}) {Q : EtaleLambdaPair.{u, u}}
 theorem isRegular_q_pow_sub_one {n : ℕ} (hn : n ≠ 0) : IsRegular (q P ^ n - 1) := by
   refine isRegular_iff_mem_nonZeroDivisors.2 <| mem_nonZeroDivisors_of_injective
     (f := P.taylorEqualizer.val) Subtype.val_injective ?_
-  rw [← isRegular_iff_mem_nonZeroDivisors, Pi.isRegular_iff]
-  intro m
-  have hmn : (m * n : ℕ) ≠ 0 := mul_ne_zero m.ne_zero hn
-  have h := PowerSeries.isRegular_X_add_C_pow_sub_one
-    (root_adjoinRoot_cyclotomic_pow_mul_eq_one (P.Twist m) m n)
-    ((cyclotomic.monic (m : ℕ) (P.Twist m)).isRegular_natCast_adjoinRoot hmn) (dvd_mul_left n _)
-  rwa [← taylor_q, ← map_pow, ← map_one (taylor (P := P) m), ← map_sub, taylor_apply] at h
+  rw [← isRegular_iff_mem_nonZeroDivisors]
+  convert TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one P.Twist hn using 1
+  funext m
+  rw [← taylor_q, ← map_pow, ← map_one (taylor (P := P) m), ← map_sub, taylor_apply,
+    Subalgebra.val_apply]
 
 /-- A morphism of pairs maps the ideal `(q - 1)` into the ideal `(q - 1)`. -/
 theorem span_q_sub_one_le_comap_map (φ : P ⟶ Q) :
@@ -219,8 +214,7 @@ private theorem q_sub_one_dvd_map_taylor {f : P.taylorEqualizer}
     PowerSeries.X + PowerSeries.C (AdjoinRoot.root _) - 1 ∣
       PowerSeries.map (AdjoinRoot.map (algebraMap (P.Twist m) (P.TwistCompletion p m)) _ _
         (map_cyclotomic (m : ℕ) _).symm.dvd) (taylor m f) := by
-  obtain ⟨v, d, hd, h⟩ := Nat.exists_eq_pow_mul_and_not_dvd m.ne_zero p hp.out.ne_one
-  lift d to ℕ+ using Nat.pos_of_ne_zero fun h0 ↦ m.ne_zero (by rw [h, h0, mul_zero])
+  obtain ⟨v, d, hd, h⟩ := m.exists_eq_pow_mul_and_not_dvd hp.out.ne_one
   obtain ⟨x, hx, hx0⟩ := exists_taylorAt_eq_taylorLocal p f.property hd
   -- The element `x` vanishes at `q = 1`, so it is a multiple of `q - 1`.
   have h1 : PowerSeries.constantCoeff (CycloCompletion.taylorAt (1 : ℕ+).pos _
@@ -268,11 +262,10 @@ theorem q_sub_one_dvd_iff {f : P.taylorEqualizer} :
   refine ⟨⟨g, mem_taylorEqualizer_iff.2 fun p _ m n hn ↦ ?_⟩, ext fun m ↦ ?_⟩
   · -- The quotients are glued, as `q - 1` is regular on the ring where they are compared.
     have hreg : IsRegular (P.taylorExtend p hn (taylor m (q P - 1))) := by
-      have h := PowerSeries.isRegular_X_add_C_pow_sub_one (n := 1) (m := m)
-        (c := cyclotomicTransition (P.TwistCompletion p m) (Dvd.intro_left p hn.symm)
+      have h := TaylorProduct.isRegular_X_add_C_pow_sub_one_of_pow_eq_one m.ne_zero
+        (ζ := cyclotomicTransition (P.TwistCompletion p m) (Dvd.intro_left p hn.symm)
           (AdjoinRoot.root (cyclotomic (m : ℕ) _)))
-        (by rw [← map_pow, root_adjoinRoot_cyclotomic_pow_eq_one, map_one])
-        ((cyclotomic.monic _ _).isRegular_natCast_adjoinRoot m.ne_zero) (one_dvd _)
+        (by rw [← map_pow, root_adjoinRoot_cyclotomic_pow_eq_one, map_one]) one_ne_zero
       simpa using h
     refine hreg.left ?_
     dsimp only
@@ -348,16 +341,16 @@ def quotientSpanQSubOneEquiv : (P.taylorEqualizer ⧸ span {q P - 1}) ≃ₐ[P.b
 @[simp]
 theorem quotientSpanQSubOneEquiv_mk (f : P.taylorEqualizer) :
     quotientSpanQSubOneEquiv P (Ideal.Quotient.mk _ f) =
-      PowerSeries.constantCoeff (taylorOne P f) :=
-  PowerSeries.quotientSpanEquivOfMapEqX_mk _ _ _ f
+      PowerSeries.constantCoeff (taylorOne P f) := by
+  rw [quotientSpanQSubOneEquiv, PowerSeries.quotientSpanEquivOfMapEqX_mk]
 
 /-- The inverse of `H_{R/A} / (q - 1) ≃ R` sends the value of `f` at `q = 1` to the class of
 `f`. -/
 @[simp]
 theorem quotientSpanQSubOneEquiv_symm_constantCoeff_taylorOne (f : P.taylorEqualizer) :
     (quotientSpanQSubOneEquiv P).symm (PowerSeries.constantCoeff (taylorOne P f)) =
-      Ideal.Quotient.mk _ f :=
-  PowerSeries.quotientSpanEquivOfMapEqX_symm_constantCoeff _ _ _ f
+      Ideal.Quotient.mk _ f := by
+  rw [← quotientSpanQSubOneEquiv_mk, AlgEquiv.symm_apply_apply]
 
 /-- **The `(q - 1)`-adic completion of the Taylor equalizer.** The component of order `1` induces an
 isomorphism of `A`-algebras from the `(q - 1)`-adic completion of `H_{R/A}` onto `R⟦X⟧`, with
@@ -370,15 +363,15 @@ def completionQSubOneEquiv :
 /-- On the Taylor equalizer the isomorphism is the map `c`. -/
 @[simp]
 theorem completionQSubOneEquiv_algebraMap (f : P.taylorEqualizer) :
-    completionQSubOneEquiv P (algebraMap _ _ f) = taylorOne P f :=
-  PowerSeries.completionEquivOfMapEqX_algebraMap _ _ _ f
+    completionQSubOneEquiv P (algebraMap _ _ f) = taylorOne P f := by
+  rw [completionQSubOneEquiv, PowerSeries.completionEquivOfMapEqX_algebraMap]
 
 /-- The completion map followed by the inverse of the isomorphism is the canonical map from the
 Taylor equalizer to its completion. -/
 @[simp]
 theorem completionQSubOneEquiv_symm_taylorOne (f : P.taylorEqualizer) :
-    (completionQSubOneEquiv P).symm (taylorOne P f) = algebraMap _ _ f :=
-  PowerSeries.completionEquivOfMapEqX_symm_apply _ _ _ f
+    (completionQSubOneEquiv P).symm (taylorOne P f) = algebraMap _ _ f := by
+  rw [← completionQSubOneEquiv_algebraMap, AlgEquiv.symm_apply_apply]
 
 variable {P} (φ : P ⟶ Q)
 
@@ -386,8 +379,9 @@ variable {P} (φ : P ⟶ Q)
 @[simp]
 theorem quotientSpanQSubOneEquiv_quotientMap (x : P.taylorEqualizer ⧸ span {q P - 1}) :
     quotientSpanQSubOneEquiv Q (Ideal.quotientMap _ (map φ) (span_q_sub_one_le_comap_map P φ) x) =
-      φ.alg (quotientSpanQSubOneEquiv P x) :=
-  PowerSeries.quotientSpanEquivOfMapEqX_quotientMap _ _ _ _ _ _ _ _ (taylorOne_map φ) _ x
+      φ.alg (quotientSpanQSubOneEquiv P x) := by
+  rw [quotientSpanQSubOneEquiv, quotientSpanQSubOneEquiv]
+  exact PowerSeries.quotientSpanEquivOfMapEqX_quotientMap _ _ _ _ _ _ _ _ (taylorOne_map φ) _ x
 
 /-- The isomorphism of the `(q - 1)`-adic completion of `H_{R/A}` with `R⟦X⟧` is natural in the
 pair. -/
@@ -396,10 +390,10 @@ theorem completionQSubOneEquiv_mapₐ
     (h : span {q P - 1} ≤ (span {q Q - 1}).comap (map φ).toIntAlgHom')
     (x : AdicCompletion (span {q P - 1}) P.taylorEqualizer) :
     completionQSubOneEquiv Q (AdicCompletion.mapₐ (map φ).toIntAlgHom' h x) =
-      PowerSeries.map φ.alg (completionQSubOneEquiv P x) :=
-  PowerSeries.completionEquivOfMapEqX_mapₐ _ _ _ _ _ _ _ _
-    (fun f ↦ (congrArg (taylorOne Q) (RingHom.toIntAlgHom'_apply _ f)).trans (taylorOne_map φ f))
-    h x
+      PowerSeries.map φ.alg (completionQSubOneEquiv P x) := by
+  rw [completionQSubOneEquiv, completionQSubOneEquiv]
+  exact PowerSeries.completionEquivOfMapEqX_mapₐ _ _ _ _ _ _ _ _
+    (fun f ↦ by rw [RingHom.toIntAlgHom'_apply, taylorOne_map]) h x
 
 /-! ### Comparison with the arithmetic Habiro ring -/
 
