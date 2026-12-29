@@ -130,10 +130,10 @@ private theorem mapAdjointIso_symm_mapAdjointIso
     (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj) (D : ConnectedDatum G) :
     (D.mapAdjointIso e).mapAdjointIso e.symm = D :=
   ConnectedDatum.ext <| by
-    simpa only [mapAdjointIso, ShimuraData.ConnectedConjugacyClass.mapEquiv_symm,
-      ShimuraData.ConnectedConjugacyClass.mapEquiv_apply, ← Functor.mapIso_symm,
-      Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map] using
-      (ShimuraData.ConnectedConjugacyClass.mapEquiv ((Fℝ).mapIso e)).symm_apply_apply D.X
+    dsimp only [mapAdjointIso]
+    rw [← ShimuraData.ConnectedConjugacyClass.map_comp, ← (Fℝ).map_comp, e.symm_hom, e.inv_hom_id,
+      (Fℝ).map_id]
+    exact ShimuraData.ConnectedConjugacyClass.map_id D.X
 
 /-- **Transport along an isomorphism of adjoint groups.** An isomorphism `G^ad ≅ G'^ad`, given in
 coordinates by `e`, carries connected Shimura data on `G` to connected Shimura data on `G'`. No
@@ -217,6 +217,25 @@ theorem centralCoverEquiv_X (D : ConnectedDatum G) :
     (centralCoverEquiv f hf hker D).X = D.X.map (CommHopfAlgCat.baseChangeMap
       (G.property.reductive.centerQuotientIsoOfIsCentral f hf hker).hom) :=
   adjointCongr_X _ D
+
+/-- The class of the datum on the cover `G` is the image of the class of the datum on the quotient
+`G'` under the inverse isomorphism of adjoint groups. -/
+@[simp]
+theorem centralCoverEquiv_symm_X (D : ConnectedDatum G') :
+    ((centralCoverEquiv f hf hker).symm D).X = D.X.map (CommHopfAlgCat.baseChangeMap
+      (G.property.reductive.centerQuotientIsoOfIsCentral f hf hker).inv) := by
+  rw [centralCoverEquiv_eq_adjointCongr, adjointCongr_symm, adjointCongr_X, Iso.symm_hom]
+
+/-- The bijection of a central cover on the datum of a homomorphism. -/
+@[simp]
+theorem centralCoverEquiv_ofHom
+    (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀)
+    (hh : IsAdjointShimuraHom h) :
+    centralCoverEquiv f hf hker (ofHom h hh) =
+      ofHom (CommHopfAlgCat.baseChangeMap
+        (G.property.reductive.centerQuotientIsoOfIsCentral f hf hker).hom ≫ h)
+        ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff _).mpr hh) :=
+  adjointCongr_ofHom _ h hh
 
 /-- When a member of the class of a datum on `G` does lift to a homomorphism `h : S → G_ℝ`, the
 corresponding datum on `G'` is given by the composite `S → G_ℝ → G'_ℝ`. -/

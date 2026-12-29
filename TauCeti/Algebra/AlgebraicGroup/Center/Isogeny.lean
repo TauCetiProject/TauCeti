@@ -62,7 +62,8 @@ noncomputable def centerQuotientIsoOfIsIsogeny (f : H.obj ⟶ G.obj)
   centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf.injective)
     (have := HopfAlgebra.isReduced_of_charZero k
       (G.obj ⧸ (CommHopfAlgCat.kernelHopfIdeal f).toIdeal)
-    kernelHopfIdeal_centerQuotientι_comp_of_isIsogeny f hf hG)
+    (CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp
+      (kernelHopfIdeal_centerQuotientι_comp_of_isIsogeny f hf hG).ge)
 
 section centerQuotientIsoOfIsIsogeny
 

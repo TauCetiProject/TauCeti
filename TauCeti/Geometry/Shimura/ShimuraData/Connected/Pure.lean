@@ -175,6 +175,17 @@ theorem PureDatum.adjointIsoToPureDatum_hom_comap (D : PureDatum)
     (D.adjointIsoToPureDatum e h).hom.comap = e.hom :=
   (rfl)
 
+/-- The inverse of the isomorphism with the adjoint datum is given by the inverse identification of
+adjoint groups. -/
+@[simp]
+theorem PureDatum.adjointIsoToPureDatum_inv_comap (D : PureDatum)
+    {G : SemisimpleCommHopfAlgCat.{0} ℚ}
+    (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj) (h : D.Point) :
+    (D.adjointIsoToPureDatum e h).inv.comap = e.inv := by
+  refine (Iso.hom_comp_eq_id e).mp ?_
+  rw [← D.adjointIsoToPureDatum_hom_comap e h]
+  exact congrArg Hom.comap (D.adjointIsoToPureDatum e h).inv_hom_id
+
 end
 
 end TauCeti.Shimura

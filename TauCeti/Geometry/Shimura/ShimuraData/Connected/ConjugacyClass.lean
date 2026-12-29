@@ -141,23 +141,6 @@ theorem mem_orbit_map_iso_hom_iff (e : K ≅ H) {X : ConnectedConjugacyClass H}
   rw [mem_orbit_iff, mem_orbit_iff, ← map_ofHom, ← mapEquiv_apply, ← e.symm_hom,
     ← mapEquiv_apply, ← mapEquiv_symm, Equiv.symm_apply_eq]
 
-/-- The conjugation action on homomorphisms into a real scalar extension. This local instance lets
-instance search find the existing action although the coordinate algebra is a scalar extension. -/
-noncomputable local instance {A : CommHopfAlgCat.{0} ℚ} {B : CommHopfAlgCat ℝ} :
-    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
-      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
-  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
-
-/-- Membership in the image class under the base change of an isomorphism of rational groups. -/
-@[simp]
-theorem mem_orbit_map_baseChangeMap_iso_hom_iff {A B : CommHopfAlgCat.{0} ℚ} (e : B ≅ A)
-    {X : ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A)}
-    {h : CommHopfAlgCat.baseChange (K := ℝ) B ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
-    h ∈ (map (CommHopfAlgCat.baseChangeMap e.hom) X).orbit ↔
-      CommHopfAlgCat.baseChangeMap e.inv ≫ h ∈ X.orbit := by
-  simpa only [Functor.mapIso_hom, Functor.mapIso_inv, CommHopfAlgCat.baseChangeFunctor_map] using
-    mem_orbit_map_iso_hom_iff ((CommHopfAlgCat.baseChangeFunctor (K := ℝ)).mapIso e) (h := h)
-
 /-- The full conjugacy class containing a conjugacy class under the identity component. -/
 noncomputable def toConjugacyClass : ConnectedConjugacyClass H → ConjugacyClass H :=
   Setoid.map_of_le (MulAction.orbitRel_subgroup_le _)

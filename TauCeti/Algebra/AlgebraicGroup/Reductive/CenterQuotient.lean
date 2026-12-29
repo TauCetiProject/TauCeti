@@ -231,16 +231,6 @@ theorem isCentral_kernelHopfIdeal_comp (hG : reductiveCommHopfAlgProperty k G)
   exact (hG.centerDefiningIdeal_le_map f hker).trans
     (HopfIdeal.map_mono _ ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mpr hker'))
 
-/-- If `G → H` is a quotient homomorphism with central kernel from a reductive group, then the
-kernel of `G → H → H/Z(H)` is the center of `G`. -/
-theorem kernelHopfIdeal_centerQuotientι_comp (hG : reductiveCommHopfAlgProperty k G)
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H.obj ⟶ G.obj) (hf : Function.Injective f.hom)
-    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
-    CommHopfAlgCat.kernelHopfIdeal (H.centerQuotientι ≫ f) =
-      CommHopfAlgCat.centerDefiningIdeal G.obj := by
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp, H.kernelHopfIdeal_centerQuotientι_eq,
-    hG.map_centerDefiningIdeal_eq f hf hker]
-
 /-- **Adjoint groups are invariant under central covers.** A quotient homomorphism `G → H` with
 central kernel from a reductive group induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The kernel may have
 positive dimension. The coordinate arrow goes from the functions on `H/Z(H)` to the functions on
@@ -250,7 +240,8 @@ noncomputable def centerQuotientIsoOfIsCentral (hG : reductiveCommHopfAlgPropert
     (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
   FiniteTypeCommHopfAlgCat.centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf)
-    (hG.kernelHopfIdeal_centerQuotientι_comp f hf hker)
+    (hG.isCentral_kernelHopfIdeal_comp f hker H.centerQuotientι
+      ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp H.kernelHopfIdeal_centerQuotientι_eq.ge))
 
 section centerQuotientIsoOfIsCentral
 
@@ -338,8 +329,9 @@ noncomputable def centerQuotientDerivedIso (hG : reductiveCommHopfAlgProperty k 
     (CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj))
     (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _ G.faithfullyFlat_centerQuotientι
       G.kernelHopfIdeal_centerQuotientι_eq)
-    (hG.kernelHopfIdeal_comp_mkQuotient_derivedDefiningIdeal _
-      G.kernelHopfIdeal_centerQuotientι_eq)
+    ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp
+      (hG.kernelHopfIdeal_comp_mkQuotient_derivedDefiningIdeal _
+        G.kernelHopfIdeal_centerQuotientι_eq).ge)
 
 section centerQuotientDerivedIso
 

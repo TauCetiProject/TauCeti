@@ -101,8 +101,8 @@ theorem of_mem_orbit
 
 end IsAdjointShimuraHom
 
-/-- **The pure Shimura datum on the adjoint group** `G^ad = G/Z(G)` of a reductive group defined by a
-full `G^ad(ℝ)`-conjugacy class with a member satisfying SV1–SV3. -/
+/-- **The pure Shimura datum on the adjoint group** `G^ad = G/Z(G)` of a reductive group defined by
+a full `G^ad(ℝ)`-conjugacy class with a member satisfying SV1–SV3. -/
 -- The class lies over the center quotient of `G`, so the groups of data defined by this
 -- constructor must reduce to it.
 @[expose, simps G X]
