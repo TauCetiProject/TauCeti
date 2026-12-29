@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Block
 import TauCeti.Analysis.Normed.Module.TypeCotype.Dyadic
 import TauCeti.Analysis.Normed.Module.TypeCotype.NearExtremizer
