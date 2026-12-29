@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.blockCongruenceSubgroup` and its Iwahori decomposition
--- `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`.
+-- `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 -- `TauCeti.blockDiagonal'GL`, the block-diagonal embedding with blocks of varying sizes.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
@@ -348,27 +348,6 @@ theorem inv_blockCocharacter_mul_map_mul_mem {π : O} {ϖ : Lˣ} (hπ : algebraM
         fun i j h ↦ hN.blockTriangular
           (toDual_lt_toDual.mpr (ha.reflect_lt (neg_lt_neg_iff.mp h)))
 
-/-- The Iwahori decomposition `TauCeti.BlockCongruenceSubgroup.exists_blockUDL` in `GL_I(O)`: if `K`
-lies in the Jacobson radical, every `q ∈ 𝒬` is `u d n` with `u` block upper unitriangular, `d` in
-the block diagonal Levi subgroup and `n ∈ 𝒬` block lower unitriangular. -/
-private theorem exists_eq_mul_mul_of_mem_blockCongruenceSubgroup (hK : K ≤ Ring.jacobson O)
-    {q : GL I O} (hq : q ∈ blockCongruenceSubgroup b ⊤ K) :
-    ∃ u ∈ unitriangularSubgroup b O, ∃ d ∈ leviSubgroup b O,
-      ∃ n ∈ unitriangularSubgroup (toDual ∘ b) O ⊓ blockCongruenceSubgroup b ⊤ K,
-        q = u * d * n := by
-  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ :=
-    BlockCongruenceSubgroup.exists_blockUDL hK hq
-  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
-    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
-    GeneralLinearGroup.mk'' D hDdet, (mem_leviSubgroup b).mpr fun i j hij ↦ ?_,
-    GeneralLinearGroup.mk'' N hN.isUnit_det, Subgroup.mem_inf.mpr ⟨by
-      rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
-      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
-        ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩, Units.ext ?_⟩
-  · rw [GeneralLinearGroup.val_mk'']
-    exact hij.lt_or_gt.elim (fun h ↦ hD' (toDual_lt_toDual.mpr h)) fun h ↦ hD h
-  · simpa only [Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
-
 /-- **The left cosets in a double coset.** If `K` lies in the Jacobson radical, `ϖ` is the image of
 `π ∈ O` and `a` is antitone, every element `q₁ ν_a(ϖ) q₂` of `𝒬 ν_a(ϖ) 𝒬` is `u ν_a(ϖ) q` with `u`
 integral block upper unitriangular and `q ∈ 𝒬`. So `𝒬 ν_a(ϖ) 𝒬 = N_Q(O) ν_a(ϖ) 𝒬`. -/
@@ -382,7 +361,8 @@ theorem exists_map_mul_blockCocharacter_mul_map_eq (hK : K ≤ Ring.jacobson O) 
         GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
           GeneralLinearGroup.map (algebraMap O L) q := by
   -- Write `q₁ = u d n` and move `n` to the right through `ν_a(ϖ)`, and `d` past it.
-  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ := exists_eq_mul_mul_of_mem_blockCongruenceSubgroup hK hq₁
+  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
+    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK hq₁
   obtain ⟨n', hn', hn'eq⟩ := inv_blockCocharacter_mul_map_mul_mem hπ ha hn
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
   have hdν : Commute (blockCocharacter b ϖ a) (f d) :=
@@ -531,7 +511,8 @@ theorem mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff (hK : K ≤ Ring.ja
   -- decomposition. Moving `u₀` to the left through `ν` gives `g = u u₁ (ν d) n` with `u u₁` block
   -- upper unitriangular. So `g⁻¹ (u u₁) = n⁻¹ (ν d)⁻¹` are two block `LDU` factorizations of one
   -- matrix, and their middle factors `g⁻¹` and `(ν d)⁻¹` agree.
-  obtain ⟨u₀, hu₀, d, hd, n, hn, rfl⟩ := exists_eq_mul_mul_of_mem_blockCongruenceSubgroup hK hq
+  obtain ⟨u₀, hu₀, d, hd, n, hn, rfl⟩ :=
+    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK hq
   obtain ⟨u₁, hu₁, hu₁eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hu₀
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
   set ν := blockCocharacter b ϖ a
