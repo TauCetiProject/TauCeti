@@ -136,9 +136,11 @@ theorem zigzagMap_single (d : ℤ → ℤ) (k : ℤ) (c : R⟦X⟧) :
   · rcases eq_or_ne l k with rfl | hl <;> simp [*]
   · rcases eq_or_ne (l + 1) k with rfl | hl <;> simp [*]
 
-/-- If the weight increases infinitely often, the exponents of the recursion running to the right
-from the node `N` are nonzero infinitely often. -/
-private theorem frequently_toNat_add_ne_zero {d : ℤ → ℤ} (hpos : ∃ᶠ k in atTop, 0 < d k) (N : ℤ) :
+/-- If `d k` is positive for arbitrarily large `k`, then the natural numbers `(d (N + k + 1)).toNat`
+are nonzero infinitely often. For the increments `d` of a zigzag, these are the exponents of the
+recursion running to the right from the node `N`. -/
+theorem _root_.Filter.Frequently.toNat_add_ne_zero {d : ℤ → ℤ}
+    (hpos : ∃ᶠ k in atTop, 0 < d k) (N : ℤ) :
     ∃ᶠ k : ℕ in atTop, (d (N + k + 1)).toNat ≠ 0 := by
   refine frequently_atTop.2 fun M => ?_
   obtain ⟨k, hk, hdk⟩ := frequently_atTop.1 hpos (N + 1 + M)
@@ -162,7 +164,7 @@ private theorem apply_add_eq_zero_of_forall_zigzagMap_apply_eq_zero {d : ℤ →
     (hN : ∀ k, N ≤ k → 0 ≤ d k) (hpos : ∃ᶠ k in atTop, 0 < d k) {a : ℤ → R⟦X⟧}
     (ha : ∀ k, N ≤ k → zigzagMap d a k = 0) (k : ℕ) : a (N + k) = 0 :=
   congrFun ((existsUnique_forall_add_X_pow_mul_eq (R := R) 0
-    (frequently_toNat_add_ne_zero hpos N)).unique (y₁ := fun k : ℕ => a (N + k)) (y₂ := 0)
+    (hpos.toNat_add_ne_zero N)).unique (y₁ := fun k : ℕ => a (N + k)) (y₂ := 0)
       (fun k => (zigzagMap_apply_add a k (hN _ (by omega))).symm.trans (ha _ (by omega)))
       (by simp)) k
 
@@ -251,7 +253,7 @@ right hand side. -/
 theorem exists_forall_ne_zigzagMap_apply_eq {d : ℤ → ℤ} {j : ℤ} (h : IsZigzagMinimum d j)
     (b : ℤ → R⟦X⟧) : ∃ a : ℤ → R⟦X⟧, ∀ k ≠ j, zigzagMap d a k = b k := by
   obtain ⟨r, hr, -⟩ := existsUnique_forall_add_X_pow_mul_eq (fun k : ℕ => b (j + 1 + k))
-    (frequently_toNat_add_ne_zero h.frequently_pos (j + 1))
+    (h.frequently_pos.toNat_add_ne_zero (j + 1))
   obtain ⟨l, hl, -⟩ := existsUnique_forall_add_X_pow_mul_eq (fun k : ℕ => b (j - k - 1))
     h.frequently_left
   let a : ℤ → R⟦X⟧ := fun k => if j < k then r (k - j - 1).toNat else l (j - k).toNat
