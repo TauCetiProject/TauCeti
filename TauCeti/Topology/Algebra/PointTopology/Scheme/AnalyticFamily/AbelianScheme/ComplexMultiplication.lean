@@ -76,6 +76,7 @@ theorem action_injective (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ)
     Module.nontrivial_of_finrank_pos (R := ℂ) <| by
       rw [finrank_tangentSpace_toAbelianVariety]
       exact Nat.pos_of_ne_zero hA
+  have : IsTorsionFree ℤ A.toAbelianVariety.TangentSpace := .trans_faithfulSMul ℤ ℂ _
   exact fun a b h ↦ (tangentAction ρ).action_injective <| by
     rw [tangentAction_apply, tangentAction_apply, h]
 

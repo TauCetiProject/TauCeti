@@ -177,17 +177,12 @@ theorem exists_linearEquiv_actionEigenspace_of_span_eq_top
   let f := Fintype.linearCombination K fun σ : {σ // P σ} ↦ component hK ρ v₀ σ
   have hf (c : {σ // P σ} → K) : f c = ∑ σ, c σ • component hK ρ v₀ σ :=
     Fintype.linearCombination_apply ..
-  have hinj : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun c hc ↦ funext fun τ ↦ ?_
-    -- The idempotent at `τ` isolates the coordinate at `τ`.
-    have h : tensorEnd ρ (idem hK τ.val) (f c) = c τ • component hK ρ v₀ τ := by
-      rw [hf, map_sum]
-      refine (Finset.sum_eq_single τ (fun σ _ hσ ↦ ?_) (by simp)).trans ?_
-      · rw [map_smul, tensorEnd_component, embeddingEval_embeddingIdempotent_of_ne _ _
-          fun h ↦ hσ (Subtype.ext h), zero_smul, smul_zero]
-      · rw [map_smul, tensorEnd_component, embeddingEval_embeddingIdempotent_self, one_smul]
-    rw [hc, map_zero] at h
-    exact (smul_eq_zero.1 h.symm).resolve_right ((hw τ).1 τ.property)
+  -- Nonzero vectors in distinct eigenspaces are linearly independent.
+  have hinj : Function.Injective f := LinearIndependent.fintypeLinearCombination_injective <|
+    iSupIndep.linearIndependent _
+      ((ρ.isInternal_actionEigenspace hK).submodule_iSupIndep.comp Subtype.val_injective)
+      (fun σ ↦ RingHom.mem_actionEigenspace.2 (action_component hK ρ v₀ σ))
+      fun σ ↦ (hw σ).1 σ.property
   have hsurj : Function.Surjective f := fun v ↦ by
     obtain ⟨t, rfl⟩ := exists_tensorEnd_eq hv₀ v
     refine ⟨fun σ ↦ embeddingEval L K K σ.val t, ?_⟩

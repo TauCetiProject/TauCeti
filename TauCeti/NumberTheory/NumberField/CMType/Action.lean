@@ -215,6 +215,7 @@ theorem exists_linearEquiv_mem_iff [Module.Finite ℤ Λ] (hΛ : ∀ a, ∀ v �
     ∃ (F : (Φ → ℂ) ≃ₗ[ℂ] V) (𝔟 : FractionalIdeal (𝓞 L)⁰ L), 𝔟 ≠ 0 ∧
       (∀ (a : 𝓞 L) (c : Φ → ℂ), F (Φ.evaluation (a : L) * c) = ρ a (F c)) ∧
       ∀ c : Φ → ℂ, F c ∈ Λ ↔ ∃ b ∈ 𝔟, Φ.evaluation b = c := by
+  have : IsTorsionFree ℤ V := .trans_faithfulSMul ℤ ℂ V
   obtain ⟨v₀, hv₀, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     fun h : Λ = ⊥ ↦ (finrank_pos (R := ℚ) (M := L)).ne' (by rw [← hrank, h, finrank_bot])
   obtain ⟨F, hF, hFmul⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top
@@ -282,22 +283,12 @@ theorem actionEigenspace_typeRepresentation_ne_bot_iff {σ : L →+* ℂ} :
 theorem span_range_typeRepresentation_one_eq_top :
     Submodule.span ℝ (Set.range fun a : 𝓞 L ↦
       Φ.typeRepresentation.comp (algebraMap (𝓞 L) L) a 1) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun c ↦ ?_
-  obtain ⟨t, rfl⟩ := Φ.realTensorEquiv.surjective c
-  induction t using TensorProduct.inductionOn with
-  | tmul r x =>
-    -- An integer multiple of `x` is an algebraic integer.
-    obtain ⟨n, hn, hx⟩ := ((IsFractionRing.isAlgebraic_iff ℤ ℚ L).2
-      (Algebra.IsAlgebraic.isAlgebraic x)).exists_integral_multiple
-    obtain ⟨a, ha⟩ : ∃ a : 𝓞 L, (a : L) = n • x := ⟨⟨_, hx⟩, rfl⟩
-    have h : Φ.realTensorEquiv (r ⊗ₜ x) =
-        (r * (n : ℝ)⁻¹) • Φ.typeRepresentation.comp (algebraMap (𝓞 L) L) a 1 := by
-      ext φ
-      have hn' : (n : ℂ) ≠ 0 := Int.cast_ne_zero.2 hn
-      simp [realTensorEquiv_tmul, ha, field]
-    rw [h]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  | add s t hs ht => rw [map_add]; exact add_mem hs ht
+  -- An integral basis of `L` gives a basis of `ℂ^Φ` over `ℝ` that lies in the orbit.
+  let b := (Algebra.TensorProduct.basis ℝ (integralBasis L)).map Φ.realTensorEquiv.toLinearEquiv
+  rw [← top_le_iff, ← b.span_eq, Submodule.span_le]
+  rintro _ ⟨i, rfl⟩
+  refine Submodule.subset_span ⟨RingOfIntegers.basis L i, funext fun φ ↦ ?_⟩
+  simp [b, integralBasis_apply]
 
 /-- **Every CM type `Φ` is the CM type of the action of `𝓞 L` on `ℂ^Φ`** by `(φ a)_φ`. -/
 @[simp]
