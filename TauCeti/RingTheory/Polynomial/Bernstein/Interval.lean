@@ -44,7 +44,7 @@ Bernstein coefficients exist and are unique.
 * `Polynomial.intervalSignVariations_eq_signVariations_of_eq_sum`: over an ordered field and for
   `a ≠ b`, the Descartes bound `Polynomial.intervalSignVariations f a b` is the number of sign
   variations of the Bernstein coefficients of `f` of degree `natDegree f` on `[a, b]`.
-* `Polynomial.countP_roots_sum_bernsteinBasis_le`: over an ordered field, a polynomial with
+* `TauCeti.Polynomial.countP_roots_sum_bernsteinBasis_le`: over an ordered field, a polynomial with
   Bernstein coefficients `c₀, …, cₙ` of any degree `n` on `[a, b]` has at most as many roots in
   `(a, b)`, counted with multiplicity in `Polynomial.roots`, as `c₀, …, cₙ` has sign variations.
 
@@ -154,6 +154,8 @@ theorem homogSubst_sum_bernsteinBasis {ι : Type*} (s : Finset ι) (n : ℕ) {a 
       ∑ k ∈ s, C (c k * n.choose (e k)) * X ^ e k := by
   simp [homogSubst_bernsteinBasis n hab, mul_assoc]
 
+section CharZero
+
 variable [CharZero K]
 
 /-- **Bernstein coefficients.** In characteristic zero and for `a ≠ b`, every polynomial of degree
@@ -192,13 +194,9 @@ theorem existsUnique_eq_sum_bernsteinBasis {a b : K} (hab : a ≠ b) (n : ℕ) {
   · funext j
     rw [eq_div_iff (hchoose j), ← hcoeff c j, ← hc]
 
-end TauCeti.Polynomial
+end CharZero
 
-namespace Polynomial
-
-open TauCeti.Polynomial
-
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- For `a ≠ b`, the substitution of degree `n` along `!![b, a; 1, 1]` sends `∑ᵢ cᵢ` times the
 Bernstein polynomial of degree `n` and index `i` for `[a, b]`, `i ≤ n`, to a polynomial with as many
@@ -216,15 +214,6 @@ theorem signVariations_homogSubst_sum_bernsteinBasis (n : ℕ) {a b : K} (hab : 
   simp only [Function.comp_apply, finsetSum_coeff, coeff_C_mul_X_pow,
     Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, sign_mul, sign_pos hchoose, mul_one]
 
-/-- **Bernstein coefficients and the Descartes bound.** For `a ≠ b`, in either order, `V_{a,b}(f)`
-is the number of sign variations of the Bernstein coefficients of `f` of degree `natDegree f` on
-`[a, b]`. -/
-theorem intervalSignVariations_eq_signVariations_of_eq_sum (f : K[X]) {a b : K} (hab : a ≠ b)
-    (c : ℕ → K)
-    (hc : f = ∑ i ∈ Finset.range (f.natDegree + 1), C (c i) * bernsteinBasis f.natDegree a b i) :
-    intervalSignVariations f a b = ((List.range (f.natDegree + 1)).map c).signVariations := by
-  rw [← signVariations_homogSubst_sum_bernsteinBasis _ hab c, ← hc, intervalSignVariations_def]
-
 /-- **Bernstein coefficients bound the number of roots.** The number of roots in `(a, b)`, counted
 with multiplicity in `Polynomial.roots`, of `∑ᵢ cᵢ` times the Bernstein polynomial of degree `n` and
 index `i` for `[a, b]`, `i ≤ n`, is at most the number of sign variations of `c₀, …, cₙ`. Here `n`
@@ -241,5 +230,22 @@ theorem countP_roots_sum_bernsteinBasis_le (n : ℕ) (a b : K) (c : ℕ → K) :
     exact roots_countP_pos_le_signVariations _
   · rw [Multiset.countP_eq_zero.mpr fun x _ h => (h.1.trans h.2).not_ge hba]
     exact Nat.zero_le _
+
+end TauCeti.Polynomial
+
+namespace Polynomial
+
+open TauCeti.Polynomial
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- **Bernstein coefficients and the Descartes bound.** For `a ≠ b`, in either order, `V_{a,b}(f)`
+is the number of sign variations of the Bernstein coefficients of `f` of degree `natDegree f` on
+`[a, b]`. -/
+theorem intervalSignVariations_eq_signVariations_of_eq_sum (f : K[X]) {a b : K} (hab : a ≠ b)
+    (c : ℕ → K)
+    (hc : f = ∑ i ∈ Finset.range (f.natDegree + 1), C (c i) * bernsteinBasis f.natDegree a b i) :
+    intervalSignVariations f a b = ((List.range (f.natDegree + 1)).map c).signVariations := by
+  rw [← signVariations_homogSubst_sum_bernsteinBasis _ hab c, ← hc, intervalSignVariations_def]
 
 end Polynomial

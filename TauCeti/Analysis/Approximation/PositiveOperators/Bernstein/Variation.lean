@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.RingTheory.Polynomial.Bernstein.Interval
 public import TauCeti.RingTheory.Polynomial.Bernstein.Operator
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Analysis.Approximation.PositiveOperators.Bernstein.Shape
 import TauCeti.Data.Nat.Cast.Order.Field
@@ -21,7 +22,7 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation
 The Bernstein polynomial `Bₙ f = ∑_{k ≤ n} f(k/n) bₙ,ₖ` (`TauCeti.bernsteinPoly`) oscillates on
 `[0, 1]` no more than `f` does, in two senses: its total variation is at most that of `f`, and,
 unless it is zero, it has at most as many zeros in `(0, 1)`, counted with multiplicity, as the
-sequence `f(0), f(1/n), …, f(1)` has sign changes.
+sequence of samples `f(k/n)`, `0 ≤ k ≤ n`, has sign changes. For `n = 0` the only sample is `f(0)`.
 
 The variation is bounded for Bernstein sums `∑_{k ≤ n} bₙ,ₖ(x) • c k` with coefficients in a normed
 space. Such a sum is the Bézier curve with control points `c 0, …, c n`, and the bound says that it
@@ -35,7 +36,7 @@ is no longer than its control polygon.
   of `f`.
 * `TauCeti.countP_roots_bernsteinPoly_le`: over an ordered field, the number of zeros of `Bₙ f` in
   `(0, 1)`, counted with multiplicity in `Polynomial.roots` (so none when `Bₙ f = 0`), is at most
-  the number of sign changes of `f(0), f(1/n), …, f(1)`.
+  the number of sign changes of the samples `f(k/n)`, `0 ≤ k ≤ n` (only `f(0)` when `n = 0`).
 
 ## References
 
@@ -87,8 +88,8 @@ private theorem sum_eval_smul_eq {E : Type*} [AddCommGroup E] [Module ℝ E] (hn
     rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one]
   have hc : ∀ k ∈ Finset.range (n + 1), c k =
       c 0 + ∑ ν ∈ Finset.range n, if ν < k then c (ν + 1) - c ν else 0 := fun k hk ↦ by
-    rw [← Finset.sum_filter, show (Finset.range n).filter (· < k) = Finset.range k by
-      ext; simp at hk ⊢; omega, Finset.sum_range_sub, add_sub_cancel]
+    rw [Finset.sum_range_ite_lt _ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)),
+      Finset.sum_range_sub, add_sub_cancel]
   rw [Finset.sum_congr rfl fun k hk ↦ congrArg _ (hc k hk)]
   simp only [eval_bernsteinPoly_indicator_Ioi hn, smul_add, Finset.sum_add_distrib,
     ← Finset.sum_smul, hone, one_smul, Finset.smul_sum]
@@ -133,19 +134,18 @@ theorem eVariationOn_eval_bernsteinPoly_le (n : ℕ) (f : ℝ → ℝ) :
   have h := bernsteinPolynomial.eVariationOn_sum_eval_smul_le n fun k ↦ f (k / n)
   simp only [smul_eq_mul, mul_comm _ (f _)] at h
   simp only [bernsteinPoly_def, eval_finsetSum, eval_mul, eval_C]
-  refine h.trans ?_
-  rw [Finset.range_eq_Ico]
-  exact eVariationOn.sum_le_of_monotoneOn_Icc (u := fun k : ℕ ↦ (k / n : ℝ))
-    (fun i _ j _ hij ↦ by dsimp only; gcongr) fun i hi ↦ Nat.cast_div_mem_Icc hi.2
+  exact h.trans <| eVariationOn.sum_le_of_monotoneOn_Iic (u := fun k : ℕ ↦ (k / n : ℝ))
+    (fun i _ j _ hij ↦ by dsimp only; gcongr) fun i hi ↦ Nat.cast_div_mem_Icc hi
 
 /-- **Bernstein operators diminish zeros**: over an ordered field, the number of zeros of `Bₙ f` in
 `(0, 1)`, counted with multiplicity in `Polynomial.roots`, is at most the number of sign changes of
-`f(0), f(1/n), …, f(1)`. The count is zero when `Bₙ f = 0`, whose multiset of roots is empty. -/
+the samples `f(k/n)`, `0 ≤ k ≤ n`, which are the single value `f(0)` when `n = 0`. The count is zero
+when `Bₙ f = 0`, whose multiset of roots is empty. -/
 theorem countP_roots_bernsteinPoly_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] (n : ℕ) (f : K → K) :
     (bernsteinPoly n f).roots.countP (fun x ↦ 0 < x ∧ x < 1) ≤
       ((List.range (n + 1)).map fun k : ℕ ↦ f (k / n)).signVariations := by
   simpa [bernsteinPoly_def] using
-    Polynomial.countP_roots_sum_bernsteinBasis_le n 0 1 fun k : ℕ ↦ f (k / n)
+    TauCeti.Polynomial.countP_roots_sum_bernsteinBasis_le n 0 1 fun k : ℕ ↦ f (k / n)
 
 end TauCeti

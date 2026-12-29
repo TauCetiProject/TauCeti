@@ -184,8 +184,8 @@ theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
   simp [homogSubst, homogenize_mul p q hp hq]
 
-/-- Raising the formal degree of the substitution by `m` multiplies it by the `m`-th power of the
-second affine form. -/
+/-- For `p` of degree at most `n`, raising the formal degree of the substitution from `n` to `m + n`
+multiplies it by the `m`-th power of the second affine form. -/
 theorem homogSubst_add_left (p : R[X]) (m : ℕ) {n : ℕ} (hp : p.natDegree ≤ n)
     (M : Matrix (Fin 2) (Fin 2) R) :
     p.homogSubst (m + n) M = (C (M 1 0) * X + C (M 1 1)) ^ m * p.homogSubst n M := by
