@@ -97,13 +97,9 @@ theorem invVars_algebraMap_pPartitionConeDenom (w : Fin n → P) :
       (-1) ^ n * algebraMap (MvPolynomial P R) (FractionRing (MvPolynomial P R))
         (pPartitionConeDenom R w) /
           algebraMap (MvPolynomial P R) _ (∏ i : Fin n, suffixMonomial R w i) := by
-  have h (i : Fin n) := (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial P R)
-    (FractionRing (MvPolynomial P R)))).mpr (suffixMonomial_ne_zero R w i)
-  rw [pPartitionConeDenom_def, map_prod, map_prod, map_prod,
-    ← Fin.prod_const n (-1 : FractionRing _), ← prod_mul_distrib, ← prod_div_distrib]
-  refine prod_congr rfl fun i _ => ?_
-  simp only [map_sub, map_one, invVars_algebraMap_suffixMonomial]
-  field_simp [h i]
+  simp only [pPartitionConeDenom_def, suffixMonomial_eq_monomial, map_prod (algebraMap _ _),
+    map_sub, map_one]
+  rw [MvPolynomial.invVars_prod_one_sub_monomial, card_fin]
   ring
 
 /-- **Reciprocity for a cone** [Stanley, Lemma 3.15.9]: for a word `w : Fin n → P` with distinct
@@ -199,10 +195,10 @@ theorem pPartitionRatFun_eq_div_iff (hγ : Injective γ) {A B : MvPolynomial P R
   obtain ⟨N, D, hD, hF, h⟩ := exists_pPartitionRatFun_eq_div R hγ
   have hD0 : D ≠ 0 := fun h => by simp [h] at hD
   have hinj := IsFractionRing.injective (MvPolynomial P R) (FractionRing (MvPolynomial P R))
-  rw [h, div_eq_div_iff ((map_ne_zero_iff _ hinj).mpr hD0) ((map_ne_zero_iff _ hinj).mpr hB),
-    ← map_mul, ← map_mul, hinj.eq_iff, ← MvPolynomial.coe_inj, MvPolynomial.coe_mul,
-    MvPolynomial.coe_mul, ← hF, mul_right_comm]
-  exact mul_left_inj' (MvPolynomial.coe_eq_zero_iff.not.mpr hD0)
+  have hD' : (D : MvPowerSeries P R) ≠ 0 := MvPolynomial.coe_eq_zero_iff.not.mpr hD0
+  rw [h, div_eq_div_iff ((map_ne_zero_iff _ hinj).mpr hD0) ((map_ne_zero_iff _ hinj).mpr hB)]
+  simp only [← map_mul, hinj.eq_iff, ← MvPolynomial.coe_inj, MvPolynomial.coe_mul]
+  rw [← hF, mul_right_comm (pPartitionMvGenFun R γ) (D : MvPowerSeries P R) B, mul_left_inj' hD']
 
 /-- **The rational function depends on the labelling only through its descents along covering
 pairs**: if two injective labellings label the same covering pairs `s ⋖ t` decreasingly, then they

@@ -30,6 +30,9 @@ polynomials, followed by the negation of the exponents.
 * `MvPolynomial.invVars_algebraMap`: on a polynomial `p`, the automorphism evaluates `p` at the
   inverses of the variables. For a variable this is `MvPolynomial.invVars_algebraMap_X`, and for a
   monomial `MvPolynomial.invVars_algebraMap_monomial`.
+* `MvPolynomial.invVars_one_sub_monomial`, `MvPolynomial.invVars_prod_one_sub_monomial`: the values
+  on `1 - x^d`, which is `-x^(-d) (1 - x^d)`, and on finite products of such factors. These products
+  are the denominators of the generating functions of simplicial cones.
 * `MvPolynomial.invVars_invVars`: it is an involution.
 
 ## References
@@ -57,8 +60,7 @@ theorem aeval_inv_X_injective : Function.Injective (aeval (R := R) fun i : σ =>
     have he : e (LaurentRing.X i) = ((LaurentRing.unitX i)⁻¹ : (LaurentRing R σ)ˣ) := by
       rw [LaurentRing.X_def, LaurentRing.val_inv_unitX]
       simp [e]
-    rw [aeval_X, AlgHom.comp_apply, AlgHom.comp_apply, toLaurent_X, AlgEquiv.toAlgHom_apply, he,
-      map_units_inv, LaurentRing.val_unitX, LaurentRing.toPolynomialFractionRing_X]
+    simp [he, map_units_inv, -LaurentRing.val_inv_unitX]
   rw [h]
   exact LaurentRing.toPolynomialFractionRing_injective.comp <| e.injective.comp toLaurent_injective
 
@@ -111,8 +113,29 @@ theorem invVars_algebraMap_C (r : R) :
 theorem invVars_algebraMap_monomial (d : σ →₀ ℕ) :
     invVars (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (monomial d 1)) =
       (algebraMap (MvPolynomial σ R) _ (monomial d 1))⁻¹ := by
-  rw [invVars_algebraMap, aeval_monomial, map_one, one_mul, monomial_eq, C_1, one_mul]
-  simp only [Finsupp.prod, map_prod, map_pow, inv_pow, Finset.prod_inv_distrib]
+  rw [invVars_algebraMap, aeval_monomial, monomial_eq]
+  simp [Finsupp.prod, map_prod, -prod_X_pow_eq_monomial]
+
+/-- Inverting the variables in `1 - x^d` gives `-x^(-d) (1 - x^d)`. -/
+theorem invVars_one_sub_monomial (d : σ →₀ ℕ) :
+    invVars (1 - algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (monomial d 1)) =
+      -(algebraMap (MvPolynomial σ R) _ (monomial d 1))⁻¹ *
+        (1 - algebraMap (MvPolynomial σ R) _ (monomial d 1)) := by
+  have h : algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (monomial d 1) ≠ 0 := by
+    simp
+  rw [map_sub, map_one, invVars_algebraMap_monomial]
+  field_simp
+  ring
+
+/-- Inverting the variables in a finite product of factors `1 - x^(d_k)`, `k ∈ s`, gives
+`(-1)^#s ∏_k x^(-d_k) ∏_k (1 - x^(d_k))`. -/
+theorem invVars_prod_one_sub_monomial {ι : Type*} (s : Finset ι) (d : ι → σ →₀ ℕ) :
+    invVars (∏ k ∈ s, (1 - algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R))
+        (monomial (d k) 1))) =
+      (-1) ^ s.card * (∏ k ∈ s, algebraMap (MvPolynomial σ R) _ (monomial (d k) 1))⁻¹ *
+        ∏ k ∈ s, (1 - algebraMap (MvPolynomial σ R) _ (monomial (d k) 1)) := by
+  simp only [map_prod, invVars_one_sub_monomial, Finset.prod_mul_distrib, Finset.prod_neg,
+    Finset.prod_inv_distrib]
 
 /-- **Inverting the variables is an involution.** -/
 @[simp]

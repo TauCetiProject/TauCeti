@@ -148,6 +148,14 @@ theorem suffixMonomial_def (w : Fin n → P) (i : ℕ) :
     suffixMonomial R w i = ∏ k : Fin n with i ≤ k.val, MvPolynomial.X (w k) := by
   rfl
 
+/-- `suffixMonomial R w i` as a monomial: its exponent is the sum of the unit vectors at `w k` for
+`k ≥ i`. -/
+theorem suffixMonomial_eq_monomial (w : Fin n → P) (i : ℕ) :
+    suffixMonomial R w i =
+      MvPolynomial.monomial (∑ k : Fin n with i ≤ k.val, Finsupp.single (w k) 1) 1 := by
+  rw [suffixMonomial, MvPolynomial.monomial_sum_one]
+  simp only [MvPolynomial.X]
+
 /-- For a listing `w` of the elements of `P`, `s_0` is the product of all the variables. -/
 @[simp]
 theorem suffixMonomial_zero [Fintype P] (w : Fin n ≃ P) :
@@ -189,8 +197,7 @@ private noncomputable def suffixExponent (w : Fin n → P) (i : ℕ) : P →₀ 
 
 private theorem coe_suffixMonomial (w : Fin n → P) (i : ℕ) :
     (suffixMonomial R w i : MvPowerSeries P R) = monomial (suffixExponent w i) 1 := by
-  rw [suffixMonomial, suffixExponent, ← MvPolynomial.coe_monomial, MvPolynomial.monomial_sum_one]
-  simp only [MvPolynomial.X]
+  rw [suffixMonomial_eq_monomial, suffixExponent, MvPolynomial.coe_monomial]
 
 private theorem suffixExponent_apply (w : Fin n ≃ P) (i : ℕ) (k : Fin n) :
     suffixExponent w i (w k) = if i ≤ (k : ℕ) then 1 else 0 := by
@@ -206,9 +213,8 @@ private theorem coe_pPartitionConeNum [LT L] [DecidableLT L] (γ : P → L) (w :
 
 /-- The monomials `s_i` are nonzero. -/
 theorem suffixMonomial_ne_zero [Nontrivial R] (w : Fin n → P) (i : ℕ) :
-    suffixMonomial R w i ≠ 0 := fun h => by
-  have := congrArg (coeff (suffixExponent w i)) (coe_suffixMonomial R w i)
-  simp [h] at this
+    suffixMonomial R w i ≠ 0 := by
+  simp [suffixMonomial_eq_monomial]
 
 /-- The numerator `N_w`, a monomial, is nonzero. -/
 theorem pPartitionConeNum_ne_zero [Nontrivial R] [LT L] [DecidableLT L] (γ : P → L)
