@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.ClassicalGroups
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Conjugacy
+import TauCeti.FieldTheory.Finite.Nonsquare
 import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 
 /-!
 # The standard embedding of Arthur parameters of split classical groups
@@ -188,22 +187,12 @@ parameters.** Let `SOₙ`, with `n` odd, be the dual group of a split group. An 
 values in `SOₙ(k)` is determined up to conjugation by its composite with the standard embedding in
 `GLₙ(k)`. -/
 theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n) :
-    Function.Injective (map (I := I) h) := by
-  refine Quotient.ind₂ fun ψ ψ' hψ ↦ ?_
-  obtain ⟨g, hgO, hg⟩ := (map_specialOrthogonal_eq_iff hτ h h2).mp hψ
-  refine (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h
+    Function.Injective (map (I := I) h) :=
+  map_injective_of_postcomp_subtype_injective hτ h
     (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
     (BialgHom.mapDomain_injective_of_surjective _
-      (SpecialOrthogonal.coordinateMap_surjective k n))).mpr ?_
-  -- One of `g` and `-g` has determinant one.
-  obtain hdet | hdet :=
-    det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)
-  · exact ⟨g, GLSpecialOrthogonal.mem_iff.mpr ⟨hgO, hdet⟩, MonoidHom.ext hg⟩
-  · refine ⟨-g, GLSpecialOrthogonal.mem_iff.mpr ⟨?_, ?_⟩, MonoidHom.ext fun x ↦ (hg x).trans ?_⟩
-    · rw [GLOrthogonal.mem_iff] at hgO ⊢
-      simpa using hgO
-    · simp [Matrix.det_neg, hdet, hn.neg_one_pow]
-    · simp
+      (SpecialOrthogonal.coordinateMap_surjective k n))
+    (ConstantForm.postcomp_subtype_GLSpecialOrthogonal_injective_of_odd h2 (by simpa using hn))
 
 omit [IsAlgClosed k] in
 /-- **The image of the standard embedding of a special orthogonal group.** The class of an Arthur
@@ -216,11 +205,7 @@ theorem mk_mem_range_map_specialOrthogonal_iff [PerfectField k] (h2 : (2 : k) �
       (∃ D : Matrix (Fin n) (Fin n) k, IsUnit D ∧ D.IsSymm ∧
         ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D) ∧
       ∀ x, (LGroup.toGeneralLinear hτ (ψ x)).det = 1 := by
-  -- A finite field of odd characteristic has an element that is not a square.
-  have : Infinite k := not_finite_iff_infinite.mp fun _ ↦ by
-    obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := k) fun hc ↦
-      h2 (by exact_mod_cast hc ▸ ringChar.Nat.cast_ringChar (R := k))
-    exact ha (hsq a)
+  have := infinite_of_forall_isSquare h2 hsq
   rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
       (SpecialOrthogonal.coordinateMap_surjective k n),
     ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff h2 hsq]

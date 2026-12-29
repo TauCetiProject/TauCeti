@@ -108,6 +108,16 @@ theorem _root_.TauCeti.Langlands.AdmissibleParameter.toArthurParameter_map
     (ρ : AdmissibleParameter σ I) : (ρ.map h).toArthurParameter = ρ.toArthurParameter.map h :=
   ext fun x ↦ by simp
 
+/-- Functoriality of the Arthur parameter `(x, s) ↦ ρ x * θ s` is functoriality of `ρ` and `θ`. -/
+@[simp]
+theorem _root_.TauCeti.Langlands.AdmissibleParameter.map_coprodSL2 [IsTopologicalRing k]
+    (ρ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k)
+    (hθ : LGroup.IsAlgebraic θ) (hc : ∀ x s, Commute (ρ x) (θ s)) :
+    (ρ.coprodSL2 θ hθ hc).map h =
+      (ρ.map h).coprodSL2 ((LGroup.map φ (.id W) h k).comp θ) (hθ.map (f := .id W) h)
+        fun x s ↦ by simpa using (hc x s).map (LGroup.map φ (.id W) h k) :=
+  ext_restrict (by simp) (by simp)
+
 /-- The identity of `G` induces the identity on Arthur parameters. -/
 @[simp]
 theorem map_id [NeZero (Nat.card σ.range : k)] (ψ : ArthurParameter σ I) :

@@ -242,6 +242,28 @@ theorem isBounded_dual_iff {c : ArthurParameterClass τ I} :
   rw [← CommHopfAlgCat.coe_ofIso, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
   exact (BialgEquiv.mapDomainContinuousMulEquiv _).toHomeomorph.isClosedEmbedding
 
+/-- The dual of a class is trivial on the Arthur `SL₂` exactly when the class is. -/
+@[simp]
+theorem isTrivialOnArthurSL2_dual_iff {c : ArthurParameterClass τ I} :
+    (dual hτ c).IsTrivialOnArthurSL2 ↔ c.IsTrivialOnArthurSL2 := by
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · rw [← dual_dual hτ c, dual_def]
+    exact hc.map _
+  · rw [dual_def]
+    exact hc.map _
+
+/-- The dual of a class is trivial on the Deligne `SL₂` exactly when the class is. -/
+@[simp]
+theorem isTrivialOnDeligneSL2_dual_iff {c : ArthurParameterClass τ I} :
+    (dual hτ c).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · rw [← dual_dual hτ c, dual_def]
+    exact hc.map _
+  · rw [dual_def]
+    exact hc.map _
+
 /-- A class of Arthur parameters of `GLₙ` is **self-dual** if it is equal to its dual. -/
 def IsSelfDual (c : ArthurParameterClass τ I) : Prop :=
   dual hτ c = c

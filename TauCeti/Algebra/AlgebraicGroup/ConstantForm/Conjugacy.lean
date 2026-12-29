@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -42,6 +43,8 @@ groups, in matrix form.
   the isometries of the form with matrix `C⁻¹`.
 * `TauCeti.ConstantForm.postcomp_subtype_pointsSubgroup_injective`: the inclusion in the general
   linear group is injective on conjugacy classes of homomorphisms.
+* `TauCeti.ConstantForm.postcomp_subtype_GLSpecialOrthogonal_injective_of_odd`: the same for the
+  special orthogonal group in odd dimension.
 * `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
   `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt`: the image of this
   map.
@@ -69,10 +72,6 @@ theorem matrixLinearEquiv_mem_isometryGroup_iff {R : Type*} [CommRing R] {C : Ma
   rw [mem_pointsSubgroup_iff, h, LinearMap.mem_isometryGroup_iff]
   simpa [Matrix.toBilin'_apply'] using (Matrix.transpose_map_mul_mul_eq_self_iff
     (σ := RingHom.id R) (Q := C⁻¹) (g := (g : Matrix ι ι R))).symm
-
-private theorem nondegenerate_toBilin'_inv (hC : IsUnit C) : (Matrix.toBilin' C⁻¹).Nondegenerate :=
-  LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _
-    ((Matrix.isUnit_iff_isUnit_det _).mp (Matrix.isUnit_nonsing_inv_iff.mpr hC)).ne_zero
 
 /-- **The inclusion of the group preserving a constant form is injective on conjugacy classes of
 homomorphisms.** Let `C` be invertible with `Cᵀ = ε C`, so symmetric for `ε = 1` and alternating for
@@ -146,6 +145,29 @@ theorem mem_range_postcomp_subtype_pointsSubgroup_iff (h2 : (2 : K) ≠ 0)
     exists_nondegenerate_mem_isometryGroup_iff (P := fun B ↦ ∀ x y, B y x = ε * B x y)]
   refine exists_congr fun D ↦ and_congr_right fun hD ↦ ?_
   rw [forall_toBilin'_apply_eq_mul_iff, transpose_inv_eq_smul_iff hD]
+
+/-- **The inclusion of an odd special orthogonal group is injective on conjugacy classes of
+homomorphisms.** If two homomorphisms to the special orthogonal group in odd dimension are conjugate
+in the general linear group, then they are conjugate in the special orthogonal group. -/
+theorem postcomp_subtype_GLSpecialOrthogonal_injective_of_odd [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
+    (hι : Odd (Fintype.card ι)) :
+    Function.Injective (ConjugacyClass.postcomp (GLSpecialOrthogonal ι K).subtype :
+      ConjugacyClass L (GLSpecialOrthogonal ι K) → ConjugacyClass L (GL ι K)) := by
+  have hinj := postcomp_subtype_pointsSubgroup_injective (L := L) (ε := 1) h2
+    (isUnit_one (M := Matrix ι ι K)) (by simp)
+  rw [pointsSubgroup_one, ConjugacyClass.postcomp_subtype_injective_iff] at hinj
+  refine ConjugacyClass.postcomp_subtype_injective_iff.mpr fun ρ σ hρ hσ hρσ ↦ ?_
+  obtain ⟨g, hgO, hg⟩ := hinj ρ σ (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hρ x))
+    (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hσ x)) hρσ
+  -- One of `g` and `-g` has determinant one.
+  obtain hdet | hdet :=
+    det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)
+  · exact ⟨g, GLSpecialOrthogonal.mem_iff.mpr ⟨hgO, hdet⟩, hg⟩
+  · refine ⟨-g, GLSpecialOrthogonal.mem_iff.mpr ⟨?_, ?_⟩, hg.trans (MonoidHom.ext fun x ↦ ?_)⟩
+    · rw [GLOrthogonal.mem_iff] at hgO ⊢
+      simpa using hgO
+    · simp [Matrix.det_neg, hdet, hι.neg_one_pow]
+    · simp
 
 /-- **Homomorphisms preserving a symmetric form, with determinant one.** A homomorphism to the
 general linear group is conjugate to one with values in the special orthogonal group if and only if

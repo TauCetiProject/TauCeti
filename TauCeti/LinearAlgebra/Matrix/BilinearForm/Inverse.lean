@@ -22,6 +22,8 @@ is alternating, for matrices over a commutative ring. The same holds for `G⁻¹
 * `Matrix.isAlt_toBilin'_inv_transpose`: the inverse transpose of an alternating Gram matrix is
   alternating.
 * `Matrix.isAlt_toBilin'_inv_iff`: an invertible matrix is alternating exactly when its inverse is.
+* `Matrix.nondegenerate_toBilin'_inv`: the form of the inverse of an invertible matrix is
+  nondegenerate.
 -/
 
 public section
@@ -46,5 +48,12 @@ theorem isAlt_toBilin'_inv_iff {I R : Type*} [CommRing R] [DecidableEq I] [Finty
     exact LinearMap.BilinForm.isAlt_neg.mpr h'
   refine ⟨fun h ↦ ?_, key⟩
   simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det G).mp hG)] using key h
+
+/-- The bilinear form of the inverse of an invertible matrix over an integral domain is
+nondegenerate. -/
+theorem nondegenerate_toBilin'_inv {I R : Type*} [CommRing R] [IsDomain R] [DecidableEq I]
+    [Fintype I] {G : Matrix I I R} (hG : IsUnit G) : G⁻¹.toBilin'.Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _
+    ((isUnit_iff_isUnit_det _).mp (isUnit_nonsing_inv_iff.mpr hG)).ne_zero
 
 end Matrix
