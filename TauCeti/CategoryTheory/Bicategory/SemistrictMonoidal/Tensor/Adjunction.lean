@@ -97,6 +97,7 @@ def mapTensorLeft (a : B) (ag : g ⊣ g') : tensorLeftMap a g ⊣ tensorLeftMap 
 
 /-- The unit of a left-tensored adjunction, with the strict identity and composition
 comparisons of left tensoring. -/
+@[simp]
 theorem mapTensorLeft_unit (a : B) (ag : g ⊣ g') :
     (ag.mapTensorLeft a).unit = eqToHom (tensorLeftMap_id a c).symm ≫
       tensorLeftMap₂ a ag.unit ≫ eqToHom (tensorLeftMap_comp a g g') :=
@@ -104,6 +105,7 @@ theorem mapTensorLeft_unit (a : B) (ag : g ⊣ g') :
 
 /-- The counit of a left-tensored adjunction, with the strict composition and identity
 comparisons of left tensoring. -/
+@[simp]
 theorem mapTensorLeft_counit (a : B) (ag : g ⊣ g') :
     (ag.mapTensorLeft a).counit = eqToHom (tensorLeftMap_comp a g' g).symm ≫
       tensorLeftMap₂ a ag.counit ≫ eqToHom (tensorLeftMap_id a d) :=
@@ -116,6 +118,7 @@ def mapTensorRight (af : f ⊣ f') (d : B) : tensorRightMap f d ⊣ tensorRightM
 
 /-- The unit of a right-tensored adjunction, with the strict identity and composition
 comparisons of right tensoring. -/
+@[simp]
 theorem mapTensorRight_unit (af : f ⊣ f') (d : B) :
     (af.mapTensorRight d).unit = eqToHom (tensorRightMap_id a d).symm ≫
       tensorRightMap₂ af.unit d ≫ eqToHom (tensorRightMap_comp f f' d) :=
@@ -123,6 +126,7 @@ theorem mapTensorRight_unit (af : f ⊣ f') (d : B) :
 
 /-- The counit of a right-tensored adjunction, with the strict composition and identity
 comparisons of right tensoring. -/
+@[simp]
 theorem mapTensorRight_counit (af : f ⊣ f') (d : B) :
     (af.mapTensorRight d).counit = eqToHom (tensorRightMap_comp f' f d).symm ≫
       tensorRightMap₂ af.counit d ≫ eqToHom (tensorRightMap_id b d) :=
@@ -138,6 +142,18 @@ def tensorComposite (af : f ⊣ f') (ag : g ⊣ g') :
 /-- The fixed-slot composite is the composite of the two mapped adjunctions. -/
 theorem tensorComposite_def (af : f ⊣ f') (ag : g ⊣ g') :
     af.tensorComposite ag = (ag.mapTensorLeft a).comp (af.mapTensorRight d) := (rfl)
+
+/-- The unit of the fixed-slot composite is the composite unit of the two mapped adjunctions. -/
+@[simp]
+theorem tensorComposite_unit (af : f ⊣ f') (ag : g ⊣ g') :
+    (af.tensorComposite ag).unit = compUnit (ag.mapTensorLeft a) (af.mapTensorRight d) := (rfl)
+
+/-- The counit of the fixed-slot composite is the composite counit of the two mapped
+adjunctions. -/
+@[simp]
+theorem tensorComposite_counit (af : f ⊣ f') (ag : g ⊣ g') :
+    (af.tensorComposite ag).counit = compCounit (ag.mapTensorLeft a) (af.mapTensorRight d) :=
+  (rfl)
 
 /-- Tensor two adjunctions using the standard tensor word for both legs: the fixed-slot
 composite transported along the tensorator onto the standard right word. -/

@@ -133,23 +133,18 @@ theorem tensorPrelaxFunctor_map₂ {a b : B × B} {f g : a ⟶ b} (η : f ⟶ g)
   unfold tensorPrelaxFunctor tensorHomFunctor
   rfl
 
-/-- The local tensor hom-functor sends a pair to the prescribed tensoring word. -/
-theorem tensorHomFunctor_obj' (a b c d : B) (s : (a ⟶ b) × (c ⟶ d)) :
-    (tensorHomFunctor a b c d).obj s = tensorLeftMap a s.2 ≫ tensorRightMap s.1 d :=
-  (tensorHomFunctor_obj a b c d s).trans (by rfl)
-
 /-- The tensor of a pair of parallel 2-morphisms, as a 2-morphism between the prescribed
 tensoring words of its source and target pairs. -/
 def tensorMap₂ {a b c d : B} {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
     tensorLeftMap a s.2 ≫ tensorRightMap s.1 d ⟶ tensorLeftMap a t.2 ≫ tensorRightMap t.1 d :=
-  eqToHom (tensorHomFunctor_obj' a b c d s).symm ≫ (tensorHomFunctor a b c d).map η ≫
-    eqToHom (tensorHomFunctor_obj' a b c d t)
+  eqToHom (tensorHomFunctor_obj a b c d s).symm ≫ (tensorHomFunctor a b c d).map η ≫
+    eqToHom (tensorHomFunctor_obj a b c d t)
 
 /-- The tensor of a pair of 2-morphisms is the local tensor hom-functor's map, transported
-along the object formula `tensorHomFunctor_obj'` at both endpoints. -/
+along the generated object formula `tensorHomFunctor_obj` at both endpoints. -/
 theorem tensorMap₂_def {a b c d : B} {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
-    tensorMap₂ η = eqToHom (tensorHomFunctor_obj' a b c d s).symm ≫
-      (tensorHomFunctor a b c d).map η ≫ eqToHom (tensorHomFunctor_obj' a b c d t) := (rfl)
+    tensorMap₂ η = eqToHom (tensorHomFunctor_obj a b c d s).symm ≫
+      (tensorHomFunctor a b c d).map η ≫ eqToHom (tensorHomFunctor_obj a b c d t) := (rfl)
 
 /-- The tensor of a pair of 2-morphisms is the ordinary horizontal-composition word. -/
 @[simp]
@@ -158,7 +153,9 @@ theorem tensorMap₂_eq {a b c d : B} {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶
       tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
   apply eq_of_heq
   rw [tensorMap₂_def]
-  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- The endpoint transports use the generated `tensorHomFunctor_obj`, whose right side is the
+  -- tensoring word only up to unfolding, so strip them by unification rather than `simp`.
+  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
   exact (tensorPrelaxFunctor_map₂_eq_map (a := (a, c)) (b := (b, d)) η).symm.trans
     (tensorPrelaxFunctor_map₂ (a := (a, c)) (b := (b, d)) η)
 
