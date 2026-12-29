@@ -338,7 +338,7 @@ private theorem exists_isReducedGroebnerBasis_of_homogenization (e : σ ≃ Fin 
       (rename (R := c.coordinateRing) e) = I.map (map c.coefficientMap) := by
     have h : (map c.coefficientMap).comp (RingHomClass.toRingHom (rename (R := A) e)) =
         (RingHomClass.toRingHom (rename (R := c.coordinateRing) e)).comp (map c.coefficientMap) :=
-      RingHom.ext fun f ↦ map_rename c.coefficientMap e f
+      map_comp_rename c.coefficientMap e
     rw [Ideal.map_map, h, ← Ideal.map_map]
     exact Ideal.comap_map_of_bijective _
       ⟨rename_injective _ e.injective, rename_surjective _ e.surjective⟩
