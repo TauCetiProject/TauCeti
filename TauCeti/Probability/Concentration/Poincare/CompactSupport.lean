@@ -29,7 +29,11 @@ In the other direction, on a finite measure a logarithmic Sobolev inequality req
 test functions extends to continuously differentiable functions with compact support
 (`MeasureTheory.Measure.LogSobolevInequality.apply_of_hasCompactSupport`): such a function is
 approximated uniformly, together with its derivative, by smooth compactly supported functions, and
-every term of the inequality passes to the limit by bounded convergence.
+every term of the inequality passes to the limit by bounded convergence. In finite dimension the
+cutoff approximation then removes the compact support
+(`MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one`); in particular the inequality
+holds for every bounded `C¹` function with bounded derivative
+(`MeasureTheory.Measure.LogSobolevInequality.apply_of_bounded`).
 
 ## References
 
@@ -108,33 +112,47 @@ theorem poincareInequality_iff_forall_hasCompactSupport :
     exact le_of_tendsto_of_tendsto' hvar (henergy.const_mul C)
       fun n ↦ h (g n) (hg n).1 (hg n).2
 
+/-- On a finite measure space, a logarithmic Sobolev inequality for the `Cᵐ` functions with compact
+support, `m ≥ 1`, extends to every `Cᵐ` function `f` with `‖∇f‖` square-integrable and
+`f² log f²` integrable. -/
+theorem entropy_sq_le_of_forall_hasCompactSupport {m : ℕ∞} (hm : 1 ≤ m)
+    (h : ∀ g : E → ℝ, ContDiff ℝ m g → HasCompactSupport g →
+      entropy μ (fun x ↦ g x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ)
+    {f : E → ℝ} (hf : ContDiff ℝ m f) (hdf : MemLp (fun x ↦ ‖fderiv ℝ f x‖) 2 μ)
+    (hf2log : Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ) :
+    entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
+  have hf2 : Integrable (fun x ↦ f x ^ 2) μ :=
+    (hf.continuous.pow 2).aestronglyMeasurable.integrable_of_integrable_mul_log hf2log
+  have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ)
+    ((memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).2 hf2)
+    ((memLp_norm_iff (hf.continuous_fderiv
+      (zero_lt_one.trans_le (mod_cast hm)).ne').aestronglyMeasurable).1 hdf)
+  obtain ⟨g, hg, hgnorm, hgL, hlim, hgpt⟩ :=
+    TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le
+      (μ := μ) ENNReal.ofNat_ne_top hf 1 (mod_cast hm) hmem
+  have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub (hmem 1 le_rfl)
+    (fun n ↦ hgL n 1 le_rfl) (hlim 1 le_rfl)
+  simp only [norm_iteratedFDeriv_one] at henergy
+  have hent : Tendsto (fun n ↦ entropy μ (fun x ↦ g n x ^ 2)) atTop
+      (𝓝 (entropy μ (fun x ↦ f x ^ 2))) :=
+    tendsto_entropy_of_dominated (fun x ↦ f x ^ 2)
+      (.of_forall fun n ↦ ((hg n).1.continuous.pow 2).aestronglyMeasurable)
+      (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _)
+      (.of_forall fun n ↦ .of_forall fun x ↦
+        sq_le_sq.2 (by simpa only [Real.norm_eq_abs] using hgnorm n x))
+      hf2 hf2log (.of_forall fun x ↦ (hgpt x).pow 2)
+  exact le_of_tendsto_of_tendsto' hent (henergy.const_mul (2 * C))
+    fun n ↦ h (g n) (hg n).1 (hg n).2
+
 /-- On a finite measure space, the smooth-test logarithmic Sobolev inequality can be checked on
 compactly supported smooth functions. -/
 theorem logSobolevInequality_iff_forall_hasCompactSupport :
     LogSobolevInequality μ C ↔
       ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
-        entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
-  refine ⟨fun h f hf hc ↦ h.apply_of_contDiff_hasCompactSupport hf hc,
-    fun h ↦ (LogSobolevInequality_def _ _).2 fun f hf hdf hf2 hf2log ↦ ?_⟩
-  · have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ)
-      ((memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).2 hf2)
-      ((memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf)
-    obtain ⟨g, hg, hgnorm, hgL, hlim, hgpt⟩ :=
-      TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le
-        (μ := μ) ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
-    have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub (hmem 1 le_rfl)
-      (fun n ↦ hgL n 1 le_rfl) (hlim 1 le_rfl)
-    simp only [norm_iteratedFDeriv_one] at henergy
-    have hent : Tendsto (fun n ↦ entropy μ (fun x ↦ g n x ^ 2)) atTop
-        (𝓝 (entropy μ (fun x ↦ f x ^ 2))) :=
-      tendsto_entropy_of_dominated (fun x ↦ f x ^ 2)
-        (.of_forall fun n ↦ ((hg n).1.continuous.pow 2).aestronglyMeasurable)
-        (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _)
-        (.of_forall fun n ↦ .of_forall fun x ↦
-          sq_le_sq.2 (by simpa only [Real.norm_eq_abs] using hgnorm n x))
-        hf2 hf2log (.of_forall fun x ↦ (hgpt x).pow 2)
-    exact le_of_tendsto_of_tendsto' hent (henergy.const_mul (2 * C))
-      fun n ↦ h (g n) (hg n).1 (hg n).2
+        entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ :=
+  ⟨fun h _ hf hc ↦ h.apply_of_contDiff_hasCompactSupport hf hc,
+    fun h ↦ (LogSobolevInequality_def _ _).2 fun _ hf hdf _ hf2log ↦
+      entropy_sq_le_of_forall_hasCompactSupport le_top h hf hdf hf2log⟩
 
 end FiniteDimensional
 
@@ -193,6 +211,30 @@ theorem LogSobolevInequality.apply_of_hasCompactSupport {μ : Measure E} [IsFini
       exact pow_le_pow_left₀ (norm_nonneg _) (hDφb n x) 2⟩
     (.of_forall fun x ↦ (hDφf x).pow 2)
   exact le_of_tendsto_of_tendsto' hent (henergy.const_mul (2 * C)) hLSI
+
+/-- **The logarithmic Sobolev inequality for `C¹` functions.** On a finite measure, a logarithmic
+Sobolev inequality required of smooth test functions also holds for every continuously
+differentiable `f` with `‖∇f‖` square-integrable and `f² log f²` integrable. -/
+theorem LogSobolevInequality.apply_of_contDiff_one [FiniteDimensional ℝ E] {μ : Measure E}
+    [IsFiniteMeasure μ] {C : ℝ} (h : LogSobolevInequality μ C) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hdf : MemLp (fun x ↦ ‖fderiv ℝ f x‖) 2 μ)
+    (hf2log : Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ) :
+    entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ :=
+  entropy_sq_le_of_forall_hasCompactSupport le_rfl
+    (fun _ hg hgc ↦ h.apply_of_hasCompactSupport hg hgc) hf hdf hf2log
+
+/-- On a finite measure, a logarithmic Sobolev inequality required of smooth test functions also
+holds for every bounded continuously differentiable function with bounded derivative. -/
+theorem LogSobolevInequality.apply_of_bounded [FiniteDimensional ℝ E] {μ : Measure E}
+    [IsFiniteMeasure μ] {C : ℝ} (h : LogSobolevInequality μ C) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hb : ∃ M, ∀ x, ‖f x‖ ≤ M) (hd : ∃ K, ∀ x, ‖fderiv ℝ f x‖ ≤ K) :
+    entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
+  obtain ⟨M, hM⟩ := hb
+  obtain ⟨K, hK⟩ := hd
+  have hf₄ : MemLp f 4 μ := .of_bound hf.continuous.aestronglyMeasurable M (.of_forall hM)
+  exact h.apply_of_contDiff_one hf
+    (MemLp.of_bound (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable K (.of_forall hK)).norm
+    hf₄.integrable_sq_mul_log_sq
 
 end C1
 

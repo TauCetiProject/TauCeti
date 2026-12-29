@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import TauCeti.Probability.Distributions.Gibbs.Potential
 import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Calculus.MeanValue.SquaredDerivative
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.UniformConvex
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Probability.Moments.Convex
@@ -62,7 +63,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {κ 
 distance less than `δ`, and for small `t`, the increment `t (f x - f y)` is at most a term of order
 `t²` in the derivative at the midpoint, up to `κ / 4 ‖x - y‖²`. -/
 private theorem Differentiable.mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf : Differentiable ℝ f)
-    {L η δ κ t : ℝ} (hκ : 0 < κ) (ht : 0 ≤ t)
+    {L η δ κ t : ℝ} (hκ : 0 < κ) (ht : 0 < t)
     (hL : ∀ x, ‖fderiv ℝ f x‖ ≤ L)
     (hδ : ∀ x y, dist x y < δ → dist (fderiv ℝ f x) (fderiv ℝ f y) < η)
     (htδ : 2 * (t * L) ≤ κ * δ) (x y : E) :
@@ -70,40 +71,22 @@ private theorem Differentiable.mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf 
       t ^ 2 * ((‖fderiv ℝ f (midpoint ℝ x y)‖ + η) ^ 2 / κ)
         + κ / 4 * ‖x - y‖ ^ 2 := by
   set m := midpoint ℝ x y with hm
-  have hxm : dist x m = ‖x - y‖ / 2 := by
-    rw [hm, dist_left_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
-  have hym : dist y m = ‖x - y‖ / 2 := by
-    rw [hm, dist_right_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
-  rcases lt_or_ge (‖x - y‖) (2 * δ) with hlt | hge
-  · -- Nearby points: the derivative on the segment is within `η` of its value at the midpoint.
-    have hb : ‖f x - f y‖ ≤ (‖fderiv ℝ f m‖ + η) * ‖x - y‖ := by
-      refine (convex_ball m δ).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-        (fun z _ ↦ hf z) (fun z hz ↦ ?_) (Metric.mem_ball.2 ?_) (Metric.mem_ball.2 ?_)
-      · have h₁ := (hδ z m hz).le
-        rw [dist_eq_norm] at h₁
-        linarith [norm_le_norm_add_norm_sub' (fderiv ℝ f z) (fderiv ℝ f m)]
-      · rw [hym]; linarith
-      · rw [hxm]; linarith
-    have hd := (le_abs_self _).trans hb
-    refine (mul_le_mul_of_nonneg_left hd ht).trans ?_
-    have hsq : 0 ≤ (κ / 2 * ‖x - y‖ - t * (‖fderiv ℝ f m‖ + η)) ^ 2 / κ := by positivity
-    have heq : t ^ 2 * ((‖fderiv ℝ f m‖ + η) ^ 2 / κ) + κ / 4 * ‖x - y‖ ^ 2 -
-        t * ((‖fderiv ℝ f m‖ + η) * ‖x - y‖) =
-        (κ / 2 * ‖x - y‖ - t * (‖fderiv ℝ f m‖ + η)) ^ 2 / κ := by
-      field_simp
-      ring
-    linarith
-  · -- Distant points: the quadratic term dominates the Lipschitz bound.
-    have hb : ‖f x - f y‖ ≤ L * ‖x - y‖ :=
-      convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-        (fun z _ ↦ hf z) (fun z _ ↦ hL z) (mem_univ _) (mem_univ _)
-    have hd := (le_abs_self _).trans hb
-    refine (mul_le_mul_of_nonneg_left hd ht).trans ?_
-    have h₁ : t * L ≤ κ / 4 * ‖x - y‖ := by nlinarith
-    have h₂ : t * (L * ‖x - y‖) ≤ κ / 4 * ‖x - y‖ ^ 2 := by
-      nlinarith [mul_le_mul_of_nonneg_right h₁ (norm_nonneg (x - y))]
-    have h₃ : 0 ≤ t ^ 2 * ((‖fderiv ℝ f m‖ + η) ^ 2 / κ) := by positivity
-    linarith
+  have hxm : ‖x - m‖ = ‖x - y‖ / 2 := by
+    rw [hm, ← dist_eq_norm, dist_left_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
+  have hym : ‖y - m‖ = ‖x - y‖ / 2 := by
+    rw [hm, ← dist_eq_norm, dist_right_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
+  -- Bound the increments from the midpoint to `x` and to `y`.
+  have hinc := hf.norm_sub_le_of_dist_fderiv_lt hL (c := κ / (2 * t)) (by positivity)
+    (fun w ↦ hδ w m) (by rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith)
+  have hx := (le_abs_self _).trans (hinc x)
+  have hy := (neg_le_abs _).trans (hinc y)
+  rw [hxm] at hx
+  rw [hym] at hy
+  refine (mul_le_mul_of_nonneg_left (by linarith : f x - f y ≤ _) ht.le).trans_eq
+    (b := t * (2 * ((‖fderiv ℝ f m‖ + η) ^ 2 / (4 * (κ / (2 * t))) +
+      κ / (2 * t) * (‖x - y‖ / 2) ^ 2))) ?_
+  field_simp
+  ring
 
 namespace StrongConvexOn
 
@@ -147,7 +130,7 @@ private theorem variance_le_integral_norm_fderiv_add_sq {ν : Measure E}
     have hPL := hV.integral_exp_rpow_mul_integral_exp_rpow_le hν (by norm_num) (by norm_num) hs
       (u := fun x ↦ t * f x) (v := fun x ↦ -t * f x) (hexpint hGc hGB (t ^ 2)) fun x _ y _ ↦ by
         have hxy := (hf.differentiable (by simp)).mul_sub_le_of_dist_fderiv_lt hκ
-          (mem_Ioi.1 ht₀).le hL (fun x y ↦ @hδ x y) ht.le x y
+          (mem_Ioi.1 ht₀) hL (fun x y ↦ @hδ x y) ht.le x y
         have hmid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = midpoint ℝ x y := by
           rw [midpoint_eq_smul_add, smul_add, invOf_eq_inv, one_div]
         have heq (a : ℝ) : t ^ 2 * (a / (2 * κ)) = t ^ 2 * (a / κ) / 2 := by ring

@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
+public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+public import TauCeti.Probability.Distributions.Gibbs.Potential
+import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Calculus.MeanValue.SquaredDerivative
+import TauCeti.MeasureTheory.Integral.Entropy.Exp
+import TauCeti.MeasureTheory.Integral.PrekopaLeindler.UniformConvex
+import TauCeti.Probability.Concentration.Poincare.CompactSupport
+
+/-!
+# The Bakry–Émery logarithmic Sobolev inequality
+
+Let `V` be a `κ`-strongly convex potential with `κ > 0` on a finite-dimensional real normed space.
+Its Gibbs law `π`, with density proportional to `exp (-V)`, satisfies the logarithmic Sobolev
+inequality with constant `κ⁻¹` (`StrongConvexOn.logSobolevInequality_gibbsMeasure`):
+
+`Ent_π(f²) ≤ (2 / κ) ∫ ‖∇f‖² dπ`.
+
+No smoothness of `V` is assumed. The potential may also be strongly convex on a convex set only,
+the law being restricted to that set (`StrongConvexOn.logSobolevInequality_tilted_restrict`), and
+Lebesgue measure may be replaced by any reference measure with the Prékopa–Leindler property at
+every weight (`StrongConvexOn.logSobolevInequality_tilted`).
+
+The inequality is stated for smooth test functions. It extends to continuously differentiable ones,
+in particular to those that are bounded with a bounded derivative, by
+`MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one` and
+`MeasureTheory.Measure.LogSobolevInequality.apply_of_bounded`.
+
+The proof is that of Bobkov and Ledoux. Let `g` be bounded with a bounded, uniformly continuous
+derivative. For small `s > 0`, strong convexity and the Prékopa–Leindler inequality at the weight
+`s / (1 + s)` give
+
+`(∫ exp ((1 + s) g) dπ) ^ (1 / (1 + s)) ≤ ∫ exp (g + s (‖∇g‖² + ε) / (2 κ)) dπ`.
+
+Both sides agree at `s = 0`, and comparing derivatives there gives
+`Ent_π(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g dπ`. The choice `g = log (f² + a)` with `a → 0` concludes.
+
+The constant is optimal: `V x = ‖x‖² / 2` on a nontrivial Euclidean space gives the standard
+Gaussian law, for which `κ⁻¹ = 1` is the smallest possible constant
+(`TauCeti.Probability.logSobolevInequality_stdGaussian_iff`).
+
+## References
+
+* D. Bakry and M. Émery, *Diffusions hypercontractives*, Séminaire de probabilités (Strasbourg)
+  **19** (1985), 177–206.
+* S. G. Bobkov and M. Ledoux, *From Brunn–Minkowski to Brascamp–Lieb and to logarithmic Sobolev
+  inequalities*, Geometric and Functional Analysis **10** (2000), 1028–1052.
+-/
+
+public section
+
+open Filter MeasureTheory Set TauCeti
+open scoped ContDiff Topology
+
+namespace StrongConvexOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {κ : ℝ} {V : E → ℝ}
+
+section Tilted
+
+variable [MeasurableSpace E] {ν : Measure E}
+
+/-- The Prékopa–Leindler inequality at the weight `t / (1 + t)` for small `t > 0`, applied to
+`(1 + t) g`, `0` and `g + t (‖∇g‖² + ε) / (2 κ)`. -/
+private theorem eventually_integral_exp_rpow_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
+    [IsProbabilityMeasure (ν.tilted fun x ↦ -V x)] {g : E → ℝ} (hg : Differentiable ℝ g)
+    {L : ℝ} (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L) (huc : UniformContinuous (fderiv ℝ g)) {ε : ℝ}
+    (hε : 0 < ε) (hint : ∀ t : ℝ, Integrable (fun x ↦
+      Real.exp (g x + t * ((‖fderiv ℝ g x‖ ^ 2 + ε) / (2 * κ)))) (ν.tilted fun x ↦ -V x)) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ),
+      (∫ x, Real.exp (g x + t * g x) ∂ν.tilted fun x ↦ -V x) ^ (1 + t)⁻¹ ≤
+        ∫ x, Real.exp (g x + t * ((‖fderiv ℝ g x‖ ^ 2 + ε) / (2 * κ)))
+          ∂ν.tilted fun x ↦ -V x := by
+  -- The increments of `g` are controlled with the quadratic penalty `κ / (2 t) ‖x - z‖²`.
+  have hc : Tendsto (fun t : ℝ ↦ κ / 2 * t⁻¹) (𝓝[>] 0) atTop :=
+    tendsto_inv_nhdsGT_zero.const_mul_atTop (by positivity)
+  filter_upwards [hc.eventually (hg.eventually_norm_sub_le_of_uniformContinuous_fderiv hL huc hε),
+    self_mem_nhdsWithin] with t ht ht₀
+  have ht₀ : 0 < t := ht₀
+  have hθ : 1 - t / (1 + t) = (1 + t)⁻¹ := by field_simp; ring
+  have hPL := hV.integral_exp_rpow_mul_integral_exp_rpow_le
+    (hν (θ := t / (1 + t)) (by positivity) (div_le_one_of_le₀ (by linarith) (by positivity)))
+    (by positivity) (div_le_one_of_le₀ (by linarith) (by positivity)) hs
+    (u := fun x ↦ g x + t * g x) (v := fun _ ↦ 0) (hint t) fun x _ y _ ↦ by
+      have hinc := (le_abs_self _).trans (ht x ((1 - t / (1 + t)) • x + (t / (1 + t)) • y))
+      have hxz : ‖x - ((1 - t / (1 + t)) • x + (t / (1 + t)) • y)‖ = t / (1 + t) * ‖x - y‖ := by
+        rw [← abs_of_nonneg (show 0 ≤ t / (1 + t) by positivity), ← Real.norm_eq_abs,
+          ← norm_smul, Real.norm_of_nonneg (by positivity)]
+        congr 1
+        module
+      rw [hxz] at hinc
+      rw [hθ] at hinc ⊢
+      generalize (1 + t)⁻¹ • x + (t / (1 + t)) • y = z at hinc ⊢
+      have h₁ : (1 + t)⁻¹ * (g x + t * g x) = g x := by field_simp
+      have h₂ : (‖fderiv ℝ g z‖ ^ 2 + ε) / (4 * (κ / 2 * t⁻¹)) =
+          t * ((‖fderiv ℝ g z‖ ^ 2 + ε) / (2 * κ)) := by field_simp; ring
+      have h₃ : κ / 2 * t⁻¹ * (t / (1 + t) * ‖x - y‖) ^ 2 =
+          (1 + t)⁻¹ * (t / (1 + t)) * (κ / 2 * ‖x - y‖ ^ 2) := by field_simp
+      rw [h₂, h₃] at hinc
+      rw [h₁]
+      linarith
+  simpa [hθ] using hPL
+
+variable [OpensMeasurableSpace E]
+
+/-- The logarithmic Sobolev inequality for the exponential of a bounded function `g` with bounded
+and uniformly continuous derivative: `Ent(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g`. -/
+private theorem entropy_exp_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
+    [IsProbabilityMeasure (ν.tilted fun x ↦ -V x)] {g : E → ℝ} (hg : Differentiable ℝ g)
+    {M L : ℝ} (hM : ∀ x, ‖g x‖ ≤ M) (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L)
+    (huc : UniformContinuous (fderiv ℝ g)) :
+    (ν.tilted fun x ↦ -V x).entropy (fun x ↦ Real.exp (g x)) ≤
+      (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x) ∂ν.tilted fun x ↦ -V x := by
+  have hgc := hg.continuous
+  have hDc := huc.continuous
+  -- Exponentials of bounded continuous functions are integrable.
+  have hint {k : E → ℝ} (hk : Continuous k) {B : ℝ} (hB : ∀ x, ‖k x‖ ≤ B) (t : ℝ) :
+      Integrable (fun x ↦ Real.exp (g x + t * k x)) (ν.tilted fun x ↦ -V x) := by
+    refine .of_bound (by fun_prop) (Real.exp (M + ‖t‖ * B)) (.of_forall fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
+    refine (Real.le_norm_self _).trans ((norm_add_le _ _).trans ?_)
+    rw [norm_mul]
+    gcongr
+    exacts [hM x, hB x]
+  have hexp : Integrable (fun x ↦ Real.exp (g x)) (ν.tilted fun x ↦ -V x) := by
+    simpa using hint hgc hM 0
+  have hsq : Integrable (fun x ↦ ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x)) (ν.tilted fun x ↦ -V x) :=
+    hexp.bdd_mul (c := L ^ 2) (hDc.norm.pow 2).aestronglyMeasurable (.of_forall fun x ↦ by
+      rw [norm_pow, norm_norm]
+      gcongr
+      exact hL x)
+  -- The bound with an additional `ε`, which contributes `ε (2 κ)⁻¹ ∫ exp g`.
+  have hε {ε : ℝ} (hε : 0 < ε) : (ν.tilted fun x ↦ -V x).entropy (fun x ↦ Real.exp (g x)) ≤
+      (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x) ∂ν.tilted (fun x ↦ -V x) +
+        ε * ((2 * κ)⁻¹ * ∫ x, Real.exp (g x) ∂ν.tilted fun x ↦ -V x) := by
+    have hG := hint (k := fun x ↦ (‖fderiv ℝ g x‖ ^ 2 + ε) / (2 * κ)) (by fun_prop)
+      (B := (L ^ 2 + ε) / (2 * κ)) fun x ↦ by
+        rw [Real.norm_of_nonneg (by positivity)]
+        gcongr
+        exact hL x
+    refine (Measure.entropy_exp_le_of_frequently_rpow_le (.of_forall (hint hgc hM))
+      (.of_forall hG)
+      (hV.eventually_integral_exp_rpow_le hκ hν hs hg hL huc hε hG).frequently).trans_eq ?_
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
+      ← integral_add (hsq.const_mul _) ((hexp.const_mul _).const_mul _)]
+    congr with x
+    field_simp
+  have hlim (a b : ℝ) : Tendsto (fun ε : ℝ ↦ a + ε * b) (𝓝[>] 0) (𝓝 a) :=
+    (Continuous.tendsto' (by fun_prop) 0 _ (by simp)).mono_left nhdsWithin_le_nhds
+  exact ge_of_tendsto (hlim _ _) (eventually_mem_nhdsWithin.mono fun ε h ↦ hε h)
+
+/-- The logarithmic Sobolev inequality for a continuously differentiable function with compact
+support, the square being shifted by a constant `a > 0`. -/
+private theorem entropy_sq_add_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
+    [IsProbabilityMeasure (ν.tilted fun x ↦ -V x)] {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) {a : ℝ} (ha : 0 < a) :
+    (ν.tilted fun x ↦ -V x).entropy (fun x ↦ f x ^ 2 + a) ≤
+      2 * κ⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂ν.tilted fun x ↦ -V x := by
+  have hpos (x : E) : 0 < f x ^ 2 + a := by positivity
+  have hfa : ContDiff ℝ 1 fun x ↦ f x ^ 2 + a := by fun_prop
+  -- Apply the exponential form to `g = log (f² + a)`, whose derivative has compact support.
+  have hg : ContDiff ℝ 1 fun x ↦ Real.log (f x ^ 2 + a) := hfa.log fun x ↦ (hpos x).ne'
+  have hD (x : E) : fderiv ℝ (fun x ↦ Real.log (f x ^ 2 + a)) x =
+      (f x ^ 2 + a)⁻¹ • (2 * f x) • fderiv ℝ f x := by
+    rw [fderiv.log (hfa.differentiable one_ne_zero x) (hpos x).ne', fderiv_add_const,
+      fderiv_fun_pow 2 (hf.differentiable one_ne_zero x)]
+    simp
+  have hDc : HasCompactSupport (fderiv ℝ fun x ↦ Real.log (f x ^ 2 + a)) :=
+    (hc.fderiv ℝ).mono fun x hx h ↦ hx (by simp [hD, h])
+  have hDcont := hg.continuous_fderiv one_ne_zero
+  obtain ⟨L, hL⟩ := hDc.exists_bound_of_continuous hDcont
+  obtain ⟨M, hM⟩ : ∃ M, ∀ x, ‖Real.log (f x ^ 2 + a)‖ ≤ M := by
+    obtain ⟨M, hM⟩ := (hc.comp_left (g := fun u : ℝ ↦ Real.log (u ^ 2 + a) - Real.log a)
+      (by simp)).exists_bound_of_continuous (hg.continuous.sub continuous_const)
+    exact ⟨‖Real.log a‖ + M, fun x ↦
+      norm_le_norm_add_const_of_dist_le ((dist_eq_norm _ _).trans_le (hM x))⟩
+  have hexp := hV.entropy_exp_le hκ hν hs (hg.differentiable one_ne_zero) hM hL
+    (hDc.uniformContinuous_of_continuous hDcont)
+  simp only [Real.exp_log (hpos _)] at hexp
+  refine hexp.trans ?_
+  have hint : Integrable (fun x ↦ ‖fderiv ℝ f x‖ ^ 2) (ν.tilted fun x ↦ -V x) :=
+    ((hf.continuous_fderiv one_ne_zero).norm.memLp_of_hasCompactSupport
+      (hc.fderiv ℝ).norm).integrable_sq
+  rw [← integral_const_mul, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) (hint.const_mul _)
+    (.of_forall fun x ↦ ?_)
+  -- Pointwise, `‖∇g‖² (f² + a) = 4 f² ‖∇f‖² / (f² + a) ≤ 4 ‖∇f‖²`.
+  have hle : f x ^ 2 / (f x ^ 2 + a) ≤ 1 := div_le_one_of_le₀ (by linarith) (hpos x).le
+  calc (2 * κ)⁻¹ * (‖fderiv ℝ (fun x ↦ Real.log (f x ^ 2 + a)) x‖ ^ 2 * (f x ^ 2 + a))
+      = 2 * κ⁻¹ * ‖fderiv ℝ f x‖ ^ 2 * (f x ^ 2 / (f x ^ 2 + a)) := by
+        have := (hpos x).ne'
+        rw [hD, norm_smul, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs,
+          sq_abs, sq_abs]
+        field_simp
+    _ ≤ 2 * κ⁻¹ * ‖fderiv ℝ f x‖ ^ 2 := mul_le_of_le_one_right (by positivity) hle
+
+variable [FiniteDimensional ℝ E]
+
+/-- **The Bakry–Émery logarithmic Sobolev inequality**, relative to a reference measure `ν` with
+the Prékopa–Leindler property: if `ν` is carried by `s` and `V` is `κ`-strongly convex on `s` with
+`κ > 0`, then the tilted measure with density proportional to `exp (-V)` satisfies the logarithmic
+Sobolev inequality with constant `κ⁻¹`. The function `exp (-V)` is not assumed to be integrable: if
+it is not, the tilted measure is zero. -/
+theorem logSobolevInequality_tilted (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s) :
+    (ν.tilted fun x ↦ -V x).LogSobolevInequality κ⁻¹ := by
+  rcases eq_zero_or_isProbabilityMeasure (ν.tilted fun x ↦ -V x) with h0 | hprob
+  · rw [h0, Measure.LogSobolevInequality_def]
+    simp
+  rw [Measure.logSobolevInequality_iff_forall_hasCompactSupport]
+  intro f hf hc
+  have hf₁ : ContDiff ℝ 1 f := hf.of_le (by simp)
+  obtain ⟨M, hM⟩ := hc.exists_bound_of_continuous hf.continuous
+  -- Let the shift `a` of the square tend to zero.
+  have hlim : Tendsto (fun a : ℝ ↦ (ν.tilted fun x ↦ -V x).entropy fun x ↦ f x ^ 2 + a)
+      (𝓝[>] 0) (𝓝 ((ν.tilted fun x ↦ -V x).entropy fun x ↦ f x ^ 2)) := by
+    have hfc := hf.continuous
+    refine Measure.tendsto_entropy_of_dominated (fun _ ↦ M ^ 2 + 1)
+      (.of_forall fun a ↦ by fun_prop) ?_ ?_ (integrable_const _) (integrable_const _)
+      (.of_forall fun x ↦
+        (Continuous.tendsto' (by fun_prop) 0 _ (by simp)).mono_left nhdsWithin_le_nhds)
+    · filter_upwards [self_mem_nhdsWithin] with a ha
+      exact .of_forall fun x ↦ add_nonneg (sq_nonneg _) (le_of_lt ha)
+    · filter_upwards [Ioc_mem_nhdsGT one_pos] with a ha
+      exact .of_forall fun x ↦ add_le_add
+        (sq_le_sq' (abs_le.1 (hM x)).1 (abs_le.1 (hM x)).2) ha.2
+  exact le_of_tendsto hlim
+    (eventually_mem_nhdsWithin.mono fun a ha ↦ hV.entropy_sq_add_le hκ hν hs hf₁ hc ha)
+
+end Tilted
+
+/-- **The logarithmic Sobolev inequality for a strongly convex potential on a convex set.** If `V`
+is `κ`-strongly convex on `s` with `κ > 0`, then the probability measure on `s` with density
+proportional to `exp (-V)` satisfies the logarithmic Sobolev inequality with constant `κ⁻¹`. When
+`s` is null this measure is zero. -/
+theorem logSobolevInequality_tilted_restrict [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (hV : StrongConvexOn s κ V) (hκ : 0 < κ) (ρ : Measure E) [ρ.IsAddHaarMeasure] :
+    ((ρ.restrict s).tilted fun x ↦ -V x).LogSobolevInequality κ⁻¹ := by
+  refine hV.logSobolevInequality_tilted hκ (fun θ hθ₀ hθ₁ ↦ ?_)
+    (ae_restrict_mem₀ (hV.1.nullMeasurableSet ρ))
+  -- A convex set differs from its interior by a null set.
+  rw [← Measure.restrict_congr_set (interior_ae_eq_of_null_frontier (hV.1.addHaar_frontier ρ))]
+  exact (Measure.hasPrekopaLeindler_of_isAddHaarMeasure ρ hθ₀ hθ₁).restrict hθ₀ hθ₁
+    measurableSet_interior hV.1.interior
+
+/-- **The Bakry–Émery criterion.** The Gibbs law of a `κ`-strongly convex potential with `κ > 0`
+satisfies the logarithmic Sobolev inequality with constant `κ⁻¹`. -/
+theorem logSobolevInequality_gibbsMeasure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] {κ : ℝ} {V : E → ℝ}
+    (hV : StrongConvexOn univ κ V) (hκ : 0 < κ) :
+    (gibbsMeasure V).LogSobolevInequality κ⁻¹ := by
+  simpa only [Measure.restrict_univ, gibbsMeasure_def] using
+    hV.logSobolevInequality_tilted_restrict hκ volume
+
+end StrongConvexOn
