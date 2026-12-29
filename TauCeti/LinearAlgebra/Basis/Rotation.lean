@@ -31,7 +31,7 @@ namespace Module.Basis
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {n : ℕ} (b : Basis (Fin n × Fin 2) ℝ V)
 
 /-- **A linear map is determined by its rotation numbers.** Two linear maps which rotate every
-plane `span(qⱼ, pⱼ)` of a basis by the same complex number `zⱼ` are equal. -/
+plane `span(b (k, 0), b (k, 1))` of a basis `b` by the same complex number `z k` are equal. -/
 theorem ext_of_rotation {f f' : V →ₗ[ℝ] V} (z : Fin n → ℂ)
     (hf : ∀ k, f (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧
       f (b (k, 1)) = -(z k).im • b (k, 0) + (z k).re • b (k, 1))

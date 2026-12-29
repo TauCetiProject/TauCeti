@@ -1167,9 +1167,9 @@ theorem tangentRepresentation_mem_orbitTangent_fundamental {x : M}
   rw [InfinitesimalAction.fundamental_apply] at h ⊢
   rwa [tangentRepresentation_fundamentalVectorField]
 
-/-- **A commutative stabilizer fixes the orbit directions.** For a commutative Lie group `G`, the
-tangent representation `g ↦ dg_x` of the stabilizer of `x` fixes the orbit tangent space `𝔤 · x`
-pointwise, since `dg_x` carries `ξ_M(x)` to `(Ad_g ξ)_M(x) = ξ_M(x)`. -/
+/-- **Stabilizers in a commutative group fix the orbit directions.** For a commutative Lie group
+`G`, the tangent representation `g ↦ dg_x` of the stabilizer of `x` fixes the orbit tangent space
+`𝔤 · x` pointwise, since `dg_x` carries `ξ_M(x)` to `(Ad_g ξ)_M(x) = ξ_M(x)`. -/
 theorem tangentRepresentation_apply_of_mem_orbitTangent_fundamental [IsMulCommutative G] {x : M}
     (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
     (g : MulAction.stabilizer G x) {v : TangentSpace I' x}

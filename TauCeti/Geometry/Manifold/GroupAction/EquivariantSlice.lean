@@ -238,14 +238,15 @@ and let `ρ` be a representation of `G_x` on a subspace `V` of `T_x M` by the di
 Restricting to `V` the inverse of an equivariant chart at `x`
 (`TauCeti.exists_equivariant_contMDiff_chart_of_isCompact_stabilizer`) gives a slice `σ : V → M`
 with `σ 0 = x` and differential the inclusion of `V` at `0`, which is smooth on an open
-neighbourhood `t` of `0` in `V` and satisfies `σ (ρ g v) = g • σ v` for `v ∈ t`. -/
+neighbourhood `t` of `0` in `V`. The set `t` is `G_x`-invariant, and `σ (ρ g v) = g • σ v` for
+`g ∈ G_x` and `v ∈ t`. -/
 theorem exists_smul_slice_of_isCompact_stabilizer [FiniteDimensional ℝ E] [CompleteSpace E']
     [I'.Boundaryless] {x : M} (hGx : IsCompact (stabilizer G x : Set G)) {V : Submodule ℝ E'}
     {ρ : ContRepresentation ℝ (stabilizer G x) V}
     (hρ : ∀ g v, (ρ g v : E') = mfderiv I' I' (fun y : M ↦ (g : G) • y) x (v : E')) :
     ∃ (σ : V → M) (t : Set V), IsOpen t ∧ 0 ∈ t ∧ σ 0 = x ∧
       (∀ v : V, mfderiv 𝓘(ℝ, V) I' σ 0 v = (v : E')) ∧ ContMDiffOn 𝓘(ℝ, V) I' ∞ σ t ∧
-      ∀ g, ∀ v ∈ t, σ (ρ g v) = (g : G) • σ v := by
+      ∀ g, ∀ v ∈ t, ρ g v ∈ t ∧ σ (ρ g v) = (g : G) • σ v := by
   obtain ⟨e, hxe, hex, -, hes, hderiv, hequiv⟩ :=
     exists_equivariant_contMDiff_chart_of_isCompact_stabilizer (I' := I') I hGx
   have h0 : (0 : E') ∈ e.target := hex ▸ e.map_source hxe
@@ -257,9 +258,8 @@ theorem exists_smul_slice_of_isCompact_stabilizer [FiniteDimensional ℝ E] [Com
   · dsimp only
     rw [Submodule.coe_zero, ← hex, e.left_inv hxe]
   · -- The chart intertwines `g` with `dg_x`, so its inverse does too.
-    dsimp only
-    rw [hρ]
-    exact (e.toPartialEquiv.symm_map_of_intertwines (hequiv g g.property) hv).2
+    simp only [mem_preimage, hρ]
+    exact e.toPartialEquiv.symm_map_of_intertwines (hequiv g g.property) hv
 
 variable (I) in
 /-- **Equivariant linear slices at points with compact stabilizer.** Let the stabilizer `G_x` of

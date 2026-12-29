@@ -79,9 +79,9 @@ induced maps of slices.
   under the stabilizer in `G`.
 * `ProperSMul.exists_slice_of_isotropy_eq_bot`: a slice with finite isotropy at a locally free
   point.
+* `ProperSMul.exists_isOpenMap_quotientMk_slice_of_isotropy_eq_bot`: its orbit-space chart.
 * `ProperSMul.eq_one_of_dense_setOf_stabilizer_eq_bot`: where the points with trivial stabilizer are
   dense, a stabilizer element acting trivially on the normal space of the orbit is `1`.
-* `ProperSMul.exists_isOpenMap_quotientMk_slice_of_isotropy_eq_bot`: its orbit-space chart.
 
 ## References
 
@@ -177,7 +177,7 @@ theorem _root_.ProperSMul.exists_equivariant_slice_of_isotropy_eq_bot
     (hσ0 ▸ ProperSMul.finite_stabilizer_of_isotropy_eq_bot IK hx)
     (ρ := fun k : stabilizer K (σ 0) ↦ ρ ⟨φ k, hmem k k.property⟩)
     (fun k ↦ by simpa only [map_zero] using (ρ _).continuous.tendsto 0)
-    (fun k ↦ eventually_of_mem (ht.mem_nhds h0t) fun v hv ↦ (hρσ _ v hv).trans (hφ k _)) hN hinjN
+    (fun k ↦ eventually_of_mem (ht.mem_nhds h0t) fun v hv ↦ (hρσ _ v hv).2.trans (hφ k _)) hN hinjN
   -- Shrink to a `G_x`-invariant open set on whose tube the slice map is a local diffeomorphism.
   have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp hGx
   obtain ⟨U, ⟨hU, -, h0U, hUinv⟩, hUsub⟩ := (ρ.nhds_basis_isOpen_convex_mapsTo
@@ -185,7 +185,7 @@ theorem _root_.ProperSMul.exists_equivariant_slice_of_isotropy_eq_bot
       (inter_mem (inter_mem hU₀ (ht.mem_nhds h0t)) hloc1.eventually_forall_smul_slice)
   refine ⟨V, ρ, σ, U, hρc, hV, hρ, hU, h0U, hσ0, hσL, hσt.mono fun v hv ↦ (hUsub hv).1.2,
     fun p ↦ (hUsub p.property.2).2 p.val.1,
-    fun g v hv ↦ ⟨hUinv g hv, hρσ g v (hUsub hv).1.2⟩, fun k v hv w hw ↦ ?_⟩
+    fun g v hv ↦ ⟨hUinv g hv, (hρσ g v (hUsub hv).1.2).2⟩, fun k v hv w hw ↦ ?_⟩
   rw [hiff k v (hUsub hv).1.1 w (hUsub hw).1.1]
   exact ⟨fun ⟨hk, h⟩ ↦ ⟨hmem k hk, h⟩, fun ⟨hk, h⟩ ↦
     ⟨by rwa [hσ0, mem_stabilizer_iff, ← hφ], h⟩⟩
