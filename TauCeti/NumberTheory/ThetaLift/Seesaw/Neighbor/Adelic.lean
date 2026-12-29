@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.LevelCosets
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
+import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 
 /-!
@@ -39,8 +40,11 @@ Combining the local coset theorem
 `conj P` with the away-from-level representative count
 (`IsDedekindDomain.FiniteAdeleRing.exists_finset_awayRowLattice_representatives`) off `S` yields
 a finite set of away-lattice representatives `t` whose cardinality divides
-`Nat.card (ι × X' → Ô / (β))` such that every element of `neighborLattice` differs by an integral
-matrix from `T_y + r` for a unique pair `(y, r)` with `y : X' → P → ZMod N` and `r ∈ t`.
+`Nat.card (ι × X' → Ô / (β))`, for a finite idele `β ∈ Ô` clearing the denominators of every
+`κ i` off `S` and with `X'` finite, such that every element of `neighborLattice` differs by an
+integral matrix from `T_y + r` for a unique pair `(y, r)` with `y : X' → P → ZMod N` and `r ∈ t`.
+The uniqueness of `(y, r)` assumes that for each `w ∈ P` the residues `0, …, N - 1` represent each
+class of `𝒪_{conj w} / (N)` exactly once (as when `N` is a split prime).
 
 ## Main definitions
 
@@ -60,10 +64,12 @@ matrix from `T_y + r` for a unique pair `(y, r)` with `y : X' → P → ZMod N` 
   `neighborLattice`.
 * `TauCeti.ThetaLift.existsUnique_sub_neighborTranslation_apply_mem_adicCompletionIntegers`: every
   element of `neighborLattice` differs by a matrix integral on `conjClosure P` from `T_y` for a
-  unique `y`.
+  unique `y`, assuming `0, …, N - 1` represent each class of `𝒪_{conj w} / (N)` exactly once for
+  every `w ∈ P`.
 * `TauCeti.ThetaLift.exists_finset_neighborLattice_representatives`: existence of a finite set of
   away-lattice representatives `t` with `t.card ∣ Nat.card (ι × X' → Ô / (β))` such that every
-  element of `neighborLattice` differs by an integral matrix from `T_y + r` for a unique `(y, r)`.
+  element of `neighborLattice` differs by an integral matrix from `T_y + r` for a unique `(y, r)`,
+  under the same residue assumption on `N`.
 
 ## Provenance
 
@@ -304,9 +310,7 @@ private lemma neighborLatticeMap_eq_neighborLevelColumn (hne : e ≠ e'')
       (π : 𝔸ᶠ[E]) w.conjPlace := by
     rw [inv_inv, IsUnit.unit_spec, coe_integralProj_apply]
   have hη' : star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
-      ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = -1 := by
-    simpa [coe_star_integralAdeles] using
-      congrArg (fun a : (integralAdeles (𝓞 E) E)ˣ ↦ ((a : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E])) hη
+      ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = -1 := coe_star_mul_self_eq_neg_one hη
   have hη_inv : (((↑((Units.map (integralProj E w.conjPlace).toMonoidHom η)⁻¹ :
       (w.conjPlace.adicCompletionIntegers E)ˣ) : w.conjPlace.adicCompletionIntegers E) :
       w.conjPlace.adicCompletion E)) =
@@ -449,6 +453,11 @@ private lemma existsUnique_local_residue_at_conjPlace (hne : e ≠ e'')
           neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) (fun j' _ ↦ yw j') (e'', j) w.val.conjPlace) ∈
         (w.val.conjPlace.adicCompletionIntegers E).toSubring.prod
           (w.val.conjPlace.adicCompletionIntegers E).toSubring := by
+  have hN0 : N ≠ 0 := by
+    rintro rfl
+    rw [Nat.cast_zero] at hN
+    refine coe_units_apply_ne_zero (π * star π) w.val.conjPlace ?_
+    rw [Units.val_mul, Units.coe_star, ← hN, FiniteAdeleRing.zero_apply]
   let eqv : ZMod N ≃ w.val.conjPlace.adicCompletionIntegers E ⧸
       Ideal.span {(N : w.val.conjPlace.adicCompletionIntegers E)} := Equiv.ofBijective _ hres
   let lift (q : w.val.conjPlace.adicCompletionIntegers E ⧸
@@ -463,7 +472,7 @@ private lemma existsUnique_local_residue_at_conjPlace (hne : e ≠ e'')
       FiniteAdeleRing.mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz (e'', j)) _⟩
   obtain ⟨q₀, hq₀, hq₀_uniq⟩ :=
     existsUnique_forall_neighborLevelColumn_sub_neighborLevelTranslation_mem
-      (natCast_adicCompletionIntegers_ne_zero_of_eq_mul_star hN w.val.conjPlace)
+      (natCast_adicCompletionIntegers_ne_zero hN0 w.val.conjPlace)
       (hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl
         (hπ.conjPlace_notMem w.val w.property)).unit⁻¹
       (Units.map (integralProj E w.val.conjPlace).toMonoidHom η) u v' lift
@@ -491,7 +500,10 @@ private lemma neighborTranslation_apply_conjPlace_eq (w : P)
   split_ifs <;> simp [star_residueOverN_apply_conjPlace]
 
 /-- Every element of `neighborLattice` differs by a matrix integral on `conjClosure P` from
-`neighborTranslation e e'' P N η y` for a unique residue family `y : X' → P → ZMod N`. -/
+`neighborTranslation e e'' P N η y` for a unique residue family `y : X' → P → ZMod N`. Uniqueness
+requires `hres`: for every `w ∈ P`, the residues `0, …, N - 1` represent each class of
+`𝒪_{conj w} / (N)` exactly once (as when `N` is a split prime); without it the residue column need
+not be determined. -/
 theorem existsUnique_sub_neighborTranslation_apply_mem_adicCompletionIntegers (hne : e ≠ e'')
     (hπ : IsSplitSquarefree P π) (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
     (hη : star η * η = -1) (hκ_P : ∀ i, ∀ v ∈ conjClosure P, κ i v = 1)
@@ -590,11 +602,13 @@ private lemma sub_add_mem_piIntegralAdeles_iff (x : ι × X' → 𝔸ᶠ[E])
       simpa only [hT_zero ij hv, zero_add] using h2'
 
 /-- **Coset representatives of the neighbour lattice.** Assume `β ∈ Ô` is a finite idele that
-clears every row factor `κ i` off `conjClosure P`. Then there is a finite set `t` of elements of
+clears every row factor `κ i` off `conjClosure P`, and that for every `w ∈ P` the residues
+`0, …, N - 1` represent each class of `𝒪_{conj w} / (N)` exactly once (`hres`; as when `N` is a
+split prime). Then there is a finite set `t` of elements of
 `awayRowLattice (conjClosure P) κ X'` whose cardinality divides `Nat.card (ι × X' → Ô / (β))`
 such that every `T_y + r` (`r ∈ t`) lies in `neighborLattice`, and every element of
 `neighborLattice` differs by an integral matrix from `T_y + r` for a unique pair `(y, r)` with
-`y : X' → P → ZMod N` and `r ∈ t`. -/
+`y : X' → P → ZMod N` and `r ∈ t`. The uniqueness of `(y, r)` depends on `hres`. -/
 theorem exists_finset_neighborLattice_representatives [Finite X'] (hne : e ≠ e'')
     (hπ : IsSplitSquarefree P π) (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
     (hη : star η * η = -1) (hκ_P : ∀ i, ∀ v ∈ conjClosure P, κ i v = 1)
