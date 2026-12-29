@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Abelian
 
@@ -27,15 +26,6 @@ universe v
 
 variable {k A Γ : Type*} [Field k] [Ring A] [Algebra k A] [Monoid Γ]
   [MulSemiringAction Γ A] [SMulCommClass Γ k A]
-
-/-- Forgetting the equivariance condition preserves the base field action on maps. -/
-instance : (forget.{v} A Γ).Linear k where
-  map_smul {X Y} g c := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    -- The base action on a bundled module is restriction along the algebra map.
-    exact smul_hom_apply c g x
 
 /-- Equivariant maps between finite modules over a finite-dimensional algebra form
 a finite-dimensional space over the base field. -/
