@@ -177,12 +177,8 @@ theorem isIso_pullback_ihomComparison
     IsIso ((pullback φ).ihomComparison M) := by
   rw [NatTrans.isIso_iff_isIso_app]
   intro N
-  rw [isIso_iff_forall_bijective_stalkMap]
+  rw [isIso_iff_forall_bijective_stalkMapCommRing]
   intro y
-  suffices h : Function.Bijective (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-      (((pullback φ).ihomComparison M).app N).val) by
-    rw [PresheafOfModules.coe_stalkMapCommRing] at h
-    exact h
   let := stalkAlgebra φ y
   have : Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
       ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) := hφ y

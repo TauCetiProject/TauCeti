@@ -16,7 +16,7 @@ import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Pullback
 For a flat morphism of schemes, pullback commutes with internal Hom from a finitely
 presented source into an arbitrary target. The comparison is the component of the
 ringed-space comparison in `SheafOfModules.isIso_pullback_ihomComparison`.
-Flatness on stalks follows from `AlgebraicGeometry.Scheme.Modules.flat_ringStalkMap`.
+Flatness on stalks follows from `AlgebraicGeometry.Scheme.Hom.flat_ringStalkMap`.
 
 ## References
 
@@ -43,7 +43,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_pullback_ihomComparison_app
     (M N : Y.Modules) [M.IsFinitePresentation] :
     IsIso (((Scheme.Modules.pullback f).ihomComparison M).app N) := by
   have h := _root_.SheafOfModules.isIso_pullback_ihomComparison f.toRingCatSheafHom M
-    (Scheme.Modules.flat_ringStalkMap f)
+    f.flat_ringStalkMap
   exact (NatTrans.isIso_iff_isIso_app _).mp h N
 
 end
