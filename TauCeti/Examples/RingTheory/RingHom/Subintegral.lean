@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import TauCeti.RingTheory.RingHom.Subintegral.TrivSqZeroExt
 public import TauCeti.RingTheory.Seminormal.Basic
 import TauCeti.Algebra.DualNumber.Basic

@@ -137,6 +137,18 @@ Karatarakis's formalization of Baker's theorem (`mkaratarakis/mathlib4`, branch 
 `1d51891b5be7ceeca95b4583cad39e0681c5e453`,
 `Mathlib/NumberTheory/Transcendental/Baker/AlgSize.lean`, Apache 2.0). -/
 
+/-- Integrality descends through a ring map with nil kernel. A monic equation for the
+image has nilpotent value at the original element, so a power of the polynomial vanishes. -/
+theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
+    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
+    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
+    f.IsIntegralElem x := by
+  obtain ⟨p, hp, hx⟩ := hx
+  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
+    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
+  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
+
 section Denominators
 
 variable {R A : Type*} [CommRing R]

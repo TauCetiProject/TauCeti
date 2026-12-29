@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.Ideal.Quotient.Radical
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
@@ -83,28 +84,23 @@ theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
     exact (hg.residueFieldMap_bijective q).comp (hf.residueFieldMap_bijective
       (PrimeSpectrum.comap g q))
 
-/-- A subintegral map can be cancelled on the left of a subintegral composite.
-A monic equation after applying the second map has nilpotent value before applying it,
-so a power of the polynomial gives an integral equation. -/
-theorem of_comp {g : S →+* T} (hg : g.IsSubintegral) (hgf : (g.comp f).IsSubintegral) :
-    f.IsSubintegral where
-  isIntegral x := by
-    obtain ⟨p, hp, hx⟩ := hgf.isIntegral (g x)
-    have hker := (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical g).mp
-      hg.comap_bijective.surjective.denseRange
-    have hmem : p.eval₂ f x ∈ ker g := by
-      rw [mem_ker, Polynomial.hom_eval₂, hx]
-    obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
-    exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
+/-- A map surjective on prime spectra can be cancelled on the left of a subintegral
+composite. Every prime lifts, and the map on residue fields is injective. -/
+theorem of_comp {g : S →+* T} (hg : Function.Surjective (PrimeSpectrum.comap g))
+    (hgf : (g.comp f).IsSubintegral) : f.IsSubintegral where
+  isIntegral x := (hgf.isIntegral (g x)).of_map_of_ker_le_nilradical
+    ((PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical g).mp hg.denseRange)
   comap_bijective := by
-    rw [← Function.Bijective.of_comp_iff _ hg.comap_bijective, ← PrimeSpectrum.comap_comp]
-    exact hgf.comap_bijective
+    have h := hgf.comap_bijective
+    rw [PrimeSpectrum.comap_comp] at h
+    exact ⟨h.injective.of_comp_right hg, h.surjective.of_comp⟩
   residueFieldMap_bijective q := by
-    obtain ⟨r, rfl⟩ := hg.comap_bijective.surjective q
+    obtain ⟨r, rfl⟩ := hg q
     have hr := hgf.residueFieldMap_bijective r
     rw [← Ideal.ResidueField.map_comp_map _ (r.asIdeal.comap g) r.asIdeal f g
       (by rw [Ideal.comap_comap]) rfl] at hr
-    exact (Function.Bijective.of_comp_iff' (hg.residueFieldMap_bijective r) _).mp hr
+    exact Function.Bijective.of_comp_left hr
+      (Ideal.ResidueField.map (r.asIdeal.comap g) r.asIdeal g rfl).injective
 
 /-- A field-valued point extends across a subintegral map. -/
 theorem comp_left_surjective (hf : f.IsSubintegral) :
