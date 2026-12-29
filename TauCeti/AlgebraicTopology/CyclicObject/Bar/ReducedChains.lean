@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.RingTheory.CyclicCohomology.PositiveFaceSum
+import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
 # Reduced chains on the reduced cyclic bar construction
@@ -137,13 +138,10 @@ lemma σ_chainMk (i : Fin (n + 1)) (x : Fin (n + 1) → P) :
 /-- The differential of the generator of a tuple is the alternating sum of its Hochschild faces. -/
 lemma d_chainMk (x : Fin (n + 2) → P) :
     (chainComplex k P).d (n + 1) n (chainMk k x) =
-      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • chainMk k (hochschildFace i x) := by
-  have h : (chainComplex k P).d (n + 1) n = AlgebraicTopology.AlternatingFaceMapComplex.objD
-      ((ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P) ⋙ reducedFree k) n :=
-    AlgebraicTopology.alternatingFaceMapComplex_obj_d _ n
-  rw [h, AlgebraicTopology.AlternatingFaceMapComplex.objD]
-  simp only [ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul, LinearMap.smul_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (δ_chainMk i x)
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • chainMk k (hochschildFace i x) :=
+  (SimplicialObject.alternatingFaceMapComplex_d_apply
+    ((ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P) ⋙ reducedFree k) _).trans <|
+      Finset.sum_congr rfl fun i _ ↦ congrArg _ (δ_chainMk i x)
 
 /-- The differential of the generator of `(y, u, R)` in terms of its zeroth face `(y u, R)`. -/
 lemma d_chainCons (y u : P) (R : Fin n → P) :

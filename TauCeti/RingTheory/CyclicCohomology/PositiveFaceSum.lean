@@ -70,16 +70,11 @@ theorem hochschildFace_succ_succ_cons_cons [Mul M] (i : Fin (n + 1)) (y u : M)
       Fin.cons (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M) 0)
         (Fin.cons u (Fin.tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M))) :
           Fin (n + 1) → M) := by
-  induction i using Fin.lastCases with
-  | last =>
-    rw [Fin.succ_last, Fin.succ_last, hochschildFace_last, hochschildFace_last]
-    ext j
-    refine Fin.cases ?_ (fun j ↦ ?_) j
-    · simp [← Fin.succ_last]
-    · refine Fin.cases ?_ (fun j ↦ ?_) j <;> simp
-  | cast i =>
-    rw [Fin.succ_castSucc, hochschildFace_castSucc_succ_cons, ← Fin.succ_castSucc,
-      Fin.contractNth_succ_cons, hochschildFace_castSucc_succ_cons, Fin.cons_zero, Fin.tail_cons]
+  have h := hochschildFace_insertNth_disjoint i.succ 0 u (Fin.cons y R : Fin (n + 2) → M)
+  simp only [Fin.succAbove_ne_zero_zero (Fin.succ_ne_zero i)] at h
+  rw [Fin.succAbove_succ_of_lt _ _ (Fin.succ_pos i)] at h
+  rw [← Fin.cons_self_tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M))] at h
+  simpa only [Fin.insertNth_succ_cons, Fin.insertNth_zero'] using h
 
 variable [CommMonoid M]
 

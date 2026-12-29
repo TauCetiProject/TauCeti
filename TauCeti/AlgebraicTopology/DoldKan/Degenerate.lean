@@ -356,15 +356,9 @@ boundary. In degree zero there are no nonzero degenerate chains. -/
 theorem exists_d_eq_of_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌}
     (hx : x ∈ G.degenerateChains (n + 1)) (hd : K[G].d (n + 1) n x = 0) :
     ∃ y, K[G].d (n + 2) (n + 1) y = x := by
-  -- The idempotent `PInfty` vanishes on `x`, and it is homotopic to the identity.
-  have h := ConcreteCategory.congr_hom ((homotopyPInftyToId G).comm (n + 1)) x
-  rw [(G.mem_degenerateChains_iff x).1 hx, Homotopy.dNext_succ_chainComplex,
-    Homotopy.prevD_chainComplex, HomologicalComplex.id_f] at h
-  simp only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.comp_apply, hd, map_zero, zero_add,
-    ModuleCat.id_apply] at h
-  exact ⟨-(homotopyPInftyToId G).hom (n + 1) (n + 2) x, by
-    rw [map_neg]
-    exact neg_eq_of_add_eq_zero_right h.symm⟩
+  obtain ⟨y, hy⟩ := G.exists_d_add_eq_PInfty_f_apply hd
+  rw [(G.mem_degenerateChains_iff x).1 hx] at hy
+  exact ⟨-y, by rw [map_neg]; exact neg_eq_of_add_eq_zero_right hy⟩
 
 /-! ### Functoriality -/
 

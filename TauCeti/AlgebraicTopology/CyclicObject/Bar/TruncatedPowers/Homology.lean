@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.TruncatedPowers.Periodicity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # The reduced homology of the weight parts of the cyclic bar construction of truncated powers
@@ -560,12 +561,6 @@ lemma oddCoeff_zero_right (m : ℕ) : oddCoeff k e m 0 = 0 := by
     rw [Nat.eq_zero_of_add_eq_zero_left h, Nat.cast_zero]
   | succ m ih => exact (congrArg (· ∘ₗ _) ih).trans (LinearMap.zero_comp _)
 
-/-- The degree after `n` in a chain complex is `n - 1`. -/
-private lemma next_down (n : ℕ) : (ComplexShape.down ℕ).next n = n - 1 := by
-  cases n with
-  | zero => exact ChainComplex.next_nat_zero
-  | succ n => exact ChainComplex.next_nat_succ n
-
 section Homology
 
 variable (k) {d i j : ℕ}
@@ -611,7 +606,7 @@ private theorem isZero_reducedHomology_aux {s : ℕ}
     Limits.IsZero ((SimplicialObject.reducedHomology k j).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e s))) := by
   refine isZero_reducedHomology_weightPart fun z hz hd ↦ ?_
-  rw [next_down] at hd
+  rw [ChainComplex.next_nat] at hd
   obtain ⟨m, rfl | rfl⟩ := j.even_or_odd'
   · exact exists_d_eq_even k m ((h m).1 rfl) hz hd
   · exact exists_d_eq_odd k m ((h m).2 rfl) hz hd
@@ -647,10 +642,10 @@ def degreePartHomologyEquiv :
   weightPartHomologyEquiv (evenCoeff k e d i) ⊤ (fun y _ ↦ evenCoeff_d d i y)
     (fun a ↦ iff_of_true trivial ⟨a • evenChain k e d i,
       Submodule.smul_mem _ _ (evenChain_mem_weightChains d i), by
-        rw [next_down, map_smul, d_evenChain d hi₀, smul_zero], by
+        rw [ChainComplex.next_nat, map_smul, d_evenChain d hi₀, smul_zero], by
         rw [map_smul, evenCoeff_evenChain (by omega) d hi, smul_eq_mul, mul_one]⟩)
     (fun z hz hd h ↦ by
-      rw [next_down] at hd
+      rw [ChainComplex.next_nat] at hd
       obtain ⟨w, hw⟩ := exists_eq_even_add_d d i hz hd
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩) ≪≫ₗ Submodule.topEquiv
@@ -673,11 +668,11 @@ def degreePartHomologySuccEquiv :
     (fun y _ ↦ (Submodule.mem_bot k).1 (oddCoeff_d_mem d ⊥ (.inl hi) y))
     (fun a ↦ iff_of_true trivial ⟨a • oddChain k e d i,
       Submodule.smul_mem _ _ (oddChain_mem_weightChains d hi₀), by
-        rw [next_down, map_smul]
+        rw [ChainComplex.next_nat, map_smul]
         exact (congrArg (a • ·) (d_oddChain d i)).trans (smul_zero a), by
         rw [map_smul, oddCoeff_oddChain (by omega) d hi₀ hi.le, smul_eq_mul, mul_one]⟩)
     (fun z hz hd h ↦ by
-      rw [next_down] at hd
+      rw [ChainComplex.next_nat] at hd
       obtain ⟨w, hw⟩ := exists_eq_odd_add_d d i hz hd
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩) ≪≫ₗ Submodule.topEquiv
@@ -752,7 +747,7 @@ def degreePartHomologyEquivOfDvd :
       refine ⟨a • oddChain k e d e, Submodule.smul_mem _ _ ?_, ?_, ?_⟩
       · rw [Nat.succ_mul d e]
         exact oddChain_mem_weightChains d (NeZero.ne e)
-      · rw [next_down, map_smul]
+      · rw [ChainComplex.next_nat, map_smul]
         exact (congrArg (a • ·) (d_oddChain d e)).trans (smul_zero a)
       · rcases (Nat.one_le_iff_ne_zero.2 (NeZero.ne e)).eq_or_lt with he | he
         · -- For `e = 1` the quotient `k / e` is zero.
@@ -761,7 +756,7 @@ def degreePartHomologyEquivOfDvd :
         · rw [LinearMap.comp_apply, map_smul, oddCoeff_oddChain he d (NeZero.ne e) le_rfl,
             smul_eq_mul, mul_one]))
     (fun z hz hd h ↦ by
-      rw [next_down] at hd
+      rw [ChainComplex.next_nat] at hd
       obtain ⟨w, hw⟩ := exists_eq_odd_add_d d e (by rwa [Nat.succ_mul d e] at hz) hd
       obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 ((Submodule.Quotient.mk_eq_zero _).1 h)
       exact ⟨a • evenChain k e (d + 1) 0 + w, (map_add _ _ _).trans <|
@@ -794,15 +789,15 @@ def degreePartHomologySuccEquivOfDvd :
           exact ⟨0, zero_mem _, map_zero _, (map_zero _).trans ha.symm⟩
         · refine ⟨a • evenChain k e (d + 1) 0,
             Submodule.smul_mem _ _ (evenChain_mem_weightChains (d + 1) 0), ?_, ?_⟩
-          · rw [next_down]
+          · rw [ChainComplex.next_nat]
             exact (d_smul_evenChain_succ k d a).trans (by rw [mul_comm a, ha, zero_smul])
           · exact (map_smul _ _ _).trans (by
               rw [evenCoeff_evenChain he (d + 1) (Nat.pos_of_neZero e), smul_eq_mul, mul_one])
       · rintro ⟨z, hz, hd, rfl⟩
-        rw [next_down] at hd
+        rw [ChainComplex.next_nat] at hd
         exact mul_evenCoeff_eq_zero k d hz hd)
     (fun z hz hd h ↦ by
-      rw [next_down] at hd
+      rw [ChainComplex.next_nat] at hd
       obtain ⟨w, hw⟩ := exists_eq_even_add_d (d + 1) 0 hz hd
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩)
