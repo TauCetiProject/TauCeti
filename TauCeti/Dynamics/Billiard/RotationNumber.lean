@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.GeneratingFunction
 public import TauCeti.Dynamics.Billiard.Inverse
 public import TauCeti.Dynamics.Circle.RotationNumber.Comparison
 import TauCeti.Dynamics.Billiard.Continuous
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Rotation numbers of invariant graphs of the billiard map
@@ -151,49 +152,28 @@ theorem continuous_graphLift : Continuous (χ.graphLift ψ) :=
   continuous_iff_continuousAt.2 fun s ↦ (χ.continuousAt_nextParam (h.mem_Ioo s)).comp
     (f := fun s ↦ (s, ψ s)) (continuous_id.prodMk h.continuous).continuousAt
 
-/-- The rescaled graph lift `x ↦ g(L x) / L` is continuous. -/
-private theorem continuous_rescale :
-    Continuous fun x ↦ χ.graphLift ψ (χ.period * x) / χ.period :=
-  (h.continuous_graphLift.comp (continuous_const.mul continuous_id)).div_const _
-
-private theorem injective_rescale :
-    Injective fun x ↦ χ.graphLift ψ (χ.period * x) / χ.period := by
-  intro x y hxy
-  exact mul_left_cancel₀ χ.period_pos.ne'
-    (h.injective_graphLift ((div_left_inj₀ χ.period_pos.ne').1 hxy))
-
-private theorem rescale_add_one (x : ℝ) :
-    χ.graphLift ψ (χ.period * (x + 1)) / χ.period =
-      χ.graphLift ψ (χ.period * x) / χ.period + 1 := by
-  rw [mul_add_one, h.graphLift_add_period, add_div, div_self χ.period_pos.ne']
-
 /-- The graph lift of an invariant graph is strictly increasing. -/
-theorem strictMono_graphLift : StrictMono (χ.graphLift ψ) := by
-  have hL := χ.period_pos
-  intro x y hxy
-  have := h.continuous_rescale.strictMono_of_injective_of_map_add_one h.injective_rescale
-    h.rescale_add_one (div_lt_div_of_pos_right hxy hL)
-  simpa only [mul_div_cancel₀ _ hL.ne', div_lt_div_iff_of_pos_right hL] using this
+theorem strictMono_graphLift : StrictMono (χ.graphLift ψ) :=
+  h.continuous_graphLift.strictMono_of_inj_of_lt h.injective_graphLift
+    (lt_add_of_pos_right 0 χ.period_pos)
+    (by rw [h.graphLift_add_period]; exact lt_add_of_pos_right _ χ.period_pos)
 
 /-- The **circle lift** of an invariant graph: the graph lift rescaled by the period,
 `x ↦ g(L x) / L`, a lift of a homeomorphism of the circle `ℝ / ℤ`. -/
 def circleLift : CircleDeg1Lift :=
-  CircleDeg1Lift.ofInjective _ h.continuous_rescale h.injective_rescale h.rescale_add_one
+  CircleDeg1Lift.ofInjectivePeriod (χ.graphLift ψ) χ.period_pos.ne' h.continuous_graphLift
+    h.injective_graphLift h.graphLift_add_period
 
 @[simp]
-theorem circleLift_apply (x : ℝ) : h.circleLift x = χ.graphLift ψ (χ.period * x) / χ.period := by
-  rw [circleLift, CircleDeg1Lift.coe_ofInjective]
+theorem circleLift_apply (x : ℝ) : h.circleLift x = χ.graphLift ψ (χ.period * x) / χ.period :=
+  CircleDeg1Lift.ofInjectivePeriod_apply ..
 
 theorem continuous_circleLift : Continuous h.circleLift :=
-  CircleDeg1Lift.continuous_ofInjective _ _ _
+  CircleDeg1Lift.continuous_ofInjectivePeriod ..
 
 theorem iterate_circleLift (n : ℕ) (x : ℝ) :
-    h.circleLift^[n] x = (χ.graphLift ψ)^[n] (χ.period * x) / χ.period := by
-  induction n with
-  | zero => simp [χ.period_pos.ne']
-  | succ n ih =>
-    rw [iterate_succ_apply', ih, circleLift_apply, iterate_succ_apply',
-      mul_div_cancel₀ _ χ.period_pos.ne']
+    h.circleLift^[n] x = (χ.graphLift ψ)^[n] (χ.period * x) / χ.period :=
+  CircleDeg1Lift.iterate_ofInjectivePeriod ..
 
 /-- The **rotation number** of an invariant graph: the translation number of its circle lift
 `x ↦ g(L x) / L`, the asymptotic displacement along the graph per collision, measured in periods. -/
@@ -208,23 +188,17 @@ satisfy `(tₙ - s) / (n L) → ρ`. -/
 theorem tendsto_rotationNumber (s : ℝ) :
     Tendsto (fun n : ℕ ↦ ((χ.nextCollision^[n] (s, ψ s)).1 - s) / (n * χ.period)) atTop
       (𝓝 h.rotationNumber) := by
-  refine (h.circleLift.tendsto_translationNumber (s / χ.period)).congr fun n ↦ ?_
-  rw [CircleDeg1Lift.coe_pow, h.iterate_circleLift, h.iterate_nextCollision,
-    mul_div_cancel₀ _ χ.period_pos.ne']
-  field_simp
+  simp only [h.iterate_nextCollision]
+  exact CircleDeg1Lift.tendsto_translationNumber_ofInjectivePeriod χ.period_pos.ne'
+    h.continuous_graphLift h.injective_graphLift h.graphLift_add_period s
 
 /-- **The rotation number lies strictly between `0` and `1`**: every collision advances the
 parameter by more than `0` and less than one period. -/
 theorem rotationNumber_mem_Ioo : h.rotationNumber ∈ Ioo 0 1 := by
-  have hL := χ.period_pos
-  have h₁ := h.circleLift.translationNumber_lt_int_iff h.continuous_circleLift (n := 1)
-  rw [Int.cast_one] at h₁
-  refine ⟨(h.circleLift.translationNumber_pos_iff h.continuous_circleLift).2
-    fun x ↦ ?_, h₁.2 fun x ↦ ?_⟩
-  · rw [circleLift_apply, lt_div_iff₀ hL, mul_comm]
-    exact (h.graphLift_mem_Ioo _).1
-  · rw [circleLift_apply, div_lt_iff₀ hL, add_mul, one_mul, mul_comm]
-    exact (h.graphLift_mem_Ioo _).2
+  rw [rotationNumber_def, circleLift]
+  simpa using (CircleDeg1Lift.translationNumber_ofInjectivePeriod_mem_Ioo_iff χ.period_pos
+    h.continuous_graphLift h.injective_graphLift h.graphLift_add_period (m := 0) (n := 1)).2
+      (by simpa using h.graphLift_mem_Ioo)
 
 /-- The graph lift of an invariant graph is onto. -/
 theorem surjective_graphLift : Surjective (χ.graphLift ψ) := by
