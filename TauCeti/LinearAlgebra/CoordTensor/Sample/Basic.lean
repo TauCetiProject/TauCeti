@@ -59,8 +59,8 @@ at every other place `v` some sample `P` has `H(ι T) - ε v ≤ P(ι T) ≤ H(�
   `Y` are samples of the cut prices across `Y`.
 * `TauCeti.exists_isSample_cutPrice_id`: the cut prices over a number field have samples at
   every finite place and every positive exponent.
-* `TauCeti.IsSample.apply_map_le`: a sample at `v` lies below `H` at every tensor over `K` integral at
-  `v`.
+* `TauCeti.IsSample.apply_map_le`: a sample at `v` lies below `H` at every tensor over `K`
+  integral at `v`.
 * `TauCeti.card_mul_lt_arch_of_subset_farPlaces`, `TauCeti.finite_farPlaces`,
   `TauCeti.ncard_farPlaces_mul_lt_arch`: under the product formula at `T`, fewer than
   `arch T / δ` finite places, or none, have no close sample.
@@ -245,12 +245,13 @@ theorem ncard_farPlaces_mul_lt_arch (hh : H S (T.map ι) = h) (hδ0 : 0 < δ)
     (fun v hv => he v (hfin.mem_toFinset.1 hv)) (fun v hv => hδ v (hfin.mem_toFinset.1 hv))
     hfin.coe_toFinset.subset u P p hP hsum
 
-/-- At a place with a close sample, some sample is close from below: for a nonnegative exponent `e v`
-and a tensor `T` whose coordinates are integral at `v`, such as one whose coordinates are algebraic
-integers, a place `v` outside the places without an `ε v`-close sample carries a sample `P` with
-`H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)`. -/
+/-- At a place with a close sample, some sample is close from below: for a nonnegative exponent
+`e v` and a tensor `T` whose coordinates are integral at `v`, such as one whose coordinates are
+algebraic integers, a place `v` outside the places without an `ε v`-close sample carries a sample
+`P` with `H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)`. -/
 theorem exists_isSample_le_of_notMem_farPlaces {v : HeightOneSpectrum (𝓞 K)}
-    (hT : ∀ x, normAbs (Sum.inl v) (T.coeff x) ≤ 1) (he : 0 ≤ e v) (hv : v ∉ farPlaces ι H W e ε (T.map ι)) :
+    (hT : ∀ x, normAbs (Sum.inl v) (T.coeff x) ≤ 1) (he : 0 ≤ e v)
+    (hv : v ∉ farPlaces ι H W e ε (T.map ι)) :
     ∃ u P, IsSample ι H W v (e v) u P ∧ H S (T.map ι) ≤ P S (T.map ι) + ε v ∧
       P S (T.map ι) ≤ H S (T.map ι) := by
   simp only [mem_farPlaces, not_forall, not_lt] at hv
