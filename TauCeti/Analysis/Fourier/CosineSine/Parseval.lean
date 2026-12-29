@@ -38,17 +38,6 @@ namespace MeasureTheory.IntegrableOn
 
 variable {f g : ℝ → ℂ}
 
-private theorem integral_Ioi_eq_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {F G : ℝ → E} (heven : Function.Even F) (h : ∫ x, F x = ∫ x, G |x|) :
-    ∫ x in Ioi (0 : ℝ), F x = ∫ x in Ioi (0 : ℝ), G x := by
-  have habs : (∫ x, F |x|) = ∫ x, F x := by
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    rcases abs_choice x with hx | hx
-    · exact congrArg F hx
-    · exact (congrArg F hx).trans (heven x)
-  apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
-  rwa [← habs, integral_comp_abs_eq_two_smul (f := F), integral_comp_abs_eq_two_smul (f := G)] at h
-
 /-- The Fourier cosine transform of a function in `L¹ ∩ L²` on `(0, ∞)` is square integrable
 on the real line. -/
 theorem memLp_fourierCos_two (hf : IntegrableOn f (Ioi 0))
@@ -76,7 +65,10 @@ theorem integral_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
     (MeasureTheory.integrable_comp_abs hf)
     (hf₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
   simp only [RCLike.inner_apply, ← fourierCos_eq_fourier hf, ← fourierCos_eq_fourier hg] at h
-  exact integral_Ioi_eq_of_even (fun ξ ↦ by simp) h
+  have heven : Function.Even (fun ξ ↦ fourierCos f ξ * conj (fourierCos g ξ)) := fun ξ ↦ by simp
+  apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
+  rwa [heven.integral_eq_two_smul,
+    integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
 
 /-- **Parseval's identity for the Fourier sine transform** on `L¹ ∩ L²` of the positive
 half-line. -/
@@ -106,6 +98,9 @@ theorem integral_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
     simpa only [RCLike.inner_apply, smul_eq_mul] using
       inner_smul_smul_of_norm_eq_one hnorm (g |x|) (f |x|)
   rw [← hleft, hright] at h
-  exact integral_Ioi_eq_of_even (fun ξ ↦ by simp) h
+  have heven : Function.Even (fun ξ ↦ fourierSin f ξ * conj (fourierSin g ξ)) := fun ξ ↦ by simp
+  apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
+  rwa [heven.integral_eq_two_smul,
+    integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
 
 end MeasureTheory.IntegrableOn
