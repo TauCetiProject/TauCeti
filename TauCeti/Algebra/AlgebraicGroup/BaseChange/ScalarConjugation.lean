@@ -86,8 +86,8 @@ theorem AlgHom.toConv_scalarConj {k K H G : Type*}
   apply (BialgEquiv.refl K (K ⊗[k] H)).point_ext
   intro h
   rw [BialgEquiv.refl_apply, BialgEquiv.scalarActionOnPoints_refl_apply_tmul, one_smul,
-    WithConv.ofConv_toConv, AlgHom.scalarConj_tmul, one_smul]
-  rfl
+    WithConv.ofConv_toConv, AlgHom.scalarConj_tmul, one_smul, ScalarAut.toAlgAut_apply,
+    ScalarAut.tensorProductMap_eq_smul]
 
 namespace TauCeti.CommHopfAlgCat
 

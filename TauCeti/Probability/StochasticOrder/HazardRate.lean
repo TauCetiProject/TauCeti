@@ -27,6 +27,10 @@ cross-multiplied form so that no division is needed:
   `S_ν(t) ∫ (x - t)⁺ dμ ≤ S_μ(t) ∫ (x - t)⁺ dν` for every `t`, that is the mean residual life
   `E [X - t | X > t]` of `μ` is at most that of `ν` wherever both are defined.
 
+The likelihood ratio order is transitive through any finite nonzero middle measure, in particular
+among probability laws. It is not transitive through the zero measure: `δ_1 ≤lr 0` and
+`0 ≤lr δ_0` hold, but `δ_1 ≤lr δ_0` fails.
+
 ## Main results
 
 * `TauCeti.LikelihoodRatioLE.hazardRateLE` and `TauCeti.LikelihoodRatioLE.reversedHazardRateLE`:
@@ -36,9 +40,19 @@ cross-multiplied form so that no division is needed:
 * `TauCeti.HazardRateLE.meanResidualLifeLE`: for integrable laws, the hazard rate order implies the
   mean residual life order. The proof writes `∫ (x - t)⁺ dμ = ∫ s in Ioi 0, S_μ(t + s)` by the
   layer-cake formula.
-* Reflexivity of all four orders, and transitivity of the hazard rate, reversed hazard rate and
+* Reflexivity of all four orders.
+* Transitivity of the hazard rate, reversed hazard rate and
   mean residual life orders through a middle law with positive survival (respectively
   distribution) function.
+* `TauCeti.LikelihoodRatioLE.trans`: `μ ≤lr ν` and `ν ≤lr ρ` imply `μ ≤lr ρ` for
+  finite `ν ≠ 0`, in particular for any probability law `ν`.
+
+## Implementation notes
+
+For `s` lying below `t`, if `ν(t) > 0`, compare `ν(t) μ(t) ρ(s)` with `ν(t) μ(s) ρ(t)` through
+`μ(t) ν(s) ρ(t)` and cancel `ν(t)`. If `ν(t) = 0`, a strict violation would give `μ(t) ρ(s) > 0`,
+so both sets are nonempty. Choose `a` with `s ⊆ Iic a` and `t ⊆ Ici a`. Then `μ ≤lr ν` forces
+`ν(Iic a) = 0`, hence `ν(s) = 0`, and `ν ≤lr ρ` forces `ν(Ici a) = 0`. Thus `ν = 0`.
 
 ## References
 
@@ -170,6 +184,53 @@ theorem MeanResidualLifeLE.trans (h₁ : MeanResidualLifeLE μ ν) (h₂ : MeanR
     mul_le_mul_of_nonneg_left (h₂.le t) (measureReal_nonneg (μ := μ) (s := Ioi t)),
     integral_nonneg (μ := μ) fun x : ℝ ↦ (le_max_right (x - t) 0 : (0 : ℝ) ≤ max (x - t) 0),
     integral_nonneg (μ := ρ) fun x : ℝ ↦ (le_max_right (x - t) 0 : (0 : ℝ) ≤ max (x - t) 0)]
+
+/-- If `μ ≤lr ν ≤lr ρ` with `ν` finite, measurable `s` lies below `t`, `μ(t) > 0`, `ρ(s) > 0`
+and `ν(t) = 0`, then `ν = 0`. For a point `a` separating `s` from `t`, the measure `ν` vanishes
+on `Iic a`, hence on `s`, and then on `Ici a`. -/
+private theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasure ν]
+    (h₁ : LikelihoodRatioLE μ ν) (h₂ : LikelihoodRatioLE ν ρ) {s t : Set ℝ} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hst : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) (hνt : ν.real t = 0)
+    (hμt : 0 < μ.real t) (hρs : 0 < ρ.real s) : ν = 0 := by
+  obtain ⟨a, has, hat⟩ := exists_between_of_forall_le (nonempty_of_measureReal_ne_zero hρs.ne')
+    (nonempty_of_measureReal_ne_zero hμt.ne') hst
+  have hleft : ν.real (Iic a) = 0 := by
+    have := likelihoodRatioLE_def.1 h₁ _ t measurableSet_Iic ht fun x hx y hy ↦
+      (mem_Iic.1 hx).trans (hat hy)
+    rw [hνt, mul_zero] at this
+    nlinarith [measureReal_nonneg (μ := ν) (s := Iic a)]
+  have hνs : ν.real s = 0 := measureReal_mono_null (fun _ hx ↦ has hx) hleft
+  have hright : ν.real (Ici a) = 0 := by
+    have := likelihoodRatioLE_def.1 h₂ s _ hs measurableSet_Ici fun x hx y hy ↦
+      (has hx).trans hy
+    rw [hνs, zero_mul] at this
+    nlinarith [measureReal_nonneg (μ := ν) (s := Ici a)]
+  refine Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 ?_)
+  rw [← Iic_union_Ici (a := a)]
+  exact measureReal_union_null hleft hright
+
+/-- **Transitivity of the likelihood ratio order** through a finite nonzero middle measure `ν`.
+Neither condition on `ν` can be dropped: `δ_1 ≤lr 0 ≤lr δ_0`, but not `δ_1 ≤lr δ_0`, and the same
+holds with `∞ • δ_0`, all of whose real-valued masses vanish, in place of `0`. -/
+theorem LikelihoodRatioLE.trans [IsFiniteMeasure ν] [NeZero ν]
+    (h₁ : LikelihoodRatioLE μ ν) (h₂ : LikelihoodRatioLE ν ρ) : LikelihoodRatioLE μ ρ := by
+  rw [likelihoodRatioLE_def]
+  intro s t hs ht hst
+  have e₁ := likelihoodRatioLE_def.1 h₁ s t hs ht hst
+  have e₂ := likelihoodRatioLE_def.1 h₂ s t hs ht hst
+  have hμt : 0 ≤ μ.real t := measureReal_nonneg
+  have hμs : 0 ≤ μ.real s := measureReal_nonneg
+  have hρt : 0 ≤ ρ.real t := measureReal_nonneg
+  have hρs : 0 ≤ ρ.real s := measureReal_nonneg
+  have hνt : 0 ≤ ν.real t := measureReal_nonneg
+  rcases hνt.eq_or_lt with hνt0 | hνt0
+  · -- If ν(t) = 0, a strict violation would force ν = 0.
+    by_contra hlt
+    exact NeZero.ne ν (h₁.eq_zero_of_measureReal_eq_zero h₂ hs ht hst hνt0.symm
+      (by nlinarith) (by nlinarith))
+  · -- Multiply both sides by ν(t) and compare through μ(t) ν(s) ρ(t).
+    refine le_of_mul_le_mul_left ?_ hνt0
+    nlinarith [mul_le_mul_of_nonneg_right e₁ hρt, mul_le_mul_of_nonneg_left e₂ hμt]
 
 /-! ### Implications -/
 

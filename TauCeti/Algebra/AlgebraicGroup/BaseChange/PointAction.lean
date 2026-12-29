@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.Algebra.Group.End
 
 /-!
@@ -28,18 +29,6 @@ public section
 noncomputable section
 
 open scoped TensorProduct
-
-/-- Points of an algebra presented by scalar extension are determined by evaluation
-on the elements coming from the original algebra. -/
-theorem AlgEquiv.point_ext {k K A B R : Type*} [CommSemiring k] [CommSemiring K]
-    [Algebra k K] [Semiring A] [Algebra k A] [Semiring B] [Algebra K B]
-    [Semiring R] [Algebra K R] (e : K ⊗[k] A ≃ₐ[K] B) {x y : B →ₐ[K] R}
-    (h : ∀ a : A, x (e (1 ⊗ₜ[k] a)) = y (e (1 ⊗ₜ[k] a))) : x = y := by
-  let : Algebra k R := Algebra.compHom R (algebraMap k K)
-  let : IsScalarTower k K R := IsScalarTower.of_algebraMap_eq' rfl
-  apply (AlgHom.cancel_right (f := e.toAlgHom) e.surjective).mp
-  apply Algebra.TensorProduct.ext_ring
-  exact AlgHom.ext h
 
 namespace BialgEquiv
 
@@ -94,10 +83,8 @@ def scalarActionOnPoints : (R ≃ₐ[k] R) →* MulAut (WithConv (B →ₐ[K] R)
     (e.restrictPointsMulEquiv R).mulAutCongr.symm (AlgEquiv.mapValueMulEquiv σ)) fun σ τ ↦ by
     rw [← map_mul]
     congr 1
-    ext x : 1
-    rw [MulAut.mul_apply, AlgEquiv.mapValueMulEquiv_apply, AlgEquiv.mapValueMulEquiv_apply,
-      AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_mapValue]
-    rfl
+    ext x a
+    simp
 
 variable {R}
 

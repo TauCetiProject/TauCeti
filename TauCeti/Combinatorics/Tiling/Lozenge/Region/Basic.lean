@@ -597,6 +597,12 @@ theorem facesOf_mono {V W : Set (ℤ × ℤ)} (h : V ⊆ W) : facesOf V ⊆ face
 theorem regionVertices_facesOf_subset (V : Set (ℤ × ℤ)) : regionVertices (facesOf V) ⊆ V :=
   fun _ ⟨_, hf, hu⟩ => hf _ hu
 
+/-- A finite set of vertices spans a finite region. -/
+theorem _root_.Set.Finite.facesOf {V : Set (ℤ × ℤ)} (hV : V.Finite) : (facesOf V).Finite :=
+  (hV.biUnion fun u _ => (vertexFaces u).finite_toSet).subset fun f hf =>
+    Set.mem_biUnion (hf f.v f.v_mem_vertices)
+      (Finset.mem_coe.2 (mem_vertexFaces.2 f.v_mem_vertices))
+
 /-- **Aggarwal's boundary.** When every vertex of `V` lies in a face of `facesOf V`, the boundary
 vertices of `facesOf V` are the vertices of `V` joined by an edge of the lattice to a vertex
 outside `V`. -/
