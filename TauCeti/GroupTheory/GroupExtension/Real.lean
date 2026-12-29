@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cyclic
 public import TauCeti.FieldTheory.Galois.Complex
+import TauCeti.GroupTheory.GroupExtension.LiftSquare
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
@@ -39,17 +40,11 @@ theorem exists_neg_real_sq_of_isEmpty_splitting
     (hχ : ∀ a, (χ (S.conjAct e a) : ℂ) = conj (χ a : ℂ))
     (hns : IsEmpty S.Splitting) :
     ∃ d : N, S.inl d = e ^ 2 ∧ ∃ r : ℝ, r < 0 ∧ (χ d : ℂ) = r := by
-  have ho : orderOf Complex.conjAe = 2 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers
-      ((Subgroup.eq_top_iff' _).mp zpowers_conjAe_eq_top),
-      IsGalois.card_aut_eq_finrank, Complex.finrank_real_complex]
-  have hm : e ^ 2 ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_pow, he, ← ho,
-      pow_orderOf_eq_one]
-  obtain ⟨d, hd⟩ := hm
+  have ho := Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two ℝ ℂ conjAe_ne_one
+  obtain ⟨d, hd⟩ := S.sq_mem_range_inl (X := e) (by rw [he, ← ho, pow_orderOf_eq_one])
   have hfix : S.conjAct e d = d := by
     apply S.inl_injective
-    rw [S.inl_conjAct_comm, hd, ((Commute.refl e).pow_right 2).eq, mul_inv_cancel_right]
+    rw [S.inl_conjAct_comm, hd, (Commute.self_pow e 2).mul_inv_cancel]
   obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp ((hχ d).symm.trans (by rw [hfix]))
   refine ⟨d, hd, r, ?_, hr⟩
   by_contra! h
@@ -64,13 +59,14 @@ theorem exists_neg_real_sq_of_isEmpty_splitting
   have hsquare : a ^ 2 = d := by
     apply χ.injective
     apply Units.ext
-    rw [map_pow, Units.val_pow_eq_pow_val, ha, Units.val_mk0, hr, ← Complex.ofReal_pow,
-      Real.sq_sqrt h]
+    simpa [ha, hr] using congrArg Complex.ofReal (Real.sq_sqrt h)
+  have heq : S.inl a ^ 2 = e ^ 2 := by rw [← map_pow, hsquare, hd]
   have hec : Commute e (S.inl a) := by
     rw [commute_iff_eq, ← mul_inv_eq_iff_eq_mul, ← S.inl_conjAct_comm, hc]
   obtain ⟨s⟩ := (S.nonempty_splitting_iff_exists_lift_pow_eq_one zpowers_conjAe_eq_top).mpr
-    ⟨e * (S.inl a)⁻¹, by rw [map_mul, he, map_inv, S.rightHom_inl, inv_one, mul_one],
-      by rw [ho, hec.inv_right.mul_pow, inv_pow, ← map_pow, hsquare, hd, mul_inv_cancel]⟩
+    ⟨e * (S.inl a)⁻¹, by simp [he],
+      by rw [ho, hec.inv_right.mul_pow, inv_pow, heq, mul_inv_cancel]⟩
   exact hns.false s
 
 end GroupExtension
+
