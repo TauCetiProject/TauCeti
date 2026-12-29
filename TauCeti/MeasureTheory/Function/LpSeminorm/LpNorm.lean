@@ -27,16 +27,19 @@ differential operator.
 
 A pointwise bound `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` by functions dominated by `f` bounds the `Lᵖ` norm by
 a sum for `1 ≤ p`, `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`
-(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`).
+(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`, and
+`MeasureTheory.lpNorm_le_sum_lpNorm_of_memLp_imp` for summands which are in `Lᵖ` when the function
+is).
 
 Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
 (`MeasureTheory.lpNorm_smul_le_mul_lpNorm_of_ae_le`), and keeps an `Lᵖ` function in `Lᵖ` when it
-is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). For `1 ≤ p`, the
-lower-order terms `⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and
-`‖c‖ ≤ γ`, lie in `Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖`
-(`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
+is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). In particular, a cutoff
+with values in `[0, 1]` does not increase the `Lᵖ` norm
+(`MeasureTheory.lpNorm_smul_le_of_range_subset_Icc`). For `1 ≤ p`, the lower-order terms
+`⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and `‖c‖ ≤ γ`, lie in
+`Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖` (`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
 they can be moved to the right-hand side of an equation
 (`MeasureTheory.Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq`).
 
@@ -113,17 +116,16 @@ theorem lpNorm_le_mul_lpNorm_of_ae_le_mul {f : α → F} {g : α → G} {c : ℝ
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf h p)
 
-/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
-`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
-`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
-`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum**, for summands which are in `Lᵖ(μ)`
+when `f` is. For `1 ≤ p`, if `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` for almost every `x` and `f ∈ Lᵖ(μ)`
+implies `g i ∈ Lᵖ(μ)`, then `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. If `f` is not in
 `Lᵖ(μ)`, its norm is `0`. -/
-theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
-    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
-    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+theorem lpNorm_le_sum_lpNorm_of_memLp_imp (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hgm : MemLp f p μ → ∀ i ∈ s, MemLp (g i) p μ)
+    (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
     lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ := by
   by_cases hf : MemLp f p μ
-  · have hgm (i : ι) (hi : i ∈ s) : MemLp (g i) p μ := hf.of_le (hg i hi) (hgf i hi)
+  · replace hgm := hgm hf
     calc lpNorm f p μ ≤ 1 * lpNorm (∑ i ∈ s, fun x ↦ ‖g i x‖) p μ :=
           lpNorm_le_mul_lpNorm_of_ae_le_mul hf.aestronglyMeasurable
             (memLp_finsetSum' _ fun i hi ↦ (hgm i hi).norm) <| hfg.mono fun x hx ↦ by
@@ -136,6 +138,17 @@ theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finse
           Finset.sum_congr rfl fun i hi ↦ lpNorm_norm (hgm i hi).aestronglyMeasurable p
   · rw [lpNorm_of_not_memLp hf]
     exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
+
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
+`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
+`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
+`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+`Lᵖ(μ)`, its norm is `0`. -/
+theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
+    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+    lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ :=
+  lpNorm_le_sum_lpNorm_of_memLp_imp hp (fun hf i hi ↦ hf.of_le (hg i hi) (hgf i hi)) hfg
 
 /-- If `g` is integrable and `eLpNorm f 1 μ ≤ eLpNorm g 1 μ`, then
 `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ`. No measurability hypothesis on `f` is needed: finiteness of
@@ -200,6 +213,16 @@ theorem memLp_smul_and_lpNorm_smul_le_of_ae_le {𝕜 : Type*} [NormedAddCommGrou
   ⟨hf.of_le_mul (hψ.smul hf.aestronglyMeasurable) (h.mono fun _ hx =>
       (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))),
     lpNorm_smul_le_mul_lpNorm_of_ae_le hf h⟩
+
+/-- **Multiplying by a cutoff.** Scalar multiplication by a real function with values in `[0, 1]`
+does not increase the `Lᵖ` norm of an `Lᵖ` function. -/
+theorem lpNorm_smul_le_of_range_subset_Icc [SMulZeroClass ℝ F] [IsBoundedSMul ℝ F] {ζ : α → ℝ}
+    {f : α → F} (hζ : Set.range ζ ⊆ Set.Icc 0 1) (hf : MemLp f p μ) :
+    lpNorm (fun x => ζ x • f x) p μ ≤ lpNorm f p μ := by
+  refine (lpNorm_smul_le_mul_lpNorm_of_ae_le hf (c := 1)
+    (Eventually.of_forall fun x => ?_)).trans_eq (one_mul _)
+  rw [Real.norm_of_nonneg (hζ ⟨x, rfl⟩).1]
+  exact (hζ ⟨x, rfl⟩).2
 
 /-- **The lower-order terms lie in `Lᵖ`.** For `1 ≤ p`, let `G ∈ Lᵖ(μ)` take values in an inner
 product space over `𝕜 = ℝ` or `ℂ` and `V ∈ Lᵖ(μ)` be `𝕜`-valued, and let `b` and `c` be

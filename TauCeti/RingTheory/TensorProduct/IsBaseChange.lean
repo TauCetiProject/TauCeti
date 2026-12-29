@@ -116,6 +116,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   is cancelling the composite base change.
 * `Algebra.IsPushout.map_range_lTensor`: under `N ⊗[R] A ≃ B ⊗[S] N`, the image of
   `N ⊗[R] range (algebraMap R A)` corresponds to the image of `n ↦ 1 ⊗ n`.
+* `IsBaseChange.of_restrictScalars`: if `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the base change to `R'`
+  of the underlying `R`-module of `M`, an `S`-linear map from `M` that is a base change to `R'` is
+  also a base change to `S'`.
 * `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
   from `S` to `S'` is also a base change from `R` to `R'`.
 * `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
@@ -553,6 +556,30 @@ theorem cancelBaseChange_trans_cancelBaseChange :
   simp [LinearEquiv.trans_symm]
 
 end CancelBaseChangeTrans
+
+section OfRestrictScalars
+
+variable {R S R' S' M N : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring R']
+  [CommSemiring S'] [Algebra R S] [Algebra R R'] [Algebra R S'] [Algebra S S'] [Algebra R' S']
+  [IsScalarTower R S S'] [IsScalarTower R R' S']
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [Module R' N] [Module S' N]
+  [IsScalarTower S S' N] [IsScalarTower R' S' N] [IsScalarTower R S N] [IsScalarTower R R' N]
+  {f : M →ₗ[S] N}
+
+/-- **Extending the scalars of a base change.** Suppose that `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the
+base change of `M`, viewed as an `R`-module, to `R'`; this holds if `S' = S ⊗[R] R'`
+(`IsBaseChange.restrictScalars_of_isPushout`). If the `S`-linear map `f : M → N` to an `S'`-module
+exhibits `N` as the base change of the `R`-module `M` to `R'`, then `f` exhibits `N` as the base
+change of the `S`-module `M` to `S'`. -/
+theorem of_restrictScalars
+    (h : IsBaseChange R' ((TensorProduct.mk S S' M 1).restrictScalars R))
+    (hf : IsBaseChange R' (f.restrictScalars R)) : IsBaseChange S' f := by
+  rw [IsBaseChange.iff_liftBaseChange_bijective]
+  exact (h.bijective_iff_of_comp_eq ((f.liftBaseChange S').restrictScalars R')
+    fun m ↦ by simp).2 hf
+
+end OfRestrictScalars
 
 section Pushout
 

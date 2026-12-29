@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.Ring.Defs
 import TauCeti.Algebra.Group.Coprime
 
 /-!
@@ -18,7 +19,8 @@ if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
 `n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
 `if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
-branches agree under the condition.
+branches agree under the condition, and conditions on the two factors of a product can be dropped
+when they hold as soon as the product is nonzero.
 
 ## Main results
 
@@ -44,6 +46,8 @@ branches agree under the condition.
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
   when `p ↔ p'` and `p → a * b = c * d`.
+* `TauCeti.ite_zero_mul_ite_zero_eq_mul`: `(if p then a else 0) * (if q then b else 0) = a * b`
+  when `p` and `q` hold as soon as `a * b ≠ 0`.
 -/
 
 public section
@@ -158,5 +162,13 @@ theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} 
   by_cases hp : p
   · simpa [hp, h.1 hp] using habcd hp
   · simp [hp, mt h.2 hp]
+
+/-- In a `MulZeroClass`, replacing the factors of `a * b` by zero unless conditions `p` and `q` hold
+does not change the product, if both conditions hold whenever `a * b` is nonzero. -/
+theorem ite_zero_mul_ite_zero_eq_mul {R : Type*} [MulZeroClass R] {p q : Prop} [Decidable p]
+    [Decidable q] {a b : R} (h : a * b ≠ 0 → p ∧ q) :
+    (if p then a else 0) * (if q then b else 0) = a * b := by
+  rw [ite_zero_mul_ite_zero, ite_eq_left_iff]
+  exact fun hpq ↦ (not_imp_comm.1 h hpq).symm
 
 end TauCeti
