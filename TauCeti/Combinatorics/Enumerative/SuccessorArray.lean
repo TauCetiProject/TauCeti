@@ -44,6 +44,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
   to infinity.
 * `TauCeti.apply_visitTime_of_le` and `TauCeti.visitTime_lt_visitTime_of_le`: the same two facts
   below a visit that is known to exist.
+* `TauCeti.visitTime_eq_add_of_forall_ne`: the visit times of a sequence are read off its tail after
+  a stretch that avoids the value.
 * `TauCeti.visitTime_lt_of_lt_visitCount`: a visit indexed below a visit count is realised before
   the horizon.
 * `TauCeti.apply_visitTime_of_lt_visitCount`: such an index names a genuine visit.
@@ -426,6 +428,16 @@ theorem visitTime_lt_visitTime_of_le (h : ∃ n, x n = a ∧ visitCount x a n = 
   obtain ⟨n, hn, hcount⟩ := h
   simpa only [visitTime_def] using
     Nat.nth_lt_nth' hkj (lt_card_of_lt_visitCount (lt_visitCount_succ_of_le hn hcount hj))
+
+/-- **Visit times after a stretch avoiding `a`.** If `x` avoids `a` before time `n` and the sequence
+seen from time `n` makes its `k`-th visit to `a`, then that visit is the `k`-th visit of `x`. -/
+theorem visitTime_eq_add_of_forall_ne (hne : ∀ i < n, x i ≠ a)
+    (h : ∃ t, x (n + t) = a ∧ visitCount (fun i => x (n + i)) a t = k) :
+    visitTime x a k = n + visitTime (fun i => x (n + i)) a k := by
+  obtain ⟨t, ht, rfl⟩ := h
+  have hcount : visitCount x a (n + t) = visitCount (fun i => x (n + i)) a t := by
+    rw [visitCount_add, visitCount_eq_zero_of_forall_ne hne, zero_add]
+  rw [← hcount, visitTime_visitCount ht, hcount, visitTime_visitCount (x := fun i => x (n + i)) ht]
 
 /-- If `x` visits `a` infinitely often, every visit count is realised. -/
 theorem exists_visitCount_of_infinite (h : {n | x n = a}.Infinite) (m : ℕ) :

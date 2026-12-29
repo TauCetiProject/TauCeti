@@ -15,14 +15,16 @@ Iterating directional derivatives transfers them to the test function in reverse
 one minus sign per derivative. This evaluates repeated derivatives of distributions
 without unfolding the continuous transpose defining the derivative. Directional derivatives of
 a distribution commute (`Distribution.lineDerivOp_comm`), and they all vanish as soon as those
-along a basis do (`Distribution.lineDerivOp_eq_zero_of_basis`). The file also writes the
+along a basis do (`Distribution.lineDerivOp_eq_zero_of_basis`). The transpose of the second-order
+operator `φ ↦ ∂_w (a ∂_v φ)` with a smooth coefficient `a` is computed in
+`Distribution.apply_lineDerivOp_smulLeftCLM_lineDerivOp`. The file also writes the
 Laplacian `laplacianCLM` as a sum of second iterated derivatives along an orthonormal basis.
 -/
 
 public section
 
 open LineDeriv TopologicalSpace
-open scoped Distributions
+open scoped ContDiff Distributions
 
 namespace Distribution
 
@@ -65,6 +67,16 @@ theorem lineDerivOp_eq_zero_of_basis {ι : Type*} (b : Module.Basis ι ℝ E) {T
       map_add' := fun v w ↦ lineDerivOp_left_add v w T
       map_smul' := fun c v ↦ lineDerivOp_left_smul c v T }
   exact LinearMap.congr_fun (b.ext (f₁ := D) (f₂ := 0) h) v
+
+/-- For smooth `a`, the transpose of the operator `φ ↦ ∂_w (a ∂_v φ)` on test functions is
+`T ↦ a ∂_v ∂_w T + (∂_v a) ∂_w T`. -/
+theorem apply_lineDerivOp_smulLeftCLM_lineDerivOp {a : E → ℝ} (ha : ContDiff ℝ ∞ a) (v w : E)
+    (T : 𝓓'(Ω, F)) (φ : 𝓓(Ω, ℝ)) :
+    T (∂_{w} (TestFunction.smulLeftCLM Ω ℝ ⊤ a (∂_{v} φ))) =
+      smulLeftCLM Ω F ⊤ a (∂_{v} (∂_{w} T)) φ +
+        smulLeftCLM Ω F ⊤ (fun x ↦ fderiv ℝ a x v) (∂_{w} T) φ := by
+  simp [smulLeftCLM_apply_apply, lineDerivOp_apply_apply, TestFunction.lineDerivOp_smulLeftCLM ha,
+    lineDerivOp_add]
 
 end Distribution
 

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -171,16 +172,9 @@ theorem ofReal_norm_toLp_jumpDiff (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs
     (ω : Ω) :
     ENNReal.ofReal ‖WithLp.toLp (.ofReal s) (fun i : Fin (N + 1) ↦ jumpDiff f i ω)‖ =
       jumpNorm f N s ω := by
-  rw [PiLp.norm_eq_sum (by rwa [ENNReal.toReal_ofReal hs.le]), ENNReal.toReal_ofReal hs.le]
-  rw [← ENNReal.ofReal_rpow_of_nonneg (p := 1 / s)
-      (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) (by positivity),
-    ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity), jumpNorm_eq_sum_jumpTerm,
-    ← Fin.sum_univ_eq_sum_range]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs.le, ofReal_norm,
-    jumpTerm_eq_enorm_jumpDiff]
+  rw [PiLp.ofReal_norm_eq_sum (by rwa [ENNReal.toReal_ofReal hs.le]), ENNReal.toReal_ofReal hs.le,
+    jumpNorm_eq_sum_jumpTerm, ← Fin.sum_univ_eq_sum_range]
+  simp only [jumpTerm_eq_enorm_jumpDiff]
 
 /-- The `s`-th power of the jump norm is the sum of the `s`-th powers of the norms of the initial
 value and of the differences. -/

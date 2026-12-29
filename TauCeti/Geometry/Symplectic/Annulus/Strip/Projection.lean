@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.Instances.AddCircle.Lift
 
@@ -38,11 +39,15 @@ deck translation descend to diffeotopies of `A`.
 * `TauCeti.stripToAnnulus_add_intCast`: the projection is invariant under the deck translations.
 * `TauCeti.stripToAnnulus_eq_iff`: two points of the strip have the same image exactly when they
   differ by a deck translation.
+* `TauCeti.isInvertible_mfderivWithin_stripToAnnulus`: the differential of the projection within
+  the strip is invertible at every point of the strip.
 * `TauCeti.exists_strip_lift`: every `C^n` diffeomorphism of the annulus, `n ≠ 0`, lifts to a `C^n`
   injective map of the strip into itself with invertible differentials, which carries the deck
   translation to itself or to its inverse.
 * `TauCeti.exists_diffeotopy_of_isStripDiffeomorph`: a smooth isotopy of the strip through lifts of
   annulus diffeomorphisms descends to a diffeotopy of the annulus.
+* `TauCeti.exists_diffeotopy_final_eq_of_isStripDiffeomorph`: if such an isotopy ends at a lift of
+  a map `f` of the annulus, then `f` is the final map of the diffeotopy.
 
 ## References
 
@@ -126,6 +131,48 @@ theorem stripToAnnulus_eq_iff {p q : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : 
   rw [Prod.ext_iff, h2, stripToAnnulus_apply, stripToAnnulus_apply]
   simp [AddCircle.coe_eq_coe_iff_exists_zsmul, Prod.ext_iff, eq_sub_iff_add_eq',
     eq_comm (b := p.1), and_comm]
+
+/-- The differential within the strip of the projection of the strip onto the annulus is
+invertible at every point of the strip, including the points of the boundary lines. -/
+theorem isInvertible_mfderivWithin_stripToAnnulus {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
+    (mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1)
+      p).IsInvertible := by
+  have hS := uniqueDiffOn_univ_prod_Icc_zero_one p hp
+  have hπ := (contMDiffOn_stripToAnnulus.mdifferentiableOn one_ne_zero p hp).hasMFDerivWithinAt
+  set L := mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1) p
+  have hinj (v : ℝ × ℝ) (hv : L v = 0) : v = 0 := by
+    -- The second coordinate of the plane is the first coordinate of the projection.
+    have h2 : v.2 = 0 := by
+      have hval : MDifferentiableAt ((𝓡∂ 1).prod 𝓘(ℝ)) 𝓘(ℝ) (fun a : Annulus ↦ (a.1 : ℝ))
+          (stripToAnnulus p) :=
+        (contMDiff_subtypeVal_Icc.comp contMDiff_fst).mdifferentiable one_ne_zero _
+      let B := mfderiv ((𝓡∂ 1).prod 𝓘(ℝ)) 𝓘(ℝ) (fun a : Annulus ↦ (a.1 : ℝ)) (stripToAnnulus p)
+      let A : ℝ × ℝ →L[ℝ] ℝ := B.comp L
+      have h : HasFDerivWithinAt Prod.snd A (univ ×ˢ Icc 0 1) p :=
+        (hval.hasMFDerivAt.comp_hasMFDerivWithinAt p hπ).hasFDerivWithinAt.congr
+          (fun q hq ↦ (coe_fst_stripToAnnulus hq).symm) (coe_fst_stripToAnnulus hp).symm
+      have hAv : A v = 0 := (congrArg B hv).trans (map_zero B)
+      rw [← hAv, hS.eq h hasFDerivWithinAt_snd, ContinuousLinearMap.coe_snd']
+    -- The first coordinate, modulo `ℤ`, is the second coordinate of the projection.
+    have h1 : v.1 = 0 := by
+      have hker : ∀ A, HasMFDerivWithinAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) (Prod.snd ∘ stripToAnnulus)
+          (univ ×ˢ Icc 0 1) p A → A v = 0 := fun A hA ↦ by
+        have h := (hasMFDerivAt_snd («I» := 𝓡∂ 1) (I' := 𝓘(ℝ))
+          (stripToAnnulus p)).comp_hasMFDerivWithinAt p hπ
+        rw [hS.uniqueMDiffWithinAt.eq hA h]
+        let B := ContinuousLinearMap.snd ℝ (EuclideanSpace ℝ (Fin 1)) ℝ
+        exact (congrArg B hv).trans (map_zero B)
+      rw [show Prod.snd ∘ stripToAnnulus = (fun x : ℝ ↦ (x : AddCircle (1 : ℝ))) ∘ Prod.fst from
+        funext snd_stripToAnnulus] at hker
+      have hcoe := AddCircle.isLocalDiffeomorph_coe (1 : ℝ) 1 p.1
+      refine (hcoe.isInvertible_mfderiv one_ne_zero).injective (Eq.trans ?_ (map_zero _).symm)
+      exact hker _ ((hcoe.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp_hasMFDerivWithinAt p
+        (hasFDerivWithinAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ)).hasMFDerivWithinAt)
+    exact Prod.ext h1 h2
+  -- The tangent spaces are the model spaces by definition; both have dimension two.
+  let L' : ℝ × ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) × ℝ := L
+  exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (A := L') (by simp)).2
+    ((injective_iff_map_eq_zero L').2 hinj)
 
 /-! ### Descending isotopies of the strip -/
 
@@ -320,11 +367,38 @@ theorem exists_strip_lift {n : ℕ∞ω} (hn : n ≠ 0) (f : Diff ((𝓡∂ 1).p
   · have := hk q hq
     rw [← hpq, hk p hp] at this
     exact add_right_cancel this
-  · have hu : UniqueDiffWithinAt ℝ S p :=
-      (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
+  · have hu : UniqueDiffWithinAt ℝ S p := uniqueDiffOn_univ_prod_Icc_zero_one p hp
     exact (hF.differentiableOn hn p hp).hasFDerivWithinAt.isInvertible_of_eqOn_comp
       (hG.differentiableOn hn _ (hFS hp)).hasFDerivWithinAt
       ((hasFDerivWithinAt_id p S).add_const ((k : ℝ), 0)) hFS hk hu hp
       (ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ (ℝ × ℝ))) rfl
+
+
+/-- A lift `F` to the strip of a map `f` of the closed annulus maps the line of height `y` of the
+strip into itself when `f` maps the circle of height `y` into itself. -/
+theorem snd_apply_mk_coe_of_lift {f : Annulus → Annulus} {F : ℝ × ℝ → ℝ × ℝ}
+    (hFS : MapsTo F (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
+    (hFf : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, stripToAnnulus (F p) = f (stripToAnnulus p)) {y : I}
+    (hy : ∀ θ, (f (y, θ)).1 = y) (x : ℝ) : (F (x, y)).2 = y := by
+  have hp : ((x, y) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, y.property⟩
+  rw [← coe_fst_stripToAnnulus (hFS hp), hFf _ hp, stripToAnnulus_mk_coe, hy]
+
+/-- **Lifts isotopic to the identity descend to diffeotopies.** Let `F` be a lift to the strip of a
+map `f` of the closed annulus. Let `H t`, `t ∈ ℝ`, be maps of the plane, jointly `C^(n+1)` in
+`(t, p)`, `1 ≤ n`, each of which restricts to a lift of a diffeomorphism of the closed annulus
+preserving each boundary circle, with `H 0` the identity and `H 1 = F` on the strip. Then `f` is the
+final map of a `C^n` diffeotopy whose stages have the lifts `H t`, `t ∈ [0, 1]`. -/
+theorem exists_diffeotopy_final_eq_of_isStripDiffeomorph {n : ℕ∞} (hn : 1 ≤ n)
+    {f : Annulus → Annulus} {F : ℝ × ℝ → ℝ × ℝ}
+    (hFf : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, stripToAnnulus (F p) = f (stripToAnnulus p))
+    {H : ℝ → ℝ × ℝ → ℝ × ℝ} (hH : ContDiff ℝ (n + 1) fun q : ℝ × ℝ × ℝ ↦ H q.1 q.2)
+    (hS : ∀ t, IsStripDiffeomorph (H t)) (h0 : EqOn (H 0) id (univ ×ˢ Icc 0 1))
+    (h1 : EqOn (H 1) F (univ ×ˢ Icc 0 1)) :
+    ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) n Annulus, ⇑Φ.final = f ∧
+      ∀ (t : I), ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, Φ (t, stripToAnnulus p) = stripToAnnulus (H t p) := by
+  obtain ⟨Φ, hΦ⟩ := exists_diffeotopy_of_isStripDiffeomorph hn hH hS h0
+  refine ⟨Φ, funext fun a ↦ ?_, hΦ⟩
+  obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
+  rw [Diffeotopy.final_apply, hΦ 1 p hp, Icc.coe_one, h1 hp, hFf p hp]
 
 end TauCeti

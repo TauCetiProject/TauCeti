@@ -94,13 +94,12 @@ theorem ActsTransitivelyOnGeometricPoints.base_comp_eq (hρ : ActsTransitivelyOn
     (hkl : (R.homEquiv k).1 = (R.homEquiv l).1) : k.base ≫ q = l.base ≫ q := by
   have := D.hasProperty_iff.mp he W
   -- a `𝒬`-structure on `W` is a section of `𝒬_W ⟶ W`, which is therefore surjective
-  have hsec (β : Q.obj (op W)) : (D.classify (𝟙 W) β).base ≫ (D.rep W).hom = 𝟙 W.base := by
-    have := congrArg EllObj.Hom.base (D.classify_comp_baseChangeFunctorHom (𝟙 W) β)
-    rwa [EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at this
+  have hsec (β : Q.obj (op W)) : D.classifyingPoint (𝟙 W) β ≫ (D.rep W).hom = 𝟙 W.base :=
+    (D.classifyingPoint_comp_hom (𝟙 W) β).trans (EllObj.id_base W)
   have : Surjective (D.rep W).hom :=
-    have : Surjective ((D.classify (𝟙 W) (R.homEquiv k).2).base ≫ (D.rep W).hom) :=
+    have : Surjective (D.classifyingPoint (𝟙 W) (R.homEquiv k).2 ≫ (D.rep W).hom) :=
       hsec _ ▸ inferInstanceAs (Surjective (𝟙 W.base))
-    .of_comp (D.classify (𝟙 W) (R.homEquiv k).2).base _
+    .of_comp (D.classifyingPoint (𝟙 W) (R.homEquiv k).2) _
   let r := D.rigidification R (R.homEquiv k).1
   -- the base of `W.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   let u : (D.rep W).left ⟶ V.base := r.base
@@ -123,9 +122,11 @@ theorem ActsTransitivelyOnGeometricPoints.base_comp_eq (hρ : ActsTransitivelyOn
           op_id, Functor.map_id_apply, hm]
       · rw [Functor.Monoidal.tensorObj_map_apply_snd]
         exact D.map_classify_universal _ _
-    let c : W.base ⟶ (D.rep W).left := a.base
+    let c : W.base ⟶ (D.rep W).left := D.classifyingPoint (𝟙 W) (R.homEquiv m).2
     have hb : c ≫ (D.rep W).hom = 𝟙 _ := hsec _
-    have hm' : m.base = c ≫ u := (congrArg EllObj.Hom.base har).symm.trans (EllObj.comp_base _ _)
+    have hm' : m.base = c ≫ u :=
+      (congrArg EllObj.Hom.base har).symm.trans <| (EllObj.comp_base _ _).trans <|
+        congrArg (· ≫ u) (D.classify_base _ _)
     calc
       m.base ≫ q = c ≫ u ≫ q := by rw [hm', Category.assoc]
       _ = c ≫ (D.rep W).hom ≫ h₀ := by rw [hh₀]

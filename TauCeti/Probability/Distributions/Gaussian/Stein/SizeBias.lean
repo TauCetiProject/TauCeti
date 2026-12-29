@@ -22,8 +22,10 @@ import TauCeti.Topology.Algebra.Order.Group
 Let `X` be a real random variable with mean `μ` and variance `s² > 0`, and let `Xˢ` satisfy the
 *size-bias identity* `E[X f(X)] = μ E[f(Xˢ)]` for every bounded continuous `f`. For `X ≥ 0` with
 `μ > 0` this says that `Xˢ` has the size-biased law of `X`, the law with density `x / μ` with
-respect to the law of `X`. If `E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is
-measurable, then the law of `W = (X - μ)/s` is within
+respect to the law of `X`
+(`TauCeti.Probability.hasLaw_weighted_toNNReal_iff_forall_boundedContinuous`). If
+`E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is measurable, then the law of
+`W = (X - μ)/s` is within
 
   `|μ| s⁻² √(2/π) √(Var E[Xˢ - X | m]) + |μ| s⁻³ E(Xˢ - X)²`
 
