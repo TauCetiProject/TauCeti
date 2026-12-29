@@ -142,9 +142,8 @@ theorem _root_.MvPolynomial.IsWeightedHomogeneous.X_pow_sub_X_pow_dvd_iff (hab :
     ext i
     fin_cases i <;> simp
   rw [← Ideal.mem_span_singleton, ← ker_aeval_X_pow_pair hab, RingHom.mem_ker,
-    AlgHom.coe_toRingHom, h, h, (hs.pow n).left.mul_left_eq_zero_iff, algebraMap_eq,
-    mul_comm (X ^ n), C_mul_X_pow_eq_monomial, monomial_eq_zero_iff, Algebra.algebraMap_self,
-    RingHom.id_apply]
+    AlgHom.coe_toRingHom, h, h, (hs.pow n).left.mul_left_eq_zero_iff]
+  simp [algebraMap_eq, C_mul_X_pow_eq_monomial]
 
 variable (R) in
 /-- For coprime `a` and `b`, the coordinate ring `R[x, y] / (y ^ a - x ^ b)` of the cusp is the

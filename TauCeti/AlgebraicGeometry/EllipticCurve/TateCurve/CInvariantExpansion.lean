@@ -78,43 +78,45 @@ theorem cInvariantExpansion_X_one :
 
 variable {A}
 
+/-- The image of the Tate expansion of `p` under a ring homomorphism is the value of `p` at the
+images of the invariants of the Tate curve. -/
+private theorem ringHom_cInvariantExpansion {B : Type*} [CommRing B] (φ : A⟦X⟧ →+* B)
+    (p : MvPolynomial (Fin 2) A) :
+    φ (cInvariantExpansion A p) = p.eval₂ (φ.comp (algebraMap A A⟦X⟧))
+      ![φ (map (Int.castRingHom A) tateCurve.c₄), φ (map (Int.castRingHom A) tateCurve.c₆)] := by
+  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.coe_eval₂Hom]
+  congr 1
+  ext1 i
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
+
 /-- In `A⸨q⸩` the Tate expansion of `p` is the value of `p` at the invariants of the Tate curve. -/
 theorem coe_cInvariantExpansion (p : MvPolynomial (Fin 2) A) :
     (cInvariantExpansion A p : A⸨X⸩) =
       MvPolynomial.aeval ![(tateCurveLaurent A).c₄, (tateCurveLaurent A).c₆] p := by
-  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
-    MvPolynomial.coe_eval₂Hom]
-  congr 1
-  ext1 i
-  fin_cases i
-  · exact (tateCurveLaurent_c₄ A).symm
-  · exact (tateCurveLaurent_c₆ A).symm
+  rw [ringHom_cInvariantExpansion, HahnSeries.ofPowerSeries_comp_algebraMap, tateCurveLaurent_c₄,
+    tateCurveLaurent_c₆, MvPolynomial.aeval_def]
 
 /-- The constant term of the Tate expansion of `p(c₄, c₆)` is `p(1, -1)`. -/
 @[simp]
 theorem constantCoeff_cInvariantExpansion (p : MvPolynomial (Fin 2) A) :
     constantCoeff (cInvariantExpansion A p) = MvPolynomial.aeval ![(1 : A), -1] p := by
+  have h : constantCoeff.comp (algebraMap A A⟦X⟧) = algebraMap A A := by
+    ext a
+    simp
   have h₆ : constantCoeff tateCurve.c₆ = -1 := by simp
-  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
-    MvPolynomial.coe_eval₂Hom]
-  congr 1
-  ext1 i
-  fin_cases i
-  · simp [-tateCurve_c₄, constantCoeff_tateCurve_c₄]
-  · simp [h₆, -tateCurve_c₆]
+  rw [ringHom_cInvariantExpansion, h, MvPolynomial.aeval_def, constantCoeff_map, constantCoeff_map,
+    constantCoeff_tateCurve_c₄, h₆, map_neg, map_one]
 
 /-- The Tate expansion is compatible with ring homomorphisms. -/
 @[simp]
 theorem cInvariantExpansion_map {B : Type*} [CommRing B] (φ : A →+* B)
     (p : MvPolynomial (Fin 2) A) :
     cInvariantExpansion B (.map φ p) = map φ (cInvariantExpansion A p) := by
-  rw [cInvariantExpansion, cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
-    MvPolynomial.eval₂_map, MvPolynomial.coe_eval₂Hom]
-  congr 1
-  · ext1 a
+  have h : (map φ).comp (algebraMap A A⟦X⟧) = (algebraMap B B⟦X⟧).comp φ := by
+    ext1 a
     simp
-  · ext1 i
-    fin_cases i <;> simp [map_map_intCastRingHom, -tateCurve_c₄, -tateCurve_c₆]
+  rw [ringHom_cInvariantExpansion, h, map_map_intCastRingHom, map_map_intCastRingHom,
+    cInvariantExpansion, MvPolynomial.aeval_def, MvPolynomial.eval₂_map]
 
 /-- The Tate expansion of `c₄³ - c₆²` is `1728Δ(q)`. -/
 theorem cInvariantExpansion_X_pow_three_sub_X_sq :
@@ -151,9 +153,7 @@ theorem constantCoeff_cInvariantExpansion_eq_zero_iff
     -- `p` is also homogeneous for the weights `2` and `3`, and `(1, -1) = ((-1) ^ 2, (-1) ^ 3)`
     have hp' : p.IsWeightedHomogeneous ![2, 3] (Finsupp.weight ![2, 3] d₀) := fun d hd ↦ by
       have := (hp hd).trans (hp hd₀).symm
-      simp only [Finsupp.weight_apply, Finsupp.sum_fintype, zero_smul, implies_true,
-        Fin.sum_univ_two] at this ⊢
-      simp at this ⊢
+      simp [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] at this ⊢
       omega
     have hdvd : .X 1 ^ 2 - .X 0 ^ 3 ∣ p :=
       (hp'.X_pow_sub_X_pow_dvd_iff (by decide) isUnit_neg_one.isRegular).mpr (by
@@ -259,8 +259,8 @@ theorem eq_zero_of_cInvariantExpansion_eq_zero (h6 : IsRegular (6 : A))
     simpa using mem_coeffsIn_of_coeff_cInvariantExpansion_mem (S := (⊥ : Submodule A A))
       (fun a ha ↦ by simpa [h6.left.mul_left_eq_zero_iff] using ha) hp (by simp [h]) d
 
-/-- **Descent of coefficients.** Let `A` be an `R`-algebra such that `a` is in the image of `R` if `6a`
-is, for example any `R`-algebra if `6` is invertible in `R`. A weighted homogeneous polynomial in
+/-- **Descent of coefficients.** Let `A` be an `R`-algebra such that `a` is in the image of `R` if
+`6a` is, for example any `R`-algebra if `6` is invertible in `R`. A weighted homogeneous polynomial in
 `c₄` and `c₆` over `A` whose Tate expansion has coefficients in the image of `R` comes
 from a polynomial over `R` of the same weight. -/
 theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range

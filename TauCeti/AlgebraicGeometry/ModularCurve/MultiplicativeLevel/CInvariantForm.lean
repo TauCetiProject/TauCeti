@@ -27,7 +27,8 @@ rule `X ↦ p(c₄(X), c₆(X))` on `μ_N`-marked Weierstrass curves (`TauCeti.c
   (`TauCeti.extendScalarsRule_cInvariantForm`).
 * `c₄³ - c₆²` has the rule `1728Δ` (`TauCeti.cInvariantForm_X_pow_three_sub_X_sq_mul`).
 
-In level one, over a ring in which `6` is invertible, these are all the forms: see
+In level one these are all the arithmetic modular forms over a field in which `6` is invertible, and
+over a ring in which `6` is invertible the weak forms are these divided by powers of `Δ`: see
 `TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Level.One`.
 
 ## References
@@ -127,15 +128,14 @@ theorem IsWeakArithmeticForm.cInvariantForm_weightedHomogeneousComponent
   have hs : ![(C • X.map LaurentPolynomial.C).curve.c₄, (C • X.map LaurentPolynomial.C).curve.c₆] =
       fun i ↦ AddMonoidAlgebra.single ((![4, 6] : Fin 2 → ℤ) i) (![X.curve.c₄, X.curve.c₆] i) := by
     ext1 i
-    fin_cases i
-    · simp [variableChange_c₄, C, LaurentPolynomial.T_pow, LaurentPolynomial.single_eq_C_mul_T,
-        LaurentPolynomial.T_mul]
-    · simp [variableChange_c₆, C, LaurentPolynomial.T_pow, LaurentPolynomial.single_eq_C_mul_T,
-        LaurentPolynomial.T_mul]
-  have h2 := congrArg (fun q : LaurentPolynomial A ↦ q.coeff k) h1
-  simp only [hs, C, inv_zpow', neg_neg, LaurentPolynomial.genericUnit_zpow_val, LaurentPolynomial.T, ← LaurentPolynomial.single_eq_C] at h2
-  rw [MvPolynomial.coeff_aeval_single, AddMonoidAlgebra.single_mul_single, add_zero, one_mul,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at h2
+    fin_cases i <;> simp [variableChange_c₄, variableChange_c₆, C, LaurentPolynomial.T_pow,
+      LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.T_mul]
+  have hu : (↑(C.u ^ (-k)) : LaurentPolynomial A) * .C (cInvariantForm K N p A X) =
+      .single k (cInvariantForm K N p A X) := by
+    simp [C, LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.T_mul]
+  have h2 := congrArg (fun q : LaurentPolynomial A ↦ q.coeff k) (h1.trans hu)
+  rw [hs, MvPolynomial.coeff_aeval_single, AddMonoidAlgebra.coeff_single,
+    Finsupp.single_eq_same] at h2
   rw [cInvariantForm_apply]
   exact h2
 
@@ -143,7 +143,8 @@ end CommRing
 
 /-- A weighted homogeneous polynomial in `c₄` and `c₆` is an arithmetic modular form of every level
 `N` which is invertible in `K`. -/
-theorem isArithmeticForm_cInvariantForm {K : Type u} [Field K] {N : ℕ} [NeZero N] [NeZero (N : K)] {k : ℤ}
+theorem isArithmeticForm_cInvariantForm {K : Type u} [Field K] {N : ℕ} [NeZero N] [NeZero (N : K)]
+    {k : ℤ}
     {p : MvPolynomial (Fin 2) K} (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) k) :
     IsArithmeticForm k (cInvariantForm K N p) :=
   mem_arithmeticForms.mp <| hp.aeval_mem (𝒜 := arithmeticForms K N) fun i ↦ by

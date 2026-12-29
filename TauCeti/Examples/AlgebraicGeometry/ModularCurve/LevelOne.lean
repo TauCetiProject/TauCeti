@@ -41,7 +41,7 @@ example : IsArithmeticForm (K := K) (N := 1) 4 (fun _ X ↦ X.curve.c₄) ∧
   have h := MvPolynomial.isWeightedHomogeneous_X K (![4, 6] : Fin 2 → ℤ) 0
   rw [← cInvariantForm_X_zero]
   exact ⟨isArithmeticForm_cInvariantForm h,
-    (isArithmeticCuspForm_cInvariantForm_iff h).not.mpr (by simp)⟩
+    (isArithmeticCuspForm_cInvariantForm_one_iff h).not.mpr (by simp)⟩
 
 /-- There are no nonzero arithmetic modular forms of level one and odd weight, if `6` is
 invertible. -/
@@ -58,15 +58,15 @@ example (h6 : (6 : K) ≠ 0) : Module.finrank K (arithmeticForms K 1 12) = 2 := 
   dsimp only at h
   omega
 
-/-- If `6` is invertible, an arithmetic modular form of level one over an extension `K'` of `K` comes
-from `K` if and only if its canonical Tate expansion has coefficients in `K`. -/
+/-- If `6` is invertible, an arithmetic modular form of level one over an extension `K'` of `K`
+comes from `K` if and only if its canonical Tate expansion has coefficients in `K`. -/
 example (h6 : (6 : K) ≠ 0) {K' : Type u} [Field K'] [Algebra K K'] {k : ℤ}
     (g : arithmeticForms K' 1 k) :
     g ∈ Set.range (arithmeticForms.extendScalars (K := K) K' k) ↔
       ∀ n, (canonicalTateExpansion K' 1 k
         ⟨g.val, arithmeticForms_le_weakArithmeticForms g.property⟩).coeff n ∈
           Set.range (algebraMap K K') :=
-  arithmeticForms.mem_range_extendScalars_iff_coeff (canonicalTateExpansion_levelOne_injective h6) g
+  arithmeticForms.mem_range_extendScalars_iff_coeff (canonicalTateExpansion_one_injective h6) g
 
 end Field
 
@@ -74,13 +74,13 @@ end Field
 example : √2 • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩ :
     weakArithmeticForms ℝ 1 12) ∉
       Set.range (weakArithmeticForms.extendScalars (K := ℚ) ℝ 12) := by
-  rw [weakArithmeticForms.smul_Δ_mem_range_extendScalars_iff]
+  rw [weakArithmeticForms.smul_Δ_mem_range_extendScalars_one_iff]
   simpa [Irrational] using irrational_sqrt_two
 
 /-- The form `(1/11) • Δ` over `ℝ` comes from `ℚ`. -/
 example : (1 / 11 : ℝ) • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩ :
     weakArithmeticForms ℝ 1 12) ∈
       Set.range (weakArithmeticForms.extendScalars (K := ℚ) ℝ 12) :=
-  (weakArithmeticForms.smul_Δ_mem_range_extendScalars_iff _ _).mpr ⟨1 / 11, by simp⟩
+  (weakArithmeticForms.smul_Δ_mem_range_extendScalars_one_iff _ _).mpr ⟨1 / 11, by simp⟩
 
 end TauCeti
