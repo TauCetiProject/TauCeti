@@ -28,6 +28,6 @@ instance freeOn_loopless (E : Set α) : (freeOn E).Loopless :=
 
 /-- The free matroid on a finite set is finite. -/
 instance freeOn_finite (E : Set α) [Finite E] : (freeOn E).Finite :=
-  ⟨E.toFinite⟩
+  ⟨by simpa using E.toFinite⟩
 
 end Matroid

@@ -39,7 +39,8 @@ Comparing coefficients gives a recursion for the coefficients of `P_{m,d}` in th
 * `TauCeti.coeff_one_uniformKazhdanLusztigPolynomial`: for `d ≥ 3` the linear coefficient is
   `(m + d choose m + 1) - (m + d)`.
 * `TauCeti.uniformKazhdanLusztigPolynomial_eq_one` and
-  `TauCeti.uniformKazhdanLusztigPolynomial_eq_one_add`: the values for `d ≤ 2` and for `d = 3, 4`.
+  `TauCeti.uniformKazhdanLusztigPolynomial_eq_one_add`: the values for `d = 1, 2` and for
+  `d = 3, 4`.
 
 ## References
 
@@ -56,9 +57,9 @@ open Finset Polynomial
 namespace TauCeti
 
 /-- The Kazhdan–Lusztig polynomial `P_{m,d}` of the uniform matroid `U_{d,m+d}`, of rank `d` on
-`m + d` elements. By `Matroid.kazhdanLusztigPolynomial_uniformOn` any ground set with `m + d`
-elements gives the same polynomial. The value has no significance if `d = 0` and `m ≠ 0`, when the
-matroid has loops. -/
+`m + d` elements. For `d ≠ 0` any ground set with `m + d` elements gives the same polynomial, by
+`Matroid.kazhdanLusztigPolynomial_uniformOn`. The value has no significance if `d = 0` and `m ≠ 0`,
+when the matroid has loops. -/
 noncomputable def uniformKazhdanLusztigPolynomial (m d : ℕ) : ℤ[X] :=
   (Matroid.uniformOn (Set.univ : Set (Fin (m + d))) d).kazhdanLusztigPolynomial
 
@@ -74,7 +75,7 @@ theorem kazhdanLusztigPolynomial_uniformOn {α : Type*} {E : Set α} [Finite E] 
     (hd : d ≠ 0) (hE : E.ncard = m + d) :
     (uniformOn E d).kazhdanLusztigPolynomial = uniformKazhdanLusztigPolynomial m d := by
   have : NeZero d := ⟨hd⟩
-  let e : Fin (m + d) ≃ E := (Finite.equivFinOfCardEq hE).symm
+  let e : Fin (m + d) ≃ E := (Finite.equivFinOfCardEq ((Nat.card_coe_set_eq E).trans hE)).symm
   have he : Set.InjOn (fun x ↦ (e x : α)) (uniformOn (Set.univ : Set (Fin (m + d))) d).E :=
     (Subtype.val_injective.comp e.injective).injOn
   have himage : (fun x ↦ (e x : α)) '' Set.univ = E := by
@@ -102,9 +103,9 @@ theorem coeff_uniformKazhdanLusztigPolynomial_eq_zero (hd : d ≠ 0) (hi : d ≤
   rw [hrk, ENat.toNat_natCast] at h
   exact coeff_eq_zero_of_natDegree_lt (by rw [uniformKazhdanLusztigPolynomial]; omega)
 
-/-- **The recursion for the Kazhdan–Lusztig polynomials of uniform matroids.** The first sum is the
-characteristic polynomial of `U_{d,m+d}`, the term of the whole ground set, and the second sum
-collects the flats with `l < d` elements. -/
+/-- **The recursion for the Kazhdan–Lusztig polynomials of uniform matroids**, of rank `d ≠ 0`. The
+first sum is the characteristic polynomial of `U_{d,m+d}`, the term of the whole ground set, and the
+second sum collects the flats with `l < d` elements. -/
 theorem reflect_uniformKazhdanLusztigPolynomial (hd : d ≠ 0) :
     (uniformKazhdanLusztigPolynomial m d).reflect d =
       ∑ l ∈ range d, C ((-1) ^ l * ((m + d).choose l : ℤ)) * (X ^ (d - l) - 1) +
@@ -163,8 +164,8 @@ private lemma uniformCoeffTerm_eq_zero {j k : ℕ}
     (h : 1 ≤ k ∧ k ≤ 2 * j ∨ d - k < d - i - j) : uniformCoeffTerm m d i j k = 0 := by
   rw [uniformCoeffTerm]
   obtain h | h := h
-  · rw [coeff_uniformKazhdanLusztigPolynomial_eq_zero (by omega) h.2, zero_mul, mul_zero]
-  · rw [Nat.choose_eq_zero_of_lt h, Nat.cast_zero, mul_zero, mul_zero, mul_zero]
+  · simp [coeff_uniformKazhdanLusztigPolynomial_eq_zero (show k ≠ 0 by omega) h.2]
+  · simp [Nat.choose_eq_zero_of_lt h]
 
 /-- In the range of the coefficient recursion, a contribution is a signed multinomial coefficient
 times a coefficient of `P_{m,k}`. -/
@@ -238,7 +239,7 @@ theorem coeff_uniformKazhdanLusztigPolynomial (hi : 2 * i < d) :
       · exact (uniformCoeffTerm_eq (by omega) (mem_Icc.1 hk).2).symm
 
 /-- For `d ≠ 0`, the constant coefficient of `P_{m,d}` is `1`. -/
-theorem coeff_zero_uniformKazhdanLusztigPolynomial (hd : d ≠ 0) :
+@[simp] theorem coeff_zero_uniformKazhdanLusztigPolynomial (hd : d ≠ 0) :
     (uniformKazhdanLusztigPolynomial m d).coeff 0 = 1 := by
   have : NeZero d := ⟨hd⟩
   rw [uniformKazhdanLusztigPolynomial, Matroid.coeff_zero_kazhdanLusztigPolynomial]
@@ -262,7 +263,9 @@ theorem uniformKazhdanLusztigPolynomial_eq_one (hd : d ≠ 0) (hd' : d ≤ 2) :
   rw [Matroid.eRank_uniformOn]
   exact (min_le_right _ _).trans (by exact_mod_cast hd')
 
-/-- The Kazhdan–Lusztig polynomials of uniform matroids of rank three and four are linear. -/
+/-- For `d = 3, 4`, the Kazhdan–Lusztig polynomial of the uniform matroid `U_{d,m+d}` is
+`P_{m,d} = 1 + ((m + d choose m + 1) - (m + d)) X`. It has degree at most one, and it is `1` for
+`m = 0`. -/
 theorem uniformKazhdanLusztigPolynomial_eq_one_add (hd : 3 ≤ d) (hd' : d ≤ 4) :
     uniformKazhdanLusztigPolynomial m d =
       1 + C (((m + d).choose (m + 1) : ℤ) - (m + d)) * X := by
@@ -272,8 +275,8 @@ theorem uniformKazhdanLusztigPolynomial_eq_one_add (hd : 3 ≤ d) (hd' : d ≤ 4
   · rw [coeff_one_uniformKazhdanLusztigPolynomial hd]
     simp [coeff_one]
   · rw [coeff_uniformKazhdanLusztigPolynomial_eq_zero (by omega) (by omega), coeff_add,
-      coeff_C_mul, coeff_X_of_ne_one (by omega), coeff_one, ite_eq_right (by omega), mul_zero,
-      add_zero]
+      coeff_C_mul]
+    simp [coeff_one, coeff_X_of_ne_one (show i ≠ 1 by omega), show i ≠ 0 by omega]
 
 /-- The matroid `U_{3,4}`, of rank three on four elements. -/
 example : uniformKazhdanLusztigPolynomial 1 3 = 1 + 2 * X := by

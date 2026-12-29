@@ -13,8 +13,8 @@ public import TauCeti.Combinatorics.Matroid.Uniform
 # The characteristic polynomials of free and uniform matroids
 
 The characteristic polynomial of the free matroid on a set with `n` elements is `(X - 1) ^ n`, and
-that of the uniform matroid `U_{k,n}` is `∑ i < k, (-1) ^ i (n choose i) (X ^ (k - i) - 1)`. Both
-follow from Whitney's expansion over the subsets of the ground set.
+that of the uniform matroid `U_{k,n}` is `∑ i < k, (-1) ^ i (n choose i) (X ^ (k - i) - 1)` for
+`k ≤ n` and `n ≠ 0`. Both follow from Whitney's expansion over the subsets of the ground set.
 
 ## Main results
 
@@ -41,11 +41,11 @@ variable {α : Type*} {E : Set α} {k : ℕ}
     (freeOn E).characteristicPolynomial = (X - 1) ^ E.ncard := by
   rw [characteristicPolynomial_eq_sum, eRank_freeOn, ← Set.ncard_def, sub_eq_neg_add,
     Set.ncard_eq_toFinset_card E E.toFinite, ← sum_pow_mul_eq_add_pow]
-  refine sum_congr rfl fun A hA ↦ ?_
+  refine sum_congr (by simp only [freeOn_ground]) fun A hA ↦ ?_
   rw [eRk_freeOn (by simpa using hA), ← Set.ncard_def, Set.ncard_coe_finset]
 
-/-- The characteristic polynomial of a uniform matroid whose ground set is nonempty and has at least
-as many elements as the rank. -/
+/-- If the finite set `E` is nonempty and has `n ≥ k` elements, the characteristic polynomial of the
+uniform matroid `uniformOn E k` is `∑ i < k, (-1) ^ i (n choose i) (X ^ (k - i) - 1)`. -/
 theorem characteristicPolynomial_uniformOn [Finite E] (hE : E.Nonempty) (hk : k ≤ E.ncard) :
     (uniformOn E k).characteristicPolynomial =
       ∑ i ∈ range k, C ((-1) ^ i * (E.ncard.choose i : ℤ)) * (X ^ (k - i) - 1) := by
