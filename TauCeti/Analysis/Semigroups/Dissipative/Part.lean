@@ -68,11 +68,12 @@ theorem isMDissipative_part (hA : IsDissipativeRel A) {r : ℝ} (hr : 0 < r)
   have hp : (⟨x, hx⟩, ⟨y, hy⟩) ∈ (G).toLinearPMap.graph := by
     rw [hA.part_toLinearPMap_graph_eq]
     exact hxy
-  obtain ⟨u, hu, hv⟩ := (LinearPMap.mem_graph_iff _).mp hp
-  refine ⟨u, ?_⟩
-  dsimp only
-  rw [hu, hv]
-  exact Subtype.ext he
+  have hz : z ∈ Set.range ((G).toLinearPMap.graphSmulSub r) := by
+    refine ⟨⟨_, hp⟩, ?_⟩
+    rw [LinearPMap.graphSmulSub_apply]
+    exact Subtype.ext he
+  rw [LinearPMap.range_graphSmulSub] at hz
+  exact hz
 
 /-- If the domain closure `L` is complete and the part is m-dissipative, then the
 domain of the part is dense in `L`. -/
