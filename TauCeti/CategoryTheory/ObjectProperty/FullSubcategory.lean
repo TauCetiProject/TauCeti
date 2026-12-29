@@ -28,6 +28,9 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   inclusion, is the original functor.
 * `CategoryTheory.ObjectProperty.map_hom_of_comp_ι_eq`: a functor `G` with `G ⋙ P.ι = F` acts on
   morphisms as `F`, up to the identifications of the underlying objects.
+* `CategoryTheory.ObjectProperty.isoWhiskerLeft_lift_trans`: a compatibility of isomorphisms of
+  functors with comparisons of composites restricts to the lifts of these functors through full
+  subcategories.
 * `CategoryTheory.ObjectProperty.essSurj_lift_iff`: a lift of `F` through a full subcategory is
   essentially surjective exactly when the property is contained in the essential image of `F`.
 * `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
@@ -120,6 +123,50 @@ theorem map_hom_of_comp_ι_eq {E : Type*} [Category* E] {F : E ⥤ C} {G : E ⥤
     (hB : (G.obj B).obj = F.obj B) :
     (G.map f).hom = eqToHom hA ≫ F.map f ≫ eqToHom hB.symm := by
   simpa only [Functor.comp_map, Functor.comp_obj, ι_map, ι_obj] using Functor.congr_hom hG f
+
+section LiftIso
+
+variable {A A' B B' : Type*} [Category* A] [Category* A'] [Category* B] [Category* B']
+  {P : ObjectProperty A} {Q : ObjectProperty A'} {P' : ObjectProperty B} {Q' : ObjectProperty B'}
+  {T T₁ : A ⥤ A'} {T' T₁' : B ⥤ B'} {G : A ⥤ B} {G' : A' ⥤ B'}
+  {hT : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T).obj M)}
+  {hT₁ : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T₁).obj M)}
+  {hT' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T').obj M)}
+  {hT₁' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T₁').obj M)}
+  {hG : ∀ M : P.FullSubcategory, P' ((P.ι ⋙ G).obj M)}
+  {hG' : ∀ M : Q.FullSubcategory, Q' ((Q.ι ⋙ G').obj M)}
+
+/-- **Compatibilities of natural isomorphisms restrict to full subcategories.** Let `β` and `β₁`
+compare the composites of functors `T`, `T'` and of functors `T₁`, `T₁'` with `G` and `G'`, and let
+the isomorphisms `α : T ≅ T₁` and `α' : T' ≅ T₁'` be compatible with them. The same compatibility
+holds for all isomorphisms `b`, `b₁`, `a`, `a'` between the restrictions of these functors to full
+subcategories which have the same underlying maps. -/
+theorem isoWhiskerLeft_lift_trans {α : T ≅ T₁} {α' : T' ≅ T₁'}
+    {β : G ⋙ T' ≅ T ⋙ G'} {β₁ : G ⋙ T₁' ≅ T₁ ⋙ G'}
+    (h : Functor.isoWhiskerLeft G α' ≪≫ β₁ = β ≪≫ Functor.isoWhiskerRight α G')
+    {a : Q.lift (P.ι ⋙ T) hT ≅ Q.lift (P.ι ⋙ T₁) hT₁}
+    {a' : Q'.lift (P'.ι ⋙ T') hT' ≅ Q'.lift (P'.ι ⋙ T₁') hT₁'}
+    {b : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T') hT' ≅
+      Q.lift (P.ι ⋙ T) hT ⋙ Q'.lift (Q.ι ⋙ G') hG'}
+    {b₁ : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T₁') hT₁' ≅
+      Q.lift (P.ι ⋙ T₁) hT₁ ⋙ Q'.lift (Q.ι ⋙ G') hG'}
+    (ha' : ∀ M, (a'.hom.app M).hom = α'.hom.app M.obj)
+    (hb₁ : ∀ M, (b₁.hom.app M).hom = β₁.hom.app M.obj)
+    (hb : ∀ M, (b.hom.app M).hom = β.hom.app M.obj)
+    (ha : ∀ M, (a.hom.app M).hom = α.hom.app M.obj) :
+    Functor.isoWhiskerLeft (P'.lift (P.ι ⋙ G) hG) a' ≪≫ b₁ =
+      b ≪≫ Functor.isoWhiskerRight a (Q'.lift (Q.ι ⋙ G') hG') := by
+  ext M : 4
+  have h₁ := congrArg (fun i => i.hom.app M.obj) h
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    FullSubcategory.comp_hom] at h₁ ⊢
+  rw [ha', hb₁, hb]
+  -- The lift of `Q.ι ⋙ G'` acts on a morphism as `G'` on the underlying map, by
+  -- `ObjectProperty.ι_obj_lift_map`.
+  exact h₁.trans (congrArg (β.hom.app M.obj ≫ G'.map ·) (ha M).symm)
+
+end LiftIso
 
 /-- The lift of a functor through a full subcategory is essentially surjective exactly when every
 object satisfying the property lies in the essential image of the original functor. -/
