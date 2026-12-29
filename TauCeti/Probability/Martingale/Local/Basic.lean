@@ -273,8 +273,7 @@ variable [CompleteSpace E] [IsFiniteMeasure P] [(atTop : Filter ι).IsCountablyG
 martingale. -/
 theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMartingale X 𝓕 P) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P := by
-  refine hX.mono_of_comp_min
-    ⟨martingale_zero E 𝓕 P, uniformIntegrable_const le_rfl ENNReal.one_ne_top .zero⟩ fun M hM w ↦ ?_
+  refine hX.mono_of_comp_min fun M hM w ↦ ?_
   -- The martingale frozen at time `w` is closed by its value `M w`.
   exact ⟨hM.1.const_min w, (hM.1.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
     (memLp_one_iff_integrable.2 (hM.1.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩

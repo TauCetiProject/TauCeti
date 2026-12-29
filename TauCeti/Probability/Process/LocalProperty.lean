@@ -61,11 +61,12 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 
 Deterministic times increasing to infinity form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_coe`). If `atTop` is countably generated on the time index,
-then, even if the index has a greatest element, there are deterministic localizing times each of
-which truncates the index at one of its elements
-(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence, on such an index, a process
-which has locally a property `p` has locally every property which holds for `0` and for the
-processes with `p` frozen at a deterministic time (`ProbabilityTheory.Locally.mono_of_comp_min`).
+then, even if the index has a greatest element, there are deterministic localizing times, all
+greater than a given element, each of which truncates the index at one of its elements
+(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence, on such an index with a
+bottom element, a process which has locally a property `p` has locally every property which holds
+for the processes with `p` frozen at a deterministic time
+(`ProbabilityTheory.Locally.mono_of_comp_min`).
 
 Joint strong measurability of a process is stable under stopping
 (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
@@ -206,18 +207,22 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
   tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
   mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
 
-/-- If `atTop` is countably generated, then for every filtration and measure there are deterministic
-times `T n` which form a localizing sequence, each of them truncating the time index at one of its
-elements. The index may have a greatest element. -/
-theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
+/-- If `atTop` is countably generated, then for every filtration, measure and time `i` there are
+deterministic times `T n > i` which form a localizing sequence, each of them truncating the time
+index at one of its elements. The index may have a greatest element. -/
+theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
-    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
-    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) (i : ι) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧ (∀ n, i < T n) ∧
       ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  have : Nonempty ι := ⟨i⟩
   obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
-  exact ⟨T, { isStoppingTime n := by simp [IsStoppingTime]
-              mono := ae_of_all _ fun _ ↦ hT_mono
-              tendsto_top := ae_of_all _ fun _ ↦ hT_top }, hT⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hT_top.eventually (lt_mem_nhds (WithTop.coe_lt_top i)))
+  exact ⟨fun n ↦ T (n + N),
+    { isStoppingTime n := by simp [IsStoppingTime]
+      mono := ae_of_all _ fun _ ↦ hT_mono.comp (add_left_mono (a := N))
+      tendsto_top := ae_of_all _ fun _ ↦ hT_top.comp (tendsto_add_atTop_nat N) },
+    fun n ↦ hN _ (Nat.le_add_left N n), fun n ↦ hT _⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -273,25 +278,24 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   ext t ω
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
 
-/-- Suppose that `atTop` is countably generated, that the zero process has the property `q`, and
-that freezing a process with the property `p` at any deterministic time `w` gives a process with the
-property `q`. Then every process which has `p` locally has `q` locally. -/
+/-- Suppose that `atTop` is countably generated, and that freezing a process with the property `p`
+at any deterministic time `w` gives a process with the property `q`. Then every process which has
+`p` locally has `q` locally. -/
 theorem Locally.mono_of_comp_min [(atTop : Filter ι).IsCountablyGenerated]
-    {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P) (h0 : q 0)
+    {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
     (hpq : ∀ Y, p Y → ∀ w : ι, q fun t ↦ Y (min w t)) : Locally q ℱ X P := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-  obtain ⟨T, hT_loc, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P
+  obtain ⟨T, hT_loc, hT_gt, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P ⊥
   refine locally_iff_stopIndicator.2 ⟨_, hT_loc.min hτ, fun n ↦ ?_⟩
   obtain ⟨w, hw⟩ := hT n
   have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
       stopIndicator (fun _ ↦ T n) (stopIndicator (τ n) X) :=
     (stopIndicator_stopIndicator _ _ _).symm
   rw [hstage]
-  by_cases hbot : ⊥ < T n
-  · convert hpq _ (h n) w using 1
-    ext t ω
-    rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
-  · rwa [not_bot_lt_iff.1 hbot, stopIndicator_const_bot]
+  have hbot : ⊥ < T n := by simpa only [WithTop.coe_bot] using hT_gt n
+  convert hpq _ (h n) w using 1
+  ext t ω
+  rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
 
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
 property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is

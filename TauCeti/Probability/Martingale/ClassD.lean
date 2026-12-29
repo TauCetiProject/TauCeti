@@ -66,9 +66,9 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
-* `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: a progressive
-  process is of class D if the supremum over all times of its extended norm has finite lower
-  integral. This supremum need not be measurable.
+* `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: a strongly
+  progressive process is of class D if the supremum over all times of its extended norm has finite
+  lower integral. This supremum need not be measurable.
 * `TauCeti.IsClassDL.tendsto_eLpNorm_stoppedValue`: the values of a process of class DL with
   almost surely right-continuous paths, at stopping times bounded by `T` which tend to `τ` and are
   eventually above it, converge in `L¹` to its value at `τ`.
@@ -428,8 +428,8 @@ theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
     simpa only [stoppedValue] using le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
       (WithTop.untopA_le (τ.property.2 ω))
 
-/-- A progressive process is of class D if the supremum over all times of its extended norm has
-finite lower integral. This supremum need not be measurable. -/
+/-- A strongly progressive process is of class D if the supremum over all times of its extended norm
+has finite lower integral. This supremum need not be measurable. -/
 theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top
     (hX : IsStronglyProgressive ℱ X) (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂μ < ∞) : IsClassD X ℱ μ := by
   -- A measurable minorant `g` of the supremum with the same integral dominates almost surely every
@@ -449,7 +449,8 @@ theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eN
   filter_upwards [hmax] with ω hω
   exact hω ▸ le_max_right _ _
 
-/-- A progressive process whose supremum over all times is integrable is of class D. -/
+/-- A strongly progressive process is of class D if the supremum over all times of its extended norm
+is integrable. -/
 theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ :=
   hX.isClassD_of_lintegral_iSup_eNorm_lt_top <| by
@@ -477,14 +478,10 @@ theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyG
     Locally (IsClassD · ℱ μ) ℱ X μ ↔ Locally (IsClassDL · ℱ μ) ℱ X μ := by
   refine ⟨Locally.mono fun _ h ↦ h.isClassDL, fun hX ↦ ?_⟩
   -- Freezing a process of class DL at a deterministic time gives a process of class D.
-  refine hX.mono_of_comp_min ?_ fun Y hY w ↦ ?_
-  · have h0 (τ : Ω → WithTop ι) : stoppedValue (0 : ι → Ω → E) τ = fun _ ↦ 0 :=
-      funext fun _ ↦ by simp only [stoppedValue, Pi.zero_apply]
-    simpa only [isClassD_iff, h0] using
-      uniformIntegrable_const le_rfl ENNReal.one_ne_top MemLp.zero'
-  · convert hY.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
-    ext t ω
-    rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]
+  refine hX.mono_of_comp_min fun Y hY w ↦ ?_
+  convert hY.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
+  ext t ω
+  rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]
 
 /-- A process of class DL is locally of class D. -/
 theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
