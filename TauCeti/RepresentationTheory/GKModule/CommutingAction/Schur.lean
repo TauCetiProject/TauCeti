@@ -141,7 +141,8 @@ theorem IsIrreducible.finrank_eq_one [IsLieAbelian 𝔤] [IsMulCommutative K] [A
         { toSubmodule := k ∙ v
           lie_mem {x w} hw := hmem ((h𝔤 x).choose_spec w) hw }
       apply_mem a w hw := hmem ((hK a).choose_spec w) hw }
-  have hL_mem {w : V} : w ∈ L ↔ w ∈ k ∙ v := GKSubmodule.mem_toLieSubmodule.symm
+  have hL_mem {w : V} : w ∈ L ↔ w ∈ k ∙ v :=
+    GKSubmodule.mem_toLieSubmodule.symm.trans (LieSubmodule.mem_mk_iff' _ _)
   have hL : L = ⊤ := hA.eq_top L
     (A.isStable_iff.mpr fun g w hw ↦
       hL_mem.mpr (hmem ((hG' g).choose_spec w) (hL_mem.mp hw)))

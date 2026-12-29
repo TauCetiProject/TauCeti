@@ -85,6 +85,7 @@ theorem toHom_apply (g : G) (v : V) : A.toHom g v = A.ρ g v :=
 theorem toHom_one : A.toHom 1 = Hom.id M :=
   Hom.ext fun v ↦ by simp
 
+@[simp]
 theorem toHom_mul (g h : G) : A.toHom (g * h) = (A.toHom g).comp (A.toHom h) :=
   Hom.ext fun v ↦ by simp
 
@@ -576,6 +577,7 @@ theorem isStable_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
   fun a _ hv ↦ by simpa using U.apply_mem a hv
 
 /-- The action of `centerInfKerAction` on a `(𝔤, K)`-submodule is that of the submodule itself. -/
+@[simp]
 theorem submodule_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
     (centerInfKerAction M).submodule U (isStable_centerInfKerAction U) =
       centerInfKerAction (M.submodule U) :=
