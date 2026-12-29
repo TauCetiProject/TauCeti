@@ -72,7 +72,7 @@ theorem rieszSum_ite_dvd_mul_vonMangoldt {M : ℕ} (ψ : DirichletCharacter ℂ 
       ∑ k ∈ Icc 1 (Nat.log p ⌊y⌋₊),
         (Real.log p : ℂ) * ψ p ^ k * ((y : ℂ) / (p : ℂ) ^ k - 1) := by
   rw [rieszSum_def, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log
-    (fun n hn ↦ by simp [vonMangoldt_eq_zero_iff.mpr hn]), sum_eq_single p]
+    (fun n _ hn ↦ by simp [vonMangoldt_eq_zero_iff.mpr hn]), sum_eq_single p]
   · refine sum_congr rfl fun k hk ↦ ?_
     have hk0 : k ≠ 0 := (Nat.one_le_iff_ne_zero.mp (mem_Icc.mp hk).1)
     rw [ite_eq_left (dvd_pow_self p hk0), vonMangoldt_apply_pow hk0, vonMangoldt_apply_prime hp]

@@ -219,7 +219,7 @@ theorem sum_Icc_nonprime_div_le (N : ℕ) :
   set f : ℕ → ℝ := fun n ↦ (if n.Prime then 0 else vonMangoldt n) / n
   have hf (n : ℕ) (hn : ¬IsPrimePow n) : f n = 0 := by
     simp [f, vonMangoldt_eq_zero_iff.mpr hn]
-  rw [Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log hf N]
+  rw [Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log fun n _ ↦ hf n]
   refine sum_le_sum fun p hp ↦ ?_
   have hp_prime : p.Prime := Nat.prime_of_mem_primesLE hp
   have hlog : 0 ≤ Real.log p := Real.log_nonneg (mod_cast hp_prime.one_lt.le)

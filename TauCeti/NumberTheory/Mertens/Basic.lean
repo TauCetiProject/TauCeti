@@ -591,7 +591,7 @@ theorem sum_Icc_vonMangoldt_div_mul_log_eq (N : ℕ) :
     ∑ n ∈ Icc 2 N, Λ n / (n * Real.log n) =
       ∑ p ∈ Nat.primesLE N, ∑ k ∈ Icc 1 (p.log N), 1 / ((k : ℝ) * (p : ℝ) ^ k) := by
   rw [sum_Icc_two_vonMangoldt_div_mul_log, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log
-    (fun n hn ↦ by rw [ArithmeticFunction.vonMangoldt_eq_zero_iff.mpr hn, zero_div])]
+    (fun n _ hn ↦ by rw [ArithmeticFunction.vonMangoldt_eq_zero_iff.mpr hn, zero_div])]
   refine sum_congr rfl fun p hp ↦ sum_congr rfl fun k _ ↦ ?_
   rw [ArithmeticFunction.vonMangoldt.div_mul_log_prime_pow (Nat.prime_of_mem_primesLE hp)]
   simp [div_eq_mul_inv, mul_comm]
@@ -617,9 +617,10 @@ theorem sum_primesLE_neg_log_one_sub_inv_sub_sum_Icc_vonMangoldt_le (x : ℝ) :
         sum_le_sum fun p hp ↦
           Real.neg_log_one_sub_inv_sub_sum_Icc_le (mod_cast Nat.two_le_of_mem_primesLE hp) _
     _ = 2 * ∑ p ∈ Nat.primesLE ⌊x⌋₊, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹ := (mul_sum _ _ _).symm
-    _ ≤ 2 * (5 / Real.sqrt x) :=
+    _ ≤ 2 * (2 / Real.sqrt x) :=
         mul_le_mul_of_nonneg_left (sum_primesLE_inv_pow_log_succ_le x) zero_le_two
-    _ = 10 / Real.sqrt x := by ring
+    _ = 4 / Real.sqrt x := by ring
+    _ ≤ 10 / Real.sqrt x := by gcongr; norm_num
 
 /-- **Mertens's second theorem in von Mangoldt form, uniform on `[2, ∞)`.** There is an absolute
 constant `C` such that for every real `x ≥ 2`,
