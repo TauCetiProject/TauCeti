@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Nullstellensatz
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Dehomogenization and the affine gradient criterion
@@ -133,9 +134,6 @@ theorem coeff_dehomogenize_of_isHomogeneous {p : MvPolynomial (Fin (n + 1)) R} {
     (hp : p.IsHomogeneous d) (i : Fin (n + 1)) {s : Fin (n + 1) →₀ ℕ} (hs : s.degree = d) :
     (dehomogenize i p).coeff (Finsupp.equivFunOnFinite.symm (s ∘ i.succAbove)) = p.coeff s := by
   classical
-  -- The total degree of an exponent splits into its `i`-th entry and the retained entries.
-  have hdeg (t : Fin (n + 1) →₀ ℕ) : t.degree = t i + ∑ m, t (i.succAbove m) := by
-    rw [Finsupp.degree_eq_sum, Fin.sum_univ_succAbove _ i]
   conv_lhs => rw [p.as_sum]
   rw [map_sum, coeff_sum]
   simp_rw [dehomogenize_monomial, coeff_monomial]
@@ -143,19 +141,10 @@ theorem coeff_dehomogenize_of_isHomogeneous {p : MvPolynomial (Fin (n + 1)) R} {
   · simp
   · intro t ht hne
     refine ite_eq_right fun h ↦ hne ?_
-    have hts : ∀ m, t (i.succAbove m) = s (i.succAbove m) := fun m ↦ by
-      simpa using (DFunLike.congr_fun h m).symm
     -- By homogeneity `t` has total degree `d`, which fixes its `i`-th entry.
-    have ht' : t.degree = d := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hp (mem_support_iff.mp ht)
-    have hti : t i = s i := by
-      have h1 := hdeg t
-      have h2 := hdeg s
-      simp only [hts] at h1
-      omega
-    ext l
-    exact Fin.succAboveCases i hti hts l
+    refine Finsupp.eq_of_comp_succAbove_eq_of_degree_eq i h.symm (Eq.trans ?_ hs.symm)
+    rw [Finsupp.degree_eq_weight_one]
+    exact hp (mem_support_iff.mp ht)
   · intro h
     simp [notMem_support_iff.mp h]
 
