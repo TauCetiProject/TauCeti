@@ -14,17 +14,17 @@ public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 For a real topological module `W`, a continuous real-linear functional `T : W →L_c[ℝ] ℂ` has real
 and imaginary parts `Re T` and `Im T`, obtained by postcomposition with `Complex.reCLM` and
 `Complex.imCLM`. Read as a complex functional, the real part is `(T + conj T) / 2`
-(`ContinuousLinearMap.algebraMap_postcomp_re_postcomp`), and the imaginary part is the real part
-of `-i T` (`ContinuousLinearMap.im_postcomp_eq_re_postcomp_neg_I_smul`).
+(`CompactConvergenceCLM.algebraMap_postcomp_re_postcomp`), and the imaginary part is the real part
+of `-i T` (`CompactConvergenceCLM.im_postcomp_eq_re_postcomp_neg_I_smul`).
 -/
 
 public section
 
 open scoped CompactConvergenceCLM
 
-open Complex
+open Complex ContinuousLinearMap
 
-namespace ContinuousLinearMap
+namespace CompactConvergenceCLM
 
 variable {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
 
@@ -50,4 +50,4 @@ theorem im_postcomp_eq_re_postcomp_neg_I_smul (T : W →L_c[ℝ] ℂ) :
     imCLM_apply, reCLM_apply, _root_.smul_apply, smul_eq_mul]
   simp
 
-end ContinuousLinearMap
+end CompactConvergenceCLM

@@ -514,11 +514,11 @@ theorem bundlePullback_re_postcomp {T : BundleDistribution J Y F V ℂ}
   have hR := BundleTest.comp_mfderiv_ne_zero_re_postcomp hT
   -- Read as complex-valued functionals, both sides are `(f^* T + conj f^* T) / 2`.
   have h := bundlePullback_algebraMap_postcomp f hR
-  simp only [ContinuousLinearMap.algebraMap_postcomp_re_postcomp T] at h
+  simp only [CompactConvergenceCLM.algebraMap_postcomp_re_postcomp T] at h
   rw [bundlePullback_smul f _ fun p hp ↦
       (BundleTest.waveFrontSet_add_subset T _ hp).elim (hT p) (hc p),
     bundlePullback_add f hT hc, bundlePullback_conj_postcomp f hT,
-    ← ContinuousLinearMap.algebraMap_postcomp_re_postcomp] at h
+    ← CompactConvergenceCLM.algebraMap_postcomp_re_postcomp] at h
   ext τ
   have hτ := DFunLike.congr_fun h τ
   simp only [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
@@ -532,10 +532,10 @@ theorem bundlePullback_im_postcomp {T : BundleDistribution J Y F V ℂ}
     bundlePullback f (Complex.imCLM.postcompCompactConvergenceCLM _ T)
         (BundleTest.comp_mfderiv_ne_zero_im_postcomp hT) =
       Complex.imCLM.postcompCompactConvergenceCLM _ (T.bundlePullback f hT) := by
-  simp only [ContinuousLinearMap.im_postcomp_eq_re_postcomp_neg_I_smul T]
+  simp only [CompactConvergenceCLM.im_postcomp_eq_re_postcomp_neg_I_smul T]
   rw [bundlePullback_re_postcomp f fun p hp ↦ hT p (BundleTest.waveFrontSet_smul_subset _ _ hp),
     bundlePullback_smul f _ hT]
-  exact (ContinuousLinearMap.im_postcomp_eq_re_postcomp_neg_I_smul _).symm
+  exact (CompactConvergenceCLM.im_postcomp_eq_re_postcomp_neg_I_smul _).symm
 
 /-! ### Naturality -/
 
