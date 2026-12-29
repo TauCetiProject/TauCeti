@@ -10,6 +10,7 @@ import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Clifford
 import TauCeti.NumberTheory.LocalField.QuadraticForm.AnisotropicQuaternary
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 import TauCeti.NumberTheory.QuadraticForm.Global.Isometry
 import TauCeti.NumberTheory.Quaternion.Localization
 
@@ -29,6 +30,10 @@ isometric over `F`.
 
 ## Main results
 
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_adicCompletion_iff`,
+  `TauCeti.QuaternionAlgebra.nonempty_algEquiv_realPlace_iff`,
+  `TauCeti.QuaternionAlgebra.nonempty_algEquiv_completion_iff`: the completions of `ℍ[F,a,b]` and
+  `ℍ[F,c,d]` at one place are isomorphic if and only if both algebras or neither are ramified there.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_forall_isRamifiedAt_iff`: `ℍ[F,a,b]` and
   `ℍ[F,c,d]` are isomorphic if and only if they are ramified at the same finite and real places.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_ramifiedPlaces_eq`: the same in terms of the
@@ -51,6 +56,62 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {F : Type*} [Field F] [NumberField F] {a b c d : Fˣ}
 
+/-! ### The completions -/
+
+/-- **The completion at a finite place is determined by the ramification there.** The completions
+of `ℍ[F,a,b]` and `ℍ[F,c,d]` at a finite place `v` are isomorphic exactly when both algebras are
+ramified at `v` or both are unramified at `v`. -/
+theorem nonempty_algEquiv_adicCompletion_iff {v : HeightOneSpectrum (𝓞 F)} :
+    Nonempty (ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]
+        ≃ₐ[v.adicCompletion F]
+      ℍ[v.adicCompletion F,algebraMap F _ (c : F),algebraMap F _ (d : F)]) ↔
+      (IsRamifiedAt a b v ↔ IsRamifiedAt c d v) := by
+  let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
+  let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b,
+    ← v.unitAtFinitePlace_apply c, ← v.unitAtFinitePlace_apply d,
+    nonempty_algEquiv_iff_hilbertSymbol_eq]
+  simp only [← not_iff_not (a := IsRamifiedAt _ _ _), not_isRamifiedAt_iff,
+    Int.units_eq_one_iff_eq_one_iff_eq]
+
+omit [NumberField F] in
+/-- The completions of `ℍ[F,a,b]` and `ℍ[F,c,d]` at a real place `w`, read over `ℝ`, are isomorphic
+exactly when both algebras are ramified at `w` or both are unramified at `w`. -/
+theorem nonempty_algEquiv_realPlace_iff {w : {w : InfinitePlace F // w.IsReal}} :
+    Nonempty (ℍ[ℝ,embedding_of_isReal w.property (a : F),embedding_of_isReal w.property (b : F)]
+        ≃ₐ[ℝ] ℍ[ℝ,embedding_of_isReal w.property (c : F),embedding_of_isReal w.property (d : F)]) ↔
+      (IsRamifiedAtReal a b w ↔ IsRamifiedAtReal c d w) := by
+  rw [isRamifiedAtReal_iff, isRamifiedAtReal_iff, ← unitAtRealPlace_apply, ← unitAtRealPlace_apply,
+    ← unitAtRealPlace_apply, ← unitAtRealPlace_apply]
+  exact nonempty_algEquiv_real_iff
+
+omit [NumberField F] in
+/-- **The completion at an infinite place is determined by the ramification there.** The completions
+of `ℍ[F,a,b]` and `ℍ[F,c,d]` at an infinite place `w` are isomorphic unless `w` is a real place at
+which exactly one of the two algebras is ramified. -/
+theorem nonempty_algEquiv_completion_iff {w : InfinitePlace F} :
+    Nonempty (ℍ[w.Completion,algebraMap F w.Completion (a : F),algebraMap F w.Completion (b : F)]
+        ≃ₐ[w.Completion]
+      ℍ[w.Completion,algebraMap F w.Completion (c : F),algebraMap F w.Completion (d : F)]) ↔
+      ∀ hw : w.IsReal, (IsRamifiedAtReal a b ⟨w, hw⟩ ↔ IsRamifiedAtReal c d ⟨w, hw⟩) := by
+  refine ⟨fun ⟨e⟩ hw ↦ ?_, fun h ↦ ?_⟩
+  · have hsplit := (nonempty_algEquiv_matrix_completion_iff (a := a) (b := b) (w := w)).symm.trans
+      ((⟨fun ⟨f⟩ ↦ ⟨e.symm.trans f⟩, fun ⟨f⟩ ↦ ⟨e.trans f⟩⟩ : _ ↔ _).trans
+        (nonempty_algEquiv_matrix_completion_iff (a := c) (b := d)))
+    simpa only [hw, forall_true_left, not_iff_not] using hsplit
+  · by_cases hw : w.IsReal
+    · -- The completion at a real place is `ℝ`, so the statement over `ℝ` can be extended to it.
+      have hcoe := Completion.ofReal_embedding_of_isReal hw
+      exact nonempty_algEquiv_map (Completion.ofReal w) (hcoe _) (map_zero _) (hcoe _) (hcoe _)
+        (map_zero _) (hcoe _) (nonempty_algEquiv_realPlace_iff (w := ⟨w, hw⟩).2 (h hw))
+    · obtain ⟨f⟩ := nonempty_algEquiv_matrix_completion_iff (a := a) (b := b) (w := w).2
+        fun h' ↦ absurd h' hw
+      obtain ⟨g⟩ := nonempty_algEquiv_matrix_completion_iff (a := c) (b := d) (w := w).2
+        fun h' ↦ absurd h' hw
+      exact ⟨f.trans g.symm⟩
+
+/-! ### The global classification -/
+
 /-- **Quaternion algebras over a number field are determined by their ramification.** The
 quaternion algebras `ℍ[F,a,b]` and `ℍ[F,c,d]` are isomorphic over the number field `F` if and only
 if they are ramified at the same finite places and at the same real places. -/
@@ -68,21 +129,16 @@ theorem nonempty_algEquiv_iff_forall_isRamifiedAt_iff :
       ((_root_.QuaternionAlgebra.nondegenerate_normForm_iff (a : F) b).mpr
         ⟨a.isUnit.isRegular, b.isUnit.isRegular⟩)
       ((_root_.QuadraticForm.locallyEquivalent_iff _ _).mpr ⟨fun v ↦ ?_, fun w ↦ ?_⟩))
-  · let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
-    let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-    refine ((equivalent_atFinitePlace_normForm (a : F) b v).trans ?_).trans
+  · obtain ⟨e⟩ := nonempty_algEquiv_adicCompletion_iff.mpr (hf v)
+    exact ((equivalent_atFinitePlace_normForm (a : F) b v).trans
+      ⟨_root_.QuaternionAlgebra.normFormIsometryEquivOfAlgEquiv
+        (isUnit_iff_ne_zero.mpr two_ne_zero).isRegular e⟩).trans
       (equivalent_atFinitePlace_normForm (c : F) d v).symm
-    rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b,
-      ← v.unitAtFinitePlace_apply c, ← v.unitAtFinitePlace_apply d,
-      ← nonempty_algEquiv_iff_equivalent_normForm, nonempty_algEquiv_iff_hilbertSymbol_eq]
-    simpa only [not_isRamifiedAt_iff, Int.units_eq_one_iff_eq_one_iff_eq] using not_congr (hf v)
-  · let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-    refine ((equivalent_atRealPlace_normForm (a : F) b w).trans ?_).trans
+  · obtain ⟨e⟩ := nonempty_algEquiv_realPlace_iff.mpr (hr w)
+    exact ((equivalent_atRealPlace_normForm (a : F) b w).trans
+      ⟨_root_.QuaternionAlgebra.normFormIsometryEquivOfAlgEquiv
+        (isUnit_iff_ne_zero.mpr two_ne_zero).isRegular e⟩).trans
       (equivalent_atRealPlace_normForm (c : F) d w).symm
-    rw [← unitAtRealPlace_apply w a, ← unitAtRealPlace_apply w b, ← unitAtRealPlace_apply w c,
-      ← unitAtRealPlace_apply w d, ← nonempty_algEquiv_iff_equivalent_normForm,
-      nonempty_algEquiv_real_iff]
-    simpa only [isRamifiedAtReal_iff, unitAtRealPlace_apply] using hr w
 
 /-- **Quaternion algebras over a number field are determined by their ramified places.** The
 quaternion algebras `ℍ[F,a,b]` and `ℍ[F,c,d]` are isomorphic over `F` if and only if their finite
