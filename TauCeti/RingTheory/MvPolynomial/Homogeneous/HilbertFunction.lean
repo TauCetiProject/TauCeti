@@ -97,6 +97,9 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 * `MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add`: for `f` a nonzero form of degree
   `e`, `H((f); e + s)` is the difference between the numbers of monomials of degrees `e + s` and
   `s`.
+* `MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add`: for relatively prime forms `f`, `g`
+  of degrees `m`, `n`, `H((f, g); m + n + s)` is the alternating sum of the numbers of monomials of
+  degrees `m + n + s`, `n + s`, `m + s` and `s`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -346,6 +349,38 @@ theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add [Fi
     simp [Submodule.mem_colon_singleton, hf0]
   simpa only [bot_sup_eq, hcolon, hilbertFunction_bot] using
     (IsHomogeneous.bot (homogeneousSubmodule σ k)).hilbertFunction_sup_span_singleton_add hf s
+
+/-- **The Hilbert function of two relatively prime forms.** For relatively prime forms `f` and `g`
+of degrees `m` and `n` in finitely many variables, the Hilbert function of the ideal `(f, g)` in
+degree `m + n + s` is the alternating sum of the numbers of monomials of degrees `m + n + s`,
+`n + s`, `m + s` and `s`. One of the forms may be `0`; the other one is then a unit. -/
+theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add [Fintype σ]
+    {f g : MvPolynomial σ k} {m n : ℕ} (hf : f.IsHomogeneous m) (hg : g.IsHomogeneous n)
+    (hfg : IsRelPrime f g) (s : ℕ) :
+    (span {f, g}).hilbertFunction (m + n + s) + (Fintype.card σ).multichoose (n + s) +
+        (Fintype.card σ).multichoose (m + s) =
+      (Fintype.card σ).multichoose (m + n + s) + (Fintype.card σ).multichoose s := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · have hu : IsUnit g := isRelPrime_zero_left.mp hfg
+    have hn : n = 0 := by
+      rw [← hg.totalDegree hu.ne_zero, (isUnit_iff_totalDegree_of_isReduced.mp hu).2]
+    rw [span_pair_comm, span_insert, span_singleton_eq_top.mpr hu, top_sup_eq, hilbertFunction_top,
+      hn]
+    simp [add_comm]
+  -- `g` is regular modulo `f`, since `f` divides `h` as soon as it divides `h * g`.
+  have hcolon : (span {f}).colon {g} = span {f} := by
+    ext h
+    simp only [Submodule.mem_colon_singleton, smul_eq_mul, mem_span_singleton]
+    exact ⟨hfg.dvd_of_dvd_mul_right, fun hh ↦ hh.mul_right g⟩
+  have hI : (span {f}).IsHomogeneous (homogeneousSubmodule σ k) :=
+    homogeneous_span _ _ (by rintro _ rfl; exact ⟨m, hf⟩)
+  have h1 := hI.hilbertFunction_sup_span_singleton_add hg (m + s)
+  have h2 := hf.hilbertFunction_span_singleton_add hf0 s
+  have h3 := hf.hilbertFunction_span_singleton_add hf0 (n + s)
+  rw [hcolon, ← span_insert] at h1
+  rw [show m + n + s = n + (m + s) by omega]
+  rw [show m + (n + s) = n + (m + s) by omega] at h3
+  omega
 
 /-- Adding a form of degree `d` to a homogeneous ideal does not change the Hilbert function in
 degrees less than `d`. -/
