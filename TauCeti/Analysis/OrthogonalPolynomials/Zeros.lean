@@ -314,7 +314,8 @@ are exactly the indexed zeros `zeros μ n i`. -/
 theorem mem_roots_monic_iff_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) {x : ℝ} :
     x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
   rw [mem_roots (monic_ne_zero μ n), IsRoot.def, ← coe_aeval_eq_eval]
-  exact aeval_monic_eq_zero_iff_of_le_encard hint hn
+  simpa only [Algebra.algebraMap_self_apply] using
+    aeval_monic_eq_zero_iff_of_le_encard (K := ℝ) hint hn
 
 /-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` is the
 nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/

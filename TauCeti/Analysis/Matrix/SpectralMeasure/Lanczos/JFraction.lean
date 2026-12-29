@@ -107,7 +107,8 @@ theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_neg_convs (hA : A.IsHermitian
     obtain ⟨i, hi⟩ := (aeval_monic_eq_zero_iff_of_le_encard hint hg.ge).1 h
     obtain ⟨j, hj⟩ := hA.support_vectorSpectralMeasure_subset_range_eigenvalues b
       ((mem_roots_monic_iff_mem_support hint hg).1 (zeros_mem_roots_of_le_encard hint hg.ge i))
-    exact hA.notMem_spectrum_iff_forall_eigenvalues_ne.1 hz j (by rw [hj]; exact hi)
+    exact hA.notMem_spectrum_iff_forall_eigenvalues_ne.1 hz j
+      (by rw [hj, ← hi, RCLike.algebraMap_eq_ofReal])
   have h := integral_inv_sub_eq_convs_of_encard_eq hint hg hz'
   rw [vectorSpectralMeasure_real_univ, RCLike.ofReal_pow] at h
   rw [hA.star_dotProduct_inv_sub_smul_one_mulVec_eq_integral b hz, ← h,

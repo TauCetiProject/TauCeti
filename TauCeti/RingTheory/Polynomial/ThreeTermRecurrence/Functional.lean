@@ -240,7 +240,7 @@ corecursive polynomial `p_n^{(0)}` (Ismail, Theorem 2.3.2, for the functional of
 theorem apply_monicThreeTerm_divByMonic_X_sub_C (L : R[X] →ₗ[R] R) {n : ℕ}
     (hL : ∀ j, 0 < j → j < n → L (monicThreeTerm α β j) = 0) (z : R) :
     L (monicThreeTerm α β n /ₘ (X - C z)) = L 1 * (corecursive α β n).eval z := by
-  have h1 : (1 : R[X]) /ₘ (X - C z) = 0 := C_divByMonic_X_sub_C 1 z
+  have h1 : (1 : R[X]) /ₘ (X - C z) = 0 := by rw [← C_1, C_divByMonic_X_sub_C]
   induction n using Nat.twoStepInduction with
   | zero => simp [h1]
   | one =>
