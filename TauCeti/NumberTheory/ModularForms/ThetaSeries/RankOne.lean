@@ -19,9 +19,10 @@ has constant coefficient one, coefficient two at each positive square, and zero 
 The coefficient two counts the two signs of a nonzero integer, as in Mathlib's
 `hasSum_nat_jacobiTheta`.
 
-The period-two cusp function of `jacobiTheta` is analytic at `0`
-(`TauCeti.analyticAt_cuspFunction_two_jacobiTheta`), so the expansion is also its Taylor series
-there.
+For `jacobiTheta` itself, the period-two cusp function is analytic at `0`
+(`TauCeti.analyticAt_cuspFunction_two_jacobiTheta`), with value `jacobiTheta τ` at `exp (π i τ)`
+(`TauCeti.cuspFunction_two_jacobiTheta_qParam`), and the expansion is the integral power series
+`1 + 2 ∑_{n ≥ 1} q^{n²}` (`TauCeti.qExpansion_two_jacobiTheta`).
 
 The comparison reindexes by `LinearEquiv.toSpanNonzeroSingleton`; the analytic series and its
 positive-square summation formula are Mathlib's `jacobiTheta` and `hasSum_nat_jacobiTheta`.
@@ -32,23 +33,8 @@ and Ebeling, *Lattices and Codes*, Ch. 2.
 public section
 
 open Complex Function Submodule
-open UpperHalfPlane (qExpansion)
+open UpperHalfPlane (cuspFunction qExpansion)
 open scoped Real UpperHalfPlane Pointwise
-
-namespace TauCeti
-
-/-- The period-two cusp function of Jacobi's theta function, in `q = exp (π i τ)`, is analytic at
-`q = 0`. -/
-theorem analyticAt_cuspFunction_two_jacobiTheta :
-    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 fun τ : ℍ ↦ jacobiTheta τ) 0 := by
-  refine UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
-    (UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ ?_) (fun τ ↦ ?_) ?_
-  · simpa [add_comm] using periodic_jacobiTheta (τ : ℂ)
-  · exact (differentiableAt_jacobiTheta τ.im_pos).mdifferentiableAt.comp τ τ.mdifferentiable_coe
-  · exact (tendsto_jacobiTheta_comap_im_atTop.comp
-      UpperHalfPlane.tendsto_coe_atImInfty).isBigO_one ℝ
-
-end TauCeti
 
 namespace ZLattice
 
@@ -89,3 +75,35 @@ theorem hasSum_thetaSeries_span_one_qParam (τ : ℍ) :
     isUnimodular_span_one.isIntegral.hasSum_thetaSeries_qParam_two τ
 
 end ZLattice
+
+namespace TauCeti
+
+/-- The period-two cusp function of Jacobi's theta function, in `q = exp (π i τ)`, is analytic at
+`q = 0`. -/
+theorem analyticAt_cuspFunction_two_jacobiTheta :
+    AnalyticAt ℂ (cuspFunction 2 fun τ : ℍ ↦ jacobiTheta τ) 0 := by
+  simp only [← ZLattice.thetaSeries_span_one, ← ZLattice.thetaCoset_zero]
+  refine ZLattice.analyticAt_cuspFunction_thetaCoset fun v hv ↦ ?_
+  obtain ⟨m, hm⟩ := ZLattice.isIntegral_iff.mp ZLattice.isUnimodular_span_one.isIntegral v hv v hv
+  exact ⟨m, by rw [zero_add, ← real_inner_self_eq_norm_sq, hm]⟩
+
+/-- The period-two cusp function of Jacobi's theta function takes the value `jacobiTheta τ` at
+`q = exp (π i τ)`. -/
+theorem cuspFunction_two_jacobiTheta_qParam (τ : ℍ) :
+    cuspFunction 2 (fun τ : ℍ ↦ jacobiTheta τ) (Periodic.qParam 2 τ) = jacobiTheta τ :=
+  UpperHalfPlane.eq_cuspFunction τ two_ne_zero (UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    simpa [add_comm] using periodic_jacobiTheta (τ : ℂ))
+
+/-- The period-two `q`-expansion of Jacobi's theta function, in `q = exp (π i τ)`, is the integral
+power series `1 + 2 ∑_{n ≥ 1} q^{n²}`. -/
+theorem qExpansion_two_jacobiTheta :
+    qExpansion 2 (fun τ : ℍ ↦ jacobiTheta τ) =
+      (PowerSeries.mk fun m ↦ if m = 0 then 1 else if IsSquare m then 2 else 0 :
+        PowerSeries ℤ).map (Int.castRingHom ℂ) := by
+  ext m
+  simp only [← ZLattice.thetaSeries_span_one]
+  rw [ZLattice.qExpansion_two_thetaSeries_span_one_coeff, PowerSeries.coeff_map,
+    PowerSeries.coeff_mk]
+  split_ifs <;> simp
+
+end TauCeti

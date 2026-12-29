@@ -28,7 +28,7 @@ for `d ≡ 3 (mod 4)`, and `0` for even `d`), defines the theta automorphy facto
 * `thetaAutomorphy γ z ^ 2 = χ₄(d) * (c z + d)` for every `γ ∈ Γ₀(4)`.
 
 Conjugating by `τ ↦ τ / 2` carries `Γ(2)` into `Γ₀(4)`, so the square law also shows that
-`jacobiTheta² = θ₃²` has weight one on `Γ(2)` with the character `χ₋₄(d)`.
+`jacobiTheta² = θ₃²` has weight one on `Γ(2)` with the character `χ₄(d)`.
 
 The proof writes `θ(z) = η(2z)⁵ / (η(z)² η(4z)²)` as a level-four eta quotient
 (`TauCeti.jacobiTheta_two_mul_eq_etaQuotient`), applies its transformation law
@@ -55,7 +55,7 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
 * `TauCeti.norm_thetaAutomorphy_sq_of_mem_Gamma0`: its absolute value `|j(γ, z)|² = |c z + d|`.
 * `TauCeti.jacobiTheta_smul_sq_of_mem_Gamma_two`: `θ₃² = jacobiTheta²` has weight one on `Γ(2)`
-  with the character `χ₋₄`, `θ₃(γ τ)² = χ₋₄(d) (c τ + d) θ₃(τ)²`, and
+  with the character `χ₄`, `θ₃(γ τ)² = χ₄(d) (c τ + d) θ₃(τ)²`, and
   `TauCeti.jacobiTheta_smul_sq_of_mem_Gamma_two_of_emod_four_eq_one`: trivial character when
   `d ≡ 1 (mod 4)`.
 
@@ -465,13 +465,14 @@ theorem norm_thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Ga
   rw [← norm_pow, thetaAutomorphy_sq_of_mem_Gamma0 hγ, norm_mul, ZMod.χ₄_int_eq_if_mod_four]
   split_ifs <;> first | omega | simp
 
-/-- **`θ₃²` has weight one on `Γ(2)` with the character `χ₋₄`**: for `γ = (a b; c d) ∈ Γ(2)`,
-`θ₃(γ τ)² = χ₋₄(d) (c τ + d) θ₃(τ)²`. Writing `θ₃(τ) = θ(2 · τ/2)`, this is the `Γ₀(4)`
-transformation law of `θ(2 z)` at `γ' = (a, b/2; 2c, d)`, since `γ' (τ/2) = (γ τ)/2`. -/
+/-- **`θ₃²` has weight one on `Γ(2)` with the character `χ₄`**: for `γ = (a b; c d) ∈ Γ(2)`,
+`θ₃(γ τ)² = χ₄(d) (c τ + d) θ₃(τ)²`. -/
 theorem jacobiTheta_smul_sq_of_mem_Gamma_two {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
     (τ : ℍ) :
     jacobiTheta (γ • τ : ℍ) ^ 2 =
       (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) * ((γ 1 0 : ℂ) * τ + γ 1 1) * jacobiTheta τ ^ 2 := by
+  -- Writing `θ₃(τ) = θ(2 · τ/2)`, this is the `Γ₀(4)` transformation law of `θ(2 z)` at
+  -- `γ' = (a, b/2; 2c, d)`, since `γ' (τ/2) = (γ τ)/2`.
   obtain ⟨-, hb, hc, -⟩ := Gamma_mem.mp hγ
   obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hb
   obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hc

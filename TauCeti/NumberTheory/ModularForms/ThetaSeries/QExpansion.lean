@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cusp
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.DiscriminantGroup
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -43,6 +44,8 @@ The three cases of interest are the following.
 
 ## Main statements
 
+* `ZLattice.analyticAt_cuspFunction_thetaCoset`: when `h ‖γ + v‖² ∈ 2ℤ` for all `v ∈ L`, the cusp
+  function of `θ_{γ+L}` in `q_h` is analytic at `0`.
 * `ZLattice.hasSum_thetaCoset_qParam`, `ZLattice.qExpansion_thetaCoset_coeff`: the expansion
   of `θ_{γ+L}` in `q_h` when `h ‖γ + v‖² ∈ 2ℤ` for all `v ∈ L`, and its coefficients.
 * `ZLattice.IsEven.hasSum_thetaSeries_qParam`, `ZLattice.IsEven.qExpansion_thetaSeries_coeff`:
@@ -68,7 +71,7 @@ The three cases of interest are the following.
 public section
 
 open Complex Function
-open UpperHalfPlane (qExpansion ofComplex)
+open UpperHalfPlane (cuspFunction qExpansion ofComplex)
 open scoped Real UpperHalfPlane
 
 namespace ZLattice
@@ -84,6 +87,55 @@ private theorem IsEven.exists_one_mul_norm_zero_add_sq_eq (hL : IsEven L) {v : E
   obtain ⟨m, hm⟩ := isEven_iff.mp hL v hv
   exact ⟨m, by rw [zero_add, one_mul, hm]⟩
 
+/-- If the numbers `h ‖γ + v‖²` are even integers for `v ∈ L`, with `h ≥ 0`, then they are `2 g v`
+for natural numbers `g v`. -/
+private theorem exists_nat_mul_norm_add_sq_eq (hh : 0 ≤ h)
+    (hnorm : ∀ v ∈ L, ∃ m : ℤ, h * ‖γ + v‖ ^ 2 = 2 * m) :
+    ∃ g : L → ℕ, ∀ v : L, h * ‖γ + (v : E)‖ ^ 2 = 2 * g v := by
+  refine Classical.axiomOfChoice (r := fun (v : L) (n : ℕ) ↦ h * ‖γ + (v : E)‖ ^ 2 = 2 * n)
+    fun v ↦ ?_
+  obtain ⟨m, hm⟩ := hnorm v v.property
+  have hm0 : 0 ≤ m := by
+    have : (0 : ℝ) ≤ 2 * m := hm ▸ by positivity
+    exact_mod_cast (by linarith : (0 : ℝ) ≤ m)
+  lift m to ℕ using hm0
+  exact ⟨m, by exact_mod_cast hm⟩
+
+/-- If `h ‖γ + v‖² ∈ 2ℤ` for every `v ∈ L`, then the cusp function of `θ_{γ+L}` in
+`q_h = exp (2 π i τ / h)` is analytic at `q_h = 0`. -/
+theorem analyticAt_cuspFunction_thetaCoset
+    (hnorm : ∀ v ∈ L, ∃ m : ℤ, h * ‖γ + v‖ ^ 2 = 2 * m) :
+    AnalyticAt ℂ (cuspFunction h (thetaCoset L γ)) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact analyticAt_const.congr
+      (TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh _).symm
+  by_cases hs : ∃ y : ℝ, 0 < y ∧ Summable fun v : L ↦ Real.exp (-(π * y) * ‖γ + (v : E)‖ ^ 2)
+  swap
+  · rw [thetaCoset_eq_zero_of_forall_not_summable L γ fun y hy hy' ↦ hs ⟨y, hy, hy'⟩,
+      Pi.zero_def, TauCeti.UpperHalfPlane.cuspFunction_const]
+    exact analyticAt_const
+  obtain ⟨y, -, hs⟩ := hs
+  obtain ⟨g, hg⟩ := exists_nat_mul_norm_add_sq_eq hh.le hnorm
+  -- `θ_{γ+L}` is `∑_v q ^ g v` at `q = q_h`, which converges for `‖q‖ < exp (-2 π y / h)`.
+  have hθ : thetaCoset L γ = fun τ : ℍ ↦ ∑' v : L, Periodic.qParam h τ ^ g v := by
+    funext τ
+    rw [thetaCoset_apply]
+    refine tsum_congr fun v ↦ ?_
+    rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow hh.ne' (m := g v)
+      (by exact_mod_cast hg v), zpow_natCast]
+  rw [hθ]
+  refine TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam h
+    (ψ := fun q ↦ ∑' v : L, q ^ g v) ?_
+  refine DifferentiableOn.analyticAt (differentiableOn_tsum_of_summable_norm hs
+    (fun v ↦ by fun_prop) Metric.isOpen_ball fun v q hq ↦ ?_)
+    (Metric.ball_mem_nhds 0 (Real.exp_pos (-(2 * π * y / h))))
+  rw [norm_pow]
+  refine (pow_le_pow_left₀ (norm_nonneg q) (mem_ball_zero_iff.mp hq).le _).trans_eq ?_
+  rw [← Real.exp_natCast_mul]
+  congr 1
+  field_simp
+  linear_combination y * hg v
+
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 variable [DiscreteTopology L] in
@@ -94,19 +146,7 @@ theorem hasSum_thetaCoset_qParam (hh : 0 < h)
     HasSum (fun m : ℕ ↦ (cosetRepresentationNumber L γ (2 * m / h) : ℂ) •
       Periodic.qParam h τ ^ m) (thetaCoset L γ τ) := by
   -- The term of index `v` is `q_h ^ g v`, where `g v = h ‖γ + v‖² / 2 ∈ ℕ`.
-  let g : L → ℕ := fun v ↦ ⌊h * ‖γ + (v : E)‖ ^ 2 / 2⌋₊
-  have hg (v : L) : h * ‖γ + (v : E)‖ ^ 2 = 2 * g v := by
-    obtain ⟨m, hm⟩ := hnorm v v.property
-    have hm0 : 0 ≤ m := by
-      have : (0 : ℝ) ≤ 2 * m := hm ▸ by positivity
-      exact_mod_cast (by linarith : (0 : ℝ) ≤ m)
-    lift m to ℕ using hm0
-    have : g v = m := by
-      simp only [g, hm]
-      push_cast
-      rw [mul_div_cancel_left₀ _ two_ne_zero, Nat.floor_natCast]
-    rw [this, hm]
-    norm_cast
+  obtain ⟨g, hg⟩ := exists_nat_mul_norm_add_sq_eq hh.le hnorm
   -- Group the terms by the value of `g`; the fibre of `g` over `m` is the shell of `2m / h`.
   have hfib (m : ℕ) : Subtype.val '' (g ⁻¹' {m}) = cosetShell L γ (2 * m / h) := by
     ext x
@@ -135,10 +175,7 @@ variable [DiscreteTopology L] in
 theorem qExpansion_thetaCoset_coeff (hh : 0 < h)
     (hnorm : ∀ v ∈ L, ∃ m : ℤ, h * ‖γ + v‖ ^ 2 = 2 * m) (m : ℕ) :
     (qExpansion h (thetaCoset L γ)).coeff m = cosetRepresentationNumber L γ (2 * m / h) :=
-  (UpperHalfPlane.qExpansion_coeff_unique hh
-    (UpperHalfPlane.analyticAt_cuspFunction_zero hh
-      (UpperHalfPlane.periodic_comp_ofComplex (thetaCoset_vadd_eq_self L γ hnorm))
-      (mdifferentiable_thetaCoset L γ) (isBoundedAtImInfty_thetaCoset L γ))
+  (UpperHalfPlane.qExpansion_coeff_unique hh (analyticAt_cuspFunction_thetaCoset hnorm)
     (hasSum_thetaCoset_qParam hh hnorm) m).symm
 
 /-! ### Even lattices -/
