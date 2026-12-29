@@ -59,7 +59,7 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   an isomorphism `N ≅ N'` preserves and reflects fundamental classes.
 * `TauCeti.not_isFundamentalClass_zero`: on a nonempty `n`-manifold with nontrivial coefficients,
   the zero class of `Hₙ(M; N)` is not fundamental.
-* `TauCeti.IsFundamentalClass.compactSpace`: a connected Hausdorff `n`-manifold carrying a
+* `TauCeti.IsFundamentalClass.compactSpace`: an `n`-manifold carrying a
   fundamental class with nontrivial coefficients is compact.
 * `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold with
   faithful coefficients over a commutative ring, `r • μ` is fundamental for a fundamental class
@@ -326,17 +326,20 @@ theorem not_isFundamentalClass_zero [Nonempty M] {R : Type u} [Ring R]
   h.singularHomologyToLocalHomology_ne_zero hn (Classical.arbitrary M) (map_zero _)
 
 include hn in
-/-- **A manifold carrying a fundamental class is compact.** On a connected Hausdorff
-`n`-manifold, with nontrivial coefficients, a fundamental class is a nonzero element of
-`Hₙ(M; N)`, while top-degree homology of a noncompact connected manifold vanishes. -/
-theorem IsFundamentalClass.compactSpace [T2Space M] [ConnectedSpace M] {R : Type w} [Ring R]
+/-- **A manifold carrying a fundamental class is compact.** With nontrivial coefficients,
+its nonzero local images force the compact support of the class to contain every point.
+No connectedness or separation assumption is required. -/
+theorem IsFundamentalClass.compactSpace {R : Type u} [Ring R]
     {N : ModuleCat.{w} R} [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
-    (hμ : IsFundamentalClass μ) : CompactSpace M :=
-  have : Nontrivial (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} R) n).obj N).obj
-      (TopCat.of M)) :=
-    ⟨⟨μ, 0, fun h0 ↦ not_isFundamentalClass_zero hn N (h0 ▸ hμ)⟩⟩
-  compactSpace_of_nontrivial_singularHomology N hn le_rfl
+    (hμ : IsFundamentalClass μ) : CompactSpace M := by
+  obtain ⟨K, hK, α, hα⟩ := exists_isCompact_singularHomologyMap_subtypeVal_eq N n μ
+  have hcover : K = Set.univ := Set.eq_univ_of_forall fun x ↦ by
+    by_contra hx
+    exact hμ.singularHomologyToLocalHomology_ne_zero hn x (by
+      rw [← hα]
+      exact singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem N hx α)
+  exact ⟨hcover ▸ hK⟩
 
 include hn in
 /-- **The local image of a fundamental class is free.** On an `n`-manifold, with coefficients `N`
@@ -454,11 +457,7 @@ theorem IsFundamentalClass.existsUnique_eq_smul [T2Space M] [ConnectedSpace M]
     have := Module.subsingleton K
       ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of K K) n : ModuleCat.{w} K)
     exact ⟨0, Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
-  -- The fundamental class is nonzero, so `Hₙ(M; K) ≠ 0` and the connected manifold is compact.
-  have : T1Space M := ChartedSpace.t1Space E M
-  have : Nonempty M := ConnectedSpace.toNonempty
-  have : CompactSpace M := compactSpace_of_nontrivial_singularHomology (ModuleCat.of K K) hn le_rfl
-    (h := ⟨⟨μ, 0, fun h0 ↦ not_isFundamentalClass_zero hn (ModuleCat.of K K) (h0 ▸ hμ)⟩⟩)
+  have : CompactSpace M := hμ.compactSpace hn
   obtain ⟨e, u, hu⟩ := hμ.exists_linearEquiv_isUnit hn (LinearEquiv.refl K K)
   -- In the coordinate `e`, the equation `γ = c • μ` reads `e γ = c * u` for the unit `u = e μ`.
   have key (c : K) : γ = c • μ ↔ c = e γ * ↑u⁻¹ := by

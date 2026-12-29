@@ -11,10 +11,11 @@ public import TauCeti.AlgebraicTopology.Singular.Transfer.Degree
 /-!
 # Betti numbers of finite covers
 
-If every fibre of a covering map `p : X → Y` has `d` points and `d` is nonzero in a field `k`,
+If every fibre of a covering map `p : X → Y` has `d` points and `d` is nonzero in a division ring `k`,
 then the homological transfer is injective (`IsCoveringMap.injective_homologyMap_singularTransfer`).
 Consequently the `n`-th Betti number of the base is at most that of the cover whenever the latter
-is finite-dimensional, and vanishing Betti numbers descend from the cover to the base. No
+is finite-dimensional. Vanishing Betti numbers descend under the same finite-dimensionality
+hypothesis on the degree-`n` homology of the cover. No
 connectedness, regularity or deck action is assumed.
 
 ## References
@@ -33,7 +34,7 @@ universe u
 namespace IsCoveringMap
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {p : X → Y}
-  {k : Type u} [Field k]
+  {k : Type u} [DivisionRing k]
 
 /-- **A finite cover has at least the Betti numbers of its base.** If every fibre of the covering
 has `d` points with `d` nonzero in `k`, and the degree-`n` homology of the cover is
@@ -52,7 +53,8 @@ theorem bettiNumber_le (hp : IsCoveringMap p) {d : ℕ} (hd : ∀ y, Nat.card �
     (hq.injective_homologyMap_singularTransfer hd hdne n)
 
 /-- **Vanishing Betti numbers descend through a finite cover.** If every fibre of the covering has
-`d` points with `d` nonzero in `k`, then `bₙ(X; k) = 0` implies `bₙ(Y; k) = 0`. -/
+`d` points with `d` nonzero in `k`, and `Hₙ(X; k)` is finite-dimensional, then
+`bₙ(X; k) = 0` implies `bₙ(Y; k) = 0`. -/
 theorem bettiNumber_eq_zero (hp : IsCoveringMap p) {d : ℕ} (hd : ∀ y, Nat.card ↥(p ⁻¹' {y}) = d)
     (hdne : (d : k) ≠ 0) {n : ℕ}
     [Module.Finite k

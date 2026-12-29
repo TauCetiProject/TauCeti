@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Manifold
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Manifold
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.CapDuality
-public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 
 /-!
 # Betti numbers and Euler characteristic of a closed four-manifold
@@ -53,9 +52,9 @@ theorem IsFundamentalClass.bettiNumbers_four (hμ : IsFundamentalClass μ)
   have : PathConnectedSpace M := pathConnectedSpace_iff_connectedSpace.mpr inferInstance
   have h₀ := finrank_singularHomology₀_eq_one (k := k) (TopCat.of M)
   have h₄ := (TopCat.of M).finrank_singularHomology_eq_of_bijective_singularCapLinearMap
-    k (p := 0) (q := 4) rfl μ (hμ.bijective_singularCapLinearMap hE rfl)
+    k (p := 0) (q := 4) rfl _ (hμ.bijective_singularCapLinearMap hE rfl)
   have h₃ := (TopCat.of M).finrank_singularHomology_eq_of_bijective_singularCapLinearMap
-    k (p := 1) (q := 3) rfl μ (hμ.bijective_singularCapLinearMap hE rfl)
+    k (p := 1) (q := 3) rfl _ (hμ.bijective_singularCapLinearMap hE rfl)
   have hunit : 𝟙_ (ModuleCat k) = ModuleCat.of k k := rfl
   rw [hunit] at h₄ h₃
   refine ⟨?_, ?_, ?_⟩
