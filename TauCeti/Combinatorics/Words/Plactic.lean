@@ -187,12 +187,12 @@ theorem KnuthEquiv.pairwise_map_eq_imp_lt_iff [PartialOrder β] {f : α → β} 
   cases h with
   | @xzy u v x y z hxy hyz =>
     have hne : (f x = f y → y < x) → f x ≠ f z := fun hlt he =>
-      (hlt ((hf hxy).antisymm (he ▸ hf hyz.le))).not_ge hxy
+      (hlt (hf.eq_of_ge_of_le he hxy hyz.le).symm).not_ge hxy
     simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
     grind
   | @yxz u v x y z hxy hyz =>
     have hne : (f y = f z → z < y) → f x ≠ f z := fun hlt he =>
-      (hlt ((hf hyz).antisymm (he ▸ hf hxy.le))).not_ge hyz
+      (hlt ((hf.eq_of_ge_of_le he hxy.le hyz).trans he)).not_ge hyz
     simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
     grind
 

@@ -61,7 +61,7 @@ this cell (`TauCeti.reverseDualRowInsert`) undoes the last step.
 * `List.dualRSK_map`: dual RSK commutes with relabelling the top letters, and the bottom letters
   by a monotone map, provided that bottom letters with the same image occur in weakly decreasing
   order.
-* `List.bijOn_dualRSK`: dual RSK is a bijection.
+* `List.dualRSK_injOn` and `List.bijOn_dualRSK`: dual RSK is injective, and it is a bijection.
 * `List.SortedLT.getLast?_getD_dualRSK_snd`: the row of the last new cell, read off the recording
   tableau.
 * `List.reverseDualRowInsert_dualRSK_append_singleton_fst` and
@@ -187,17 +187,6 @@ theorem dualRSK_map_eq_map_robinsonSchenstedKnuth {δ : Type*} (g : α → δ) (
     obtain ⟨hins, hidx⟩ := dualRowInsert_map_robinsonSchenstedKnuth_fst hf hws
     simp [ih (pairwise_append.mp hws).1, hins, hidx, appendToRow_map]
 
-/-- A list of pairs is a two-line array exactly when a relabelling of its bottom letters by a
-monotone map `f` gives the two-line array of a `0`-`1` matrix, as long as the bottom letters of each
-fibre of `f` occur in strictly decreasing order. -/
-private theorem sortedLT_map_toLex_map_iff [LinearOrder α] (hf : Monotone f) {ws : List (α × γ)}
-    (hws : (ws.map Prod.snd).Pairwise fun a b => f a = f b → b < a) :
-    ((ws.map (Prod.map id f)).map toLex).SortedLT ↔ (ws.map toLex).SortedLE := by
-  rw [sortedLT_iff_pairwise, sortedLE_iff_pairwise]
-  simp only [map_map, pairwise_map] at hws ⊢
-  exact ⟨fun h => (h.and hws).imp fun h => (hf.toLex_mk_lt_toLex_mk_iff h.2).mp h.1,
-    fun h => (h.and hws).imp fun h => (hf.toLex_mk_lt_toLex_mk_iff h.2).mpr h.1⟩
-
 end Relabelling
 
 /-- **Dual RSK as RSK**: every list of pairs `ws` is obtained from a list `vs`, whose bottom letters
@@ -236,6 +225,7 @@ theorem length_getD_dualRSK_fst (ws : List (α × β)) (i : ℕ) :
     getD_map, length_map]
 
 /-- No row of the recording tableau of dual RSK is empty. -/
+@[simp]
 theorem nil_notMem_dualRSK_snd (ws : List (α × β)) : [] ∉ (dualRSK ws).2 := fun hnil => by
   -- The rows of the recording tableau are as long as those of the insertion tableau.
   obtain ⟨i, hi, hrow⟩ := getElem_of_mem hnil
@@ -277,7 +267,7 @@ theorem dualRSK_map {γ δ : Type*} [LinearOrder δ] (g : α → γ) {f : β →
 
 /-- **The recording tableau of dual RSK is a tableau**, for a list of pairs that is strictly
 increasing in the lexicographic order. Such lists are the two-line arrays of `0`-`1` matrices. -/
-theorem SortedLT.isTableauRows_dualRSK_snd [LinearOrder α] {ws : List (α × β)}
+theorem SortedLT.isTableauRows_dualRSK_snd [PartialOrder α] {ws : List (α × β)}
     (h : (ws.map toLex).SortedLT) : (dualRSK ws).2.IsTableauRows := by
   obtain ⟨vs, rfl, hfib, hvs⟩ := exists_dualRSK_eq_map_robinsonSchenstedKnuth ws
   rw [hvs]
@@ -289,7 +279,7 @@ theorem SortedLT.isTableauRows_dualRSK_snd [LinearOrder α] {ws : List (α × β
 /-- **The row of the last new cell** can be read off the recording tableau: for the two-line array
 of a `0`-`1` matrix ending in `(a, b)`, it is the highest row of the recording tableau that ends in
 the last top letter `a`. -/
-theorem SortedLT.getLast?_getD_dualRSK_snd [LinearOrder α] {ws : List (α × β)} {a : α} {b : β}
+theorem SortedLT.getLast?_getD_dualRSK_snd [PartialOrder α] {ws : List (α × β)} {a : α} {b : β}
     (h : ((ws ++ [(a, b)]).map toLex).SortedLT) :
     ((dualRSK (ws ++ [(a, b)])).2.getD (dualRowInsertIndex b (dualRSK ws).1) []).getLast? =
         some a ∧
@@ -376,8 +366,8 @@ private theorem exists_monotone_map_eq_numberRows {γ : Type*} [LinearOrder γ] 
   classical
   -- The letter `x` is numbered by the first row with an entry of its fibre that is at least `x`.
   refine ⟨fun x => toLex (f x, T.findIdx fun row => ∃ y ∈ row, f y = f x ∧ x ≤ y),
-    fun x x' hx => Prod.Lex.toLex_le_toLex.mpr <| (hf hx).lt_or_eq.imp_right fun he =>
-      ⟨he, findIdx_le_findIdx fun row _ => ?_⟩, rfl, ext_getElem (by simp [numberRows]) ?_⟩
+    monotone_toLex_mk_iff.mpr ⟨hf, fun _ _ hx he => findIdx_le_findIdx fun row _ => ?_⟩, rfl,
+    ext_getElem (by simp [numberRows]) ?_⟩
   · simpa using fun y hy hyx hxy => ⟨y, hy, hyx.trans he.symm, hx.trans hxy⟩
   intro i hi _
   have hi : i < T.length := by simpa using hi
@@ -412,9 +402,11 @@ private theorem exists_robinsonSchenstedKnuth_eq_numberRows (ws : List (α × β
     hT, h]
   simp
 
-/-- **Inverting dual RSK by RSK**: if the insertion tableau of `vs` under RSK is `L` with entries
-numbered by their rows, then forgetting the numbers gives a list of pairs with insertion tableau `L`
-under dual RSK and the recording tableau of `vs`. -/
+/-- **Inverting dual RSK by RSK**: let every row of `L` be strictly increasing. If the insertion
+tableau of `vs` under RSK is `L` with entries numbered by their rows, then forgetting the numbers
+gives a list of pairs with insertion tableau `L` under dual RSK and the recording tableau of `vs`.
+Moreover, the bottom letters `(v, i)` of `vs` strictly decrease along `vs` as long as `v` is the
+same. -/
 private theorem dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
     {vs : List (α × (β ×ₗ ℕ))} {L : List (List β)} (hL : ∀ row ∈ L, row.SortedLT)
     (h : (robinsonSchenstedKnuth vs).1 = numberRows L) :
@@ -428,6 +420,25 @@ private theorem dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
     map_numberRows]
   simp
 
+/-- **Dual RSK is injective** on the two-line arrays of `0`-`1` matrices, that is, on the lists of
+pairs that strictly increase in the lexicographic order. -/
+theorem dualRSK_injOn [PartialOrder α] :
+    Set.InjOn (dualRSK (α := α) (β := β)) {ws | (ws.map toLex).SortedLT} := by
+  intro ws hws ws' hws' h
+  -- The two arrays come from arrays with the same tableaux under RSK.
+  obtain ⟨vs, rfl, hvs⟩ := exists_robinsonSchenstedKnuth_eq_numberRows ws
+  obtain ⟨vs', rfl, hvs'⟩ := exists_robinsonSchenstedKnuth_eq_numberRows ws'
+  have hsorted {us : List (α × (β ×ₗ ℕ))}
+      (hus : ((us.map (Prod.map id (Prod.fst ∘ ofLex))).map toLex).SortedLT)
+      (h : (robinsonSchenstedKnuth us).1 =
+        numberRows (dualRSK (us.map (Prod.map id (Prod.fst ∘ ofLex)))).1) :
+      (us.map toLex).SortedLE :=
+    (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex
+      (dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
+        (isDualTableauRows_dualRSK_fst _).sortedLT h).1).mp hus
+  rw [robinsonSchenstedKnuth_injOn (hsorted hws congr(($hvs).1)) (hsorted hws' congr(($hvs').1))
+    (by rw [hvs, hvs', h])]
+
 /-- **Dual RSK is a bijection** from the two-line arrays of `0`-`1` matrices, that is, the lists of
 pairs that strictly increase in the lexicographic order, onto the pairs of a dual tableau and a
 tableau of the same shape. The dual tableaux are the transposes of the tableaux
@@ -437,28 +448,15 @@ theorem bijOn_dualRSK [LinearOrder α] :
       {p | p.1.IsDualTableauRows ∧ p.2.IsTableauRows ∧
         ∀ i, (p.1.getD i []).length = (p.2.getD i []).length} := by
   refine ⟨fun ws h => ⟨isDualTableauRows_dualRSK_fst ws, h.isTableauRows_dualRSK_snd,
-    length_getD_dualRSK_fst ws⟩, fun ws hws ws' hws' h => ?_, fun p ⟨hP, hQ, hlen⟩ => ?_⟩
-  · -- The two arrays come from arrays with the same tableaux under RSK.
-    obtain ⟨vs, rfl, hvs⟩ := exists_robinsonSchenstedKnuth_eq_numberRows ws
-    obtain ⟨vs', rfl, hvs'⟩ := exists_robinsonSchenstedKnuth_eq_numberRows ws'
-    have hsorted {us : List (α × (β ×ₗ ℕ))}
-        (hus : ((us.map (Prod.map id (Prod.fst ∘ ofLex))).map toLex).SortedLT)
-        (h : (robinsonSchenstedKnuth us).1 =
-          numberRows (dualRSK (us.map (Prod.map id (Prod.fst ∘ ofLex)))).1) :
-        (us.map toLex).SortedLE :=
-      (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex
-        (dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
-          (isDualTableauRows_dualRSK_fst _).sortedLT h).1).mp hus
-    rw [robinsonSchenstedKnuth_injOn (hsorted hws congr(($hvs).1)) (hsorted hws' congr(($hvs').1))
-      (by rw [hvs, hvs', h])]
-  · obtain ⟨vs, hvs, h⟩ := (exists_robinsonSchenstedKnuth_eq_iff
-      (p := (numberRows p.1, p.2))).mpr ⟨hP.numberRows, hQ, fun i => by
-        rw [← hlen, ← length_map (f := Prod.fst ∘ ofLex),
-          ← getD_map (f := map (Prod.fst ∘ ofLex)), map_numberRows, map_nil]⟩
-    obtain ⟨hfib, hdual⟩ := dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows hP.sortedLT
-      congr(($h).1)
-    exact ⟨_, (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex hfib).mpr hvs,
-      by rw [hdual, h]⟩
+    length_getD_dualRSK_fst ws⟩, dualRSK_injOn, fun p ⟨hP, hQ, hlen⟩ => ?_⟩
+  obtain ⟨vs, hvs, h⟩ := (exists_robinsonSchenstedKnuth_eq_iff
+    (p := (numberRows p.1, p.2))).mpr ⟨hP.numberRows, hQ, fun i => by
+      rw [← hlen, ← length_map (f := Prod.fst ∘ ofLex),
+        ← getD_map (f := map (Prod.fst ∘ ofLex)), map_numberRows, map_nil]⟩
+  obtain ⟨hfib, hdual⟩ := dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows hP.sortedLT
+    congr(($h).1)
+  exact ⟨_, (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex hfib).mpr hvs,
+    by rw [hdual, h]⟩
 
 /-- **Dual RSK**: the bijection from the two-line arrays of `0`-`1` matrices onto the pairs of a
 dual tableau and a tableau of the same shape. -/

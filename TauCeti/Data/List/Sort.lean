@@ -10,8 +10,10 @@ public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Data.List.GetD
 import Mathlib.Data.List.Chain
+import TauCeti.Order.Prod
 
 /-!
 # Increasing lists and insertion sort
@@ -47,6 +49,13 @@ and `List.insertionSort` from `Mathlib.Data.List.Sort`, with the permutation
 `List.perm_insertionSort`; no transitivity of the relation is needed. In particular, every list
 can be rearranged so that its image under a map to a total preorder is weakly increasing
 (`List.exists_perm_sortedLE_map`).
+
+## Lexicographically sorted lists of pairs
+
+Let `f` be a monotone map. If the second components with the same image under `f` strictly decrease
+along a list of pairs, then applying `f` to the second components gives a strictly increasing list
+for the lexicographic order exactly when the list is weakly increasing
+(`List.sortedLT_map_toLex_map_iff`).
 -/
 
 public section
@@ -222,5 +231,17 @@ theorem exists_perm_sortedLE_map {δ : Type*} [Preorder δ] [@Std.Total δ (· �
   exact ⟨l', hperm, sortedLE_iff_isChain.mpr ((isChain_map f).mpr hl')⟩
 
 end Chain
+
+/-- Let `f` be a monotone map, and `ws` a list of pairs whose second components strictly decrease
+along the list on each fibre of `f`. Then applying `f` to the second components gives a strictly
+increasing list for the lexicographic order exactly when `ws` is weakly increasing for it. -/
+theorem sortedLT_map_toLex_map_iff {β γ : Type*} [LinearOrder β] [PartialOrder γ] {f : β → γ}
+    (hf : Monotone f) {ws : List (α × β)}
+    (hws : (ws.map Prod.snd).Pairwise fun a b => f a = f b → b < a) :
+    ((ws.map (Prod.map id f)).map toLex).SortedLT ↔ (ws.map toLex).SortedLE := by
+  rw [sortedLT_iff_pairwise, sortedLE_iff_pairwise]
+  simp only [map_map, pairwise_map] at hws ⊢
+  exact ⟨fun h => (h.and hws).imp fun h => (hf.toLex_mk_lt_toLex_mk_iff h.2).mp h.1,
+    fun h => (h.and hws).imp fun h => (hf.toLex_mk_lt_toLex_mk_iff h.2).mpr h.1⟩
 
 end List
