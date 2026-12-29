@@ -44,6 +44,8 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.NatTrans
 
+section Cokernel
+
 variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
 
 /-- If `S` is exact with `S.g` an epimorphism, `ι.app S.X₃` is a monomorphism, `G` preserves zero
@@ -67,11 +69,14 @@ theorem shortExact_map_cokernelFunctor [G.PreservesZeroMorphisms] {S : ShortComp
       ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₃).symm (cokernelIsCokernel _)))
 
 /-- If `G` is exact and the components of `ι` are monomorphisms, then `X ↦ coker (ι_X)` is exact. -/
-instance preservesHomology_cokernelFunctor [G.Additive] [∀ X, Mono (ι.app X)]
+instance preservesHomology_cokernelFunctor [∀ X, Mono (ι.app X)]
     [PreservesFiniteLimits G] [PreservesFiniteColimits G] : ι.cokernelFunctor.PreservesHomology :=
+  have := G.additive_of_preserves_binary_products
   ((Functor.exact_tfae ι.cokernelFunctor).out 1 3).1 fun (S : ShortComplex C) (hS : S.ShortExact) ↦
     have := hS.epi_g
     ι.shortExact_map_cokernelFunctor hS.exact (hS.map_of_exact G)
+
+end Cokernel
 
 section Iterates
 
@@ -95,30 +100,48 @@ instance preservesHomology_cosyzygyFunctor [η.cokernelFunctor.PreservesHomology
 
 end Iterates
 
-/-- If `X ↦ coker (ι_X)` is exact, then the cosyzygies of a short exact sequence form short exact
-sequences. -/
-theorem shortExact_map_cosyzygyFunctor [ι.cokernelFunctor.Additive]
+section ShortExact
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasCokernels C]
+  {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
+
+/-- If the cokernel functor preserves homology, cosyzygies preserve short exact sequences. -/
+theorem shortExact_map_cosyzygyFunctor [ι.cokernelFunctor.PreservesZeroMorphisms]
     [ι.cokernelFunctor.PreservesHomology] {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     (S.map (ι.cosyzygyFunctor n)).ShortExact := by
-  induction n with
-  | zero => exact hS
-  | succ n ih =>
-    have h := (Functor.exact_tfae ι.cokernelFunctor).out 1 3
-    exact h.2 inferInstance _ ih
+  have := hS.mono_f
+  have := hS.epi_g
+  exact hS.map (ι.cosyzygyFunctor n)
 
-variable [G.Additive] [ι.cokernelFunctor.PreservesHomology]
-variable [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+end ShortExact
 
-/-- If `G` and `X ↦ coker (ι_X)` are exact, then the resolutions of a short exact sequence form a
-short exact sequence of complexes. -/
-theorem shortExact_map_resolution {S : ShortComplex C} (hS : S.ShortExact) :
-    (S.map ι.resolution).ShortExact :=
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
-    (ι.shortExact_map_cosyzygyFunctor hS n).map_of_exact G
+section Resolution
 
-/-- **The functorial resolution of an exact functor is exact**, if `X ↦ coker (ι_X)` is exact. By
-`preservesHomology_cokernelFunctor`, it is enough that the components of `ι` are monomorphisms. -/
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasCokernels C] {G : C ⥤ C}
+  (ι : 𝟭 C ⟶ G) [G.PreservesZeroMorphisms]
+
+/-- The resolution maps zero morphisms to zero in every degree. -/
+instance preservesZeroMorphisms_resolution : ι.resolution.PreservesZeroMorphisms where
+  map_zero X Y := by
+    ext n
+    simp only [resolution_map_f, Functor.map_zero, HomologicalComplex.zero_f]
+
+end Resolution
+
+variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
+  [G.PreservesZeroMorphisms] [G.PreservesHomology] [ι.cokernelFunctor.PreservesHomology]
+
+/-- The resolution preserves homology if both functors in each degree do. -/
 instance preservesHomology_resolution : ι.resolution.PreservesHomology :=
-  ((Functor.exact_tfae ι.resolution).out 1 3).1 fun _ hS ↦ ι.shortExact_map_resolution hS
+  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
+    HomologicalComplex.exact_of_degreewise_exact _ fun n ↦
+      (hS.map (ι.cosyzygyFunctor n)).map G
+
+/-- If `G` and `X ↦ coker (ι_X)` preserve homology, resolutions preserve short exact sequences. -/
+theorem shortExact_map_resolution {S : ShortComplex C} (hS : S.ShortExact) :
+    (S.map ι.resolution).ShortExact := by
+  have := hS.mono_f
+  have := hS.epi_g
+  exact hS.map ι.resolution
 
 end CategoryTheory.NatTrans

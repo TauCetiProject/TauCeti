@@ -88,6 +88,36 @@ section WeakDuality
 
 variable [PseudoEMetricSpace X]
 
+/-- For two measures of equal mass, the integrals of an integrable vector-valued
+`L`-Lipschitz function differ in norm by at most `L` times the `1`-Wasserstein distance. -/
+theorem _root_.LipschitzWith.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} {L : ℝ≥0}
+    (hL : LipschitzWith L f) (hμν : μ univ = ν univ) (hμ : Integrable f μ) (hν : Integrable f ν) :
+    ENNReal.ofReal ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤ L * wassersteinEDist 1 μ ν := by
+  rcases eq_or_ne L 0 with rfl | hL₀
+  · obtain ⟨c, hc⟩ := Function.isConst_iff_exists_eq_const.mp ((LipschitzWith.zero_iff _).mp hL)
+    rw [hc]
+    by_cases hE : CompleteSpace E
+    · simp [Function.const_apply, Measure.real, hμν]
+    · simp [integral_of_not_completeSpace hE]
+  have hL₀' : (L : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hL₀
+  -- For every coupling, the norm of the difference is at most `L` times its `L¹` transport cost.
+  have hπ : ∀ π, IsCoupling π μ ν →
+      ENNReal.ofReal ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤
+        L * eLpNorm (fun z : X × X ↦ edist z.1 z.2) 1 π := by
+    intro π hπ
+    refine le_trans ?_ (mul_le_mul_right (lintegral_eNorm_le_eLpNorm_one
+      (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)) (L : ℝ≥0∞))
+    rw [hπ.integral_sub_integral_eq hμ hν, ofReal_norm,
+      ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z ↦ ?_)
+    rw [← eDist_eq_eNorm_sub, eNorm_eq_self]
+    exact hL.edist_le_mul z.1 z.2
+  rw [← ENNReal.mul_div_cancel hL₀' ENNReal.coe_ne_top
+    (b := ENNReal.ofReal ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖)]
+  gcongr
+  exact le_wassersteinEDist fun π hπ' ↦ ENNReal.div_le_of_le_mul' (hπ π hπ')
+
 /-- **Kantorovich–Rubinstein weak duality.** The difference of the expectations of an integrable
 `1`-Lipschitz real function under two measures is at most their `1`-Wasserstein distance. No
 measurability of the ground distance and no finiteness of the measures is needed. -/

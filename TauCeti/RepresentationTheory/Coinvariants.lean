@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # The coinvariant kernel of representations
@@ -56,7 +58,19 @@ complexes of representations of `G ⧸ S`.
 Coinvariants are also functorial in the monoid: for `f : G →* H` and a representation `B` of `H`,
 the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (res f B)_G ⟶ B_H`.
 
+## Main definitions
+
+* `Representation.augmentationSpan`: for a monoid representation and a submodule `W`, the span
+  of the differences `ρ g w - w` with `w ∈ W`.
+
 ## Main results
+
+* `Representation.augmentationSpan_top`: for the whole module this span is the coinvariant kernel.
+* `Representation.augmentationSpan_induction`: a predicate on this span follows from its values
+  on the generators and closure under addition.
+* `Representation.IntertwiningMap.augmentationSpan_le_comap`: an intertwining map carrying one
+  submodule into another carries the corresponding spans into one another.
+* `Representation.augmentationSpan_le_ker_norm`: for a finite group the norm vanishes on the span.
 
 * `Representation.coinvariantsKer_eq_map_ker_augmentation_smul_top`: the coinvariant kernel is
   the augmentation ideal times `ρ.asModule`, transported along `ρ.asModuleEquiv`.
@@ -153,6 +167,76 @@ section Augmentation
 
 variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
+
+variable (W : Submodule k V)
+
+/-- The span of the elements `ρ g w - w` for `g` in `G` and `w` in the submodule `W`. It is the
+augmentation ideal times `W` when `W` is stable under `G`. -/
+def augmentationSpan : Submodule k V :=
+  ⨆ g, W.map (ρ g - LinearMap.id)
+
+/-- Express `augmentationSpan` as a sum of images of `W`. -/
+theorem augmentationSpan_def :
+    ρ.augmentationSpan W = ⨆ g, W.map (ρ g - LinearMap.id) := (rfl)
+
+variable {ρ W} in
+/-- The generators of `augmentationSpan`. -/
+theorem sub_mem_augmentationSpan (g : G) {w : V} (hw : w ∈ W) :
+    ρ g w - w ∈ ρ.augmentationSpan W := by
+  rw [augmentationSpan_def]
+  exact Submodule.mem_iSup_of_mem g ⟨w, hw, by rw [LinearMap.sub_apply, LinearMap.id_apply]⟩
+
+variable {ρ W} in
+/-- To prove a predicate on the relative span, it suffices to prove it on the generators
+and to show that it is preserved by addition. -/
+@[elab_as_elim]
+theorem augmentationSpan_induction {p : V → Prop} {x : V} (hx : x ∈ ρ.augmentationSpan W)
+    (hgen : ∀ g, ∀ w ∈ W, p (ρ g w - w))
+    (hadd : ∀ x y, p x → p y → p (x + y)) : p x := by
+  rw [augmentationSpan_def] at hx
+  have hzero : p 0 := by simpa only [map_zero, sub_zero] using hgen 1 0 W.zero_mem
+  refine Submodule.iSup_induction _ (motive := p) hx ?_ hzero hadd
+  rintro g _ ⟨w, hw, rfl⟩
+  rw [LinearMap.sub_apply, LinearMap.id_apply]
+  exact hgen g w hw
+
+variable {ρ W} in
+/-- `augmentationSpan ρ W` lies in a submodule exactly when all its generators do. -/
+theorem augmentationSpan_le_iff {U : Submodule k V} :
+    ρ.augmentationSpan W ≤ U ↔ ∀ g, ∀ w ∈ W, ρ g w - w ∈ U := by
+  rw [augmentationSpan_def, iSup_le_iff]
+  apply forall_congr'
+  intro g
+  rw [Submodule.map_le_iff_le_comap]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, LinearMap.sub_apply,
+    LinearMap.id_apply]
+
+/-- For `W = V` the span is the kernel of the map to the coinvariants. -/
+@[simp]
+theorem augmentationSpan_top : ρ.augmentationSpan ⊤ = Coinvariants.ker ρ := by
+  refine le_antisymm (augmentationSpan_le_iff.2 fun g w _ ↦ Coinvariants.sub_mem_ker g w) ?_
+  rw [Coinvariants.ker, Submodule.span_le]
+  rintro _ ⟨⟨g, w⟩, rfl⟩
+  exact sub_mem_augmentationSpan g Submodule.mem_top
+
+/-- The span `augmentationSpan ρ W` lies in the kernel of the norm. -/
+theorem augmentationSpan_le_ker_norm {G : Type*} [Group G] [Fintype G]
+    (ρ : Representation k G V) (W : Submodule k V) :
+    ρ.augmentationSpan W ≤ LinearMap.ker ρ.norm :=
+  augmentationSpan_le_iff.2 fun g w _ ↦ by simp
+
+variable {ρ W} in
+/-- A morphism of pairs maps the relative augmentation span into the corresponding span. -/
+theorem IntertwiningMap.augmentationSpan_le_comap {V' : Type*} [AddCommGroup V'] [Module k V']
+    {σ : Representation k G V'} {W' : Submodule k V'} (f : IntertwiningMap ρ σ)
+    (hf : W ≤ W'.comap f.toLinearMap) :
+    ρ.augmentationSpan W ≤ (σ.augmentationSpan W').comap f.toLinearMap := by
+  rw [augmentationSpan_def, augmentationSpan_def]
+  refine Submodule.iSup_map_le_comap_iSup_map hf ?_
+  intro g x
+  rw [LinearMap.sub_apply, LinearMap.sub_apply, map_sub, LinearMap.id_apply,
+    LinearMap.id_apply, IntertwiningMap.toLinearMap_apply,
+    IntertwiningMap.toLinearMap_apply ρ σ f (ρ g x), f.isIntertwining]
 
 /-- On coinvariants, the monoid-algebra action is scalar multiplication by augmentation. -/
 @[simp]
@@ -415,14 +499,16 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 `g ∈ s`. -/
 theorem coinvariantsKer_eq_iSup_range {s : Set G} (hs : Subgroup.closure s = ⊤) :
     Coinvariants.ker ρ = ⨆ g ∈ s, LinearMap.range (ρ g - LinearMap.id) := by
-  refine le_antisymm (Submodule.span_le.2 ?_) <|
-    iSup₂_le fun g _ _ ⟨v, hv⟩ ↦ Coinvariants.mem_ker_of_eq g v _ hv
-  rintro _ ⟨⟨g, v⟩, rfl⟩
+  refine le_antisymm ?_ <| iSup₂_le fun g _ _ ⟨v, hv⟩ ↦ Coinvariants.mem_ker_of_eq g v _ hv
+  rw [← augmentationSpan_top, augmentationSpan_le_iff]
+  intro g v _
   induction hs.ge (Subgroup.mem_top g) using Subgroup.closure_induction generalizing v with
   | mem g hg => exact Submodule.mem_iSup_of_mem g (Submodule.mem_iSup_of_mem hg ⟨v, rfl⟩)
   | one => simp
-  | mul g h _ _ hg hh => simpa [sub_add_sub_cancel] using add_mem (hg (ρ h v)) (hh v)
-  | inv g _ hg => simpa using neg_mem (hg (ρ g⁻¹ v))
+  | mul g h _ _ hg hh =>
+      simpa [sub_add_sub_cancel] using add_mem (hg (ρ h v) Submodule.mem_top)
+        (hh v Submodule.mem_top)
+  | inv g _ hg => simpa using neg_mem (hg (ρ g⁻¹ v) Submodule.mem_top)
 
 /-- If `g` generates `G`, the coinvariant kernel of `ρ` is the range of `ρ g - 1`. Unlike
 `Representation.FiniteCyclicGroup.coinvariantsKer_eq_range`, `G` need not be finite. -/

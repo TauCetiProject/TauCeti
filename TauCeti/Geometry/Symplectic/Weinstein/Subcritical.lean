@@ -10,7 +10,7 @@ import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.Flow.RestPoint
-import TauCeti.Geometry.Symplectic.Liouville.VectorField.MorseIndex
+import TauCeti.Geometry.Symplectic.Weinstein.Handle.Basic
 import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
@@ -170,14 +170,8 @@ variable [I.Boundaryless]
 /-- **The zeros of the Liouville field of a Weinstein manifold have index at most half the
 dimension.** The Riemannian metric need not be continuous. -/
 theorem two_mul_manifoldMorseIndex_le_finrank (h : IsWeinstein σ α Z φ) (hp : Z p = 0) :
-    2 * manifoldMorseIndex I φ p ≤ finrank ℝ E := by
-  obtain ⟨W, hW⟩ := h.exists_isLiouvilleCompletion
-  exact (hW.isLiouvilleVectorField h.interior_eq).two_mul_manifoldMorseIndex_le_finrank
-    (hW.isNondegenerate.nondegenerate_bilinFormAt p) (h.contMDiff.of_le (by simp)) hp
-    (h.isMorse.contMDiff.of_le (by simp) p) (h.eq_zero_iff.1 hp) (.of_forall fun x ↦ by
-      by_cases hx : Z x = 0
-      · rw [hx, map_zero]
-      · exact (h.mvfderiv_apply_pos hx).le)
+    2 * manifoldMorseIndex I φ p ≤ finrank ℝ E :=
+  (h.isWeinsteinHandleAt hp).two_mul_le_finrank
 
 /-- **The subcritical part of the skeleton is closed when the cocores are closed.** Let the unstable
 set of every zero of the Liouville field whose Morse index is half the dimension be closed, for
