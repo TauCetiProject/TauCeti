@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
 import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.Algebra.Lie.Weights.InvariantForm
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
-import TauCeti.RingTheory.Invariant.OrbitSeparation
+import TauCeti.RingTheory.Invariant.Orbit.Separation
 
 /-!
 # Dot-invariant and Weyl-invariant polynomials separate orbits

@@ -69,6 +69,7 @@ whose cones are acyclic.
 * `CategoryTheory.ShortComplex.Splitting.mappingConeGHomotopyEquiv`: for a short complex of
   cochain complexes split by chain maps, the mapping cone of the split epimorphism `S.g` is
   homotopy equivalent to `S.X₁⟦1⟧`.
+* `Homotopy.shift_hom`: the components of the shift of a homotopy of cochain maps.
 * `HomotopyEquiv.shift`: the shift of a homotopy equivalence of cochain complexes.
 
 ## Mapping cones of natural transformations and shifts
@@ -1040,6 +1041,19 @@ lemma mappingConeFunctorMapTriangleIso_inv_hom₃ :
   (rfl)
 
 end CategoryTheory.NatTrans
+
+namespace Homotopy
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {K L : CochainComplex C ℤ}
+
+/-- The shift by `n` of a homotopy between cochain maps has the components of the homotopy, with the
+sign `(-1)^n`. -/
+@[simp]
+lemma shift_hom {φ₁ φ₂ : K ⟶ L} (h : Homotopy φ₁ φ₂) (n p q : ℤ) :
+    (h.shift n).hom p q = n.negOnePow • h.hom (p + n) (q + n) :=
+  (rfl)
+
+end Homotopy
 
 namespace HomotopyEquiv
 

@@ -146,6 +146,18 @@ theorem liftBaseChange_comp_diagDiff (a : A) (D : M →ₗ[R] N) :
   ext x
   simp
 
+/-- Under the base-change adjunction, iterated diagonal differences correspond to iterated
+commutators. -/
+theorem liftBaseChange_comp_list_prod_diagDiff {m : ℕ} (a : Fin m → A) (D : M →ₗ[R] N) :
+    D.liftBaseChange A ∘ₗ (List.ofFn fun i ↦ diagDiff R (a i)).prod =
+      ((List.ofFn fun i ↦ smulCommutator R (a i)).prod D).liftBaseChange A := by
+  induction m generalizing D with
+  | zero => ext x; simp
+  | succ m ih =>
+    simp only [List.ofFn_succ, List.prod_cons]
+    rw [(commute_smulCommutator_list_prod _ _).eq, mul_apply_eq_comp, ← ih,
+      ← liftBaseChange_comp_diagDiff, LinearMap.comp_assoc, Module.End.mul_eq_comp]
+
 end DiagDiff
 
 /-! ### The diagonal relation submodule -/
@@ -602,6 +614,14 @@ theorem transition_jet {n m : ℕ} (h : n ≤ m) (x : M) :
 theorem transition_surjective {n m : ℕ} (h : n ≤ m) :
     Function.Surjective (transition R (A := A) (M := M) h) :=
   Submodule.factor_surjective (principalPartsRel_antitone h)
+
+/-- The kernel of the transition map `P^m(M) → P^n(M)` consists of the classes of the relations of
+order `n`. -/
+theorem ker_transition {n m : ℕ} (h : n ≤ m) :
+    LinearMap.ker (transition R (A := A) (M := M) h) =
+      (principalPartsRel R A M n).map (mkQ R A M m) :=
+  -- `transition` is by definition the map `Submodule.mapQ` induced by the identity.
+  Submodule.ker_mapQ _ _ .id (principalPartsRel_antitone h)
 
 @[simp]
 theorem transition_rfl {m : ℕ} :

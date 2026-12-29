@@ -208,21 +208,15 @@ theorem isIntegralElem_fontaineThetaShifted [IsDomain (PreTilt A p)] (hpA : (p :
   let _ : Algebra ℤ_[p] A :=
     ((fontaineTheta A p).comp (TauCeti.WittVector.padicIntHom p (PreTilt A p))).toAlgebra
   let T := integralClosure ℤ_[p] A
-  -- the constants: `W(𝔽_q)` is a finite `ℤ_p`-module, so its image under `θ` is integral
+  -- the constants: `W(𝔽_q)` is integral over `ℤ_p`, so its image under `θ` is integral
   have hC (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
       TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C a)) ∈ T := by
     obtain ⟨b, hb⟩ := c.exists_fontaineThetaShifted_seriesMap_C_eq n a
-    have _ := finite_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-    have _ := perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-    let _ : Algebra ℤ_[p] (WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :=
-      (TauCeti.WittVector.padicIntHom p _).toAlgebra
-    have _ := TauCeti.WittVector.instFinitePadicInt p (frobeniusFixedSubring (PreTilt A p) p f)
-    rw [hb]
-    refine (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) b).map_of_comp_eq (RingHom.id ℤ_[p])
-      (thetaConst p A f) ?_
-    ext x
-    simp only [RingHom.comp_apply, RingHom.id_apply, RingHom.algebraMap_toAlgebra,
-      thetaConst_apply, TauCeti.WittVector.map_padicIntHom]
+    let _ : Algebra ℤ_[p] (WittVector p (PreTilt A p)) :=
+      (TauCeti.WittVector.padicIntHom p (PreTilt A p)).toAlgebra
+    rw [hb, thetaConst_apply]
+    exact (TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring c.f_ne_zero b).map_of_comp_eq
+      (RingHom.id ℤ_[p]) (fontaineTheta A p) rfl
   -- `θ_n(z)` is a root of a monic polynomial with coefficients values on the constants
   have hz : TauCeti.WittVector.fontaineThetaShifted A p n c.z ∈ T := by
     obtain ⟨w, hw⟩ := c.exists_fontaineThetaShifted_eq_sum hpA n (⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e))

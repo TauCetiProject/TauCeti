@@ -50,6 +50,8 @@ the random walk.
   `w(T) / Z`, and every other edge set has mass `0`.
 * `TauCeti.ElectricalNetwork.ae_ust_mem_spanningTrees`: the weighted uniform spanning tree is
   almost surely a spanning tree.
+* `TauCeti.ElectricalNetwork.ust_congr`: the weighted uniform spanning tree does not depend on the
+  loops of the network.
 * `TauCeti.ElectricalNetwork.integral_ust`, `TauCeti.ElectricalNetwork.lintegral_ust`:
   `∫ f ∂(N.ust) = ∑_T (w(T) / Z) • f T`, and the same formula for lower integrals.
 * `TauCeti.ElectricalNetwork.sum_ust_real_mem`: on a connected network on `n` vertices, the
@@ -115,6 +117,23 @@ theorem ust_eq_sum :
   rw [ust_def, finiteBoltzmannMeasure_def, finite_toSet_toFinset]
 
 end Def
+
+/-- **Loops do not matter.** Two networks with the same conductances between distinct vertices have
+the same weighted uniform spanning tree: no spanning tree contains a loop. -/
+theorem ust_congr {N N' : ElectricalNetwork V} (h : ∀ x y, x ≠ y → N.cond x y = N'.cond x y) :
+    N.ust = N'.ust := by
+  classical
+  have hG : N.graph = N'.graph := by
+    ext x y
+    simp only [graph_adj]
+    exact and_congr_right fun hxy => by rw [h x y hxy]
+  have hS : N.graph.spanningTrees = N'.graph.spanningTrees := by congr!
+  have hw : ∀ T ∈ N'.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = ∏ e ∈ T, N'.edgeCond e := by
+    refine fun T hT => prod_congr rfl fun e he => ?_
+    induction e using Sym2.ind with
+    | _ x y => simpa using h x y (adj_of_mk_mem_spanningTrees hT he).ne
+  rw [ust_eq_sum, ust_eq_sum, hS, sum_congr rfl hw]
+  exact sum_congr rfl fun T hT => by rw [hw T hT]
 
 /-- On a disconnected network there is no spanning tree, and the weighted uniform spanning tree
 is the zero measure. -/
@@ -351,11 +370,9 @@ theorem ust_unitNetwork_singleton [Fintype G.edgeSet] {T : Finset (Sym2 V)}
   have hS : G.unitNetwork.graph.spanningTrees = G.spanningTrees := by
     ext; simp [subset_iff]
   -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
-  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := by
-    refine fun T hT => prod_eq_one fun e he => ?_
-    have hadj := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
-    induction e using Sym2.ind with
-    | _ x y => simpa using hadj
+  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := fun T hT =>
+    G.unitNetwork.prod_edgeCond_eq_one_of_cond_eq_one (fun x y h => by simpa using h)
+      (Set.subset_toFinset.1 (mem_spanningTrees.1 (hS ▸ hT)).1)
   have hpos : (0 : ℝ) < G.numSpanningTrees :=
     Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 (spanningTrees_nonempty_iff.1 ⟨T, hT⟩))
   rw [G.unitNetwork.ust_singleton_of_mem (hS ▸ hT), hS, hw T hT, sum_congr rfl hw, sum_const,

@@ -44,6 +44,13 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
   limiting Lévy process exists.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sup_nnnorm_sub_div_levy`: the largest
   normalized step up to time `T` converges in distribution to the largest jump of `Y` on `[0, T]`.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_firstPassage_pi_levy`: the first-passage times
+  of the normalized walk above countably many levels, divided by `n`, converge jointly in
+  distribution to those of `Y`, if the first-passage time above each of these levels is almost
+  surely J1-continuous at `Y`.
+* `ProbabilityTheory.iIndepFun.countable_setOf_not_tendstoInDistribution_firstPassage_levy`: the
+  first-passage time above a level, divided by `n`, converges in distribution to that of `Y`, for
+  all but countably many levels.
 * `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stepPath`: the convergence of the
   paths, for a law in the domain of attraction of `ν` and some norming and centering constants.
 
@@ -59,7 +66,7 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
 public section
 
 open Filter Finset MeasureTheory TauCeti TauCeti.Cadlag
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -147,6 +154,44 @@ theorem tendstoInDistribution_sup_nnnorm_sub_div_levy (hξ : iIndepFun ξ P)
     exact (Y ω).isCadlag.inseparable_leftLim_iff.1 (.of_eq hω)
   simpa only [stepPath_sum_range_sub_mul_div, maxJump_stepPath_sum_range] using
     (hξ.tendstoInDistribution_stepPath_levy hident h hY hY1).cadlag_maxJump_apply hcont
+
+/-- **First-passage times converge to those of the Lévy process.** Let `ξ 0, ξ 1, …` be independent
+identically distributed real random variables with partial sums `S j`, such that `(S n - b n) / a n`
+converges in distribution to `ν`, and let the random càdlàg path `Y` be a Lévy process with `Y 1` of
+law `ν`. For a level `u`, let `T n u` be the first `j` with `(S j - j b n / n) / a n > u`, or `∞` if
+there is none. Then for countably many levels `u k`, the times `T n (u k) / n` converge jointly in
+distribution in `[0, ∞]` to the first-passage times of `Y` above the `u k`, provided that the
+first-passage time above each `u k` is almost surely J1-continuous at `Y`. All but countably many
+levels qualify, by `AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage`. -/
+theorem tendstoInDistribution_firstPassage_pi_levy (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P') (hY1 : P'.map (fun ω ↦ Y ω 1) = ν)
+    {κ : Type*} [Countable κ] {u : κ → ℝ}
+    (hu : ∀ k, ∀ᵐ ω ∂P', ContinuousAt (firstPassage (u k)) (Y ω)) :
+    TendstoInDistribution (fun (n : ℕ) ω k ↦
+        ⨅ (j : ℕ) (_ : u k < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n), (j / n : ℝ≥0∞)) atTop
+      (fun ω k ↦ (Y ω).firstPassage (u k)) (fun _ ↦ P) P' := by
+  simpa only [firstPassage_stepPath, ENNReal.coe_natCast] using
+    (hξ.tendstoInDistribution_stepPath_levy hident h hY hY1).firstPassage_pi hu
+
+/-- Let `ξ 0, ξ 1, …` be independent identically distributed real random variables with partial sums
+`S j`, such that `(S n - b n) / a n` converges in distribution to `ν`, and let the random càdlàg
+path `Y` be a Lévy process with `Y 1` of law `ν`. For all but countably many levels `u`, the first
+`j` with `(S j - j b n / n) / a n > u`, divided by `n`, converges in distribution in `[0, ∞]` to the
+first-passage time of `Y` above `u`. The time is `∞` if there is no such `j`. -/
+theorem countable_setOf_not_tendstoInDistribution_firstPassage_levy (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P') (hY1 : P'.map (fun ω ↦ Y ω 1) = ν) :
+    {u : ℝ | ¬TendstoInDistribution (fun (n : ℕ) ω ↦
+        ⨅ (j : ℕ) (_ : u < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n), (j / n : ℝ≥0∞)) atTop
+      (fun ω ↦ (Y ω).firstPassage u) (fun _ ↦ P) P'}.Countable := by
+  simpa only [firstPassage_stepPath, ENNReal.coe_natCast] using
+    (hξ.tendstoInDistribution_stepPath_levy hident h hY
+      hY1).countable_setOf_not_tendstoInDistribution_firstPassage
 
 end ProbabilityTheory.iIndepFun
 

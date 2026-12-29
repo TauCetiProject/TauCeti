@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.RowFinite
+public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.IntegralDegree
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
@@ -101,42 +102,6 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [CompactSpace M'] [T2Space M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
-
-/-- If the direct map of a row-finite continuation cocycle `ψ` kills a class `z` with `r • z ≠ 0`,
-then so does the direct map of `ψ` out of the DG Morse complex. -/
-private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
-    (hf : IsMorse 𝓘(ℝ, E) f) {ι : Type} {c : ι → ℝ}
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y₀ Y : Type} [TopologicalSpace Y₀] [TopologicalSpace Y] {θ : C(M, Y₀)} {x₀ : Y₀} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = x₀) (g : C(Y₀, Y)) (hg : g x₀ = y₀)
-    {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
-    {P : Type} {indP : P → ℤ}
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
-    (ψ : RowFiniteContinuationCocycle
-      ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R g hg)) m)
-    (𝓕 : DGLocalSystem Y y₀ R) (r : R) (i : ℤ)
-    (h : ∃ z, (homologyMap (ψ.directMap 𝓕) i).hom z = 0 ∧ r • z ≠ 0) :
-    ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ g hg ψ 𝓕) i).hom z = 0 ∧
-      r • z ≠ 0 := by
-  obtain ⟨z, hz, hrz⟩ := h
-  let I := (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexIsoToRowFinite
-    ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
-  let e := (homologyMapIso I i).toLinearEquiv
-  refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
-  · have h1 : (homologyMap I.hom i ≫ homologyMap (ψ.directMap 𝓕) i).hom (e.symm z) = 0 := by
-      rw [ModuleCat.hom_comp, LinearMap.comp_apply, ← homologyMapIso_hom,
-        ← Iso.toLinearEquiv_apply, e.apply_symm_apply]
-      exact hz
-    rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
-    -- The DG Morse complex is the twisted complex of `I` by definition (`dgMorseComplex_def`).
-    exact h1
-  · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
 
 namespace IsMorseSmaleMap
 
@@ -304,25 +269,18 @@ theorem
             (fibrationLocalSystem ℤ (ContinuousMap.const Unit (constContractibleLoop y₀))
               (constContractibleLoop y₀)))) (-(n : ℤ))).hom := by
   classical
-  obtain ⟨n, z, hz, hrz⟩ : ∃ n : ℕ, ∃ z, (homologyMap (ψ.directMap (fibrationLocalSystem ℤ
-      (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
-        (-(n : ℤ))).hom z = 0 ∧ continuousDegree (oM.reindex (finCongr hdim)) oM' φ • z ≠ 0 := by
-    generalize (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite = m at *
-    subst hB
-    exact BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop Y y₀ hY B B' ψ
-      hk_mem hk
-  obtain ⟨z', hz', hrz'⟩ :=
-    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
-      hf₁.neg _ _ _ _ _ ψ _ _ _
-        ⟨z, hz, fun h0 ↦ hrz ((int_smul_eq_zsmul _ _ _).symm.trans h0)⟩
+  obtain ⟨n, z', hz', hrz'⟩ := (hX₁.neg hf₁)
+    |>.exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop
+      hf₁.neg _ _ _ hB B' ψ hk_mem hk hY
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = deg(φ) · Id`.
-  exact ⟨n, fun hle ↦ hrz' (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
+  exact ⟨n, fun hle ↦ hrz' ((int_smul_eq_zsmul _ _ _).symm.trans
+    (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
     (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul h h₀
       h₁ hf₀ hf₁ h' hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε 𝔬₀ 𝔬₁ oM oM' hdim
       hT hT' hΓ ((DGLocalSystem.pullback ℤ constContractibleLoop rfl).obj
         (fibrationLocalSystem ℤ (ContinuousMap.const Unit (constContractibleLoop y₀))
           (constContractibleLoop y₀))) (-(n : ℤ)))
-      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz'))))⟩
+      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz')))))⟩
 
 end Integral
 

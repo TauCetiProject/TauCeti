@@ -41,11 +41,8 @@ variable {ι : Type*}
 /-- Applying a coefficient map preserves every Laurent pole bound. -/
 theorem map_mem_piLattice {a : ℤ} {v : ι → R⸨X⸩}
     (hv : v ∈ piLattice R ι a) :
-    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a := by
-  refine mem_piLattice_iff.mpr fun i ↦ ?_
-  rw [mem_lattice_iff]
-  intro m hm
-  rw [coeff_mapRingHom, (mem_lattice_iff.mp (mem_piLattice_iff.mp hv i)) m hm, map_zero]
+    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a :=
+  mem_piLattice_iff.mpr fun i ↦ mapRingHom_mem_lattice _ (mem_piLattice_iff.mp hv i)
 
 /-- The scalar extension of a coordinate lattice is the coordinate lattice with the same
 exponent over the new coefficient ring. -/
@@ -60,12 +57,9 @@ theorem span_image_piLattice [Finite ι] (a : ℤ) :
     exact map_mem_piLattice hv
   · intro v hv
     choose p hp using fun i ↦ mem_lattice_iff_exists.mp (mem_piLattice_iff.mp hv i)
-    have hsingle (i : ι) : Pi.single i (single a (1 : R)) ∈ piLattice R ι a := by
-      refine mem_piLattice_iff.mpr fun j ↦ ?_
-      by_cases h : j = i
-      · subst j
-        simp [single_mem_lattice (R := R) le_rfl (1 : R)]
-      · simp [h]
+    have hsingle (i : ι) : Pi.single i (single a (1 : R)) ∈ piLattice R ι a :=
+      mem_piLattice_iff.mpr <| ProjectiveLattice.mem_diagonal_X_iff.mp <|
+        ProjectiveLattice.single_mem_diagonal_X (fun _ ↦ a) i
     have heq : v = ∑ i, p i •
         (fun j ↦ HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R A)
           ((Pi.single i (single a (1 : R)) : ι → R⸨X⸩) j)) := by

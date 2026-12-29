@@ -25,7 +25,8 @@ For `a < u, v < b` in the unit interval, some order automorphism sends `u` to `v
 time outside `(a, b)` (`unitInterval.exists_orderIso_apply_eq_of_lt`), as on the half-line
 (`NNReal.exists_orderIso_apply_eq_of_lt`). So an interior time can be moved to another one by an
 order automorphism that moves every time by less than any given `c > dist u v`
-(`unitInterval.exists_orderIso_apply_eq_dist_lt`).
+(`unitInterval.exists_orderIso_apply_eq_dist_lt`). In particular the identity is not the only order
+automorphism of the unit interval (`unitInterval.nontrivial_orderIso`).
 -/
 
 public section
@@ -114,3 +115,10 @@ theorem unitInterval.exists_orderIso_apply_eq_dist_lt {u v : I} (hu : u ∈ Ioo 
   have hrb : r t ≤ b := (r.monotone ht.2.le).trans_eq (hfix b (.inr le_rfl))
   exact (Real.dist_le_of_mem_uIcc (Icc_subset_uIcc ⟨hra, hrb⟩)
     (Icc_subset_uIcc ⟨ht.1.le, ht.2.le⟩)).trans_lt hbc
+
+/-- The unit interval has more than one order automorphism. -/
+instance unitInterval.nontrivial_orderIso : Nontrivial (I ≃o I) := by
+  obtain ⟨u, hu0, hu1⟩ := exists_between (zero_lt_one' I)
+  obtain ⟨v, huv, hv1⟩ := exists_between hu1
+  obtain ⟨r, hr, -⟩ := exists_orderIso_apply_eq_of_lt hu0 (hu0.trans huv) hu1 hv1
+  exact ⟨r, .refl I, fun h ↦ huv.ne (by rw [← hr, h, OrderIso.refl_apply])⟩

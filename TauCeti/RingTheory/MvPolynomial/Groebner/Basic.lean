@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Groebner
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
@@ -35,6 +36,8 @@ a Gröbner basis decide ideal membership.
   element of `I` is divisible by the leading monomial of a nonzero element of a Gröbner basis.
 * `MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree`: the converse, for a family
   whose nonzero members have unit leading coefficients.
+* `MonomialOrder.monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff`: a coefficient in the
+  coefficient ideal for an exponent gives a monomial in the leading-term ideal at that exponent.
 * `MonomialOrder.IsGroebnerBasis.image_leadingTerm`: the leading terms of such a Gröbner basis of
   `I` form a Gröbner basis of the ideal of leading terms of `I`.
 * `MonomialOrder.IsGroebnerBasis.sub_mem_iff`: for remainders `r₁`, `r₂` of `f₁`, `f₂` on division
@@ -275,6 +278,24 @@ theorem coeff_mem_span_leadingCoeff {p : MvPolynomial σ R}
       Ideal.span_mono (Set.image_mono ?_) (hx e.2)
     rw [Finset.mem_antidiagonal] at he
     exact fun g hg ↦ ⟨hg.1, hg.2.trans (he ▸ le_add_self)⟩
+
+/-- A scalar in the coefficient ideal for an exponent produces a term in the leading-term
+ideal at that exponent. -/
+theorem monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff {D : σ →₀ ℕ} {a : R}
+    (ha : a ∈ Ideal.span (m.leadingCoeff '' {g ∈ G | m.degree g ≤ D})) :
+    monomial D a ∈ Ideal.span (m.leadingTerm '' G) := by
+  induction ha using Submodule.span_induction with
+  | mem b hb =>
+    obtain ⟨g, hg, rfl⟩ := hb
+    have hg' : m.leadingTerm g ∈ Ideal.span (m.leadingTerm '' G) :=
+      Ideal.subset_span ⟨g, hg.1, rfl⟩
+    exact (Ideal.span (m.leadingTerm '' G)).mem_of_dvd
+      (monomial_dvd_monomial.2 ⟨Or.inr hg.2, dvd_rfl⟩) hg'
+  | zero => simp
+  | add b c _ _ hb hc => simpa only [map_add] using add_mem hb hc
+  | smul b c _ hc =>
+    simpa only [smul_eq_mul, C_mul_monomial] using
+      (Ideal.span (m.leadingTerm '' G)).mul_mem_left (C b) hc
 
 /-- A Gröbner basis of `I` is contained in `I`. -/
 theorem IsGroebnerBasis.subset (h : m.IsGroebnerBasis G I) : G ⊆ I :=

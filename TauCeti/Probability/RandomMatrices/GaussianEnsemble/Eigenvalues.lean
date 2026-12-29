@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
@@ -12,7 +13,6 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalizat
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Eigenvalue laws of the Gaussian orthogonal and unitary ensembles
@@ -59,6 +59,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `TauCeti.Probability.identDistrib_particleCount_orderedEigenvalues_goeMeasure`: the number of GOE
+  eigenvalues in a window has the law of the number of particles of the Hermite ensemble at
+  `β = 1` in it.
 * `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
@@ -134,19 +137,6 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
     funext d
     rw [hermiteBetaPDF_def, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, hβdef, Real.rpow_natCast]
 
-/-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
-beta ensemble on the strictly decreasing chamber, have that law. -/
-private theorem map_orderedEigenvalues_of_eq_map_prod_haarProb {β : ℝ}
-    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))}
-    (hμ : μ = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
-      (haarProb (unitaryGroup (Fin n) 𝕜))).map
-        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) :
-    μ.map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
-  rw [hμ, map_orderedEigenvalues_map_selfAdjointConj_diagonal]
-  exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
-    fun _ hd ↦ hd.antitone
-
 end Gaussian
 
 /-! ### The unitary ensemble -/
@@ -174,8 +164,9 @@ strictly decreasing chamber as its law: its density is
 `Z = TauCeti.Probability.hermiteBetaPartition 2 n`. -/
 theorem map_orderedEigenvalues_gueMeasure (n : ℕ) :
     (gueMeasure n).map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x} :=
-  map_orderedEigenvalues_of_eq_map_prod_haarProb (gueMeasure_eq_map_prod_haarProb n)
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x} := by
+  rw [gueMeasure_eq_map_prod_haarProb,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of the GUE** with the explicit Gaussian Selberg constant
 (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and (2.5.4), rescaled by `√n`). The decreasing
@@ -227,8 +218,9 @@ strictly decreasing chamber as its law: its density is
 `Z = TauCeti.Probability.hermiteBetaPartition 1 n`. -/
 theorem map_orderedEigenvalues_goeMeasure (n : ℕ) :
     (goeMeasure n).map orderedEigenvalues =
-      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x} :=
-  map_orderedEigenvalues_of_eq_map_prod_haarProb (goeMeasure_eq_map_prod_haarProb n)
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x} := by
+  rw [goeMeasure_eq_map_prod_haarProb,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of the GOE** with the explicit Gaussian Selberg constant
 (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and (2.5.4), rescaled by `√n`). The decreasing
@@ -255,6 +247,19 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
   rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
     map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
+
+/-- **Eigenvalue counts of the GOE.** The number of GOE eigenvalues, counted with multiplicity, in a
+measurable window has the law of the number of particles of the Hermite ensemble at `β = 1` in
+it. -/
+theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    IdentDistrib (fun H ↦ particleCount (orderedEigenvalues H) B) (fun x ↦ particleCount x B)
+      (goeMeasure n) (hermiteBetaEnsemble 1 n) where
+  aemeasurable_fst :=
+    ((measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable).aemeasurable
+  aemeasurable_snd := (measurable_particleCount hB).aemeasurable
+  map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
+    fun σ x ↦ particleCount_comp_equiv σ x B
 
 /-! ### The matrices built from Gaussian coordinates -/
 

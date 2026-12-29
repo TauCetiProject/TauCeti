@@ -105,7 +105,7 @@ public section
 noncomputable section
 
 open Set Function Filter MeasureTheory
-open scoped ENNReal Topology
+open scoped ComplexConjugate ENNReal Topology
 
 namespace TauCeti
 
@@ -172,6 +172,27 @@ theorem abs_fst_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1,
 theorem abs_snd_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1, 0)).2| ≤ Φ.scale ζ :=
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq (Φ.sq_scale ζ).symm)
     (Φ.scale_pos ζ).le
+
+/-- The derivative `∂s φ` of a conformal band chart, read in `ℂ`, has norm its conformal scale. -/
+theorem norm_equivRealProdCLM_symm_fderiv_chart (ζ : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (fderiv ℝ Φ.chart ζ (1, 0))‖ = Φ.scale ζ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (Φ.scale_pos ζ).le, Φ.sq_scale, Complex.sq_norm,
+    Complex.normSq_apply]
+  simp only [Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im]
+  ring
+
+/-- **The coefficient field is bounded by the field read along the chart.** Where the weighted
+conformal scale `r √ρ` is at least `1`, the zeroth-order term `(√ρ)⁻¹ x` on conformal jets is at
+most the term `i conj(φ') x` read along the chart `φ`. -/
+theorem norm_inv_sqrt_smul_le_norm_I_mul_conj_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hρ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) (x : E) :
+    ‖(√(ρ (Φ.chart ζ)))⁻¹ • x‖ ≤
+      ‖(Complex.I * conj (Complex.equivRealProdCLM.symm (fderiv ℝ Φ.chart ζ (1, 0)))) • x‖ := by
+  have hs : 0 < √(ρ (Φ.chart ζ)) := pos_of_mul_pos_right (one_pos.trans_le hρ) (Φ.scale_pos ζ).le
+  rw [norm_smul, norm_smul, norm_mul, Complex.norm_I, one_mul, RCLike.norm_conj,
+    Φ.norm_equivRealProdCLM_symm_fderiv_chart, Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact (inv_le_iff_one_le_mul₀ hs).2 hρ
 
 /-- The derivative of the chart sends `(1, 0)` to a vector of norm at most the conformal scale. -/
 theorem norm_fderiv_chart_apply_one_zero_le (ζ : ℝ × ℝ) :
@@ -350,6 +371,20 @@ theorem norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V}
     _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ‖y‖ := ContinuousLinearMap.le_opNorm _ _
     _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (2 * ‖v‖ / Φ.scale ζ) := by gcongr
     _ = 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ * ‖v‖ := by ring
+
+/-- **The weighted derivative is bounded by the derivative in the chart.** For `a ≥ 0`, the
+derivative of a map `w` differentiable at `φ(ζ)`, divided by `a`, is at most twice the derivative of
+`w ∘ φ` at `ζ` divided by `r(ζ) a`. For a weight `ρ` on the domain and `a = √ρ(φ(ζ))`, the left side
+is the derivative of `w` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) {a : ℝ} (ha : 0 ≤ a) :
+    ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ)‖ ≤
+      2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / (Φ.scale ζ * a) := by
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha)]
+  calc _ ≤ a⁻¹ * (2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ) := by
+        gcongr
+        exact Φ.norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div hw
+    _ = _ := by rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
 
 end Weighted
 

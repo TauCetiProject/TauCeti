@@ -158,8 +158,11 @@ section Small
 
 variable {ι : Type*} (U : ι → Set X)
 
+-- The component formula for the map uses the object identification definitionally.
+-- Expose it so the two sides of smallPathChainFunctor_map have the same endpoints.
 /-- The twisted chains of `X` subordinate to a family `U`, with coefficients in the path-class
 systems, as a functor of the end point. -/
+@[expose]
 def smallPathChainFunctor : FundamentalGroupoid X ⥤ ChainComplex (ModuleCat.{max u v w} R) ℕ where
   obj x := smallTwistedChainComplex.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U
   map g := smallTwistedChainComplexCoefficientMap U ((pathClassSystem.{u, v, w} (R := R)).map g)
@@ -169,6 +172,21 @@ def smallPathChainFunctor : FundamentalGroupoid X ⥤ ChainComplex (ModuleCat.{m
   map_comp g h := by
     rw [← cancel_mono (smallTwistedChainComplexι _ U)]
     simp
+
+/-- Evaluation at an endpoint gives the small chains with the corresponding path system. -/
+@[simp]
+lemma smallPathChainFunctor_obj (x : FundamentalGroupoid X) :
+    (smallPathChainFunctor.{u, v, w} (R := R) U).obj x =
+      smallTwistedChainComplex.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U :=
+  (rfl)
+
+/-- A path acts by the induced map on coefficients. -/
+@[simp]
+lemma smallPathChainFunctor_map {x y : FundamentalGroupoid X} (g : x ⟶ y) :
+    (smallPathChainFunctor.{u, v, w} (R := R) U).map g =
+      smallTwistedChainComplexCoefficientMap.{u, v, max u w} U
+        ((pathClassSystem.{u, v, w} (R := R)).map g) :=
+  (rfl)
 
 /-- **The small path-class chains**: the complex of functors whose value at `x` is the complex of
 twisted chains of `X` subordinate to `U` with coefficients in the path classes ending at `x`. -/
@@ -216,6 +234,75 @@ instance projective_smallPathChainComplex_X (n : ℕ) :
     Projective ((smallPathChainComplex.{u, v, w} (R := R) U).X n) :=
   (smallPathChainRetract U n).projective
 
+/-- The projection onto the small path-class chains splits their inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainι_f_comp_smallPathChainRetraction (n : ℕ) :
+    (smallPathChainι.{u, v, w} (R := R) U).f n ≫ smallPathChainRetraction U n = 𝟙 _ :=
+  (smallPathChainRetract U n).retract
+
+section Inclusion
+
+variable {U} {κ : Type*} {V : κ → Set X}
+  (h : ∀ x n, smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U n ≤
+    smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n)
+
+/-- The inclusion between the small path-class chains of two families when the supports are nested,
+for instance when every member of `U` lies in a member of `V`. -/
+def smallPathChainInclusion :
+    smallPathChainComplex.{u, v, w} (R := R) U ⟶ smallPathChainComplex.{u, v, w} (R := R) V :=
+  Functor.asHomologicalComplexMap
+    { app x := smallTwistedChainComplexInclusion (h x)
+      naturality _ _ _ := (cancel_mono (smallTwistedChainComplexι _ V)).1 (by
+        -- The objects of the functor are definitionally the small twisted chain complexes.
+        erw [Category.assoc, Category.assoc, smallPathChainFunctor_map,
+          smallPathChainFunctor_map, smallTwistedChainComplexInclusion_ι,
+          smallTwistedChainComplexCoefficientMap_ι, smallTwistedChainComplexCoefficientMap_ι,
+          smallTwistedChainComplexInclusion_ι_assoc]) }
+
+@[simp]
+lemma smallPathChainInclusion_f_app (n : ℕ) (x : FundamentalGroupoid X) :
+    ((smallPathChainInclusion h).f n).app x =
+      (smallTwistedChainComplexInclusion (h x)).f n := (rfl)
+
+@[simp]
+lemma smallPathChainInclusion_refl :
+    smallPathChainInclusion.{u, v, w} (R := R) (U := U) (V := U)
+      (fun _ _ ↦ le_rfl) = 𝟙 _ := by
+  unfold smallPathChainInclusion
+  rw [← Functor.asHomologicalComplexMap_id]
+  congr 1
+  apply NatTrans.ext
+  funext x
+  exact smallTwistedChainComplexInclusion_refl
+
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_comp {μ : Type*} {W : μ → Set X}
+    (k : ∀ x n,
+      smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n ≤
+      smallTwistedChains ((pathClassSystem (R := R)).obj x) W n) :
+    smallPathChainInclusion h ≫ smallPathChainInclusion k =
+      smallPathChainInclusion (fun x n ↦ (h x n).trans (k x n)) :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_comp (h x) (k x)) n)
+
+/-- After inclusion into all path-class chains, an inclusion of supports is the original
+inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_smallPathChainι :
+    smallPathChainInclusion h ≫ smallPathChainι V = smallPathChainι U :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_ι (h x)) n)
+
+/-- An inclusion between small path-class chains is a quasi-isomorphism of complexes of functors
+exactly when, for every point `x`, it is one on the twisted chains with coefficients in the path
+classes ending at `x`. -/
+theorem quasiIso_smallPathChainInclusion_iff :
+    QuasiIso (smallPathChainInclusion h) ↔
+      ∀ x, QuasiIso (smallTwistedChainComplexInclusion (h x)) :=
+  Functor.quasiIso_asHomologicalComplexMap_iff _
+
+end Inclusion
+
 /-- The push-forward of the path-class chains of a member `U i` of the family into the small
 path-class chains. -/
 def subspaceSmallPathChainMap (i : ι) :
@@ -230,7 +317,9 @@ def subspaceSmallPathChainMap (i : ι) :
           (smallTwistedChains_mono _ (fun _ : Unit ↦ U i) U (fun _ ↦ i) (fun _ ↦ subset_rfl) n)
       naturality _ x' g := (cancel_mono (smallTwistedChainComplexι
           ((pathClassSystem.{u, v, w} (R := R)).obj x') U)).1 (by
-        simp only [Category.assoc, smallPathChainFunctor, smallTwistedChainComplexCoefficientMap_ι]
+        -- The objects of the functor are definitionally the small twisted chain complexes.
+        erw [Category.assoc, Category.assoc, smallPathChainFunctor_map,
+          smallTwistedChainComplexCoefficientMap_ι]
         -- The source of the lift is the path-class chain functor at `x`, which is the twisted chain
         -- complex of the pulled-back system only after unfolding the composite functor.
         erw [smallTwistedChainComplexLift_ι, smallTwistedChainComplexLift_ι_assoc]
@@ -540,6 +629,8 @@ private def pathChainHomIsoX :
       (forgetCochains R).obj L.cochainComplex :=
   pathChainLinearYonedaObjIso (𝟭 _) L
 
+/-- `TauCeti.LocalCoefficientSystem.pathChainHomIsoX` sends a map to its cochain of values on
+generators. -/
 private lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
     (φ : ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
       (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))))).X n) :

@@ -181,6 +181,20 @@ theorem voltage_unitSquare_zero_two :
 theorem effResistance_unitSquare_zero_two : unitSquare.effResistance 0 2 = 1 := by
   simp [effResistance_def, voltage_unitSquare_zero_two]
 
+/-- **The other pair of opposite vertices of the unit 4-cycle** is also at resistance
+`R(1 ↔ 3) = 1`: the potential `![1, 2, 1, 0]` is harmonic at `0` and `2` and sends the current
+`1 + 1 = 2` out of `1`. -/
+theorem effResistance_unitSquare_one_three : unitSquare.effResistance 1 3 = 1 := by
+  have hW : ∀ x ∉ ({1, 3} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 2, 1, 0] x := by
+    intro x hx
+    fin_cases x
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+    · simp at hx
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+    · simp at hx
+  rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num), Fin.sum_univ_four]
+  norm_num [unitSquare_cond]
+
 /-- The mean round trip between opposite vertices of the unit square takes eight steps. -/
 theorem meanHittingTime_add_meanHittingTime_unitSquare :
     unitSquare.walk.meanHittingTime (Measure.dirac 0) {2} +

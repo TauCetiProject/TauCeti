@@ -31,6 +31,10 @@ preconnected.
 For a coinducing map with preconnected fibres, for instance a quotient map with connected fibres,
 every clopen subset of the source is a union of fibres, hence the preimage of a clopen subset of
 the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`).
+
+A set `s` is preconnected if it is not the union of two nonempty separated sets, that is, sets
+neither of which meets the closure of the other. If `s` has a preconnected subset `k`, only the
+decompositions with `k` in the first set matter (`IsPreconnected.of_forall_not_separated`).
 -/
 
 public section
@@ -52,6 +56,29 @@ theorem IsPreconnected.subset_of_mem_nhdsWithin (hs : IsPreconnected s) (ht : Is
   · filter_upwards [h a ⟨ha, hat⟩] with b hb using ⟨fun _ ↦ hb, fun _ ↦ hat⟩
   · filter_upwards [nhdsWithin_le_nhds (ht.isOpen_compl.mem_nhds hat)] with b hb
       using ⟨fun h ↦ absurd h hat, fun h ↦ absurd h hb⟩
+
+/-- To show that a set `s` with a preconnected subset `k` is preconnected, it is enough to rule out
+that `s` is the union of two nonempty sets `A` and `B`, neither of which meets the closure of the
+other, with `k ⊆ A`. -/
+theorem IsPreconnected.of_forall_not_separated {k : Set α} (hk : IsPreconnected k) (hks : k ⊆ s)
+    (H : ∀ A B : Set α, s = A ∪ B → Disjoint (closure A) B → Disjoint A (closure B) → k ⊆ A →
+      A.Nonempty → B.Nonempty → False) : IsPreconnected s := by
+  rw [isPreconnected_iff_subset_of_disjoint]
+  intro u v hu hv hsub huv
+  -- By symmetry, `k` lies in `u`.
+  wlog hku : k ⊆ u generalizing u v
+  · have hkv : k ⊆ v := (isPreconnected_iff_subset_of_disjoint.1 hk u v hu hv (hks.trans hsub)
+      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ hks))).resolve_left hku
+    exact (this v u hv hu (union_comm u v ▸ hsub) (inter_comm u v ▸ huv) hkv).symm
+  by_contra! hne
+  obtain ⟨⟨x, hx, hxu⟩, ⟨y, hy, hyv⟩⟩ := hne.imp not_subset.1 not_subset.1
+  have hdisj : ∀ z ∈ s, z ∈ u → z ∉ v := fun z hz hzu hzv ↦ huv.subset ⟨hz, hzu, hzv⟩
+  have huv' : Disjoint (s ∩ u) v := disjoint_left.2 fun z hz ↦ hdisj z hz.1 hz.2
+  have hvu : Disjoint u (s ∩ v) := disjoint_left.2 fun z hzu hz ↦ hdisj z hz.1 hzu hz.2
+  exact H (s ∩ u) (s ∩ v) (by rw [← inter_union_distrib_left, inter_eq_left.2 hsub])
+    ((huv'.closure_left hv).mono_right inter_subset_right)
+    ((hvu.closure_right hu).mono_left inter_subset_right) (subset_inter hks hku)
+    ⟨y, hy, (hsub hy).resolve_right hyv⟩ ⟨x, hx, (hsub hx).resolve_left hxu⟩
 
 /-- The connected component of a point `x ∈ t` in a set `s` lies in a closed set `t` if, at each
 point of `s ∩ t`, the set `t` contains all nearby points of `s`. -/
