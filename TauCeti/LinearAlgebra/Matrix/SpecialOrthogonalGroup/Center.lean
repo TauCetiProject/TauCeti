@@ -141,9 +141,8 @@ theorem mul_comm_of_le_two (hn : Fintype.card n ≤ 2) (x y : specialOrthogonalG
     x * y = y * x := by
   have hfin {m : ℕ} (hm : m ≤ 2) (x y : specialOrthogonalGroup (Fin m) R) : x * y = y * x := by
     interval_cases m
-    · exact Subtype.ext (Matrix.ext fun i ↦ i.elim0)
-    · refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-      simp [Matrix.mul_apply, Fin.eq_zero i, Fin.eq_zero j, mul_comm]
+    · exact Subsingleton.elim _ _
+    · exact Subsingleton.elim _ _
     · -- A special orthogonal `2 × 2` matrix has the form `!![a, b; -b, a]`.
       have key (z : specialOrthogonalGroup (Fin 2) R) :
           (z : Matrix (Fin 2) (Fin 2) R) = !![(z : Matrix (Fin 2) (Fin 2) R) 0 0,
