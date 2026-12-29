@@ -33,6 +33,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 ## Main declarations
 
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
+* `rankOne_inv_comp_relativeProjMap`: its inverse is natural in `L` along isomorphisms.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
@@ -123,6 +124,24 @@ theorem rankOne_hom (L : InvertibleSheaf S) : (rankOne L).hom = projection S L.o
 theorem rankOne_inv_projection (L : InvertibleSheaf S) :
     (rankOne L).inv ≫ projection S L.obj = 𝟙 S := by
   rw [← rankOne_hom, Iso.inv_hom_id]
+
+/-- **The rank-one comparison is natural in the invertible sheaf.** An isomorphism `e : L ≅ M`
+induces the isomorphism `P(M) ⟶ P(L)` of relative `Proj`s of graded symmetric algebras over `S`,
+which carries the inverse of `P(M) ≅ S` to the inverse of `P(L) ≅ S`. -/
+theorem rankOne_inv_comp_relativeProjMap {L M : InvertibleSheaf S} (e : L ≅ M) :
+    (rankOne M).inv ≫
+        CommMon.relativeProjMap
+          ((gradedSymmetricAlgebra S).mapIso ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso ((gradedSymmetricAlgebra S).mapIso
+            ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom U) =
+      (rankOne L).inv := by
+  refine (cancel_mono (rankOne L).hom).mp ?_
+  rw [Iso.inv_hom_id, rankOne_hom]
+  -- `projectiveBundle S L.obj` and its projection are the relative `Proj` of `Sym L` and its
+  -- structure morphism only after unfolding `InvertibleSheaf.toQuasicoherent`, so the steps are
+  -- terms.
+  exact (Category.assoc _ _ _).trans ((congrArg ((rankOne M).inv ≫ ·)
+    (CommMon.relativeProjMap_relativeProjToBase _ _)).trans (rankOne_inv_projection M))
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/
