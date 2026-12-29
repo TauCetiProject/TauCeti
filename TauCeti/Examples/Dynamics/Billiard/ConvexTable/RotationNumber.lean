@@ -53,7 +53,7 @@ example (hc : c ∈ Ioo 0 Real.pi) :
     ∃ ρ ∈ Ioo (0 : ℝ) 1, ρ = c / Real.pi ∧ ∀ s : ℝ,
       Tendsto (fun n : ℕ ↦ (((circle R).billiardLift^[n] (s, c)).1 - s) / (n * (2 * Real.pi * R)))
         atTop (𝓝 ρ) := by
-  obtain ⟨ρ, hρ, h⟩ := (circle R).exists_tendsto_of_isRotationalInvariantCurve le_top
+  obtain ⟨ρ, hρ, h⟩ := (circle R).exists_tendsto_of_isRotationalInvariantCurve
     (by rintro ⟨θ, δ⟩ rfl; exact ⟨mem_univ _, hc⟩)
     (ConvexTableRotationalInvariantCurve.isRotationalInvariantCurve_circle hc)
   exact ⟨ρ, hρ, tendsto_nhds_unique (h 0 c rfl) (tendsto_iterate_billiardLift_circle hc 0),

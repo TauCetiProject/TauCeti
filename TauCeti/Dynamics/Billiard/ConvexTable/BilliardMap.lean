@@ -543,6 +543,20 @@ theorem mapsTo_billiardMap :
   rw [T.billiardMap_mk s hδ]
   exact ⟨mem_univ _, T.billiardLift_snd_mem_Ioo hδ⟩
 
+/-- The billiard ball map sends the graph `{δ = ψ(s)}` into itself exactly when the billiard lift
+sends every state `(s, ψ(s))` to a state of the same form. -/
+theorem mapsTo_billiardMap_graph_iff {ψ : AddCircle ℓ → Ioo 0 Real.pi} :
+    MapsTo T.billiardMap {z | z.2 = (ψ z.1 : ℝ)} {z | z.2 = (ψ z.1 : ℝ)} ↔
+      ∀ s : ℝ, (T.billiardLift (s, ψ s)).2 = ψ (T.billiardLift (s, ψ s)).1 := by
+  have h (s : ℝ) : T.billiardMap ((s : AddCircle ℓ), ψ s) ∈ {z | z.2 = (ψ z.1 : ℝ)} ↔
+      (T.billiardLift (s, ψ s)).2 = ψ (T.billiardLift (s, ψ s)).1 := by
+    rw [T.billiardMap_mk s (ψ s).property, mem_ofPred_eq]
+  refine ⟨fun hψ s ↦ (h s).1 (hψ rfl), ?_⟩
+  rintro hψ ⟨θ, δ⟩ hδ
+  obtain rfl : δ = ψ θ := hδ
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  exact (h s).2 (hψ s)
+
 /-! ### Time reversal -/
 
 /-- **`I ∘ T` reverses the oriented line of a state.** On the strip, the state `(s₁, π − δ₁)`
