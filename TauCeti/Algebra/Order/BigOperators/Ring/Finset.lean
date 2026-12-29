@@ -106,9 +106,9 @@ not necessarily associative ring with monotone addition satisfying `c * f k ≤ 
 `Finset.Ico M m` (`M ≤ m`).
 
 `TauCeti.map_sum_le_pow_mul_of_card_le_two_pow` bounds a function `f` with
-`f (x + y) ≤ κ * max (f x) (f y)`, `κ ≥ 0`, at a finite sum: if `f` is at most `B` at `0` and at each
-of at most `2 ^ j` terms, it is at most `κ ^ j * B` at their sum. The terms are added in pairs, along
-a balanced binary tree of depth `j`.
+`f (x + y) ≤ κ * max (f x) (f y)`, `κ ≥ 0`, at a finite sum: if `f` is at most `B` at `0` and at
+each of at most `2 ^ j` terms, it is at most `κ ^ j * B` at their sum. The terms are added in pairs,
+along a balanced binary tree of depth `j`.
 
 `TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
 nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
