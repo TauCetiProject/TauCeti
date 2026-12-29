@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-public import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # Invariants of a normal affine scheme are normal
@@ -19,7 +18,8 @@ commutative `H`-comodule algebra: an action of the affine monoid scheme
 lies in `A` is itself invariant (`TauCeti.ComoduleAlgebra.mem_coinvariants_of_mul_mem`, stated for
 any comodule algebra `A` that is a ring): if `b`
 and `a * b` are invariant and `b` is a non-zero-divisor, then `a` is invariant, because
-multiplication by `b ⊗ 1` is injective on `A ⊗[R] H` by flatness of `H`.
+multiplication by `b` is an injective morphism of comodules, which reflects invariance by flatness
+of `H`.
 
 Consequently, if `A` is an integrally closed domain, so is the ring of invariants `A^{co H}`
 (`TauCeti.ComoduleAlgebra.isIntegrallyClosed_coinvariants`): an element of the fraction field of
@@ -57,13 +57,11 @@ invariant, then so is `a`. -/
 theorem mem_coinvariants_of_mul_mem {a b : A} (hb : b ∈ coinvariants R H A)
     (hb0 : b ∈ nonZeroDivisors A) (hab : a * b ∈ coinvariants R H A) :
     a ∈ coinvariants R H A := by
-  rw [mem_coinvariants] at hb hab ⊢
-  have hinj : Function.Injective ((LinearMap.mulRight R b).rTensor H) :=
-    Module.Flat.rTensor_preserves_injective_linearMap _ fun x y h ↦ sub_eq_zero.1 <|
-      (mul_right_mem_nonZeroDivisors_eq_zero_iff hb0).1 (by simpa [sub_mul, sub_eq_zero] using h)
-  apply hinj
-  rw [LinearMap.rTensor_mulRight_apply, LinearMap.rTensor_mulRight_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, ← hab, coact_mul, hb]
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule] at hab ⊢
+  refine ((mulRightHom b hb).mem_fixedSubcomodule_iff_of_injective (fun x y h ↦ ?_) a).1
+    (by rwa [mulRightHom_apply])
+  exact sub_eq_zero.1 <| (mul_right_mem_nonZeroDivisors_eq_zero_iff hb0).1
+    (by simpa [sub_mul, sub_eq_zero] using h)
 
 end Ring
 
