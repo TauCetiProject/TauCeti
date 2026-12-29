@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -81,14 +82,9 @@ theorem gram_eq_conjTranspose_gramSchmidtCoeffs_mul [Fintype ι] (f : ι → E) 
     conv_lhs => rw [eq_sum_gramSchmidtCoeffs_smul (𝕜 := 𝕜) f i]
     refine sum_subset (subset_univ _) fun j _ hj ↦ ?_
     rw [isUpperTriangular_gramSchmidtCoeffs f (not_le.mp (by simpa using hj)), zero_smul]
-  have hdiag : Matrix.gram 𝕜 (gramSchmidt 𝕜 f) =
-      Matrix.diagonal fun i ↦ (‖gramSchmidt 𝕜 f i‖ : 𝕜) ^ 2 := by
-    ext i j
-    obtain rfl | hij := eq_or_ne i j
-    · simp [inner_self_eq_norm_sq_to_K]
-    · simp [hij, gramSchmidt_orthogonal 𝕜 f hij]
-  conv_lhs => rw [hsum, Matrix.gram_sum_smul, hdiag, Matrix.transpose_map,
-    Matrix.transpose_map_starRingEnd, Matrix.transpose_transpose]
+  conv_lhs => rw [hsum, Matrix.gram_sum_smul,
+    Matrix.gram_eq_diagonal_iff_pairwise_inner_eq_zero.2 (gramSchmidt_pairwise_orthogonal 𝕜 f),
+    Matrix.transpose_map, Matrix.transpose_map_starRingEnd, Matrix.transpose_transpose]
 
 end InnerProductSpace
 
