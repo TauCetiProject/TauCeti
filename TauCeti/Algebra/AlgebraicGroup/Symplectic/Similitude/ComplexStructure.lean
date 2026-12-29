@@ -138,9 +138,8 @@ theorem isDefiniteComplexStructure_iff_exists :
     rw [JFin_mul_conj hqJ, hq, neg_one_smul, ← Matrix.neg_mul, ← Matrix.mul_neg]
     exact h.transpose_inv_mul_mul_inv q.val.1)
   refine ⟨q⁻¹ * g, ?_⟩
-  -- The matrix of `q⁻¹ * g` is the product of the matrices of `q⁻¹` and `g`.
-  change A * (q.val.1⁻¹.val * g.val.1.val) = q.val.1⁻¹.val * g.val.1.val * -JFin m ℝ
-  rw [Matrix.mul_assoc _ g.val.1.val, ← hg]
+  rw [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, Units.val_mul,
+    Matrix.mul_assoc _ g.val.1.val, ← hg]
   simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 end Matrix

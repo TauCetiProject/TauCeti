@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ComplexStructure
 public import TauCeti.Geometry.Shimura.ShimuraData.Siegel.Basic
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.ComplexPoints
+import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
 
 /-!
 # The points of the Siegel datum
@@ -36,6 +36,8 @@ Deligne torus is determined by its effect on real points.
 * `TauCeti.Shimura.PureDatum.siegel.mem_orbit_X_iff`: a homomorphism `h : S → GSp₂ₘ` belongs to the
   class of the Siegel datum exactly when `h(a + b i) = (a + b A, a² + b²)` for a definite complex
   structure `A`.
+* `TauCeti.Shimura.PureDatum.siegel.map_eq_X_iff`: whether a rational homomorphism to `GSp₂ₘ` is a
+  morphism to the Siegel datum can be tested on one point.
 * `TauCeti.Shimura.PureDatum.siegel.mapDomain_imaginaryUnitPoint_ne_one_of_hom`: for a point `h` of
   a datum with a morphism to a Siegel datum of nonzero rank, `h(i)` is not trivial.
 
@@ -59,12 +61,7 @@ variable {m : ℕ}
 local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
-/-- The conjugation action on homomorphisms into a real scalar extension. This local instance
-lets instance search find the existing action when the point type reduces to a tensor product. -/
-local instance {A : _root_.CommHopfAlgCat.{0} ℚ} {B : _root_.CommHopfAlgCat ℝ} :
-    MulAction (HopfAlgebra.points (R := ℝ) (H := ℝ ⊗[ℚ] A) (CommAlgCat.of ℝ ℝ))
-      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
-  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+attribute [local instance] mulActionBaseChangeHom
 
 /-! ### Real points -/
 
@@ -101,8 +98,8 @@ theorem similitude_apply (s : WithConv (S →ₐ[ℝ] ℝ)) :
 
 /-- A homomorphism from the Deligne torus to `GSp₂ₘ` is determined by its effect on real points. -/
 theorem similitude_injective : Function.Injective (similitude (m := m)) :=
-  fun _ _ hh ↦ hom_ext_realPoint fun s ↦
-    realPointsMulEquiv.injective (DFunLike.congr_fun hh s)
+  fun _ _ hh ↦ hom_ext_realPoint fun s ↦ realPointsMulEquiv.injective <| by
+    rw [← similitude_apply, ← similitude_apply, hh]
 
 /-- Conjugating a point of the datum conjugates its effect on real points. -/
 theorem similitude_coe_smul
@@ -119,16 +116,20 @@ theorem coe_similitude_siegelHom_fst (s : WithConv (S →ₐ[ℝ] ℝ)) :
     (similitude (siegelHom m) s).val.1.val =
       (DeligneTorus.realPointsMulEquiv s : ℂ).re • 1 -
         (DeligneTorus.realPointsMulEquiv s : ℂ).im • JFin m ℝ :=
-  -- `similitude` is by definition the composite in the statement of the lemma.
-  coe_pointsMulEquiv_siegelHom_real_fst m s
+  -- `rw` does not apply, since the group of the Siegel datum is `GSp₂ₘ` only by definition.
+  (congrArg (fun p : SymplecticSimilitude.pointsSubgroup ℚ m ℝ ↦ p.val.1.val)
+    ((similitude_apply (h := siegelHom m) s).trans (realPointsMulEquiv_apply _))).trans
+    (coe_pointsMulEquiv_siegelHom_real_fst m s)
 
 /-- The multiplier of `h(z)` is `|z|²` for the Siegel homomorphism `h`. -/
 @[simp]
 theorem coe_similitude_siegelHom_snd (s : WithConv (S →ₐ[ℝ] ℝ)) :
     ((similitude (siegelHom m) s).val.2 : ℝ) =
       Complex.normSq (DeligneTorus.realPointsMulEquiv s) :=
-  -- `similitude` is by definition the composite in the statement of the lemma.
-  coe_pointsMulEquiv_siegelHom_real_snd m s
+  -- `rw` does not apply, since the group of the Siegel datum is `GSp₂ₘ` only by definition.
+  (congrArg (fun p : SymplecticSimilitude.pointsSubgroup ℚ m ℝ ↦ p.val.2.val)
+    ((similitude_apply (h := siegelHom m) s).trans (realPointsMulEquiv_apply _))).trans
+    (coe_pointsMulEquiv_siegelHom_real_snd m s)
 
 /-- The matrix of a conjugate of a value of the Siegel homomorphism. -/
 private theorem coe_conj_similitude_siegelHom_fst (g : SymplecticSimilitude.pointsSubgroup ℚ m ℝ)
@@ -137,9 +138,9 @@ private theorem coe_conj_similitude_siegelHom_fst (g : SymplecticSimilitude.poin
       (DeligneTorus.realPointsMulEquiv s : ℂ).re • 1 +
         (DeligneTorus.realPointsMulEquiv s : ℂ).im •
           (g.val.1.val * -JFin m ℝ * g.val.1⁻¹.val) := by
-  -- The matrix of a product of similitudes is the product of the matrices.
-  change g.val.1.val * (similitude (siegelHom m) s).val.1.val * g.val.1⁻¹.val = _
-  rw [coe_similitude_siegelHom_fst, sub_eq_add_neg, ← smul_neg]
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_mul,
+    Prod.fst_inv, Units.val_mul, Units.val_mul, coe_similitude_siegelHom_fst, sub_eq_add_neg,
+    ← smul_neg]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
     Units.mul_inv]
 
@@ -147,8 +148,9 @@ private theorem coe_conj_similitude_siegelHom_fst (g : SymplecticSimilitude.poin
 private theorem coe_conj_similitude_siegelHom_snd (g : SymplecticSimilitude.pointsSubgroup ℚ m ℝ)
     (s : WithConv (S →ₐ[ℝ] ℝ)) :
     ((g * similitude (siegelHom m) s * g⁻¹).val.2 : ℝ) =
-      Complex.normSq (DeligneTorus.realPointsMulEquiv s) :=
-  (congrArg Units.val (mul_inv_cancel_comm g.val.2 _)).trans (coe_similitude_siegelHom_snd s)
+      Complex.normSq (DeligneTorus.realPointsMulEquiv s) := by
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_mul,
+    Prod.snd_inv, mul_inv_cancel_comm, coe_similitude_siegelHom_snd]
 
 /-! ### The points of the datum -/
 
@@ -176,6 +178,21 @@ theorem mem_orbit_X_iff :
     exact Subtype.ext (Prod.ext
       (Units.ext ((hs s).1.trans (coe_conj_similitude_siegelHom_fst g s).symm))
       (Units.ext ((hs s).2.trans (coe_conj_similitude_siegelHom_snd g s).symm)))
+
+/-- **Morphisms to the Siegel datum can be tested on one point.** For a point `h` of a datum `D`, a
+rational homomorphism from the group of `D` to `GSp₂ₘ` carries the class of `D` to that of the
+Siegel datum exactly when its composite with `h` is `a + b i ↦ (a + b A, a² + b²)` for a definite
+complex structure `A`. -/
+theorem map_eq_X_iff {D : PureDatum} (f : (siegel m).G.obj.obj ⟶ D.G.obj.obj) (x : D.Point) :
+    D.X.map ((Fℝ).map f) = (siegel m).X ↔
+      ∃ A : Matrix (Fin (m + m)) (Fin (m + m)) ℝ, A.IsDefiniteComplexStructure ∧
+        ∀ s : WithConv (S →ₐ[ℝ] ℝ),
+          (similitude ((Fℝ).map f ≫ x.val) s).val.1.val =
+            (DeligneTorus.realPointsMulEquiv s : ℂ).re • 1 +
+              (DeligneTorus.realPointsMulEquiv s : ℂ).im • A ∧
+          ((similitude ((Fℝ).map f ≫ x.val) s).val.2 : ℝ) =
+            Complex.normSq (DeligneTorus.realPointsMulEquiv s) :=
+  (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ x).trans mem_orbit_X_iff
 
 /-- The complex structure `h(i)` of a point `h` of the Siegel datum. -/
 def complexStructure (x : (siegel m).Point) : Matrix (Fin (m + m)) (Fin (m + m)) ℝ :=
@@ -227,9 +244,9 @@ theorem complexStructure_smul
       (CommAlgCat.of ℝ ℝ)) (x : (siegel m).Point) :
     complexStructure (g • x) = (realPointsMulEquiv g).val.1.val * complexStructure x *
       (realPointsMulEquiv g).val.1⁻¹.val := by
-  rw [complexStructure_def, similitude_coe_smul, complexStructure_def]
-  -- The matrix of a product of similitudes is the product of the matrices.
-  rfl
+  rw [complexStructure_def, similitude_coe_smul, complexStructure_def, Subgroup.coe_mul,
+    Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_mul, Prod.fst_inv, Units.val_mul,
+    Units.val_mul]
 
 /-- Points of the Siegel datum with the same complex structure are equal. -/
 theorem complexStructure_injective : Function.Injective (complexStructure (m := m)) := by
@@ -266,9 +283,8 @@ theorem mapDomain_imaginaryUnitPoint_ne_one_of_hom {D : PureDatum} (hm : m ≠ 0
   intro h
   have h1 : complexStructure (f.mapPoint x) = 1 := by
     rw [complexStructure_def, similitude_apply, Hom.coe_mapPoint, CommHopfAlgCat.hom_comp,
-      BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, map_one]
-    -- The matrix of the similitude `1` is `1`.
-    rfl
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, map_one, Subgroup.coe_one,
+      Prod.fst_one, Units.val_one]
   have h2 := (isDefiniteComplexStructure_complexStructure (f.mapPoint x)).mul_self
   have := congrFun (congrFun (h1 ▸ h2) ⟨0, by omega⟩) ⟨0, by omega⟩
   norm_num at this

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 
 import Mathlib.GroupTheory.GroupAction.Basic
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.ComplexPoints
+import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
 import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Hom

@@ -14,8 +14,8 @@ A pure Shimura datum `(G, X)` is of Hodge type if it embeds into a Siegel datum:
 immersion `G → GSp₂ₘ` over `ℚ`, for some `m ≠ 0`, carrying `X` into the class of the Siegel datum.
 In coordinates a closed immersion is a surjective homomorphism `O(GSp₂ₘ) → O(G)`.
 
-By the description of the points of the Siegel datum, the compatibility of a given closed immersion
-with the two classes can be tested on one point `h` of `X`:
+Whether a given closed immersion carries `X` into this class can be tested on one point `h` of `X`
+(`TauCeti.Shimura.PureDatum.siegel.map_eq_X_iff`):
 the composite `S → G_ℝ → GSp₂ₘ,ℝ` has to be `a + b i ↦ (a + b A, a² + b²)` for a complex structure
 `A` on `ℝ²ᵐ` which preserves the standard symplectic form `ψ` and for which `ψ(x, A y)` is symmetric
 and positive or negative definite.
@@ -29,8 +29,8 @@ The condition `m ≠ 0` excludes the Siegel datum of rank zero, whose group is t
 
 ## Main results
 
-* `TauCeti.Shimura.PureDatum.isOfHodgeType_iff_exists_isDefiniteComplexStructure`: the test on one
-  point.
+* `TauCeti.Shimura.PureDatum.isOfHodgeType_iff_exists_isDefiniteComplexStructure`: Hodge type in
+  terms of one point.
 * `TauCeti.Shimura.PureDatum.IsOfHodgeType.of_surjective_comap`: a datum with a closed immersion
   into a datum of Hodge type is of Hodge type. In particular this holds for the torus datum of a
   special pair (`TauCeti.Shimura.PureDatum.SpecialPair.isOfHodgeType_datum`).
@@ -69,10 +69,10 @@ theorem isOfHodgeType_iff :
     D.IsOfHodgeType ↔ ∃ m : ℕ, m ≠ 0 ∧ ∃ f : D ⟶ siegel m, Function.Surjective f.comap.hom :=
   (Iff.rfl)
 
-/-- **The conjugacy class can be tested on one point.** Given a point `h` of a datum, the datum is
-of Hodge type exactly when its group has a closed immersion into some `GSp₂ₘ` with `m ≠ 0`, for which
-the composite with `h` is `a + b i ↦ (a + b A, a² + b²)` for a definite complex structure `A`. So the
-compatibility of a given closed immersion with the class of the Siegel datum can be tested on `h`. -/
+/-- **Hodge type in terms of one point.** Given a point `h` of a datum, the datum is of Hodge type
+exactly when its group has a closed immersion into some `GSp₂ₘ` with `m ≠ 0`, for which the
+composite with `h` is `a + b i ↦ (a + b A, a² + b²)` for a definite complex structure `A`. The test
+for one given homomorphism is `TauCeti.Shimura.PureDatum.siegel.map_eq_X_iff`. -/
 theorem isOfHodgeType_iff_exists_isDefiniteComplexStructure (x : D.Point) :
     D.IsOfHodgeType ↔ ∃ m : ℕ, m ≠ 0 ∧ ∃ f : (siegel m).G.obj.obj ⟶ D.G.obj.obj,
       Function.Surjective f.hom ∧
@@ -82,10 +82,9 @@ theorem isOfHodgeType_iff_exists_isDefiniteComplexStructure (x : D.Point) :
               (realPointsMulEquiv s : ℂ).re • 1 + (realPointsMulEquiv s : ℂ).im • A ∧
             ((siegel.similitude ((Fℝ).map f ≫ x.val) s).val.2 : ℝ) =
               Complex.normSq (realPointsMulEquiv s) := by
-  refine exists_congr fun m ↦ and_congr_right fun _ ↦ ⟨fun ⟨f, hf⟩ ↦ ⟨f.comap, hf, ?_⟩,
-    fun ⟨f, hf, h⟩ ↦ ⟨⟨f, ?_⟩, hf⟩⟩
-  · exact siegel.mem_orbit_X_iff.1 ((ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ x).1 f.map_X)
-  · exact (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ x).2 (siegel.mem_orbit_X_iff.2 h)
+  exact exists_congr fun m ↦ and_congr_right fun _ ↦
+    ⟨fun ⟨f, hf⟩ ↦ ⟨f.comap, hf, (siegel.map_eq_X_iff _ x).1 f.map_X⟩,
+      fun ⟨f, hf, h⟩ ↦ ⟨⟨f, (siegel.map_eq_X_iff _ x).2 h⟩, hf⟩⟩
 
 /-! ### Permanence -/
 
@@ -150,7 +149,7 @@ theorem IsOfHodgeType.mapDomain_imaginaryUnitPoint_ne_one (hD : D.IsOfHodgeType)
 the multiplier group `𝔾ₘ`, and `h(i) = 1`. -/
 @[simp]
 theorem isOfHodgeType_siegel_iff {m : ℕ} : (siegel m).IsOfHodgeType ↔ m ≠ 0 := by
-  refine ⟨?_, fun hm ↦ ⟨m, hm, 𝟙 _, fun x ↦ ⟨x, rfl⟩⟩⟩
+  refine ⟨?_, fun hm ↦ ⟨m, hm, 𝟙 _, by rw [id_comap]; exact Function.surjective_id⟩⟩
   rintro h rfl
   refine h.mapDomain_imaginaryUnitPoint_ne_one (siegel.point 0)
     (siegel.realPointsMulEquiv.injective ?_)
