@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MomentProblem.Haviland
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.MvPolynomial
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Handelman
 
 /-!
@@ -20,7 +21,7 @@ on all nonnegative polynomials by algebraic tests on the generators.
 * `TauCeti.nonneg_prod_pow_iff_isMomentFunctional` tests products of powers when the
   generated preprime is Archimedean.
 * `TauCeti.nonneg_prod_pow_iff_isMomentFunctional_of_isCompact` gives Handelman's criterion
-  when a subfamily defines a nonempty compact polyhedron.
+  when an affine subfamily defines a nonempty compact polyhedron.
 
 ## References
 
@@ -45,7 +46,7 @@ theorem nonneg_on_quadraticModuleOf_iff_isMomentFunctional
     (∀ q ∈ quadraticModuleOf g, 0 ≤ L q) ↔ IsMomentFunctional (basicClosedSet g) L := by
   constructor
   · intro hL
-    exact haviland_of_forall_eval_pos (isClosed_basicClosedSet g) fun p hp ↦
+    exact (isClosed_basicClosedSet g).haviland_of_forall_eval_pos fun p hp ↦
       hL p (mem_quadraticModuleOf_of_forall_eval_pos hA hp)
   · exact fun hL _ hq ↦ hL.nonneg fun _ hx ↦ eval_nonneg_of_mem_quadraticModuleOf hx hq
 
@@ -55,18 +56,16 @@ theorem nonneg_prod_pow_iff_isMomentFunctional (hA : IsArchimedeanCone (preprime
     (∀ n : Fin k → ℕ, 0 ≤ L (∏ j, g j ^ n j)) ↔ IsMomentFunctional (basicClosedSet g) L := by
   constructor
   · intro hL
-    apply haviland_of_forall_eval_pos (isClosed_basicClosedSet g)
+    apply (isClosed_basicClosedSet g).haviland_of_forall_eval_pos
     intro p hp
     obtain ⟨c, hc, rfl⟩ := mem_preprimeOf.mp (mem_preprimeOf_of_forall_eval_pos hA hp)
-    simp only [Finsupp.sum, map_sum, ← Algebra.smul_def, map_smul, smul_eq_mul]
-    exact Finset.sum_nonneg fun n _ ↦ mul_nonneg (hc n) (hL n)
+    simp only [map_finsuppSum, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply]
+    exact Finsupp.sum_nonneg' fun n ↦ mul_nonneg (hc n) (hL n)
   · intro hL n
     apply hL.nonneg
     intro x hx
-    rw [map_prod]
-    exact Finset.prod_nonneg fun j _ ↦ by
-      rw [map_pow]
-      exact pow_nonneg (mem_basicClosedSet.mp hx j) _
+    simp only [map_prod, map_pow]
+    exact Finset.prod_pow_nonneg (fun j _ ↦ mem_basicClosedSet.mp hx j) n
 
 /-- **Handelman's moment criterion.** If an affine subfamily cuts out a nonempty compact
 polyhedron, testing products of powers of all generators characterizes moment functionals
