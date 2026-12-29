@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Constructions.Cylinder.SetSemiring
+import TauCeti.Probability.MarkovChain.Cylinder
 
 /-!
 # A Markov chain watched at the iterates of a stopping time
@@ -28,14 +30,18 @@ The states of the skeleton may form a proper subset of the state space, as when 
 time of that subset. They are given by a map `ι : β → α` from another state space `β`, on which the
 skeleton has its own transition kernel `η`, and only starting points `ι b` are considered.
 
-This is how the simple random walks on two successive graphs approximating a self-similar set are
-compared: the walk on the finer graph, watched at its successive hits of new vertices of the
-coarser one, is the walk on the coarser graph run with independent random durations.
+For the graphs approximating the Sierpiński gasket, symmetry gives this hypothesis on the state
+reached at time `τ` and on `τ`: the simple random walk on the finer of two successive graphs,
+watched each time it hits a vertex of the coarser one different from the last one hit, is the walk
+on the coarser graph run with independent random durations.
+
+That the path `θ^k ω` is `ω` seen from time `D₀ + ⋯ + D_(k-1)`, when these durations are finite, is
+`TauCeti.Probability.iterate_stoppedValue_shift_iterate`, and that the skeleton and the durations
+are measurable functions of the path is
+`TauCeti.Probability.measurable_prodMk_iterate_stoppedValue`; neither involves a chain.
 
 ## Main results
 
-* `TauCeti.Probability.iterate_stoppedValue_shift_iterate`: the path `θ^k ω` is `ω` seen from time
-  `D₀ + ⋯ + D_(k-1)`, as long as these durations are finite.
 * `MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod`: the joint law of
   the skeleton and the durations is the product of the image under `ι` of the path law of `η` and of
   the infinite power of `ρ`, for any initial measure.
@@ -56,52 +62,9 @@ open scoped ENNReal
 
 namespace TauCeti.Probability
 
-/-- **The iterated restart is one shift.** Restarting the path `ω` at the time `τ`, `k` times in a
-row, gives `ω` seen from the sum of the `k` durations, provided that these are finite. -/
-theorem iterate_stoppedValue_shift_iterate {α : Type*} {τ : (ℕ → α) → WithTop ℕ} {ω : ℕ → α}
-    {k : ℕ} (h : ∀ i < k, τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω) ≠ ⊤) :
-    (stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω =
-      (shift α)^[∑ i ∈ Finset.range k,
-        (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω)).untopD 0] ω := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (h k k.lt_succ_self)
-    rw [Function.iterate_succ_apply', Finset.sum_range_succ, add_comm, Function.iterate_add_apply,
-      ← ih fun i hi => h i (hi.trans k.lt_succ_self), stoppedValue_of_eq hn.symm, ← hn,
-      WithTop.untopD_coe]
-
-/-- The whole path space is a cylinder, so a finite measure is spanned by cylinders. -/
-private def finiteSpanningSetsInSquareCylinders {γ : Type*} [MeasurableSpace γ]
-    (μ : Measure (ℕ → γ)) [IsFiniteMeasure μ] :
-    μ.FiniteSpanningSetsIn (squareCylinders fun _ : ℕ => {s : Set γ | MeasurableSet s}) :=
-  ⟨fun _ => univ, fun _ => ⟨∅, fun _ => univ, fun _ _ => .univ, by simp⟩,
-    fun _ => measure_lt_top _ _, iUnion_const _⟩
-
-/-- A cylinder over a set of coordinates below `n`, written with a condition on each of the first
-`n` coordinates. -/
-private theorem mem_pi_iff_forall_lt {γ : Type*} {u : Finset ℕ} {n : ℕ} (hu : u ⊆ Finset.range n)
-    (D : ℕ → Set γ) (z : ℕ → γ) :
-    z ∈ (u : Set ℕ).pi D ↔ ∀ i < n, z i ∈ u.piecewise D (fun _ => univ) i := by
-  refine ⟨fun H i _ => ?_, fun H i hi => ?_⟩
-  · by_cases hi : i ∈ u
-    · simpa [hi] using H i hi
-    · simp [hi]
-  · simpa [Finset.mem_coe.1 hi] using H i (Finset.mem_range.1 (hu hi))
-
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {κ : Kernel α α} [IsMarkovKernel κ]
   {η : Kernel β β} [IsMarkovKernel η] {τ : (ℕ → α) → WithTop ℕ} {ι : β → α} {ρ : Measure ℕ}
   [IsProbabilityMeasure ρ]
-
-/-- The skeleton and the durations are measurable functions of the path. -/
-private theorem measurable_skeleton_durations (hτ : Measurable τ) :
-    Measurable fun ω => (fun k => (stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω 0,
-      fun k => (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω)).untopD 0) := by
-  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) τ) :=
-    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
-  exact (Measurable.of_eval fun k => (measurable_pi_apply 0).comp (hθ.iterate k)).prodMk
-    (.of_eval fun k => (Measurable.of_discrete (f := fun t : WithTop ℕ => t.untopD 0)).comp
-      (hτ.comp (hθ.iterate k)))
 
 omit [IsMarkovKernel η] [IsProbabilityMeasure ρ] in
 /-- The strong Markov property at `τ`, for the first duration and an event of the restarted path. -/
@@ -180,29 +143,6 @@ private theorem markovChainLaw_dirac_setOf_apply_zero_mem_and_durations_zero_mem
     filter_upwards [h0] with ω h2 hω
     exact hb (h2.1 hω.1)
 
-/-- The first-step decomposition of the mass of a cylinder, for the image under `ι` of a chain. -/
-private theorem markovChainLaw_dirac_setOf_forall_lt_succ (hι : Measurable ι) {n : ℕ}
-    {B : ℕ → Set α} (hB : ∀ i, MeasurableSet (B i)) (b : β) :
-    markovChainLaw (Measure.dirac b) η {z | ∀ i < n + 1, ι (z i) ∈ B i} =
-      (B 0).indicator 1 (ι b) *
-        ∫⁻ y, markovChainLaw (Measure.dirac y) η {z | ∀ i < n, ι (z i) ∈ B (i + 1)} ∂η b := by
-  have hF : MeasurableSet {z : ℕ → β | ∀ i < n, ι (z i) ∈ B (i + 1)} := by
-    simp only [ofPred_forall]
-    exact .iInter fun i => .iInter fun _ => (hι.comp (measurable_pi_apply i)) (hB _)
-  have h0 := markovChainLaw_dirac_ae_apply_zero_mem_iff η (hι (hB 0)) b
-  have h1 := markovChainLaw_dirac_preimage_shift_iterate (κ := η) 1 hF b
-  rw [pow_one, Function.iterate_one] at h1
-  by_cases hb : ι b ∈ B 0
-  · rw [indicator_of_mem hb, Pi.one_apply, one_mul, ← h1]
-    refine measure_congr ?_
-    filter_upwards [h0] with z hz
-    have hz0 : ι (z 0) ∈ B 0 := hz.2 hb
-    simp only [mem_ofPred_eq, mem_preimage, shift_apply, Nat.forall_lt_succ_left', hz0, true_and]
-  · rw [indicator_of_notMem hb, zero_mul]
-    refine measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [h0] with z hz hz'
-    exact hb (hz.1 (hz' 0 n.succ_pos))
-
 /-- The masses of cylinders under the joint law of the skeleton and the durations. -/
 private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_mem
     (hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) τ) (hι : Measurable ι)
@@ -213,7 +153,7 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_
     markovChainLaw (Measure.dirac (ι b)) κ
         {ω | ∀ i < n, (stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω 0 ∈ B i ∧
           (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω)).untopD 0 ∈ C i} =
-      markovChainLaw (Measure.dirac b) η {z | ∀ i < n, ι (z i) ∈ B i} *
+      markovChainLaw (Measure.dirac b) η {z | ∀ i < n, z i ∈ ι ⁻¹' B i} *
         ∏ i ∈ Finset.range n, ρ (C i) := by
   have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) τ) :=
     measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ.measurable'
@@ -228,7 +168,8 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_
       · exact ((measurable_pi_apply 0).comp (hθ.iterate i)) (hB _)
       · exact (hτ.measurable'.comp (hθ.iterate i))
           (.of_discrete (s := {t | t.untopD 0 ∈ C (i + 1)}))
-    rw [markovChainLaw_dirac_setOf_forall_lt_succ hι hB b, Finset.prod_range_succ']
+    rw [markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem η (B := fun i => ι ⁻¹' B i)
+      (fun i => hι (hB i)) b, Finset.prod_range_succ']
     calc
       _ = markovChainLaw (Measure.dirac (ι b)) κ {ω | ω 0 ∈ B 0 ∧ (τ ω).untopD 0 ∈ C 0 ∧
             stoppedValue (fun n => (shift α)^[n]) τ ω ∈ {ω | ∀ i < n,
@@ -242,7 +183,9 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_
         rw [markovChainLaw_dirac_setOf_apply_zero_mem_and_durations_zero_mem hτ hι (h b)
           (hB 0) (C 0) hE]
         simp only [ih (fun i => hB (i + 1)) (fun i => C (i + 1))]
-        rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun i _ => measure_ne_top _ _)]
+        rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun i _ => measure_ne_top _ _),
+          show (ι ⁻¹' B 0).indicator (1 : β → ℝ≥0∞) b = (B 0).indicator 1 (ι b) from rfl]
+        simp only [mem_preimage]
         ring
 
 /-- The joint law of the skeleton and the durations, for the chain started at a state `ι b`. -/
@@ -265,7 +208,8 @@ private theorem markovChainLaw_dirac_map_skeleton_durations
       fun _ => .univ)
     (isPiSystem_squareCylinders (fun _ => MeasurableSpace.isPiSystem_measurableSet)
       fun _ => .univ)
-    (finiteSpanningSetsInSquareCylinders _) (finiteSpanningSetsInSquareCylinders _) ?_).symm
+    (Measure.finiteSpanningSetsInSquareCylinders _ fun _ => .univ)
+    (Measure.finiteSpanningSetsInSquareCylinders _ fun _ => .univ) ?_).symm
   rintro _ ⟨s, B, hB, rfl⟩ _ ⟨t, C, -, rfl⟩
   -- Both cylinders constrain only the coordinates below some `n`.
   obtain ⟨n, hn⟩ := (s ∪ t).exists_nat_subset_range
@@ -275,7 +219,7 @@ private theorem markovChainLaw_dirac_map_skeleton_durations
     by_cases hi : i ∈ s <;> simp [B', hi, show MeasurableSet (B i) from hB i trivial]
   have hs := Finset.union_subset_left hn
   have ht := Finset.union_subset_right hn
-  have hG := measurable_skeleton_durations hτ.measurable'
+  have hG := measurable_prodMk_iterate_stoppedValue hτ.measurable'
   have hBm : MeasurableSet ((s : Set ℕ).pi B) := .pi s.countable_toSet fun i _ => hB i trivial
   have hCm : MeasurableSet ((t : Set ℕ).pi C) := .pi t.countable_toSet fun _ _ => .of_discrete
   rw [Measure.map_apply hG (hBm.prod hCm), Measure.map_apply hJ hBm,
@@ -283,13 +227,21 @@ private theorem markovChainLaw_dirac_map_skeleton_durations
   have hprod : ∏ i ∈ t, ρ (C i) = ∏ i ∈ Finset.range n, ρ (C' i) := by
     rw [← Finset.prod_subset ht fun i _ hi => by simp [C', hi]]
     exact Finset.prod_congr rfl fun i hi => by simp [C', hi]
-  rw [hprod, show (fun (z : ℕ → β) k => ι (z k)) ⁻¹' (s : Set ℕ).pi B =
-    {z | ∀ i < n, ι (z i) ∈ B' i} from ext fun z => mem_pi_iff_forall_lt hs B _,
+  have hsB : (s : Set ℕ).pi B = (Finset.range n : Set ℕ).pi B' := by
+    simp only [B', ← Finset.piecewise_coe, pi_piecewise, inter_eq_right.2 (Finset.coe_subset.2 hs),
+      pi_univ, inter_univ]
+  have htC : (t : Set ℕ).pi C = (Finset.range n : Set ℕ).pi C' := by
+    simp only [C', ← Finset.piecewise_coe, pi_piecewise, inter_eq_right.2 (Finset.coe_subset.2 ht),
+      pi_univ, inter_univ]
+  have hpre : (fun (z : ℕ → β) k => ι (z k)) ⁻¹' (Finset.range n : Set ℕ).pi B' =
+      {z | ∀ i < n, z i ∈ ι ⁻¹' B' i} := by
+    ext z
+    simp
+  rw [hprod, hsB, htC, hpre,
     ← markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_mem hτ hι h n hB' C' b]
   congr 1
   ext ω
-  simp only [mem_preimage, mem_prod, mem_pi_iff_forall_lt hs, mem_pi_iff_forall_lt ht,
-    mem_ofPred_eq, forall_and, B', C']
+  simp only [mem_preimage, mem_prod, mem_pi, Finset.coe_range, mem_Iio, mem_ofPred_eq, forall_and]
 
 /-- **A Markov chain watched at the iterates of a stopping time.** Let `τ` be a stopping time of
 the chain of `κ` and let `θ ω` be the path `ω` seen from time `τ ω`. Suppose that, for the chain
@@ -315,7 +267,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedVa
           fun k => (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω)).untopD 0)) =
       ((markovChainLaw ν η).map fun z k => ι (z k)).prod (Measure.infinitePi fun _ => ρ) := by
   have hJ : Measurable fun (z : ℕ → β) k => ι (z k) := by fun_prop
-  have hG := measurable_skeleton_durations hτ.measurable'
+  have hG := measurable_prodMk_iterate_stoppedValue hτ.measurable'
   -- Both sides are mixtures over `ν` of the laws for the chains started at one state.
   ext s hs
   rw [Measure.markovChainLaw_eq_comp, Measure.map_comp _ _ hG,

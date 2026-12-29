@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Cylinders
+public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.SetSemiring
 
 /-!
@@ -16,10 +17,14 @@ If each `C i` is a semiring of sets containing the whole space, then the square 
 there is at least one index. If each `C i` is nonempty and generates the σ-algebra of its space, the
 square cylinders generate the product σ-algebra.
 
+If each `C i` contains the whole space, the square cylinders also span the product space by sets of
+finite measure, for any finite measure.
+
 ## Main results
 
 * `MeasureTheory.isSetSemiring_squareCylinders`
 * `MeasureTheory.generateFrom_squareCylinders_of_generateFrom`
+* `MeasureTheory.Measure.finiteSpanningSetsInSquareCylinders`
 
 ## References
 
@@ -104,5 +109,17 @@ theorem generateFrom_squareCylinders_of_generateFrom [m : ∀ i, MeasurableSpace
   · rw [hgen i, MeasurableSpace.comap_generateFrom]
     refine MeasurableSpace.generateFrom_mono (image_subset_iff.2 fun t ht ↦ ?_)
     exact eval_preimage_mem_squareCylinders hne ht
+
+/-- A finite measure on a product space is finite on the whole space, which is a square cylinder if
+each `C i` contains the whole space. So the square cylinders contain sets of finite measure spanning
+the product space. -/
+@[expose, simps]
+def Measure.finiteSpanningSetsInSquareCylinders [∀ i, MeasurableSpace (α i)]
+    (μ : Measure (∀ i, α i)) [IsFiniteMeasure μ] (huniv : ∀ i, univ ∈ C i) :
+    μ.FiniteSpanningSetsIn (squareCylinders C) where
+  set _ := univ
+  set_mem _ := ⟨∅, fun _ ↦ univ, fun i _ ↦ huniv i, by simp⟩
+  finite _ := measure_lt_top _ _
+  spanning := iUnion_const _
 
 end MeasureTheory
