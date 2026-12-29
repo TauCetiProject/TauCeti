@@ -160,7 +160,7 @@ lemma toLevelBarSequence_comp_map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'
   relativeBarSequence.hom_ext <| by
     simp only [toLevelBarSequence_eq_map, map_eq_relativeBarSequence_map, ShortComplex.comp_τ₂,
       relativeBarSequence.map_τ₂]
-    exact relativeGroupHomology.leftChainsMap_comp_leftChainsMap_of_comm
+    exact leftChainsMap_comp_leftChainsMap_of_comm
       (φ' := levelCoefficients.mapQuotient hJ f hN u) (φ := u) (MonoidHom.ext fun _ ↦ rfl)
       (levelCoefficients.mapQuotient_toLevelCoefficients hJ f hN u)
 
@@ -391,8 +391,9 @@ lemma of_comp_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f)
 lemma map_id : map I (.id Γ) continuous_id H.comap_id.ge (𝟙 M) =
     𝟙 (completedRelativeBarSequence I H M) :=
   hom_ext fun U n ↦ by
-    rw [map_comp_proj, Category.id_comp]
-    exact proj_comp_transitionMap I H M (U.toSubgroup_comap (.id Γ) continuous_id).le le_rfl
+    have hU := (U.toSubgroup_comap (.id Γ) continuous_id).le.trans U.toSubgroup.comap_id.le
+    rw [map_comp_proj, Category.id_comp, ← levelBarSequence.transitionMap_eq_map le_rfl hU]
+    exact proj_comp_transitionMap I H M hU le_rfl
 
 @[reassoc]
 lemma map_comp_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
@@ -528,7 +529,7 @@ lemma homologyMap_of_comp_homologyOneIso_hom :
 
 variable {I H M} in
 /-- The isomorphism `homologyOneIso` is natural in the pair. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem homologyMap_map_comp_homologyOneIso_hom {Γ' : Type u} [Group Γ'] [TopologicalSpace Γ']
     [CompactSpace Γ'] [SeparatelyContinuousMul Γ'] {H' : Subgroup Γ'} {M' : Rep.{u} R Γ'}
     [∀ n : ℕ, Finite (M'.V ⧸ (I ^ n • ⊤ : Submodule R M'.V))]

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.ModuleCat.Sections
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Limit
 
 /-!
@@ -48,13 +49,6 @@ namespace CategoryTheory.ShortComplex
 
 variable {F : J ⥤ ShortComplex (ModuleCat.{w} R)}
 
-/-- In an exact sequence `M ⟶ N ⟶ P` with `M` finite, the kernel of `N ⟶ P` is finite. -/
-private lemma finite_ker_of_exact {M N P : Type*} [AddCommGroup M] [AddCommGroup N]
-    [AddCommGroup P] [Module R M] [Module R N] [Module R P] [Finite M] {f : M →ₗ[R] N}
-    {g : N →ₗ[R] P} (h : Function.Exact f g) : Finite (LinearMap.ker g) := by
-  rw [h.linearMap_ker_eq]
-  exact Finite.of_surjective _ f.surjective_rangeRestrict
-
 /-- **Homology commutes with cofiltered limits of systems of finite modules**: the homology of
 short complexes of modules preserves the limit of a cofiltered system `F` whose first terms are
 finite sets. The other terms may be infinite. -/
@@ -86,7 +80,7 @@ theorem preservesLimit_homologyFunctor_of_finite [IsCofilteredOrEmpty J]
       (fun j ↦ toCycles_naturality (c.π.app j)) hφ (fun j ↦ hex _) fun j ↦ inferInstance
   have hsurjφ : Function.Surjective (c.pt.homologyπ ≫ φ) :=
     ModuleCat.surjective_of_isLimit (β := β) h₂ l hφ (fun j ↦ hsurj _) fun j ↦
-      finite_ker_of_exact (f := (α.app j).hom) (hex _)
+      Function.Exact.finite_ker (f := (α.app j).hom) (hex _)
   -- So the homology of the limit and the limit of the homology are the same quotient of the cycles.
   have : IsIso φ := by
     rw [ConcreteCategory.isIso_iff_bijective, Function.Bijective, injective_iff_map_eq_zero]
@@ -124,7 +118,7 @@ theorem shortExact_pt_of_isLimit_of_finite [IsCofilteredOrEmpty J] {c : Cone F} 
     rw [← hf, reassoc_of% huv]
   · exact (ModuleCat.epi_iff_surjective _).2 <|
       ModuleCat.surjective_of_isLimit (β := β) h₂ h₃ hg (fun j ↦ (hF j).moduleCat_surjective_g)
-        fun j ↦ finite_ker_of_exact (f := (α.app j).hom) (hex j)
+        fun j ↦ Function.Exact.finite_ker (f := (α.app j).hom) (hex j)
 
 end CategoryTheory.ShortComplex
 

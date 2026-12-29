@@ -447,19 +447,23 @@ def map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
 @[simp]
 lemma map_τ₁ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     (map f hf u).τ₁ = leftChainsMap ((f.comp H.subtype).codRestrict H' fun h ↦ hf h.property)
-      ((Rep.resFunctor H.subtype).map u) := (rfl)
+      ((Rep.resFunctor H.subtype).map u) :=
+  leftQuotientShortComplexMap_τ₁ ..
 
 @[simp]
 lemma map_τ₂ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
-    (map f hf u).τ₂ = leftChainsMap f u := (rfl)
+    (map f hf u).τ₂ = leftChainsMap f u :=
+  leftQuotientShortComplexMap_τ₂ ..
 
 @[simp]
 lemma map_τ₃ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
-    (map f hf u).τ₃ = relativeBarChains.map f hf u := (rfl)
+    (map f hf u).τ₃ = relativeBarChains.map f hf u :=
+  -- `relativeBarChains.map` is by definition the map of quotient complexes of this square.
+  leftQuotientShortComplexMap_τ₃ ..
 
 @[simp]
 lemma map_id : map (.id G) H.comap_id.ge (𝟙 M) = 𝟙 (relativeBarSequence H M) :=
-  hom_ext leftChainsMap_id
+  hom_ext <| by rw [map_τ₂, leftChainsMap_id, ShortComplex.id_τ₂]
 
 @[reassoc]
 lemma map_comp_map {G'' : Type u} [Group G''] {H'' : Subgroup G''} {M'' : Rep.{u} k G''}
@@ -469,7 +473,7 @@ lemma map_comp_map {G'' : Type u} [Group G''] {H'' : Subgroup G''} {M'' : Rep.{u
       map (H' := H'') (f'.comp f)
         (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
         (u ≫ (Rep.resFunctor f).map u') :=
-  hom_ext (leftChainsMap_comp ..).symm
+  hom_ext <| by rw [ShortComplex.comp_τ₂, map_τ₂, map_τ₂, map_τ₂, leftChainsMap_comp]
 
 end relativeBarSequence
 

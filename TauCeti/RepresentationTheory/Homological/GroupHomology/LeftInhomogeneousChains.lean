@@ -386,6 +386,17 @@ lemma leftChainsMap_comp {K : Type u} [Group K] (g : H →* K) {C : Rep.{u} k K}
   rw [groupHomology.chainsMap_comp]
   simp
 
+/-- The left-action chain maps of a commutative square of groups and coefficients commute. -/
+@[reassoc]
+lemma leftChainsMap_comp_leftChainsMap_of_comm {G' H' : Type u} [Group G'] [Group H']
+    {A' : Rep.{u} k G'} {B' : Rep.{u} k H'} {f : G →* H} {φ : A ⟶ Rep.res f B} {f' : G' →* H'}
+    {φ' : A' ⟶ Rep.res f' B'} {a : G →* G'} {α : A ⟶ Rep.res a A'} {b : H →* H'}
+    {β : B ⟶ Rep.res b B'} (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    leftChainsMap a α ≫ leftChainsMap f' φ' = leftChainsMap f φ ≫ leftChainsMap b β := by
+  ext n g x : 4
+  simp [← Function.comp_assoc, ← MonoidHom.coe_comp, hab, hαβ]
+
 /-- The chain map induced by a surjective group homomorphism and an epimorphism of coefficients is
 an epimorphism. -/
 lemma epi_leftChainsMap (hf : Function.Surjective f) [Epi φ] : Epi (leftChainsMap f φ) := by
