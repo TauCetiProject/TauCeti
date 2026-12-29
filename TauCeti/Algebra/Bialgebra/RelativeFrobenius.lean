@@ -44,7 +44,6 @@ public section
 
 noncomputable section
 
-open Coalgebra
 open scoped TensorProduct
 
 namespace TauCeti

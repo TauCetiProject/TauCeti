@@ -19,10 +19,10 @@ For a ring homomorphism `f : A →+* B` and an `A`-algebra `S`, the extension of
 `B` and `S` that agree on `A` (`TauCeti.TensorAlong.liftRingHom`,
 `TauCeti.TensorAlong.ringHom_ext`), so for commutative `S` it is the pushout of `f` and `A → S`.
 The `B`-algebra homomorphisms out of it are determined on `S`
-(`TauCeti.TensorAlong.algHom_ext`). As for modules,
-the `A`-algebra structure `f.toAlgebra` on `B` is not installed as an instance, so that `B = A` with
-`f` an endomorphism is allowed. In that case, for commutative `S`, `B ⊗[A, f] S` is the twist
-`TauCeti.AlgebraTwist f S` (`TauCeti.TensorAlong.algebraTwistEquiv`).
+(`TauCeti.TensorAlong.algHom_ext`). As for modules, the `A`-algebra structure `f.toAlgebra` on `B`
+is not installed as an instance, so that `B = A` with `f` an endomorphism is allowed. In that case,
+for commutative `S`, `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
+(`TauCeti.TensorAlong.algebraTwistEquiv`).
 
 If `S` is commutative and formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
 

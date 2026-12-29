@@ -58,7 +58,6 @@ public section
 noncomputable section
 
 open Coalgebra WithConv
-open scoped TensorProduct
 
 namespace TauCeti
 
