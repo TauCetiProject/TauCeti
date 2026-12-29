@@ -8,8 +8,12 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Erf.Iterated
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RemainderBounds
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -23,12 +27,24 @@ As `z → ∞` in `|arg z| ≤ 3π/4 − δ`, for every `δ > 0` (DLMF 7.12.1),
 
 The function on the left is `e^{w²/4} w U(½, w)` at `w = √2 z`, for Weber's parabolic cylinder
 function `U`, and the expansion is the case `a = ½` of DLMF 12.9.1. On the positive axis it gives
-the corresponding expansion of the real function `TauCeti.Real.erfc`.
+the corresponding expansion of the real function `TauCeti.Real.erfc`. In the opposite sector
+`|arg (−z)| ≤ 3π/4 − δ` the same series represents `√π z e^{z²} (erfc z − 2)`.
+
+The series diverges for every `z`, so its use depends on a bound for the remainder after `N` terms.
+In the open right half-plane `√π erfc z = Γ(½, z²)`, and the bounds for the incomplete Gamma
+function at `a = ½` give (DLMF §7.12(i)) a bound by the first neglected term `(½)_N |z|^{−2N}` for
+`|arg z| ≤ π/4`, and by `csc(2 |arg z|)` times that term for `0 < |arg z| < π/2`. For real `z > 0`
+the remainder lies between `0` and the first neglected term, so the partial sums are alternately
+upper and lower bounds.
 
 ## Main results
 
 * `TauCeti.Complex.isBigO_erfc_sub_sum`: the expansion in the sector, with its remainder.
+* `TauCeti.Complex.isBigO_erfc_sub_two_sub_sum`: the expansion in the opposite sector.
 * `TauCeti.Real.isBigO_erfc_sub_sum`: the expansion as `x → +∞` along the real axis.
+* `TauCeti.Complex.norm_erfc_sub_sum_le`: the remainder for `|arg z| ≤ π/4`.
+* `TauCeti.Complex.norm_erfc_sub_sum_le_mul`: the remainder for `0 < |arg z| < π/2`.
+* `TauCeti.Real.erfc_sub_sum_mem_uIcc`: the remainder on the positive axis, with its sign.
 
 ## References
 
@@ -86,6 +102,21 @@ theorem Complex.isBigO_erfc_sub_sum {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
       Real.mul_rpow (Real.sqrt_nonneg 2) (norm_nonneg z),
       Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
 
+/-- **The expansion of `erfc` in the left sector** (DLMF 7.12.1 for `erfc (−z)`): for every `δ > 0`
+and every `N`, as `z → ∞` in `|arg (−z)| ≤ 3π/4 − δ`,
+`√π z e^{z²} (erfc z − 2) − ∑_{m<N} (−1)^m (½)_m z^{−2m} = O(|z|^{−2N})`. -/
+theorem Complex.isBigO_erfc_sub_two_sub_sum {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
+    (fun z : ℂ => √π * z * cexp (z ^ 2) * (Complex.erfc z - 2) -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg (-z)| ≤ 3 * π / 4 - δ}] fun z => ‖z‖ ^ (-(2 * N : ℝ)) := by
+  have hneg : Tendsto (fun z : ℂ => -z) (cobounded ℂ ⊓ 𝓟 {z | |arg (-z)| ≤ 3 * π / 4 - δ})
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 3 * π / 4 - δ}) :=
+    tendsto_neg_cobounded.inf (tendsto_principal_principal.2 fun _ hz => hz)
+  refine ((Complex.isBigO_erfc_sub_sum hδ N).comp_tendsto hneg).congr (fun z => ?_) fun z => ?_
+  · simp only [Function.comp_apply, Complex.erfc_neg, neg_sq, pow_mul]
+    ring
+  · rw [Function.comp_apply, norm_neg]
+
 /-- **The expansion of the real function `erfc` for large argument** (DLMF 7.12.1): for every `N`,
 as `x → +∞`, `√π x e^{x²} erfc x − ∑_{m<N} (−1)^m (½)_m x^{−2m} = O(x^{−2N})`. -/
 theorem Real.isBigO_erfc_sub_sum (N : ℕ) :
@@ -102,5 +133,75 @@ theorem Real.isBigO_erfc_sub_sum (N : ℕ) :
   · filter_upwards [eventually_ge_atTop 0] with x hx
     rw [Function.comp_apply, Complex.norm_of_nonneg hx, Real.rpow_neg hx]
     norm_cast
+
+/-! ### Bounds for the remainder -/
+
+/-- The remainder of the expansion of `erfc z` is that of `s^{1−a} e^s Γ(a, s)` at `a = ½` and
+`s = z²`. -/
+private theorem mul_erfc_sub_sum_eq {z : ℂ} (hz : 0 < z.re) (N : ℕ) :
+    √π * z * cexp (z ^ 2) * Complex.erfc z -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m) =
+      (z ^ 2) ^ (1 - (1 / 2 : ℝ) : ℂ) * cexp (z ^ 2) *
+          Complex.upperIncompleteGamma (1 / 2 : ℝ) (z ^ 2) -
+        ∑ m ∈ range N, ((z ^ 2) ^ m)⁻¹ *
+          (descPochhammer ℂ m).eval ((1 / 2 : ℝ) - 1 : ℂ) := by
+  have hcoe : ((1 / 2 : ℝ) : ℂ) = 1 / 2 := by norm_num
+  rw [hcoe, Complex.upperIncompleteGamma_half_sq_eq_erfc hz, sub_half, one_div,
+    Complex.sq_cpow_two_inv hz]
+  congr 1
+  · ring
+  · refine sum_congr rfl fun m _ => ?_
+    rw [show (2⁻¹ - 1 : ℂ) = -2⁻¹ by norm_num, descPochhammer_eval_neg, pow_mul]
+    ring
+
+/-- The first neglected term: `|(−½)(−3/2)⋯(½ − N)| = (½)_N`. -/
+private theorem abs_descPochhammer_eval_half_sub_one (N : ℕ) :
+    |(descPochhammer ℝ N).eval (1 / 2 - 1 : ℝ)| = (ascPochhammer ℝ N).eval (1 / 2) := by
+  rw [show (1 / 2 - 1 : ℝ) = -(1 / 2) by norm_num, descPochhammer_eval_neg, abs_mul,
+    abs_neg_one_pow, one_mul, abs_of_pos (ascPochhammer_pos N _ (by norm_num))]
+
+/-- **The remainder for `|arg z| ≤ π/4`** (DLMF §7.12(i)): for `z ≠ 0` with `|Im z| ≤ Re z`, the
+remainder of the expansion of `√π z e^{z²} erfc z` after `N` terms is at most the first neglected
+term `(½)_N |z|^{−2N}` in modulus. -/
+theorem Complex.norm_erfc_sub_sum_le {z : ℂ} (hz : |z.im| ≤ z.re) (hz0 : z ≠ 0) (N : ℕ) :
+    ‖√π * z * cexp (z ^ 2) * Complex.erfc z -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m)‖ ≤
+      (ascPochhammer ℝ N).eval (1 / 2) / ‖z‖ ^ (2 * N) := by
+  have hre : 0 < z.re := re_pos_of_abs_im_le_re hz hz0
+  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_half_sub_one, pow_mul, ← norm_pow]
+  exact Complex.norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le
+    (by linarith [N.cast_nonneg (α := ℝ)]) (pow_ne_zero 2 hz0)
+    ((sq_re_nonneg_iff hre.le).2 hz)
+
+/-- **The remainder for `0 < |arg z| < π/2`** (DLMF §7.12(i)): for `Re z > 0` and `Im z ≠ 0`, the
+remainder of the expansion of `√π z e^{z²} erfc z` after `N` terms is at most
+`|z|² / (2 Re z |Im z|) = csc(2 |arg z|)` times the first neglected term `(½)_N |z|^{−2N}` in
+modulus. For `|arg z| ≤ π/4` the bound `TauCeti.Complex.norm_erfc_sub_sum_le` is sharper. -/
+theorem Complex.norm_erfc_sub_sum_le_mul {z : ℂ} (hre : 0 < z.re) (him : z.im ≠ 0) (N : ℕ) :
+    ‖√π * z * cexp (z ^ 2) * Complex.erfc z -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m)‖ ≤
+      ‖z‖ ^ 2 / (2 * z.re * |z.im|) * ((ascPochhammer ℝ N).eval (1 / 2) / ‖z‖ ^ (2 * N)) := by
+  have hsq : (z ^ 2).im = 2 * z.re * z.im := by rw [sq, mul_im]; ring
+  have habs : |(z ^ 2).im| = 2 * z.re * |z.im| := by
+    rw [hsq, abs_mul, abs_of_pos (by positivity)]
+  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_half_sub_one, pow_mul, ← norm_pow, ← habs]
+  exact Complex.norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le_norm_div_abs_im_mul
+    (by linarith [N.cast_nonneg (α := ℝ)]) (by rw [hsq]; positivity)
+
+/-- **The remainder on the positive axis** (DLMF §7.12(i)): for `x > 0`, the remainder of the
+expansion of `√π x e^{x²} erfc x` after `N` terms lies between `0` and the first neglected term
+`(−1)^N (½)_N x^{−2N}`. -/
+theorem Real.erfc_sub_sum_mem_uIcc {x : ℝ} (hx : 0 < x) (N : ℕ) :
+    √π * x * Real.exp (x ^ 2) * Real.erfc x -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℝ m).eval (1 / 2) / x ^ (2 * m) ∈
+      Set.uIcc 0 ((-1) ^ N * (ascPochhammer ℝ N).eval (1 / 2) / x ^ (2 * N)) := by
+  have h := Complex.exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc
+    (a := 1 / 2) (sq_pos_of_pos hx) (n := N) (by linarith [N.cast_nonneg (α := ℝ)])
+  have hcoe : ((1 / 2 : ℝ) : ℂ) = 1 / 2 := by norm_num
+  rw [hcoe, Complex.upperIncompleteGamma_half_ofReal_eq_erfc (sq_nonneg x), ofReal_re, sub_half,
+    ← Real.sqrt_eq_rpow, Real.sqrt_sq hx.le, show (1 / 2 - 1 : ℝ) = -(1 / 2) by norm_num] at h
+  simp only [descPochhammer_eval_neg, ← pow_mul] at h
+  convert h using 2
+  ring
 
 end TauCeti
