@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Energy
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 
@@ -175,8 +176,6 @@ theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub 
   generalize (Module.finrank ℝ E / 2 : ℕ) = n
   push_cast
   ring
-
-variable [PathConnectedSpace M]
 
 /-- **The index does not depend on the cap classes.** Recapping an orbit changes its grading by
 twice the first Chern number of the sphere glued in, and the class of the pair of pants

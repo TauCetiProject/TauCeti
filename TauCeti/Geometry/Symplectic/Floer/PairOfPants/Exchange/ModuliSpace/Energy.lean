@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
 
 /-!
@@ -77,31 +76,6 @@ open scoped Manifold
 namespace TauCeti.SmoothTwoForm
 
 open Floer TauCeti.ThricePuncturedSphere.Puncture
-
-section Regularity
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  {K : ℂ → M → ℂ →L[ℝ] ℝ}
-
-/-- A perturbation which is `C¹` over `S` in its components is `C¹` as a map into the covectors
-of `ℂ`. -/
-private theorem contMDiffAt_of_forall_apply
-    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1 (fun p : ℂ × M ↦ K p.1 p.2)
-      (equivRealProdCLM.symm z, x) := by
-  have he : ContMDiffAt (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
-      (fun p : ℂ × M ↦ (equivRealProdCLM p.1, p.2)) (equivRealProdCLM.symm z, x) :=
-    ((equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
-  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
-  have h := ContMDiffAt.comp (equivRealProdCLM.symm z, x)
-    (by simpa only [ContinuousLinearEquiv.apply_symm_apply] using hK z hz x v) he
-  simpa only [comp_def, uncurry_apply_pair, ContinuousLinearEquiv.symm_apply_apply] using h
-
-end Regularity
 
 namespace IsRecenteredFloerPairOfPants
 
@@ -283,7 +257,8 @@ theorem setIntegral_floerEnergyDensity_eq_action_add_action_sub_action
   have hK₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :=
     (hK z hz x v).of_le (m := 1) (by simp)
   obtain ⟨K₀, hpull, hK₀, hKH₀⟩ := exists_perturbationPullback_exchangeMap_eq hc hK₁ hKH hKH'
-  have hKc (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) := contMDiffAt_of_forall_apply hK₁ hz
+  have hKc (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :=
+    contMDiffAt_of_forall_contMDiffAt_apply (hK₁ z hz x)
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   have himage := image_exchangeMap_thricePuncturedSphereReal hc
   -- Energy and integrated curvature are those of `u ∘ Φ_c` for the pulled-back perturbation.
@@ -302,7 +277,7 @@ theorem setIntegral_floerEnergyDensity_eq_action_add_action_sub_action
       fun s t hs ↦ by simp only [comp_apply, exchangeMap_endChart c hq hs.le]
   have hout : HasLoopLimit I (fun z ↦ (u ∘ exchangeMap c) (endChart .inf (-z.1, z.2)))
       (x .inf).val :=
-    (hu.hasLoopLimit_output hω hK hJ hJt hc hKH' (hH .inf) (hHs .inf) hJe').congr (a := 1)
+    (hu.hasLoopLimit_output hω hK hJ hJt hKH' (hH .inf) (hHs .inf) hJe').congr (a := 1)
       fun s t hs ↦ by simp only [comp_apply, exchangeMap_endChart_inf c (neg_le_neg hs.le)]
   simp only [CappedOrbit.hamiltonianAction, CappedOrbit.action_def, productClass_def]
   rw [hEeq, hReq]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # The input-exchange family with core perturbations
@@ -73,14 +74,11 @@ theorem contMDiffAt_exchangePerturbation_add_perturbationOfComponents {E G : Typ
     (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
     ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (uncurry fun z x ↦ (exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x +
-        perturbationOfComponents δs δt (Complex.equivRealProdCLM.symm z) x) v) (z, x) := by
-  have hKc := (contMDiffOn_uncurry_exchangePerturbation hH hHs c v (z, x) ⟨hz, mem_univ _⟩)
-    |>.contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-      ⟨hz, mem_univ _⟩)
-  refine (hKc.add ((contMDiffAt_const (c := v.re)).mul hδs.contMDiffAt |>.add
-    ((contMDiffAt_const (c := v.im)).mul hδt.contMDiffAt))).congr_of_eventuallyEq
-      (.of_forall fun q ↦ ?_)
-  simp [uncurry]
+        perturbationOfComponents δs δt (Complex.equivRealProdCLM.symm z) x) v) (z, x) :=
+  (((contMDiffAt_exchangePerturbation_apply hH hHs c z hz x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt).comp (z, x)
+      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).contMDiffAt.prodMk
+        contMDiffAt_snd)).clm_apply contMDiffAt_const
 
 /-- **The core-perturbed members are `H_q(t) dt` far out on an input end.** Let `δ` vanish off a set
 `U` on which the signed longitudinal coordinate of the input end `q` is at most `1`, and let
@@ -91,12 +89,11 @@ theorem exchangePerturbation_add_perturbationOfComponents_eq_smul_endAngularForm
     (ht : ∀ z ∉ U, δt z = 0) {w : ℂ} (hw : 2 ≤ q.endSign * (q.endCoord w).re) (x : M) :
     exchangePerturbation H c w x + perturbationOfComponents δs δt w x =
       H q (q.endCoord w).im x • q.endAngularForm w := by
-  have hwU : Complex.equivRealProdCLM w ∉ U := fun hwU ↦ by
-    have h := hcore _ hwU
-    rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at h
-    linarith
-  rw [exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq hw,
-    perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwU) x) (congrFun (ht _ hwU) x), add_zero]
+  -- Both `K_c` and the pair-of-pants datum are `H_q(t) dt` there, and the core perturbation of the
+  -- latter is known.
+  simpa only [exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq hw,
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw] using
+    pairOfPantsPerturbation_add_eq_smul_endAngularForm (H := H) hcore hs ht hw x
 
 /-- **The core-perturbed members are `H_∞(t) dt` far out on the output end recentred at `c`.** Let
 `δ` vanish off a subset `U` of the disc `|w| < 3`, and let `0 ≤ c ≤ 1`. Beyond the height `2` of the

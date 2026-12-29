@@ -98,7 +98,7 @@ theorem IsFloerPairOfPants.hasLoopLimit (hu : IsFloerPairOfPants ω K J x u)
     (hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q)
     (hu.contMDiffOn_one.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn
       fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1)
-    (hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q)
+    fun t ↦ hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (0, q.endSign)
   simpa only [endChart_eq_positiveEndChart, comp_apply] using h
 
 end LoopLimit
