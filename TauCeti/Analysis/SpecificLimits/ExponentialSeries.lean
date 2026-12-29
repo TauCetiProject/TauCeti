@@ -24,8 +24,8 @@ in the product of the series at `-t` and at `t` cancel for `N ≠ 0`.
 
 ## Main results
 
-* `TauCeti.pow_div_factorial_le_mul_add_pow_div_factorial`: `sᵐ / m!` is at most
-  `k! / dᵏ` times `(s + d)ᵐ⁺ᵏ / (m + k)!`.
+* `TauCeti.pow_div_factorial_le_mul_add_pow_div_factorial`: for `0 ≤ s` and `0 < d`, the term
+  `sᵐ / m!` is at most `k! / dᵏ` times `(s + d)ᵐ⁺ᵏ / (m + k)!`.
 * `Summable.pow_div_factorial_mul_comp_add`: shifting the coefficients of a convergent exponential
   series keeps convergence at every smaller radius.
 * `TauCeti.sum_antidiagonal_neg_one_pow_mul`: the degree `N` part of `exp (-t) exp t`.
@@ -38,8 +38,8 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- Raising the index of a term of the exponential series by `k` while enlarging the base from `s`
-to `s + d` costs at most the factor `k! / dᵏ`. -/
+/-- For `0 ≤ s` and `0 < d`, the term `sᵐ / m!` of the exponential series is at most `k! / dᵏ` times
+the term `(s + d)ᵐ⁺ᵏ / (m + k)!`, whose index is larger by `k` and whose base is larger by `d`. -/
 theorem pow_div_factorial_le_mul_add_pow_div_factorial {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {s d : K} (hs : 0 ≤ s) (hd : 0 < d) (m k : ℕ) :
     s ^ m / m ! ≤ k ! / d ^ k * ((s + d) ^ (m + k) / (m + k)!) := by

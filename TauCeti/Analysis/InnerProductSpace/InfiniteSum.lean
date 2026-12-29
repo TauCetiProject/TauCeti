@@ -11,8 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 # Inner products of infinite sums
 
 The inner product is continuous and additive in each variable, so it commutes with convergent sums
-in either variable. The index types are arbitrary, the one-sided statements hold for every summation
-filter, and no completeness is needed.
+in either variable. The index types and the summation filters are arbitrary, so conditionally
+convergent series are covered, and no completeness is needed.
 
 ## Main results
 
@@ -37,7 +37,8 @@ theorem HasSum.inner_left {L : SummationFilter ι} {f : ι → E} {w : E} (hf : 
   simpa only [innerSLFlip_apply_apply] using hf.mapL (innerSLFlip 𝕜 x)
 
 /-- The inner product of two sums is the iterated sum of the inner products. -/
-theorem Summable.inner_tsum_tsum {f : ι → E} {g : κ → E} (hf : Summable f) (hg : Summable g) :
-    ⟪∑' i, f i, ∑' j, g j⟫_𝕜 = ∑' i, ∑' j, ⟪f i, g j⟫_𝕜 :=
+theorem Summable.inner_tsum_tsum {L : SummationFilter ι} {M : SummationFilter κ} [L.NeBot]
+    [M.NeBot] {f : ι → E} {g : κ → E} (hf : Summable f L) (hg : Summable g M) :
+    ⟪∑'[L] i, f i, ∑'[M] j, g j⟫_𝕜 = ∑'[L] i, ∑'[M] j, ⟪f i, g j⟫_𝕜 :=
   (hf.hasSum.inner_left _).tsum_eq.symm.trans <|
     tsum_congr fun i ↦ (hg.hasSum.inner_right (f i)).tsum_eq.symm

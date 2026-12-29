@@ -220,11 +220,10 @@ theorem isAnalyticVector_of_apply_eq_smul {x : A.domain} {c : 𝕜} (h : A x = c
   · refine A.mem_graph_iff.2 ⟨c ^ n • x, rfl, ?_⟩
     simp only [LinearPMap.map_smul, h, smul_smul, pow_succ]
   · have hnorm (n : ℕ) : ‖c ^ n • (x : E)‖ ≤ ‖c‖ ^ n * ‖(x : E)‖ := by
-      induction n with
-      | zero => simp only [pow_zero, one_smul, one_mul, le_refl]
-      | succ n ih =>
-        rw [pow_succ', mul_smul, pow_succ', mul_assoc]
-        exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left ih (norm_nonneg _))
+      simpa only [pow_zero, one_smul] using
+        le_geom (u := fun k ↦ ‖c ^ k • (x : E)‖) (norm_nonneg c) n fun k _ ↦ by
+          rw [pow_succ', mul_smul]
+          exact norm_smul_le _ _
     refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_)
       ((Real.summable_pow_div_factorial ‖c‖).mul_right ‖(x : E)‖)
     calc (1 : ℝ) ^ n / n ! * ‖c ^ n • (x : E)‖

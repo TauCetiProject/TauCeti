@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.LinearPMap.Word
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Iterates of a partially defined linear map

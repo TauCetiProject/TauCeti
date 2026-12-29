@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.PairShift
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.AnalyticVector
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Complex.IPow
-import TauCeti.Analysis.InnerProductSpace.InfiniteSum
-import TauCeti.Analysis.Normed.Module.InfiniteSum
+import TauCeti.Analysis.InnerProductSpace.ExponentialSeries
 import TauCeti.Analysis.SpecificLimits.ExponentialSeries
 
 /-!
@@ -62,104 +62,39 @@ section Sequence
 
 variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-! ### Exponential series of skew-symmetric sequences -/
-
-variable (𝕜) in
-/-- The `n`-th term `tⁿ / n! v n` of the exponential series of a sequence `v`. -/
-private def expTerm (t : ℝ) (v : ℕ → F) (n : ℕ) : F :=
-  ((t ^ n / n ! : ℝ) : 𝕜) • v n
+/-! ### Iterated exponential steps along a skew-symmetric sequence -/
 
 variable (𝕜) in
 /-- The sequence `k ↦ ∑ tⁿ / n! v (n + k)`; for an orbit `v k = Tᵏ x` it is `exp (t T) v k`. -/
 private def expStep (t : ℝ) (v : ℕ → F) (k : ℕ) : F :=
-  ∑' n, expTerm 𝕜 t (fun i ↦ v (i + k)) n
-
-private theorem norm_expTerm {t : ℝ} (ht : 0 ≤ t) (v : ℕ → F) (n : ℕ) :
-    ‖expTerm 𝕜 t v n‖ = t ^ n / n ! * ‖v n‖ := by
-  rw [expTerm, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-
-private theorem summable_norm_expTerm {t : ℝ} (ht : 0 ≤ t) {v : ℕ → F}
-    (h : Summable fun n ↦ t ^ n / n ! * ‖v n‖) : Summable fun n ↦ ‖expTerm 𝕜 t v n‖ := by
-  simpa only [norm_expTerm ht] using h
-
-/-- Moving all applications of a skew-symmetric operator to the right entry. -/
-private theorem inner_eq_neg_one_pow_mul {v : ℕ → F}
-    (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜) (m n : ℕ) :
-    ⟪v m, v n⟫_𝕜 = (-1) ^ m * ⟪v 0, v (m + n)⟫_𝕜 := by
-  induction m generalizing n with
-  | zero => rw [pow_zero, one_mul, Nat.zero_add]
-  | succ m ih =>
-    rw [← neg_eq_iff_eq_neg.2 (hv m n), ih (n + 1), show m + (n + 1) = m + 1 + n by lia, pow_succ]
-    ring
-
-/-- **The exponential series of a skew-symmetric sequence is isometric.** -/
-private theorem norm_tsum_expTerm [CompleteSpace F] {t : ℝ} (ht : 0 ≤ t) {v : ℕ → F}
-    (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
-    (hs : Summable fun n ↦ t ^ n / n ! * ‖v n‖) : ‖∑' n, expTerm 𝕜 t v n‖ = ‖v 0‖ := by
-  have hnorm : Summable fun n ↦ ‖expTerm 𝕜 t v n‖ := summable_norm_expTerm ht hs
-  have hw : HasSum (expTerm 𝕜 t v) (∑' n, expTerm 𝕜 t v n) := hnorm.of_norm.hasSum
-  set w := ∑' n, expTerm 𝕜 t v n
-  -- In the Cauchy product for `⟪w, w⟫` only the term `⟪v 0, v 0⟫` of degree zero survives.
-  have hdiag (N : ℕ) : ∑ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜 =
-      if N = 0 then ⟪v 0, v 0⟫_𝕜 else 0 := by
-    have hterm : ∀ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜 =
-        (((-1) ^ p.1 * (t ^ p.1 / p.1 !) * (t ^ p.2 / p.2 !) : ℝ) : 𝕜) * ⟪v 0, v N⟫_𝕜 := by
-      intro p hp
-      simp only [expTerm]
-      rw [inner_smul_left, inner_smul_right, RCLike.conj_ofReal,
-        inner_eq_neg_one_pow_mul hv p.1 p.2, mem_antidiagonal.1 hp]
-      push_cast
-      ring
-    rw [sum_congr rfl hterm, ← sum_mul, ← RCLike.ofReal_sum,
-      TauCeti.sum_antidiagonal_neg_one_pow_mul]
-    rcases eq_or_ne N 0 with rfl | hN
-    · simp only [↓reduceIte, RCLike.ofReal_one, one_mul]
-    · simp only [hN, ↓reduceIte, RCLike.ofReal_zero, zero_mul]
-  have hanti : HasSum
-      (fun N ↦ ∑ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜) ⟪w, w⟫_𝕜 := by
-    simpa only [innerSL_apply_apply] using
-      (hw.mapL (innerSL 𝕜)).sum_clm_apply_antidiagonal_of_summable_norm hw
-        (by simpa only [innerSL_apply_norm] using hnorm) hnorm
-  have hinner : ⟪w, w⟫_𝕜 = ⟪v 0, v 0⟫_𝕜 := by
-    simp only [hdiag] at hanti
-    exact hanti.unique (hasSum_ite_eq 0 _)
-  have hsq := congrArg RCLike.re hinner
-  rw [inner_self_eq_norm_sq, inner_self_eq_norm_sq] at hsq
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
+  ∑' n, ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k)
 
 variable {t : ℝ} {v : ℕ → F}
 
+private theorem summable_smul_comp_add [CompleteSpace F]
+    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (k : ℕ) :
+    Summable fun n ↦ ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k) :=
+  Summable.of_norm <| by
+    simpa only [norm_smul, RCLike.norm_ofReal, abs_mul, abs_norm] using (hs k).abs
+
 /-- One exponential step preserves all the norms of the sequence. -/
-private theorem norm_expStep [CompleteSpace F] (ht : 0 ≤ t)
+private theorem norm_expStep [CompleteSpace F]
     (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
     (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (k : ℕ) :
-    ‖expStep 𝕜 t v k‖ = ‖v k‖ := by
-  have hshift (i : ℕ) : i + 1 + k = i + k + 1 := by lia
-  have h := norm_tsum_expTerm (𝕜 := 𝕜) (v := fun i ↦ v (i + k)) ht
-    (fun m n ↦ by simpa only [hshift] using hv (m + k) (n + k)) (hs k)
-  simpa only [expStep, Nat.zero_add] using h
+    ‖expStep 𝕜 t v k‖ = ‖v k‖ :=
+  (hs k).norm_tsum_pow_div_factorial_smul_comp_add hv
 
 /-- One exponential step preserves skew-symmetry of the sequence. -/
-private theorem inner_expStep_succ [CompleteSpace F] (ht : 0 ≤ t)
+private theorem inner_expStep_succ [CompleteSpace F]
     (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
     (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (m n : ℕ) :
     ⟪expStep 𝕜 t v m, expStep 𝕜 t v (n + 1)⟫_𝕜 =
-      -⟪expStep 𝕜 t v (m + 1), expStep 𝕜 t v n⟫_𝕜 := by
-  have hsum (k : ℕ) : Summable (expTerm 𝕜 t fun i ↦ v (i + k)) :=
-    (summable_norm_expTerm ht (hs k)).of_norm
-  simp only [expStep]
-  rw [(hsum m).inner_tsum_tsum (hsum (n + 1)), (hsum (m + 1)).inner_tsum_tsum (hsum n), ← tsum_neg]
-  refine tsum_congr fun a ↦ ?_
-  rw [← tsum_neg]
-  refine tsum_congr fun b ↦ ?_
-  have hab : ⟪v (a + m), v (b + (n + 1))⟫_𝕜 = -⟪v (a + (m + 1)), v (b + n)⟫_𝕜 := by
-    simpa only [Nat.add_assoc] using hv (a + m) (b + n)
-  simp only [expTerm]
-  rw [inner_smul_left, inner_smul_right, inner_smul_left, inner_smul_right, hab]
-  ring
+      -⟪expStep 𝕜 t v (m + 1), expStep 𝕜 t v n⟫_𝕜 :=
+  (summable_smul_comp_add hs m).inner_tsum_smul_comp_add_succ (summable_smul_comp_add hs (m + 1))
+    (summable_smul_comp_add hs n) (summable_smul_comp_add hs (n + 1)) hv
 
 /-- One exponential step multiplies a functional that is constant on the sequence by `exp t`. -/
-private theorem apply_expStep [CompleteSpace F] (ht : 0 ≤ t)
+private theorem apply_expStep [CompleteSpace F]
     (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) {L : F →L[𝕜] 𝕜}
     (hL : ∀ n, L (v (n + 1)) = L (v n)) (k : ℕ) :
     L (expStep 𝕜 t v k) = (Real.exp t : 𝕜) * L (v k) := by
@@ -167,15 +102,15 @@ private theorem apply_expStep [CompleteSpace F] (ht : 0 ≤ t)
     induction n with
     | zero => rw [Nat.zero_add]
     | succ n ih => rw [Nat.add_right_comm, hL, ih]
-  have h₁ : HasSum (fun n ↦ L (expTerm 𝕜 t (fun i ↦ v (i + k)) n)) (L (expStep 𝕜 t v k)) :=
-    (summable_norm_expTerm ht (hs k)).of_norm.hasSum.mapL L
+  have h₁ : HasSum (fun n ↦ L (((t ^ n / n ! : ℝ) : 𝕜) • v (n + k))) (L (expStep 𝕜 t v k)) :=
+    (summable_smul_comp_add hs k).hasSum.mapL L
   have hexp : HasSum (fun n : ℕ ↦ t ^ n / n !) (Real.exp t) := by
     rw [Real.exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp t
   have h₂ : HasSum (fun n : ℕ ↦ ((t ^ n / n ! : ℝ) : 𝕜) * L (v k)) ((Real.exp t : 𝕜) * L (v k)) :=
     ((RCLike.hasSum_ofReal 𝕜).2 hexp).mul_right _
   refine h₁.unique ?_
-  simpa only [expTerm, _root_.map_smul, smul_eq_mul, hconst] using h₂
+  simpa only [_root_.map_smul, smul_eq_mul, hconst] using h₂
 
 /-- A continuous functional that is constant on a skew-symmetric sequence with convergent
 exponential series vanishes on it. -/
@@ -194,17 +129,13 @@ private theorem apply_zero_eq_zero_of_skew [CompleteSpace F] (ht : 0 < t)
       exact L.le_opNorm _
     | succ j ih =>
       intro u hu hus hLu
-      have hstep := ih (expStep 𝕜 t u) (inner_expStep_succ ht.le hu hus)
-        (fun k ↦ by simpa only [norm_expStep ht.le hu hus] using hus k)
-        (fun n ↦ by rw [apply_expStep ht.le hus hLu, apply_expStep ht.le hus hLu, hLu])
-      rwa [norm_expStep ht.le hu hus, apply_expStep ht.le hus hLu, norm_mul, RCLike.norm_ofReal,
+      have hstep := ih (expStep 𝕜 t u) (inner_expStep_succ hu hus)
+        (fun k ↦ by simpa only [norm_expStep hu hus] using hus k)
+        (fun n ↦ by rw [apply_expStep hus hLu, apply_expStep hus hLu, hLu])
+      rwa [norm_expStep hu hus, apply_expStep hus hLu, norm_mul, RCLike.norm_ofReal,
         abs_of_pos (Real.exp_pos t), ← mul_assoc, ← pow_succ] at hstep
-  by_contra h0
-  have hpos : 0 < ‖L (v 0)‖ := norm_pos_iff.2 h0
-  obtain ⟨j, hj⟩ := ((tendsto_pow_atTop_atTop_of_one_lt
-    (Real.one_lt_exp_iff.2 ht)).eventually_gt_atTop (‖L‖ * ‖v 0‖ / ‖L (v 0)‖)).exists
-  rw [div_lt_iff₀ hpos] at hj
-  exact (hj.trans_le (hgrowth j v hv hs hL)).false
+  exact norm_eq_zero.1 <| TauCeti.eq_zero_of_forall_pow_mul_le (Real.one_lt_exp_iff.2 ht)
+    (norm_nonneg _) fun j ↦ hgrowth j v hv hs hL
 
 end Sequence
 
@@ -301,9 +232,7 @@ private theorem IsFormalAdjoint.denseRange_pairShift_neg_one [CompleteSpace E]
           (mem_analyticVectors.1 hx)
       · rw [hsnd, inner_neg_left, neg_neg]
       · rw [inner_neg_left, hfst, neg_neg]
-    refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
-    · simpa only [WithLp.ofLp_fst, WithLp.ofLp_zero, Prod.fst_zero] using h₁
-    · simpa only [WithLp.ofLp_snd, WithLp.ofLp_zero, Prod.snd_zero] using h₂
+    exact (WithLp.ofLp_eq_zero 2).1 (Prod.ext h₁ h₂)
   have hdense : DenseRange (e.toLinearMap ∘ₗ S.pairShift (-1)) := by
     have h : Dense (LinearMap.range (e.toLinearMap ∘ₗ S.pairShift (-1)) :
         Set (WithLp 2 (E × E))) :=
@@ -311,9 +240,7 @@ private theorem IsFormalAdjoint.denseRange_pairShift_neg_one [CompleteSpace E]
         (Submodule.topologicalClosure_eq_top_iff.2 hK)
     rw [LinearMap.coe_range] at h
     exact h
-  have hsurj : Function.Surjective (WithLp.ofLp : WithLp 2 (E × E) → E × E) :=
-    fun y ↦ ⟨WithLp.toLp 2 y, WithLp.ofLp_toLp 2 y⟩
-  exact hsurj.denseRange.comp hdense (WithLp.prod_continuous_ofLp 2 E E)
+  exact (WithLp.ofLp_surjective 2).denseRange.comp hdense (WithLp.prod_continuous_ofLp 2 E E)
 
 /-- **Nelson's analytic vector theorem.** A symmetric partially defined linear map on a real or
 complex Hilbert space whose analytic vectors are dense is essentially self-adjoint: its closure is
