@@ -62,6 +62,8 @@ components in `Q`.
 * `TauCeti.InvariantWordAlgebra.val_homEquiv` and
   `TauCeti.InvariantWordAlgebra.evalUniversal_injective`: an invariant function is determined by its
   value at the universal crossed cocycle, if the crossed cocycles are corepresentable.
+* `TauCeti.InvariantWordAlgebra.evalUniversal_cocycleInvariantsMap`: the evaluation at the universal
+  crossed cocycle is natural in `Δ`.
 * `TauCeti.InvariantWordAlgebra.isTorsionFree_cocycleInvariants`: the invariant functions are
   torsion-free if a torsion-free algebra corepresents the crossed cocycles.
 * `CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val_eq`: if an algebra of finite
@@ -231,6 +233,22 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
     (c' : CrossedCocycle ((φ R).comp η)) (hc : ∀ δ, c' δ = c (f δ)) :
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
   congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [CrossedCocycle.comapOfEq_apply, hc])
+
+/-- The evaluation at the universal crossed cocycle carries the pullback of invariant functions along
+the restriction of crossed cocycles to the homomorphism `TauCeti.crossedCocycleFunctor.comapHom` of
+the corepresenting algebras. -/
+theorem evalUniversal_cocycleInvariantsMap {A A' : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
+    (e' : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η')
+      fun _ _ f δ n ↦ hφ f (η' δ) n).CorepresentableBy A')
+    (f : Δ →* Δ') (h : η'.comp f = η) (F : cocycleInvariants N φ hφ η) :
+    evalUniversal N φ hφ η' e' (cocycleInvariantsMap N φ hφ f h F) =
+      (crossedCocycleFunctor.comapHom e e' f fun _ ↦ by rw [MonoidHom.comp_assoc, h]).hom
+        (evalUniversal N φ hφ η e F) := by
+  rw [evalUniversal_apply, evalUniversal_apply, ← val_homEquiv N φ hφ η e F]
+  exact cocycleInvariantsMap_apply_eq N φ hφ f h F _ _
+    (crossedCocycleFunctor.homEquiv_comapHom_apply e e' f _)
 
 /-- The pullback along the identity is the identity. -/
 @[simp]

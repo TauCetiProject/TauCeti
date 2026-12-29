@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
-import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Inflation
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Coalgebra.Comodule.Cointegral
@@ -219,16 +218,6 @@ variable {Δ Δ' : Type*} [Group Δ] [Group Δ'] {η : Δ →* Q} {η' : Δ' →
 variable {K : Type x} [CommRing K] [Algebra k K] [Module.Flat k K]
   {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
 
-/-- The evaluation at the universal crossed cocycle commutes with the restriction of crossed
-cocycles. -/
-private theorem evalUniversal_cocycleInvariantsMap
-    (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
-    evalUniversal _ φ hφ _ E' (cocycleInvariantsMap _ φ hφ f hf F) =
-      (comapHom E E' f fun _ ↦ by rw [MonoidHom.comp_assoc, hf]).hom
-        (evalUniversal _ φ hφ _ E F) := by
-  rw [evalUniversal_eq_cocycleInvariantsEquiv, evalUniversal_eq_cocycleInvariantsEquiv]
-  exact cocycleInvariantsEquiv_map _ φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) E E' f hf F
-
 /-- The average commutes with the pullback along the restriction of crossed cocycles. -/
 private theorem baseChange_cocycleInvariantsMap_average (d : K ⊗[k] D) :
     (cocycleInvariantsMap (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ f
@@ -252,7 +241,7 @@ private theorem baseChange_cocycleInvariantsMap_average (d : K ⊗[k] D) :
   have hcomp : (evalUniversal _ φ hφ _ E').toLinearMap ∘ₗ
       (cocycleInvariantsMap _ φ hφ f hf).toLinearMap =
         r.toLinearMap ∘ₗ (evalUniversal _ φ hφ _ E).toLinearMap :=
-    LinearMap.ext (evalUniversal_cocycleInvariantsMap φ hφ E E' f hf)
+    LinearMap.ext (evalUniversal_cocycleInvariantsMap _ φ hφ E E' f hf)
   apply evalUniversal_baseChange_injective φ hφ E'
   rw [evalUniversal_baseChange_average, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
     hcomp, LinearMap.baseChange_comp, LinearMap.comp_apply, evalUniversal_baseChange_average]
@@ -384,7 +373,7 @@ private theorem baseChange_bijective_of_surjective (hμ : Function.Surjective μ
     comapHom_quotientCorepresentableBy φ hφ q E hμ
   have hev (F) :
       evalUniversal _ φ hφ _ Eq' (i F) = Ideal.Quotient.mk I (evalUniversal _ φ hφ _ E F) := by
-    rw [evalUniversal_cocycleInvariantsMap φ hφ E Eq' μ rfl, hp, CommAlgCat.quotientMk_apply]
+    rw [evalUniversal_cocycleInvariantsMap _ φ hφ E Eq' μ rfl, hp, CommAlgCat.quotientMk_apply]
   -- The class of the average vanishes on the relations. This gives the inverse.
   have hker : I.restrictScalars k ≤ LinearMap.ker (averageClass φ hφ q E hl) := fun d hd ↦
     LinearMap.mem_ker.mpr <|
