@@ -12,8 +12,10 @@ public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.GroupTheory.GroupAction.FixedBy
 import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
 import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.OneDimensional
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FixedPoints
@@ -141,7 +143,9 @@ theorem isCyclic_stabilizer (H : Subgroup PGL(2, K)) (x : OnePoint K)
   -- The stabilizer of `x` in `H` lies in that of `x` in `PGL₂(K)`, which conjugation by `τ`
   -- carries onto the stabilizer of `∞`.
   let ι : stabilizer H x →* stabilizer PGL(2, K) x :=
-    (H.subtype.comp (stabilizer H x).subtype).codRestrict _ fun h ↦ h.property
+    (H.subtype.comp (stabilizer H x).subtype).codRestrict _ fun h ↦
+      mem_stabilizer_iff.mpr
+        ((Subgroup.smul_def h.val x).symm.trans (mem_stabilizer_iff.mp h.property))
   have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).mpr
     (H.subtype_injective.comp (stabilizer H x).subtype_injective)
   let e := stabilizerEquivStabilizer (g := τ⁻¹) (a := x) (b := ∞) (by rw [← hτ, inv_smul_smul])
@@ -233,9 +237,7 @@ instance finite_poles [Finite H] : Finite (poles H) := by
   rw [poles_eq_compl_freeLocus, SubMulAction.coe_compl, compl_freeLocus_eq_iUnion_fixedBy]
   refine Set.finite_iUnion fun g ↦ ?_
   obtain ⟨A, hA⟩ := mk_surjective ((g : H) : PGL(2, K))
-  have hfix : fixedBy (OnePoint K) (g : H) = fixedBy (OnePoint K) ((g : H) : PGL(2, K)) :=
-    Set.ext fun _ ↦ by rw [mem_fixedBy, mem_fixedBy, Subgroup.smul_def]
-  rw [hfix, ← hA, fixedBy_pglMk]
+  rw [Subgroup.fixedBy_eq_fixedBy_coe, ← hA, fixedBy_pglMk]
   exact GeneralLinearGroup.finite_fixedBy_of_notMem_center fun h ↦
     g.property (Subtype.ext (by rw [← hA, mk_eq_one.mpr h, Subgroup.coe_one]))
 
@@ -264,7 +266,7 @@ theorem nonempty_poles_iff [IsAlgClosed K] : Nonempty (poles H) ↔ Nontrivial H
     exact nontrivial_of_ne g 1 hg
   · obtain ⟨g, hg⟩ := exists_ne (1 : H)
     obtain ⟨x, hx⟩ := exists_smul_eq_self (g : PGL(2, K))
-    exact ⟨⟨x, mem_poles.mpr ⟨g, hg, hx⟩⟩⟩
+    exact ⟨⟨x, mem_poles.mpr ⟨g, hg, (Subgroup.smul_def g x).trans hx⟩⟩⟩
 
 /-- **In the two-orbit case, `H` is cyclic.** If `K` is algebraically closed, the order of `H` is
 nonzero in `K`, and the poles of `H` form exactly two orbits, then `H` fixes every pole
@@ -275,10 +277,9 @@ theorem isCyclic_of_natCard_orbitRel_quotient_poles_eq_two [IsAlgClosed K]
     IsCyclic H := by
   have : Finite H := Nat.finite_of_card_ne_zero fun h ↦ hH (by rw [h, Nat.cast_zero])
   obtain ⟨ω⟩ : Nonempty (orbitRel.Quotient H (poles H)) := (Nat.card_pos_iff.mp (by omega)).1
-  -- The order of every element of `H` divides `|H|`, so it is nonzero in `K`.
   have hn (g : H) : (orderOf g : K) ≠ 0 := by
-    obtain ⟨m, hm⟩ := orderOf_dvd_natCard g
-    exact fun h ↦ hH (by rw [hm, Nat.cast_mul, h, zero_mul])
+    rw [← Subgroup.orderOf_coe]
+    exact H.natCast_orderOf_ne_zero g.property hH
   have htop := stabilizer_eq_top_of_natCard_orbitRel_quotient_eq_two
     (fun g hg ↦ natCard_fixedBy_poles hg (hn g)) h ω.out
   rw [SubMulAction.stabilizer_of_subMul] at htop
