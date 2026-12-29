@@ -202,19 +202,11 @@ which vanishes after some time. The time index need not have a countable cofinal
 theorem mem_of_forall_norm_le_of_forall_lt_eq_zero (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hV : IsStronglyPredictable 𝓕 V) {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) {T : ι}
     (hT : ∀ t ω, T < t → V t ω = 0) : V ∈ S := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · rw [Subsingleton.elim V 0]
-    exact hI.zero_mem
-  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 C)
-  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
-  refine hV.induction_of_dominated_of_forall_lt_eq_zero (motive := (· ∈ S))
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_forall_norm_le (E := E) T C
+  exact hV.induction_of_dominated_of_forall_lt_eq_zero (motive := (· ∈ S))
     (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) hI.mem_simple (fun _ _ _ _ ↦ hI.add_mem)
     (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim) (hI.mem_simple W)
-    (fun t ω ↦ ?_) hT
-  rw [← uncurry_apply_pair ⇑W, hW]
-  rcases le_or_gt t T with ht | ht
-  · simpa [ht, he] using Or.inr (hC t ω)
-  · simp [hT t ω ht]
+    (hW V hC hT) hT
 
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
