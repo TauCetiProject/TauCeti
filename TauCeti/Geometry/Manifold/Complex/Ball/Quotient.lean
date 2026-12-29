@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Covering
+import TauCeti.GroupTheory.GroupAction.FixedBy
 import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 
@@ -394,6 +395,8 @@ theorem riemannianVolume_univ :
       ComplexUnitBall.homeomorphBall_projective_smul
         (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) x
   have := hF'.hasFundamentalDomain
+  have := (isQuotientCoveringMap Γ).smulInvariantMeasure_riemannianVolume
+    (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv
   rw [(isQuotientCoveringMap Γ).riemannianVolume_univ_eq_covolume
       (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv,
     hF'.covolume_eq_volume, he.measure_preimage hF.nullMeasurableSet, hF.covolume_eq_volume]
