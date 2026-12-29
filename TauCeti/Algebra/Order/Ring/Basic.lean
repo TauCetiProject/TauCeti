@@ -77,9 +77,8 @@ of two elements of the same sign is nonzero.
 ## Main results
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
-* `TauCeti.one_sub_mul_add_mul_one_sub_eq_zero_iff` and
-  `TauCeti.one_sub_mul_add_mul_one_sub_eq_one_iff` characterize when
-  `(1 - a) * r + a * (1 - r)` is `0` or `1`, for `0 ≤ a ≤ 1` and `0 ≤ r < 1`.
+* `TauCeti.one_sub_mul_add_mul_eq_zero_iff` characterizes when
+  `(1 - a) * r + a * s` is `0`, for `0 ≤ a ≤ 1`, `0 ≤ r` and `0 < s`.
 * `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
   zero, of two elements of the same sign is nonzero.
 
@@ -328,33 +327,18 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
 
-/-- For `0 ≤ a ≤ 1` and `0 ≤ r < 1`, `(1 - a) * r + a * (1 - r)` vanishes exactly when
-`a = 0 ∧ r = 0`. -/
-theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [PartialOrder R]
-    [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    (1 - a) * r + a * (1 - r) = 0 ↔ a = 0 ∧ r = 0 := by
+/-- For `0 ≤ a ≤ 1`, `0 ≤ r` and `0 < s`, `(1 - a) * r + a * s` vanishes exactly
+when `a = 0 ∧ r = 0`. -/
+theorem one_sub_mul_add_mul_eq_zero_iff {R : Type*} [CommRing R] [PartialOrder R]
+    [IsStrictOrderedRing R] {a r s : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r)
+    (hs : 0 < s) : (1 - a) * r + a * s = 0 ↔ a = 0 ∧ r = 0 := by
   constructor
   · intro h
     by_cases ha : a = 0
     · simpa [ha] using h
     · have ha' : 0 < a := lt_of_le_of_ne ha0 (Ne.symm ha)
-      have : 0 < a * (1 - r) := mul_pos ha' (sub_pos.mpr hr1)
+      have : 0 < a * s := mul_pos ha' hs
       nlinarith [mul_nonneg (sub_nonneg.mpr ha1) hr0]
-  · rintro ⟨rfl, rfl⟩
-    norm_num
-
-/-- For `0 ≤ a ≤ 1` and `0 ≤ r < 1`, `(1 - a) * r + a * (1 - r)` equals one exactly when
-`a = 1 ∧ r = 0`. -/
-theorem one_sub_mul_add_mul_one_sub_eq_one_iff {R : Type*} [CommRing R] [PartialOrder R]
-    [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    (1 - a) * r + a * (1 - r) = 1 ↔ a = 1 ∧ r = 0 := by
-  constructor
-  · intro h
-    by_cases ha : a = 1
-    · simpa [ha] using h
-    · have ha' : 0 < 1 - a := sub_pos.mpr (lt_of_le_of_ne ha1 ha)
-      have : 0 < (1 - a) * (1 - r) := mul_pos ha' (sub_pos.mpr hr1)
-      nlinarith [mul_nonneg ha0 hr0]
   · rintro ⟨rfl, rfl⟩
     norm_num
 

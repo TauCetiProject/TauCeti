@@ -10,9 +10,9 @@ public import TauCeti.Geometry.Manifold.Morse.Triad.Excellent
 public import TauCeti.Geometry.Manifold.Morse.Interior
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.LineMap
-import TauCeti.Geometry.Manifold.Morse.Generic.Relative
+import TauCeti.Geometry.Manifold.Metrizable
+import TauCeti.Geometry.Manifold.Morse.Generic.Strong
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # Existence of excellent Morse functions on compact triads
@@ -95,12 +95,9 @@ private theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
 private theorem _root_.ContMDiff.triadInterpolation {ρ χ : W → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ) k ρ)
     (hχ : ContMDiff I 𝓘(ℝ) k χ) :
-    ContMDiff I 𝓘(ℝ) k (triadInterpolation ρ χ) := by
-  rw [show TauCeti.triadInterpolation ρ χ = fun x ↦
-      (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) from
-    funext fun x ↦ triadInterpolation_apply ρ χ x]
-  exact ((contMDiff_const.sub hχ).mul (ContMDiff.boundaryHeight hρ)).add
-    (hχ.mul (contMDiff_const.sub (ContMDiff.boundaryHeight hρ)))
+    ContMDiff I 𝓘(ℝ) k (triadInterpolation ρ χ) :=
+  (ContMDiff.boundaryHeight hρ).lineMap
+    (contMDiff_const.sub (ContMDiff.boundaryHeight hρ)) hχ
 
 omit [TopologicalSpace W] in
 /-- The boundary height is nonnegative at a nonnegative point of the original function. -/
@@ -141,8 +138,8 @@ when `χ` and `ρ` both vanish. -/
 private theorem triadInterpolation_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
     triadInterpolation ρ χ x = 0 ↔ χ x = 0 ∧ ρ x = 0 := by
-  rw [triadInterpolation_apply, one_sub_mul_add_mul_one_sub_eq_zero_iff hχ.1 hχ.2
-    (boundaryHeight_nonneg hρ) (boundaryHeight_lt_one ρ x)]
+  rw [triadInterpolation_apply, one_sub_mul_add_mul_eq_zero_iff hχ.1 hχ.2
+    (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))]
   exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
 
 omit [TopologicalSpace W] in
@@ -151,9 +148,17 @@ when `χ` is one and `ρ` vanishes. -/
 private theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
     triadInterpolation ρ χ x = 1 ↔ χ x = 1 ∧ ρ x = 0 := by
-  rw [triadInterpolation_apply, one_sub_mul_add_mul_one_sub_eq_one_iff hχ.1 hχ.2
-    (boundaryHeight_nonneg hρ) (boundaryHeight_lt_one ρ x)]
-  exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
+  rw [triadInterpolation_apply]
+  have h := one_sub_mul_add_mul_eq_zero_iff (a := 1 - χ x) (r := boundaryHeight ρ x)
+    (s := 1 - boundaryHeight ρ x) (sub_nonneg.mpr hχ.2) (sub_le_self 1 hχ.1)
+    (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))
+  rw [show (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) = 1 ↔
+      χ x * boundaryHeight ρ x + (1 - χ x) * (1 - boundaryHeight ρ x) = 0 by
+    constructor <;> intro hx <;> nlinarith]
+  have h' : χ x * boundaryHeight ρ x + (1 - χ x) * (1 - boundaryHeight ρ x) = 0 ↔
+      1 - χ x = 0 ∧ boundaryHeight ρ x = 0 := by
+    simpa only [sub_sub_cancel] using h
+  exact h'.trans (and_congr (sub_eq_zero.trans eq_comm) boundaryHeight_eq_zero_iff)
 
 /-- A nonzero derivative of the original function rules out criticality of the boundary height. -/
 private theorem notMem_criticalPoints_boundaryHeight {ρ : W → ℝ} {x : W}
@@ -171,8 +176,9 @@ section EuclideanSeed
 
 variable {n : ℕ} [ChartedSpace (EuclideanHalfSpace (n + 1)) W]
 
-/-- If `χ = a` on the first end and `χ = b` on the second, with `a ≠ b`, then `χ = a` and
-`ρ = 0` force membership in the first end. -/
+/-- Let `ρ` be a boundary defining function, let the boundary be `V₀ ∪ V₁`, and suppose `χ = b`
+on `V₁` and `a ≠ b`. Then a point with `χ = a` and `ρ = 0` lies in `V₀`. Nothing is assumed on
+`V₀`. -/
 private theorem mem_first_end_of_chi_eq_and_rho_eq_zero
     {V₀ V₁ : Set W} (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ) {a b : ℝ} (hab : a ≠ b)
@@ -258,105 +264,68 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [CompactSpace M]
 
 /-- Construct the protected interior approximation, preserving a closed neighbourhood of the
-boundary and controlling its values on the complementary compact set. -/
+boundary and controlling its values everywhere. -/
 private theorem exists_relative_approximation
     {V₀ V₁ : Set M} (hV : V₀ ∪ V₁ ⊆ I.boundary M)
     {f₀ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} (hf : IsTriadFunction I V₀ V₁ f₀) :
-    ∃ (U : Set M) (K C : Set (I.interior M))
+    ∃ (U : Set M) (C : Set (I.interior M))
       (g : C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯),
-      IsOpen U ∧ I.boundary M ⊆ U ∧ closure U ⊆ (criticalPoints I f₀)ᶜ ∧
-      C = Subtype.val ⁻¹' closure U ∧ K ∪ C = univ ∧ HasCompactSupport (fun y ↦ g y - f₀ y) ∧
-      tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ ∧ IsMorseOn 𝓘(ℝ, E) g K ∧
-      MapsTo g K (Ioo 0 1) := by
+      IsOpen U ∧ I.boundary M ⊆ U ∧ C = Subtype.val ⁻¹' closure U ∧
+      IsMorse 𝓘(ℝ, E) g ∧ (∀ x, g x ∈ Ioo 0 1) ∧
+      tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ := by
   let N : Set M := (criticalPoints I f₀)ᶜ
   have hN : IsOpen N := hf.isClosed_criticalPoints.isOpen_compl
   have hbN : I.boundary M ⊆ N := hN.mem_nhdsSet.1 hf.compl_criticalPoints_mem_nhdsSet_boundary
   obtain ⟨U, hU, hbU, hclU⟩ := normal_exists_closure_subset
     (I.isClosed_boundary (n := ∞) (by simp)) hN hbN
-  have hKint : Uᶜ ⊆ I.interior M := by rw [← I.compl_boundary]; exact compl_subset_compl.mpr hbU
-  let K : Set (I.interior M) := Subtype.val ⁻¹' Uᶜ
   let C : Set (I.interior M) := Subtype.val ⁻¹' closure U
-  have hK : IsCompact K := Topology.IsInducing.subtypeVal.isCompact_preimage'
-    hU.isClosed_compl.isCompact (by simpa only [Subtype.range_coe] using hKint)
   have hC : IsClosed C := isClosed_closure.preimage continuous_subtypeVal
   let F₀ : C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯ :=
     ⟨f₀ ∘ Subtype.val, f₀.contMDiff.comp I.contMDiff_subtypeVal_interior⟩
-  have hfKC : IsMorseOn 𝓘(ℝ, E) F₀ (K ∩ C) := by
+  have hfC : IsMorseOn 𝓘(ℝ, E) F₀ C := by
     rw [isMorseOn_iff_criticalPoints]
     refine ⟨F₀.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
-    exact ((hclU hx.2) ((criticalPoints_comp_subtypeVal_interior f₀).le hxc)).elim
-  let 𝒰 : Set C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯ :=
-    {g | MapsTo g K (Ioo 0 1)}
-  have h𝒰 : 𝒰 ∈ 𝓝 F₀ := ContMDiffMap.eventually_mapsTo (f₀ := F₀) hK isOpen_Ioo
-    (fun x _ ↦ hf.mem_Ioo_of_mem_interior hV x.property)
-  obtain ⟨g, hg𝒰, hgK, hgc, hgs⟩ :=
-    F₀.exists_isMorseOn_hasCompactSupport_sub_compl hK hC hfKC h𝒰
-  have hcover : K ∪ C = univ := eq_univ_of_forall fun x ↦ by
-    by_cases hx : x ∈ K
-    · exact Or.inl hx
-    · exact Or.inr (subset_closure (not_not.mp hx))
-  refine ⟨U, K, C, g, hU, hbU, hclU, rfl, hcover, ?_, ?_, hgK, ?_⟩
-  · simpa only [F₀, ContMDiffMap.coeFn_mk, Function.comp_apply] using hgc
+    exact ((hclU hx) ((criticalPoints_comp_subtypeVal_interior f₀).le hxc)).elim
+  let _ : SigmaCompactSpace (I.interior M) :=
+    Manifold.sigmaCompactSpace_opens I ⟨I.interior M, I.isOpen_interior_of_finiteDimensional M⟩
+  let ε : I.interior M → ℝ := fun x ↦ min (F₀ x) (1 - F₀ x)
+  have hε : Continuous ε :=
+    F₀.contMDiff.continuous.min (continuous_const.sub F₀.contMDiff.continuous)
+  have hε₀ (x : I.interior M) : 0 < ε x := by
+    have hx := hf.mem_Ioo_of_mem_interior hV x.property
+    exact lt_min hx.1 (sub_pos.mpr hx.2)
+  obtain ⟨g, -, hgm, hgε, hgs⟩ := F₀.exists_isMorse_mem_ball_sub_compl
+    ContMDiffMap.StrongCkControl.empty hε hε₀ hC hfC
+  refine ⟨U, C, g, hU, hbU, rfl, hgm, ?_, ?_⟩
+  · intro x
+    have hx : |g x - f₀ (x : M)| < min (f₀ (x : M)) (1 - f₀ (x : M)) := by
+      simpa only [ε, F₀, ContMDiffMap.coeFn_mk, Function.comp_apply] using hgε x
+    rw [abs_lt] at hx
+    have hmin₀ := min_le_left (f₀ (x : M)) (1 - f₀ (x : M))
+    have hmin₁ := min_le_right (f₀ (x : M)) (1 - f₀ (x : M))
+    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
   · simpa only [F₀, ContMDiffMap.coeFn_mk, Function.comp_apply] using hgs
-  · simpa only [F₀, 𝒰, ContMDiffMap.coeFn_mk, Function.comp_apply, Set.mem_ofPred_eq] using hg𝒰
 
-omit [IsManifold I ∞ M] [T2Space M] [CompactSpace M] in
-/-- The prescribed values on `K` and local agreement with the seed force all approximant values
-into `(0, 1)`. -/
-private theorem mem_Ioo_of_approximation
-    {V₀ V₁ : Set M} (hV : V₀ ∪ V₁ ⊆ I.boundary M)
-    {f₀ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} {g : C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯}
-    (hf : IsTriadFunction I V₀ V₁ f₀)
-    {K C : Set (I.interior M)}
-    (hcover : K ∪ C = univ) (hgs : tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ)
-    (hgval : MapsTo g K (Ioo 0 1))
-    (x : I.interior M) : g x ∈ Ioo 0 1 := by
-  by_cases hxK : x ∈ K
-  · exact hgval hxK
-  · have hxC : x ∈ C := (show x ∈ K ∪ C from hcover.symm ▸ mem_univ x).resolve_left hxK
-    rw [(eventuallyEq_of_tsupport_sub_subset_compl hgs hxC).self_of_nhds]
-    exact hf.mem_Ioo_of_mem_interior hV x.property
-
-omit [IsManifold I ∞ M] [T2Space M] [CompactSpace M] in
-/-- The interior approximant is globally Morse. -/
-private theorem isMorse_of_approximation {U : Set M} {K C : Set (I.interior M)}
-    {f₀ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} {g : C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯}
-    (hclU : closure U ⊆ (criticalPoints I f₀)ᶜ)
-    (hC : C = Subtype.val ⁻¹' closure U) (hcover : K ∪ C = univ)
-    (hgs : tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ) (hgK : IsMorseOn 𝓘(ℝ, E) g K) :
-    IsMorse 𝓘(ℝ, E) g := by
-  have hgC : IsMorseOn 𝓘(ℝ, E) g C := by
-    rw [isMorseOn_iff_criticalPoints]
-    refine ⟨g.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
-    have hc₀ : x ∈ criticalPoints 𝓘(ℝ, E) (f₀ ∘ Subtype.val) :=
-      (eventuallyEq_of_tsupport_sub_subset_compl hgs hx).mem_criticalPoints_iff.1 hxc
-    exact ((hclU (hC.le hx)) ((criticalPoints_comp_subtypeVal_interior f₀).le hc₀)).elim
-  rw [← isMorseOn_univ, ← hcover, isMorseOn_iff_criticalPoints]
-  refine ⟨g.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
-  exact hx.elim (fun hxK ↦ hgK.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hxK hxc)
-    (fun hxC ↦ hgC.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hxC hxc)
-
-omit [CompactSpace M] [IsManifold I ∞ M] in
+omit [CompactSpace M] [IsManifold I ∞ M] [T2Space M] in
 /-- The interior approximation extends to an interiorly supported perturbation which is a triad
 function and is Morse on the interior. -/
 private theorem exists_extended_of_approximation
     {V₀ V₁ : Set M} (hV : V₀ ∪ V₁ ⊆ I.boundary M)
     {f₀ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} {g : C^∞⟮𝓘(ℝ, E), I.interior M; 𝓘(ℝ), ℝ⟯}
     (hf : IsTriadFunction I V₀ V₁ f₀)
-    {U : Set M} {K C : Set (I.interior M)} (hU : IsOpen U) (hbU : I.boundary M ⊆ U)
-    (hclU : closure U ⊆ (criticalPoints I f₀)ᶜ) (hC : C = Subtype.val ⁻¹' closure U)
-    (hcover : K ∪ C = univ) (hgc : HasCompactSupport (fun y ↦ g y - f₀ y))
-    (hgs : tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ) (hgK : IsMorseOn 𝓘(ℝ, E) g K)
-    (hgval : MapsTo g K (Ioo 0 1)) :
+    {U : Set M} {C : Set (I.interior M)} (hU : IsOpen U) (hbU : I.boundary M ⊆ U)
+    (hC : C = Subtype.val ⁻¹' closure U) (hgs : tsupport (fun y ↦ g y - f₀ y) ⊆ Cᶜ)
+    (hgm : IsMorse 𝓘(ℝ, E) g) (hgval : ∀ x, g x ∈ Ioo 0 1) :
     ∃ f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯,
       IsTriadFunction I V₀ V₁ f ∧ IsMorseOn I f (I.interior M) ∧
         tsupport (fun y ↦ f y - f₀ y) ⊆ I.interior M := by
   have hKint : Uᶜ ⊆ I.interior M := by rw [← I.compl_boundary]; exact compl_subset_compl.mpr hbU
   let δ : M → ℝ := Subtype.val.extend (fun x ↦ g x - f₀ x) 0
   have hδsupp : tsupport δ ⊆ Uᶜ := by
-    refine (hgc.tsupport_extend_zero_subset continuous_subtypeVal).trans ?_
-    rintro y ⟨x, hxT, rfl⟩
-    exact fun hxU ↦ hgs hxT (hC.ge (subset_closure hxU))
+    refine closure_minimal (fun x hx ↦ ?_) hU.isClosed_compl
+    obtain ⟨y, hy, rfl⟩ := Function.support_extend_zero_subset hx
+    intro hyU
+    exact hgs (subset_tsupport _ hy) (hC.ge (subset_closure hyU))
   have hδsmooth : ContMDiff I 𝓘(ℝ) ∞ δ := ContMDiff.extend_zero_of_tsupport_subset_interior I
     (g.contMDiff.sub (f₀.contMDiff.comp I.contMDiff_subtypeVal_interior)) (hδsupp.trans hKint)
   let f : M → ℝ := f₀ + δ
@@ -370,10 +339,10 @@ private theorem exists_extended_of_approximation
   have hfm : IsMorseOn I f (I.interior M) := by
     apply (isMorse_comp_subtypeVal_interior_iff).1
     rw [show f ∘ (Subtype.val : I.interior M → M) = g from funext hf_int]
-    exact isMorse_of_approximation hclU hC hcover hgs hgK
+    exact hgm
   have hgval' : MapsTo f (I.interior M) (Ioo 0 1) := fun x hx ↦ by
     rw [hf_int ⟨x, hx⟩]
-    exact mem_Ioo_of_approximation hV hf hcover hgs hgval ⟨x, hx⟩
+    exact hgval ⟨x, hx⟩
   have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ := by
     filter_upwards [(hU.mem_nhdsSet.2 hbU)] with x hxU
     exact hfU hxU
@@ -393,9 +362,8 @@ theorem IsTriadFunction.exists_isTriadFunction_isMorseOn_interior
     ∃ f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯,
       IsTriadFunction I V₀ V₁ f ∧ IsMorseOn I f (I.interior M) ∧
         tsupport (fun y ↦ f y - f₀ y) ⊆ I.interior M := by
-  obtain ⟨U, K, C, g, hU, hbU, hclU, hC, hcover, hgc, hgs, hgK, hgval⟩ :=
-    exists_relative_approximation hV hf
-  exact exists_extended_of_approximation hV hf hU hbU hclU hC hcover hgc hgs hgK hgval
+  obtain ⟨U, C, g, hU, hbU, hC, hgm, hgval, hgs⟩ := exists_relative_approximation hV hf
+  exact exists_extended_of_approximation hV hf hU hbU hC hgs hgm hgval
 
 end InteriorApproximation
 

@@ -84,8 +84,8 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
   `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
   interior.
-* `ContMDiff.extend_zero_of_tsupport_subset_interior`: extension by zero from the interior is
-  smooth when its topological support stays in the interior.
+* `ContMDiff.extend_zero_of_tsupport_subset_interior`: extension by zero of a map that is `C^n`
+  on the interior is `C^n` when its topological support stays in the interior.
 
 ## References
 
@@ -419,8 +419,8 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
 
-/-- Extension by zero from the interior is smooth when its topological support stays in the
-interior. -/
+/-- Extension by zero of a function `g` that is `C^n` on the interior is `C^n` when its
+topological support stays in the interior. -/
 theorem _root_.ContMDiff.extend_zero_of_tsupport_subset_interior {n : WithTop ℕ∞}
     [Zero N] {g : I.interior M → N}
     (hg : ContMDiff 𝓘(𝕜, E) J n g) (hs : tsupport (Subtype.val.extend g 0) ⊆ I.interior M) :
