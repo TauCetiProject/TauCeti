@@ -70,7 +70,7 @@ theorem powerClassReduce_mem_charEigenspace {m : ℕ} (h : m ∣ n) {χ : Gal(L/
   -- An integer representing `χ σ` also represents its reduction, at every order including zero.
   rw [← ZMod.intCast_zmod_cast (χ σ : ZMod n), Int.cast_smul_eq_zsmul, map_zsmul] at hσ
   rw [MonoidHom.comp_apply, ZMod.unitsMap_val, ← ZMod.intCast_cast, Int.cast_smul_eq_zsmul, ← hσ]
-  simp [powerClassMap_powerClassReduce]
+  simp
 
 section Reduction
 

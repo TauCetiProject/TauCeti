@@ -336,7 +336,7 @@ theorem powerClassReduce_finiteRegulator (h : m ∣ n) (hn : Odd n) (hζ : IsPri
       (hζ.map_of_injective (algebraMap L (universalKummerField F L n)).injective)
       exists_pow_eq_universalKummerField (z : extendedPreBloch F)
     rw [← powerClassMap_finiteRegulator hn hζ hF] at hE
-    simpa [powerClassMap_powerClassReduce] using hE
+    simpa using hE
 
 omit [NeZero n] in
 /-- **Reducing the order of the finite regulator, in a tower.** Let `F ⊆ M ⊆ L` with `ζ ∈ L` and

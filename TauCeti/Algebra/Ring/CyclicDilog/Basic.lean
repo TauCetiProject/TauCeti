@@ -401,8 +401,9 @@ theorem exists_cyclicDilog_pow_eq_mul_pow (hζ : ζ ^ n = 1) {a b : ℕ} (hab : 
     ring
 
 /-- **Distribution of the cyclic dilogarithm.** If `ζ ^ m` is a primitive `k`-th root of unity in a
-domain, for instance if `ζ` is a primitive `(m * k)`-th root of unity, then modulo `m`-th powers the
-cyclic dilogarithm of order `m * k` at `(ζ, x)` is the one of order `m` at `(ζ ^ k, x ^ k)`. -/
+domain, with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+is the one of order `m` at `(ζ ^ k, x ^ k)`. For `0 < m` this applies to every primitive
+`(m * k)`-th root of unity `ζ`. -/
 theorem exists_cyclicDilog_mul_eq_mul_pow [IsDomain R] {m k : ℕ} (hk : 0 < k)
     (hζ : IsPrimitiveRoot (ζ ^ m) k) (x : R) :
     ∃ v : R, cyclicDilog (m * k) ζ x = cyclicDilog m (ζ ^ k) (x ^ k) * v ^ m := by

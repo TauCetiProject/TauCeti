@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Ring.CyclicDilog.KummerValue
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.Group.Units.PowEq
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.Ring.CyclicDilog.FiveTerm
 
 /-!

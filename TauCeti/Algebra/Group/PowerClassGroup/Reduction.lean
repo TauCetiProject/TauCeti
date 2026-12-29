@@ -110,6 +110,7 @@ theorem powerClassReduce_powerClassReduce (hkm : k ∣ m) (hmn : m ∣ n)
 
 /-- **Naturality of the reduction** in the group: it commutes with the maps of power classes induced
 by a homomorphism. -/
+@[simp]
 theorem powerClassMap_powerClassReduce {H : Type*} [CommGroup H] (h : m ∣ n) (f : G →* H)
     (x : powerClassQuotient G n) :
     powerClassMap m f (powerClassReduce h x) = powerClassReduce h (powerClassMap n f x) := by
