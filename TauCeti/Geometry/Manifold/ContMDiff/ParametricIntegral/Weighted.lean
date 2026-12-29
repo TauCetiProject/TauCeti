@@ -20,7 +20,8 @@ is `C^n`: all derivatives fall on the smooth factor `Φ`. The integrand is not j
 `IsCompact.contMDiffAt_parametric_setIntegral` does not apply directly. Instead the weight is moved
 into the measure: with `j a = (a, g a)`, the integral is the integral of the jointly smooth function
 `(x, (a, e)) ↦ L (Φ x a) e` against the pushforward of `μ` restricted to `K` along `j`, which is
-concentrated on the compact graph `j '' K` of `g` over `K`.
+concentrated on the compact graph `j '' K` of `g` over `K`. This works for any continuous map `j`
+from a measured space to a manifold (`IsCompact.contMDiffAt_parametric_setIntegral_comp`).
 
 On a Lie group this gives smoothness of the convolution `x ↦ ∫ y, L (a y) (b (y⁻¹ * x)) ∂ν` of a
 continuous compactly supported function `a` with a `C^n` function `b`
@@ -32,6 +33,8 @@ Gårding smoothing.
 
 ## Main results
 
+* `IsCompact.contMDiffAt_parametric_setIntegral_comp`: smoothness of `x ↦ ∫ a in K, Φ x (q a) ∂μ`
+  for smooth `Φ` and continuous `q`.
 * `IsCompact.contMDiffAt_parametric_setIntegral_clm`: smoothness of a weighted integral over a
   compact set.
 * `ContinuousLinearMap.contMDiff_integral_inv_mul`,
@@ -57,6 +60,43 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂]
   {n : ℕ∞} [IsManifold I n M] [IsManifold J n N] {x₀ : M}
 
+omit [MeasurableSpace N] [OpensMeasurableSpace N] in
+/-- **Smoothness of an integral whose parameter enters through a continuous map.** Let `K` be a
+compact set of finite measure in a space `A` carrying a measure `μ`, and let `q : A → N` be
+continuous on `K`. If `(x, b) ↦ Φ x b` is `C^n` at every point `(x₀, q a)` with `a ∈ K`, then
+`x ↦ ∫ a in K, Φ x (q a) ∂μ` is `C^n` at `x₀`. No smoothness of `q` is needed, and `A` need not be a
+manifold. -/
+theorem _root_.IsCompact.contMDiffAt_parametric_setIntegral_comp {A : Type*} [TopologicalSpace A]
+    [T2Space A] [MeasurableSpace A] [OpensMeasurableSpace A] {μ : Measure A} {Φ : M → N → F}
+    {q : A → N} {K : Set A} (hK : IsCompact K) (hμK : μ K ≠ ⊤) (hq : ContinuousOn q K)
+    (hΦ : ∀ a ∈ K, ContMDiffAt (I.prod J) 𝓘(ℝ, F) n (uncurry Φ) (x₀, q a)) :
+    ContMDiffAt I 𝓘(ℝ, F) n (fun x ↦ ∫ a in K, Φ x (q a) ∂μ) x₀ := by
+  -- Integrate over the compact set `q '' K` against the push-forward of `μ`.
+  borelize N
+  have hK' : IsCompact (q '' K) := hK.image_of_continuousOn hq
+  have hqm : AEMeasurable q (μ.restrict K) := hq.aemeasurable hK.measurableSet
+  set ν := (μ.restrict K).map q
+  have hν : ν (q '' K) ≠ ⊤ := by
+    rw [Measure.map_apply_of_aemeasurable hqm hK'.measurableSet]
+    exact ne_top_of_le_ne_top hμK <| (measure_mono (subset_univ _)).trans_eq
+      (Measure.restrict_apply_univ K)
+  have hf : ∀ b ∈ q '' K, ContMDiffAt (I.prod J) 𝓘(ℝ, F) n (uncurry Φ) (x₀, b) := by
+    rintro _ ⟨a, ha, rfl⟩
+    exact hΦ a ha
+  refine (hK'.contMDiffAt_parametric_setIntegral (μ := ν) hν hf).congr_of_eventuallyEq ?_
+  -- Near `x₀`, each `Φ x` is continuous on `q '' K`, so the integrand against `ν` is measurable.
+  obtain ⟨U, V, hU, -, hx₀U, hKV, hΦU⟩ := exists_isOpen_prod_contMDiffOn (I' := I.prod J)
+    (J := 𝓘(ℝ, F)) (n := 0) (f := uncurry Φ) hK' (by simp) fun b hb ↦ (hf b hb).of_le zero_le
+  have hνK : ν.restrict (q '' K) = ν :=
+    Measure.restrict_eq_self_of_ae_mem <| (ae_map_iff hqm hK'.measurableSet).2 <|
+      ae_restrict_of_forall_mem hK.measurableSet fun a ha ↦ mem_image_of_mem q ha
+  filter_upwards [hU.mem_nhds hx₀U] with x hx
+  have hc : ContinuousOn (Φ x) (q '' K) :=
+    hΦU.continuousOn.comp (continuousOn_const.prodMk continuousOn_id) fun b hb ↦ ⟨hx, hKV hb⟩
+  have hm : AEStronglyMeasurable (Φ x) ν := by
+    simpa only [hνK] using hc.aestronglyMeasurable_of_isCompact (μ := ν) hK' hK'.measurableSet
+  rw [hνK, integral_map hqm hm]
+
 /-- **Smoothness of a weighted integral over a compact set of parameters.** Let `K` be a compact
 set of parameters with `μ K < ∞`, let `g` be continuous on `K` and let `L` be a continuous bilinear
 map. If `(x, a) ↦ Φ x a` is `C^n` at every point `(x₀, a)` with `a ∈ K`, then
@@ -66,41 +106,16 @@ theorem _root_.IsCompact.contMDiffAt_parametric_setIntegral_clm (L : E₁ →L[�
     (hΦ : ∀ a ∈ K, ContMDiffAt (I.prod J) 𝓘(ℝ, E₁) n (uncurry Φ) (x₀, a))
     (hg : ContinuousOn g K) :
     ContMDiffAt I 𝓘(ℝ, F) n (fun x ↦ ∫ a in K, L (Φ x a) (g a) ∂μ) x₀ := by
-  borelize (N × E₂)
-  let j : N → N × E₂ := fun a ↦ (a, g a)
-  have hjc : ContinuousOn j K := continuousOn_id.prodMk hg
-  have hK' : IsCompact (j '' K) := hK.image_of_continuousOn hjc
-  have hj : AEMeasurable j (μ.restrict K) := hjc.aemeasurable hK.measurableSet
-  set ν := (μ.restrict K).map j
-  have hν : ν (j '' K) ≠ ⊤ := by
-    rw [Measure.map_apply_of_aemeasurable hj hK'.measurableSet]
-    exact ne_top_of_le_ne_top hμK <| (measure_mono (subset_univ _)).trans_eq
-      (Measure.restrict_apply_univ K)
-  have hf : ∀ b ∈ j '' K, ContMDiffAt (I.prod (J.prod 𝓘(ℝ, E₂))) 𝓘(ℝ, F) n
-      (uncurry fun x (b : N × E₂) ↦ L (Φ x b.1) b.2) (x₀, b) := by
-    rintro _ ⟨a, ha, rfl⟩
-    have h₁ : ContMDiffAt (I.prod (J.prod 𝓘(ℝ, E₂))) 𝓘(ℝ, E₁) n
-        (fun p : M × (N × E₂) ↦ Φ p.1 p.2.1) (x₀, j a) :=
-      (hΦ a ha).comp (x₀, j a) (contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd)).contMDiffAt
-    exact (L.contMDiff.contMDiffAt.comp _ h₁).clm_apply
-      (contMDiff_snd.comp contMDiff_snd).contMDiffAt
-  refine (hK'.contMDiffAt_parametric_setIntegral (μ := ν) hν hf).congr_of_eventuallyEq ?_
-  -- Near `x₀`, each `Φ x` is continuous on `K`, so the integrand against `ν` is measurable.
-  obtain ⟨U, V, hU, -, hx₀U, hKV, hΦU⟩ := exists_isOpen_prod_contMDiffOn (I' := I.prod J)
-    (J := 𝓘(ℝ, E₁)) (n := 0) (f := uncurry Φ) hK (by simp) fun a ha ↦ (hΦ a ha).of_le zero_le
-  have hνK : ν.restrict (j '' K) = ν :=
-    Measure.restrict_eq_self_of_ae_mem <| (ae_map_iff hj hK'.measurableSet).2 <|
-      ae_restrict_of_forall_mem hK.measurableSet fun a ha ↦ mem_image_of_mem j ha
-  filter_upwards [hU.mem_nhds hx₀U] with x hx
-  have hΦx : ContinuousOn (Φ x) K :=
-    hΦU.continuousOn.comp (continuousOn_const.prodMk continuousOn_id) fun a ha ↦ ⟨hx, hKV ha⟩
-  have hc : ContinuousOn (fun b : N × E₂ ↦ L (Φ x b.1) b.2) (j '' K) := by
-    refine L.continuous₂.comp_continuousOn ((hΦx.comp continuousOn_fst ?_).prodMk continuousOn_snd)
-    rintro _ ⟨a, ha, rfl⟩
-    exact ha
-  have hm : AEStronglyMeasurable (fun b : N × E₂ ↦ L (Φ x b.1) b.2) ν := by
-    simpa only [hνK] using hc.aestronglyMeasurable_of_isCompact (μ := ν) hK' hK'.measurableSet
-  rw [hνK, integral_map hj hm]
+  -- The integrand is a `C^n` function of `x` and of the point `(a, g a)` of `N × E₂`.
+  refine hK.contMDiffAt_parametric_setIntegral_comp (J := J.prod 𝓘(ℝ, E₂))
+    (Φ := fun x (b : N × E₂) ↦ L (Φ x b.1) b.2) (q := fun a ↦ (a, g a)) hμK
+    (continuousOn_id.prodMk hg) fun a ha ↦ ?_
+  have h₁ : ContMDiffAt (I.prod (J.prod 𝓘(ℝ, E₂))) 𝓘(ℝ, E₁) n
+      (fun p : M × (N × E₂) ↦ Φ p.1 p.2.1) (x₀, (a, g a)) :=
+    (hΦ a ha).comp (x₀, (a, g a))
+      (contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd)).contMDiffAt
+  exact (L.contMDiff.contMDiffAt.comp _ h₁).clm_apply
+    (contMDiff_snd.comp contMDiff_snd).contMDiffAt
 
 /-- **Smoothness of a convolution on a Lie group.** If `a` is continuous with compact support
 and `b` is `C^n` on a Lie group `G` carrying a measure `ν` for which the support of `a` has finite
