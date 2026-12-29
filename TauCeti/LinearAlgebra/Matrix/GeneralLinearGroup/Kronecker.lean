@@ -26,9 +26,7 @@ coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistrib
 `(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
 (`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`); read along equivalences of the rows and
 of the columns, the factors act through their reindexings
-(`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`, with the one-sided forms
-`Matrix.GeneralLinearGroup.kroneckerHom_smul_rows_equiv` and
-`Matrix.GeneralLinearGroup.kroneckerHom_smul_cols_equiv`).
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`).
 It expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -245,22 +243,6 @@ theorem kroneckerHom_smul_equiv {l l' : Type*} [Fintype l] [DecidableEq l] [Fint
   rw [hy, hg, hh, submatrix_mul_equiv, submatrix_mul_equiv] at key
   funext p
   simpa using congrFun₂ key p.1 p.2
-
-/-- With the rows read along `e : l ≃ m`, the action of `(g, 1)` on `m × n` vectors is left
-multiplication of `l × n` matrices by `g` reindexed by `e`. -/
-theorem kroneckerHom_smul_rows_equiv {l : Type*} [Fintype l] [DecidableEq l] (e : l ≃ m)
-    (g : GL m R) (y : Matrix l n R) :
-    kroneckerHom (g, (1 : GL n R)) • (fun p ↦ y (e.symm p.1) p.2 : m × n → R) =
-      fun p ↦ ((GeneralLinearGroup.reindex R e.symm g).val * y) (e.symm p.1) p.2 := by
-  simpa using kroneckerHom_smul_equiv e (.refl n) g 1 y
-
-/-- With the columns read along `e : l ≃ n`, the action of `(1, h)` on `m × n` vectors is right
-multiplication of `m × l` matrices by the transpose of `h` reindexed by `e`. -/
-theorem kroneckerHom_smul_cols_equiv {l : Type*} [Fintype l] [DecidableEq l] (e : l ≃ n)
-    (h : GL n R) (x : Matrix m l R) :
-    kroneckerHom ((1 : GL m R), h) • (fun p ↦ x p.1 (e.symm p.2) : m × n → R) =
-      fun p ↦ (x * (GeneralLinearGroup.reindex R e.symm h).valᵀ) p.1 (e.symm p.2) := by
-  simpa using kroneckerHom_smul_equiv (.refl m) e 1 h x
 
 /-- The general linear group map takes a Kronecker product to the Kronecker product of the
 mapped factors. -/

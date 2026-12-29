@@ -37,8 +37,8 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
-* `TauCeti.submatrix_equiv_id_mem_unimodularFrames_iff`: being a frame is invariant under
-  reindexing the rows along an equivalence.
+* `TauCeti.submatrix_equiv_mem_unimodularFrames_iff`: being a frame is invariant under
+  reindexing the rows and columns.
 * `TauCeti.fromCols_submatrix_one_mem_unimodularFrames_iff`: a matrix completes a standard frame to
   a frame exactly when it has a left inverse vanishing on the columns of that standard frame.
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
@@ -93,17 +93,18 @@ theorem submatrix_mem_unimodularFrames {A : Matrix n k R} (hA : A ∈ unimodular
   exact ⟨B.submatrix f id, by
     rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hB, submatrix_one _ hf]⟩
 
-/-- Reindexing the rows of a matrix along an equivalence does not change whether it is a frame. -/
+/-- Reindexing the rows and columns along equivalences preserves the frame condition. -/
 @[simp]
-theorem submatrix_equiv_id_mem_unimodularFrames_iff {m : Type*} [Fintype m] (e : m ≃ n)
+theorem submatrix_equiv_mem_unimodularFrames_iff {m : Type*} [Fintype m] (e : m ≃ n) (e' : l ≃ k)
     {A : Matrix n k R} :
-    A.submatrix e id ∈ unimodularFrames R m k ↔ A ∈ unimodularFrames R n k := by
-  refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix id e.symm, ?_⟩, fun ⟨B, hB⟩ ↦ ⟨B.submatrix id e, ?_⟩⟩
-  · have hA : A = (A.submatrix e id).submatrix e.symm id := by
+    A.submatrix e e' ∈ unimodularFrames R m l ↔ A ∈ unimodularFrames R n k := by
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix e'.symm e.symm, ?_⟩,
+    fun ⟨B, hB⟩ ↦ ⟨B.submatrix e' e, ?_⟩⟩
+  · have hA : A = (A.submatrix e e').submatrix e.symm e'.symm := by
       ext
       simp
-    rw [hA, submatrix_mul_equiv, hB, submatrix_id_id]
-  · rw [submatrix_mul_equiv, hB, submatrix_id_id]
+    rw [hA, submatrix_mul_equiv, hB, submatrix_one_equiv]
+  · rw [submatrix_mul_equiv, hB, submatrix_one_equiv]
 
 /-- **Prepending a vector to a frame.** If `B * A = 1` and a functional `f` vanishes on the columns
 of `A` and takes the value `1` at `v`, then the matrix `(v, A)`, with first column `v` followed by

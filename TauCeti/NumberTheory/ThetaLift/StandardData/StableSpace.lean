@@ -21,7 +21,7 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
-import TauCeti.RepresentationTheory.Smooth.CompactSupport.ColumnReading
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.MatrixReading
 import TauCeti.RingTheory.Jacobson.Semilocal
 import TauCeti.Topology.Algebra.Module.Nakayama
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
