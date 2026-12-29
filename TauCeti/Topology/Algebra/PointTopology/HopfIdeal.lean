@@ -22,7 +22,10 @@ zero sets of the continuous evaluations at the elements of `I`.
 
 * `TauCeti.PointTopology.isEmbedding_quotientPointsHom`: the point topology on a quotient
   coordinate algebra agrees with the subspace topology on its image.
-* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`.
+* `TauCeti.PointTopology.quotientPointsContinuousMulEquiv`: the points of the quotient coordinate
+  algebra are the points of the closed subgroup, as topological groups.
+* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
+  subgroup are closed.
 -/
 
 public section
@@ -43,6 +46,27 @@ theorem isEmbedding_quotientPointsHom (H : _root_.CommHopfAlgCat.{u} R) (I : Hop
   rw [coe_quotientPointsHom]
   exact (CommHopfAlgCat.mkQuotient H I).hom.isEmbedding_mapDomain_of_surjective
     (CommHopfAlgCat.mkQuotient_surjective H I)
+
+/-- **The points of a closed subgroup in its own coordinate algebra**: the `A`-points of `H ⧸ I` are
+the `A`-points of `Spec H` that kill `I`, as topological groups. -/
+noncomputable def quotientPointsContinuousMulEquiv (H : _root_.CommHopfAlgCat.{u} R)
+    (I : HopfIdeal R H) :
+    WithConv (H ⧸ I.toIdeal →ₐ[R] A) ≃ₜ* quotientPointsSubgroup H I (CommAlgCat.of R A) where
+  toMulEquiv := MonoidHom.ofInjective (f := (quotientPointsHom H I (CommAlgCat.of R A)).hom)
+    (quotientPointsHom_injective H I (CommAlgCat.of R A))
+  continuous_toFun := (isEmbedding_quotientPointsHom A H I).continuous.subtype_mk _
+  continuous_invFun := (isEmbedding_quotientPointsHom A H I).isInducing.continuous_iff.2 <|
+    continuous_subtypeVal.congr fun y ↦ (MonoidHom.apply_ofInjective_symm
+      (quotientPointsHom_injective H I (CommAlgCat.of R A)) y).symm
+
+/-- The point of `Spec H` attached to a point of `H ⧸ I` is its composite with the quotient map. -/
+@[simp]
+theorem coe_quotientPointsContinuousMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
+    (I : HopfIdeal R H) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
+    (quotientPointsContinuousMulEquiv A H I x : WithConv (H →ₐ[R] A)) =
+      quotientPointsHom H I (CommAlgCat.of R A) x := by
+  rw [quotientPointsContinuousMulEquiv]
+  exact MonoidHom.ofInjective_apply (quotientPointsHom_injective H I (CommAlgCat.of R A))
 
 variable [T1Space A]
 

@@ -40,6 +40,10 @@ coefficients in any ring in which the indices are invertible.
 
 * `TauCeti.ContinuousAut.modulus_apply_eq_indexRatio`: the modulus can be computed with any compact
   open subgroup.
+* `TauCeti.ContinuousAut.modulus_eq_modulus_of_forall_apply_eq`: automorphisms that correspond under
+  an isomorphism of topological groups have the same modulus.
+* `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
+  have modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
@@ -133,6 +137,29 @@ theorem modulus_apply_pos (φ : ContinuousAut N) : 0 < modulus N φ :=
 @[simp]
 theorem modulus_apply_symm (φ : ContinuousAut N) : modulus N φ.symm = (modulus N φ)⁻¹ := by
   rw [← inv_def, map_inv]
+
+/-- **The modulus is invariant under isomorphisms of topological groups**: automorphisms `φ` of `N`
+and `ψ` of `N'` that correspond under an isomorphism `e : N ≃ₜ* N'` have the same modulus. -/
+theorem modulus_eq_modulus_of_forall_apply_eq {N' : Type*} [Group N'] [TopologicalSpace N']
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : N ≃ₜ* N') {φ : ContinuousAut N}
+    {ψ : ContinuousAut N'} (h : ∀ x, e (φ x) = ψ (e x)) : modulus N φ = modulus N' ψ := by
+  obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
+  let f : N →* N' := e.toMulEquiv.toMonoidHom
+  have hU : ((U.toSubgroup.map f : Subgroup N') : Set N') = e.toHomeomorph '' U.toSubgroup := rfl
+  have hmap : (U.toSubgroup.map f).map ψ.toMulEquiv.toMonoidHom =
+      (U.toSubgroup.map φ.toMulEquiv.toMonoidHom).map f := by
+    rw [Subgroup.map_map, Subgroup.map_map]
+    exact congrArg (U.toSubgroup.map ·) (MonoidHom.ext fun x ↦ (h x).symm)
+  rw [modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
+    modulus_apply_eq_indexRatio ψ (U := U.toSubgroup.map f)
+      (hU ▸ e.toHomeomorph.isOpenMap _ U.isOpen) (hU ▸ U.isCompact.image e.continuous),
+    hmap, Subgroup.indexRatio_map_map_of_injective e.injective]
+
+/-- Every automorphism of a compact nonarchimedean group has modulus `1`. -/
+theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalSpace C]
+    [NonarchimedeanGroup C] [CompactSpace C] (φ : ContinuousAut C) : modulus C φ = 1 :=
+  modulus_apply_eq_one φ (U := ⊤) isOpen_univ isCompact_univ
+    (Subgroup.map_top_of_surjective _ φ.surjective)
 
 end TauCeti.ContinuousAut
 

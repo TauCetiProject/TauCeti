@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 
@@ -40,6 +41,8 @@ topological group of points in the model `WithConv (H →ₐ[k] R)`, for every t
   continuous product, and the points of a group scheme are a topological group.
 * `TauCeti.SchemePointTopology.continuous_mapMonoidHom`: a homomorphism of monoid schemes is
   continuous on points.
+* `TauCeti.SchemePointTopology.affineContinuousMulEquiv`: the points of an affine monoid scheme
+  `Spec H` are the topological monoid `WithConv (H →ₐ[k] R)`.
 
 ## References
 
@@ -110,5 +113,63 @@ instance isTopologicalGroup_points [IsTopologicalRing R] :
     IsTopologicalGroup (Points (R := R) A.hom) where
 
 end Group
+
+section Affine
+
+open TauCeti.PointTopology
+
+variable [TopologicalSpace R]
+
+/-- The point of `Spec H` given by an algebra homomorphism `x` is the point of the morphism
+`Spec x` over `Spec k`. -/
+private theorem affineHomeomorph_ofConv (H : Type u) [CommRing H] [Bialgebra k H]
+    (x : WithConv (H →ₐ[k] R)) :
+    affineHomeomorph (k := k) (R := R) H x.ofConv =
+      overHomMulEquiv R ((Spec (.of H)).asOver (Spec (.of k))) (Spec.mapMulEquiv x) :=
+  Subtype.ext <| by
+    rw [affineHomeomorph_apply, Spec.homEquivAlgHom_symm_apply_val]
+    -- `Spec.mapMulEquiv` is defined by `Spec.map` on underlying morphisms.
+    exact ((congrArg Subtype.val (congrFun (coe_overHomMulEquiv _) _)).trans
+      (overHomEquiv_apply_val (Spec.mapMulEquiv x))).symm
+
+variable (k R) in
+/-- **The two models of the points of an affine monoid scheme agree**: for a bialgebra `H` over
+`k`, the algebra homomorphisms `H →ₐ[k] R` with the convolution product and the topology of
+evaluation are the `R`-points of `Spec H`, as topological monoids. -/
+noncomputable def affineContinuousMulEquiv (H : Type u) [CommRing H] [Bialgebra k H] :
+    WithConv (H →ₐ[k] R) ≃ₜ* Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom where
+  toHomeomorph := isHomeomorph_ofConv.homeomorph.trans (affineHomeomorph (k := k) (R := R) H)
+  map_mul' x y :=
+    -- Terms, not `rw`: the source `(Spec R).asOver (Spec k)` of `Spec.mapMulEquiv` is `Over.mk` of
+    -- the structure morphism by definition only.
+    (affineHomeomorph_ofConv H (x * y)).trans <|
+      (congrArg (overHomMulEquiv R _) (map_mul Spec.mapMulEquiv x y)).trans <|
+        (map_mul (overHomMulEquiv R _) (Spec.mapMulEquiv x) (Spec.mapMulEquiv y)).trans <|
+          (congrArg₂ (fun a b : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom ↦ a * b)
+            (affineHomeomorph_ofConv H x) (affineHomeomorph_ofConv H y)).symm
+
+/-- The point of `Spec H` given by an algebra homomorphism `x` is `Spec` of `x`. -/
+@[simp]
+theorem affineContinuousMulEquiv_apply_val (H : Type u) [CommRing H] [Bialgebra k H]
+    (x : WithConv (H →ₐ[k] R)) :
+    (affineContinuousMulEquiv k R H x).val =
+      Spec.map (CommRingCat.ofHom (x.ofConv : H →+* R)) :=
+  congrArg Subtype.val (affineHomeomorph_apply H x.ofConv)
+
+/-- A homomorphism of affine monoid schemes given on coordinate rings by the bialgebra homomorphism
+`φ` acts on points, seen as algebra homomorphisms, by precomposition with `φ`. -/
+theorem affineContinuousMulEquiv_mapDomain {H H' : Type u} [CommRing H] [Bialgebra k H]
+    [CommRing H'] [Bialgebra k H'] (φ : H →ₐc[k] H')
+    (g : (Spec (.of H')).asOver (Spec (.of k)) ⟶ (Spec (.of H)).asOver (Spec (.of k))) [IsMonHom g]
+    (hg : g.left = Spec.map (CommRingCat.ofHom (φ : H →+* H'))) (x : WithConv (H' →ₐ[k] R)) :
+    affineContinuousMulEquiv k R H (BialgHom.mapDomain φ x) =
+      mapMonoidHom g (affineContinuousMulEquiv k R H' x) := by
+  rw [mapMonoidHom_apply]
+  refine Subtype.ext ?_
+  rw [map_val, affineContinuousMulEquiv_apply_val, affineContinuousMulEquiv_apply_val, hg,
+    BialgHom.mapDomain_apply]
+  exact Spec.map_comp (CommRingCat.ofHom (φ : H →+* H')) (CommRingCat.ofHom (x.ofConv : H' →+* R))
+
+end Affine
 
 end TauCeti.SchemePointTopology
