@@ -25,7 +25,7 @@ one-form `θ` and a positive spinor `χ` with
 where `D'` is the Dirac operator of `∇' = ∇ + θ ⊗ J`, `σ_χ` is the Clifford two-form of `χ`, and `η`
 is a forcing. This file defines these solutions, with `η`, `∇η` and `dd*η` bounded by a constant
 `Λ`. The estimates for them on a closed symplectic four-manifold are in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SymplecticSolution`.
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Symplectic`.
 
 ## Main definitions
 

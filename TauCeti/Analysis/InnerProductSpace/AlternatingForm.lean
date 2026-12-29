@@ -292,9 +292,11 @@ theorem _root_.ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEqu
 linear isometric equivalence `e : T ≃ V` by the `k`-vector `a`, in the sense that
 `α (v₁, …, vₖ) = ⟪a, e v₁ ∧ ⋯ ∧ e vₖ⟫`, is the pullback along `e` of the form of `a`. -/
 theorem _root_.LinearIsometryEquiv.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
-    [NormedAddCommGroup T] [NormedSpace ℝ T] [FiniteDimensional ℝ T] {k : ℕ} (e : T ≃ₗᵢ[ℝ] V)
+    [NormedAddCommGroup T] [NormedSpace ℝ T] {k : ℕ} (e : T ≃ₗᵢ[ℝ] V)
     {a : ⋀[ℝ]^k V} {α : T [⋀^Fin k]→L[ℝ] ℝ} (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) :
+    haveI : FiniteDimensional ℝ T := e.symm.toLinearEquiv.finiteDimensional
     α = (alternatingFormEquiv V k a).compContinuousLinearMap e.toContinuousLinearMap :=
+  haveI : FiniteDimensional ℝ T := e.symm.toLinearEquiv.finiteDimensional
   e.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv a α (by simpa using ha)
 
 /-- A two-vector `a` represents a two-form `α` through a map `e`, `⟪a, e v₁ ∧ e v₂⟫ = α (v₁, v₂)`
@@ -302,8 +304,7 @@ for all `v`, as soon as it does so on the explicit pairs `![u, w]`. -/
 theorem forall_inner_ιMulti_two_comp_iff {T : Type*} {e : T → V} {a : ⋀[ℝ]^2 V}
     {α : (Fin 2 → T) → ℝ} :
     (∀ v, ⟪a, ιMulti ℝ 2 (e ∘ v)⟫ = α v) ↔ ∀ u w, ⟪a, ιMulti ℝ 2 ![e u, e w]⟫ = α ![u, w] := by
-  simp only [← Matrix.comp_vec2]
-  exact (FinVec.forall_iff _).symm
+  simp only [← Matrix.comp_vec2, ← FinVec.forall_iff, FinVec.Forall]
 
 /-! ### Exterior multiplication and the interior product on forms -/
 

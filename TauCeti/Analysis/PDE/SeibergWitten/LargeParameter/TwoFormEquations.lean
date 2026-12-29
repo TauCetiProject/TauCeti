@@ -404,7 +404,7 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
   have hL : 0 ≤ L := by positivity
   set C := 2 * finrank ℝ E * p₁ + p₂ + L
   have : 0 ≤ C := by positivity
-  set S₁ := (64 * (C + 1) ^ 6 + 1) / (2 * √2) + √6 * Λ / 2
+  set S₁ := (64 * (C + 1) ^ 6 + 1) / (2 * √2) + √6 * Λ / 2 with hS₁_def
   set S₂ := 64 * (C + 1) ^ 6 / 4 + √2 * (√6 * Λ) / 4
   set A := (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M
   have hS₁ : 0 ≤ S₁ := by positivity
@@ -414,19 +414,17 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
     by positivity, max 1 (max (32 * C) (C ^ 2 + 8 * C)), le_max_left _ _,
     fun r hr θ η χ hχ hχ₀ hD hF hη ↦ ?_⟩
   obtain ⟨hr1, hr32, hrC⟩ := by simpa only [max_le_iff] using hr
-  obtain ⟨hχ₁, hβ, hW, hint, hF⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov
-    hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
+  obtain ⟨hχ₁, hβ, hW, hint, hF⟩ := coarse_bounds_of_diracOperator_eq_zero (C := C) o hQ hρ h₂ oM
+    hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
     (fun x ↦ hP₁ x (Set.mem_univ x)) (fun x ↦ hP₂ x (Set.mem_univ x))
     (fun x ↦ hC_V x (Set.mem_univ x)) le_rfl (zero_lt_one.trans_le hr1) hχ hχ₀ hD hF hη
   have hLS : L ≤ L + A + S₁ + S₂ := by linarith
   have hAS : A ≤ L + A + S₁ + S₂ := by linarith
-  have hS₁S : S₁ ≤ L + A + S₁ + S₂ := by linarith
   have hS₂S : S₂ ≤ L + A + S₁ + S₂ := by linarith
   refine ⟨hχ₁, hβ hr1 hr32 hrC,
     fun x ↦ (hW x).trans (mul_le_mul_of_nonneg_right hLS (norm_nonneg _)), hint.trans hAS,
     fun x ↦ ⟨(hF hr1 hr32 hrC x).1.trans ?_, (hF hr1 hr32 hrC x).2.trans hS₂S⟩⟩
-  rw [add_assoc]
-  exact add_le_add_right hS₁S _
+  linarith [hS₁_def]
 
 end Closed
 

@@ -52,7 +52,7 @@ Besides the hypotheses of step 1, the theorem assumes the estimates of a solutio
 involve `F⁻`: the bound `|χ|² ≤ 1 + Λ / r`, the bound `r |β|² ≤ Λ`, the size of the self-dual part
 `F⁺` and of its component along `ω`, and the growth bound for `|φ|`, which is the integrated form of
 Taubes's gradient bound `|∇φ| ≤ Λ √r`. These are proved for solutions, together with the refined
-bound without them, in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SymplecticSolution`.
+bound without them, in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Symplectic`.
 
 ## Main results
 

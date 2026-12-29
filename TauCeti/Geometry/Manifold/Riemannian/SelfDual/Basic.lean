@@ -941,9 +941,8 @@ theorem alternatingFormInner_antiSelfDualPart_of_inner_eq
       ‖(2⁻¹ : ℝ) • (G - oU.hodgeStar (Fact.out : finrank ℝ U = k + k).symm G)‖ ^ 2 := by
   have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM
     (Fact.out : finrank ℝ U = k + k).symm hτo hG 2⁻¹ (-2⁻¹)
-  simp only [antiSelfDualPart_apply, Pi.smul_apply, Pi.sub_apply]
-  rw [smul_sub, sub_eq_add_neg, ← neg_smul, smul_sub, sub_eq_add_neg, ← neg_smul]
-  exact h
+  simpa only [antiSelfDualPart_apply, Pi.smul_apply, Pi.add_apply, Pi.neg_apply, sub_eq_add_neg,
+    smul_add, smul_neg, ← neg_smul] using h
 
 end Frame
 
