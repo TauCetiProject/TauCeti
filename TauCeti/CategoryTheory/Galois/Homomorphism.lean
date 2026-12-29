@@ -51,8 +51,15 @@ of the identity. If `τ` preserves the fibre of the connected component `Z` of `
 `y`, then some `σ` in `Aut F`, acting transitively on that fibre, moves `y` to `τ • y`, so the
 image of `σ` lies in `τ • V`, a contradiction.
 
+The same stabilisers give the following complement: for an open subgroup `U` of `Aut F` there is one
+connected object `Y` such that every subgroup of `Aut F` acting transitively on the fibre of `Y`
+generates `Aut F` together with `U`. So surjectivity of a homomorphism to `Aut F` modulo `U` is
+tested by the connectedness of a single object.
+
 ## Main results
 
+* `CategoryTheory.PreGaloisCategory.exists_isConnected_forall_codisjoint`: a connected object whose
+  fibre detects the subgroups of `Aut F` generating `Aut F` together with a given open subgroup.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_surjective_iff`: the homomorphism
   `Aut F →* Aut (P ⋙ F)` is surjective if and only if `P` preserves connectedness.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_injective_iff`: the homomorphism
@@ -222,6 +229,23 @@ theorem mem_range_mapAut_whiskeringLeft_iff [FiberFunctor (P ⋙ F)] (τ : Aut (
     exact (mulAction_naturality F σ i z).trans hz'.symm
   exact hY (show τ⁻¹ * φ σ ∈ MulAction.stabilizer _ y by
     rw [MulAction.mem_stabilizer_iff, mul_smul, hσ, inv_smul_smul]) (by simp)
+
+/-- **Testing generation modulo an open subgroup on one connected object.** For an open subgroup `U`
+of `Aut F` there is a connected object `Y` such that every subgroup `G` of `Aut F` acting
+transitively on the fibre of `Y` satisfies `G ⊔ U = ⊤`. -/
+theorem exists_isConnected_forall_codisjoint {U : Subgroup (Aut F)}
+    (hU : IsOpen (U : Set (Aut F))) :
+    ∃ Y : C, IsConnected Y ∧ ∀ G : Subgroup (Aut F), MulAction.IsPretransitive G (F.obj Y) →
+      Codisjoint G U := by
+  obtain ⟨⟨Y, y, _⟩, -, hY⟩ :=
+    (nhds_one_has_basis_stabilizers F).mem_iff.mp (hU.mem_nhds U.one_mem)
+  refine ⟨Y, inferInstance, fun G _ ↦ codisjoint_iff_le_sup.mpr fun τ _ ↦ ?_⟩
+  -- Some `σ` in `G` acts on `y` as `τ` does, and then `σ⁻¹τ` fixes `y`.
+  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq G y (τ • y)
+  have hστ : (σ : Aut F)⁻¹ * τ ∈ U := hY <| by
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mul_smul, ← hσ, Subgroup.smul_def,
+      inv_smul_smul]
+  simpa using mul_mem (Subgroup.mem_sup_left σ.property) (Subgroup.mem_sup_right (S := G) hστ)
 
 end PreGaloisCategory
 

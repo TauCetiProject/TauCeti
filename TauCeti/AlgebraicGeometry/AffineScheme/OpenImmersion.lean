@@ -25,8 +25,10 @@ that `φ s * a = φ r` and `φ s` is not a zero divisor in `S`
 hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
 (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
 
-Each point of `Spec S` has a neighbourhood that is a principal open of `Spec R`: there is `f` in
-`R`, not vanishing at the point, such that `R → R_f` factors through `φ`
+Each point of a scheme `X` with an open immersion `X ⟶ Spec R` has a neighbourhood that is a
+principal open of `Spec R` (`AlgebraicGeometry.IsOpenImmersion.exists_specMap_away_comp_eq`). For
+`X = Spec S` this says that there is `f` in `R`, not vanishing at the point, such that `R → R_f`
+factors through `φ`
 (`RingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion`).
 
 If `R` is a domain and `S` is nonzero, then `φ` is injective
@@ -59,6 +61,29 @@ theorem AlgebraicGeometry.mono_SpecMap_iff_epi {R S : CommRingCat.{u}} (f : R �
   rw [← op_mono_iff]
   exact Scheme.Spec.mono_map_iff_mono f.op
 
+/-- **An open subscheme of `Spec R` is covered by principal opens of `Spec R`.** For an open
+immersion `j : X ⟶ Spec R` and a point `x` of `X` there are `f` in `R` and an open immersion
+`Spec R_f ⟶ X` over `Spec R` whose image contains `x`. -/
+theorem AlgebraicGeometry.IsOpenImmersion.exists_specMap_away_comp_eq {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (j : X ⟶ Spec (.of R)) [IsOpenImmersion j] (x : X) :
+    ∃ (f : R) (i : Spec (.of (Localization.Away f)) ⟶ X), IsOpenImmersion i ∧
+      i ≫ j = Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f))) ∧
+        x ∈ Set.range i := by
+  obtain ⟨_, ⟨f, rfl⟩, hxf, hf⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
+      (Set.mem_range_self (f := j) x) j.isOpenEmbedding.isOpen_range
+  let ι := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))
+  have hι : Set.range ι = (PrimeSpectrum.basicOpen f : Set (PrimeSpectrum R)) :=
+    PrimeSpectrum.localization_away_comap_range _ f
+  have hle : Set.range ι ⊆ Set.range j := hι.trans_subset hf
+  have hfac := lift_fac j ι hle
+  refine ⟨f, lift j ι hle, ?_, hfac, ?_⟩
+  · have : IsOpenImmersion (lift j ι hle ≫ j) := by rw [hfac]; infer_instance
+    exact .of_comp _ j
+  · obtain ⟨z, hz⟩ := hι.ge hxf
+    refine ⟨z, j.isOpenEmbedding.injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, hfac, hz]
+
 namespace RingHom
 
 variable {R S : Type u} [CommRing R] [CommRing S] (φ : R →+* S)
@@ -81,17 +106,17 @@ theorem isEpi_of_isOpenImmersion :
 `R`, not in the preimage of `q`, such that `R → R_f` factors through `φ`. -/
 theorem exists_comp_eq_algebraMap_away_of_isOpenImmersion (q : Ideal S) [hq : q.IsPrime] :
     ∃ f ∉ q.comap φ, ∃ ψ : S →+* Localization.Away f, ψ.comp φ = algebraMap R _ := by
-  let i := Spec.map (CommRingCat.ofHom φ)
-  obtain ⟨_, ⟨f, rfl⟩, hqf, hf⟩ :=
-    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
-      (Set.mem_range_self (f := i) ⟨q, hq⟩) i.isOpenEmbedding.isOpen_range
-  let j := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))
-  have hj : Set.range j ⊆ Set.range i :=
-    (PrimeSpectrum.localization_away_comap_range (Localization.Away f) f).trans_subset hf
-  refine ⟨f, hqf, (Spec.preimage (IsOpenImmersion.lift i j hj)).hom, ?_⟩
-  have h : CommRingCat.ofHom φ ≫ Spec.preimage (IsOpenImmersion.lift i j hj) =
+  obtain ⟨f, i, -, hi, z, hz⟩ :=
+    IsOpenImmersion.exists_specMap_away_comp_eq (Spec.map (CommRingCat.ofHom φ)) ⟨q, hq⟩
+  refine ⟨f, fun hf ↦ z.isPrime.ne_top (z.asIdeal.eq_top_of_isUnit_mem ?_
+    (IsLocalization.Away.algebraMap_isUnit f)), (Spec.preimage i).hom, ?_⟩
+  · have h := congrArg (fun p : PrimeSpectrum R ↦ f ∈ p.asIdeal) <|
+      (congrArg (Spec.map (CommRingCat.ofHom φ)) hz).symm.trans <|
+        (Scheme.Hom.comp_apply i _ z).symm.trans (congrArg (· z) hi)
+    exact h.mp hf
+  have h : CommRingCat.ofHom φ ≫ Spec.preimage i =
       CommRingCat.ofHom (algebraMap R (Localization.Away f)) :=
-    Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, IsOpenImmersion.lift_fac])
+    Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, hi])
   exact congrArg CommRingCat.Hom.hom h
 
 /-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. For every element `a` of
