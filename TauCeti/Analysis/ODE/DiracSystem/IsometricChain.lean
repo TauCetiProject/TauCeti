@@ -40,8 +40,8 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s t : ℝ} {F : ℂ → ℂ}
 
-/-- Joint integrability on the time strip, using the uniform lower bound for `|E|`. -/
-private theorem integrable_weight_variation (hq : IntegrableOn q (Icc 0 t))
+/-- For `F ∈ PW_s`, the function `|F(x)|² Re(q(r) / E(r, x)²)` is integrable on `(s, t] × ℝ`. -/
+private theorem integrable_norm_sq_mul_re_div_sq (hq : IntegrableOn q (Icc 0 t))
     (hs : 0 ≤ s) (hst : s ≤ t) (hF : F ∈ paleyWienerSpace s hs) :
     Integrable (fun p : ℝ × ℝ ↦ ‖F p.2‖ ^ 2 * (q p.1 / diracHermiteBiehler q p.1 p.2 ^ 2).re)
       ((volume.restrict (uIoc s t)).prod volume) := by
@@ -80,7 +80,8 @@ private theorem integrable_weight_variation (hq : IntegrableOn q (Icc 0 t))
     exact div_le_div_of_nonneg_left (by positivity) (by unfold M; positivity)
       (pow_le_pow_left₀ (Real.exp_pos _).le hM 2)
 
-/-- Integrating the weight variation against a fixed band-limited function gives zero. -/
+/-- For `F ∈ PW_s` and `t ≥ s`, the real-line integrals of `|F(x) / E(t, x)|²` and
+`|F(x) / E(s, x)|²` are equal. -/
 private theorem integral_norm_div_sq_eq (hq : LocallyIntegrableOn q (Ici 0))
     (hs : 0 ≤ s) (hst : s ≤ t) (hF : F ∈ paleyWienerSpace s hs) :
     ∫ x : ℝ, ‖F x / diracHermiteBiehler q t x‖ ^ 2 =
@@ -93,12 +94,12 @@ private theorem integral_norm_div_sq_eq (hq : LocallyIntegrableOn q (Ici 0))
     differentiable_diracHermiteBiehler (uIcc_of_le hr ▸ hq.integrableOn_Icc_of_Ici r)
   let V := fun r (x : ℝ) ↦ ‖F x‖ ^ 2 * (q r / diracHermiteBiehler q r x ^ 2).re
   have hswap := intervalIntegral_integral_swap (f := V)
-    (integrable_weight_variation (hq.integrableOn_Icc_of_Ici t) hs hst hF)
+    (integrable_norm_sq_mul_re_div_sq (hq.integrableOn_Icc_of_Ici t) hs hst hF)
   have hz : (∫ r in s..t, ∫ x, V r x) = 0 := by
     refine (intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) ?_).trans (by simp)
     intro r hr
     rw [uIcc_of_le hst] at hr
-    exact (hmem hr.1).integral_weight_variation_eq_zero (hd (hs.trans hr.1)) (q r)
+    exact (hmem hr.1).integral_norm_sq_mul_re_div_sq_eq_zero (hd (hs.trans hr.1)) (q r)
   apply sub_eq_zero.mp
   rw [← integral_sub ((hmem hst).memLp_div_ofReal (hd ht)).norm.integrable_sq
     ((hmem le_rfl).memLp_div_ofReal (hd hs)).norm.integrable_sq]
@@ -114,8 +115,9 @@ private theorem integral_norm_div_sq_eq (hq : LocallyIntegrableOn q (Ici 0))
       ring
     _ = 0 := by rw [← hswap, hz, mul_zero]
 
-/-- Transfer the integral identity to either column using the boundary modulus of the
-truncated system. The Dirichlet column corresponds to negating its potential. -/
+/-- Suppose that for every `r ∈ [s, t]`, the entire function `H r` has the same modulus as
+`E(r, ·)` on the real line and its de Branges space contains `F ∈ PW_s`. Then the de Branges
+norms of `F` for `H t` and `H s` are equal. -/
 private theorem deBrangesNorm_eq_of_boundary_modulus {H : ℝ → ℂ → ℂ}
     (hq : LocallyIntegrableOn q (Ici 0)) (hs : 0 ≤ s) (hst : s ≤ t)
     (hF : F ∈ paleyWienerSpace s hs)
