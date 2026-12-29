@@ -266,10 +266,11 @@ theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → 
     .and (nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds hv))
       (nhdsWithin_compl_singleton_le v α self_mem_nhdsWithin)
   have hB' := hball hw
-  have hliw := eq_zero_of_eventually_sum_smul_eq_zero (S := Metric.ball α r \ {α})
+  have hliw := AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected
+    (S := Metric.ball α r \ {α}) (fun j z hz ↦ (hfB z hz.1 hz.2 j).1)
     (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
     (sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _)
-    (fun j z hz ↦ (hfB z hz.1 hz.2 j).1) (by simpa only [smul_eq_mul] using hli)
+    (by simpa only [smul_eq_mul] using hli)
     ((eq_or_ne w α).imp_right fun h ↦ ⟨hw, h⟩)
   obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt
     (hB'.mono fun z hz ↦ haB z hz.1 hz.2)

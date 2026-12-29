@@ -58,7 +58,7 @@ polynomial conditions are proved. In the same way, if a product of two functions
 preconnected open set vanishes there, one of the factors vanishes there. If functions of one
 variable are analytic on a preconnected punctured neighbourhood of a point and linearly independent
 near that point, then they are linearly independent near each point of the neighbourhood
-(`TauCeti.eq_zero_of_eventually_sum_smul_eq_zero`).
+(`AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected`).
 
 The name follows Mathlib's `Mathlib.Analysis.Analytic.Uniqueness`, where the identity principle
 lives. The linear general-position corollary (generalized to finite families over any nontrivially
@@ -489,9 +489,9 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
 
 /-- If functions analytic on a preconnected punctured neighbourhood `S` of `α` are linearly
 independent near `α`, then they are linearly independent near each point `w` of `S ∪ {α}`. -/
-theorem TauCeti.eq_zero_of_eventually_sum_smul_eq_zero {ι : Type*} [Fintype ι] {f : ι → 𝕜 → E}
-    {S : Set 𝕜} {α w : 𝕜} (hS : IsPreconnected S) (hSα : S ∈ 𝓝[≠] α)
-    (hf : ∀ j, AnalyticOnNhd 𝕜 (f j) S)
+theorem AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected {ι : Type*}
+    [Fintype ι] {f : ι → 𝕜 → E} {S : Set 𝕜} {α w : 𝕜} (hf : ∀ j, AnalyticOnNhd 𝕜 (f j) S)
+    (hS : IsPreconnected S) (hSα : S ∈ 𝓝[≠] α)
     (hli : ∀ c : ι → 𝕜, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j • f j z = 0) → c = 0) (hw : w ∈ insert α S)
     (c : ι → 𝕜) (hc : ∀ᶠ z in 𝓝[≠] w, ∑ j, c j • f j z = 0) : c = 0 := by
   rcases hw with rfl | hw
