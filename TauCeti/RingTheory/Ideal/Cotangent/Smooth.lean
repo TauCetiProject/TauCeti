@@ -23,7 +23,9 @@ closed immersion `Spec (A ⧸ I) → Spec A` lifts through `Spec B` into `V(J)`,
 `I ⧸ I ^ 2 → J ⧸ J ^ 2` is injective (`Ideal.mapCotangent_injective_of_formallySmooth`). For
 augmentations this says that a formally smooth morphism of pointed affine schemes is injective on
 cotangent spaces at the points; for affine groups, the conormal sequence of a short exact
-sequence with smooth kernel is then left exact.
+sequence with smooth kernel is then left exact. For ring homomorphisms `A → P → B` with `P` formally
+smooth over `A` and `A → B` surjective, `Ideal.mem_ker_sq_of_algebraMap_mem_ker_sq` states the
+injectivity for elements of the kernels of `A → B` and `P → B`.
 
 ## References
 
@@ -99,5 +101,34 @@ theorem mapCotangent_injective_of_formallySmooth {I : Ideal A} {J : Ideal B} (f 
   -- algebra structure given by `f`.
   have hφ : φ (f a) = Ideal.Quotient.mk (I ^ 2) a := φ.commutes a
   exact hφ ▸ hJ2 hx
+
+/-- Let `A → P → B` with `P` formally smooth over `A` and `A → B` surjective. If `a` lies in
+`I = ker (A → B)` and its image in `P` lies in the square of `ker (P → B)`, then `a` lies in `I²`:
+the map from the conormal module of `A → B` to that of `P → B` is injective. -/
+theorem mem_ker_sq_of_algebraMap_mem_ker_sq {A P B : Type*} [CommRing A] [CommRing P] [CommRing B]
+    [Algebra A P] [Algebra P B] [Algebra A B] [IsScalarTower A P B] [Algebra.FormallySmooth A P]
+    (hf : Function.Surjective (algebraMap A B)) {a : A}
+    (ha : algebraMap A P a ∈ RingHom.ker (algebraMap P B) ^ 2) :
+    a ∈ RingHom.ker (algebraMap A B) ^ 2 := by
+  have hle : RingHom.ker (algebraMap A B) ≤
+      (RingHom.ker (algebraMap P B)).comap (Algebra.ofId A P) := fun x hx ↦ by
+    rwa [Ideal.mem_comap, RingHom.coe_coe, Algebra.ofId_apply, RingHom.mem_ker,
+      ← IsScalarTower.algebraMap_apply]
+  have haI : a ∈ RingHom.ker (algebraMap A B) := by
+    rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A P B]
+    exact Ideal.pow_le_self two_ne_zero ha
+  -- `P → B ≅ A ⧸ I` lifts the closed immersion `Spec (A ⧸ I) → Spec A` to `Spec P`.
+  let e := RingHom.quotientKerEquivOfSurjective hf
+  have hσ : (e.symm.toRingHom.comp (algebraMap P B)).comp (algebraMap A P) =
+      Ideal.Quotient.mk (RingHom.ker (algebraMap A B)) := by
+    rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
+    exact RingHom.quotientKerEquivOfSurjective_symm_comp hf
+  have h := Ideal.mapCotangent_injective_of_formallySmooth (Algebra.ofId A P)
+    (RingHom.formallySmooth_algebraMap.mpr ‹_›) hle _ hσ fun x hx ↦ by
+      rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
+  rw [← Ideal.toCotangent_eq_zero _ ⟨a, haI⟩]
+  refine h ?_
+  rw [map_zero, Ideal.mapCotangent_toCotangent, Ideal.toCotangent_eq_zero]
+  exact ha
 
 end Ideal

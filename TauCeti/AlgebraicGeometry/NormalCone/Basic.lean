@@ -53,6 +53,8 @@ quasi-coherent algebra on `X` directly, with its algebra structure transported f
   `⨁ₙ j^* Iⁿ = ⨁ₙ Iⁿ/Iⁿ⁺¹`.
 * `AlgebraicGeometry.Scheme.Hom.conormal i`: the conormal sheaf `j^* I = I/I²`, as a
   quasi-coherent sheaf on `X`.
+* `AlgebraicGeometry.Scheme.Hom.conormalModule i`: the conormal sheaf as an `𝒪_X`-module, the
+  underlying module of `conormal i`.
 * `AlgebraicGeometry.Scheme.Hom.normalConeOver i`: the normal cone `Spec_X (⨁ₙ Iⁿ/Iⁿ⁺¹)`, as an
   affine scheme over `X`.
 * `AlgebraicGeometry.Scheme.Hom.normalCone i` and
@@ -188,6 +190,13 @@ theorem conormal_obj :
     i.conormal.obj = (Scheme.Modules.pullback i.liftCoborder).obj i.liftCoborder.ker.sheaf := by
   rw [conormal_eq_degreeOne, GradedQuasicoherentAlgebra.degree_obj_obj, normalConeAlgebra_obj_X,
     pow_one]
+
+/-- The conormal sheaf `I/I²` of an immersion `i : X ⟶ Y`, as an `𝒪_X`-module: the underlying
+module of the quasi-coherent sheaf `i.conormal`. The type of `i.conormal.obj` is
+`SheafOfModules X.ringCatSheaf`; this abbreviation has type `X.Modules`, so that the sections of the
+conormal sheaf and the maps on sections of its morphisms are available. -/
+abbrev conormalModule : X.Modules :=
+  i.conormal.obj
 
 section QuasiCompact
 
