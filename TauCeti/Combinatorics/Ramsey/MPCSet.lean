@@ -17,6 +17,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.Linarith
@@ -42,6 +43,9 @@ their basic API.
 * `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if an `(m, p, c)`-set lies in `[1, n]`, then
   `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
 * `TauCeti.mpcRow_smul`: `mpcRow p c (d • x) j = d • mpcRow p c x j`.
+* `TauCeti.natCast_mul_mem_mpcRow_mul`, `TauCeti.natCast_mul_mem_mpcSet_mul`: multiplying an
+  element of a row or of the `(m, p, c)`-set by `d` gives an element of the corresponding row or
+  of the `(m, d * p, d * c)`-set.
 * `TauCeti.mpcRow_cons_zero`, `TauCeti.mpcRow_cons_succ`: the rows of the set with generators
   `Fin.cons x₀ y`.
 * `TauCeti.lt_of_mpcSet_pos`: if every element of the `(m, p, c)`-set is positive, then every
@@ -157,6 +161,23 @@ theorem mpcRow_smul (d : ℤ) (x : Fin m → ℤ) (j : Fin m) :
     exact ⟨_, ⟨μ, h0, hc, hle, rfl⟩, rfl⟩
   · rintro ⟨_, ⟨μ, h0, hc, hle, rfl⟩, rfl⟩
     exact ⟨μ, h0, hc, hle, rfl⟩
+
+/-- Multiplying an element of the row `j` of the `(m, p, c)`-set by `d` gives an element of the
+row `j` of the `(m, d * p, d * c)`-set with the same generators. -/
+theorem natCast_mul_mem_mpcRow_mul {x : Fin m → ℤ} {j : Fin m} {z : ℤ} (d : ℕ)
+    (hz : z ∈ mpcRow p c x j) : (d : ℤ) * z ∈ mpcRow (d * p) (d * c) x j := by
+  obtain ⟨μ, h0, hc, hle, rfl⟩ := mem_mpcRow.1 hz
+  refine mem_mpcRow.2 ⟨fun i ↦ d * μ i, fun i hi ↦ by simp [h0 i hi], by simp [hc],
+    fun i hi ↦ ?_, by simp [mul_sum, mul_assoc]⟩
+  rw [abs_mul, Nat.abs_cast, Nat.cast_mul]
+  exact mul_le_mul_of_nonneg_left (hle i hi) (Int.natCast_nonneg d)
+
+/-- Multiplying an element of the `(m, p, c)`-set by `d` gives an element of the
+`(m, d * p, d * c)`-set with the same generators. -/
+theorem natCast_mul_mem_mpcSet_mul {x : Fin m → ℤ} {z : ℤ} (d : ℕ) (hz : z ∈ mpcSet p c x) :
+    (d : ℤ) * z ∈ mpcSet (d * p) (d * c) x := by
+  obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
+  exact mpcRow_subset_mpcSet x j (natCast_mul_mem_mpcRow_mul d hj)
 
 /-- The first row of the set with generators `Fin.cons x₀ y`: the numbers
 `c * x₀ + ∑ i, ν i * y i` with `|ν i| ≤ p` for all `i`. -/
