@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex.VertexScheme
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Refinement
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Realization
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Homeomorph
 
 /-!
@@ -104,15 +105,11 @@ theorem isSubdivision_imageComplex_edgewisePoint (hk : k ≠ 0) :
         (injective_linearExtension_edgewisePoint K k)).IsSubdivision
       (K.imageComplex _ (injective_linearExtension_single K)) where
   space_eq := by
-    rw [space_imageComplex, space_imageComplex]
-    ext z
-    constructor
-    · rintro ⟨x, rfl⟩
-      exact ⟨edgewiseSubdivisionRealizationMap K k x, by
-        rw [linearExtension_single_apply, linearExtension_edgewisePoint_apply]⟩
-    · rintro ⟨y, rfl⟩
-      obtain ⟨x, rfl⟩ := edgewiseSubdivisionRealizationMap_surjective (K := K) hk y
-      exact ⟨x, by rw [linearExtension_single_apply, linearExtension_edgewisePoint_apply]⟩
+    rw [space_imageComplex, space_imageComplex,
+      ← (edgewiseSubdivisionRealizationMap_surjective (K := K) hk).range_comp]
+    congr 1
+    funext x
+    rw [comp_apply, linearExtension_single_apply, linearExtension_edgewisePoint_apply]
   exists_convexHull_subset := by
     intro s hs
     obtain ⟨ρ, hρ, hρs⟩ := mem_imageComplex_faces.mp hs
@@ -123,17 +120,13 @@ theorem isSubdivision_imageComplex_edgewisePoint (hk : k ≠ 0) :
     rw [← hρs, Finset.coe_image]
     refine convexHull_min ?_ (convex_convexHull ℝ _)
     rintro _ ⟨u, hu, rfl⟩
-    have hmem := edgewisePoint_mem_convexHull hk (u := u.val)
-      (σ := ρ.biUnion fun u => Finset.univ.image u.val) fun l =>
-      Finset.mem_biUnion.mpr ⟨u, hu, Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩
-    have himage := mem_image_of_mem (Finsupp.lcoeFun (α := ι) (M := ℝ) (R := ℝ)) hmem
-    rw [LinearMap.image_convexHull, image_image] at himage
-    -- The coordinate functions of the vertices `Finsupp.single v 1` are `Pi.single v 1`. The two
-    -- sets of entries are built with different decidable equality instances on `ι`, which their
-    -- coercions to sets forget.
-    simp only [Finsupp.lcoeFun_apply, Finsupp.coe_single, Finset.coe_biUnion,
-      Finset.coe_image] at himage ⊢
-    exact himage
+    have h := coe_mem_convexHull_support (edgewiseSubdivisionRealizationMap K k (vertex _ u))
+    rw [edgewiseSubdivisionRealizationMap_vertex, support_edgewisePoint] at h
+    refine convexHull_mono (image_mono ?_) h
+    -- The two sets of entries of `u` are built with different decidable equality instances on
+    -- `ι`, which their coercions to sets forget.
+    simp only [Finset.coe_biUnion, Finset.coe_image]
+    exact subset_biUnion_of_mem (u := fun u : K.EdgewiseVertex k => u.val '' _) hu
 
 /-- **The refinement homeomorphism of the geometric edgewise subdivision is the edgewise
 realization map.** Read through the relabelling of each vertex `u` of the edgewise subdivision by
