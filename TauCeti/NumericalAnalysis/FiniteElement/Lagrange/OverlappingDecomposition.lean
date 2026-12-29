@@ -25,14 +25,15 @@ This file proves the properties of this splitting that involve only the fine mes
   all cells around it in one of the subdomains
   (`TauCeti.SimplicialMesh.iSup_localLagrangeSubmoduleW1p0`).
 * Let `p = 2`, and let the dimension and the degree be positive. Let `θ_j` be a partition of unity
-  on `Ω` with `|θ_j| ≤ 1`, with `θ_j` zero on the cells outside `S j` and `L`-Lipschitz on the
-  others (`TauCeti.SimplicialMesh.IsNodalPartitionOfUnity`), and let every cell belong to at most
-  `N` subdomains. On a mesh with `h_K ≤ σ ρ_K`, every `u ∈ V_h` is a sum of functions `u_j ∈ V_j`
-  with `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`
+  on `Ω` with `|θ_j| ≤ 1`, with `θ_j` zero on the cells outside `S j` and `L_K`-Lipschitz on each
+  cell `K` of `S j` (`TauCeti.SimplicialMesh.IsNodalPartitionOfUnity`), and let every cell belong to
+  at most `N` subdomains. On a mesh with `h_K ≤ σ ρ_K`, every `u ∈ V_h` is a sum of functions
+  `u_j ∈ V_j` with `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + ∑_K L_K² ‖u‖²_{L²(K)})`
   (`TauCeti.SimplicialMesh.exists_sum_eq_and_sum_norm_gradient_sq_le`). The functions `u_j` are the
   nodal interpolants of `θ_j u`, so that only the values of `θ_j` at the nodes inside `Ω` matter,
   and `C` depends only on the dimension, the degree and `σ`. When neighbouring subdomains overlap by
-  a width `δ`, one can take `L` proportional to `1/δ`.
+  a width `δ`, one can take `L_K` proportional to `1/δ` on the cells where they overlap and zero on
+  the cells that belong to one subdomain only.
 
 Conversely, for `p = 2` and at most `N` subdomains per cell, `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²` for all
 `u_j ∈ V_j`, by the general estimate `TauCeti.SimplicialMesh.norm_gradient_sum_sq_le` for functions
@@ -192,34 +193,39 @@ theorem iSup_localLagrangeSubmoduleW1p0 {ι : Type*} (hp : p ≠ ∞) (hk : 0 < 
 
 /-- Functions `θ_j` that form a partition of unity at the global nodes inside the mesh domain,
 subordinate to the subdomains with cells `S j`. The `θ_j` sum to `1` at these nodes, `θ_j` vanishes
-at those in a closed cell outside `S j`, and on those in each closed cell of `S j` it is
-`L`-Lipschitz and at most `1` in absolute value. When neighbouring subdomains overlap by a width
-`δ`, there are such functions with `L` proportional to `1/δ`. -/
+at those in a closed cell outside `S j`, and on those in each closed cell `i` of `S j` it is
+`L i`-Lipschitz and at most `1` in absolute value. When neighbouring subdomains overlap by a width
+`δ`, there are such functions with `L i` proportional to `1/δ`, and `L i = 0` on the cells that
+belong to one subdomain only. -/
 structure IsNodalPartitionOfUnity (k : ℕ) {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells))
-    (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : ℝ≥0) : Prop where
+    (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : Fin M.numCells → ℝ≥0) : Prop where
   /-- The functions sum to `1` at the global nodes inside the mesh domain. -/
   sum_eq_one : ∀ a ∈ M.globalNodes k ∩ M.domainOpens, ∑ j, θ j a = 1
   /-- `θ_j` vanishes at the nodes inside the mesh domain in a closed cell outside `S j`. -/
   eq_zero : ∀ j, ∀ i ∉ S j, ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior,
     θ j a = 0
-  /-- `θ_j` is `L`-Lipschitz on the nodes inside the mesh domain in each closed cell of `S j`. -/
-  lipschitzOnWith : ∀ j, ∀ i ∈ S j, LipschitzOnWith L (θ j)
+  /-- `θ_j` is `L i`-Lipschitz on the nodes inside the mesh domain in each closed cell `i` of
+  `S j`. -/
+  lipschitzOnWith : ∀ j, ∀ i ∈ S j, LipschitzOnWith (L i) (θ j)
     (M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior)
   /-- `|θ_j| ≤ 1` at the nodes inside the mesh domain in each closed cell of `S j`. -/
   abs_le_one : ∀ j, ∀ i ∈ S j,
     ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior, |θ j a| ≤ 1
 
-/-- A nonnegative partition of unity on the mesh domain by functions that are `L`-Lipschitz on it,
-with `θ_j` zero in the mesh domain on every closed cell outside `S j`, is a nodal partition of
-unity (the setting of Brenner–Scott, (7.4.1)–(7.4.10)). -/
+/-- A nonnegative partition of unity on the mesh domain by functions that are `L i`-Lipschitz on
+the part of each closed cell `i` in it, with `θ_j` zero in the mesh domain on every closed cell
+outside `S j`, is a nodal partition of unity (the setting of Brenner–Scott, (7.4.1)–(7.4.10)). -/
 theorem isNodalPartitionOfUnity_of_nonneg {ι : Type*} [Fintype ι]
-    {S : ι → Set (Fin M.numCells)} {θ : ι → EuclideanSpace ℝ (Fin d) → ℝ} {L : ℝ≥0}
+    {S : ι → Set (Fin M.numCells)} {θ : ι → EuclideanSpace ℝ (Fin d) → ℝ}
+    {L : Fin M.numCells → ℝ≥0}
     (h₀ : ∀ j, ∀ x ∈ M.domainOpens, 0 ≤ θ j x) (h₁ : ∀ x ∈ M.domainOpens, ∑ j, θ j x = 1)
     (hS : ∀ j, ∀ i ∉ S j, ∀ x ∈ M.domainOpens, x ∈ (M.cell i).closedInterior → θ j x = 0)
-    (hL : ∀ j, LipschitzOnWith L (θ j) M.domainOpens) : M.IsNodalPartitionOfUnity k S θ L where
+    (hL : ∀ j, ∀ i ∈ S j,
+      LipschitzOnWith (L i) (θ j) (M.domainOpens ∩ (M.cell i).closedInterior)) :
+    M.IsNodalPartitionOfUnity k S θ L where
   sum_eq_one a ha := h₁ a ha.2
   eq_zero j i hi a ha := hS j i hi a ha.1.2 ha.2
-  lipschitzOnWith j _ _ := (hL j).mono fun _ ha ↦ ha.1.2
+  lipschitzOnWith j i hi := (hL j i hi).mono fun _ ha ↦ ⟨ha.1.2, ha.2⟩
   abs_le_one j _ _ a ha := by
     rw [abs_of_nonneg (h₀ j a ha.1.2), ← h₁ a ha.1.2]
     exact Finset.single_le_sum (fun i _ ↦ h₀ i a ha.1.2) (Finset.mem_univ j)
@@ -243,22 +249,23 @@ private theorem exists_abs_le_one_and_forall_abs_sub_le {i : Fin M.numCells}
 /-- **Stability of the overlapping decomposition.** For `0 < k` and every real `σ` there is `C ≥ 0`
 with the following property. Consider a mesh of `ℝᵈ` with `h_K ≤ σ ρ_K` for every cell, finitely
 many sets `S j` of cells such that every cell belongs to at most `N` of them, and a nodal partition
-of unity `θ_j` subordinate to them with Lipschitz constant `L`. Then every Lagrange function `u` of
-degree `k` in `W^{1,2}_0` is the sum of functions `u_j` in the local spaces of the `S j` with
-`∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`. -/
+of unity `θ_j` subordinate to them with Lipschitz constant `L i` on the cell `i`. Then every
+Lagrange function `u` of degree `k` in `W^{1,2}_0` is the sum of functions `u_j` in the local spaces
+of the `S j` with `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + ∑_i L_i² ‖u‖²_{L²(K_i)})`. -/
 theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d),
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
         (∀ i, {j | i ∈ S j}.ncard ≤ N) →
-      ∀ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : ℝ≥0),
+      ∀ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : Fin M.numCells → ℝ≥0),
         M.IsNodalPartitionOfUnity k S θ L →
       ∀ u ∈ M.lagrangeSubmoduleW1p0 k M.domainOpens 2,
         ∃ w : ι → W1p0 volume M.domainOpens 2,
           (∀ j, w j ∈ M.localLagrangeSubmoduleW1p0 k 2 (S j)) ∧ ∑ j, w j = u ∧
           ∑ j, ‖W1p.gradient (w j : W1p volume M.domainOpens 2)‖ ^ 2 ≤
             C * N * (‖W1p.gradient (u : W1p volume M.domainOpens 2)‖ ^ 2 +
-              L ^ 2 * ‖W1p.value (u : W1p volume M.domainOpens 2)‖ ^ 2) := by
+              ∑ i, L i ^ 2 * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
+                (u : W1p volume M.domainOpens 2))‖ ^ 2) := by
   classical
   obtain ⟨C, _, hcell⟩ :=
     exists_norm_gradient_nodalMul_le_of_forall_abs_sub_le (d := d) (p := 2) hk σ
@@ -278,25 +285,25 @@ theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : 
     ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) (u : W1p volume _ 2))‖
   have hterm (i : Fin M.numCells) (j : ι) :
       ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (w j : W1p volume _ 2))‖ ^ 2 ≤
-        if i ∈ S j then 2 * (1 + C ^ 2) * (G i ^ 2 + L ^ 2 * V i ^ 2) else 0 := by
+        if i ∈ S j then 2 * (1 + C ^ 2) * (G i ^ 2 + L i ^ 2 * V i ^ 2) else 0 := by
     split_ifs with hi
     · obtain ⟨c, hc, hθc⟩ := M.exists_abs_le_one_and_forall_abs_sub_le (hθ.lipschitzOnWith j i hi)
         (hθ.abs_le_one j i hi)
-      have h := (hcell M i (hM i) (θ j) c L v fun a ha h ↦ hθc a ⟨⟨ha.1,
+      have h := (hcell M i (hM i) (θ j) c (L i) v fun a ha h ↦ hθc a ⟨⟨ha.1,
         M.mem_domainOpens_of_apply_ne_zero hv₀ (M.closedInterior_subset_domain i ha.2) h⟩,
           ha.2⟩).trans (add_le_add_left (mul_le_of_le_one_left (norm_nonneg _) hc) _)
       rw [← hwθ, hvu] at h
       refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
-      nlinarith [sq_nonneg (G i - C * L * V i), sq_nonneg (C * G i), sq_nonneg (L * V i)]
+      nlinarith [sq_nonneg (G i - C * L i * V i), sq_nonneg (C * G i), sq_nonneg (L i * V i)]
     · rw [(M.mem_localLagrangeSubmoduleW1p0_iff.1 (hw j)).2 i hi, map_zero, norm_zero]
       norm_num
   have hcard (i : Fin M.numCells) : ((Finset.univ.filter fun j ↦ i ∈ S j).card : ℝ) ≤ N := by
     exact_mod_cast (ncard_coe_finset _).symm.trans_le (by simpa using hN i)
-  simp only [M.norm_gradient_sq_eq_sum, M.norm_value_sq_eq_sum]
-  rw [Finset.sum_comm, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
+  simp only [M.norm_gradient_sq_eq_sum]
+  rw [Finset.sum_comm, ← Finset.sum_add_distrib, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ (Finset.sum_le_sum fun j _ ↦ hterm i j).trans ?_
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-  calc _ ≤ (N : ℝ) * (2 * (1 + C ^ 2) * (G i ^ 2 + L ^ 2 * V i ^ 2)) :=
+  calc _ ≤ (N : ℝ) * (2 * (1 + C ^ 2) * (G i ^ 2 + L i ^ 2 * V i ^ 2)) :=
         mul_le_mul_of_nonneg_right (hcard i) (by positivity)
     _ = _ := by ring
 

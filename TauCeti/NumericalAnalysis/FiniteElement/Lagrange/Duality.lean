@@ -82,7 +82,7 @@ theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ
         refine ⟨⟨I z, hzero _ z.property⟩, M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
         simpa only [Subtype.coe_mk, hw, pow_one] using
           M.norm_le_mul_meshSize_pow_of_sum_le hp hB w _ _
-            (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _) (herr 1 hk w).2)
+            (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _) (herr 1 hk w).2.1)
     rw [mul_right_comm D M.meshSize |Creg|, ← mul_assoc Lam] at h
     simpa only [M] using h
 

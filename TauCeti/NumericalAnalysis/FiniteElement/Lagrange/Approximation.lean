@@ -31,7 +31,8 @@ Scott–Zhang interpolation preserves the boundary condition and summing the loc
 estimates gives the global bound. At degree zero the zero function suffices. For positive degree
 the same approximant has error at most `C h^(s+1) |u|_{s+1,p}` in `Lᵖ`. In particular every function
 in `W₀^{1,p}(Ω)` has an approximant with error at most `C h ‖∇u‖` in `Lᵖ` and `C ‖∇u‖` in the
-gradient, which is the approximation property of coarse spaces in domain decomposition methods.
+gradient, which is the approximation property of coarse spaces in domain decomposition methods. The
+`Lᵖ` bound also holds with the error on each cell divided by the diameter of that cell.
 
 ## References
 
@@ -263,7 +264,7 @@ theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le 
         (fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).1)
       (M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.gradient e)
         (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-        (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2)
+        (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2.1)
 
 /-- **Approximation of `W₀^{1,p}` functions without extra smoothness.** In positive dimension, for
 `1 ≤ p < ∞`, positive degree `k` and shape bound `σ` there is `C ≥ 0` such that, on every simplicial
@@ -288,6 +289,44 @@ theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_mul_norm_gradient {p : �
   obtain ⟨v, hv, h₀, h₁⟩ := h M hΩ hσ hM 0 k.zero_le w u hw
   rw [Wkp.seminorm_one_apply 0 le_rfl w, hw] at h₀ h₁
   exact ⟨v, hv, by simpa using h₀, by simpa using h₁⟩
+
+/-- **Approximation of `W₀^{1,p}` functions, scaled cell by cell.** In positive dimension, for
+`1 ≤ p < ∞`, positive degree `k` and shape bound `σ` there is `C ≥ 0` such that, on every simplicial
+mesh of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell, every `u ∈ W₀^{1,p}(Ω)` has a
+zero-boundary Lagrange approximant `v` of degree `k` with
+`∑_K (‖u - v‖_{Lᵖ(K)} / h_K)^p ≤ C ‖∇u‖_{Lᵖ}^p` and `‖∇(u - v)‖_{Lᵖ}^p ≤ C ‖∇u‖_{Lᵖ}^p`. Unlike the
+bound of `‖u - v‖_{Lᵖ}` by `h ‖∇u‖_{Lᵖ}`, the first estimate uses the diameter of each cell, so it
+loses nothing on meshes whose cells have very different sizes. -/
+theorem exists_lagrangeSubmoduleW1p0_sum_norm_value_sub_div_cellDiam_rpow_le {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (M : SimplicialMesh d)
+      (hΩ : M.domainOpens = Ω),
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ u : W1p0 volume Ω p, ∃ v ∈ M.lagrangeSubmoduleW1p0 k Ω p,
+        ∑ i, (‖W1p.value (W1p.restrictL ((M.cellOpen_le_domainOpens i).trans hΩ.le)
+            ((u : W1p volume Ω p) - (v : W1p volume Ω p)))‖ / (M.cell i).cellDiam) ^ p.toReal ≤
+          C * ‖W1p.gradient (u : W1p volume Ω p)‖ ^ p.toReal ∧
+        ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ^ p.toReal ≤
+          C * ‖W1p.gradient (u : W1p volume Ω p)‖ ^ p.toReal := by
+  cases d with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ n =>
+    obtain ⟨C, hC, hI⟩ := SimplicialMesh.exists_scottZhang (n := n) hp hk σ
+    refine ⟨C, hC, fun {Ω} M hΩ hσ hM u ↦ ?_⟩
+    subst Ω
+    obtain ⟨I, hmem, _, hzero, herr⟩ := hI M hσ hM
+    refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
+      M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
+    let w : Wkp volume M.domainOpens p 1 := (u : W1p volume M.domainOpens p)
+    have hw : Wkp.firstOrder 0 w = (u : W1p volume M.domainOpens p) := Wkp.firstOrder_zero w
+    have hsum := M.seminorm_rpow_eq_sum_restrictL hp le_rfl w
+    rw [Wkp.seminorm_one_apply 0 le_rfl w, hw] at hsum
+    have h := (herr 0 k.zero_le w).2
+    simp only [pow_zero, one_mul] at h
+    rw [hw, ← hsum] at h
+    refine ⟨h.2, le_of_eq_of_le ?_ h.1⟩
+    exact M.norm_rpow_eq_sum_of_ae_eq (zero_lt_one.trans_le Fact.out).ne' hp _ _
+      fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _
 
 /-- In positive dimension, for `1 ≤ p < ∞`, degree `k` and shape bound `σ`, there is a
 constant `C ≥ 0` depending only on `d, k, p, σ`. It applies on every domain `Ω` to
