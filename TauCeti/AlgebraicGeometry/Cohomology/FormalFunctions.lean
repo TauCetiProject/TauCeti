@@ -79,19 +79,14 @@ private theorem pullbackSections_completedSection_eq_of_eval_eq
     Hom.pullbackSectionsLE_top] at h
   exact h
 
-/-- For a coherent module on a proper scheme over a Noetherian affine base, the completion of
-global sections is canonically linearly equivalent to global sections after base change to the
-completed ring. -/
+/-- For a quasi-coherent module with finite global sections on a quasi-compact, quasi-separated
+scheme over a Noetherian affine base, the completion of global sections is canonically linearly
+equivalent to global sections after base change to the completed ring. -/
 noncomputable def completedSectionsBaseChangeLinearEquiv
-    [IsProper pX] [M.IsFinitePresentation] :
+    [CompactSpace X] [QuasiSeparatedSpace X] [M.IsQuasicoherent] [Module.Finite R Γ(M, ⊤)] :
     letI : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
     AdicCompletion J Γ(M, ⊤) ≃ₗ[Rhat] Γ((pullback g).obj M, ⊤) := by
   let : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace pX
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated pX
-  have : Module.Finite R Γ(M, ⊤) :=
-    have := finite_cohomology_of_isProper R M 0
-    Module.Finite.of_surjective _ (cohomologyZeroBaseLinearEquiv R X M).surjective
   have H : IsPullback g (Yhat ↘ Spec (.of Rhat)) pX fhat :=
     IsPullback.of_hasPullback _ _
   have h := bijective_cohomologyBaseChange_zero H M
@@ -102,7 +97,8 @@ noncomputable def completedSectionsBaseChangeLinearEquiv
 /-- Under the completed-base equivalence, an ambient section maps to its pullback. -/
 @[simp]
 theorem completedSectionsBaseChangeLinearEquiv_of
-    [IsProper pX] [M.IsFinitePresentation] (s : Γ(M, ⊤)) :
+    [CompactSpace X] [QuasiSeparatedSpace X] [M.IsQuasicoherent] [Module.Finite R Γ(M, ⊤)]
+    (s : Γ(M, ⊤)) :
     (M.completedSectionsBaseChangeLinearEquiv J) (AdicCompletion.of J Γ(M, ⊤) s) =
       (g).pullbackSections M ⊤ s := by
   dsimp only [completedSectionsBaseChangeLinearEquiv, LinearEquiv.trans_apply]
@@ -118,6 +114,11 @@ theorem completedSectionsToFormalSections_injective
   let : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
   let N := (pullback g).obj M
   have : N.IsFinitePresentation := isFinitePresentation_pullback g M
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace pX
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated pX
+  have : Module.Finite R Γ(M, ⊤) :=
+    have := finite_cohomology_of_isProper R M 0
+    Module.Finite.of_surjective _ (cohomologyZeroBaseLinearEquiv R X M).surjective
   let e := M.completedSectionsBaseChangeLinearEquiv J
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ e.injective ?_
   rw [map_zero]

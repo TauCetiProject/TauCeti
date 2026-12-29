@@ -140,7 +140,6 @@ theorem completedSectionsToFormalSections_of (s : Γ(M, ⊤)) :
   Tower.lim_ext _ fun n ↦ M.completedSectionsToFormalSections_apply_of_eval_eq J _ n s
     (AdicCompletion.eval_of J Γ(M, ⊤) (n + 1) s)
 
-variable {M} in
 /-- The degree-zero comparison from completed global sections to formal sections is natural in
 the sheaf of modules. -/
 @[simp]
