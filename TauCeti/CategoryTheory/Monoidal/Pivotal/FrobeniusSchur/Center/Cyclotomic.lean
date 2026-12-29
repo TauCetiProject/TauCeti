@@ -80,9 +80,8 @@ theorem isIntegral_frobeniusSchurZIndicator
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) (l : ℤ) :
     IsIntegral ℤ (frobeniusSchurZIndicator X V k m l) := by
   rw [frobeniusSchurZIndicator_def]
-  exact Module.End.isIntegral_trace_of_isOfFinOrder (isOfFinOrder_iff_pow_eq_one.2
-    ⟨m.natAbs * N, NeZero.pos (m.natAbs * N),
-      frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one X V k m l h⟩)
+  exact Module.End.isIntegral_trace_of_pow_eq_one (NeZero.ne (m.natAbs * N))
+    (frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one X V k m l h)
 
 end CommRing
 

@@ -444,6 +444,7 @@ theorem isUnit_frobeniusSchurZEnd (m : ℤ) [NeZero m] (l : ℤ) :
 
 /-- The powers of the operators: `(E^{(m,l)})^j = E^{(m,j l)}` for all integers `m` and `l` and
 every natural number `j`. This includes the case `m = 0`. -/
+@[simp]
 theorem frobeniusSchurZEnd_pow (m l : ℤ) (j : ℕ) :
     frobeniusSchurZEnd X V k m l ^ j = frobeniusSchurZEnd X V k m (j * l) := by
   induction j with
