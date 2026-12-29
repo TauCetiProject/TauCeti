@@ -108,19 +108,6 @@ private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) 
   rintro _ ⟨u, rfl⟩
   exact mem_rootSet.mpr ⟨minpoly.ne_zero hx, aeval_smul_eq_zero U (minpoly.aeval _ x) u⟩
 
--- The product of `X - y` over a finite `U`-orbit is fixed by `U`, so it has a monic lift to
--- `fixedField U` of the same degree.
-open scoped Pointwise in
-private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
-    ∃ q : (fixedField U)[X], q.map (algebraMap (fixedField U) M) = ∏ y ∈ hx.toFinset, (X - C y) ∧
-      q.Monic := by
-  classical
-  have hlifts : ∏ y ∈ hx.toFinset, (X - C y) ∈ lifts (algebraMap (fixedField U) M) :=
-    hx.toFinset.prod_X_sub_C_mem_lifts_of_forall_smul_eq (G := U) (smul_orbit_toFinset hx)
-  obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
-    (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-  exact ⟨q, hq, hmonic⟩
-
 /-- **An element with a finite orbit is integral over the fixed field**: it is a root of the
 product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
 theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
@@ -148,7 +135,9 @@ theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
     (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
       ∏ y ∈ hx.toFinset, (X - C y) := by
   classical
-  obtain ⟨q, hq, _⟩ := exists_monic_map_eq_prod_orbit hx
+  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp
+    (hx.toFinset.prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := fixedField U) (G := U)
+      (smul_orbit_toFinset hx))
   have hint := isIntegral_fixedField_of_finite_orbit hx
   have hmonic : ((minpoly (fixedField U) x).map (algebraMap (fixedField U) M)).Monic :=
     (minpoly.monic hint).map _

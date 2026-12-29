@@ -16,7 +16,6 @@ public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.Ring.Action.Invariant
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.RingTheory.Ideal.GoingUp
-import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Polynomial.Lifts
