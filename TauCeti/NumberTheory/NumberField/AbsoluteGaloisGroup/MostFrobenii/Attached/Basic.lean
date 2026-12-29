@@ -49,7 +49,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
-* `TauCeti.ContinuousRep.IsAttached.trace_eq`: under the same hypotheses, the traces agree.
+* `TauCeti.ContinuousRep.IsAttached.trace_eq`, `TauCeti.ContinuousRep.IsAttached.det_eq`:
+  under the same hypotheses, the traces and determinants agree.
 
 ## Implementation notes
 
@@ -211,6 +212,13 @@ theorem trace_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     LinearMap.trace K M (ρ x) = LinearMap.trace K N (σ x') :=
   LinearMap.trace_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
+
+/-- Two representations over a Hausdorff topological field, with the module topology on their
+carriers, have the same determinant at elements with identical Galois images if they are attached
+to the same system and most Frobenii at that image form a proper filter. -/
+theorem det_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
+    [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') : (ρ x).det = (σ x').det :=
+  LinearMap.det_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
 
 end IsAttached
 
