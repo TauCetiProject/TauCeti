@@ -47,7 +47,9 @@ open Derivation.OperatorRing
 open MvPolynomial (C C_mul X)
 open OreExtension (coeff)
 
-variable {k ι : Type*} [CommRing k]
+section Matrix
+
+variable {k ι : Type*} [CommSemiring k]
 
 /-- **The matrix of the Heisenberg λ-bracket**, with the entries `{yᵢ_λ yⱼ} = c i j λ`. The bracket
 itself is `lambdaBracket (heisenbergMatrix c)`. -/
@@ -58,6 +60,15 @@ def heisenbergMatrix (c : Matrix ι ι k) : Matrix ι ι (deriv k ι).OperatorRi
 theorem heisenbergMatrix_apply (c : Matrix ι ι k) (i j : ι) :
     heisenbergMatrix c i j = c i j • OreExtension.X :=
   (rfl)
+
+/-- The matrix of the Heisenberg λ-bracket has constant coefficients. -/
+theorem heisenbergMatrix_mem_adjoin (c : Matrix ι ι k) (i j : ι) :
+    heisenbergMatrix c i j ∈ Algebra.adjoin k {OreExtension.X} :=
+  Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton _ _) _
+
+end Matrix
+
+variable {k ι : Type*} [CommRing k]
 
 /-- The Heisenberg λ-bracket of two derivatives of indeterminates at a constant `l`:
 `{yᵢ⁽ᵐ⁾_l yⱼ⁽ⁿ⁾} = c i j (-l)ᵐ lⁿ⁺¹`. -/
@@ -78,11 +89,6 @@ theorem lambdaBracketAt_heisenbergMatrix_X_X (c : Matrix ι ι k) (l : k) (p q :
     ← C_mul]
   congr 1
   ring
-
-/-- The matrix of the Heisenberg λ-bracket has constant coefficients. -/
-theorem heisenbergMatrix_mem_adjoin (c : Matrix ι ι k) (i j : ι) :
-    heisenbergMatrix c i j ∈ Algebra.adjoin k {OreExtension.X} :=
-  Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton _ _) _
 
 /-- The matrix of the Heisenberg λ-bracket is skew-adjoint if and only if `c` is symmetric. -/
 theorem formalAdjoint_heisenbergMatrix_iff {c : Matrix ι ι k} :

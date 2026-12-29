@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Basic
+import TauCeti.Algebra.BigOperators.Finsupp.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 
 /-!
 # The Jacobi identity for λ-brackets of differential polynomials
@@ -97,37 +99,38 @@ theorem lambdaBracketAt_eq_sum (l : k) (a b : DifferentialPolynomial k ι) :
   Derivation.shiftedOperatorRingEnd_apply_one _ (MvPolynomial.derivation_C _ _) _
 
 variable {H} in
-/-- A homomorphism which preserves λ-brackets, over a homomorphism `ψ` of the rings of constants,
-maps the bracket at `l` to the bracket at `ψ l`. -/
+/-- A homomorphism which preserves λ-brackets and maps the constant `l` to a constant `l'` maps the
+bracket at `l` to the bracket at `l'`. -/
 theorem map_lambdaBracketAt {K κ : Type*} [CommRing K] {H' : Matrix κ κ (deriv K κ).OperatorRing}
-    {ψ : k →+* K} {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
-    (hC : ∀ r, φ (C r) = C (ψ r)) (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
+    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
     (hH : ∀ i j, map φ hφ (H i j) = lambdaBracket H' (φ (X (i, 0))) (φ (X (j, 0))))
-    (l : k) (a b : DifferentialPolynomial k ι) :
-    φ (lambdaBracketAt H l a b) = lambdaBracketAt H' (ψ l) (φ a) (φ b) := by
+    {l : k} {l' : K} (hl : φ (C l) = C l') (a b : DifferentialPolynomial k ι) :
+    φ (lambdaBracketAt H l a b) = lambdaBracketAt H' l' (φ a) (φ b) := by
   rw [lambdaBracketAt_eq_sum, lambdaBracketAt_eq_sum, ← map_lambdaBracket hφ hH, toFinsupp_map,
     Finsupp.sum_mapRange_index (by simp), map_finsuppSum]
-  simp [hC]
+  simp [hl]
 
 variable {H} in
 /-- **The Jacobi identity can be checked after an injective homomorphism of λ-brackets.** Let `φ`
-be an injective homomorphism from the λ-bracket of `H` to the one of `H'`, over a homomorphism `ψ`
-of the rings of constants. If the Jacobi identity holds for `φ a` and `φ b` at the constants `ψ l`
-and `ψ m`, then it holds for `a` and `b` at `l` and `m`. -/
+be an injective homomorphism from the λ-bracket of `H` to the one of `H'` which maps the constants
+`l` and `m` to constants `l'` and `m'`. If the Jacobi identity holds for `φ a` and `φ b` at `l'` and
+`m'`, then it holds for `a` and `b` at `l` and `m`. -/
 theorem lie_lambdaBracketAt_of_injective {K κ : Type*} [CommRing K]
     {H' : Matrix κ κ (deriv K κ).OperatorRing}
-    {ψ : k →+* K} {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
-    (hinj : Function.Injective φ)
-    (hC : ∀ r, φ (C r) = C (ψ r)) (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
+    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hinj : Function.Injective φ) (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
     (hH : ∀ i j, map φ hφ (H i j) = lambdaBracket H' (φ (X (i, 0))) (φ (X (j, 0))))
-    {l m : k} {a b : DifferentialPolynomial k ι}
-    (h : ⁅lambdaBracketAt H' (ψ l) (φ a), lambdaBracketAt H' (ψ m) (φ b)⁆ =
-      lambdaBracketAt H' (ψ l + ψ m) (lambdaBracketAt H' (ψ l) (φ a) (φ b))) :
+    {l m : k} {l' m' : K} (hl : φ (C l) = C l') (hm : φ (C m) = C m')
+    {a b : DifferentialPolynomial k ι}
+    (h : ⁅lambdaBracketAt H' l' (φ a), lambdaBracketAt H' m' (φ b)⁆ =
+      lambdaBracketAt H' (l' + m') (lambdaBracketAt H' l' (φ a) (φ b))) :
     ⁅lambdaBracketAt H l a, lambdaBracketAt H m b⁆ =
       lambdaBracketAt H (l + m) (lambdaBracketAt H l a b) := by
+  have hlm : φ (C (l + m)) = C (l' + m') := by rw [map_add, map_add, hl, hm, map_add]
   refine Derivation.ext fun c ↦ hinj ?_
-  simpa only [Derivation.commutator_apply, map_sub, map_add,
-    map_lambdaBracketAt hC hφ hH] using congr($h (φ c))
+  simpa only [Derivation.commutator_apply, map_sub, map_lambdaBracketAt hφ hH hl,
+    map_lambdaBracketAt hφ hH hm, map_lambdaBracketAt hφ hH hlm] using congr($h (φ c))
 
 /-- **Sesquilinearity on the right** of the bracket at a constant `l`:
 `{a_l ∂b} = (∂ + l) {a_l b}`. -/
@@ -346,50 +349,6 @@ private theorem lambdaBracketAt_map (g : k[X][X]) (a b : DifferentialPolynomial 
     Finsupp.sum_mapRange_index (by simp)]
   simp [MvPolynomial.smul_eq_C_mul, mul_comm]
 
-/-- The coefficient of `λᵐ μⁿ` in `μʲ λⁱ r`. -/
-private theorem coeff_coeff_X_pow (i j m n : ℕ) (r : k) :
-    ((Polynomial.X ^ j * (Polynomial.C Polynomial.X ^ i * ψ r) : k[X][X]).coeff n).coeff m =
-      if (j, i) ∈ ({(n, m)} : Finset (ℕ × ℕ)) then r else 0 := by
-  simp only [ψ, RingHom.comp_apply, ← Polynomial.C_pow, ← Polynomial.C_mul,
-    Polynomial.coeff_mul_C, Polynomial.coeff_X_pow]
-  split_ifs <;> simp_all [Polynomial.coeff_X_pow, eq_comm]
-
-/-- The coefficient of `λᵐ μⁿ` in `λⁱ μʲ r`. -/
-private theorem coeff_coeff_X_pow' (i j m n : ℕ) (r : k) :
-    ((Polynomial.C Polynomial.X ^ i * (Polynomial.X ^ j * ψ r) : k[X][X]).coeff n).coeff m =
-      if (i, j) ∈ ({(m, n)} : Finset (ℕ × ℕ)) then r else 0 := by
-  rw [mul_left_comm, coeff_coeff_X_pow]
-  simp [and_comm]
-
-/-- The coefficient of `λᵐ μⁿ` in `λⁱ (λ + μ)ʲ r`. -/
-private theorem coeff_coeff_add_pow (i j m n : ℕ) (r : k) :
-    ((Polynomial.C Polynomial.X ^ i * ((Polynomial.C Polynomial.X + Polynomial.X) ^ j * ψ r) :
-      k[X][X]).coeff n).coeff m =
-        if (i, j) ∈ Finset.antidiagonal (m + n) then j.choose n * r else 0 := by
-  have h : ((Polynomial.C Polynomial.X + Polynomial.X : k[X][X]) ^ j).coeff n =
-      Polynomial.C (j.choose n : k) * Polynomial.X ^ (j - n) := by
-    rw [add_comm, Polynomial.coeff_X_add_C_pow, mul_comm, Polynomial.C_eq_natCast]
-  simp only [ψ, RingHom.comp_apply, ← Polynomial.C_pow, Polynomial.coeff_C_mul,
-    Polynomial.coeff_mul_C, h, Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_pow,
-    Finset.mem_antidiagonal]
-  rcases lt_or_ge j n with hj | hj
-  · simp [Nat.choose_eq_zero_of_lt hj]
-  · split_ifs <;> first | lia | simp
-
-/-- A sum over the supports of `P` and of the `Q i`, restricted to a finite set of pairs. -/
-private theorem sum_support_sum_support {M : Type*} [Zero M] (P : ℕ →₀ M) (Q : ℕ → ℕ →₀ M)
-    (hQ : ∀ i, P i = 0 → Q i = 0) (F : ℕ → M → k) (hF : ∀ j, F j 0 = 0) (S : Finset (ℕ × ℕ)) :
-    (∑ i ∈ P.support, ∑ j ∈ (Q i).support, if (i, j) ∈ S then F j (Q i j) else 0) =
-      ∑ p ∈ S, F p.2 (Q p.1 p.2) := by
-  rw [Finset.sum_sigma', ← Finset.sum_filter]
-  refine Finset.sum_bij_ne_zero (fun x _ _ ↦ (x.1, x.2)) (by simp +contextual) ?_ ?_ (by simp)
-  · rintro ⟨⟩ _ _ ⟨⟩ _ _ h
-    simpa using h
-  · rintro ⟨i, j⟩ hp hne
-    have h2 : Q i j ≠ 0 := fun h ↦ hne (by rw [h, hF])
-    have h1 : P i ≠ 0 := fun h ↦ h2 (by simp [hQ i h])
-    exact ⟨⟨i, j⟩, by simp_all, hne, rfl⟩
-
 /-- **From constants to coefficients in the Jacobi identity.** For an arbitrary matrix `H`, let the
 Jacobi identity for `a` and `b` hold at the constants `λ` and `μ` after the change of the ring of
 constants from `k` to `k[λ][μ]`. Then it holds for the coefficients, in the form
@@ -411,7 +370,25 @@ theorem coeff_lambdaBracket_jacobi_of_lie {a b : DifferentialPolynomial k ι}
       ∑ p ∈ Finset.antidiagonal (m + n),
         p.2.choose n • coeff (lambdaBracket H (coeff (lambdaBracket H a b) p.1) c) p.2 := by
   subst hH'
-  -- Compare the coefficients of `λᵐ μⁿ` in the identity for the constants `λ` and `μ`.
+  -- The coefficients of `λᵐ μⁿ` in the terms of the three brackets.
+  have h₁ (i j : ℕ) (r : k) :
+      ((Polynomial.C Polynomial.X ^ i * (Polynomial.X ^ j * ψ r) : k[X][X]).coeff n).coeff m =
+        if (i, j) ∈ ({(m, n)} : Finset (ℕ × ℕ)) then r else 0 := by
+    rw [← mul_assoc, RingHom.comp_apply, Polynomial.coeff_coeff_C_X_pow_mul_Y_pow_mul_C_C]
+    simp
+  have h₂ (i j : ℕ) (r : k) :
+      ((Polynomial.X ^ i * (Polynomial.C Polynomial.X ^ j * ψ r) : k[X][X]).coeff n).coeff m =
+        if (i, j) ∈ ({(n, m)} : Finset (ℕ × ℕ)) then r else 0 := by
+    rw [mul_left_comm, h₁]
+    simp [and_comm]
+  have h₃ (i j : ℕ) (r : k) :
+      ((Polynomial.C Polynomial.X ^ i * ((Polynomial.C Polynomial.X + Polynomial.X) ^ j * ψ r) :
+        k[X][X]).coeff n).coeff m =
+          if (i, j) ∈ Finset.antidiagonal (m + n) then j.choose n * r else 0 := by
+    rw [← mul_assoc, RingHom.comp_apply,
+      Polynomial.coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C]
+    simp
+  -- Compare these coefficients in the identity for the constants `λ` and `μ`.
   replace h := congr($h (MvPolynomial.map ψ c))
   simp only [Derivation.commutator_apply, lambdaBracketAt_map, Finsupp.sum, map_sum, map_smul,
     sum_apply, Derivation.map_smul, smul_apply] at h
@@ -419,16 +396,15 @@ theorem coeff_lambdaBracket_jacobi_of_lie {a b : DifferentialPolynomial k ι}
   replace h := congr((($h).coeff d |>.coeff n).coeff m)
   simp only [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_sum,
     AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, MvPolynomial.coeff_map,
-    Polynomial.finsetSum_coeff, Finset.mul_sum, coeff_coeff_X_pow, coeff_coeff_X_pow',
-    coeff_coeff_add_pow] at h
-  have hQ (a b c : DifferentialPolynomial k ι) (i : ℕ)
-      (hi : (lambdaBracket H a b).toFinsupp i = 0) :
-      (lambdaBracket H c ((lambdaBracket H a b).toFinsupp i)).toFinsupp = 0 := by simp [hi]
-  rw [sum_support_sum_support _
-      (fun i ↦ (lambdaBracket H ((lambdaBracket H a b).toFinsupp i) c).toFinsupp)
-      (by simp +contextual) (fun j q ↦ j.choose n * q.coeff d) (by simp),
-    sum_support_sum_support _ _ (hQ b c a) (fun _ q ↦ q.coeff d) (by simp),
-    sum_support_sum_support _ _ (hQ a c b) (fun _ q ↦ q.coeff d) (by simp)] at h
+    Polynomial.finsetSum_coeff, Finset.mul_sum, h₁, h₂, h₃] at h
+  -- These conditions leave the sums over the pairs `(i, j)` which satisfy them.
+  have hs {P : ℕ →₀ DifferentialPolynomial k ι} {Q : ℕ → ℕ →₀ DifferentialPolynomial k ι} :=
+    Finsupp.sum_sum_ite_mem (N := k) (f := P) (g := Q)
+  simp only [Finsupp.sum] at hs
+  rw [hs (Q := fun i ↦ (lambdaBracket H ((lambdaBracket H a b).toFinsupp i) c).toFinsupp)
+      (by simp +contextual) _ (h := fun _ j q ↦ j.choose n * q.coeff d) (by simp),
+    hs (by simp +contextual) _ (h := fun _ _ q ↦ q.coeff d) (by simp),
+    hs (by simp +contextual) _ (h := fun _ _ q ↦ q.coeff d) (by simp)] at h
   -- Take the coefficient of the monomial `d` in the goal too. The binomial coefficients act by `•`
   -- there and by multiplication in `h`.
   simp only [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_sum,

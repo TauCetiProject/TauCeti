@@ -83,9 +83,11 @@ open Derivation.OperatorRing
 open MvPolynomial (C X mkDerivationEquiv mkDerivation_X C_eq_smul_one pderiv)
 open OreExtension (smul_eq_C_mul)
 
-variable {k ι : Type*} [CommRing k]
-
 /-! ### The linearization of a differential polynomial -/
+
+section Linearization
+
+variable {k ι : Type*} [CommSemiring k]
 
 /-- The linearization of differential polynomials, applied to a column `v` of differential
 operators: the derivation `b ↦ ∑ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ vⱼ`. -/
@@ -134,9 +136,11 @@ theorem linearization_mul_right (v : ι → (deriv k ι).OperatorRing) (P : (der
   | add Q R hQ hR => simp [add_mul, hQ, hR]
   | mul_X Q p hQ => simp [Derivation.leibniz, hQ, add_mul, mul_assoc, smul_mul_assoc]
 
+end Linearization
+
 /-! ### The λ-bracket -/
 
-variable (H : Matrix ι ι (deriv k ι).OperatorRing)
+variable {k ι : Type*} [CommRing k] (H : Matrix ι ι (deriv k ι).OperatorRing)
 
 /-- **The λ-bracket on differential polynomials** with `{yᵢ_λ yⱼ} = H i j`. The differential
 operator `∑ pₙ Xⁿ` stands for the polynomial `∑ pₙ λⁿ`. In terms of the linearizations `D_a` and

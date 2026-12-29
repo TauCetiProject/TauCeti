@@ -258,6 +258,25 @@ theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n �
 theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
   OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
 
+/-- The variable of an Ore extension by an injective endomorphism can be cancelled on either side if
+addition of coefficients is cancellative, for instance over a ring. -/
+theorem isRegular_X [IsCancelAdd R] (hσ : Function.Injective σ) :
+    IsRegular (X : OreExtension σ δ) := by
+  refine ⟨fun p q h ↦ OreExtension.ext fun n ↦ ?_, isRightRegular_X⟩
+  -- Descend through the coefficients, starting above both degrees.
+  suffices H : ∀ m n, max p.natDegree q.natDegree < n + m → coeff p n = coeff q n from
+    H (max p.natDegree q.natDegree + 1) n (by lia)
+  intro m
+  induction m with
+  | zero =>
+    intro n hn
+    rw [coeff_eq_zero_of_natDegree_lt (by lia), coeff_eq_zero_of_natDegree_lt (by lia)]
+  | succ m ih =>
+    intro n hn
+    have h1 : coeff (X * p) (n + 1) = coeff (X * q) (n + 1) := congr(coeff $h (n + 1))
+    rw [coeff_X_mul_succ, coeff_X_mul_succ, ih (n + 1) (by lia)] at h1
+    exact hσ (add_right_cancel h1)
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors R]
@@ -325,14 +344,6 @@ theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
 section Ring
 
 variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
-
-/-- The variable of an Ore extension of a ring by an injective endomorphism is not a zero divisor on
-either side. -/
-theorem isRegular_X (hτ : Function.Injective τ) : IsRegular (X : OreExtension τ ε) := by
-  refine ⟨isLeftRegular_iff_right_eq_zero_of_mul.2 fun p hp ↦ ?_, isRightRegular_X⟩
-  have h := coeff_X_pow_mul_add p 1 p.natDegree le_rfl
-  rw [pow_one, hp, coeff_zero, Function.iterate_one] at h
-  exact leadingCoeff_eq_zero.1 ((map_eq_zero_iff τ hτ).1 h.symm)
 
 /-- Two Ore polynomials of the same natural degree and leading coefficient differ by zero or by a
 polynomial of smaller natural degree. -/
