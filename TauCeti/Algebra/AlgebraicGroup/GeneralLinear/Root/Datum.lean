@@ -39,6 +39,8 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
   character on the difference of its `i`-th and `j`-th coordinates.
 * `TauCeti.GeneralLinear.diagonalRootDatum_root'_apply`: the root `e_i - e_j` evaluates a
   cocharacter on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.mem_corootSpan_diagonalRootDatum_iff`: the coroot lattice consists of the
+  cocharacters with coordinate sum `0`.
 * `TauCeti.GeneralLinear.mem_corootKer_flip_diagonalRootDatum_iff`: the cocharacters killed by
   every root are the constant ones, the cocharacters of the centre.
 * `TauCeti.GeneralLinear.diagonalRootDatum_toLinearMap_apply_one`: the pairing of a character with
@@ -201,6 +203,11 @@ theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
     (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).root' p y =
       y p.val.1 - y p.val.2 := by
   rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_root'_apply]
+
+/-- **The coroot lattice of `GL_n`** consists of the cocharacters with coordinate sum `0`. -/
+theorem mem_corootSpan_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) → ℤ} :
+    x ∈ (diagonalRootDatum n).corootSpan ℤ ↔ ∑ i, x i = 0 := by
+  rw [diagonalRootDatum_eq_coordinateRootDatum, SplitTorus.mem_corootSpan_coordinateRootDatum_iff]
 
 /-- **The cocharacters of `GL_n` killed by every root are the constant ones**, the cocharacters of
 the centre. -/

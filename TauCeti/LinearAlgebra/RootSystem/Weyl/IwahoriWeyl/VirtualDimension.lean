@@ -51,6 +51,8 @@ This file is about the Iwahori–Weyl group only. The statements on `X_w(g)` are
 * `RootPairing.Base.virtualDimension_mul_mul_inv`: `d_w(v)` does not change under `σ`-conjugation of
   `v` by elements periodic under `σ`. So **it depends only on the `σ`-conjugacy class of `v`** if
   `σ` has finite order.
+* `RootPairing.Base.virtualDimension_eq_iwahoriWeylLength_sub_iff`: when `d_w(v)` is
+  `ℓ(w) - ⟨ν_v, 2ρ⟩`.
 * `RootPairing.Base.virtualDimension_sub_virtualDimension`: the difference `d_w(v) - d_w'(v)` does
   not depend on `v`.
 * `RootPairing.Base.virtualDimension_of_mem_corootKer`: the Newton point does not contribute if all
@@ -114,6 +116,18 @@ theorem virtualDimension_eq_twoWeylVector : b.virtualDimension σ w v =
   rw [virtualDimension_def, weylVector_def, map_smul, LinearMap.smul_apply, smul_eq_mul,
     invOf_eq_inv]
   ring
+
+/-- **The virtual dimension is `ℓ(w) - ⟨ν_v, 2ρ⟩`** if and only if
+`ℓ(w) - ℓ(η_σ(w)) = ⟨ν_v, 2ρ⟩ - def(v)`. -/
+theorem virtualDimension_eq_iwahoriWeylLength_sub_iff :
+    b.virtualDimension σ w v = b.iwahoriWeylLength w -
+        (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+          (b.dominantNewtonPoint φ v) ↔
+      (b.iwahoriWeylLength w - (inversions P b (b.finiteFactor σ w)).ncard : ℚ) =
+        (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+          (b.dominantNewtonPoint φ v) - P.defect σ v := by
+  rw [virtualDimension_eq_twoWeylVector]
+  constructor <;> intro h <;> linarith
 
 /-- **The difference of two virtual dimensions** for the same `v` depends only on the lengths of the
 elements and of their finite factors. -/
