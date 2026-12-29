@@ -9,9 +9,9 @@ public import Mathlib.Topology.Homotopy.LocallyContractible
 public import Mathlib.Topology.Separation.CompletelyRegular
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Basic
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Supported
-import Mathlib.Topology.UniformSpace.Compact
-import Mathlib.Topology.UniformSpace.Uniformizable
-import TauCeti.Topology.UnitInterval.PathConnected
+import TauCeti.Topology.Connected.LocallyPathConnected
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Basic
 
 /-!
 # One-cycles near a finite union of arcs
@@ -46,7 +46,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Set Topology Uniformity unitInterval TauCeti.TopCat
+open CategoryTheory Set Topology unitInterval TauCeti.TopCat
 
 universe u
 
@@ -54,67 +54,9 @@ namespace TauCeti.HurewiczOne
 
 variable {ι : Type*} {X : Type u} [TopologicalSpace X]
 
-/-- Near `x`, every point of the paths `γ a` in `O` is joined to `x` along the path inside `W`. -/
-private theorem exists_isOpen_forall_uIcc_subset [T2Space X] [Finite ι]
-    (γ : ι → C(I, X)) {x : X} {W : Set X} (hW : W ∈ 𝓝 x) :
-    ∃ O, IsOpen O ∧ x ∈ O ∧ O ⊆ W ∧
-      ∀ a t, γ a t ∈ O → ∃ t₀, γ a t₀ = x ∧ ∀ s ∈ uIcc t₀ t, γ a s ∈ W := by
-  let N (a : ι) : Set I := ⋃ t₀ ∈ γ a ⁻¹' {x}, connectedComponentIn (γ a ⁻¹' interior W) t₀
-  have hN (a) : IsOpen (N a) := isOpen_biUnion fun t₀ _ ↦
-    (isOpen_interior.preimage (γ a).continuous).connectedComponentIn
-  have hx : x ∈ interior W := mem_interior_iff_mem_nhds.2 hW
-  refine ⟨interior W ∩ ⋂ a, (γ a '' (N a)ᶜ)ᶜ, isOpen_interior.inter (isOpen_iInter_of_finite
-    fun a ↦ ((hN a).isClosed_compl.isCompact.image (γ a).continuous).isClosed.isOpen_compl),
-    ⟨hx, mem_iInter.2 ?_⟩, fun y hy ↦ interior_subset hy.1, fun a t ht ↦ ?_⟩
-  · rintro a ⟨s, hs, hsx⟩
-    exact hs (mem_biUnion (x := s) hsx (mem_connectedComponentIn (by
-      rw [mem_preimage, hsx]; exact hx)))
-  · have ht' : t ∈ N a := by
-      by_contra h
-      exact mem_iInter.1 ht.2 a ⟨t, h, rfl⟩
-    obtain ⟨t₀, ht₀, htc⟩ := mem_iUnion₂.1 ht'
-    have ht₀x : γ a t₀ = x := ht₀
-    refine ⟨t₀, ht₀x, fun s hs ↦ interior_subset (connectedComponentIn_subset
-      (γ a ⁻¹' interior W) t₀ (isPreconnected_connectedComponentIn.ordConnected.uIcc_subset
-        (mem_connectedComponentIn ?_) htc hs))⟩
-    rw [mem_preimage, ht₀x]
-    exact hx
-
-/-- Points of a compact set `A` have path-connected neighbourhoods so small that the union of one
-of them with two others meeting it lies in a single member of a given open cover. -/
-private theorem exists_isPathConnected_subset [CompletelyRegularSpace X]
-    [LocallyPathConnectedSpace X] {A : Set X} (hA : IsCompact A) {O : X → Set X}
-    (hO : ∀ z, IsOpen (O z)) (hOz : ∀ z, z ∈ O z) :
-    ∃ N : X → Set X, (∀ x, IsOpen (N x)) ∧ (∀ x, x ∈ N x) ∧ (∀ x, IsPathConnected (N x)) ∧
-      ∀ x ∈ A, ∃ z, ∀ y, (N y ∩ N x).Nonempty → N y ⊆ O z := by
-  obtain ⟨_, rfl⟩ := CompletelyRegularSpace.exists_uniformSpace (X := X)
-  obtain ⟨V, hV, hVO⟩ := lebesgue_number_lemma hA hO fun z _ ↦ mem_iUnion.2 ⟨z, hOz z⟩
-  obtain ⟨S, hS, hSV⟩ := comp3_mem_uniformity hV
-  obtain ⟨S', hS', hsymm, hSS'⟩ := symm_of_uniformity hS
-  have hb (x : X) : x ∈ interior (SetRel.ball S' x) :=
-    mem_interior_iff_mem_nhds.2 (SetRel.ball_mem_nhds x hS')
-  refine ⟨fun x ↦ pathComponentIn (interior (SetRel.ball S' x)) x,
-    fun x ↦ isOpen_interior.pathComponentIn x, fun x ↦ mem_pathComponentIn_self (hb x),
-    fun x ↦ isPathConnected_pathComponentIn (hb x), fun x hx ↦ ?_⟩
-  have hsub (x y : X) (h : y ∈ pathComponentIn (interior (SetRel.ball S' x)) x) :
-      (y, x) ∈ S' :=
-    interior_subset (s := SetRel.ball S' x) (pathComponentIn_subset h)
-  obtain ⟨z, hz⟩ := hVO x hx
-  refine ⟨z, fun y ⟨v, hvy, hvx⟩ w hw ↦ hz (hSV ?_)⟩
-  exact ⟨y, hSS' (hsub y w hw), v, hSS' (hsymm.symm _ _ (hsub y v hvy)), hSS' (hsub x v hvx)⟩
-
 section Quotient
 
 variable (k : Type u) [Ring k] (γ : ι → C(I, X))
-
-/-- The boundary of the chain of a path is its endpoint minus its starting point. -/
-private theorem d_pathChain_path {x y : X} (β : Path x y) :
-    ((singularChains k).obj (TopCat.of X)).d 1 0
-      (pathChain k (X := TopCat.of X) β.toContinuousMap) =
-        pointChain k (X := TopCat.of X) y - pointChain k (X := TopCat.of X) x := by
-  refine (singularChains_d_pathChain (X := TopCat.of X) β.toContinuousMap).trans ?_
-  exact congrArg₂ (fun p q : X ↦ pointChain k (X := TopCat.of X) p -
-    pointChain k (X := TopCat.of X) q) β.target β.source
 
 /-- The boundaries and the chains of the arcs `γ a`. -/
 private abbrev arcSpan : Submodule k (((singularChains k).obj (TopCat.of X)).X 1) :=
@@ -128,6 +70,15 @@ private def pathMk {x y : X} (β : Path x y) :
 
 /-- An arc, as a path between its endpoints. -/
 private abbrev arcPath (g : C(I, X)) : Path (g 0) (g 1) := ⟨g, rfl, rfl⟩
+
+private theorem arcPath_apply (g : C(I, X)) (t : I) : arcPath g t = g t := rfl
+
+private theorem toContinuousMap_arcPath (g : C(I, X)) : (arcPath g).toContinuousMap = g := rfl
+
+/-- Rewriting the endpoints of a path does not change the underlying continuous map. -/
+private theorem toContinuousMap_cast {x y x' y' : X} (β : Path x y) (hx : x' = x) (hy : y' = y) :
+    (β.cast hx hy).toContinuousMap = β.toContinuousMap :=
+  ContinuousMap.ext (congrFun (β.cast_coe hx hy))
 
 private theorem pathMk_subpath_add {x y : X} (β : Path x y) (r s t : I) :
     pathMk k γ (β.subpath r s) + pathMk k γ (β.subpath s t) = pathMk k γ (β.subpath r t) := by
@@ -143,7 +94,8 @@ private theorem pathMk_subpath_self {x y : X} (β : Path x y) (t : I) :
 
 private theorem pathMk_arcPath_zero_one (a : ι) :
     pathMk k γ ((arcPath (γ a)).subpath 0 1) = 0 := by
-  rw [pathMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Path.subpath_zero_one]
+  rw [pathMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Path.subpath_zero_one,
+    toContinuousMap_cast, toContinuousMap_arcPath]
   exact Submodule.mem_sup_right (Submodule.subset_span ⟨a, rfl⟩)
 
 /-- Two initial pieces of arcs ending at the same point agree modulo boundaries and arcs. -/
@@ -181,35 +133,27 @@ private theorem pathMk_add_sub_sub_eq_zero
     pathMk k γ β + (pathMk k γ g' - pathMk k γ ((arcPath (γ a')).subpath 0 t')) -
       (pathMk k γ g - pathMk k γ ((arcPath (γ a)).subpath 0 t)) = 0 := by
   have hsub (b : ι) {r s : I} (hs : ∀ q ∈ uIcc r s, γ b q ∈ W) (q : I) :
-      (arcPath (γ b)).subpath r s q ∈ W := by
-    obtain ⟨q', hq', h⟩ := (Path.range_subpath (arcPath (γ b)) r s).subset (mem_range_self q)
-    exact h ▸ hs q' hq'
+      (arcPath (γ b)).subpath r s q ∈ W :=
+    Path.subpath_apply_mem (γ := arcPath (γ b)) hs left_mem_uIcc right_mem_uIcc q
   let P {x y : X} (δ : Path x y) := pathChain k (X := TopCat.of X) δ.toContinuousMap
   have hP {x y : X} (δ : Path x y) (hδ : ∀ s, δ s ∈ W) : P δ ∈ singularChainsIn k W 1 :=
     pathChain_mem_singularChainsIn _ hδ
   have hd {x y : X} (δ : Path x y) : ((singularChains k).obj (TopCat.of X)).d 1 0 (P δ) =
       pointChain k (X := TopCat.of X) y - pointChain k (X := TopCat.of X) x :=
-    d_pathChain_path k δ
+    singularChains_d_pathChain_toContinuousMap (X := TopCat.of X) δ
   obtain ⟨c, -, hc⟩ := exists_mem_singularChainsIn_d_eq (k := k) (S := W) (n := 0)
     (z := P β + P g' - P ((arcPath (γ a')).subpath t₀' t') - P g +
       P ((arcPath (γ a)).subpath t₀ t))
     (add_mem (sub_mem (sub_mem (add_mem (hP β hβ) (hP g' hg')) (hP _ (hsub a' ht'))) (hP g hg))
       (hP _ (hsub a ht)))
     (by
-      simp only [map_add, map_sub, hd]
-      have : (arcPath (γ a')) t₀' = (arcPath (γ a)) t₀ := hz
-      rw [this]
-      change _ + (pointChain k (X := TopCat.of X) (γ a' t') - _) -
-        (pointChain k (X := TopCat.of X) (γ a' t') - _) -
-        (pointChain k (X := TopCat.of X) (γ a t) - _) +
-        (pointChain k (X := TopCat.of X) (γ a t) - _) = _
+      simp only [map_add, map_sub, hd, arcPath_apply, hz]
       abel)
-  have h := (Submodule.Quotient.mk_eq_zero (arcSpan k γ)).2
-    (Submodule.mem_sup_left (mem_boundaries₁ c hc))
-  rw [← Submodule.mkQ_apply] at h
-  simp only [map_add, map_sub] at h
-  change pathMk k γ β + pathMk k γ g' - pathMk k γ ((arcPath (γ a')).subpath t₀' t') -
-    pathMk k γ g + pathMk k γ ((arcPath (γ a)).subpath t₀ t) = 0 at h
+  have h : pathMk k γ β + pathMk k γ g' - pathMk k γ ((arcPath (γ a')).subpath t₀' t') -
+      pathMk k γ g + pathMk k γ ((arcPath (γ a)).subpath t₀ t) = 0 := by
+    simp only [pathMk, ← map_add, ← map_sub]
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.mem_sup_left (mem_boundaries₁ c hc)
   rw [← pathMk_subpath_add k γ _ 0 t₀' t', ← pathMk_subpath_add k γ _ 0 t₀ t,
     pathMk_arcPath_eq_of_eq k γ hγ hz, ← h]
   abel
@@ -225,26 +169,22 @@ private theorem pathMk_add_sub_eq_zero (γ : ι → C(I, X)) {κ : Type*} {N : �
     (L : X → ((singularChains k).obj (TopCat.of X)).X 1 ⧸ arcSpan k γ)
     (hL : ∀ i {v w : X} (β : Path v w), (∀ s, β s ∈ N i) → pathMk k γ β + L w - L v = 0)
     {v w : X} (β : Path v w) (hβ : ∀ s, β s ∈ ⋃ i, N i) : pathMk k γ β + L w - L v = 0 := by
-  obtain ⟨t, ht0, htm, ⟨n, hn⟩, ht⟩ := exists_monotone_Icc_subset_open_cover_unitInterval
-    (c := fun i ↦ β ⁻¹' N i) (fun i ↦ (hN i).preimage β.continuous)
-    (fun s _ ↦ by simpa using hβ s)
-  have key (m : ℕ) : pathMk k γ (β.subpath 0 (t m)) + L (β (t m)) - L v = 0 := by
-    induction m with
+  obtain ⟨n, t, ht0, ht1, -, ht⟩ := β.exists_monotone_range_subpath_subset (U := N) fun s ↦ by
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hβ s)
+    exact ⟨i, ((hN i).preimage β.continuous).mem_nhds hi⟩
+  have key (m : Fin (n + 1)) : pathMk k γ (β.subpath 0 (t m)) + L (β (t m)) - L v = 0 := by
+    induction m using Fin.induction with
     | zero => rw [ht0, pathMk_subpath_self, β.source, zero_add, sub_self]
     | succ m ih =>
       obtain ⟨i, hi⟩ := ht m
-      have h := hL i (β.subpath (t m) (t (m + 1))) fun s ↦ by
-        obtain ⟨q, hq, h⟩ := (Path.range_subpath β _ _).subset (mem_range_self s)
-        rw [uIcc_of_le (htm m.le_succ)] at hq
-        exact h ▸ hi hq
-      rw [← pathMk_subpath_add k γ β 0 (t m) (t (m + 1))]
+      have h := hL i (β.subpath (t m.castSucc) (t m.succ)) fun s ↦ hi (mem_range_self s)
+      rw [← pathMk_subpath_add k γ β 0 (t m.castSucc) (t m.succ)]
       refine Eq.trans ?_ ((congrArg₂ (· + ·) ih h).trans (add_zero 0))
       abel
-  have h := key n
+  have h := key (Fin.last n)
   have hone : pathMk k γ (β.subpath 0 1) = pathMk k γ β := by
-    rw [pathMk, pathMk, Path.subpath_zero_one]
-    rfl
-  rwa [hn n le_rfl, hone, β.target] at h
+    rw [pathMk, pathMk, Path.subpath_zero_one, toContinuousMap_cast]
+  rwa [ht1, hone, β.target] at h
 
 /-- The points of the arcs have open neighbourhoods `N q`, and there is a function `L` on `X` whose
 differences compute, modulo boundaries and arcs, the paths in each `N q`. -/
@@ -256,10 +196,10 @@ private theorem exists_isOpen_exists_pathMk_add_sub_eq_zero [T2Space X] [Complet
         ∀ q {v w : X} (β : Path v w), (∀ s, β s ∈ N q) → pathMk k γ β + L w - L v = 0 := by
   classical
   choose W hW hWc using fun x : X ↦ (contractible_basis x).ex_mem
-  choose O hO hOz hOW hOγ using fun x ↦ exists_isOpen_forall_uIcc_subset γ (hW x)
+  choose O hO hOz hOW hOγ using fun x ↦ Path.exists_isOpen_forall_uIcc_subset γ (hW x)
   have hA : IsCompact (⋃ a, range (γ a)) :=
     isCompact_iUnion fun a ↦ isCompact_range (γ a).continuous
-  obtain ⟨N, hN, hxN, hNc, hNO⟩ := exists_isPathConnected_subset hA hO hOz
+  obtain ⟨N, hN, hxN, hNc, hNO⟩ := hA.exists_isOpen_isPathConnected_subset hO hOz
   have hmem (p : ι × I) : γ p.1 p.2 ∈ ⋃ a, range (γ a) := mem_iUnion.2 ⟨p.1, mem_range_self _⟩
   let U := ⋃ p : ι × I, N (γ p.1 p.2)
   -- Every point of `U` is joined to a point of an arc by a short path.
@@ -318,8 +258,8 @@ private theorem exists_isOpen_forall_mem_boundaries₁_sup_span [T2Space X] [Com
       exact singularChains_map_f_pathChain _ _
     refine Eq.trans ?_ h
     rw [LinearMap.comp_apply, hs, LinearMap.add_apply, LinearMap.comp_apply,
-      d_pathChain_path, map_sub, hΛ, hΛ, add_sub_assoc]
-    rfl
+      singularChains_d_pathChain_toContinuousMap (X := TopCat.of X), map_sub, hΛ, hΛ,
+      add_sub_assoc, pathMk]
   have h : (arcSpan k γ).mkQ (j y) +
       Λ (((singularChains k).obj (TopCat.of X)).d 1 0 (j y)) = 0 := LinearMap.congr_fun hzero y
   rw [hdy, map_zero, add_zero] at h
@@ -348,17 +288,15 @@ theorem exists_isOpen_forall_exists_d_eq_sub_sum [T2Space X] [CompletelyRegularS
     fun a t ↦ ⟨γG a t, hγU (mem_iUnion.2 ⟨a, mem_range_self t⟩), rfl⟩, fun y hy hdy ↦ ?_⟩
   -- The cycle `y` comes from a cycle of the subspace `G` supported in `U`.
   obtain ⟨e, rfl⟩ := mem_singularChainsIn_iff.1 hy
-  have hUG (u : Subtype.val '' U) : (u : X) ∈ G := Subtype.coe_image_subset G U u.property
-  let f : C(Subtype.val '' U, G) := ⟨fun u ↦ ⟨u, hUG u⟩, by fun_prop⟩
+  let f : C(Subtype.val '' U, G) := ContinuousMap.inclusion (Subtype.coe_image_subset G U)
   have hf : ((singularChains k).map (TopCat.ofHom (ContinuousMap.subtypeVal G))).f 1
       (((singularChains k).map (TopCat.ofHom f)).f 1 e) =
       ((singularChains k).map (TopCat.ofHom (ContinuousMap.subtypeVal (Subtype.val '' U)))).f 1
-        e := by
-    rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, ← Functor.map_comp]
-    rfl
-  have hfU (u : Subtype.val '' U) : f u ∈ U := by
-    obtain ⟨v, hv, hvu⟩ := u.property
-    exact (Subtype.ext hvu : v = f u) ▸ hv
+        e :=
+    ConcreteCategory.congr_hom (TopCat.chainComplexMap_f_comp_subtypeVal (X := TopCat.of X)
+      (R := ModuleCat.of k k) (TopCat.ofHom f) (fun _ ↦ rfl) 1) e
+  have hfU (u : Subtype.val '' U) : f u ∈ U :=
+    Subtype.val_injective.mem_set_image.1 u.property
   have hmem := hUy _ (map_f_mem_singularChainsIn_of_forall f hfU e)
     (singularChains_map_subtypeVal_f_injective G 0 (by
       rw [← HomologicalComplex.Hom.comm_apply, hf, hdy, map_zero]))

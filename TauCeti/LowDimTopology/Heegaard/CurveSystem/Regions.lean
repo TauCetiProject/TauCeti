@@ -20,8 +20,9 @@ curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` when the boundary of e
 every cycle of `α ∪ β` that is null-homologous in `Σ` is the boundary of a domain
 (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`). This file proves the last of
 these conditions for a drawing with regions. That the boundaries of domains are null-homologous
-remains a hypothesis of the injectivity statement below; it holds when `Σ` is compact and the
-regions make up the complement of the curves
+remains a hypothesis of the injectivity statement below; it holds when `Σ` is compact, the
+regions are the components of the complement of the curves, and every curve carries an intersection
+point
 (`TauCeti.LowDimTopology.Heegaard.CurveSystem.RegionDecomposition`).
 
 The regions are given by a family of subsets `R r` of `Σ`, one for each region of `H`. We ask that

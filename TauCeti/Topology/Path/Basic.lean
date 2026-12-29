@@ -10,6 +10,7 @@ public import Mathlib.Topology.Subpath
 import Mathlib.Data.Fintype.Pi
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Basic facts about paths
@@ -49,6 +50,8 @@ import TauCeti.Topology.UnitInterval.Basic
   only at their common end and the others do not meet concatenates to an injective path whose
   range is the union of their ranges. Mathlib's `Path.concat` starts with a constant path, so it
   is never injective, and the statement is existential.
+* `Path.exists_isOpen_forall_uIcc_subset`: near a point `x`, the points of finitely many paths are
+  joined to `x` along the paths inside a given neighbourhood of `x`.
 * `Homeomorph.exists_injective_path_range_eq`: a subset homeomorphic to the unit interval is the
   range of an injective path.
 * `Path.exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range`: in a space in
@@ -406,6 +409,36 @@ theorem exists_injective_path_of_chain {n : ℕ} (c : Fin (n + 2) → X)
       (Path.trans_range _ _).trans ?_⟩
     rw [hδr, iUnion_fin_add_one_eq_iUnion_castSucc fun i ↦ range (γ i)]
     rfl
+
+/-- **Finitely many paths near a point.** Every neighbourhood `W` of a point `x` of a Hausdorff
+space contains an open neighbourhood `O` of `x` such that, whenever one of finitely many paths `γ a`
+is in `O` at a time `t`, it passes through `x` at some time `t₀` and stays in `W` between `t₀` and
+`t`. -/
+theorem exists_isOpen_forall_uIcc_subset {ι : Type*} [T2Space X] [Finite ι]
+    (γ : ι → C(unitInterval, X)) {x : X} {W : Set X} (hW : W ∈ 𝓝 x) :
+    ∃ O, IsOpen O ∧ x ∈ O ∧ O ⊆ W ∧
+      ∀ a t, γ a t ∈ O → ∃ t₀, γ a t₀ = x ∧ ∀ s ∈ uIcc t₀ t, γ a s ∈ W := by
+  let N (a : ι) : Set unitInterval :=
+    ⋃ t₀ ∈ γ a ⁻¹' {x}, connectedComponentIn (γ a ⁻¹' interior W) t₀
+  have hN (a) : IsOpen (N a) := isOpen_biUnion fun t₀ _ ↦
+    (isOpen_interior.preimage (γ a).continuous).connectedComponentIn
+  have hx : x ∈ interior W := mem_interior_iff_mem_nhds.2 hW
+  refine ⟨interior W ∩ ⋂ a, (γ a '' (N a)ᶜ)ᶜ, isOpen_interior.inter (isOpen_iInter_of_finite
+    fun a ↦ ((hN a).isClosed_compl.isCompact.image (γ a).continuous).isClosed.isOpen_compl),
+    ⟨hx, mem_iInter.2 ?_⟩, fun y hy ↦ interior_subset hy.1, fun a t ht ↦ ?_⟩
+  · rintro a ⟨s, hs, hsx⟩
+    exact hs (mem_biUnion (x := s) hsx (mem_connectedComponentIn (by
+      rw [mem_preimage, hsx]; exact hx)))
+  · have ht' : t ∈ N a := by
+      by_contra h
+      exact mem_iInter.1 ht.2 a ⟨t, h, rfl⟩
+    obtain ⟨t₀, ht₀, htc⟩ := mem_iUnion₂.1 ht'
+    have ht₀x : γ a t₀ = x := ht₀
+    refine ⟨t₀, ht₀x, fun s hs ↦ interior_subset (connectedComponentIn_subset
+      (γ a ⁻¹' interior W) t₀ (isPreconnected_connectedComponentIn.ordConnected.uIcc_subset
+        (mem_connectedComponentIn ?_) htc hs))⟩
+    rw [mem_preimage, ht₀x]
+    exact hx
 
 end Path
 

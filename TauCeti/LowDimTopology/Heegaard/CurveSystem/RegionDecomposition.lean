@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LowDimTopology.Heegaard.CurveSystem.Regions
+public import TauCeti.Topology.Connected.ComponentFamily
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.ArcNeighborhood
 import TauCeti.Geometry.Manifold.LocallyContractible
+import TauCeti.LowDimTopology.Heegaard.Periodic.Lattice
+import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import TauCeti.Topology.Algebra.Module.LocallyContractible
 
 /-!
@@ -36,16 +38,18 @@ does not see a circle without one, and such a circle may be part of the boundary
 ## The argument
 
 The closure of a region need not be a surface with boundary, and no triangulation is used. Local
-homology along compact sets gives a chain `b₀` with degree `D r` on the part of each region outside
-a small neighbourhood `U` of the curves
+homology along compact sets gives a chain `b₀` with degree `κ * D r` on the part of each region `r`
+outside a small neighbourhood `U` of the curves, where `κ = ±1` is a sign depending only on the
+orientations
 (`TauCeti.HomologicalOrientation.exists_forall_chainDegree_eq`). Its boundary is a cycle in `U`, so
 it is homologous to a combination of the arcs
 (`TauCeti.HurewiczOne.exists_isOpen_forall_exists_d_eq_sub_sum`), through a chain `w` that misses a
-chosen point of each region. The boundary of `b₀ - w` runs along the arcs, and its degree at the
-chosen points is still given by `D`. The degree of such a chain jumps across an arc by the
-coefficient of the arc
+chosen point of each region. The boundary of `b₀ - w` is a combination `∑ c a • a` of the arcs, and
+its degree at the chosen point of `r` is still `κ * D r`. The degree of such a chain jumps by
+`κ * c a` across the arc `a`
 (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.exists_domainBoundary_eq_of_d_eq`),
-so its boundary is the one recorded for `D`.
+so the two signs cancel: the jump of `D` across `a` is `c a`, and the boundary of `b₀ - w` is the
+one recorded for `D`.
 
 ## Main definitions
 
@@ -54,6 +58,8 @@ so its boundary is the one recorded for `D`.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.isComponentFamily`: the regions are
+  the family of connected components of the complement of the curves.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.arcClass_domainBoundary`: the
   boundary of a domain is null-homologous in the surface.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.curveHomologyMap_injective`: curve
@@ -113,6 +119,12 @@ namespace IsRegionDecomposition
 
 variable {d} {o : HomologicalOrientation X E 2} {R : Region → Set X}
 
+/-- **The regions are the connected components of the complement of the curves.** -/
+theorem isComponentFamily (hR : d.IsRegionDecomposition o R) :
+    IsComponentFamily (d.curves.alpha.support ∪ d.curves.beta.support)ᶜ R :=
+  hR.iUnion_eq_compl ▸ isComponentFamily_iUnion_of_isOpen hR.isOpen
+    (fun r ↦ ⟨hR.nonempty r, hR.isPreconnected r⟩) hR.pairwise_disjoint
+
 /-- There is a function on the surface that is continuous off the curves and has a given value on
 each region. -/
 private theorem exists_continuousOn (hR : d.IsRegionDecomposition o R) (m : Region → ℤ) :
@@ -122,13 +134,9 @@ private theorem exists_continuousOn (hR : d.IsRegionDecomposition o R) (m : Regi
   have hf (r x) (hx : x ∈ R r) : f x = m r := by
     have h : ∃ r, x ∈ R r := ⟨r, hx⟩
     simp only [f, dite_eq_left h]
-    refine congrArg m ?_
-    by_contra hne
-    exact disjoint_left.1 (hR.pairwise_disjoint hne) h.choose_spec hx
-  refine ⟨f, fun x hx ↦ ?_, hf⟩
-  obtain ⟨r, hr⟩ := mem_iUnion.1 hx
-  exact ((continuousAt_const (y := m r)).congr (Filter.eventually_of_mem ((hR.isOpen r).mem_nhds hr)
-    fun y hy ↦ (hf r y hy).symm)).continuousWithinAt
+    exact congrArg m (subsingleton_setOfPred_mem_iff_pairwise_disjoint.mpr hR.pairwise_disjoint x
+      h.choose_spec hx)
+  exact ⟨f, ContinuousOn.iUnion_of_isOpen (fun r ↦ continuousOn_const.congr (hf r)) hR.isOpen, hf⟩
 
 /-- **Every domain is the domain of a chain bounded by arcs.** Let a region system be drawn on a
 compact oriented surface decomposed into its regions, and let every curve carry an intersection
@@ -243,58 +251,6 @@ theorem domainBoundary_eq_zero_iff (hR : d.IsRegionDecomposition o R) [CompactSp
 
 /-! ### Periodic domains -/
 
-/-- The multiplicities `(a, b)` of the attaching curves in the boundary `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` of a
-periodic domain, read off at one intersection point on each curve. -/
-private def curveMultiplicity (H : HeegaardRegionSystem n Point Region Basepoint)
-    (hα : Function.Surjective H.alpha) (hβ : Function.Surjective H.beta) :
-    H.periodicDomains →+ (Fin n → ℤ) × (Fin n → ℤ) where
-  toFun P := (fun i ↦ H.alphaBoundary P (Function.surjInv hα i),
-    fun j ↦ H.betaBoundary P (Function.surjInv hβ j))
-  map_zero' := by ext <;> simp
-  map_add' P Q := by ext <;> simp [add_sub_add_comm]
-
-private theorem domainBoundary_eq_curveMultiplicity (hα : Function.Surjective H.alpha)
-    (hβ : Function.Surjective H.beta) (P : H.periodicDomains) :
-    H.domainBoundary P = ((curveMultiplicity H hα hβ P).1 ∘ H.alpha,
-      (curveMultiplicity H hα hβ P).2 ∘ H.beta) := by
-  obtain ⟨-, h₁, h₂⟩ := mem_periodicDomains_iff.1 P.property
-  obtain ⟨a, ha⟩ := (H.alphaArcBoundary_eq_zero_iff _).1 h₁
-  obtain ⟨b, hb⟩ := (H.betaArcBoundary_eq_zero_iff _).1 h₂
-  rw [domainBoundary_apply]
-  exact Prod.ext
-    (funext fun q ↦ (ha q).trans ((congrArg a (Function.surjInv_eq hα _)).symm.trans (ha _).symm))
-    (funext fun q ↦ (hb q).trans ((congrArg b (Function.surjInv_eq hβ _)).symm.trans (hb _).symm))
-
-omit [T2Space X] in
-/-- The cycle `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` is null-homologous exactly when `(a, b)` is a relation between the
-classes of the circles. -/
-private theorem arcClass_eq_zero_iff_mem_ker (hα : Function.Surjective H.alpha)
-    (hβ : Function.Surjective H.beta) {a b : Fin n → ℤ} {c : H.arcCycles}
-    (hc : c.val = (a ∘ H.alpha, b ∘ H.beta)) :
-    d.arcClass c = 0 ↔ (a, b) ∈ LinearMap.ker
-      ((Fintype.linearCombination ℤ d.alphaClass).coprod
-        (Fintype.linearCombination ℤ d.betaClass)) := by
-  rw [d.arcClass_eq_sum hα hβ (fun q ↦ congrFun (congrArg Prod.fst hc) q)
-    (fun q ↦ congrFun (congrArg Prod.snd hc) q), LinearMap.mem_ker, LinearMap.coprod_apply,
-    Fintype.linearCombination_apply, Fintype.linearCombination_apply]
-  exact Iff.of_eq (congrArg (· = 0) (congrArg₂ (· + ·)
-    (Finset.sum_congr rfl fun _ _ ↦ (int_smul_eq_zsmul _ _ _).symm)
-    (Finset.sum_congr rfl fun _ _ ↦ (int_smul_eq_zsmul _ _ _).symm)))
-
-/-- A domain whose boundary consists of whole curves is periodic, for a diagram with one basepoint,
-after subtracting a multiple of the surface. -/
-private theorem exists_periodicDomains_domainBoundary_eq [Subsingleton Basepoint]
-    [Nonempty Basepoint] {D : Region → ℤ} (hD : H.domainBoundary D ∈ H.curveCycles) :
-    ∃ P : H.periodicDomains, H.domainBoundary P = H.domainBoundary D := by
-  obtain ⟨z⟩ := ‹Nonempty Basepoint›
-  have h : H.domainBoundary (D - D (H.basepoint z) • 1) = H.domainBoundary D := by
-    rw [map_sub, map_zsmul, H.domainBoundary_apply 1, alphaBoundary_one, betaBoundary_one,
-      Prod.mk_zero_zero, smul_zero, sub_zero]
-  have hP := h ▸ hD
-  rw [domainBoundary_apply, mem_curveCycles_iff] at hP
-  refine ⟨⟨_, mem_periodicDomains_iff.2 ⟨fun z' ↦ ?_, hP⟩⟩, h⟩
-  simp [Subsingleton.elim z' z]
-
 /-- **Periodic domains are the relations between the attaching circles.** Let a region system with
 one basepoint be drawn on a connected closed oriented surface, decomposed into its regions, and let
 every curve carry an intersection point. Sending a periodic domain with boundary
@@ -307,11 +263,24 @@ theorem exists_periodicDomains_addEquiv_ker (hR : d.IsRegionDecomposition o R) [
         (Fintype.linearCombination ℤ d.betaClass)),
       ∀ P : H.periodicDomains, H.domainBoundary P =
         ((e P).val.1 ∘ H.alpha, (e P).val.2 ∘ H.beta) := by
-  let m := curveMultiplicity H hα hβ
-  have hm := domainBoundary_eq_curveMultiplicity hα hβ
+  -- The multiplicities `(a, b)`, read off at one intersection point on each curve.
+  let m : H.periodicDomains →+ (Fin n → ℤ) × (Fin n → ℤ) :=
+    ((H.alphaMultiplicity (Function.surjInv hα)).prod
+      (H.swap.alphaMultiplicity (Function.surjInv hβ))).comp H.periodicDomains.subtype
+  have hm (P : H.periodicDomains) :
+      H.domainBoundary P = ((m P).1 ∘ H.alpha, (m P).2 ∘ H.beta) := by
+    have hb (q : Point) : H.betaBoundary P q =
+        H.swap.alphaMultiplicity (Function.surjInv hβ) P (H.beta q) := by
+      simpa only [alphaBoundary_swap, swap_alpha] using
+        alphaBoundary_eq_alphaMultiplicity_alpha (H := H.swap) (s := Function.surjInv hβ)
+          (by simpa only [swap_alpha] using Function.surjInv_eq hβ)
+          (P := P) (by simp only [periodicDomains_swap, P.property]) q
+    rw [domainBoundary_apply]
+    exact Prod.ext (funext (alphaBoundary_eq_alphaMultiplicity_alpha (Function.surjInv_eq hα)
+      P.property)) (funext hb)
   let F := m.codRestrict (LinearMap.ker ((Fintype.linearCombination ℤ d.alphaClass).coprod
       (Fintype.linearCombination ℤ d.betaClass))) fun P ↦
-    (arcClass_eq_zero_iff_mem_ker hα hβ (hm P)).1 (hR.arcClass_domainBoundary hE hα hβ P)
+    (d.arcClass_eq_zero_iff_mem_ker hα hβ (hm P)).1 (hR.arcClass_domainBoundary hE hα hβ P)
   suffices hF : Function.Bijective F from ⟨AddEquiv.ofBijective F hF, hm⟩
   refine ⟨(injective_iff_map_eq_zero F).2 fun P hP ↦ Subtype.ext (funext fun r ↦ ?_), ?_⟩
   · -- A periodic domain without boundary is constant, and it vanishes at the basepoint.
@@ -325,14 +294,14 @@ theorem exists_periodicDomains_addEquiv_ker (hR : d.IsRegionDecomposition o R) [
   · rintro ⟨⟨a, b⟩, hab⟩
     have hcurve : (a ∘ H.alpha, b ∘ H.beta) ∈ H.curveCycles :=
       mem_curveCycles_iff_exists.2 ⟨⟨a, fun _ ↦ rfl⟩, b, fun _ ↦ rfl⟩
-    have hc : (a ∘ H.alpha, b ∘ H.beta) ∈ H.arcCycles := by
-      rw [mem_arcCycles_iff, (mem_curveCycles_iff.1 hcurve).1, (mem_curveCycles_iff.1 hcurve).2,
-        add_zero]
+    have hc := H.arcRelations_le_arcCycles (H.curveCycles_le_arcRelations hcurve)
     obtain ⟨D, hD⟩ := hR.mem_range_domainBoundary hE (c := ⟨_, hc⟩)
-      ((arcClass_eq_zero_iff_mem_ker hα hβ rfl).2 hab)
+      ((d.arcClass_eq_zero_iff_mem_ker hα hβ rfl).2 hab)
     have hDc : H.domainBoundary D ∈ H.curveCycles := hD.symm ▸ hcurve
-    obtain ⟨P, hP⟩ := exists_periodicDomains_domainBoundary_eq hDc
-    have h := (hm P).symm.trans (hP.trans hD)
+    -- Subtract a multiple of the surface, to make the domain vanish at the basepoint.
+    obtain ⟨z⟩ := ‹Nonempty Basepoint›
+    let P : H.periodicDomains := ⟨_, (sub_smul_one_mem_periodicDomains_iff z).2 hDc⟩
+    have h := (hm P).symm.trans ((H.domainBoundary_sub_smul_one D _).trans hD)
     exact ⟨P, Subtype.ext (Prod.ext
       (hα.injective_comp_right (congrArg Prod.fst h))
       (hβ.injective_comp_right (congrArg Prod.snd h)))⟩
