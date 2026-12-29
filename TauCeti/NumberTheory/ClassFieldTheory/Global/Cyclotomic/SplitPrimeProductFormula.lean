@@ -117,8 +117,8 @@ theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : 
   -- the orders of `y` at the places `w u`
   refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) key
   rw [(ValuationSubring.LiesOver.ord_eq_iff_valuation_eq_zpow _ (hw u) hy
-    (IsCyclotomicExtension.Rat.valuation_natCast_eq_exp_neg_one (hq.not_dvd_of_modEq_one hqM)
-      (w u))).mpr]
+    (IsCyclotomicExtension.Rat.valuation_natCast_eq_exp_neg_one
+      (Nat.not_dvd_of_modEq_one hq.ne_one hqM) (w u))).mpr]
   have h := (ValuationSubring.valuation_pointwise_smul_smul_eq_iff 𝔅 (s u)⁻¹
     (a := s u • (y : Ω)) (b := (q : Ω) ^ k u)).mpr (by rw [AlgEquiv.smul_def, hk, map_zpow₀])
   rw [inv_smul_smul] at h

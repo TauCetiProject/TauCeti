@@ -322,7 +322,7 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
   rcases Nat.eq_zero_or_pos n with hn | hn
   · rw [show Z φ = 0 by simpa [hn] using hT φ, smul_zero]
   have hNM : N * l ^ n ∣ N * m := Nat.mul_dvd_mul_left N (Nat.ordProj_dvd m l)
-  have hql : ¬ q ∣ l := fun h ↦ hq.not_dvd_of_modEq_one hqm
+  have hql : ¬ q ∣ l := fun h ↦ Nat.not_dvd_of_modEq_one hq.ne_one hqm
     (h.trans ((Nat.dvd_of_factorization_pos hn.ne').trans (dvd_mul_left m N)))
   obtain ⟨μ, hμ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω (N * m)
   obtain ⟨χ', hχloc, hχ', hreal, hI, hplaces⟩ :=

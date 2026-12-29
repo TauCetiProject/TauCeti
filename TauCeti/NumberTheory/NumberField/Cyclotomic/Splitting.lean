@@ -143,7 +143,7 @@ theorem absNorm_eq_of_modEq_one (hp : p ≡ 1 [MOD n]) (P : Ideal (𝓞 K)) [P.I
     [P.LiesOver (span {(p : ℤ)})] : absNorm P = p := by
   have hp1 : (p : ZMod n) = 1 := by simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hp
   rw [absNorm_eq_pow_orderOf (n := n) (k := 0) (by rw [pow_zero, one_mul])
-    ((Fact.out : p.Prime).not_dvd_of_modEq_one hp) P, hp1, orderOf_one, pow_one]
+    (Nat.not_dvd_of_modEq_one (Fact.out : p.Prime).ne_one hp) P, hp1, orderOf_one, pow_one]
 
 /-- **The number of primes above `p` in a cyclotomic field.** If `n = p ^ k * m` with `p ∤ m`,
 the number of primes above `p` in an `n`-th cyclotomic field over `ℚ`, times the order of `p`
