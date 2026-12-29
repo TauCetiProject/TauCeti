@@ -44,8 +44,7 @@ symmetric difference with any set inside it (`TauCeti.preimage_add_smul_symmDiff
 The range formulas identify a positive real scaling of the unit sphere, and its translate by `a`,
 with the sphere of that radius about zero, respectively about `a`, in a seminormed real vector
 space. Two points on a sphere of nonzero radius
-centered at zero lie on the same line exactly when they are equal or antipodal. Antipodal points of
-a sphere of radius `r` centered at zero are at distance `2 r` (`TauCeti.dist_self_neg_sphere`).
+centered at zero lie on the same line exactly when they are equal or antipodal.
 
 The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0`, and for `R > 0` they
 characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `‖z‖ ≤ R * r` and
@@ -299,10 +298,6 @@ theorem coe_mem_span_singleton_iff {r : ℝ} (hr : r ≠ 0) {x p : Metric.sphere
     · exact Submodule.mem_span_singleton_self _
     · rw [coe_neg_sphere]
       exact Submodule.neg_mem _ (Submodule.mem_span_singleton_self _)
-
-/-- Antipodal points of a sphere of radius `r` about zero are at distance `2 r`. -/
-theorem dist_self_neg_sphere {r : ℝ} (x : Metric.sphere (0 : E) r) : dist x (-x) = 2 * r := by
-  simp [Subtype.dist_eq, dist_eq_norm, ← two_smul ℝ, norm_smul]
 
 /-- The unit sphere minus `p` and `-p` is the set of its points off the line through `p`. -/
 theorem compl_singleton_inter_compl_singleton_neg_eq (p : Metric.sphere (0 : E) 1) :
