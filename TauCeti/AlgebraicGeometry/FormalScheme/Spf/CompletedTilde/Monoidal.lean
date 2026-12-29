@@ -44,28 +44,52 @@ namespace TauCeti.FormalScheme.Spf
 
 variable (A : Type u) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
 
+/-- The inverse image along `i : Spf A ⟶ Spec A`, on modules on the scheme `Spec A`. -/
+private abbrev pullbackSpec : (Spec (.of A)).Modules ⥤ (ofSpf A).Modules :=
+  (Spec (.of A)).toFormalSchemeModulesEquiv.inverse ⋙ Modules.pullback (ofSpfToSpec A)
+
+/-- Modules on the scheme `Spec A` and on it as a formal scheme are the same by definition, and so
+are their tensor products. -/
+private instance : (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.Braided :=
+  inferInstanceAs (𝟭 (Spec (.of A)).Modules).Braided
+
+private instance : (Modules.pullback (ofSpfToSpec A)).Braided :=
+  SheafOfModules.pullbackBraided (toRingCatSheafHom (ofSpfToSpec A))
+
+private theorem pullbackSpec_η :
+    η (pullbackSpec A) = η (Modules.pullback (ofSpfToSpec A)) :=
+  let P := Modules.pullback (ofSpfToSpec A)
+  have h : η (Spec (.of A)).toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
+    Functor.OplaxMonoidal.id_η (C := (Spec (.of A)).Modules)
+  (Functor.OplaxMonoidal.comp_η _ P).trans ((congrArg (P.map · ≫ η P) h).trans
+    ((congrArg (· ≫ η P) (P.map_id _)).trans (Category.id_comp _)))
+
+private theorem pullbackSpec_μ (F G : (Spec (.of A)).Modules) :
+    μ (pullbackSpec A) F G = μ (Modules.pullback (ofSpfToSpec A))
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj F)
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj G) :=
+  let P := Modules.pullback (ofSpfToSpec A)
+  have h : μ (Spec (.of A)).toFormalSchemeModulesEquiv.inverse F G = 𝟙 _ :=
+    Functor.LaxMonoidal.id_μ (C := (Spec (.of A)).Modules) F G
+  (Functor.LaxMonoidal.comp_μ _ P F G).trans ((congrArg (μ P _ _ ≫ P.map ·) h).trans
+    ((congrArg (μ P _ _ ≫ ·) (P.map_id _)).trans (Category.comp_id _)))
+
 /-- The functor `M ↦ i^* M~` is braided monoidal, as a composite of such functors. -/
 @[no_expose] instance pullbackTildeBraided : (pullbackTilde A).Braided :=
   letI := TauCeti.AlgebraicGeometry.tildeBraided (R := .of A)
-  -- modules on the scheme `Spec A` and on it as a formal scheme are the same by definition
-  letI : (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.Braided :=
-    inferInstanceAs (𝟭 (Spec (.of A)).Modules).Braided
-  letI : (Modules.pullback (ofSpfToSpec A)).Braided :=
-    SheafOfModules.pullbackBraided (toRingCatSheafHom (ofSpfToSpec A))
-  inferInstanceAs (tilde.functor (.of A) ⋙ (Spec (.of A)).toFormalSchemeModulesEquiv.inverse ⋙
-    Modules.pullback (ofSpfToSpec A)).Braided
+  inferInstanceAs (tilde.functor (.of A) ⋙ pullbackSpec A).Braided
 
 /-- The unit comparison `i^* A~ ⟶ 𝒪` of `M ↦ i^* M~` is the identification `A^Δ ≅ 𝒪`. -/
 @[simp]
 theorem pullbackTilde_η : η (pullbackTilde A) = (pullbackTildeSelfIso A).hom := by
-  let P := SheafOfModules.pullback (toRingCatSheafHom (ofSpfToSpec A))
-  rw [pullbackTildeSelfIso_hom, Modules.pullbackObjUnitIso_hom]
-  -- the unit comparison of a composite is the composite of the unit comparisons; the one of the
-  -- equivalence of modules on `Spec A` with modules on it as a formal scheme is the identity
-  refine (congrArg₂ (fun a b ↦ P.map a ≫ P.map (𝟙 _) ≫ b)
-    (TauCeti.AlgebraicGeometry.tilde_η (R := .of A)) (SheafOfModules.pullback_η _)).trans ?_
-  exact congrArg (P.map _ ≫ ·)
-    ((congrArg (· ≫ _) (P.map_id _)).trans (Category.id_comp _))
+  let _ := TauCeti.AlgebraicGeometry.tildeBraided (R := .of A)
+  -- `pullbackTilde A` is by definition this composite, also as a monoidal functor
+  have h : η (pullbackTilde A) =
+      (pullbackSpec A).map (η (tilde.functor (.of A))) ≫ η (pullbackSpec A) :=
+    Functor.OplaxMonoidal.comp_η (tilde.functor (.of A)) (pullbackSpec A)
+  rw [pullbackTildeSelfIso_hom, Modules.pullbackObjUnitIso_hom, h, pullbackSpec_η]
+  exact congrArg₂ (fun a b ↦ (pullbackSpec A).map a ≫ b)
+    (TauCeti.AlgebraicGeometry.tilde_η (R := .of A)) (SheafOfModules.pullback_η _)
 
 /-- The unit comparison `𝒪 ⟶ i^* A~` of `M ↦ i^* M~` is the identification `𝒪 ≅ A^Δ`. -/
 @[simp]
@@ -91,13 +115,12 @@ theorem sectionsFunctor_map_pullbackTilde_μ_toGlobalSections (M N : ModuleCat.{
   let g : G M ⊗ G N ⟶ G (M ⊗ N) :=
     letI := TauCeti.AlgebraicGeometry.tildeBraided (R := .of A)
     μ (C := ModuleCat (CommRingCat.of A)) (tilde.functor (.of A)) M N
-  -- the tensor comparison of a composite is the composite of the tensor comparisons; the one of the
-  -- equivalence of modules on `Spec A` with modules on it as a formal scheme is the identity
+  -- `pullbackTilde A` is by definition a composite, also as a monoidal functor
   have hμ : μ (pullbackTilde A) M N =
       μ (SheafOfModules.pullback φ) (G M) (G N) ≫ (SheafOfModules.pullback φ).map g :=
-    (show _ = (μ (SheafOfModules.pullback φ) (G M) (G N) ≫ (SheafOfModules.pullback φ).map (𝟙 _)) ≫
-      (SheafOfModules.pullback φ).map g from rfl).trans
-        (by rw [CategoryTheory.Functor.map_id, Category.comp_id])
+    letI := TauCeti.AlgebraicGeometry.tildeBraided (R := .of A)
+    (Functor.LaxMonoidal.comp_μ (tilde.functor (.of A)) (pullbackSpec A) M N).trans
+      (congrArg (· ≫ (SheafOfModules.pullback φ).map g) (pullbackSpec_μ A _ _))
   rw [hμ]
   have hs (M : ModuleCat.{u} A) (m : M) : pullbackTilde.toGlobalSections M m =
       TauCeti.SheafOfModules.pullbackUnitApp φ (G M) ⊤ (tilde.toOpen (R := .of A) M ⊤ m) :=

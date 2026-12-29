@@ -28,6 +28,10 @@ germ of their tensor product.
   braided monoidal functor.
 * `SheafOfModules.stalkFunctor_ε_germ`, `SheafOfModules.stalkFunctor_μ_germ`: its structure
   morphisms on germs.
+* `SheafOfModules.stalkFunctor_ε`, `SheafOfModules.stalkFunctor_η`,
+  `SheafOfModules.stalkFunctor_μ`, `SheafOfModules.stalkFunctor_δ`: they are the linear
+  equivalences `PresheafOfModules.unitStalkLinearEquivCommRing` and
+  `TauCeti.SheafOfModules.tensorStalkEquivMonoidal`.
 * `SheafOfModules.stalkFunctor_tensor_hom_ext`: morphisms out of `M_x ⊗ N_x` are determined by their
   values on the tensor products of two germs.
 -/
@@ -39,6 +43,7 @@ noncomputable section
 universe u
 
 open CategoryTheory MonoidalCategory TopologicalSpace Opposite Functor.LaxMonoidal
+  Functor.OplaxMonoidal
 open scoped TensorProduct
 
 namespace SheafOfModules
@@ -62,11 +67,18 @@ variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The unit morphism of the sections functor is the identity of `R(U)`. -/
 theorem openSectionsFunctor_ε_apply (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r := by
-  -- As a lax monoidal functor, `openSectionsFunctor R U` is by definition `forget` followed by the
-  -- evaluation of presheaves of modules. The unit comparison of the evaluation is the identity
-  -- (`evaluation_ε`), and the evaluation sends a morphism to its component over `U`.
-  have h : ε (openSectionsFunctor R U) r = (ε (forget (ringCatSheaf R))).app (op U) r := rfl
-  exact h.trans congr(($(forget_ε R)).app (op U) r)
+  let F : SheafOfModules.{u} (ringCatSheaf R) ⥤ PresheafOfModulesOfCommRing.{u} R.obj :=
+    forget (ringCatSheaf R)
+  let _ : F.LaxBraided := forgetLaxBraided R
+  let E := TauCeti.PresheafOfModulesOfCommRing.evaluation (R := R.obj) (op U)
+  -- `openSectionsFunctor R U` is by definition, as a lax monoidal functor, `forget` followed by `E`
+  have h : ε (openSectionsFunctor R U) = ε E ≫ E.map (ε F) := Functor.LaxMonoidal.comp_ε F E
+  have hE : ε E ≫ E.map (𝟙 _) = 𝟙 _ := by
+    rw [CategoryTheory.Functor.map_id, Category.comp_id]
+    exact TauCeti.PresheafOfModulesOfCommRing.evaluation_ε (R := R.obj) (op U)
+  -- the underlying presheaf of modules of the unit sheaf of modules is by definition the unit
+  have hF : ε E ≫ E.map (ε F) = ε E ≫ E.map (𝟙 _) := congr(ε E ≫ E.map $(forget_ε R))
+  exact congr($(h.trans (hF.trans hE)) r)
 
 /-- The tensor product of two sections over `U` is given by the comparison between the tensor
 products of sheaves and of presheaves of modules. -/
@@ -173,19 +185,39 @@ variable (R x) in
         stalkFunctor_map_germ, stalkFunctorμIso_hom_germ, stalkFunctorεIso_hom_germ] at h ⊢
       rw [← h, LinearMap.map_smulₛₗ] }
 
-private theorem stalkFunctor_ε : ε (stalkFunctor R x) = (stalkFunctorεIso R x).hom :=
+/-- The tensor comparison `M_x ⊗ N_x ⟶ (M ⊗ N)_x` of the stalk functor is the inverse of
+`TauCeti.SheafOfModules.tensorStalkEquivMonoidal`. -/
+theorem stalkFunctor_μ :
+    μ (stalkFunctor R x) M N = (tensorStalkEquivMonoidal R M N x).symm.toModuleIso.hom :=
+  Functor.CoreMonoidal.toLaxMonoidal_μ _ M N
+
+/-- The inverse tensor comparison `(M ⊗ N)_x ⟶ M_x ⊗ N_x` of the stalk functor is
+`TauCeti.SheafOfModules.tensorStalkEquivMonoidal`. -/
+theorem stalkFunctor_δ :
+    δ (stalkFunctor R x) M N = (tensorStalkEquivMonoidal R M N x).toModuleIso.hom :=
+  Functor.CoreMonoidal.toOplaxMonoidal_δ _ M N
+
+/-- The unit comparison of the stalk functor is the isomorphism of `R_x` with the stalk of the unit
+sheaf of modules, `PresheafOfModules.unitStalkLinearEquivCommRing`. -/
+theorem stalkFunctor_ε :
+    ε (stalkFunctor R x) =
+      (PresheafOfModules.unitStalkLinearEquivCommRing x R.obj).toModuleIso.hom :=
   Functor.CoreMonoidal.toLaxMonoidal_ε _
 
-private theorem stalkFunctor_μ :
-    μ (stalkFunctor R x) M N = (stalkFunctorμIso R x M N).hom :=
-  Functor.CoreMonoidal.toLaxMonoidal_μ _ M N
+/-- The inverse unit comparison of the stalk functor is the isomorphism of the stalk of the unit
+sheaf of modules with `R_x`, the inverse of `PresheafOfModules.unitStalkLinearEquivCommRing`. -/
+theorem stalkFunctor_η :
+    η (stalkFunctor R x) =
+      (PresheafOfModules.unitStalkLinearEquivCommRing x R.obj).toModuleIso.inv :=
+  Functor.CoreMonoidal.toOplaxMonoidal_η _
 
 /-- The unit isomorphism of the stalk functor sends the germ of a section `r` of `R` to the germ of
 `r`, as a section of the unit sheaf of modules. -/
 theorem stalkFunctor_ε_germ (hx : x ∈ U) (r : R.obj.obj (op U)) :
     ε (stalkFunctor R x) (TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx r) =
       (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) := by
-  rw [stalkFunctor_ε, stalkFunctorεIso_hom_germ]
+  rw [stalkFunctor_ε]
+  exact stalkFunctorεIso_hom_germ hx r
 
 /-- The isomorphism `M_x ⊗ N_x ≅ (M ⊗ N)_x` sends the tensor product of the germs of two sections
 to the germ of their tensor product. -/
@@ -194,7 +226,8 @@ theorem stalkFunctor_μ_germ (hx : x ∈ U) (m : (openSectionsFunctor R U).obj M
     (n : (openSectionsFunctor R U).obj N) :
     μ (stalkFunctor R x) M N (M.germ hx m ⊗ₜ N.germ hx n) =
       (M ⊗ N).germ hx (μ (openSectionsFunctor R U) M N (m ⊗ₜ n)) := by
-  rw [stalkFunctor_μ, stalkFunctorμIso_hom_germ]
+  rw [stalkFunctor_μ]
+  exact stalkFunctorμIso_hom_germ hx m n
 
 variable (R x) in
 /-- Taking stalks at a point is compatible with the symmetry of the tensor product. -/
