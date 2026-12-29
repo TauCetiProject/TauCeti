@@ -15,9 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
+import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.Algebra.Coalgebra.Hom
 
 /-!
