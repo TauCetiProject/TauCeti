@@ -218,8 +218,13 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
     obtain ⟨i, hi⟩ := i
     obtain ⟨g, hg⟩ := hend i
     -- The areas over the discs converge, so they are bounded, and the energy density is integrable.
-    have hE := hω.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer hH hHs₁ hB hδs
-      hδt hD hU hDU hcore hs ht (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i)
+    have hE := hω.integrable_floerEnergyDensity_of_floer_of_eqOn (p := p) hH hHs₁ hB
+      (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
+      ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ 1).add hδs)
+      ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ Complex.I).add hδt) hD
+      (fun z hz ↦ funext fun x ↦ by simp [hs z hz]) (fun z hz ↦ funext fun x ↦ by simp [ht z hz])
+      (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i)
       ((p.tendsto_setIntegral_closedBall_area_capClass (c := c) (hv i) (hγ i) hg ha
         h).eventually_le_const (lt_add_one _))
     rw [← ofReal_integral_eq_lintegral_ofReal hE (.of_forall fun z ↦

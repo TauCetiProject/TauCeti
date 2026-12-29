@@ -50,7 +50,11 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt` for families of
   smooth structures). Conversely, a family which is `Cⁿ` at a point in the chart there is a `Cⁿ`
   section of the tangent endomorphism bundle at that point
-  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt`).
+  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt`), and a family which
+  is `Cⁿ` in the charts over an open set `U` is a `Cⁿ` section over `U × M`, as are its structures
+  along a `Cⁿ` map into `U`
+  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt` and
+  `TauCeti.Floer.contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq`).
 * For a nondegenerate `ω` and Hamiltonians `K(z)` which are jointly `C^(n+1)` in `z` and the
   target point, the Hamiltonian vector field in the chart is `C^n` on the chart target
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
@@ -441,6 +445,46 @@ theorem contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt {P : Type*}
   rw [Function.comp_apply, almostComplexInChartAt_apply, (extChartAt I x).left_inv hp,
     ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
+
+/-- **A family of almost complex structures which is `Cⁿ` in the charts of `M` over an open set `U`
+of parameters is a `Cⁿ` section** of the bundle of endomorphisms of the tangent spaces at every
+point of `U × M`. This is
+`TauCeti.Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt` at the points of `U`. -/
+theorem contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞}
+    {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set P} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    {z : P} (hz : z ∈ U) (x : M) :
+    ContMDiffAt (𝓘(ℝ, P).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, x) :=
+  contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt
+    (((hJ x).contDiffWithinAt ⟨hz, mem_extChartAt_target x⟩).mono_of_mem_nhdsWithin (by
+      rw [nhdsWithin_prod_eq]
+      exact Filter.prod_mem_prod (mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hz))
+        (extChartAt_target_mem_nhdsWithin x)))
+
+/-- **Structures along a map into the parameters form a `Cⁿ` section.** Let `J` be a family of
+almost complex structures which is `Cⁿ` in the charts of `M` over an open set `U` of parameters,
+and let `φ` be a `Cⁿ` map with values in `U`. Then the structures `Jₑ t = J (φ t)` form a section
+`(t, x) ↦ Jₑ t x` of the bundle of endomorphisms of the tangent spaces which is jointly `Cⁿ`. The
+end structures of the Floer data on a surface with cylindrical ends are of this form, with `φ` a
+circle far out on an end. -/
+theorem contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq {P Q : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : ℕ∞}
+    {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set P} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    {φ : Q → P} (hφ : ContDiff ℝ n φ) (hφU : ∀ t, φ t ∈ U)
+    {Jₑ : Q → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJₑ : ∀ t x, J (φ t) x = Jₑ t x) :
+    ContMDiff (𝓘(ℝ, Q).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : Q × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (Jₑ p.1 p.2).toLinearMap.toContinuousLinearMap) := fun q ↦
+  ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt hU hJ (hφU q.1) q.2).comp q
+    ((hφ.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd q)).congr_of_eventuallyEq
+    (.of_forall fun q ↦ by simp only [Function.comp_apply, hJₑ])
 
 /-- **A family of almost complex structures which is `C^∞` in the charts of `M` consists of smooth
 almost complex structures**: for every parameter `z`, the structures `J z x` are those of a

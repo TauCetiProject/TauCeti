@@ -41,6 +41,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
   `n - μ(x, κ_u)` on the negative plane; `cast_index` states both at once in the real numbers.
 * `index_positive_eq_add_grading_add_chern`, `index_negative_eq_sub_grading_add_chern`,
   `cast_index_eq_endSign_mul_grading_add_chern`: the index read at any cap class of the orbit.
+* `index_eq_index`: the index does not depend on the homomorphisms on `H₂(M; ℤ)` defining the cap
+  classes.
 * `even_index_sub`: the parity of the index.
 * `exists_unitary_frame_isFredholm_and_index_eq_index`: the index is the Fredholm index of the
   linearized Floer operator, on `W^{1,2}` and on `W^{1,q}` for `2 ≤ q < ∞`.
@@ -115,18 +117,20 @@ theorem cast_index :
   · rw [index_negative, Int.cast_sub, Int.cast_natCast, endSign_negative, neg_one_mul,
       sub_eq_add_neg]
 
-variable {a}
+/-- **The index does not depend on the auxiliary homomorphisms** `a` and `c` on `H₂(M; ℤ)` that
+define the cap classes: the grading of the cap class swept by the plane is the Conley–Zehnder index
+of the cap that the plane defines, which sees neither. -/
+theorem index_eq_index (a' : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+      (ModuleCat.of ℤ ℤ)).obj (TopCat.of M) →+ ℝ)
+    {c' : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ ℤ}
+    (hc' : ∀ y b, c' (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b) :
+    hu.index a hσ hc hHs = hu.index a' hσ hc' hHs := by
+  simp only [index, CappedOrbit.hamiltonianGrading, CappedOrbit.grading_def,
+    SphericalCapClass.grading_def, capClass_def, PSSPlane.toSphericalCapClass_orbitCapClass,
+    PSSPlane.capClass_def, SphericalCapClass.conleyZehnderIndex_mk]
 
-/-- The grading of the cap class swept by a Floer plane, read at any cap class of its orbit. -/
-private theorem hamiltonianGrading_capClass (κ : OrbitCapClass a c x) :
-    CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ =
-      CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
-        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ) := by
-  have h : CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ -
-      CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ = _ :=
-    CappedOrbit.grading_sub_grading _ _ _ _ _ _ _ _
-  rw [PeriodGroup.degree_apply] at h
-  exact eq_add_of_sub_eq' h
+variable {a}
 
 /-- **The index on the positive plane at any cap class** `κ` of the orbit `x` is
 `n + (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane. -/
@@ -135,7 +139,8 @@ theorem index_positive_eq_add_grading_add_chern (hu : IsFloerPlane σ .positive 
     hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) +
       (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
         2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
-  rw [index_positive, hamiltonianGrading_capClass]
+  rw [index_positive, eq_add_of_sub_eq'
+    (CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hHs (hu.capClass a c) κ)]
 
 /-- **The index on the negative plane at any cap class** `κ` of the orbit `x` is
 `n - (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane. -/
@@ -144,7 +149,8 @@ theorem index_negative_eq_sub_grading_add_chern (hu : IsFloerPlane σ .negative 
     hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) -
       (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
         2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
-  rw [index_negative, hamiltonianGrading_capClass]
+  rw [index_negative, eq_add_of_sub_eq'
+    (CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hHs (hu.capClass a c) κ)]
 
 /-- **The index of a Floer plane at any cap class** `κ` of its orbit `x` is
 `n + ε (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane, in the real
@@ -153,7 +159,8 @@ theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
     (hu.index a hσ hc hHs : ℝ) = (Module.finrank ℝ E / 2 : ℕ) +
       p.endSign * (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
         2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
-  rw [cast_index, hamiltonianGrading_capClass (κ := κ)]
+  rw [cast_index, eq_add_of_sub_eq'
+    (CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hHs (hu.capClass a c) κ)]
   push_cast
   rfl
 
@@ -224,26 +231,15 @@ theorem exists_unitary_frame_isFredholm_and_index_eq_index
         Dq.IsFredholm ∧ Dq.index = hu.index a hσ hc hHs ∧ (Surjective Dq ↔ Surjective D) := by
   have hJt (z : ℝ × ℝ) (x : M) := (hJσ z x).tames
   -- The structures of `J` are a smooth section, and `J_e` is `J` along a circle far out on the end.
-  have hJs (z : ℝ × ℝ) (y : M) : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
-      (fun q : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
-          (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, y) :=
-    (contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt
-      ((hJ y).contDiffAt (prod_mem_nhds univ_mem
-        (extChartAt_target_mem_nhds y))).contDiffWithinAt).of_le (by simp)
-  have hT (t : ℝ) (y : M) :
-      J (realChart p.cylindricalEndLift (p.endSign * T₀, t)) y = Jₑ t y :=
-    hJe (p.endSign * T₀, t) (by rw [← mul_assoc, endSign_mul_endSign, one_mul]) y
-  have hmap : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 4
-      fun q : ℝ × M ↦ (realChart p.cylindricalEndLift (p.endSign * T₀, q.1), q.2) :=
-    (((contDiff_realChart p.contDiff_cylindricalEndLift).comp
-      (contDiff_const.prodMk contDiff_id)).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  have hJₑs : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
-          (Jₑ q.1 q.2).toLinearMap.toContinuousLinearMap) := fun q ↦
-    ((hJs _ q.2).comp q (hmap q)).congr_of_eventuallyEq
-      (.of_forall fun q ↦ by simp only [comp_apply, hT])
+  have hJ₄ (α : M) : ContDiffOn ℝ (4 : ℕ∞) (almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target) := (hJ α).of_le (by exact_mod_cast le_top)
+  have hJs (z : ℝ × ℝ) (y : M) :=
+    contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt isOpen_univ hJ₄ (mem_univ z) y
+  have hJₑs := contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq isOpen_univ hJ₄
+    (φ := fun t ↦ realChart p.cylindricalEndLift (p.endSign * T₀, t))
+    ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
+      (contDiff_const.prodMk contDiff_id)) (fun _ ↦ mem_univ _)
+    fun t ↦ hJe (p.endSign * T₀, t) (by rw [← mul_assoc, endSign_mul_endSign, one_mul])
   obtain ⟨χ, hχ, hχσ, hχJ, hD, hind, hq⟩ :=
     p.exists_unitary_frame_isFredholm_and_index_eq (ω := a) hσ hF hc cov htor hH hHs hKH hJσ hJe
       hJₑs (fun z ↦ hJs z _) (fun v z ↦ (hK v (z, u z)).of_le (by simp)) hu.isComplexLinearMap hx

@@ -154,7 +154,8 @@ theorem exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le :
   obtain ⟨A, hA⟩ := (finite_range fun x ↦ |augmentedAction τ hσ ha hc hHs x|).bddAbove
   obtain ⟨B, -, hB⟩ := hσ.isNondegenerate
     |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm
-      (fun v ↦ (hK v).of_le (by simp)) hKH hH (hHs.of_le (by simp)) isCompact_univ
+      ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) hKH hH (hHs.of_le (by simp))
+      isCompact_univ
   refine ⟨|τ / 2 * (Module.finrank ℝ E / 2 : ℕ)| + A + B, fun T₁ J Jₑ hJ hJt hJe x u hu ↦ ?_⟩
   rw [hu.integral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub hσ ha hc hmon hK
     (T₀ := max T₀ T₁) (fun w x hw h ↦ hKH w x hw ((le_max_left _ _).trans h)) hH hHs hJ hJt

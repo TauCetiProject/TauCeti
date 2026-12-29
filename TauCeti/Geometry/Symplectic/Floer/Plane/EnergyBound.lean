@@ -212,23 +212,12 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_closedBall_le (ω : S
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
   have hHs := contMDiff_prod_modelWithCornersSelf_iff.2
     (contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt).contMDiff
-  -- The component of `K` in the direction `v` is a combination of those at `1` and `i`.
-  have hK (v : ℂ) : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, V)) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) := by
-    have hd : v.re • (1 : ℂ) + v.im • Complex.I = v := by
-      rw [Complex.real_smul, mul_one, Complex.real_smul, Complex.re_add_im]
-    have hv : (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) = fun q ↦
-        v.re • K (Complex.equivRealProdCLM.symm q.1) q.2 1 +
-          v.im • K (Complex.equivRealProdCLM.symm q.1) q.2 Complex.I := funext fun ⟨z, x⟩ ↦ by
-      simp only [uncurry_apply_pair, ← map_smul, ← map_add, hd]
-    rw [hv]
-    exact contMDiff_prod_modelWithCornersSelf_iff.2
-      ((hKs.const_smul v.re).add (hKt.const_smul v.im)).contMDiff
   -- The curvature vanishes off the disc of the height `max T₀ 2`, so its integral over every larger
   -- disc is the one over the plane, which is bounded.
   obtain ⟨C, -, hC⟩ := (isNondegenerate_constSmooth ω)
-    |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm hK hKH hH hHs
-      hB
+    |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm
+      (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff)
+      (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff) hKH hH hHs hB
   simp only [hamiltonianCurvature_constSmooth] at hC
   refine ⟨C, fun u hu R hR ↦ ?_⟩
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ ?_]

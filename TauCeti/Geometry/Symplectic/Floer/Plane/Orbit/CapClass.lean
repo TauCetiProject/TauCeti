@@ -473,22 +473,15 @@ theorem integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn
   have hP (w : ℂ) := (p.contMDiff_uncurry_perturbation (n := 1) hH hHs w).contMDiffOn
     (s := univ ×ˢ univ)
   -- The curvature of `K` is continuous on `D`, and off `D` it is the one for `H`.
-  have hRP := ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hv.continuous
-  have hRK : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (v z) := by
-    rw [← integrableOn_univ, ← union_compl_self D]
-    refine .union (((hω.continuousOn_hamiltonianCurvature_comp isOpen_univ
-      (fun z _ x ↦ hKs (z, x)) (fun z _ x ↦ hKt (z, x)) hv.continuous.continuousOn).mono
-        (subset_univ _)).integrableOn_compact hD)
-      (hRP.integrableOn.congr_fun (fun z hz ↦ ?_) hD.measurableSet.compl)
-    have hDz := hD.isClosed.isOpen_compl.mem_nhds hz
-    exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq (eventually_of_mem hDz hs)
-      (eventually_of_mem hDz ht)).symm (v z)
+  have hRK := hω.integrable_hamiltonianCurvature_of_eqOn isOpen_univ hKs.contMDiffOn
+    hKt.contMDiffOn hD (subset_univ D) hs ht hv.continuous.continuousOn
+    (ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hv.continuous)
   -- So the energy plus the integrated curvature is the same for `K` as for `H`.
   linarith [hω.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn isOpen_univ hv₁
-      hKs.contMDiffOn hKt.contMDiffOn (hP 1) (hP Complex.I) hD (subset_univ D) hs ht hE hRK hRP,
+      hKs.contMDiffOn hKt.contMDiffOn (hP 1) (hP Complex.I) hD (subset_univ D) hs ht hE hRK,
     hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs hv
       hγ hL ha h (hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hv₁ (hP 1) (hP Complex.I) hD
-        (subset_univ D) hs ht hE hRP.integrableOn) κ]
+        (subset_univ D) hs ht hE) κ]
 
 /-- **The energy cutoff of a PSS plane at cap classes of its asymptotic loop.** Under the
 hypotheses of `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`,
