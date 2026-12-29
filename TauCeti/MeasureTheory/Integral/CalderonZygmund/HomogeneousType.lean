@@ -29,11 +29,12 @@ open scoped NNReal
 
 namespace TauCeti
 
-/-- A Calderón–Zygmund operator with scalar kernel `K` in the ball-volume normalization.
+/-- A Calderón–Zygmund operator on functions valued in a complex Banach space `F`, with
+scalar kernel `K` in the ball-volume normalization.
 The kernel estimates concern only distinct points. The representation is required almost
 everywhere outside each bounded closed set carrying the input. -/
 structure HasMeasureStandardKernel {X F : Type*} [MetricSpace X] [MeasurableSpace X]
-    {μ : Measure X} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {μ : Measure X} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (T : Lp F 2 μ →L[ℂ] Lp F 2 μ) (K : X → X → ℂ) (C : ℝ≥0) (δ : ℝ) : Prop extends
     IsMeasureStandardKernel K μ C δ where
   /-- The Hölder exponent is at most one. -/
@@ -45,8 +46,8 @@ structure HasMeasureStandardKernel {X F : Type*} [MetricSpace X] [MeasurableSpac
 namespace HasMeasureStandardKernel
 
 variable {X F : Type*} [MetricSpace X] [MeasurableSpace X] {μ : Measure X}
-  [NormedAddCommGroup F] [NormedSpace ℂ F] {T : Lp F 2 μ →L[ℂ] Lp F 2 μ}
-  {K : X → X → ℂ} {C : ℝ≥0} {δ : ℝ}
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  {T : Lp F 2 μ →L[ℂ] Lp F 2 μ} {K : X → X → ℂ} {C : ℝ≥0} {δ : ℝ}
 
 /-- Increase the kernel constant while retaining the same representation. -/
 theorem mono (h : HasMeasureStandardKernel T K C δ) {C' : ℝ≥0} (hC : C ≤ C') :
@@ -62,7 +63,8 @@ theorem mono_exponent (h : HasMeasureStandardKernel T K C δ) {δ' : ℝ} (hδ' 
 end HasMeasureStandardKernel
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+  [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   {T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)} {K : V → V → ℂ}
   {C : ℝ≥0} {δ : ℝ}
 
