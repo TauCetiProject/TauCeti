@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
@@ -59,18 +60,6 @@ theorem isWeakForm_weightTwoSeed : IsWeakForm ⊤ 2 weightTwoSeed := by
   have h6 : IsWeakForm ⊤ 6 ⇑(_root_.ModularForm.E₆) :=
     _root_.ModularForm.isWeakForm_top _
   simpa [weightTwoSeed] using ((h4.pow 2).mul h6).mul isWeakForm_inv_discriminant
-
-/-- The modular invariant, regarded as a function, is an actual weak modular form of weight zero. -/
-theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
-  have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) :=
-    _root_.ModularForm.isWeakForm_top _
-  have h := (h4.pow 3).mul isWeakForm_inv_discriminant
-  have hj : j = ⇑(_root_.ModularForm.E₄) ^ 3 *
-      _root_.ModularForm.discriminant⁻¹ := by
-    funext τ
-    simp only [j_apply, Pi.mul_apply, Pi.pow_apply, Pi.inv_apply, div_eq_mul_inv]
-  rw [hj]
-  simpa using h
 
 /-- The `r`-th canonical weight-two weak form, with leading term `q⁻ʳ⁻¹`. -/
 def weightTwoBasis (r : ℕ) : ℍ → ℂ := weightTwoSeed * j ^ r
@@ -189,26 +178,6 @@ private theorem laurentQExpansion_E₆_orderTop_leadingCoeff :
     (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
       one_mem_strictPeriods_SL) (h0.trans_ne one_ne_zero)
 
-private theorem order_laurentQExpansion_discriminant :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.discriminant).order = 1 := by
-  have hΔ : AnalyticAt ℂ (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
-    simpa only [Nat.cast_one] using
-      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
-  have ho : (qExpansion 1 _root_.ModularForm.discriminant).order = 1 := by
-    simpa only [Nat.cast_one] using (qExpansion_natCast_discriminant_order (N := 1))
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.order_coe, ho]
-  norm_num
-
-private theorem leadingCoeff_laurentQExpansion_discriminant :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1
-      _root_.ModularForm.discriminant).leadingCoeff = 1 := by
-  have hΔ : AnalyticAt ℂ (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
-    simpa only [Nat.cast_one] using
-      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
-  rw [HahnSeries.leadingCoeff_eq, order_laurentQExpansion_discriminant,
-    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
-  simpa [PowerSeries.coeff_coe] using qExpansion_natCast_discriminant_coeff_self (N := 1)
-
 private theorem orderTop_laurentQExpansion_discriminant_inv :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1
       _root_.ModularForm.discriminant)⁻¹.orderTop = -1 := by
@@ -219,7 +188,10 @@ private theorem orderTop_laurentQExpansion_discriminant_inv :
 private theorem leadingCoeff_laurentQExpansion_discriminant_inv :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1
       _root_.ModularForm.discriminant)⁻¹.leadingCoeff = 1 := by
-  rw [HahnSeries.leadingCoeff_inv, leadingCoeff_laurentQExpansion_discriminant, inv_one]
+  have hΔ : (TauCeti.UpperHalfPlane.laurentQExpansion 1
+      _root_.ModularForm.discriminant).leadingCoeff = 1 := by
+    simpa only [Nat.cast_one] using leadingCoeff_laurentQExpansion_discriminant (N := 1)
+  rw [HahnSeries.leadingCoeff_inv, hΔ, inv_one]
 
 private theorem laurentQExpansion_weightTwoSeed :
     TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed =
