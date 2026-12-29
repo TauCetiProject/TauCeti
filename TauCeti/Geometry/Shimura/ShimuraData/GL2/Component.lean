@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.Component
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2.Topology
+import TauCeti.NumberTheory.ModularForms.Adelization.Group
 
 /-!
 # The connected components of the domain of the `GL₂` datum
@@ -89,20 +90,13 @@ instance : IsPretransitive gl2.RationalPoints (ConnectedComponents gl2.Point) :=
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe d
   obtain ⟨g, rfl⟩ := (isOpenQuotientMap_smul x).surjective y
-  suffices ∃ q : gl2.RationalPoints, 0 < (realPointsMulEquiv g).det.val *
-      (rationalPointsMulEquiv q).det.val by
-    obtain ⟨q, hq⟩ := this
-    refine ⟨q, ?_⟩
-    rw [rational_smul_connectedComponents_def, ← ConnectedComponents.smul_mk,
-      ← inv_smul_eq_iff, smul_smul]
-    refine mem_stabilizer_iff.1 (mem_stabilizer_realPoints_connectedComponents_iff.2 ?_)
-    rw [map_mul, map_inv, realPointsMulEquiv_pointsBaseChange]
-    simpa [Matrix.GeneralLinearGroup.map_det, mul_pos_iff] using hq
-  rcases (realPointsMulEquiv g).det.ne_zero.lt_or_gt with hg | hg
-  · refine ⟨rationalPointsMulEquiv.symm (.mkOfDetNeZero !![1, 0; 0, -1] (by simp)), ?_⟩
-    rw [MulEquiv.apply_symm_apply]
-    simpa using hg
-  · exact ⟨1, by simpa using hg⟩
+  obtain ⟨δ, hδ⟩ := AdelicGL2.exists_rat_det_mul_det_pos (realPointsMulEquiv g)
+  refine ⟨rationalPointsMulEquiv.symm δ, ?_⟩
+  rw [rational_smul_connectedComponents_def, ← ConnectedComponents.smul_mk,
+    ← inv_smul_eq_iff, smul_smul]
+  refine mem_stabilizer_iff.1 (mem_stabilizer_realPoints_connectedComponents_iff.2 ?_)
+  rw [map_mul, map_inv, realPointsMulEquiv_pointsBaseChange, MulEquiv.apply_symm_apply]
+  simpa [Matrix.GeneralLinearGroup.map_det, mul_pos_iff, and_comm] using hδ
 
 end
 

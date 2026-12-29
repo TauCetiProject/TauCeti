@@ -41,11 +41,10 @@ components; the translation action of `ℤ` on the `p`-adic integers is a counte
 for a locally profinite group acting on the limit of a tower of spaces `X / K`, with `K` compact
 open: transitivity on the components at infinite level is read off at a single finite level.
 
-If the components of `X` are open, no compactness is needed. The components of `X / G` are then the
-orbit spaces `c / G_c` of the components `c` of `X` by their stabilizers `G_c`, embedded in `X / G`
-as open subspaces. As sets they are the images of the components of `X` as soon as the space of
-component orbits is totally disconnected. If `X` is a homogeneous space of a topological group `G`
-with open components, the components of `X` are the orbits of the identity component of `G`.
+For a component `c` of `X` with stabilizer `G_c`, the map `c / G_c → X / G` is injective, and it is
+an open embedding if `c` is open. No compactness is needed for this. If `X` is a homogeneous space
+of a topological group `G` with open components, the components of `X` are the orbits of the
+identity component of `G`.
 
 ## Main results
 
@@ -66,8 +65,6 @@ with open components, the components of `X` are the orbits of the identity compo
   preconnected set of orbits is the image of a closed preconnected set.
 * `MulAction.image_quotientMk_connectedComponent`: for a compact group, the orbit projection maps
   connected components onto connected components.
-  `MulAction.image_quotientMk_connectedComponent_of_forall_exists_smul_mem` gives the same for every
-  group, if the points over a component of the orbit space are translates of one component.
 * `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff` and
   `ConnectedComponents.orbitRelQuotientHomeomorph`: for a compact group, the components of the orbit
   space are the orbits of components.
@@ -75,17 +72,12 @@ with open components, the components of `X` are the orbits of the identity compo
   permutes the components transitively exactly when the orbit space is preconnected.
 * `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology`:
   the same for a group with a compact subgroup `K` for which the components of `X / K` are open.
-* `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace`: if the
-  space of component orbits is totally disconnected, for instance if the components of `X` are open,
-  the components of the orbit space are the orbits of components, for every group.
 * `ConnectedComponents.toSubMulAction`: a component `c` with the action of its stabilizer `G_c`.
 * `ConnectedComponents.orbitRelQuotientHomeomorphOfEq`: the quotients of a component by its
   stabilizers in two equal subgroups are homeomorphic.
 * `ConnectedComponents.orbitRelQuotientMap_toSubMulAction_injective`: the map `c / G_c → X / G` is
   injective. By `ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction` it is an
-  open embedding if the components of `X` are open.
-* `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the space of component orbits
-  is totally disconnected, the image of `c / G_c → X / G` is a component of `X / G`.
+  open embedding if `c` is open.
 * `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
   orbits of the identity component, if that is open.
 
@@ -506,30 +498,17 @@ end ConnectedComponents
 
 namespace MulAction
 
-/-- Suppose that every point whose orbit lies in the connected component of the orbit of `x` is
-carried by some group element into the connected component of `x`. Then the orbit projection carries
-the connected component of `x` onto the connected component of its orbit. -/
-theorem image_quotientMk_connectedComponent_of_forall_exists_smul_mem {G X : Type*} [Group G]
-    [TopologicalSpace X] [MulAction G X] {x : X}
-    (h : ∀ y : X, Quotient.mk (orbitRel G X) y ∈
-      connectedComponent (Quotient.mk (orbitRel G X) x) → ∃ g : G, g • y ∈ connectedComponent x) :
-    Quotient.mk (orbitRel G X) '' connectedComponent x =
-      connectedComponent (Quotient.mk (orbitRel G X) x) := by
-  refine (continuous_quot_mk.image_connectedComponent_subset x).antisymm fun z hz ↦ ?_
-  obtain ⟨y, rfl⟩ := Quotient.mk_surjective z
-  obtain ⟨g, hg⟩ := h y hz
-  exact ⟨g • y, hg, orbitRel.Quotient.quotient_smul_eq⟩
-
 /-- **Components map onto components.** For a continuous action of a compact group, the orbit
 projection carries the connected component of a point onto the connected component of its orbit. -/
 theorem image_quotientMk_connectedComponent {K X : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [TopologicalSpace X] [MulAction K X] [ContinuousSMul K X] (x : X) :
     Quotient.mk (orbitRel K X) '' connectedComponent x =
-      connectedComponent (Quotient.mk (orbitRel K X) x) :=
-  image_quotientMk_connectedComponent_of_forall_exists_smul_mem fun y hy ↦ by
-    simpa only [ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe'] using
-      ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1
-        (ConnectedComponents.coe_eq_coe'.2 hy)
+      connectedComponent (Quotient.mk (orbitRel K X) x) := by
+  refine (continuous_quot_mk.image_connectedComponent_subset x).antisymm fun z hz ↦ ?_
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective z
+  obtain ⟨k, hk⟩ := ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1
+    (ConnectedComponents.coe_eq_coe'.2 hz)
+  exact ⟨k • y, ConnectedComponents.coe_eq_coe'.1 hk, orbitRel.Quotient.quotient_smul_eq⟩
 
 end MulAction
 
@@ -594,7 +573,7 @@ theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopolo
 
 end ConnectedComponents
 
-/-! ### Spaces with open components -/
+/-! ### The quotient of a component by its stabilizer -/
 
 namespace ConnectedComponents
 
@@ -675,42 +654,18 @@ theorem orbitRelQuotientMap_toSubMulAction_injective (c : ConnectedComponents X)
   (c.toSubMulAction G).orbitRelQuotientMap_injective fun _ _ hx hgx ↦
     mem_stabilizer_of_mk_eq (mem_toSubMulAction.1 hx) (mem_toSubMulAction.1 hgx)
 
-/-- If the components of `X` are open, the orbit space of a component `c` by its stabilizer is an
-open subspace of the orbit space of `X`. -/
-theorem isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
-    [DiscreteTopology (ConnectedComponents X)] (c : ConnectedComponents X) :
-    IsOpenEmbedding (c.toSubMulAction G).orbitRelQuotientMap :=
-  (c.toSubMulAction G).isOpenEmbedding_orbitRelQuotientMap
-    (coe_toSubMulAction (G := G) c ▸ (isOpen_discrete {c}).preimage continuous_coe)
+/-- If the component `c` of `X` is open, its orbit space by its stabilizer is an open subspace of
+the orbit space of `X`. -/
+theorem isOpenEmbedding_orbitRelQuotientMap_toSubMulAction {c : ConnectedComponents X}
+    (hc : IsOpen (mk ⁻¹' {c} : Set X)) : IsOpenEmbedding (c.toSubMulAction G).orbitRelQuotientMap :=
+  (c.toSubMulAction G).isOpenEmbedding_orbitRelQuotientMap (coe_toSubMulAction (G := G) c ▸ hc)
     fun _ _ hx hgx ↦ mem_stabilizer_of_mk_eq (mem_toSubMulAction.1 hx) (mem_toSubMulAction.1 hgx)
-
-variable [TotallyDisconnectedSpace (orbitRel.Quotient G (ConnectedComponents X))]
-
-/-- **The components of the orbit space are the orbits of components**, for every group acting by
-continuous maps such that the space of component orbits is totally disconnected, for instance on a
-space with open components. In `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff` the group is
-compact instead. -/
-theorem mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace {x y : X} :
-    (mk (Quotient.mk (orbitRel G X) x) : ConnectedComponents (orbitRel.Quotient G X)) =
-      mk (Quotient.mk (orbitRel G X) y) ↔ ∃ g : G, g • mk x = mk y := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, hg⟩ ↦ mk_quotientMk_eq_of_smul_mk_eq hg⟩
-  rw [← orbitRelQuotientMap_mk, ← orbitRelQuotientMap_mk] at h
-  exact TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1
-    (orbitRelQuotientMap_bijective.1 h)
-
-/-- If the space of component orbits is totally disconnected, the image in the orbit space of the
-component of `x` is the connected component of the orbit of `x`. -/
-theorem range_orbitRelQuotientMap_toSubMulAction (x : X) :
-    range ((mk x).toSubMulAction G).orbitRelQuotientMap =
-      connectedComponent (Quotient.mk (orbitRel G X) x) := by
-  rw [SubMulAction.range_orbitRelQuotientMap, coe_toSubMulAction_mk]
-  refine image_quotientMk_connectedComponent_of_forall_exists_smul_mem fun y hy ↦ ?_
-  simpa only [smul_mk, coe_eq_coe'] using
-    mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace.1 (coe_eq_coe'.2 hy)
 
 end Slice
 
 end ConnectedComponents
+
+/-! ### Homogeneous spaces -/
 
 open MulAction in
 /-- **The components of a homogeneous space.** Let `G` be a topological group whose identity

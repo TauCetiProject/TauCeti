@@ -165,7 +165,8 @@ theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints)
     (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     IsOpenEmbedding (componentMap K c a) :=
   have := QuotientGroup.discreteTopology hK
-  componentMap_eq (K := K) c a ▸ (BalancedProduct.isOpenEmbedding_componentMap c _).comp
+  componentMap_eq (K := K) c a ▸ (BalancedProduct.isOpenEmbedding_componentMap
+    ((isOpen_discrete {c}).preimage ConnectedComponents.continuous_coe) _).comp
     (orbitRelQuotientHomeomorphOfEq _ c).isOpenEmbedding
 
 /-! ### Change of representatives -/

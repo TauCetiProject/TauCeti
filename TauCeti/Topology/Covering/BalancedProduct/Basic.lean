@@ -10,6 +10,7 @@ public import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Topology.Covering.Quotient
+import TauCeti.Topology.Maps.OpenQuotient
 import Mathlib.Tactic.Group
 
 /-!
@@ -415,6 +416,11 @@ theorem orbitProj_injective [Subsingleton E] :
 theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
     Continuous fun p : E × A ↦ mk G p.1 p.2 :=
   continuous_quotient_mk'
+
+/-- A balanced product of discrete spaces is discrete. -/
+instance instDiscreteTopology [TopologicalSpace E] [DiscreteTopology E] [TopologicalSpace A]
+    [DiscreteTopology A] : DiscreteTopology (BalancedProduct G E A) :=
+  isQuotientMap_quotient_mk'.discreteTopology
 
 /-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels is continuous. -/
 theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :

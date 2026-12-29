@@ -11,14 +11,14 @@ public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Homeomorph.Sigma
-import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # The connected components of a balanced product
 
 Let a group `G` act by homeomorphisms on a space `E` whose connected components are open, and let
 `A` be a discrete `G`-set. This file decomposes the balanced product `E ×_G A` into its connected
-components.
+components. The set of components is described more generally, if `π₀(E) ×_G A` is totally
+disconnected.
 
 For a component `c` of `E` and a label `a`, let `Γ` be the stabilizer of `c` in the stabilizer `G_a`
 of `a`. The map `[e] ↦ [e, a]` identifies `Γ\c` with a connected component of `E ×_G A`, and every
@@ -43,8 +43,9 @@ This refines the decomposition of `E ×_G A` into the pieces `G_a\E`
 * `TauCeti.BalancedProduct.range_componentMap`: the image of `Γ\c` is a fibre of `componentClass`.
 * `TauCeti.BalancedProduct.componentMap_injective`: the map `Γ\c → E ×_G A` is injective.
 * `TauCeti.BalancedProduct.isOpenEmbedding_componentMap` and
-  `TauCeti.BalancedProduct.range_componentMap_coe`: `Γ\c` is an open subspace of `E ×_G A`, and it
-  is a connected component.
+  `TauCeti.BalancedProduct.range_componentMap_coe`: `Γ\c` is an open subspace of `E ×_G A` if `c` is
+  open and `A` is discrete, and its image is a connected component if `π₀(E) ×_G A` is totally
+  disconnected.
 * `TauCeti.BalancedProduct.finite_connectedComponents`: if `E` has finitely many components and `A`
   has finitely many orbits, `E ×_G A` has finitely many components.
 * `TauCeti.BalancedProduct.componentClass_eq_componentClass_iff`: two points lie in the same
@@ -199,39 +200,51 @@ instance finite_connectedComponents [TopologicalSpace A] [Finite (ConnectedCompo
   refine ⟨((g • e : E), Quotient.mk _ b), ((hcont _).connectedComponentsMap_mk _).trans ?_⟩
   rw [mk_smul_left, ← hg, inv_smul_smul]
 
-variable [DiscreteTopology (ConnectedComponents E)] [TopologicalSpace A] [DiscreteTopology A]
+variable [TopologicalSpace A]
 
-/-- If the connected components of `E` are open and the labels are discrete, the quotient `Γ\c` is
+/-- If the connected component `c` of `E` is open and the labels are discrete, the quotient `Γ\c` is
 an open subspace of `E ×_G A`. -/
-theorem isOpenEmbedding_componentMap (c : ConnectedComponents E) (a : A) :
+theorem isOpenEmbedding_componentMap [DiscreteTopology A] {c : ConnectedComponents E}
+    (hc : IsOpen (ConnectedComponents.mk ⁻¹' {c} : Set E)) (a : A) :
     IsOpenEmbedding (componentMap (G := G) c a) :=
   (isOpenEmbedding_orbitRelQuotientStabilizerMap a).comp
-    c.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
+    (ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction hc)
 
 /-! ### The connected components -/
 
-/-- If the connected components of `E` are open and the labels are discrete, two points of `E ×_G A`
-have the same class in `π₀(E) ×_G A` exactly when they lie in the same connected component. -/
+/-- The projection `E ×_G A → π₀(E) ×_G A` is continuous. -/
+@[fun_prop]
+theorem continuous_componentClass :
+    Continuous (componentClass : BalancedProduct G E A → _) :=
+  MulActionHom.continuous_orbitRelQuotientMap _ <|
+    ConnectedComponents.continuous_coe.prodMap continuous_id
+
+section TotallyDisconnected
+
+variable [TotallyDisconnectedSpace (BalancedProduct G (ConnectedComponents E) A)]
+
+/-- If `π₀(E) ×_G A` is totally disconnected, for instance if the connected components of `E` are
+open and the labels are discrete, two points of `E ×_G A` have the same class in `π₀(E) ×_G A`
+exactly when they lie in the same connected component. -/
 theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
     componentClass z = componentClass w ↔
       (z : ConnectedComponents (BalancedProduct G E A)) = w := by
-  have : ContinuousConstSMul G A := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  -- The components of `E × A` are the open sets `c × {a}`.
-  have : DiscreteTopology (ConnectedComponents (E × A)) :=
-    ConnectedComponents.discreteTopology_iff.2 fun p ↦ connectedComponent_prod p.1 p.2 ▸
-      (ConnectedComponents.discreteTopology_iff.1 inferInstance p.1).prod (isOpen_discrete _)
-  have : DiscreteTopology (orbitRel.Quotient G (ConnectedComponents (E × A))) :=
-    isQuotientMap_quotient_mk'.discreteTopology
+  refine ⟨fun h ↦ ?_, fun h ↦
+    continuous_componentClass.image_eq_of_connectedComponent_eq z w
+      (ConnectedComponents.coe_eq_coe.1 h)⟩
   induction z using ind with | h e a
   induction w using ind with | h e' a'
-  rw [componentClass_mk, componentClass_mk, eq_comm, mk_eq_mk_iff,
-    ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace]
-  simp only [ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe', connectedComponent_prod,
-    connectedComponent_eq_singleton, mem_prod, mem_singleton_iff, Prod.smul_fst, Prod.smul_snd]
+  rw [componentClass_mk, componentClass_mk] at h
+  obtain ⟨g, hg, rfl⟩ := mk_eq_mk_iff.1 h
+  -- The points `e` and `g e'` lie in one component of `E`, and the map `[·, g a']` is continuous.
+  have hcont : Continuous fun e : E ↦ mk G e (g • a') := continuous_mk.comp (.prodMk_left _)
+  rw [← hcont.connectedComponentsMap_mk, ← hg, ConnectedComponents.smul_mk,
+    hcont.connectedComponentsMap_mk, mk_smul_left, inv_smul_smul]
 
-/-- **The connected components of a balanced product.** If the connected components of `E` are open
-and the labels are discrete, the connected component of `[e, a]` is the image of the quotient `Γ\c`
-of the connected component `c` of `e`. -/
+/-- **The connected components of a balanced product.** If `π₀(E) ×_G A` is totally
+disconnected, for instance if the connected components of `E` are open and the labels are discrete,
+the connected component of `[e, a]` is the image of the quotient `Γ\c` of the connected component
+`c` of `e`. -/
 theorem range_componentMap_coe (e : E) (a : A) :
     range (componentMap (G := G) (e : ConnectedComponents E) a) =
       connectedComponent (mk G e a) := by
@@ -239,9 +252,9 @@ theorem range_componentMap_coe (e : E) (a : A) :
   rw [range_componentMap, mem_preimage, mem_singleton_iff, ← componentClass_mk,
     componentClass_eq_componentClass_iff, ConnectedComponents.coe_eq_coe']
 
-/-- **The set of connected components of a balanced product.** If the connected components of `E`
-are open and the labels are discrete, the connected components of `E ×_G A` form the balanced
-product `π₀(E) ×_G A`. -/
+/-- **The set of connected components of a balanced product.** If `π₀(E) ×_G A` is totally
+disconnected, for instance if the connected components of `E` are open and the labels are discrete,
+it is the set of connected components of `E ×_G A`. -/
 def connectedComponentsEquiv :
     ConnectedComponents (BalancedProduct G E A) ≃ BalancedProduct G (ConnectedComponents E) A :=
   Setoid.surjectiveKerEqEquiv (connectedComponentSetoid _)
@@ -264,9 +277,11 @@ theorem connectedComponentsEquiv_symm_mk (e : E) (a : A) :
     connectedComponentsEquiv.symm (mk G (e : ConnectedComponents E) a) = mk G e a := by
   rw [Equiv.symm_apply_eq, connectedComponentsEquiv_coe, componentClass_mk]
 
+end TotallyDisconnected
+
 /-! ### The decomposition -/
 
-variable {ι : Type*}
+variable [DiscreteTopology (ConnectedComponents E)] [DiscreteTopology A] {ι : Type*}
 
 /-- **The decomposition of a balanced product into connected components.** Suppose that the
 connected components of `E` are open and the labels are discrete, and let `(c i, a i)` represent the
@@ -277,7 +292,8 @@ def sigmaComponentHomeomorph (c : ι → ConnectedComponents E) (a : ι → A)
     (h : Function.Bijective fun i ↦ mk G (c i) (a i)) :
     (Σ i, orbitRel.Quotient (stabilizer (stabilizer G (a i)) (c i))
       ((c i).toSubMulAction (stabilizer G (a i)))) ≃ₜ BalancedProduct G E A :=
-  (isOpenEmbedding_sigma (fun i ↦ isOpenEmbedding_componentMap (c i) (a i)) fun i j hij ↦ by
+  (isOpenEmbedding_sigma (fun i ↦ isOpenEmbedding_componentMap
+    ((isOpen_discrete {c i}).preimage ConnectedComponents.continuous_coe) (a i)) fun i j hij ↦ by
     rw [Function.onFun, range_componentMap, range_componentMap]
     exact (disjoint_singleton.2 (h.1.ne hij)).preimage _).isEmbedding.toHomeomorphOfSurjective
       fun z ↦ by

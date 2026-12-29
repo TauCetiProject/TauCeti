@@ -322,28 +322,19 @@ the same component exactly when their imaginary parts have the same sign. -/
 theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
     (z : ConnectedComponents UpperLowerHalfPlane) = w ↔
       (0 < (z : ℂ).im ↔ 0 < (w : ℂ).im) := by
-  -- The upper half-plane is connected as the image of `ℍ`.
-  have hpos {z w : UpperLowerHalfPlane} (hz : 0 < (z : ℂ).im) (hw : 0 < (w : ℂ).im) :
-      (z : ConnectedComponents UpperLowerHalfPlane) = w := by
-    have h (z : UpperLowerHalfPlane) (hz : 0 < (z : ℂ).im) : ofUpperHalfPlane ⟨z, hz⟩ = z := ext rfl
-    rw [← h z hz, ← h w hw, ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk,
-      ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk, Subsingleton.elim
-        (ConnectedComponents.mk (⟨z, hz⟩ : ℍ)) (ConnectedComponents.mk ⟨w, hw⟩)]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- The imaginary part has no zero, so its sign is constant on a component.
     have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
     rw [← sign_eq_one_iff, ← sign_eq_one_iff,
       isPreconnected_connectedComponent.sign_eq_of_continuousOn him.continuousOn
         (fun z _ ↦ z.im_ne_zero) (ConnectedComponents.coe_eq_coe'.1 h) mem_connectedComponent]
-  · rcases z.im_ne_zero.lt_or_gt with hz | hz
-    · -- A matrix of negative determinant exchanges the two half-planes.
-      have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
-      have hJ : J.det.val < 0 := by simp
-      refine MulAction.injective J ?_
-      simp only [ConnectedComponents.smul_mk]
-      exact hpos ((im_smul_pos_iff J z).2 (mul_pos_of_neg_of_neg hJ hz))
-        ((im_smul_pos_iff J w).2 (mul_pos_of_neg_of_neg hJ hw))
-    · exact hpos hz (h.1 hz)
+  · -- The two half-planes are convex. By definition `ℍ^±` is the subtype of `{z : ℂ | z.im ≠ 0}`.
+    rcases z.im_ne_zero.lt_or_gt with hz | hz
+    · have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
+      exact (convex_halfSpace_im_lt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne) hz hw
+    · exact (convex_halfSpace_im_gt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne') hz (h.1 hz)
 
 /-- The stabilizer in `GL(2, ℝ)` of a connected component of `ℍ^±` is the group of matrices of
 positive determinant. -/
