@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.TriangleGroup.Signatures
 import TauCeti.Algebra.Order.Field.OrbifoldDeficit
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.Sort
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -543,9 +542,8 @@ theorem r_le_four_mul_genusOfOrder_sub_one_div_sub_add {n : ℕ} (hn : 0 < n) :
     (σ.r : ℚ) ≤ 4 * (σ.genusOfOrder n - 1) / n - 4 * σ.h + 4 := by
   have hn : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have h : 4 * (σ.genusOfOrder n - 1) / n = 2 * σ.mu := by
-    rw [genusOfOrder_def]
-    field_simp
-    ring
+    rw [div_eq_iff hn]
+    linarith [σ.two_mul_genusOfOrder_sub_two n]
   have := σ.le_mu
   rw [h]
   linarith

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Rat
-public import Mathlib.Data.Set.Finite.List
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import TauCeti.Data.Rat.Lemmas
