@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.GroupTheory.GroupExtension.Gauge
-import TauCeti.GroupTheory.GroupExtension.KernelMap
+import TauCeti.GroupTheory.GroupExtension.KernelMap.Basic
 import TauCeti.GroupTheory.GroupExtension.Lift
 import Mathlib.Tactic.Group
 

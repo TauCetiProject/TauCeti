@@ -144,6 +144,11 @@ noncomputable def toProjectiveResolution : ProjectiveResolution M := by
       exact inferInstanceAs (Projective (r.termObj n)))
     inferInstance r.exact_complex_d_one_zero r.complex_exactAt_succ
 
+/-- When the scalar pieces decompose the algebra, the categorical projective resolution
+retains the original chain complex. -/
+theorem toProjectiveResolution_complex : r.toProjectiveResolution.complex = r.complex := by
+  rw [toProjectiveResolution, ChainComplex.toProjectiveResolution_complex]
+
 /-- The terms of the categorical resolution are the original graded modules. -/
 noncomputable def toProjectiveResolutionXIso (n : ℕ) :
     r.toProjectiveResolution.complex.X n ≅ r.termObj n :=

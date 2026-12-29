@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
-public import TauCeti.Analysis.Sobolev.Torus.Basic
+public import TauCeti.Analysis.Sobolev.Torus.BesselPotentialSpace
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Periodic Bessel-potential spaces between periodic Besov spaces
@@ -66,6 +67,13 @@ and the frequency series is comparable to `∑ₙ ((1 + ‖n‖²)^{s/2})² ‖c
 (`TauCeti.UnitAddTorus.hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq`). This is the periodic
 counterpart of `TemperedDistribution.memBesov_two_two_iff_memSobolev` on `ℝᵈ`.
 
+The norm bounds make the inclusions continuous linear maps between the Banach spaces
+`TauCeti.UnitAddTorus.BesovSpace` and `TauCeti.UnitAddTorus.BesselPotentialSpace`,
+
+`B^s_{p,1}(𝕋ᵈ) → H^{s,p}(𝕋ᵈ) → B^s_{p,∞}(𝕋ᵈ)` and `H^{s,p}(𝕋ᵈ) → H^{s',p}(𝕋ᵈ)` for `s' ≤ s`,
+
+which keep the Fourier coefficients and whose norms are bounded uniformly in `p`.
+
 As in `TauCeti.UnitAddTorus.MemBesov`, `Lᵖ(𝕋ᵈ)` is taken for the product of the Haar probability
 measures on the circle factors.
 
@@ -86,6 +94,12 @@ measures on the circle factors.
   `TauCeti.UnitAddTorus.exists_tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp_le_of_mFourierCoeff_eq`
   and
   `exists_norm_sq_le_mul_tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp_of_mFourierCoeff_eq`.
+* `TauCeti.UnitAddTorus.BesselPotentialSpace.toBesovSpace`: the continuous inclusion
+  `H^{s,p}(𝕋ᵈ) → B^s_{p,∞}(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.BesovSpace.toBesselPotentialSpace`: the continuous inclusion
+  `B^s_{p,1}(𝕋ᵈ) → H^{s,p}(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.BesselPotentialSpace.inclusion`: the continuous inclusion
+  `H^{s,p}(𝕋ᵈ) → H^{s',p}(𝕋ᵈ)` for `s' ≤ s`.
 
 ## References
 
@@ -136,8 +150,7 @@ theorem exists_rpow_mul_norm_littlewoodPaleyBlockLp_le_of_mFourierCoeff_eq (s : 
       -- The Bessel weights of orders `-s` and `s` are inverse to each other.
       have hw : (((1 + ‖latticePoint n‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) *
           (((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) = 1 := by
-        rw [← Complex.ofReal_mul, ← Real.rpow_add (by positivity), neg_div, neg_add_cancel,
-          Real.rpow_zero, Complex.ofReal_one]
+        rw [← Complex.ofReal_mul, one_add_norm_sq_rpow_neg_mul_rpow, Complex.ofReal_one]
       rw [mFourierCoeff_littlewoodPaleyBlockLp, hf n, ← mul_assoc, hσ j]
       linear_combination (-(φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n) * hw
   -- `2^{js} 2^{-js} = 1`.
@@ -374,5 +387,186 @@ theorem exists_norm_sq_le_mul_tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp_of_mF
   rw [tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp, ← hf'.tsum_eq, ← tsum_mul_left]
   exact hf'.summable.tsum_le_tsum (fun n ↦ (hC c n).2)
     ((summable_tsum_sq_rpow_mul_of_mFourierCoeff_eq (φ := φ) hf).mul_left C)
+
+/-! ### The continuous inclusions -/
+
+variable [Fact (1 ≤ p)]
+
+variable (φ) in
+/-- The `B^s_{p,∞}(𝕋ᵈ)` norm of a formal Fourier series is at most a constant multiple of its
+`H^{s,p}(𝕋ᵈ)` norm, uniformly in `p`. -/
+private theorem exists_norm_besovSpace_le_of_coeff_eq (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesselPotentialSpace d s p)
+      (v : BesovSpace φ s p ∞), v.coeff = u.coeff → ‖v‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_rpow_mul_norm_littlewoodPaleyBlockLp_le_of_mFourierCoeff_eq φ s
+  refine ⟨C, hC, fun p _ u v huv ↦ ?_⟩
+  rw [BesovSpace.norm_eq_ciSup, ← u.norm_toLp, huv]
+  exact ciSup_le (h p u.coeff u.toLp u.mFourierCoeff_toLp)
+
+variable (φ) in
+/-- The `H^{s,p}(𝕋ᵈ)` norm of a formal Fourier series is at most a constant multiple of its
+`B^s_{p,1}(𝕋ᵈ)` norm, uniformly in `p`. -/
+private theorem exists_norm_besselPotentialSpace_le_of_coeff_eq (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesovSpace φ s p 1)
+      (v : BesselPotentialSpace d s p), v.coeff = u.coeff → ‖v‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_mFourierCoeff_eq_and_norm_le_tsum_of_memBesov φ s
+  refine ⟨C, hC, fun p _ u v huv ↦ ?_⟩
+  obtain ⟨f, hf, hfu⟩ := h p u.coeff u.memBesov_coeff
+  -- `f` is the Bessel potential of `v`, since both have the same Fourier coefficients.
+  have hv : v = ⟨u.coeff, f, hf⟩ := BesselPotentialSpace.ext huv
+  rw [hv, ← BesselPotentialSpace.norm_toLp, BesovSpace.norm_eq_tsum_rpow ENNReal.one_ne_top]
+  simpa using hfu
+
+namespace BesselPotentialSpace
+
+variable (φ) in
+/-- **The inclusion `H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)`**, as a continuous linear map that keeps the
+Fourier coefficients. Its norm is bounded uniformly in `p`
+(`TauCeti.UnitAddTorus.BesselPotentialSpace.exists_norm_toBesovSpace_le`). At the level of the
+predicates this is `TauCeti.UnitAddTorus.MemSobolev.memBesov`. -/
+def toBesovSpace : BesselPotentialSpace d s p →L[ℂ] BesovSpace φ s p ∞ :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun u := ⟨u.coeff, u.memSobolev_coeff.memBesov φ⟩
+      map_add' _ _ := BesovSpace.ext rfl
+      map_smul' _ _ := BesovSpace.ext rfl } <| by
+    obtain ⟨C, -, hC⟩ := exists_norm_besovSpace_le_of_coeff_eq φ s
+    exact ⟨C, fun u ↦ hC p u _ rfl⟩
+
+@[simp]
+theorem coeff_toBesovSpace (u : BesselPotentialSpace d s p) :
+    (toBesovSpace φ u).coeff = u.coeff := (rfl)
+
+/-- The inclusion `H^{s,p}(𝕋ᵈ) → B^s_{p,∞}(𝕋ᵈ)` is injective. -/
+theorem toBesovSpace_injective :
+    Function.Injective (toBesovSpace φ : BesselPotentialSpace d s p → BesovSpace φ s p ∞) :=
+  fun u v h ↦ ext <| by simpa using congrArg BesovSpace.coeff h
+
+variable (φ) in
+/-- **`H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)`, uniformly in `p`.** There is `C ≥ 0`, depending only on `φ`
+and `s`, with `‖u‖_{B^s_{p,∞}} ≤ C ‖u‖_{H^{s,p}}` for every `1 ≤ p ≤ ∞`. -/
+theorem exists_norm_toBesovSpace_le (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesselPotentialSpace d s p),
+      ‖toBesovSpace φ u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_norm_besovSpace_le_of_coeff_eq φ s
+  exact ⟨C, hC, fun p _ u ↦ h p u _ (coeff_toBesovSpace u)⟩
+
+end BesselPotentialSpace
+
+namespace BesovSpace
+
+/-- **The inclusion `B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ)`**, as a continuous linear map that keeps the
+Fourier coefficients. Its norm is bounded uniformly in `p`
+(`TauCeti.UnitAddTorus.BesovSpace.exists_norm_toBesselPotentialSpace_le`). At the level of the
+predicates this is `TauCeti.UnitAddTorus.MemBesov.memSobolev`. -/
+def toBesselPotentialSpace : BesovSpace φ s p 1 →L[ℂ] BesselPotentialSpace d s p :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun u := u.memBesov_coeff.memSobolev.toBesselPotentialSpace
+      map_add' _ _ := BesselPotentialSpace.ext (by simp)
+      map_smul' _ _ := BesselPotentialSpace.ext (by simp) } <| by
+    obtain ⟨C, -, hC⟩ := exists_norm_besselPotentialSpace_le_of_coeff_eq φ s
+    exact ⟨C, fun u ↦ hC p u _ (MemSobolev.coeff_toBesselPotentialSpace _)⟩
+
+@[simp]
+theorem coeff_toBesselPotentialSpace (u : BesovSpace φ s p 1) :
+    (toBesselPotentialSpace u).coeff = u.coeff :=
+  MemSobolev.coeff_toBesselPotentialSpace _
+
+/-- The inclusion `B^s_{p,1}(𝕋ᵈ) → H^{s,p}(𝕋ᵈ)` is injective. -/
+theorem toBesselPotentialSpace_injective :
+    Function.Injective (toBesselPotentialSpace : BesovSpace φ s p 1 → BesselPotentialSpace d s p) :=
+  fun u v h ↦ ext <| by simpa using congrArg BesselPotentialSpace.coeff h
+
+variable (φ) in
+/-- **`B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ)`, uniformly in `p`.** There is `C ≥ 0`, depending only on `φ`
+and `s`, with `‖u‖_{H^{s,p}} ≤ C ‖u‖_{B^s_{p,1}}` for every `1 ≤ p ≤ ∞`. -/
+theorem exists_norm_toBesselPotentialSpace_le (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesovSpace φ s p 1),
+      ‖toBesselPotentialSpace u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_norm_besselPotentialSpace_le_of_coeff_eq φ s
+  exact ⟨C, hC, fun p _ u ↦ h p u _ (coeff_toBesselPotentialSpace u)⟩
+
+/-- The composite `B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)` is the inclusion of the Besov
+scale. -/
+@[simp]
+theorem toBesovSpace_toBesselPotentialSpace (u : BesovSpace φ s p 1) :
+    BesselPotentialSpace.toBesovSpace φ (toBesselPotentialSpace u) =
+      inclusion φ p le_rfl le_top u :=
+  ext (by simp)
+
+end BesovSpace
+
+namespace BesselPotentialSpace
+
+variable {s' s'' : ℝ}
+
+/-- For `s' ≤ s` the `H^{s',p}(𝕋ᵈ)` norm of a formal Fourier series is at most a constant multiple
+of its `H^{s,p}(𝕋ᵈ)` norm, uniformly in `p`: for `s' < s` pass through
+`B^s_{p,∞}(𝕋ᵈ) ⊆ B^{s'}_{p,1}(𝕋ᵈ)`. -/
+private theorem exists_norm_le_of_coeff_eq_of_le (hs : s' ≤ s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesselPotentialSpace d s p)
+      (v : BesselPotentialSpace d s' p), v.coeff = u.coeff → ‖v‖ ≤ C * ‖u‖ := by
+  rcases hs.eq_or_lt with rfl | hs
+  · exact ⟨1, zero_le_one, fun p _ u v h ↦ by rw [ext h, one_mul]⟩
+  · let φ : ContDiffBump (0 : EuclideanSpace ℝ d) := default
+    obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_toBesovSpace_le φ s
+    obtain ⟨C₂, hC₂, h₂⟩ := BesovSpace.exists_norm_toBesselPotentialSpace_le φ s'
+    have hr : 0 ≤ (1 - (2 : ℝ) ^ (s' - s))⁻¹ := inv_nonneg.2 (sub_nonneg.2
+      (Real.rpow_le_one_of_one_le_of_nonpos one_le_two (sub_nonpos.2 hs.le)))
+    refine ⟨C₂ * ((1 - 2 ^ (s' - s))⁻¹ * C₁), by positivity, fun p _ u v h ↦ ?_⟩
+    have hv : v = BesovSpace.toBesselPotentialSpace
+        (BesovSpace.inclusionOfLT φ p ∞ 1 hs (toBesovSpace φ u)) := ext (by simpa using h)
+    calc ‖v‖ ≤ C₂ * ((1 - 2 ^ (s' - s))⁻¹ * (C₁ * ‖u‖)) := by
+          rw [hv]
+          refine (h₂ p _).trans ?_
+          gcongr
+          exact (BesovSpace.norm_inclusionOfLT_le hs _).trans (by gcongr; exact h₁ p u)
+      _ = C₂ * ((1 - 2 ^ (s' - s))⁻¹ * C₁) * ‖u‖ := by ring
+
+variable (p) in
+/-- **Monotonicity of the periodic Bessel-potential scale.** For `s' ≤ s` the inclusion
+`H^{s,p}(𝕋ᵈ) ⊆ H^{s',p}(𝕋ᵈ)`, as a continuous linear map that keeps the Fourier coefficients. Its
+norm is bounded uniformly in `p`
+(`TauCeti.UnitAddTorus.BesselPotentialSpace.exists_norm_inclusion_le`). At the level of the
+predicate this is `TauCeti.UnitAddTorus.MemSobolev.of_le`. -/
+def inclusion (hs : s' ≤ s) : BesselPotentialSpace d s p →L[ℂ] BesselPotentialSpace d s' p :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun u := (u.memSobolev_coeff.of_le hs).toBesselPotentialSpace
+      map_add' _ _ := ext (by simp)
+      map_smul' _ _ := ext (by simp) } <| by
+    obtain ⟨C, -, hC⟩ := exists_norm_le_of_coeff_eq_of_le (d := d) hs
+    exact ⟨C, fun u ↦ hC p u _ (MemSobolev.coeff_toBesselPotentialSpace _)⟩
+
+@[simp]
+theorem coeff_inclusion (hs : s' ≤ s) (u : BesselPotentialSpace d s p) :
+    (inclusion p hs u).coeff = u.coeff :=
+  MemSobolev.coeff_toBesselPotentialSpace _
+
+/-- The inclusion `H^{s,p}(𝕋ᵈ) → H^{s',p}(𝕋ᵈ)` is injective. -/
+theorem inclusion_injective (hs : s' ≤ s) :
+    Function.Injective
+      (inclusion p hs : BesselPotentialSpace d s p → BesselPotentialSpace d s' p) :=
+  fun u v h ↦ ext <| by simpa using congrArg coeff h
+
+/-- The inclusion of `H^{s,p}(𝕋ᵈ)` into itself is the identity. -/
+@[simp]
+theorem inclusion_self (u : BesselPotentialSpace d s p) : inclusion p le_rfl u = u :=
+  ext (by simp)
+
+/-- Inclusions between periodic Bessel-potential spaces compose. -/
+@[simp]
+theorem inclusion_inclusion (hs : s' ≤ s) (hs' : s'' ≤ s') (u : BesselPotentialSpace d s p) :
+    inclusion p hs' (inclusion p hs u) = inclusion p (hs'.trans hs) u :=
+  ext (by simp)
+
+variable (d) in
+/-- **`H^{s,p}(𝕋ᵈ) ⊆ H^{s',p}(𝕋ᵈ)`, uniformly in `p`.** For `s' ≤ s` there is `C ≥ 0`, depending
+only on `d`, `s` and `s'`, with `‖u‖_{H^{s',p}} ≤ C ‖u‖_{H^{s,p}}` for every `1 ≤ p ≤ ∞`. -/
+theorem exists_norm_inclusion_le (hs : s' ≤ s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : BesselPotentialSpace d s p),
+      ‖inclusion p hs u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_norm_le_of_coeff_eq_of_le (d := d) hs
+  exact ⟨C, hC, fun p _ u ↦ h p u _ (coeff_inclusion hs u)⟩
+
+end BesselPotentialSpace
 
 end TauCeti.UnitAddTorus

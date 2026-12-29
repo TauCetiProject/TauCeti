@@ -93,14 +93,8 @@ theorem not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul
     ¬ ∃ r' : ℝ≥0, ∀ s t, s ≤ t →
       HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r' * (t - s))) P := by
   rintro ⟨r', h⟩
-  have hK0 : ∀ᵐ ω ∂P, K 0 ω = 0 := by
-    have h0 := hK 0
-    rw [mul_zero, poissonMeasure_zero] at h0
-    exact h0.ae_eq_of_dirac
-  refine PoissonMicroscopic.not_forall_hasLaw_two_mul_poissonMeasure hK hr r'
-    fun t ↦ (tsub_zero t ▸ h 0 t zero_le).congr ?_
-  filter_upwards [hK0, hY 0, hY t] with ω h0 hY0 hYt
-  simp [← hY0, ← hYt, h0]
+  exact PoissonMicroscopic.not_forall_hasLaw_two_mul_sub_poissonMeasure hK hr r'
+    fun s t hst ↦ (h s t hst).congr ((hY t).sub (hY s))
 
 /-- The jumps of twice a simple counting path have size `2`. -/
 example {f : ℝ≥0 → ℕ} (hf : IsSimpleCountingPath f) {t : ℝ≥0} (ht : ¬ ContinuousAt f t) :
