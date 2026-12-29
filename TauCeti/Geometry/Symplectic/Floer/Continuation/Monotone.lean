@@ -33,10 +33,8 @@ draws the conclusion in the extreme case.
 The set `B` in which the cylinders take their values is arbitrary, and may be all of `V`: a
 cylinder with ends at two periodic orbits is bounded
 (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`), so the energy estimate for
-compact sets applies to each cylinder separately. No regularity of the data is assumed, and none is
-claimed: the stationary cylinder need not be cut out transversely.
-
-The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
+compact sets applies to each cylinder separately. No transversality of the data is assumed, and
+none is claimed: the stationary cylinder need not be cut out transversely.
 
 ## References
 
@@ -96,7 +94,7 @@ theorem comp_snd_mem_connectingCylinderSet {H : ℝ × ℝ → V → ℝ} {x : �
   · rw [hzero, isComplexLinearMap_stdComplexLine_iff]
     simp
   · simp [floerEnergyDensity_def, hzero]
-  all_goals exact fun v hv ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hv
+  all_goals exact TendstoUniformly.const_left
 
 end NormedSpace
 

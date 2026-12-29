@@ -58,10 +58,11 @@ conclusions hold for every choice of them, so in particular for the Floer counts
 The Floer continuation system of the ball itself, made of the mod-two counts of Floer trajectories
 and continuation cylinders of the Hamiltonians `a ‖z‖²`, is built in
 `TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`
-(`TauCeti.ContinuationSystem.mulNormSq`). It is graded in this sense, so the theorem shows that its
-direct limit vanishes, with coefficients in any differential graded right module over a differential
-graded `ZMod 2`-algebra concentrated in degrees `≤ 0`, and with no boundedness hypothesis on the
-homology of the module.
+(`TauCeti.ContinuationSystem.mulNormSq`). It is graded in this sense, so, when the slopes are
+unbounded along a directed index set, the theorem shows that its direct limit vanishes
+(`TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_mulNormSq`), with coefficients
+in any differential graded right module over a differential graded `ZMod 2`-algebra concentrated
+in degrees `≤ 0`, and with no boundedness hypothesis on the homology of the module.
 
 The hypotheses on the slopes and on the dimension matter. The constant system with one generator
 of index `n (2 ⌊a / π⌋ + 1)` and the Kronecker continuation cocycles is graded by the constant
