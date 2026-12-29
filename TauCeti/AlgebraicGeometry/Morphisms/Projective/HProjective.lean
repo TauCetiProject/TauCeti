@@ -23,9 +23,10 @@ quasi-compact immersion, as in the second parts of Stacks, Tags 01W8 and 01VW.
 
 H-projectivity is stronger than projectivity in Tau Ceti's sense
 (`TauCeti.AlgebraicGeometry.IsProjective`, a closed subscheme of the projective bundle of a
-finite-type quasi-coherent module), which is local on the base: a disjoint union of projective
-spaces `ℙⁿ_k`, one over each point `sₙ` of a disjoint union of points, is projective over that union
-but not H-projective. Over the spectrum of a ring the two notions agree.
+finite-type quasi-coherent module), where the projective bundle need not be trivial and its fibre
+dimension may be unbounded: a disjoint union of projective spaces `ℙⁿ_k`, one over each point `sₙ`
+of an infinite disjoint union of points, is projective over that union but not H-projective. Over
+the spectrum of a ring the two notions agree.
 
 ## Main definitions
 
@@ -180,22 +181,6 @@ theorem isHProjective_iff_exists_isClosedImmersion_pullbackLift (f : X ⟶ S) :
   convert hi
   exact pullback.hom_ext (by simp) (by simp [hf])
 
-/-- Projective spaces over `S` on two equinumerous sets of coordinates are isomorphic over `S`:
-there is an isomorphism `ℙ^σ_S ⟶ ℙ^τ_S` commuting with the projections to `S`. -/
-private theorem exists_isIso_pullback_snd {σ τ : Type u} (e : σ ≃ τ) :
-    ∃ φ : pullback (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
-        (specULiftZIsTerminal.from S) ⟶
-      pullback (Proj.toSpecCoeff (homogeneousSubmodule τ (ULift.{u} ℤ)))
-        (specULiftZIsTerminal.from S),
-      IsIso φ ∧ φ ≫ pullback.snd _ _ = pullback.snd _ _ := by
-  let E := Proj.polynomialIsoOfEquiv (ULift.{u} ℤ) e
-  refine ⟨pullback.lift (pullback.fst _ _ ≫ E.hom) (pullback.snd _ _)
-      (by simp [E, pullback.condition]),
-    ⟨pullback.lift (pullback.fst _ _ ≫ E.inv) (pullback.snd _ _)
-      (by simp [E, pullback.condition]),
-      pullback.hom_ext (by simp) (by simp), pullback.hom_ext (by simp) (by simp)⟩,
-    pullback.lift_snd _ _ _⟩
-
 /-- **H-projectivity through `ℙⁿ_S`.** A morphism `f : X ⟶ S` is H-projective exactly when for some
 `n ≥ 0` it is the composite of a closed immersion into `ℙⁿ_S = Proj ℤ[x₀, …, xₙ] ×_ℤ S` and the
 projection to `S`. -/
@@ -215,9 +200,11 @@ theorem isHProjective_iff_exists_fin (f : X ⟶ S) :
     exact ⟨0, f ≫ inv (pullback.snd _ _), inferInstance, by simp⟩
   · have : Fintype σ := Fintype.ofFinite σ
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := σ))
-    obtain ⟨φ, _, hφ⟩ := exists_isIso_pullback_snd (S := S)
+    -- Renaming the coordinates gives an isomorphism `ℙ^σ_S ≅ ℙⁿ_S` over `S`.
+    let E := Proj.polynomialIsoOfEquiv (ULift.{u} ℤ)
       ((Fintype.equivFin σ).trans ((finCongr hn).trans Equiv.ulift.symm))
-    exact ⟨n, i ≫ φ, inferInstance, by rw [Category.assoc, hφ, hf]⟩
+    exact ⟨n, i ≫ pullback.map _ _ _ _ E.hom (𝟙 S) (𝟙 _) (by simp [E]) (by simp),
+      inferInstance, by simp [hf]⟩
 
 namespace IsHProjective
 
