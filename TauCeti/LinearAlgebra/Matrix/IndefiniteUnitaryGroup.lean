@@ -72,6 +72,8 @@ The basic structure of these groups is recorded here.
   `g ↦ b⁻¹ g b` from `unitaryGroupOf A` onto `unitaryGroupOf A'`.
 * `Matrix.unitaryGroupOf.transport`: for such `b` and `a b ∈ unitaryGroupOf A'`, the bijection
   `g ↦ a g b` from `unitaryGroupOf A` onto `unitaryGroupOf A'`.
+* `Matrix.unitaryGroupOf.transport_eq_frameEquiv`: for `t = 1` and `a = b⁻¹`,
+  `Matrix.unitaryGroupOf.transport` agrees with `Matrix.unitaryGroupOf.frameEquiv`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup p q R`: the group `U(p, q)` of invertible matrices
   preserving the Hermitian form of Gram matrix `diag(1, …, 1, -1, …, -1)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.fromBlocksHom`: the block-diagonal embedding of
@@ -369,6 +371,14 @@ theorem coe_transport_symm_apply (ht : t ≠ 0) (hb : star (b : Matrix n n R) * 
   obtain ⟨h, rfl⟩ := (transport ht hb hab).surjective g
   rw [Equiv.symm_apply_apply, coe_transport_apply]
   simp [Matrix.mul_assoc]
+
+/-- For `t = 1` and `a = b⁻¹`, `Matrix.unitaryGroupOf.transport` agrees with the change of frame
+`Matrix.unitaryGroupOf.frameEquiv`. -/
+theorem transport_eq_frameEquiv (hb : star (b : Matrix n n R) * ((1 : K) • A) * b = A')
+    (hab : b⁻¹ * b ∈ unitaryGroupOf A') (hx : star (b : Matrix n n R) * A * b = A') :
+    transport (one_ne_zero (α := K)) hb hab = (frameEquiv hx).toEquiv :=
+  Equiv.ext fun g ↦ unitaryGroupOf.ext <| by
+    simp [coe_transport_apply, coe_frameEquiv, Units.val_mul]
 
 end Congruence
 

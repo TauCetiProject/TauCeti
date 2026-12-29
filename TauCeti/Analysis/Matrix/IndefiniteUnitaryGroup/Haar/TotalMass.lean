@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Transport
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
@@ -49,6 +50,9 @@ expressions give `μ^c(U(n)) = vol U(n)`.
 
 * `Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`: for an invertible hermitian `A` and
   the Borel measurable structure on `U(A)`, `μ^{cd}_A` is a Haar measure.
+* `Matrix.unitaryGroupOf.measurePreserving_frameEquiv_compactDualMeasure`: for hermitian matrices
+  `A` and `B` with `xᴴ A x = B` and `|det A| = |det B|`, the change of frame `g ↦ x⁻¹ g x`
+  preserves the compact-dual measure.
 * `Matrix.unitaryGroupOf.cayleyMeasure_one_univ`: the Cayley measure of `U(n)` has total mass
   `vol U(n)`.
 * `Matrix.unitaryGroupOf.isProbabilityMeasure_compactDualMeasure_one`,
@@ -62,7 +66,12 @@ expressions give `μ^c(U(n)) = vol U(n)`.
 Adapted from `New.haarU` in `src/Lib/DiscreteSeries/Haar/CayleyChart.lean` and
 `New.isProbabilityMeasure_haarU` in `src/Lib/DiscreteSeries/Haar/TotalMass.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the Haar
-measure is normalised by `vol U(n)` in its definition. The volume of `U(n)` goes back to
+measure is normalised by `vol U(n)` in its definition.
+`Matrix.unitaryGroupOf.measurePreserving_frameEquiv_compactDualMeasure` is adapted from
+`New.DiscreteSeries.measurePreserving_frameEquiv` in `src/Lib/Weil/Periods/Grading.lean` of the
+same repository (revision `72fead102f663d5c7a407964a13dc0cf9d977207`), generalised from sign-form
+involutions to any hermitian matrices with equal determinant modulus. The volume of `U(n)` goes back
+to
 L. K. Hua, *Harmonic analysis of functions of several complex variables in the classical domains*,
 1963, Chapter III; see also I. G. Macdonald, *The volume of a compact Lie group*, Invent. Math. 56
 (1980).
@@ -105,6 +114,49 @@ theorem isHaarMeasure_compactDualMeasure (hA : A.IsHermitian) (hA' : IsUnit A) :
   have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue n) hA hA'
   Measure.IsHaarMeasure.smul _ (ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top)
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos n)).ne')
+
+/-- **Change of frame preserves the compact-dual measure** when `|det A| = |det B|`: for hermitian
+matrices `A` and `B` with `xᴴ A x = B` and `‖A.det‖ = ‖B.det‖`, the frame identification
+`g ↦ x⁻¹ g x` carries the compact-dual measure of `U(A)` to that of `U(B)`. -/
+theorem measurePreserving_frameEquiv_compactDualMeasure {B : Matrix (Fin n) (Fin n) ℂ}
+    {x : GL (Fin n) ℂ} [MeasurableSpace (unitaryGroupOf B)] [BorelSpace (unitaryGroupOf B)]
+    (hA : A.IsHermitian) (hx : star (x : Matrix (Fin n) (Fin n) ℂ) * A * x = B)
+    (hdet : ‖A.det‖ = ‖B.det‖) :
+    MeasurePreserving (frameEquiv hx) (compactDualMeasure A) (compactDualMeasure B) := by
+  have hb : star (x : Matrix (Fin n) (Fin n) ℂ) * ((1 : ℝ) • A) * x = B := by rwa [one_smul]
+  have hab : x⁻¹ * x ∈ unitaryGroupOf B := by rw [inv_mul_cancel]; exact one_mem _
+  have hfun : ⇑(transport (one_ne_zero (α := ℝ)) hb hab) = ⇑(frameEquiv hx) :=
+    congrArg DFunLike.coe (transport_eq_frameEquiv hb hab hx)
+  by_cases hA' : IsUnit A
+  · have hmp := measurePreserving_transport (skewHermitianLebesgue n) hA hA' one_ne_zero hb hab hdet
+    rw [compactDualMeasure_def, compactDualMeasure_def, ← hfun]
+    exact hmp.smul_measure _
+  · have hB' : ¬ IsUnit B := fun hB' ↦ hA' <| by
+      rw [isUnit_iff_isUnit_det] at hB' ⊢
+      have h1 : (star (x : Matrix (Fin n) (Fin n) ℂ) * A * x).det ≠ 0 := by
+        rw [hx]; exact hB'.ne_zero
+      simp only [det_mul, mul_ne_zero_iff] at h1
+      exact h1.1.2.isUnit
+    have hAinv : A⁻¹ = 0 := nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')
+    have hBinv : B⁻¹ = 0 := nonsing_inv_apply_not_isUnit B (mt (isUnit_iff_isUnit_det B).2 hB')
+    have hmeas : Measurable (frameEquiv hx) := by
+      rw [← hfun]
+      exact (continuous_transport one_ne_zero hb hab).measurable
+    have hdA : cayleyDensity A = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hAinv]
+    have hdB : cayleyDensity B = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hBinv]
+    have hcA : cayleyChartUnitary A = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
+      simp [cayleyChartUnitary_def, cayleyChart_eq, hAinv]
+    have hcB : cayleyChartUnitary B = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
+      simp [cayleyChartUnitary_def, cayleyChart_eq, hBinv]
+    have hmp : MeasurePreserving (frameEquiv hx)
+        (cayleyMeasure A (skewHermitianLebesgue n))
+        (cayleyMeasure B (skewHermitianLebesgue n)) := by
+      refine ⟨hmeas, ?_⟩
+      rw [cayleyMeasure_def, cayleyMeasure_def, hdA, hdB, hcA, hcB,
+        Measure.map_map hmeas measurable_const]
+      simp only [Function.comp_def, map_one]
+    rw [compactDualMeasure_def, compactDualMeasure_def]
+    exact hmp.smul_measure _
 
 end CompactDualMeasure
 
