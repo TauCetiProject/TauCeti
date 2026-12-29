@@ -21,7 +21,8 @@ import TauCeti.Topology.Homotopy.Extension.Finite
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
-point `y₀`, and `S` a twisting chain system on the spaces of broken trajectories. The DG Morse
+point `y₀`, and `S` a twisting chain system on the spaces of broken trajectories, recorded on
+countably many levels which avoid the critical values and are dense between them. The DG Morse
 complex (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex`) has coefficients in any DG local system
 on `(Y, y₀)`. For a map `p : Z → Y` there is the DG local system `C_*(F')` of the chains on the
 fibre at `y₀` of its Moore-path replacement (`TauCeti.fibrationLocalSystem`).
@@ -319,16 +320,20 @@ namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
 
+universe u
+
+section ExistsBrownModel
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u} [Countable ι]
   {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {k : Type u} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
 
@@ -347,6 +352,23 @@ theorem exists_brownModel_cocycle_eq (hS : hX.ExtendsToLatourCells hc S)
   exact ⟨hX.morseBrownModel h hf hc hdense hθ K Γ fun u w hu hw ↦
     hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting h hf
       hc hdense hθ K Γ (fun _ ↦ rfl) hν hΓ hθw u w hu hw, hX.morseBrownModel_cocycle ..⟩
+
+end ExistsBrownModel
+
+section HomologyIso
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
 
 include h in
 /-- **The fibration theorem for the DG Morse complex** (Barraud–Damian–Humilière–Oancea, Theorem
@@ -380,6 +402,8 @@ theorem exists_quasiIso_dgMorseComplex_naturality
   exact ⟨fun _ _ p ↦ hX.dgMorseFibrationComparison hf hdense hθ hc hN p, fun _ _ _ ↦ inferInstance,
     fun _ _ _ _ _ _ l hl ↦
       hX.dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison hf hdense hθ hc hN l hl⟩
+
+end HomologyIso
 
 end IsMorseSmale
 
