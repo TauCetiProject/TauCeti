@@ -98,7 +98,8 @@ theorem exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation :
   have hl : l ≫ W.projModelBaseChange ρ = g ≫ F := G.lift_fst ..
   have hlq : l ≫ (W.map ρ).projModelOver = Y ↘ Spec (.of k) := G.lift_snd ..
   have : l.IsOver (Spec (.of k)) := ⟨hlq⟩
-  have hgenus := (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank_closedPoint 1).trans hg
+  have hgenus := (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1
+    (IsLocalRing.PrimeSpectrum.comap_residue R default)).trans hg
   obtain ⟨hW, hIso⟩ :=
     isElliptic_and_isIso_closedFiber_projModelMapOfSections hs H hgenus W φ
       (φ (c 5)) z x y hz h hgen l hl

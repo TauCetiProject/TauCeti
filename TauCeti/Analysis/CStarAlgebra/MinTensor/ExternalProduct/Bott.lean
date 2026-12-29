@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.KOne
+import TauCeti.Analysis.CStarAlgebra.Cone.Bott.DoubleSuspension
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Stability
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
@@ -146,8 +147,7 @@ private def suspensionThreefoldEquiv :
         (MinTensorProduct (CStarSuspension ℂ) (CStarSuspension ℂ))))).toAdditive.trans <|
     (UnitizationKZero.bottEquiv _).symm.trans <|
     (UnitizationKZero.mapEquiv (minTensorEquiv (CStarSuspension ℂ))).trans <|
-    (suspensionEquiv _).symm.trans <|
-    (UnitizationKZero.bottEquiv ℂ).symm.trans <|
+    (UnitizationKZero.doubleSuspensionEquiv ℂ).symm.trans <|
     (UnitizationKZero.unitalEquiv ℂ ℂ).trans (ProjectionKZero.rankAddEquiv ℂ)
 
 /-- On `K₁` of `Sℂ ⊗min Sℂ ⊗min Sℂ`, the associator `(f ⊗ g) ⊗ h ↦ f ⊗ (g ⊗ h)` and the flip
