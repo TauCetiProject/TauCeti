@@ -18,18 +18,18 @@ preconnected, locally connected space, without compactness and without a separat
 
 ## Main results
 
-* `TauCeti.closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact`: boundary bumping
+* `Ne.closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact`: boundary bumping
   in a preconnected, locally compact Hausdorff space, for a component with compact closure.
-* `TauCeti.closure_connectedComponentIn_inter_closure_compl_nonempty`: boundary bumping in a compact
+* `Ne.closure_connectedComponentIn_inter_closure_compl_nonempty`: boundary bumping in a compact
   preconnected Hausdorff space.
 * `IsClosed.connectedComponentIn_inter_frontier_nonempty`,
-  `TauCeti.closure_connectedComponentIn_inter_frontier_nonempty` and
-  `TauCeti.connectedComponentIn_closure_inter_frontier_nonempty`: the forms with the frontier of
+  `Ne.closure_connectedComponentIn_inter_frontier_nonempty` and
+  `Ne.connectedComponentIn_closure_inter_frontier_nonempty`: the forms with the frontier of
   `s`, for a component of a closed set, the closure of a component of any set, and a component of
   the closure.
 * `IsClosed.exists_isClosed_isConnected_ssuperset`: a proper closed connected subset can be
   enlarged, as a closed connected set, inside any open set containing it.
-* `TauCeti.closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace`:
+* `Ne.closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace`:
   boundary bumping in a preconnected, locally connected space.
 
 ## References
@@ -53,7 +53,7 @@ variable {X : Type*} [TopologicalSpace X] {s : Set X} {x : X}
 /-- **Boundary bumping for a component with compact closure.** In a preconnected, locally compact
 Hausdorff space, if the component of `x` in a proper subset `s` has compact closure, then this
 closure meets the closure of `sᶜ`. -/
-theorem closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact
+theorem _root_.Ne.closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact
     [LocallyCompactSpace X] [PreconnectedSpace X] [T2Space X] (hs : s ≠ univ) (hx : x ∈ s)
     (hc : IsCompact (closure (connectedComponentIn s x))) :
     (closure (connectedComponentIn s x) ∩ closure sᶜ).Nonempty := by
@@ -81,18 +81,18 @@ theorem closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact
 
 /-- **Boundary bumping.** In a compact preconnected Hausdorff space, the closure of a component of a
 proper subset `s` meets the closure of `sᶜ`. -/
-theorem closure_connectedComponentIn_inter_closure_compl_nonempty [CompactSpace X]
+theorem _root_.Ne.closure_connectedComponentIn_inter_closure_compl_nonempty [CompactSpace X]
     [PreconnectedSpace X] [T2Space X] (hs : s ≠ univ) (hx : x ∈ s) :
     (closure (connectedComponentIn s x) ∩ closure sᶜ).Nonempty :=
-  closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact hs hx
+  hs.closure_connectedComponentIn_inter_closure_compl_nonempty_of_isCompact hx
     isClosed_closure.isCompact
 
 /-- **Boundary bumping for the frontier.** In a compact preconnected Hausdorff space, the closure of
 a component of a proper subset `s` meets the frontier of `s`. -/
-theorem closure_connectedComponentIn_inter_frontier_nonempty [CompactSpace X]
+theorem _root_.Ne.closure_connectedComponentIn_inter_frontier_nonempty [CompactSpace X]
     [PreconnectedSpace X] [T2Space X] (hs : s ≠ univ) (hx : x ∈ s) :
     (closure (connectedComponentIn s x) ∩ frontier s).Nonempty := by
-  obtain ⟨y, hy, hy'⟩ := closure_connectedComponentIn_inter_closure_compl_nonempty hs hx
+  obtain ⟨y, hy, hy'⟩ := hs.closure_connectedComponentIn_inter_closure_compl_nonempty hx
   rw [frontier_eq_closure_inter_closure]
   exact ⟨y, hy, closure_mono (connectedComponentIn_subset s x) hy, hy'⟩
 
@@ -102,11 +102,11 @@ theorem _root_.IsClosed.connectedComponentIn_inter_frontier_nonempty [CompactSpa
     [PreconnectedSpace X] [T2Space X] (hsc : IsClosed s) (hs : s ≠ univ) (hx : x ∈ s) :
     (connectedComponentIn s x ∩ frontier s).Nonempty := by
   simpa only [hsc.connectedComponentIn.closure_eq] using
-    closure_connectedComponentIn_inter_frontier_nonempty hs hx
+    hs.closure_connectedComponentIn_inter_frontier_nonempty hx
 
 /-- In a compact preconnected Hausdorff space, every component of the closure of a proper subset `s`
 meets the frontier of `s`. -/
-theorem connectedComponentIn_closure_inter_frontier_nonempty [CompactSpace X]
+theorem _root_.Ne.connectedComponentIn_closure_inter_frontier_nonempty [CompactSpace X]
     [PreconnectedSpace X] [T2Space X] (hs : s ≠ univ) (hx : x ∈ closure s) :
     (connectedComponentIn (closure s) x ∩ frontier s).Nonempty := by
   by_cases h : closure s = univ
@@ -138,7 +138,7 @@ theorem _root_.IsClosed.exists_isClosed_isConnected_ssuperset [CompactSpace X]
 
 /-- **Boundary bumping in locally connected spaces.** In a preconnected, locally connected space,
 the closure of a component of a proper subset `s` meets the closure of `sᶜ`. -/
-theorem closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace
+theorem _root_.Ne.closure_connectedComponentIn_inter_closure_compl_nonempty_of_locallyConnectedSpace
     [PreconnectedSpace X] [LocallyConnectedSpace X] (hs : s ≠ univ) (hx : x ∈ s) :
     (closure (connectedComponentIn s x) ∩ closure sᶜ).Nonempty := by
   obtain ⟨p, hp⟩ : (frontier (connectedComponentIn s x)).Nonempty := by
