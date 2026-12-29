@@ -12,6 +12,7 @@ import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
@@ -266,10 +267,10 @@ theorem mem_centralizer_operators_iff {f : Module.End F D} :
     have key {T : Module.End F D} (hT : T ∈ M.operators) (x : D) : f (T x) = T (f x) :=
       (LinearMap.congr_fun (h T hT) x).symm
     have := MulSemiringAction.smulCommClass_of_smulDistribClass F L G D
+    obtain ⟨φ, hφ⟩ : ∃ φ : Module.End F D, ∀ x, φ x = M.frobenius x :=
+      ⟨M.frobenius.restrictScalarsₛₗ (τ := RingHom.id F) (by simp), fun _ ↦ by simp⟩
     exact ⟨fun a ↦ key (T := Algebra.lsmul F F D a) (.inl ⟨a, fun _ ↦ rfl⟩),
-      fun x ↦ by
-        simpa using key (T := M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp))
-          (.inr (.inl fun _ ↦ by simp)) x,
+      fun x ↦ by simpa only [hφ] using key (.inr (.inl hφ)) x,
       key (T := M.monodromy.restrictScalars F) (.inr (.inr (.inl fun _ ↦ rfl))),
       fun g ↦ key (T := DistribSMul.toLinearMap F D g) (.inr (.inr (.inr ⟨g, fun _ ↦ rfl⟩)))⟩
   · rintro ⟨hL, hφ, hN, hG⟩ T hT

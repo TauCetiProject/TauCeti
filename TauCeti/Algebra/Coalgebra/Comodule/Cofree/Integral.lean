@@ -31,6 +31,8 @@ summand of a cofree comodule, that is, every comodule is relatively injective.
   `φ 1`.
 * `TauCeti.Comodule.coact_integralRetraction`: for a left invariant integral, it is a morphism from
   the cofree comodule.
+* `TauCeti.Comodule.coact_integralRetraction_rTensor_coact`: for a left invariant integral, the
+  average of a linear map between comodules respects the coactions.
 
 ## References
 
@@ -109,5 +111,22 @@ theorem coact_integralRetraction (hφ : φ.IsLeftInvariantIntegral) (x : P ⊗[R
       rw [LinearMap.lTensor_tmul, LinearMap.comp_apply,
         hφ.tensorComponent_comul_mulRight_antipode x r, TensorProduct.tmul_sum]
       simp [TensorProduct.smul_tmul]
+
+/-- For a left invariant integral `φ` and a linear map `f : N → P` between comodules, the average
+`n ↦ ∑ φ (f(n₀)₁ * S n₁) • f(n₀)₀` respects the coactions. -/
+theorem coact_integralRetraction_rTensor_coact {N : Type*} [AddCommMonoid N] [Module R N]
+    [Comodule R H N] (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[R] P) (n : N) :
+    coact (R := R) (C := H) (integralRetraction P φ (f.rTensor H (coact n))) =
+      (integralRetraction P φ ∘ₗ f.rTensor H ∘ₗ coact).rTensor H (coact n) := by
+  let := Comodule.cofree R H P
+  let F := Hom.cofreeLift (C := H) f
+  have hF := F.map_coact_apply n
+  dsimp only [F] at hF
+  rw [Hom.cofreeLift_apply, Comodule.cofree_coact, ← Comodule.cofreeCoact_def,
+    Hom.cofreeLift_toLinearMap] at hF
+  rw [coact_integralRetraction hφ]
+  refine (congrArg ((integralRetraction P φ).rTensor H) hF.symm).trans ?_
+  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ)
+    (f.rTensor H ∘ₗ coact (R := R) (C := H) (M := N)) (coact n)).symm
 
 end TauCeti.Comodule

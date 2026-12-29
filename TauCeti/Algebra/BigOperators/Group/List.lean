@@ -130,6 +130,9 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.alternatingProd_ofFn_of_eq_mul_succ`, `List.alternatingSum_ofFn_of_eq_add_succ`: the
+  alternating product (sum) of the `zᵢ * zᵢ₊₁` (`zᵢ + zᵢ₊₁`) is `z₀` when the last `z` is `1` (`0`),
+  in a commutative group.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
@@ -571,6 +574,20 @@ theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) �
     rw [ofFn_succ, prod_cons, Fin.castSucc_zero, Fin.succ_zero_eq_one, this,
       ofFn_succ (f := h), prod_cons]
     simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- **Alternating products telescope.** In a commutative group, if each `f i` is `z i * z (i + 1)`
+and the last `z` is `1`, then the alternating product of the `f i` is `z 0`. -/
+@[to_additive /-- **Alternating sums telescope.** In a commutative additive group, if each `f i` is
+`z i + z (i + 1)` and the last `z` is `0`, then the alternating sum of the `f i` is `z 0`. -/]
+theorem alternatingProd_ofFn_of_eq_mul_succ {G : Type*} [CommGroup G] {n : ℕ} {z : Fin (n + 1) → G}
+    {f : Fin n → G} (hz : z (Fin.last n) = 1) (h : ∀ i, f i = z i.castSucc * z i.succ) :
+    (ofFn f).alternatingProd = z 0 := by
+  induction n with
+  | zero => simpa using hz.symm
+  | succ n ih =>
+    rw [ofFn_succ, alternatingProd_cons,
+      ih (z := fun i ↦ z i.succ) (by simpa using hz) fun i ↦ h i.succ, h 0, Fin.castSucc_zero,
+      mul_div_cancel_right]
 
 /-- If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product. The first edge of

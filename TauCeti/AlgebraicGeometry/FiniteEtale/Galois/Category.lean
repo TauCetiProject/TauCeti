@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Conservative
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.CategoryTheory.Galois.FiberFunctorIso
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
+import Mathlib.CategoryTheory.Galois.Decomposition
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -41,10 +42,15 @@ two points of `Y` with values in a field and the same image in the quotient diff
 
 * `PreservesColimitsOfShape (SingleObj G) (FiniteEtaleScheme.fiber x)` for a finite group `G`:
   geometric fibre functors preserve quotients by finite groups.
+* `PreservesColimitsOfShape (SingleObj G) (FiniteEtaleScheme.pullback f)` for a finite group `G`:
+  base change preserves quotients by finite groups.
 * `PreGaloisCategory.FiberFunctor (FiniteEtaleScheme.fiber x)` when `S` is connected.
 * `GaloisCategory (FiniteEtaleScheme S)` when `S` is connected.
 * `TauCeti.FiniteEtaleScheme.nonempty_fiber_iso`: when `S` is connected, any two geometric fibre
   functors are isomorphic, so any two geometric points are joined by an étale path.
+* `TauCeti.FiniteEtaleScheme.exists_isGalois_bijective_comp_hom`: when `S` is connected, there is a
+  pointed Galois cover through which all geometric points of a given finite étale scheme over a
+  given geometric point of `S` factor uniquely.
 
 ## References
 
@@ -96,6 +102,25 @@ instance (x : Spec (.of Ω) ⟶ S) : PreservesColimitsOfShape (SingleObj G) (fib
     (isColimitQuotientCocone F)
     (isColimitOfReflects FintypeCat.incl (isColimitInclMapCoconeFiber F x))
 
+/-- **Base change preserves quotients by finite groups.** The base change of the quotient of a
+finite étale `S`-scheme by a finite group is the quotient of its base change. -/
+instance {T : Scheme.{u}} (f : T ⟶ S) : PreservesColimitsOfShape (SingleObj G) (pullback f) where
+  preservesColimit {F} := by
+    -- The comparison morphism is an isomorphism on all geometric fibres.
+    have : IsIso (colimit.post F (pullback f)) := by
+      refine isIso_of_forall_isIso_pullback_map _ T.fromSpecAlgebraicClosure
+        (fun _ _ ⟨t, ht⟩ ↦ ⟨t, default, by rwa [T.fromSpecAlgebraicClosure_apply]⟩) fun t ↦ ?_
+      let x := T.fromSpecAlgebraicClosure t
+      have : PreservesColimit F (pullback f ⋙ fiber x) :=
+        preservesColimit_of_natIso F (pullbackCompFiberIso f x).symm
+      have h := colimit.post_post F (pullback f) (fiber x)
+      have : IsIso ((fiber x).map (colimit.post F (pullback f))) := by
+        rw [← isIso_comp_left_iff (colimit.post (F ⋙ pullback f) (fiber x)), h]
+        infer_instance
+      rw [fiber_def, Functor.comp_map] at this
+      exact isIso_of_reflects_iso _ (equivOfIsSepClosed _).functor
+    exact preservesColimit_of_isIso_post (pullback f) F
+
 end TauCeti.FiniteEtaleScheme
 
 namespace TauCeti.FiniteEtaleScheme
@@ -121,5 +146,19 @@ different separably closed fields. Instance search finds this through
 theorem nonempty_fiber_iso [PreconnectedSpace S] {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ S) (y : Spec (.of Ω') ⟶ S) : Nonempty (fiber x ≅ fiber y) :=
   inferInstance
+
+/-- **Galois covers dominating a finite étale scheme.** Let `S` be connected with a geometric point
+`x`, and let `Y` be a finite étale `S`-scheme. There is a Galois cover `U` of `S` with a geometric
+point `u` over `x` such that every geometric point of `Y` over `x` is the image of `u` under a
+unique morphism `U ⟶ Y` over `S`. -/
+theorem exists_isGalois_bijective_comp_hom [ConnectedSpace S] (x : Spec (.of Ω) ⟶ S)
+    (Y : FiniteEtaleScheme S) :
+    ∃ (U : FiniteEtaleScheme S) (u : Over.mk x ⟶ U.obj), IsGalois U ∧
+      Function.Bijective fun e : U ⟶ Y ↦ u ≫ e.hom := by
+  obtain ⟨U, u, hU, hu⟩ := exists_galois_representative (fiber x) Y
+  refine ⟨U, (fiberCompInclIso x).hom.app U u, hU, ?_⟩
+  have h := (ConcreteCategory.bijective_of_isIso ((fiberCompInclIso x).hom.app Y)).comp hu
+  rwa [show _ ∘ _ = fun e : U ⟶ Y ↦ (fiberCompInclIso x).hom.app U u ≫ e.hom from
+    funext fun e ↦ fiberCompInclIso_hom_app_map e u] at h
 
 end TauCeti.FiniteEtaleScheme

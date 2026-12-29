@@ -119,6 +119,13 @@ Its underlying comodule reduces to `Comodule.trivial`; use
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
 
+/-- The coaction of the trivial comodule algebra sends `a` to `a ⊗ₜ[R] 1`. -/
+@[simp]
+theorem ComoduleAlgebra.trivial_coact_apply (a : A) :
+    letI := ComoduleAlgebra.trivial (R := R) (H := H) (A := A)
+    Comodule.coact (R := R) (C := H) a = a ⊗ₜ[R] (1 : H) :=
+  Comodule.trivial_coact_apply a
+
 /-- Two comodule algebra structures are equal when their underlying comodules are equal: the
 multiplicativity and unit laws are propositions. -/
 @[ext]

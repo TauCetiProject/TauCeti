@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.RungeKutta.ClassicalRK4
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
+public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
@@ -17,7 +19,11 @@ import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
 These examples evaluate `TauCeti.ButcherTableau.OrderConditions` on explicit methods with one, two
 and three stages, and compare the result with the known order of the method: the explicit Euler
 method has order one, the explicit midpoint method and Heun's method have order two, and Kutta's
-method with three stages has order three.
+method with three stages has order three. Since the order conditions characterise the order of an
+explicit method with `c = A 𝟙` (`TauCeti.ButcherTableau.hasOrder_iff_orderConditions`), these are
+the exact orders, in the uniform sense of `TauCeti.ButcherTableau.HasOrder`. The characterisation
+stops at order four: the classical Runge–Kutta method satisfies the order conditions through five,
+which are those through four, but it does not have order five.
 
 The last example shows that the row-sum condition `c = A 𝟙` cannot be dropped: for the matrix and
 the weights of Heun's method with `1 / 2` in place of `1` in the matrix, but the nodes `(0, 1)`,
@@ -63,6 +69,48 @@ example : kutta3.HasLocalOrder 3 ∧ ¬ kutta3.HasLocalOrder 4 := by
   rw [hasLocalOrder_iff_orderConditions hc (by norm_num),
     hasLocalOrder_iff_orderConditions hc le_rfl]
   exact kutta3_orderConditions
+
+/-- The explicit Euler method has order one and not two. -/
+example : explicitEuler.HasOrder 1 ∧ ¬ explicitEuler.HasOrder 2 := by
+  have hc (i : Fin 1) : explicitEuler.c i = ∑ j, explicitEuler.A i j := by simp
+  rw [hasOrder_iff_orderConditions explicitEuler_isExplicit hc (by norm_num),
+    hasOrder_iff_orderConditions explicitEuler_isExplicit hc (by norm_num),
+    orderConditions_one_iff, orderConditions_two_iff]
+  simp
+
+/-- Heun's method has order two and not three. -/
+example : heun.HasOrder 2 ∧ ¬ heun.HasOrder 3 := by
+  have hc (i : Fin 2) : heun.c i = ∑ j, heun.A i j := by
+    fin_cases i <;> simp [Fin.sum_univ_two]
+  rw [hasOrder_iff_orderConditions heun_isExplicit hc (by norm_num),
+    hasOrder_iff_orderConditions heun_isExplicit hc (by norm_num),
+    orderConditions_two_iff, orderConditions_three_iff]
+  norm_num [Fin.sum_univ_two]
+
+/-- The explicit midpoint method has order two and not three. -/
+example : explicitMidpoint.HasOrder 2 ∧ ¬ explicitMidpoint.HasOrder 3 := by
+  have hc (i : Fin 2) : explicitMidpoint.c i = ∑ j, explicitMidpoint.A i j := by
+    fin_cases i <;> simp [Fin.sum_univ_two]
+  rw [hasOrder_iff_orderConditions explicitMidpoint_isExplicit hc (by norm_num),
+    hasOrder_iff_orderConditions explicitMidpoint_isExplicit hc (by norm_num),
+    orderConditions_two_iff, orderConditions_three_iff]
+  norm_num [Fin.sum_univ_two]
+
+/-- Kutta's third-order method has order three and not four. -/
+example : kutta3.HasOrder 3 ∧ ¬ kutta3.HasOrder 4 := by
+  have hT : kutta3.IsExplicit := isExplicit_iff.2 fun i j hij ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all [kutta3]
+  have hc (i : Fin 3) : kutta3.c i = ∑ j, kutta3.A i j := by
+    fin_cases i <;> norm_num [kutta3, Fin.sum_univ_three]
+  rw [hasOrder_iff_orderConditions hT hc (by norm_num), hasOrder_iff_orderConditions hT hc le_rfl]
+  exact kutta3_orderConditions
+
+/-- The characterisation of the order by the order conditions fails beyond order four: the
+classical Runge–Kutta method satisfies the order conditions through five, which are those
+through four, but does not have order five. -/
+example : rk4.OrderConditions 5 ∧ ¬ rk4.HasOrder 5 :=
+  ⟨(orderConditions_iff_of_four_le (by norm_num)).2 rk4_orderConditions,
+    by rw [rk4_hasOrder_iff]; norm_num⟩
 
 /-- A tableau whose nodes `(0, 1)` are not the row sums `(0, 1/2)` of its matrix. -/
 noncomputable def wrongNodes : ButcherTableau 2 :=

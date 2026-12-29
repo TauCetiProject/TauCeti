@@ -8,12 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
 # The zero place of the projective line
 
 The rational coordinate `X₁ / X₀` has a single simple zero, at a place of degree one.
-The zero place does not belong to the chart on which the inverse coordinate is regular.
+The zero place does not belong to the chart on which the inverse coordinate is regular, and it is
+the place of every codimension-one point outside that chart.
 -/
 
 public section
@@ -74,5 +76,25 @@ theorem toPlace_ne_coordinateZeroPlace (x : CodimensionOnePoint (projectiveLine 
   rw [germToFunctionField_affineCoordinate_one, ← CodimensionOnePoint.toPlace_ord (k := k),
     hp, Place.ord_inv, ord_coordinateZeroPlace_coordinateFunction] at h
   omega
+
+/-- A codimension-one point outside `D₊(X₁)` represents the zero place: it lies in the zero locus
+of the affine coordinate `X₁ / X₀` on `D₊(X₀)`. -/
+theorem toPlace_eq_coordinateZeroPlace (x : CodimensionOnePoint (projectiveLine k))
+    (hx : (x : projectiveLine k) ∉
+      Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (coord k 1)) :
+    (projectiveLine k).toPlace (k := k) (x : projectiveLine k) = coordinateZeroPlace k := by
+  have hx₀ : (x : projectiveLine k) ∈
+      Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (coord k 0) :=
+    ((basicOpen_coord_sup_eq_top k).ge (TopologicalSpace.Opens.mem_top _)).resolve_right hx
+  have ha : affineCoordinate k 0 ≠ 0 := by
+    intro h
+    apply coordinateFunction_ne_zero k
+    rw [← germToFunctionField_affineCoordinate_zero, h, map_zero]
+  rw [← ord_coordinateFunction_pos_iff, CodimensionOnePoint.toPlace_ord,
+    ← germToFunctionField_affineCoordinate_zero,
+    TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_pos_iff ha hx₀ x.property,
+    Scheme.zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe, basicOpen_affineCoordinate,
+    Proj.basicOpen_mul]
+  exact fun h ↦ hx h.2
 
 end TauCeti.AlgebraicGeometry.projectiveLine
