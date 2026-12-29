@@ -58,7 +58,7 @@ noncomputable def mean (T : ℝ) : EReal :=
   ↑(⨍ t in (0 : ℝ)..T, sin (log (1 + t)))
 
 /-- The running mean as a normalized integral, including the degenerate interval at zero. -/
-theorem mean_def (T : ℝ) :
+theorem mean_eq_integral_div (T : ℝ) :
     mean T = ↑((∫ t in (0 : ℝ)..T, sin (log (1 + t))) / T) := by
   rw [mean, interval_average_eq_div, sub_zero]
 
@@ -76,7 +76,7 @@ private theorem mean_eq :
   have h := integral (log (1 + T))
   rw [exp_log (by positivity), add_sub_cancel_left] at h
   unfold envelope
-  rw [mean_def, h]
+  rw [mean_eq_integral_div, h]
   congr 1
   field_simp
   ring
