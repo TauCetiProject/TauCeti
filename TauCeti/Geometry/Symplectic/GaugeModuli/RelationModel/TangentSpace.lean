@@ -169,31 +169,42 @@ private theorem tangentDeformation_apply_snd
       (mfderiv 𝓡 𝓢 (fun y : relationSet r ζ g ↦ (y.val j).2) x v) :=
   (rfl)
 
+/-- If the left trivialization of the derivative along `v` of an entry `F` of the ambient tuple that
+is differentiable at `x` vanishes, then so does the derivative of `F` along the image of `v` in
+`SU(r)^{2g}`. -/
+private theorem mfderiv_mfderiv_coe_relationSet_eq_zero
+    {F : (Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) →
+      specialUnitaryGroup (Fin r) ℂ} (hF : MDifferentiableAt 𝓢ᵍ 𝓢 F x.val)
+    (v : letI := relationSetChartedSpace g hζ; TangentSpace 𝓡 x)
+    (hv : letI := relationSetChartedSpace g hζ
+      specialUnitaryGroup.tangentSpaceEquiv (F x.val)
+        (mfderiv 𝓡 𝓢 (fun y : relationSet r ζ g ↦ F y.val) x v) = 0) :
+    letI := relationSetChartedSpace g hζ
+    mfderiv 𝓢ᵍ 𝓢 F x.val (mfderiv 𝓡 𝓢ᵍ Subtype.val x v) = 0 := by
+  let := relationSetChartedSpace g hζ
+  rw [← mfderiv_comp_coe_relationSet hζ x hF v]
+  exact (specialUnitaryGroup.tangentSpaceEquiv _).map_eq_zero_iff.1 hv
+
 /-- Left trivialization loses no tangent vector of the relation set. -/
 private theorem tangentDeformation_injective :
     Injective (tangentDeformation hζ x) := by
   let := relationSetChartedSpace g hζ
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro v hv
-  -- The tangent vector in `SU(r)^{2g}` has vanishing entries, so it vanishes.
+  -- The tangent vector in `SU(r)^{2g}` has vanishing entries, so it vanishes. The entries of
+  -- `tangentDeformation` are by definition the left trivializations used in
+  -- `mfderiv_mfderiv_coe_relationSet_eq_zero`.
   have hu : mfderiv 𝓡 𝓢ᵍ Subtype.val x v = 0 := by
     funext j
-    have h := congrFun hv j
     refine Prod.ext ?_ ?_
-    · have h1 := congrArg Prod.fst h
-      rw [tangentDeformation_apply_fst] at h1
-      have h0 := (specialUnitaryGroup.tangentSpaceEquiv _).map_eq_zero_iff.1 h1
-      rw [mfderiv_comp_coe_relationSet hζ x
-          (TauCeti.hasMFDerivAt_apply_fst j x.val).mdifferentiableAt v,
-        TauCeti.mfderiv_apply_fst] at h0
-      exact h0
-    · have h2 := congrArg Prod.snd h
-      rw [tangentDeformation_apply_snd] at h2
-      have h0 := (specialUnitaryGroup.tangentSpaceEquiv _).map_eq_zero_iff.1 h2
-      rw [mfderiv_comp_coe_relationSet hζ x
-          (TauCeti.hasMFDerivAt_apply_snd j x.val).mdifferentiableAt v,
-        TauCeti.mfderiv_apply_snd] at h0
-      exact h0
+    · have h0 := mfderiv_mfderiv_coe_relationSet_eq_zero hζ x
+        (TauCeti.hasMFDerivAt_apply_fst j x.val).mdifferentiableAt v
+        (congrArg Prod.fst (congrFun hv j))
+      rwa [TauCeti.mfderiv_apply_fst] at h0
+    · have h0 := mfderiv_mfderiv_coe_relationSet_eq_zero hζ x
+        (TauCeti.hasMFDerivAt_apply_snd j x.val).mdifferentiableAt v
+        (congrArg Prod.snd (congrFun hv j))
+      rwa [TauCeti.mfderiv_apply_snd] at h0
   exact (isSmoothEmbedding_coe_relationSet g hζ).isImmersion.mfderiv_injective (by simp) x
     (hu.trans (map_zero _).symm)
 
@@ -219,6 +230,30 @@ private theorem mdifferentiableAt_relationSetMatrices :
     (mdifferentiableAt_coe_comp_coe_relationSet hζ x
       (TauCeti.hasMFDerivAt_apply_snd j x.val).mdifferentiableAt)
 
+/-- If a continuous linear map `L` reads off, from the entries of a point of the relation set as
+matrices, an entry `F` of the ambient tuple that is differentiable at `x`, then `L` sends the image
+in the matrices of a tangent vector `v` at `x` to `F(x) ξ`, where `ξ` is the left trivialization of
+the derivative of `F` along `v`. -/
+private theorem map_mfderiv_relationSetMatrices
+    (L : (Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) →L[ℝ]
+      Matrix (Fin r) (Fin r) ℂ)
+    {F : (Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) →
+      specialUnitaryGroup (Fin r) ℂ} (hF : MDifferentiableAt 𝓢ᵍ 𝓢 F x.val)
+    (hLF : ⇑L ∘ relationSetMatrices =
+      fun y : relationSet r ζ g ↦ (F y.val : Matrix (Fin r) (Fin r) ℂ))
+    (v : letI := relationSetChartedSpace g hζ; TangentSpace 𝓡 x) :
+    letI := relationSetChartedSpace g hζ
+    L (mfderiv 𝓡 𝓘(ℝ, Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ)
+        relationSetMatrices x v) =
+      (F x.val : Matrix (Fin r) (Fin r) ℂ) * (specialUnitaryGroup.tangentSpaceEquiv (F x.val)
+        (mfderiv 𝓡 𝓢 (fun y : relationSet r ζ g ↦ F y.val) x v) : Matrix (Fin r) (Fin r) ℂ) := by
+  let := relationSetChartedSpace g hζ
+  have h := L.hasFDerivAt.hasMFDerivAt.comp x
+    (mdifferentiableAt_relationSetMatrices hζ x).hasMFDerivAt
+  rw [hLF] at h
+  rw [← mfderiv_coe_comp_coe_relationSet hζ x hF v]
+  exact (DFunLike.congr_fun h.mfderiv v).symm
+
 /-- The image in the matrices of a tangent vector of the relation set at `x` is `(Aⱼ ξⱼ, Bⱼ ηⱼ)ⱼ`,
 where `(ξ, η)` is its left trivialization. -/
 private theorem mfderiv_relationSetMatrices
@@ -230,42 +265,18 @@ private theorem mfderiv_relationSetMatrices
           ((tangentDeformation hζ x v j).1 : Matrix (Fin r) (Fin r) ℂ),
         ((x.val j).2 : Matrix (Fin r) (Fin r) ℂ) *
           ((tangentDeformation hζ x v j).2 : Matrix (Fin r) (Fin r) ℂ)) := by
-  let := relationSetChartedSpace g hζ
-  have hd := mdifferentiableAt_relationSetMatrices hζ x
+  -- The two entries of the `j`-th pair are read off by `fst ∘L proj j` and `snd ∘L proj j`.
+  -- Applied to a vector, these are its entries at `j`; the vector lies in the tangent space
+  -- `TangentSpace 𝓘(ℝ, E) _`, which is `E` only by definition, so the steps are checked by `exact`.
   refine funext fun j ↦ Prod.ext ?_ ?_
-  · rw [tangentDeformation_apply_fst]
-    -- The first entry of the `j`-th pair is a continuous linear image of the matrix entries.
-    have h := ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : Fin g ↦ Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) j)).hasFDerivAt
-      |>.hasMFDerivAt.comp x hd.hasMFDerivAt
-    -- That linear image is, as a function, the first entry of the `j`-th pair.
-    have hfun : (⇑((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ)
-        (φ := fun _ : Fin g ↦ Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) j)) ∘
-        relationSetMatrices) = fun y : relationSet r ζ g ↦
-          ((y.val j).1 : Matrix (Fin r) (Fin r) ℂ) := by
-      funext y
-      simp [relationSetMatrices_eq]
-    rw [hfun] at h
-    rw [← mfderiv_coe_comp_coe_relationSet hζ x
-      (TauCeti.hasMFDerivAt_apply_fst j x.val).mdifferentiableAt v]
-    -- `fst ∘L proj j` applied to a vector is its first entry at `j`. The vector lies in the
-    -- tangent space `TangentSpace 𝓘(ℝ, E) _`, which is `E` only by definition, so rewriting with
-    -- `ContinuousLinearMap.proj_apply` produces an ill-typed goal; the step is checked by `exact`.
-    exact (DFunLike.congr_fun h.mfderiv v).symm
-  · rw [tangentDeformation_apply_snd]
-    have h := ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : Fin g ↦ Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) j)).hasFDerivAt
-      |>.hasMFDerivAt.comp x hd.hasMFDerivAt
-    have hfun : (⇑((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ)
-        (φ := fun _ : Fin g ↦ Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) j)) ∘
-        relationSetMatrices) = fun y : relationSet r ζ g ↦
-          ((y.val j).2 : Matrix (Fin r) (Fin r) ℂ) := by
-      funext y
-      simp [relationSetMatrices_eq]
-    rw [hfun] at h
-    rw [← mfderiv_coe_comp_coe_relationSet hζ x
-      (TauCeti.hasMFDerivAt_apply_snd j x.val).mdifferentiableAt v]
-    exact (DFunLike.congr_fun h.mfderiv v).symm
+  · exact map_mfderiv_relationSetMatrices hζ x
+      ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.proj j))
+      (TauCeti.hasMFDerivAt_apply_fst j x.val).mdifferentiableAt
+      (by funext y; simp [relationSetMatrices_eq]) v
+  · exact map_mfderiv_relationSetMatrices hζ x
+      ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.proj j))
+      (TauCeti.hasMFDerivAt_apply_snd j x.val).mdifferentiableAt
+      (by funext y; simp [relationSetMatrices_eq]) v
 
 /-- **Tangent vectors of the relation set are surface cocycles**: the left trivialization of a
 tangent vector satisfies the linearized relation. -/
@@ -347,7 +358,7 @@ private theorem coe_tangentSpaceEquiv_mfderiv_fundamental
     (x := F x.val) (by simp)) horbit' (one_smul _ (F x.val)) ξ
   rw [specialUnitaryGroup.coe_tangentSpaceEquiv_apply, NormedSpace.fromTangentSpace_apply,
     fundamentalVectorField_apply, ← h, Function.comp_def,
-    specialUnitaryGroup.mfderiv_conjAct_smul_coe, Matrix.mul_sub, ← Matrix.mul_assoc,
+    specialUnitaryGroup.mfderiv_val_conjAct_smul, Matrix.mul_sub, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, specialUnitaryGroup.star_mul_self, Matrix.one_mul]
 
 /-- **The orbit directions are the infinitesimal conjugations.** The left trivialization at `x`

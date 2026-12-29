@@ -67,7 +67,7 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   skew-Hermitian, equivalently with `V Aᴴ` trace-free and skew-Hermitian.
 * `Matrix.specialUnitaryGroup.finrank_groupLieAlgebra`: the Lie algebra of `SU(n)`, and so the
   model space of its smooth structure, has real dimension `n² - 1`.
-* `Matrix.specialUnitaryGroup.mfderiv_conjAct_smul_coe`: read in the matrices, conjugation of
+* `Matrix.specialUnitaryGroup.mfderiv_val_conjAct_smul`: read in the matrices, conjugation of
   `A ∈ SU(n)` has derivative `Y A - A Y` at the identity, for `Y` the left trivialization.
 
 ## References
@@ -297,7 +297,7 @@ theorem finrank_groupLieAlgebra :
 derivative `Y A - A Y` at the identity along `ξ`, where `Y ∈ 𝔰𝔲(n)` is the left trivialization of
 `ξ`. The equation is stated in the matrices, which are the tangent space of the matrices at every
 point. -/
-theorem mfderiv_conjAct_smul_coe (A : specialUnitaryGroup n ℂ)
+theorem mfderiv_val_conjAct_smul (A : specialUnitaryGroup n ℂ)
     (ξ : GroupLieAlgebra (model n ℂ) (ConjAct (specialUnitaryGroup n ℂ))) :
     mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ)
         (fun u : ConjAct (specialUnitaryGroup n ℂ) ↦
