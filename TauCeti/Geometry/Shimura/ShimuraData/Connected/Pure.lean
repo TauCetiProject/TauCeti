@@ -55,16 +55,6 @@ namespace PureDatum
 
 variable (D : PureDatum) {G G' : SemisimpleCommHopfAlgCat.{0} ℚ}
 
-/-- The composite of a member of a pure Shimura datum with the projection to the adjoint group
-satisfies SV1–SV3. -/
-theorem isAdjointShimuraHom_point (h : D.Point) :
-    IsAdjointShimuraHom (A := D.G.obj.centerQuotient)
-      (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) where
-  sv1 := (D.sv1 h).comp_of_injective _ (CommHopfAlgCat.baseChangeMap_injective _
-    D.G.obj.faithfullyFlat_centerQuotientι.injective)
-  sv2 := D.sv2 h
-  sv3 := D.sv3 h
-
 section toConnected
 
 variable (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj)
@@ -116,11 +106,9 @@ theorem adjointCongr_toConnected (e' : G'.obj.centerQuotient.obj ≅ G.obj.cente
     (h : D.Point) :
     ConnectedDatum.adjointCongr e' (D.toConnected e h) = D.toConnected (e' ≪≫ e) h := by
   refine ConnectedDatum.ext ?_
-  rw [ConnectedDatum.adjointCongr_X, toConnected_X, toConnected_X,
-    ShimuraData.ConnectedConjugacyClass.map_ofHom]
-  rw [Iso.trans_hom, ← CommHopfAlgCat.baseChangeFunctor_map e'.hom,
-    ← CommHopfAlgCat.baseChangeFunctor_map e.hom, ← Functor.map_comp_assoc,
-    CommHopfAlgCat.baseChangeFunctor_map]
+  simp only [ConnectedDatum.adjointCongr_X, toConnected_X,
+    ShimuraData.ConnectedConjugacyClass.map_ofHom, Iso.trans_hom,
+    ← (Fℝ).map_comp_assoc, Category.assoc]
 
 end toConnected
 
@@ -150,37 +138,13 @@ namespace ConnectedDatum
 
 variable {G : SemisimpleCommHopfAlgCat.{0} ℚ} (D : ConnectedDatum G)
 
-/-- The members of the full conjugacy class of a connected Shimura datum satisfy SV1–SV3, also after
-the projection from the adjoint group to its own center quotient. -/
-private theorem isAdjointShimuraHom_of_mem_toConjugacyClass
-    {x : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀}
-    (hx : ShimuraData.ConjugacyClass.ofHom x = D.X.toConjugacyClass) :
-    IsAdjointShimuraHom x ∧ IsAdjointShimuraHom (A := G.obj.centerQuotient.centerQuotient)
-      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotient.centerQuotientι ≫ x) := by
-  obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
-  have := G.property.reductive.isIso_centerQuotientι_centerQuotient
-  have hx' := (D.isAdjointShimuraHom h).of_mem_orbit
-    (D.X.orbit_subset_orbit_toConjugacyClass h.property)
-    (ShimuraData.ConjugacyClass.mem_orbit_iff.mpr hx)
-  exact ⟨hx', (IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff
-    (B := G.obj.centerQuotient.centerQuotient)
-    (asIso G.obj.centerQuotient.centerQuotientι)).mpr hx'⟩
-
 /-- **The pure Shimura datum of a connected Shimura datum** `(G, X⁺)`: the adjoint group `G^ad` with
 the full `G^ad(ℝ)`-conjugacy class containing `X⁺`. -/
-@[expose, simps G X]
-def toPureDatum : PureDatum where
-  G := ⟨G.obj.centerQuotient, G.property.reductive.semisimple_centerQuotient.reductive⟩
-  X := D.X.toConjugacyClass
-  sv1 x := by
-    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
-      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).1.sv1
-  sv2 x := by
-    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
-      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.sv2
-  sv3 x := by
-    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
-      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.sv3
+@[expose, simps! G X]
+def toPureDatum : PureDatum :=
+  .ofAdjoint ⟨G.obj, G.property.reductive⟩ D.X.toConjugacyClass <| by
+    obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
+    exact ⟨h, D.X.orbit_subset_orbit_toConjugacyClass h.property, D.isAdjointShimuraHom h⟩
 
 end ConnectedDatum
 

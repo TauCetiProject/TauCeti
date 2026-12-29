@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
@@ -129,19 +130,14 @@ theorem map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal
         (CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj)).hom =
       CommHopfAlgCat.centerDefiningIdeal
         (_root_.CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj)) := by
-  have hcentral := CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj
-  apply le_antisymm
-  · rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
-    intro A z hz
-    rw [CommHopfAlgCat.mem_centerPointsSubgroup_iff] at hz
-    have hz' := CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp
-      (G.kernelHopfIdeal_centerQuotientι_eq ▸ hcentral)
-      (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _
-        G.faithfullyFlat_centerQuotientι G.kernelHopfIdeal_centerQuotientι_eq) hz
-    apply (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff _ _ A z).mpr
-    exact (CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mpr hz'
-  · rw [CommHopfAlgCat.centerDefiningIdeal_le_iff]
-    exact hcentral.map_of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
+  refine le_antisymm ?_ ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mpr
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj).map_of_surjective _
+      (CommHopfAlgCat.mkQuotient_surjective _ _)))
+  rw [← G.kernelHopfIdeal_centerQuotientι_eq, ← CommHopfAlgCat.kernelHopfIdeal_comp]
+  exact FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_comp_le
+    (H := G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)) _
+    (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _
+      G.faithfullyFlat_centerQuotientι G.kernelHopfIdeal_centerQuotientι_eq)
 
 /-- If `G → Q` is a quotient of a reductive group by its center, then the kernel of its restriction
 `G_der → Q` to the derived subgroup is the center of the derived subgroup. -/
@@ -294,13 +290,15 @@ theorem centerQuotientIsoOfIsCentral_id :
 
 section comp
 
-variable (hH : reductiveCommHopfAlgProperty k H) (g : L.obj ⟶ H.obj)
-  (hg : Function.Injective g.hom) (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral)
+variable (g : L.obj ⟶ H.obj) (hg : Function.Injective g.hom)
+  (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral)
 
-/-- The isomorphisms of adjoint groups induced by central covers respect composition. -/
+/-- The isomorphisms of adjoint groups induced by central covers respect composition. The
+intermediate group is reductive because it is a quotient of a reductive group. -/
 @[simp]
 theorem centerQuotientIsoOfIsCentral_trans :
-    hH.centerQuotientIsoOfIsCentral g hg hker' ≪≫ hG.centerQuotientIsoOfIsCentral f hf hker =
+    (hG.of_injective f hf).centerQuotientIsoOfIsCentral g hg hker' ≪≫
+        hG.centerQuotientIsoOfIsCentral f hf hker =
       hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
         (hG.isCentral_kernelHopfIdeal_comp f hker g hker') :=
   FiniteTypeCommHopfAlgCat.centerQuotientCongr_trans f _ _ g _ _
@@ -309,21 +307,21 @@ theorem centerQuotientIsoOfIsCentral_trans :
 induced by the composite. -/
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsCentral_hom_comp_hom :
-    (hH.centerQuotientIsoOfIsCentral g hg hker').hom ≫
+    ((hG.of_injective f hf).centerQuotientIsoOfIsCentral g hg hker').hom ≫
         (hG.centerQuotientIsoOfIsCentral f hf hker).hom =
       (hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
         (hG.isCentral_kernelHopfIdeal_comp f hker g hker')).hom :=
-  congrArg Iso.hom (hG.centerQuotientIsoOfIsCentral_trans f hf hker hH g hg hker')
+  congrArg Iso.hom (hG.centerQuotientIsoOfIsCentral_trans f hf hker g hg hker')
 
 /-- Composing the inverses of the isomorphisms of adjoint groups induced by two central covers gives
 the inverse of the isomorphism induced by the composite. -/
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsCentral_inv_comp_inv :
     (hG.centerQuotientIsoOfIsCentral f hf hker).inv ≫
-        (hH.centerQuotientIsoOfIsCentral g hg hker').inv =
+        ((hG.of_injective f hf).centerQuotientIsoOfIsCentral g hg hker').inv =
       (hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
         (hG.isCentral_kernelHopfIdeal_comp f hker g hker')).inv :=
-  congrArg Iso.inv (hG.centerQuotientIsoOfIsCentral_trans f hf hker hH g hg hker')
+  congrArg Iso.inv (hG.centerQuotientIsoOfIsCentral_trans f hf hker g hg hker')
 
 end comp
 

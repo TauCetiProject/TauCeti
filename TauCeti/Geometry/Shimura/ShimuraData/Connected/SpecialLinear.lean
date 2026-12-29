@@ -107,10 +107,8 @@ private theorem baseChange_comp_centerQuotientι_eq :
           (Fℝ).map (eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm) := by
   have hconj := SpecialLinear.baseChangeMap_conjugationMap_comp 2 ℚ ℝ
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hconj
-  rw [← reassoc_of% hconj, Category.assoc]
-  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-    ← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.map_comp, ← Functor.map_comp,
-    specialLinearCenterQuotientIso_hom_comp_centerQuotientι]
+  simp only [← reassoc_of% hconj, Category.assoc, ← (Fℝ).map_comp]
+  rw [specialLinearCenterQuotientIso_hom_comp_centerQuotientι]
 
 /-- The composite `S → GL₂ → PGL₂` over `ℝ`, read through the adjoint group of `SL₂`. -/
 private theorem baseChange_comp_standardHomRat_eq :
@@ -155,8 +153,8 @@ theorem not_exists_cocharacter_lift_sl2 (x : sl2.Point) :
   simp only [sl2_X, ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
     ShimuraData.ConjugacyClass.map_ofHom, r, baseChange_comp_standardHomRat_eq,
     ShimuraData.ConjugacyClass.cocharacterClass_ofHom] at hx
-  rw [DeligneTorus.cocharacter_comp, ← hν, ← CommHopfAlgCat.baseChangeFunctor_map,
-    ← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.map_comp_assoc,
+  rw [DeligneTorus.cocharacter_comp, ← hν,
+    ← (CommHopfAlgCat.baseChangeFunctor (K := ℂ)).map_comp_assoc,
     baseChange_comp_centerQuotientι_eq, Functor.map_comp_assoc] at hx
   exact DeligneTorus.ofHom_comp_ne_ofHom_cocharacter_conjugationMap_comp_standardHom _ hx
 

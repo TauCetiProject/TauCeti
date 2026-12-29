@@ -96,30 +96,33 @@ theorem centerQuotientIsoOfIsIsogeny_id :
 
 section comp
 
-variable (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (g : L.obj ⟶ H.obj)
-  (hg : CommHopfAlgCat.IsIsogeny g)
+variable (g : L.obj ⟶ H.obj) (hg : CommHopfAlgCat.IsIsogeny g)
 
-/-- Composing the comparisons of center quotients gives the comparison for the composite isogeny. -/
+/-- Composing the comparisons of center quotients gives the comparison for the composite isogeny.
+The intermediate group is connected because it is a quotient of a connected group. -/
 @[simp]
 theorem centerQuotientIsoOfIsIsogeny_trans :
-    centerQuotientIsoOfIsIsogeny g hg hH ≪≫ centerQuotientIsoOfIsIsogeny f hf hG =
+    centerQuotientIsoOfIsIsogeny g hg (.of_injective f.hom.toAlgHom hf.injective hG) ≪≫
+        centerQuotientIsoOfIsIsogeny f hf hG =
       centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG :=
   centerQuotientCongr_trans f _ _ g _ _
 
 /-- Composing the forward coordinate morphisms gives the comparison for the composite isogeny. -/
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsIsogeny_hom_comp_hom :
-    (centerQuotientIsoOfIsIsogeny g hg hH).hom ≫ (centerQuotientIsoOfIsIsogeny f hf hG).hom =
+    (centerQuotientIsoOfIsIsogeny g hg (.of_injective f.hom.toAlgHom hf.injective hG)).hom ≫
+        (centerQuotientIsoOfIsIsogeny f hf hG).hom =
       (centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG).hom :=
-  congrArg Iso.hom (centerQuotientIsoOfIsIsogeny_trans f hf hG hH g hg)
+  congrArg Iso.hom (centerQuotientIsoOfIsIsogeny_trans f hf hG g hg)
 
 /-- Composing the inverse coordinate morphisms gives the inverse comparison for the composite
 isogeny. -/
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsIsogeny_inv_comp_inv :
-    (centerQuotientIsoOfIsIsogeny f hf hG).inv ≫ (centerQuotientIsoOfIsIsogeny g hg hH).inv =
+    (centerQuotientIsoOfIsIsogeny f hf hG).inv ≫
+        (centerQuotientIsoOfIsIsogeny g hg (.of_injective f.hom.toAlgHom hf.injective hG)).inv =
       (centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG).inv :=
-  congrArg Iso.inv (centerQuotientIsoOfIsIsogeny_trans f hf hG hH g hg)
+  congrArg Iso.inv (centerQuotientIsoOfIsIsogeny_trans f hf hG g hg)
 
 end comp
 
