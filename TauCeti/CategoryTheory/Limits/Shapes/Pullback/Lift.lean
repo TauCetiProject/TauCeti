@@ -36,6 +36,9 @@ The same holds with the factors of the targets swapped, for the induced maps `S'
 If `T'` maps compatibly to two objects `T` and `S'` over `S`, then a base change to `T'` of
 `X ×_S T ⟶ T` is also a base change of `X ×_S S' ⟶ S'`
 (`CategoryTheory.IsPullback.lift_of_comp_eq`).
+
+A commutative square is a pullback square if and only if every compatible pair `a : T ⟶ X`,
+`b : T ⟶ Y` lifts uniquely (`CategoryTheory.IsPullback.iff_existsUnique`).
 -/
 
 public section
@@ -148,5 +151,17 @@ theorem _root_.CategoryTheory.IsPullback.lift_of_comp_eq {S S' T T' X P P' E : C
     IsPullback (hP'.lift (fst ≫ p) (snd ≫ u)
       (by rw [Category.assoc, Category.assoc, hP.w, h.w_assoc, w])) snd q' u :=
   .of_right' (w ▸ h.paste_horiz hP) hP'
+
+/-- **Pullback squares by their points.** A commutative square is a pullback square if and only if
+every pair of morphisms `a : T ⟶ X` and `b : T ⟶ Y` with `a ≫ f = b ≫ g` lifts to a unique
+`p : T ⟶ P`. -/
+theorem _root_.CategoryTheory.IsPullback.iff_existsUnique {P X Y Z : C} {fst : P ⟶ X}
+    {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g) :
+    IsPullback fst snd f g ↔ ∀ ⦃T : C⦄ (a : T ⟶ X) (b : T ⟶ Y), a ≫ f = b ≫ g →
+      ∃! p : T ⟶ P, p ≫ fst = a ∧ p ≫ snd = b := by
+  refine ⟨fun h T a b hab ↦ existsUnique_of_exists_of_unique (h.exists_lift a b hab)
+    fun p q hp hq ↦ h.hom_ext (hp.1.trans hq.1.symm) (hp.2.trans hq.2.symm), fun h ↦ ?_⟩
+  exact .mk' w (fun T φ φ' h₁ h₂ ↦ (h (φ' ≫ fst) (φ' ≫ snd) (by simp [w])).unique ⟨h₁, h₂⟩
+    ⟨rfl, rfl⟩) fun T a b hab ↦ (h a b hab).exists
 
 end CategoryTheory.Limits

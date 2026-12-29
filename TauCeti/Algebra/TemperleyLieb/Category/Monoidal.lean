@@ -51,7 +51,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `CategoryTheory.Functor.mapCap`: the image of the cap under a monoidal functor out of `TLCat R δ`,
   as a morphism from the tensor square of the image of one point to the unit object.
 * `TauCeti.TLCat.parity`: the parity `(-1) ^ n` of `of n`, as a monoidal endomorphism of the
-  identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`).
+  identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`). A linear functor
+  sends it to the scalar `(-1) ^ n` (`TauCeti.TLCat.map_parity_app`).
 * `TauCeti.TLCat.parityAut`: the parity as an element of the group of monoidal automorphisms of the
   identity functor. It is trivial if and only if `2 = 0` in `R`
   (`TauCeti.TLCat.parityAut_eq_one_iff`).
@@ -741,6 +742,21 @@ theorem parity_app_of_even {X : TLCat R δ} (h : Even X.as) :
 theorem parity_app_of_odd {X : TLCat R δ} (h : Odd X.as) :
     (parity R δ).app X = -𝟙 X := by
   rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
+
+/-- The value of the parity at an object, with the sign as a scalar in `R`. -/
+theorem parity_app_eq_smul_id (X : TLCat R δ) :
+    (parity R δ).app X = ((-1 : R) ^ X.as) • 𝟙 X := by
+  rcases X.as.even_or_odd with h | h
+  · rw [parity_app_of_even h, h.neg_one_pow, one_smul]
+  · rw [parity_app_of_odd h, h.neg_one_pow, neg_one_smul]
+
+/-- **An `R`-linear functor sends the parity to the scalar `(-1) ^ n`.** The functor need not be
+additive. -/
+theorem map_parity_app {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D]
+    (F : TLCat R δ ⥤ D) [F.Linear R] (X : TLCat R δ) :
+    F.map ((parity R δ).app X) = ((-1 : R) ^ X.as) • 𝟙 (F.obj X) := by
+  rw [parity_app_eq_smul_id]
+  simp
 
 variable (R δ) in
 /-- **The parity as a monoidal automorphism of the identity functor** of the Temperley–Lieb

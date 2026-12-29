@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.Matrix.Normal
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import TauCeti.Algebra.Polynomial.Degree.OneSubXMul
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -168,14 +169,8 @@ theorem IsGMRESIterate.exists_sub_mulVec_eq_aeval_mulVec (hx : IsGMRESIterate A 
     ∃ p : 𝕜[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
       b - A *ᵥ x = aeval A p *ᵥ (b - A *ᵥ x₀) := by
   obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx.1
-  refine ⟨1 - X * q, ?_, by simp, ?_⟩
-  · have hXq : (X * q).natDegree ≤ k := by
-      rcases eq_or_ne q 0 with rfl | hq0
-      · simp
-      rw [natDegree_X_mul hq0]
-      exact (natDegree_lt_iff_degree_lt hq0).2 hq
-    exact (natDegree_sub_le _ _).trans (max_le (by simp) hXq)
-  · rw [sub_mulVec_eq_sub_sub_mulVec_sub (x₀ := x₀) x, ← hqx, sub_mulVec_aeval_mulVec]
+  refine ⟨1 - X * q, natDegree_one_sub_X_mul_le_iff.2 hq, by simp, ?_⟩
+  rw [sub_mulVec_eq_sub_sub_mulVec_sub (x₀ := x₀) x, ← hqx, sub_mulVec_aeval_mulVec]
 
 /-- **Polynomial optimality.** The residual of a `k`-th minimal residual iterate has Euclidean norm
 at most `‖p(A) r₀‖` for every polynomial `p` of degree at most `k` with `p(0) = 1`. -/

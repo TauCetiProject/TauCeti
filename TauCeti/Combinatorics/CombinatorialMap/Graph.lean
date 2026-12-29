@@ -43,7 +43,7 @@ kept.
   root by at most `1`.
 * `TauCeti.CombinatorialMap.α_mem_ballDarts_iff`, `TauCeti.CombinatorialMap.ballDarts_mono`,
   `TauCeti.CombinatorialMap.ballDarts_zero`, `TauCeti.CombinatorialMap.mem_ballDarts_self`,
-  `TauCeti.CombinatorialMap.iUnion_ballDarts`.
+  `TauCeti.CombinatorialMap.ballDarts_eq_empty_iff`, `TauCeti.CombinatorialMap.iUnion_ballDarts`.
 
 ## References
 
@@ -209,6 +209,12 @@ theorem ballDarts_zero (ρ : D) : M.ballDarts ρ 0 = ∅ := by
 /-- The root lies in every ball of positive radius. -/
 theorem mem_ballDarts_self {ρ : D} {r : ℕ} (hr : 0 < r) : ρ ∈ M.ballDarts ρ r :=
   Or.inl (SimpleGraph.mem_ball_self (by exact_mod_cast hr))
+
+/-- The ball darts are empty exactly for the radius `0`. -/
+@[simp]
+theorem ballDarts_eq_empty_iff {ρ : D} {r : ℕ} : M.ballDarts ρ r = ∅ ↔ r = 0 := by
+  refine ⟨fun h ↦ Nat.eq_zero_of_not_pos fun hr ↦ ?_, fun h ↦ h ▸ ballDarts_zero ρ⟩
+  exact notMem_empty ρ (h ▸ mem_ballDarts_self hr)
 
 /-- The union of the ball darts of all radii is the set of darts whose vertex is reachable from
 the vertex of `ρ`. -/

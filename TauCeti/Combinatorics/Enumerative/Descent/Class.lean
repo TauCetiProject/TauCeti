@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.GroupTheory.Perm.Parabolic
@@ -46,6 +47,8 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
   multinomial formula for `α_n(S)`.
 * `TauCeti.alphaDescent_add_insert`: for `T ⊆ {0, …, a - 1}`,
   `α_(a + b)(T ∪ {a}) = C(a + b, a) α_a(T)`.
+* `TauCeti.betaDescent_add_insert_add_betaDescent`: for `S ⊆ {0, …, a - 1}`,
+  `β_(a + b)(S ∪ {a}) + β_(a + b)(S) = C(a + b, a) β_a(S)`.
 
 ## References
 
@@ -56,7 +59,10 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
   (Colin Defant, Apache-2.0): the definitions follow `alphaDes` and `betaDes` there, and the
   statements follow `alphaDes_eq_sum_betaDes`, `betaDes_eq_sum_alphaDes` and
   `alphaDes_eq_multinomial`. The block count behind the multinomial formula is
-  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`.
+  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`. The statement and the proof of
+  `TauCeti.betaDescent_add_insert_add_betaDescent` generalize `periodicAltSum_succ` in
+  `EnumerativeCombinatorics/Permutation/EulerNumber.lean` there, where `S` consists of the multiples
+  of a fixed `k` below `a`.
 -/
 
 public section
@@ -288,6 +294,26 @@ theorem alphaDescent_add_insert {a b : ℕ} {T : Finset ℕ} (hT : T ⊆ range a
     Nat.mul_pos (List.prod_pos (by simp [Nat.factorial_pos])) b.factorial_pos
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
   rw [h2]
+  ring
+
+/-- **Descent classes split at a boundary**: for `S ⊆ {0, …, a - 1}`, the permutations of
+`Fin (a + b)` with descent set `S ∪ {a}` or `S` number `C(a + b, a) β_a(S)`. They are the
+permutations that arrange their first `a` letters with descent set `S` and their last `b` letters
+increasingly. -/
+theorem betaDescent_add_insert_add_betaDescent {a b : ℕ} {S : Finset ℕ} (hS : S ⊆ range a) :
+    betaDescent (a + b) (insert a S) + betaDescent (a + b) S =
+      (a + b).choose a * betaDescent a S := by
+  have ha : a ∉ S := fun h ↦ by simpa using hS h
+  have hβ (n : ℕ) (S : Finset ℕ) :
+      (betaDescent n S : ℤ) = ∑ T ∈ S.powerset, (-1) ^ (#S - #T) * (alphaDescent n T : ℤ) := by
+    rw [natCast_betaDescent_eq_sum_alphaDescent]
+    exact sum_congr rfl fun T hT ↦ by rw [card_sdiff_of_subset (mem_powerset.1 hT)]
+  zify
+  -- The terms `α_(a + b)(T)` with `T ⊆ S` in `β_(a + b)(S ∪ {a})` cancel `β_(a + b)(S)`.
+  rw [hβ, hβ, hβ, sum_powerset_insert_neg_one_pow_mul ha, ← sum_add_distrib, mul_sum]
+  refine sum_congr rfl fun T hT ↦ ?_
+  rw [alphaDescent_add_insert ((mem_powerset.1 hT).trans hS)]
+  push_cast
   ring
 
 end TauCeti
