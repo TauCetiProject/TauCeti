@@ -202,6 +202,7 @@ theorem coe_analyticHomEquiv_one : (analyticHomEquiv (1 : AnalyticHom A B)).val 
   (eq_analyticHomEquiv _ fun v ↦ by simp).symm
 
 /-- The linear map of a composite is the composite of the linear maps. -/
+@[simp]
 theorem coe_analyticHomEquiv_comp (δ : AnalyticHom B C) (γ : AnalyticHom A B) :
     (analyticHomEquiv (δ.comp γ)).val = (analyticHomEquiv δ).val ∘ₗ (analyticHomEquiv γ).val :=
   (eq_analyticHomEquiv _ fun v ↦ by simp).symm
