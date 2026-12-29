@@ -21,9 +21,10 @@ on the torus and the circle, in terms of Rademacher bounds of the symbol. All th
 include the constant Fourier mode. On the circle, `TauCeti.exists_periodicMultiplier_extension`
 extends such estimates to a unique bounded operator on Bochner `Lᵖ`.
 
-* **Torus.** A lattice symbol `a : ℤⁿ → 𝓛(X, Y)` whose weighted mixed inward differences
-  `|k|^|B| Δᴮa(k)` have Rademacher bounds `C B` acts on `X`-valued trigonometric polynomials
-  with norm at most `81 · 2ⁿ · 2ⁿ(2ⁿ - 1) · min(hₓ, hᵧ)ⁿ · βₓ βᵧ · ∑_B C B`
+* **Torus.** In dimension `n ≥ 1`, a lattice symbol `a : ℤⁿ → 𝓛(X, Y)` whose weighted mixed
+  inward differences `|k|^|B| Δᴮa(k)` have Rademacher bounds `C B` acts on `X`-valued
+  trigonometric polynomials with norm at most
+  `81 · 2ⁿ · 2ⁿ(2ⁿ - 1) · min(hₓ, hᵧ)ⁿ · βₓ βᵧ · ∑_B C B`
   (`TauCeti.eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference`).
 * **Circle.** For `a : ℤ → 𝓛(X, Y)` this reads `324 · min(hₓ, hᵧ) · βₓ βᵧ · (C₀ + C₁)`, where
   `C₀` bounds the values and `C₁` the weighted inward differences `|k| (a k - a (k - sgn k))`,
@@ -65,9 +66,9 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y] {p : ℝ}
 
 /-- **Periodic Mihlin theorem on the torus.** Let `X` and `Y` be complex UMD spaces and
-`1 < p < ∞`. If the weighted mixed inward differences `|k|^|B| Δᴮa(k)` of a lattice symbol
-`a : ℤⁿ → 𝓛(X, Y)` have Rademacher bounds `C B`, then `a` acts on trigonometric polynomials
-on `𝕋ⁿ`, including the constant mode, with norm at most
+`1 < p < ∞`, and let `n ≥ 1`. If the weighted mixed inward differences `|k|^|B| Δᴮa(k)` of a
+lattice symbol `a : ℤⁿ → 𝓛(X, Y)` have Rademacher bounds `C B`, then `a` acts on trigonometric
+polynomials on `𝕋ⁿ`, including the constant mode, with norm at most
 `2ⁿ(2ⁿ - 1) · 81 · 2ⁿ ∑_B C B · min(hₓ, hᵧ)ⁿ · βₓ βᵧ`. The numerical factor is at most `81 · 8ⁿ`.
 Lattice lengths are Euclidean. -/
 theorem eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference {n : ℕ} [NeZero n]
