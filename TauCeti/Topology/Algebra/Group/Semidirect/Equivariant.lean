@@ -11,6 +11,10 @@ public import TauCeti.Topology.Algebra.GroupAction.TypeTags
 
 /-!
 # Continuity of the action on an equivariant semidirect product
+
+For the diagonal action of `G` on `V ⋊ M` associated to an equivariant linear action of
+`M` on `V`, continuity of the scalar actions on `V` and `M` gives continuity on the
+semidirect product with its product topology.
 -/
 
 public section

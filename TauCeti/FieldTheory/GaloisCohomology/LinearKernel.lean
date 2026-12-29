@@ -16,15 +16,16 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Linear
 # Nonabelian `H¹` of a split extension with a linear kernel
 
 Let a finite group `G` act faithfully on a field `L`, and semilinearly on an `L`-vector space `V`
-of any dimension. Let `1 → V → A → A'' → 1` be a short exact sequence of topological `G`-groups
-such that `A` acts on `V` by `L`-linear conjugations. For each cocycle `c` of `A`, the twisted
-kernel `₍c₎V` is again a semilinear representation of `G`, with `g` acting by
+of any dimension. Let `1 → V → A → A'' → 1` be an equivariant short exact sequence with
+continuous maps and an embedded kernel. Let `A` act on `V` by `L`-linear conjugations. For each
+cocycle `c` of `A`, the twisted kernel `₍c₎V` is again a semilinear representation of `G`,
+with `g` acting by
 `v ↦ c g * g • v * (c g)⁻¹`. The additive Hilbert 90 therefore gives `H¹(G, ₍c₎V) = 1` for every
-`c`. If the sequence has a `G`-equivariant continuous section, then `H¹(G, A) → H¹(G, A'')` is a
-bijection.
+`c`. For the semidirect product below the inclusion of `M` gives a continuous equivariant section.
 
 The main case is a semidirect product `V ⋊ M`, where a `G`-group `M` acts on `V` through a
-`G`-equivariant homomorphism `φ : M → GL(V)`. Then `H¹(G, V ⋊ M) ≃ H¹(G, M)`. An example is a
+`G`-equivariant homomorphism `φ : M → GL(V)`. If `V ⋊ M` is a topological group with
+continuous `G`-action, then `H¹(G, V ⋊ M) ≃ H¹(G, M)`. An example is a
 `G`-stable subgroup `M` of `GL(V)`. A second example is a subgroup of a parabolic subgroup with two
 blocks that contains the unipotent radical `V = Hom(V₂, V₁)`: here `M` is a `G`-stable subgroup of
 the Levi subgroup `GL(V₁) × GL(V₂)`. The set `H¹(G, M)` need not be trivial.
@@ -124,7 +125,7 @@ variable [TopologicalSpace V] [TopologicalSpace M] (φ : M →*[G] (V ≃ₗ[L] 
 variable [TopologicalSpace G]
 
 /-- **`H¹` of a semidirect product with a vector space.** Let a finite group `G` act faithfully on
-the field `L` and semilinearly on an `L`-vector space `V`. Let a topological `G`-group `M` act on
+the field `L` and semilinearly on an `L`-vector space `V`. Let a `G`-group `M` act on
 `V` through a `G`-equivariant homomorphism `φ : M → GL(V)`. If `V ⋊ M` is a topological group with
 a continuous action of `G`, then the projection `V ⋊ M → M` and the inclusion `M → V ⋊ M` induce
 inverse bijections between `H¹(G, V ⋊ M)` and `H¹(G, M)`. -/

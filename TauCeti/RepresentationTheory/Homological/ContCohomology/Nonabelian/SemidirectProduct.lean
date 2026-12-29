@@ -10,6 +10,10 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 
 /-!
 # The equivariant semidirect product extension
+
+For an equivariant linear action of `M` on `V`, the inclusion of `V` and the projection
+onto `M` give `MulDistribMulActionHom.isGroupExtension_semidirectProduct`. This supplies
+the extension hypothesis of `IsGroupExtension.equivOfRightInverse` for nonabelian `H¹`.
 -/
 
 public section
@@ -28,7 +32,9 @@ variable [Group M] [MulDistribMulAction G M]
 variable [TopologicalSpace V] [TopologicalSpace M]
   (φ : M →*[G] (V ≃ₗ[L] V))
 
-/-- The sequence `1 → V → V ⋊ M → M → 1` is a short exact sequence of topological `G`-groups. -/
+/-- For an equivariant linear action `φ` of `M` on `V`, the sequence `1 → V → V ⋊ M → M → 1`
+is `G`-equivariant and short exact. The maps are continuous and the kernel inclusion
+is a topological embedding. -/
 theorem isGroupExtension_semidirectProduct :
     IsGroupExtension G (⟨inl, continuous_inl⟩ : Multiplicative V →ₜ* _ ⋊[φ.toMulAut] M)
       ⟨rightHom, continuous_rightHom⟩ where

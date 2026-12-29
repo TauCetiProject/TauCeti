@@ -11,6 +11,11 @@ public import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Equivariant semidirect products with a linear action
+
+An equivariant homomorphism from a group to the linear automorphisms of a module
+induces an action on its multiplicative copy via `MulDistribMulActionHom.toMulAut`.
+Equivariance makes the diagonal action on the semidirect product multiplicative.
+`MulDistribMulActionHom.semidirectProductAction` bundles this action by automorphisms.
 -/
 
 public section
@@ -62,11 +67,16 @@ instance (φ : M →*[G] (V ≃ₗ[L] V)) :
 
 variable (φ : M →*[G] (V ≃ₗ[L] V))
 
+/-- The bundled diagonal action evaluates to scalar multiplication on the semidirect product. -/
+@[simp]
+theorem semidirectProductAction_apply (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) :
+    φ.semidirectProductAction g x = g • x :=
+  (rfl)
+
 /-- The coordinate in `V` of `g • x`. -/
 @[simp]
 theorem smul_left (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) : (g • x).left = g • x.left := by
-  -- Expose the action through the homomorphism used by compHom.
-  change (φ.semidirectProductAction g x).left = _
+  rw [← semidirectProductAction_apply φ g x]
   simp only [semidirectProductAction, SemidirectProduct.congrHom_apply,
     MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
@@ -74,8 +84,7 @@ theorem smul_left (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) : (g • x).
 @[simp]
 theorem smul_right (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) :
     (g • x).right = g • x.right := by
-  -- Expose the action through the homomorphism used by compHom.
-  change (φ.semidirectProductAction g x).right = _
+  rw [← semidirectProductAction_apply φ g x]
   simp only [semidirectProductAction, SemidirectProduct.congrHom_apply,
     MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
