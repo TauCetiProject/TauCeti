@@ -34,8 +34,8 @@ the elements of `S` has elementary symmetric functions which solve the same equa
 The multiplicity of `0` among the differences is the sum of the squares of the multiplicities of the
 elements of `S`. It is `m` where the elements of `S` are distinct, and larger exactly where two of
 them collide. So the collisions of the roots of `S` are the points where the multiplicity of `0` in
-a second multiset solving the same equation rises above its generic value `m`; the zeros of the
-differences themselves include the `m` trivial differences `w - w`.
+a second multiset solving the same equation exceeds `m`, the number of trivial differences `w - w`.
+If two roots coincide identically, this multiplicity is larger than `m` everywhere.
 
 ## The proof
 

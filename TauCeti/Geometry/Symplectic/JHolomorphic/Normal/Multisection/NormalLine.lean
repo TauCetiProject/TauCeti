@@ -28,16 +28,16 @@ space of a line bundle to `N` and `D_N`. In two cases every nonconstant closed `
   nondegenerate on the unbranched covers of `S` by `C`
   (`TauCeti.SmoothEmbedding.snd_eq_zero_of_genus_le_one`).
 
+These are the exceptional spheres and the covered tori of Taubes's analysis of Seiberg–Witten
+solutions concentrating along `f`, where the curves `u` are the components of the limiting
+`J_N`-cycle. The case of projection degree one through marked points of a counted curve is
+`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`.
+
 If `c₁(N)[S] ≤ 0` and the normal operator is nondegenerate on the finite unbranched coverings of
 `S`, then the only normal multisection of `N` is a multiple of the zero section
 (`TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos`), by
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Unbranched`. Here the genus of the
 components of the multisection is not restricted.
-
-These are the exceptional spheres and the covered tori of Taubes's analysis of Seiberg–Witten
-solutions concentrating along `f`, where the curves `u` are the components of the limiting
-`J_N`-cycle. The case of projection degree one through marked points of a counted curve is
-`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`.
 
 ## Main results
 
