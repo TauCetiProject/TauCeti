@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
+import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
@@ -76,15 +77,12 @@ private theorem mul_sub_one_mem_principalPartSubmodule {f g : WithConv (H →ₗ
     (hf : ∀ h, (f - 1).ofConv h ∈ principalPartSubmodule k R 0)
     (hg : ∀ h, (g - 1).ofConv h ∈ principalPartSubmodule k R 0) (h : H) :
     (f * g - 1).ofConv h ∈ principalPartSubmodule k R 0 := by
-  have hfg : f * g - 1 = (f - 1) * (g - 1) + (f - 1) + (g - 1) := by
-    rw [sub_mul, mul_sub, one_mul, mul_one]
-    abel
   have hmul : principalPartSubmodule k R 0 * principalPartSubmodule k R 0 ≤
       principalPartSubmodule k R 0 := Submodule.mul_le.2 fun a ha b hb ↦
     principalPartSubmodule_monotone (by norm_num : (0 + 0 - 1 : ℤ) ≤ 0)
       (mul_mem_principalPartSubmodule ha hb)
-  rw [hfg, ofConv_add, ofConv_add, LinearMap.add_apply, LinearMap.add_apply]
-  exact add_mem (add_mem (hmul (LinearMap.convMul_apply_mem_mul hf hg h)) (hf h)) (hg h)
+  rw [mul_sub_one_eq_add_add_mul, ofConv_add, ofConv_add, LinearMap.add_apply, LinearMap.add_apply]
+  exact add_mem (add_mem (hf h) (hg h)) (hmul (LinearMap.convMul_apply_mem_mul hf hg h))
 
 /-- The values of `g - 1` in the convolution algebra. -/
 private theorem toConv_toLinearMap_sub_one_apply (g : WithConv (H →ₐ[k] R⸨X⸩)) (h : H) :

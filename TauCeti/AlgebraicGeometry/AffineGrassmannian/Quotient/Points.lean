@@ -33,7 +33,7 @@ coefficients as algebra homomorphisms `R → S`.
 public section
 
 open CategoryTheory Opposite TauCeti.FunctorOfPoints
-open scoped LaurentSeries
+open scoped LaurentSeries PowerSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -68,6 +68,23 @@ theorem smul_loopGrassmannianClass (g h : WithConv (H →ₐ[k] R⸨X⸩)) :
   -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   exact smul_loopGrassmannianProjection_app k H (op (op (CommAlgCat.of k R))) g h
+
+/-- A loop `g` sends the base point to the class of `g`. -/
+@[simp]
+theorem smul_loopGrassmannianBasePoint_eq_loopGrassmannianClass (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+    g • loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R))) = loopGrassmannianClass g := by
+  rw [← loopGrassmannianClass_one, smul_loopGrassmannianClass, mul_one]
+
+/-- The action `positiveLoopPerm` of a positive loop `g : H → R⟦t⟧` is the action of `g`, regarded
+as a loop `H → R⸨t⸩`. -/
+theorem positiveLoopPerm_eq_mapValue_ofPowerSeriesAlg_smul (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (z : LoopGrassmannianPoints k H R) :
+    positiveLoopPerm k H (op (op (CommAlgCat.of k R))) g z =
+      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g • z := by
+  rw [← positiveLoopToLoop_app_apply k H (CommAlgCat.of k R) g]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact positiveLoopPerm_apply g z
 
 section MapValue
 

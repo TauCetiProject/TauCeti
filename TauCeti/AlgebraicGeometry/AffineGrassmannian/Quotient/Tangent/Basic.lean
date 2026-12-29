@@ -254,8 +254,7 @@ private theorem smul_loopGrassmannianDeformation_basePoint :
       loopGrassmannianDeformation (loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R)))) x =
     loopGrassmannianDeformation (loopGrassmannianClass g) (Derivation.adDerivation R⸨X⸩
       ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm g) x) := by
-  rw [smul_loopGrassmannianDeformation, ← loopGrassmannianClass_one, smul_loopGrassmannianClass,
-    mul_one]
+  rw [smul_loopGrassmannianDeformation, smul_loopGrassmannianBasePoint_eq_loopGrassmannianClass]
 
 variable {g x y}
 
