@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -150,5 +151,20 @@ theorem norm_adZeroRepresentation_eq_zero_of_upperRightHom [Group G] [Fintype G]
   simp only [coe_adZeroRepresentation_apply]
   rw [sum_range_adRepresentation_pow_of_upperRightHom ρ hu h6 (by rw [hn, zero_mul]),
     ← Nat.cast_smul_eq_nsmul k, hn, zero_smul, Submodule.coe_zero]
+
+/-- If the image of `ρ` contains the standard upper transvection and two and three are
+non-zero-divisors, every trace-zero matrix lies in the kernel of the adjoint norm. -/
+theorem _root_.MonoidHom.mem_ker_norm_adZero [Group G] [Fintype G]
+    (ρ : G →* GL (Fin 2) k) {g : G}
+    (hu : ρ g = upperRightHom 1)
+    (h2 : (2 : k) ∈ k⁰) (h3 : (3 : k) ∈ k⁰)
+    (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
+    X ∈ LinearMap.ker (Rep.of (adZeroRepresentation ρ)).norm.asHom.hom.toLinearMap := by
+  have h6 : (6 : k) ∈ k⁰ := by
+    have h := mul_mem_nonZeroDivisors.2 ⟨h2, h3⟩
+    norm_num at h
+    exact h
+  rw [LinearMap.mem_ker, Representation.IntertwiningMap.coe_toLinearMap, Rep.norm_apply,
+    Rep.of_ρ, norm_adZeroRepresentation_eq_zero_of_upperRightHom ρ hu h6, LinearMap.zero_apply]
 
 end TauCeti
