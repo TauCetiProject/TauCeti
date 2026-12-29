@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
 import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.OrientedLine.Measure
 
 /-!
 # The singular set of a polygonal billiard table
@@ -232,32 +233,18 @@ theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.Point
   refine ⟨g, hg, _, hv, ?_⟩
   simp [mul_left_comm, Circle.conj_coe_mul_self]
 
-/-- The points `x` such that the line through `x` in the direction `v` contains a given point form a
-line, so they are null. -/
-private theorem volume_setOf_im_conj_mul_sub_eq_zero (v : Circle) (a : ℂ) :
-    volume {x : ℂ | (conj (v : ℂ) * (x - a)).im = 0} = 0 := by
-  let L : ℂ →ₗ[ℝ] ℝ := Complex.imLm ∘ₗ LinearMap.mulLeft ℝ (conj (v : ℂ))
-  have hL (z : ℂ) : L z = (conj (v : ℂ) * z).im := by simp [L]
-  have hne : LinearMap.ker L ≠ ⊤ := by
-    intro htop
-    have h : L (Complex.I * v) = 0 := LinearMap.mem_ker.1 (htop ▸ Submodule.mem_top)
-    rw [hL, mul_left_comm, Circle.conj_coe_mul_self] at h
-    simp at h
-  refine measure_mono_null (t := (fun z => z - a) ⁻¹' (LinearMap.ker L : Set ℂ)) ?_ ?_
-  · exact fun x hx => LinearMap.mem_ker.2 ((hL _).trans hx)
-  · simp only [sub_eq_add_neg, measure_preimage_add_right]
-    exact Measure.addHaar_submodule _ _ hne
-
 variable (T) in
 /-- **For every direction `v`, almost every position `x` gives a regular state `(x, v)`.** -/
 theorem volume_setOf_mk_mem_singularSet_eq_zero (v : Circle) :
     volume.comap ((↑) : T.carrier → ℂ) {x | PhaseSpace.mk (x, v) ∈ T.singularSet} = 0 := by
   have : Countable T.vertexSet := T.finite_vertexSet.countable.to_subtype
   set A : Set ℂ := ⋃ (g : T.unfoldingGroup) (c : T.vertexSet),
-    {x | (conj (v : ℂ) * (x - (g : ℂ ≃ᵃⁱ[ℝ] ℂ).symm c)).im = 0}
+    orientedLineSet (orientedLineThrough v ((g : ℂ ≃ᵃⁱ[ℝ] ℂ).symm c))
   have hA : volume A = 0 :=
-    measure_iUnion_null fun g => measure_iUnion_null fun c =>
-      volume_setOf_im_conj_mul_sub_eq_zero v _
+    measure_iUnion_null fun g => measure_iUnion_null fun c => volume_orientedLineSet _
+  have hline {x a : ℂ} (h : (conj (v : ℂ) * (x - a)).im = 0) :
+      x ∈ orientedLineSet (orientedLineThrough v a) := by
+    rwa [mem_orientedLineSet, orientedLineThrough_def, ← sub_eq_zero, ← Complex.sub_im, ← mul_sub]
   -- An interior position whose trajectory reaches a vertex lies on one of countably many lines.
   have hsub (x : T.carrier) (w : Circle) (hx : (x : ℂ) ∉ frontier T.carrier)
       (h : PhaseSpace.mk (x, w) ∈ T.forwardSingularSet) :
@@ -279,11 +266,11 @@ theorem volume_setOf_mk_mem_singularSet_eq_zero (v : Circle) :
   refine Or.inr ?_
   rcases mem_singularSet_iff.1 hx with hx | hx
   · obtain ⟨g, hg, c, hc, h⟩ := hsub x v hf hx
-    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, h⟩
+    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, hline h⟩
   · rw [PhaseSpace.flip_mk] at hx
     obtain ⟨g, hg, c, hc, h⟩ := hsub x (-v) hf hx
     rw [Circle.coe_neg, map_neg, neg_mul, Complex.neg_im, neg_eq_zero] at h
-    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, h⟩
+    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, hline h⟩
 
 variable (T) in
 /-- For every direction `v`, the interior positions `y` for which `(y, v)` is regular are dense in

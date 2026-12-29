@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Flow
 import TauCeti.Analysis.Complex.Circle.Line
-import TauCeti.Analysis.Convex.Segment.Line
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
+import TauCeti.Topology.Neighborhoods
 import Mathlib.Topology.Connected.Clopen
 
 /-!
@@ -60,57 +61,12 @@ variable {T : PolygonalTable}
 
 /-! ### The local form of the flow -/
 
-/-- The reflection in the line through a side negates the signed distance from that line. -/
-private theorem sideHeight_sideLineReflection {s : T.Side} {a : ℂ} (ha : a ∈ T.side s) (z : ℂ) :
-    sideHeight s a (sideLineReflection s z) = -sideHeight s a z := by
-  have h := (sideLineReflection s).map_vadd a (z - a)
-  rw [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
-    sideLineReflection_eq_self ha] at h
-  rw [sideHeight_def, sideHeight_def, h, add_sub_cancel_right,
-    Billiard.im_conj_mul_sideReflection]
-
-/-- The reflection in the line through a side maps the discs about the points of that side to
-themselves. -/
-private theorem sideLineReflection_mem_ball {s : T.Side} {a z : ℂ} {r : ℝ} (ha : a ∈ T.side s)
-    (hz : z ∈ ball a r) : sideLineReflection s z ∈ ball a r := by
-  rw [mem_ball] at hz ⊢
-  rwa [← (sideLineReflection s).dist_map z a, sideLineReflection_eq_self ha] at hz
-
-/-- The table is a half-disc in the disc of radius `r` about the point `a` of the side `s`: it
-consists of the points of the disc on one side of the line through `s`, the one given by the sign of
-`ε`, and the points of the disc on that line are points of the relative interior of `s`. -/
-private def IsHalfDisc (s : T.Side) (a : ℂ) (r ε : ℝ) : Prop :=
-  ∀ z ∈ ball a r, (z ∈ interior T.carrier ↔ 0 < ε * sideHeight s a z) ∧
-    (z ∈ T.carrier ↔ 0 ≤ ε * sideHeight s a z) ∧
-    (ε * sideHeight s a z = 0 → z ∈ T.sideInterior s)
-
 /-- Along a straight line the signed distance from a side, scaled by `ε`, is affine in time. -/
 private theorem mul_sideHeight_add_mul (s : T.Side) (a x v : ℂ) (ε u : ℝ) :
     ε * sideHeight s a (x + u * v) =
       ε * sideHeight s a x + u * (ε * (conj (s.direction : ℂ) * v).im) := by
   rw [sideHeight_add_mul]
   ring
-
-/-- About a point of the relative interior of a side the table is a half-disc. -/
-private theorem exists_halfDisc_sideInterior {s : T.Side} {a : ℂ} (ha : a ∈ T.sideInterior s) :
-    ∃ r > 0, ∃ ε : ℝ, ε ≠ 0 ∧ IsHalfDisc s a r ε := by
-  obtain ⟨r₁, hr₁, ε, hε, h₁⟩ := T.exists_halfDisc ha
-  obtain ⟨r₂, hr₂, h₂⟩ := exists_ball_inter_frontier_subset_side ha
-  obtain ⟨r₃, hr₃, h₃⟩ := Metric.mem_nhds_iff.1 <|
-    T.finite_vertexSet.isClosed.isOpen_compl.mem_nhds
-      (Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) ha)
-  refine ⟨min r₁ (min r₂ r₃), lt_min hr₁ (lt_min hr₂ hr₃), ε, ?_, fun z hz => ?_⟩
-  · rcases hε with rfl | rfl <;> norm_num
-  have hz₁ : z ∈ ball a r₁ := ball_subset_ball (min_le_left _ _) hz
-  have hz₂ : z ∈ ball a r₂ :=
-    ball_subset_ball ((min_le_right _ _).trans (min_le_left _ _)) hz
-  have hz₃ : z ∈ ball a r₃ :=
-    ball_subset_ball ((min_le_right _ _).trans (min_le_right _ _)) hz
-  refine ⟨(h₁ z hz₁).1, (h₁ z hz₁).2, fun h0 => ?_⟩
-  have hzT : z ∈ T.carrier := (h₁ z hz₁).2.2 h0.ge
-  have hzi : z ∉ interior T.carrier := fun hi => ((h₁ z hz₁).1.1 hi).ne' h0
-  rw [sideInterior_eq_side_sdiff_vertexSet]
-  exact ⟨h₂ ⟨hz₂, subset_closure hzT, hzi⟩, h₃ hz₃⟩
 
 section HalfDisc
 
@@ -128,15 +84,16 @@ private theorem vadd_mk_of_mem_halfDisc (hε : ε ≠ 0)
   set β := ε * (conj (s.direction : ℂ) * (v : ℂ)).im
   have hα (u : ℝ) : ε * sideHeight s a ((x : ℂ) + u * (v : ℂ)) = α + u * β :=
     mul_sideHeight_add_mul s a x v ε u
-  have hα0 : 0 ≤ α := (hball _ hx).2.1.1 x.property
+  have hα0 : 0 ≤ α := (hball.mem_carrier_iff hx).1 x.property
   have hβ0 : 0 ≤ α + t * β := by
     rw [← hα]
-    exact (hball _ hy).2.1.1 hmem
+    exact (hball.mem_carrier_iff hy).1 hmem
   refine PhaseSpace.vadd_mk_of_forall_mem_interior hz (fun u hu => ?_) hmem
   have hb : (x : ℂ) + u * (v : ℂ) ∈ ball a r :=
-    (convex_ball a r).add_smul_mem_of_mem_uIcc hx hy (uIoo_subset_uIcc_self hu)
+    (convex_ball a r).segment_subset (by simpa using hx) hy
+      (add_smul_mem_segment (t₀ := (0 : ℝ)) (uIoo_subset_uIcc_self hu))
   rw [uIoo_of_le ht] at hu
-  rw [(hball _ hb).1, hα]
+  rw [hball.mem_interior_iff hb, hα]
   by_contra! hle
   -- Otherwise the state runs along the side.
   have ht0 : 0 < t := hu.1.trans hu.2
@@ -154,7 +111,7 @@ private theorem vadd_mk_of_mem_halfDisc (hε : ε ≠ 0)
   have hv : (conj (s.direction : ℂ) * (v : ℂ)).im = 0 := by
     simpa only [β, mul_eq_zero, hε, false_or] using hβ1
   exact hz (mem_singularSet_iff.2 (Or.inl (mk_mem_forwardSingularSet_of_mem_sideInterior
-    (p := (x, v)) ((hball _ hx).2.2 hα1) hv)))
+    (p := (x, v)) (hball.mem_sideInterior hx hα1) hv)))
 
 /-- In a half-disc about a point of a side `S`, a regular state on `S` whose direction points out of
 the table moves along the reflection of its straight line in `S`. -/
@@ -179,10 +136,10 @@ private theorem vadd_mk_of_mem_sideInterior (ha : a ∈ T.side s)
   have hint (u : ℝ) (hu0 : 0 < u) (hut : u ≤ t) :
       (y : ℂ) + u * (w : ℂ) ∈ interior T.carrier := by
     have hb : (y : ℂ) + u * (v : ℂ) ∈ ball a r :=
-      (convex_ball a r).add_smul_mem_of_mem_uIcc hy hyt
-        (by rw [uIcc_of_le ht.le]; exact ⟨hu0.le, hut⟩)
-    rw [hR, (hball _ (sideLineReflection_mem_ball ha hb)).1, sideHeight_sideLineReflection ha,
-      sideHeight_add_mul]
+      (convex_ball a r).segment_subset (by simpa using hy) hyt
+        (add_smul_mem_segment (t₀ := (0 : ℝ)) (by rw [uIcc_of_le ht.le]; exact ⟨hu0.le, hut⟩))
+    rw [hR, hball.mem_interior_iff ((sideLineReflection_mem_ball_iff ha).2 hb),
+      sideHeight_sideLineReflection ha, sideHeight_add_mul]
     linarith [mul_neg_of_pos_of_neg hu0 hv]
   have hend : (y : ℂ) + t * (w : ℂ) ∈ T.carrier := interior_subset (hint t ht le_rfl)
   refine ⟨hR t ▸ hend, ?_⟩
@@ -205,10 +162,10 @@ private theorem vadd_mk_of_notMem_halfDisc (hε : ε ≠ 0) (ha : a ∈ T.side s
   set β := ε * (conj (s.direction : ℂ) * (v : ℂ)).im
   have hα (u : ℝ) : ε * sideHeight s a ((x : ℂ) + u * (v : ℂ)) = α + u * β :=
     mul_sideHeight_add_mul s a x v ε u
-  have hα0 : 0 ≤ α := (hball _ hx).2.1.1 x.property
+  have hα0 : 0 ≤ α := (hball.mem_carrier_iff hx).1 x.property
   have hlt : α + t * β < 0 := by
     rw [← hα]
-    exact not_le.1 (mt (hball _ hy).2.1.2 hmem)
+    exact not_le.1 (mt (hball.mem_carrier_iff hy).2 hmem)
   have hβ : β < 0 := by
     by_contra! h
     linarith [mul_nonneg ht h]
@@ -222,8 +179,10 @@ private theorem vadd_mk_of_notMem_halfDisc (hε : ε ≠ 0) (ha : a ∈ T.side s
     by_contra! h
     linarith [mul_le_mul_of_nonpos_right h hβ.le]
   have hh : (x : ℂ) + τ * (v : ℂ) ∈ ball a r :=
-    (convex_ball a r).add_smul_mem_of_mem_uIcc hx hy (by rw [uIcc_of_le ht]; exact ⟨hτ0, hτt.le⟩)
-  have hhs : (x : ℂ) + τ * (v : ℂ) ∈ T.sideInterior s := (hball _ hh).2.2 ((hα τ).trans hτ)
+    (convex_ball a r).segment_subset (by simpa using hx) hy
+      (add_smul_mem_segment (t₀ := (0 : ℝ)) (by rw [uIcc_of_le ht]; exact ⟨hτ0, hτt.le⟩))
+  have hhs : (x : ℂ) + τ * (v : ℂ) ∈ T.sideInterior s :=
+    hball.mem_sideInterior hh ((hα τ).trans hτ)
   have hhT := T.sideInterior_subset_carrier s hhs
   have hτv := vadd_mk_of_mem_halfDisc hε hball hz hτ0 hx hh hhT
   have hend : (x : ℂ) + τ * (v : ℂ) + ((t - τ : ℝ) : ℂ) * (v : ℂ) = x + t * (v : ℂ) := by
@@ -252,12 +211,14 @@ private theorem exists_local_unfolding_of_mem_sideInterior {s : T.Side} {a : ℂ
           ∃ h : φ ((x : ℂ) + t * (v : ℂ)) ∈ T.carrier,
             t +ᵥ PhaseSpace.mk (x, v) = PhaseSpace.mk (⟨_, h⟩, ψ v)) := by
   have has := T.sideInterior_subset_side s hs
-  obtain ⟨r, hr, ε, hε, hball⟩ := exists_halfDisc_sideInterior hs
+  obtain ⟨r, hr, ε, hε', hball⟩ := exists_isHalfDisc hs
+  have hε : ε ≠ 0 := by rcases hε' with rfl | rfl <;> norm_num
   refine ⟨r, hr, sideLineReflection s, Billiard.directionReflection s.direction,
     (sideLineReflection s).continuous, Billiard.continuous_directionReflection _,
     fun y hy hyb hyi => ?_, fun x v t hz hx hy => ?_⟩
-  · have hys : y ∈ T.sideInterior s := (hball y hyb).2.2
-      (le_antisymm (not_lt.1 (mt (hball y hyb).1.2 hyi)) ((hball y hyb).2.1.1 hy))
+  · have hys : y ∈ T.sideInterior s := hball.mem_sideInterior hyb
+      (le_antisymm (not_lt.1 (mt (hball.mem_interior_iff hyb).2 hyi))
+        ((hball.mem_carrier_iff hyb).1 hy))
     exact ⟨sideLineReflection_eq_self (T.sideInterior_subset_side s hys),
       fun v => PhaseSpace.mk_directionReflection (x := ⟨y, hy⟩) hys v⟩
   rcases le_total 0 t with ht | ht
@@ -306,8 +267,8 @@ private theorem exists_local_unfolding {a : ℂ} (ha : a ∈ T.carrier) (hav : a
     refine ⟨r, hr, id, id, continuous_id, continuous_id,
       fun y _ hyb hyi => (hyi (hsub hyb)).elim, fun x v t hz hx hy => ⟨fun h => ?_, fun h => ?_⟩⟩
     · exact PhaseSpace.vadd_mk_of_forall_mem_interior hz
-        (fun u hu => hsub ((convex_ball a r).add_smul_mem_of_mem_uIcc hx hy
-          (uIoo_subset_uIcc_self hu))) h
+        (fun u hu => hsub ((convex_ball a r).segment_subset (by simpa using hx) hy
+          (add_smul_mem_segment (t₀ := (0 : ℝ)) (uIoo_subset_uIcc_self hu)))) h
     · exact (h (interior_subset (hsub hy))).elim
   obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior ⟨subset_closure ha, hai⟩ hav
   exact exists_local_unfolding_of_mem_sideInterior hs
@@ -321,29 +282,6 @@ private theorem exists_isOpen_mk_mem_iff {O : Set T.PhaseSpace} (hO : IsOpen O) 
   obtain ⟨W, hW, hWO⟩ := (IsInducing.subtypeVal.prodMap IsInducing.id).isOpen_iff.1
     (hO.preimage (PhaseSpace.continuous_mk (T := T)))
   exact ⟨W, hW, fun x v => (Set.ext_iff.1 hWO (x, v)).symm⟩
-
-/-- Let `f` and `g` be continuous maps to the plane and to the directions, `φ` and `ψ` continuous
-maps of the plane and of the directions, and `W` an open set. If `(f, g)` is in `W` at `y₀` when
-`f y₀` lies in the closed set `K`, and `(φ ∘ f, ψ ∘ g)` is in `W` at `y₀` unless `f y₀` is interior
-to `K`, then near `y₀` the first is in `W` where `f` lies in `K`, and the second where it does not.
--/
-private theorem eventually_mem_of_mem_and_of_notMem {Y : Type*} [TopologicalSpace Y] {y₀ : Y}
-    {K : Set ℂ} (hK : IsClosed K) {W : Set (ℂ × Circle)} (hW : IsOpen W) {f : Y → ℂ}
-    {g : Y → Circle} (hf : Continuous f) (hg : Continuous g) {φ : ℂ → ℂ} {ψ : Circle → Circle}
-    (hφ : Continuous φ) (hψ : Continuous ψ) (h₁ : f y₀ ∈ K → (f y₀, g y₀) ∈ W)
-    (h₂ : f y₀ ∉ interior K → (φ (f y₀), ψ (g y₀)) ∈ W) :
-    ∀ᶠ y in 𝓝 y₀, (f y ∈ K → (f y, g y) ∈ W) ∧ (f y ∉ K → (φ (f y), ψ (g y)) ∈ W) := by
-  refine Filter.Eventually.and ?_ ?_
-  · by_cases hT : f y₀ ∈ K
-    · filter_upwards [(hf.prodMk hg).continuousAt.eventually_mem (hW.mem_nhds (h₁ hT))] with y hy _
-        using hy
-    · filter_upwards [hf.continuousAt.eventually_mem (hK.isOpen_compl.mem_nhds hT)] with y hy h
-        using (hy h).elim
-  · by_cases hi : f y₀ ∈ interior K
-    · filter_upwards [hf.continuousAt.eventually_mem (isOpen_interior.mem_nhds hi)] with y hy h
-        using (h (interior_subset hy)).elim
-    · filter_upwards [((hφ.comp hf).prodMk (hψ.comp hg)).continuousAt.eventually_mem
-        (hW.mem_nhds (h₂ hi))] with y hy _ using hy
 
 /-- **Local continuity of the flow.** Every point `a` of the table that is not a vertex has a radius
 `r` such that the flow is continuous along the regular states at `(t, z)`, for every `|t| < r` and
@@ -359,10 +297,8 @@ private theorem exists_continuousWithinAt_vadd {a : ℂ} (ha : a ∈ T.carrier)
   obtain ⟨O, hOA, hO, hzO⟩ := mem_nhds_iff.1 hA
   obtain ⟨W, hW, hWO⟩ := exists_isOpen_mk_mem_iff hO
   rw [Filter.mem_map, mem_nhdsWithin_iff_eventually]
-  refine PhaseSpace.eventually_nhds_prod_of_forall_mk (PhaseSpace.position_notMem_vertexSet hz)
-    fun p hp => ?_
-  obtain ⟨x, v⟩ := p
-  subst hp
+  refine PhaseSpace.eventually_nhds_prod_of_forall_mk (PhaseSpace.position_notMem_vertexSet hz) ?_
+  rintro ⟨x, v⟩ rfl
   rw [PhaseSpace.position_mk] at hza
   change dist (x : ℂ) a < r / 2 at hza
   have hx : (x : ℂ) ∈ ball a r := mem_ball.2 (hza.trans (half_lt_self hr))
@@ -392,16 +328,16 @@ private theorem exists_continuousWithinAt_vadd {a : ℂ} (ha : a ∈ T.carrier)
       rw [he, hWO]
       exact hW'.2 hT
   have hzO' : t +ᵥ PhaseSpace.mk (x, v) ∈ O := hzO
-  refine eventually_mem_of_mem_and_of_notMem T.isClosed_carrier hW cy cv hφ hψ
-    (fun hT => (hWO ⟨_, hT⟩ v).1 (h₁ hT ▸ hzO')) fun hi => ?_
+  refine cy.continuousAt.eventually_mem_imp_and_notMem_imp T.isClosed_carrier
+    (fun hT => (cy.prodMk cv).continuousAt.eventually_mem
+      (hW.mem_nhds ((hWO ⟨_, hT⟩ v).1 (h₁ hT ▸ hzO')))) fun hi => ?_
+  refine ((hφ.comp cy).prodMk (hψ.comp cv)).continuousAt.eventually_mem (hW.mem_nhds ?_)
+  change (φ ((x : ℂ) + t * (v : ℂ)), ψ v) ∈ W
   by_cases hT : (x : ℂ) + t * (v : ℂ) ∈ T.carrier
   · -- On the frontier the two formulas agree.
     obtain ⟨hf, hf'⟩ := hfix _ hT hy hi
-    change (φ ((x : ℂ) + t * (v : ℂ)), ψ v) ∈ W
     rw [hf]
-    refine (hWO ⟨_, hT⟩ (ψ v)).1 ?_
-    rw [hf', ← h₁ hT]
-    exact hzO'
+    exact (hWO ⟨_, hT⟩ (ψ v)).1 (by rwa [hf', ← h₁ hT])
   · obtain ⟨hm, he⟩ := h₂ hT
     exact (hWO ⟨_, hm⟩ (ψ v)).1 (he ▸ hzO')
 
