@@ -153,19 +153,15 @@ theorem exists_partialElementary_insert {M : Type u} {N : Type v} [L.Structure M
   obtain ⟨e⟩ := Cardinal.lift_mk_eq'.1 hc
   obtain ⟨y, hy⟩ := hN.exists_realize_formula_iff_sum_unit (a := fun i => (e i).val.1)
     (b := fun i => (e i).val.2) hcκ
-    (fun φ => by
-      simpa only [Formula.realize_relabel] using! partialElementary_iff.1 hG (φ.relabel e)) x
-  refine ⟨y, partialElementary_iff.2 fun φ => ?_⟩
-  -- A pair of `insert (x, y) G` is either a pair of `G` or the new pair.
-  obtain ⟨g, hg⟩ := (Set.range_subset_range_iff_exists_comp
-    (f := (Subtype.val : ↥(insert (x, y) G) → M × N))
-    (g := Sum.elim (Subtype.val ∘ e) fun _ : Unit => (x, y))).1 <| by
-      rw [Subtype.range_val, Set.Sum.elim_range, e.surjective.range_comp, Subtype.range_val,
-        Set.range_const, Set.union_singleton]
-  change φ.Realize (Prod.fst ∘ Subtype.val) ↔ φ.Realize (Prod.snd ∘ Subtype.val)
-  rw [hg, ← Function.comp_assoc, ← Function.comp_assoc, Sum.comp_elim, Sum.comp_elim,
-    ← Formula.realize_relabel, ← Formula.realize_relabel]
-  exact hy _
+    (fun φ => hG.realize_iff φ fun i => (e i).property) x
+  refine ⟨y, ?_⟩
+  -- `insert (x, y) G` consists of the pairs of `G`, indexed by `ι`, and the new pair.
+  convert partialElementary_range_iff.2 hy using 1
+  rw [← Sum.elim_comp_inl_inr (fun i => (Sum.elim _ _ i, Sum.elim _ _ i)), Set.Sum.elim_range]
+  simp only [Function.comp_def, Sum.elim_inl, Sum.elim_inr, Set.range_const]
+  -- Each `((e i).val.1, (e i).val.2)` is `(e i).val` by eta for pairs.
+  change _ = Set.range (Subtype.val ∘ e) ∪ _
+  rw [e.surjective.range_comp, Subtype.range_val, Set.union_singleton]
 
 /-- **Extension of partial elementary maps**, back: a partial elementary set of fewer than `κ`
 pairs out of a `κ`-saturated structure absorbs a pair with any prescribed second coordinate. -/
