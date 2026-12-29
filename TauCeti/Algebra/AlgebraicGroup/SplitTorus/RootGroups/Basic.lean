@@ -104,6 +104,12 @@ theorem rootPoints_ofAdd (i : ι) (a : A) :
       (D.rootHom i).hom.mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) :=
   (rfl)
 
+/-- The group of points `x_i(A)` is the image of the group of all `A`-points of `𝔾ₐ`. -/
+theorem range_rootPoints (i : ι) :
+    (D.rootPoints (A := A) i).range = ((D.rootHom i).hom.mapDomain (A := A)).range := by
+  rw [rootPoints, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (MulEquiv.surjective _),
+    ← MonoidHom.range_eq_map]
+
 /-- A root group is injective on `A`-points. -/
 theorem rootPoints_injective (i : ι) : Function.Injective (D.rootPoints (A := A) i) := by
   rw [rootPoints, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]

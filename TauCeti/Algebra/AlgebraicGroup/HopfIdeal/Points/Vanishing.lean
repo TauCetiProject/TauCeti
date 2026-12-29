@@ -41,6 +41,13 @@ trivial point subgroup generates the trivial closed subgroup.
 * `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
   `TauCeti.HopfIdeal.vanishingIdeal_antitone`: the closure contains the original points, and
   enlarging the subgroup decreases its ideal.
+* `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`: a point subgroup is Zariski dense exactly when
+  only the zero function vanishes on it.
+* `TauCeti.HopfIdeal.algHom_ext_of_forall_comp_eq` and
+  `TauCeti.HopfIdeal.bialgHom_ext_of_forall_mapDomain_eq`: morphisms from the affine group, and
+  homomorphisms from it, are determined by their values on a Zariski dense subgroup.
+* `TauCeti.HopfIdeal.vanishingIdeal_map_eq_bot_iff_injective`: the image of a Zariski dense subgroup
+  under a homomorphism is Zariski dense exactly when the homomorphism is dominant.
 * `TauCeti.HopfIdeal.eq_zero_of_forall_mapValue_mul_apply_eq_zero`: a function vanishing at all the
   translates of an `A`-valued point by a Zariski dense subgroup of the rational points is zero.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
@@ -196,6 +203,92 @@ theorem vanishingIdeal_antitone : Antitone (vanishingIdeal (k := k) (H := H)) :=
   fun T S h ↦ (le_vanishingIdeal_iff T _).mpr
     (h.trans (le_quotientPointsSubgroup_vanishingIdeal S))
 
+/-- A subgroup of rational points is Zariski dense exactly when only the zero function vanishes on
+it. -/
+theorem vanishingIdeal_eq_bot_iff {S : Subgroup (WithConv (H →ₐ[k] k))} :
+    vanishingIdeal S = ⊥ ↔ ∀ x : H, (∀ g ∈ S, g.ofConv x = 0) → x = 0 := by
+  rw [← le_bot_iff]
+  exact forall_congr' fun x ↦ by rw [mem_vanishingIdeal, Subtype.forall, mem_bot]
+
+/-- The group of all rational points is Zariski dense exactly when algebra homomorphisms to the base
+field separate zero from the other functions. -/
+theorem vanishingIdeal_top_eq_bot_iff :
+    vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ ↔
+      ∀ x : H, (∀ f : H →ₐ[k] k, f x = 0) → x = 0 := by
+  refine vanishingIdeal_eq_bot_iff.trans (forall_congr' fun x ↦ imp_congr_left ?_)
+  exact ⟨fun h f ↦ h (toConv f) (Subgroup.mem_top _), fun h g _ ↦ h g.ofConv⟩
+
+/-- A subgroup of rational points that contains a Zariski dense subgroup is Zariski dense. -/
+theorem vanishingIdeal_eq_bot_of_le {S T : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) (h : S ≤ T) : vanishingIdeal T = ⊥ :=
+  le_bot_iff.mp ((vanishingIdeal_antitone h).trans_eq hS)
+
+/-- A closed subgroup whose rational points contain a Zariski dense subgroup is the whole group. -/
+theorem eq_bot_of_le_quotientPointsSubgroup {S : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) {I : HopfIdeal k H}
+    (h : S ≤ CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H) I (CommAlgCat.of k k)) :
+    I = ⊥ :=
+  le_bot_iff.mp (((le_vanishingIdeal_iff S I).mpr h).trans_eq hS)
+
+/-- **Morphisms are determined on a Zariski dense subgroup.** Two morphisms from an affine group to
+an affine scheme are equal if they agree at the points of a Zariski dense subgroup of the group of
+rational points. -/
+theorem algHom_ext_of_forall_comp_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) {A : Type*} [Semiring A] [Algebra k A] {φ ψ : A →ₐ[k] H}
+    (h : ∀ g ∈ S, g.ofConv.comp φ = g.ofConv.comp ψ) : φ = ψ :=
+  AlgHom.ext fun a ↦ sub_eq_zero.mp <| vanishingIdeal_eq_bot_iff.mp hS _ fun g hg ↦ by
+    rw [map_sub, sub_eq_zero]
+    exact DFunLike.congr_fun (h g hg) a
+
+/-- **Homomorphisms are determined on a Zariski dense subgroup.** Two homomorphisms from an affine
+group to an affine monoid are equal if they agree on a Zariski dense subgroup of the group of
+rational points. -/
+theorem bialgHom_ext_of_forall_mapDomain_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) {A : Type*} [Semiring A] [Bialgebra k A] {φ ψ : A →ₐc[k] H}
+    (h : ∀ g ∈ S, φ.mapDomain g = ψ.mapDomain g) : φ = ψ := by
+  refine BialgHom.coe_toAlgHom_injective (algHom_ext_of_forall_comp_eq hS fun g hg ↦ ?_)
+  simpa only [BialgHom.mapDomain_apply] using congrArg ofConv (h g hg)
+
+section Map
+
+variable {B : Type*} [CommRing B] [HopfAlgebra k B]
+
+/-- A function vanishes on the image of a point subgroup under a homomorphism exactly when its
+pullback vanishes on the subgroup. -/
+theorem mem_vanishingIdeal_map {φ : H →ₐc[k] B} {T : Subgroup (WithConv (B →ₐ[k] k))} {x : H} :
+    x ∈ vanishingIdeal (T.map φ.mapDomain) ↔ φ x ∈ vanishingIdeal T := by
+  simp only [mem_vanishingIdeal, Subtype.forall, Subgroup.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, BialgHom.mapDomain_apply_apply]
+
+/-- A homomorphism of affine groups is dominant if the image of some group of rational points is
+Zariski dense. -/
+theorem injective_of_vanishingIdeal_map_eq_bot {φ : H →ₐc[k] B}
+    {T : Subgroup (WithConv (B →ₐ[k] k))} (h : vanishingIdeal (T.map φ.mapDomain) = ⊥) :
+    Function.Injective φ :=
+  (injective_iff_map_eq_zero φ).mpr fun x hx ↦ by
+    rw [← mem_bot (R := k), ← h, mem_vanishingIdeal_map, hx]
+    exact zero_mem _
+
+/-- The image of a Zariski dense subgroup under a homomorphism of affine groups is Zariski dense
+exactly when the homomorphism is dominant. -/
+theorem vanishingIdeal_map_eq_bot_iff_injective {φ : H →ₐc[k] B}
+    {T : Subgroup (WithConv (B →ₐ[k] k))} (hT : vanishingIdeal T = ⊥) :
+    vanishingIdeal (T.map φ.mapDomain) = ⊥ ↔ Function.Injective φ := by
+  refine ⟨injective_of_vanishingIdeal_map_eq_bot, fun hφ ↦ le_bot_iff.mp fun x hx ↦ ?_⟩
+  rw [mem_vanishingIdeal_map, hT, mem_bot] at hx
+  exact mem_bot.mpr ((map_eq_zero_iff φ hφ).mp hx)
+
+/-- Zariski density of the group of all rational points depends only on the coordinate algebra. -/
+theorem vanishingIdeal_top_eq_bot_congr (e : H ≃ₐ[k] B) :
+    vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ ↔
+      vanishingIdeal (⊤ : Subgroup (WithConv (B →ₐ[k] k))) = ⊥ := by
+  rw [vanishingIdeal_top_eq_bot_iff, vanishingIdeal_top_eq_bot_iff]
+  refine e.toEquiv.forall_congr fun x ↦ ?_
+  refine imp_congr ⟨fun h f ↦ h (f.comp e.toAlgHom), fun h f ↦ ?_⟩ e.map_eq_zero_iff.symm
+  simpa using h (f.comp e.symm.toAlgHom)
+
+end Map
+
 /-- **Rational translates over an arbitrary value algebra.** Let `S` be a Zariski dense subgroup of
 `G(k)` and `x` a point of `G` with values in a nonzero `k`-algebra `A`. A function on `G` that
 vanishes at all the translates `g x` with `g ∈ S` is zero. -/
@@ -341,14 +434,9 @@ theorem quotientPointsSubgroup_vanishingIdeal_bot :
 /-- Rational points are schematically dense in a reduced finite-type affine group over an
 algebraically closed field. -/
 @[simp] theorem vanishingIdeal_top [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] :
-    vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ := by
-  apply le_bot_iff.mp
-  intro x hx
-  apply HopfIdeal.mem_bot.mpr
-  apply eq_of_forall_algHom_apply_eq (k := k) (K := k)
-  intro f
-  exact ((mem_vanishingIdeal _ x).mp hx ⟨toConv f, Subgroup.mem_top _⟩).trans
-    (map_zero f).symm
+    vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ :=
+  vanishingIdeal_top_eq_bot_iff.mpr fun _ hx ↦
+    eq_of_forall_algHom_apply_eq (k := k) (K := k) fun f ↦ (hx f).trans (map_zero f).symm
 
 /-- A reduced finite-type affine group over an algebraically closed field is trivial, that is its
 augmentation ideal is zero, exactly when it has a single rational point. -/
