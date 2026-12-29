@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.Hom -- for RingEquiv.instSubsingleton
 public import TauCeti.LinearAlgebra.Projectivization.Collineation
 public import TauCeti.LinearAlgebra.Projectivization.MapEq
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
@@ -88,6 +89,22 @@ private lemma IsLineMap.mem_span_singleton_iff (hg : IsLineMap K L g) {x : V} (h
 private lemma IsLineMap.mem_span_pair (hg : IsLineMap K L g) {x y z : V} (hx : x ≠ 0)
     (hy : y ≠ 0) (hz : z ∈ span K {x, y}) : g z ∈ span L {g x, g y} :=
   (hg.mem_span_pair_iff x y z hx hy).1 hz
+
+/-- A map pointwise spanning the same lines as an `IsLineMap` is itself an `IsLineMap`. -/
+private lemma IsLineMap.of_span_singleton_eq (hg : IsLineMap K L g) {g' : V → W}
+    (h : ∀ x, L ∙ g' x = L ∙ g x) : IsLineMap K L g' where
+  eq_zero_iff x := by
+    rw [← span_singleton_eq_bot (R := L), h x, span_singleton_eq_bot, hg.eq_zero_iff]
+  mem_span_pair_iff x y z hx hy := by
+    rw [hg.mem_span_pair_iff x y z hx hy, ← span_singleton_le_iff_mem,
+      ← span_singleton_le_iff_mem, h z, span_insert, span_insert, h x, h y]
+
+/-- An `IsLineMap` sends every scalar multiple of `x` into the line of `g x`. -/
+private lemma IsLineMap.smul_mem (hg : IsLineMap K L g) (a : K) (x : V) :
+    g (a • x) ∈ L ∙ g x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [hg.map_zero]
+  · exact (hg.mem_span_singleton_iff hx _).1 (Submodule.smul_mem _ _ (mem_span_singleton_self _))
 
 variable (L) in
 open scoped Classical in
@@ -371,28 +388,9 @@ private lemma span_liftMap (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
         (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _) h₂ h₁))
   · rw [liftMap_eq_base hg hV hv₀ hx, span_base hg hv₀ hx]
 
-private lemma liftMap_ne_zero (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
-    (hv₀ : v₀ ≠ 0) {x : V} (hx : x ≠ 0) : liftMap K L g v₀ x ≠ 0 := fun h₀ ↦
-  hg.ne_zero hx (span_singleton_eq_bot.1 ((span_liftMap hg hV hv₀ x).symm.trans
-    (h₀ ▸ span_zero_singleton L)))
-
-/-- `liftMap` keeps every pair `x, y` with `x ≠ 0` and `y ∉ K ∙ x` linearly independent. -/
-private lemma liftMap_notMem (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
-    (hv₀ : v₀ ≠ 0) {x y : V} (hx : x ≠ 0) (hy : y ∉ K ∙ x) :
-    liftMap K L g v₀ y ∉ L ∙ liftMap K L g v₀ x := by
-  rw [← span_singleton_le_iff_mem, span_liftMap hg hV hv₀, span_liftMap hg hV hv₀,
-    span_singleton_le_iff_mem]
-  exact (hg.mem_span_singleton_iff hx y).not.1 hy
-
-/-- `liftMap (a • x)` lies on the line of `liftMap x`. -/
-private lemma liftMap_smul_mem (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
-    (hv₀ : v₀ ≠ 0) (a : K) (x : V) : liftMap K L g v₀ (a • x) ∈ L ∙ liftMap K L g v₀ x := by
-  by_cases hx : x = 0
-  · rw [hx, smul_zero, liftMap_zero hg hV hv₀]
-    exact zero_mem _
-  rw [← span_singleton_le_iff_mem, span_liftMap hg hV hv₀, span_liftMap hg hV hv₀,
-    span_singleton_le_iff_mem]
-  exact (hg.mem_span_singleton_iff hx _).1 (smul_mem _ _ (mem_span_singleton_self _))
+private lemma isLineMap_liftMap (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
+    (hv₀ : v₀ ≠ 0) : IsLineMap K L (liftMap K L g v₀) :=
+  hg.of_span_singleton_eq (span_liftMap hg hV hv₀)
 
 /-- If `liftMap` scales `x` and `y` by `c` and `d` along `a`, with `x ≠ 0` and `y ∉ K ∙ x`, then
 `c = d`. -/
@@ -400,34 +398,32 @@ private lemma eq_of_liftMap_smul (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank 
     (hv₀ : v₀ ≠ 0) {x y : V} (hx : x ≠ 0) (hy : y ∉ K ∙ x) {a : K} {c d : L}
     (hc : liftMap K L g v₀ (a • x) = c • liftMap K L g v₀ x)
     (hd : liftMap K L g v₀ (a • y) = d • liftMap K L g v₀ y) : c = d := by
-  obtain ⟨e, he⟩ := mem_span_singleton.1 (liftMap_smul_mem hg hV hv₀ a (x + y))
+  have hl := isLineMap_liftMap hg hV hv₀
+  obtain ⟨e, he⟩ := mem_span_singleton.1 (hl.smul_mem a (x + y))
   rw [liftMap_add hg hV hv₀, smul_add, smul_add, liftMap_add hg hV hv₀, hc, hd] at he
   have hxy : LinearIndependent L ![liftMap K L g v₀ x, liftMap K L g v₀ y] :=
-    (LinearIndependent.pair_iff' (liftMap_ne_zero hg hV hv₀ hx)).2 fun e' he' ↦
-      liftMap_notMem hg hV hv₀ hx hy (mem_span_singleton.2 ⟨e', he'⟩)
+    (LinearIndependent.pair_iff' (hl.ne_zero hx)).2 fun e' he' ↦
+      (hl.mem_span_singleton_iff hx y).not.1 hy (mem_span_singleton.2 ⟨e', he'⟩)
   obtain ⟨h₁, h₂⟩ := hxy.eq_of_pair he
   exact h₁.symm.trans h₂
 
-variable (K L) in
-open scoped Classical in
 /-- The scalar by which `liftMap` multiplies along `a` at `v₀`. -/
-private noncomputable def scal (g : V → W) (v₀ : V) (a : K) : L :=
-  if h : ∃ c : L, liftMap K L g v₀ (a • v₀) = c • liftMap K L g v₀ v₀ then h.choose else 0
+private noncomputable def scal (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
+    (hv₀ : v₀ ≠ 0) (a : K) : L :=
+  LinearEquiv.coord L W (liftMap K L g v₀ v₀) ((isLineMap_liftMap hg hV hv₀).ne_zero hv₀)
+    ⟨liftMap K L g v₀ (a • v₀), (isLineMap_liftMap hg hV hv₀).smul_mem a v₀⟩
 
 private lemma liftMap_smul_self (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
     (hv₀ : v₀ ≠ 0) (a : K) :
-    liftMap K L g v₀ (a • v₀) = scal K L g v₀ a • liftMap K L g v₀ v₀ := by
-  have h : ∃ c : L, liftMap K L g v₀ (a • v₀) = c • liftMap K L g v₀ v₀ := by
-    obtain ⟨c, hc⟩ := mem_span_singleton.1 (liftMap_smul_mem hg hV hv₀ a v₀)
-    exact ⟨c, hc.symm⟩
-  simp only [scal, h, ↓reduceDIte]
-  exact h.choose_spec
+    liftMap K L g v₀ (a • v₀) = scal hg hV hv₀ a • liftMap K L g v₀ v₀ :=
+  (LinearEquiv.coord_apply_smul L W _ ((isLineMap_liftMap hg hV hv₀).ne_zero hv₀)
+    ⟨liftMap K L g v₀ (a • v₀), (isLineMap_liftMap hg hV hv₀).smul_mem a v₀⟩).symm
 
 private lemma liftMap_smul (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
     (hv₀ : v₀ ≠ 0) (a : K) (x : V) :
-    liftMap K L g v₀ (a • x) = scal K L g v₀ a • liftMap K L g v₀ x := by
+    liftMap K L g v₀ (a • x) = scal hg hV hv₀ a • liftMap K L g v₀ x := by
   have hex : ∀ y, ∃ c : L, liftMap K L g v₀ (a • y) = c • liftMap K L g v₀ y := fun y ↦ by
-    obtain ⟨c, hc⟩ := mem_span_singleton.1 (liftMap_smul_mem hg hV hv₀ a y)
+    obtain ⟨c, hc⟩ := mem_span_singleton.1 ((isLineMap_liftMap hg hV hv₀).smul_mem a y)
     exact ⟨c, hc.symm⟩
   by_cases hx₀ : x = 0
   · rw [hx₀, smul_zero, liftMap_zero hg hV hv₀, smul_zero]
@@ -450,14 +446,12 @@ semilinear map. -/
 private lemma IsLineMap.exists_semilinearMap (hg : IsLineMap K L g)
     (hV : 3 ≤ Module.rank K V) :
     ∃ (σ : K →+* L) (S : V →ₛₗ[σ] W), ∀ x, L ∙ S x = L ∙ g x := by
-  obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, v₀ ≠ 0 := by
-    obtain ⟨z, hz⟩ := exists_notMem_span_pair_of_three_le_rank hV 0 0
-    exact ⟨z, fun h₀ ↦ hz (h₀.symm ▸ subset_span (Set.mem_insert 0 {0}))⟩
-  have hl₀ := liftMap_ne_zero hg hV hv₀ hv₀
+  obtain ⟨v₀, hv₀⟩ := rank_pos_iff_exists_ne_zero.mp (lt_of_lt_of_le (by norm_num) hV)
+  have hl₀ := (isLineMap_liftMap hg hV hv₀).ne_zero hv₀
   have hinj := smul_left_injective L hl₀
   have hs := liftMap_smul_self hg hV hv₀
   let σ : K →+* L :=
-    { toFun := scal K L g v₀
+    { toFun := scal hg hV hv₀
       map_one' := hinj (by dsimp only; rw [← hs, one_smul, one_smul])
       map_mul' a b := hinj (by
         dsimp only
@@ -478,44 +472,31 @@ private lemma IsLineMap.ringHom_surjective (hg : IsLineMap K L g)
     (hV : 3 ≤ Module.rank K V) {σ : K →+* L} {S : V →ₛₗ[σ] W}
     (hS : ∀ x, L ∙ S x = L ∙ g x) (hgs : ∀ w : W, w ≠ 0 → ∃ u, L ∙ g u = L ∙ w) :
     Function.Surjective σ := by
-  have hS₀ : ∀ {x}, x ≠ 0 → S x ≠ 0 := fun {x} hx h₀ ↦
-    hg.ne_zero hx (span_singleton_eq_bot.1 ((hS x).symm.trans (h₀ ▸ span_zero_singleton L)))
-  have hSnm : ∀ {x y}, x ≠ 0 → y ∉ K ∙ x → S y ∉ L ∙ S x := fun {x y} hx hy ↦ by
-    rw [← span_singleton_le_iff_mem, hS, hS, span_singleton_le_iff_mem]
-    exact (hg.mem_span_singleton_iff hx y).not.1 hy
+  have hSl := hg.of_span_singleton_eq hS
   intro c
-  obtain ⟨v, hv⟩ := exists_notMem_span_pair_of_three_le_rank hV 0 0
-  have hv₀ : v ≠ 0 := fun h₀ ↦ hv (h₀.symm ▸ subset_span (Set.mem_insert 0 {0}))
+  obtain ⟨v, hv₀⟩ := rank_pos_iff_exists_ne_zero.mp (lt_of_lt_of_le (by norm_num) hV)
   obtain ⟨z, hz⟩ := exists_notMem_span_pair_of_three_le_rank hV v v
   rw [Set.pair_eq_singleton] at hz
   have hz₀ : z ≠ 0 := fun h₀ ↦ hz (h₀ ▸ zero_mem _)
   have hvz : LinearIndependent L ![S v, S z] :=
-    (LinearIndependent.pair_iff' (hS₀ hv₀)).2 fun e he ↦
-      hSnm hv₀ hz (mem_span_singleton.2 ⟨e, he⟩)
+    (LinearIndependent.pair_iff' (hSl.ne_zero hv₀)).2 fun e he ↦
+      (hSl.mem_span_singleton_iff hv₀ z).not.1 hz (mem_span_singleton.2 ⟨e, he⟩)
   -- the line of `S v + c • S z` is the line of some `S u`
   have hw₀ : S v + c • S z ≠ 0 := fun h ↦ one_ne_zero
     (hvz.eq_zero_of_pair (s := 1) (t := c) (by rwa [one_smul])).1
   obtain ⟨u, hu⟩ := hgs _ hw₀
   rw [← hS] at hu
-  have hSu : S u ∈ L ∙ (S v + c • S z) := hu ▸ mem_span_singleton_self _
-  obtain ⟨m, hm⟩ := mem_span_singleton.1 hSu
-  have hm₀ : m ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at hm
-    rw [← hm, span_zero_singleton] at hu
-    exact hw₀ (span_singleton_eq_bot.1 hu.symm)
+  obtain ⟨m, hm⟩ := Submodule.span_singleton_eq_span_singleton.mp hu.symm
+  rw [Units.smul_def] at hm
   -- so `u` lies in the span of `v` and `z`
-  have hSu' : S u ∈ span L {g v, g z} := by
-    rw [span_insert, ← hS v, ← hS z, ← span_insert]
-    exact (span_singleton_le_iff_mem _ _).2
-      (Submodule.mem_span_pair.2 ⟨1, c, by rw [one_smul]⟩) hSu
-  have hu' : u ∈ span K {v, z} := (hg.mem_span_pair_iff v z u hv₀ hz₀).2
-    ((span_singleton_le_iff_mem _ _).2 hSu' (hS u ▸ mem_span_singleton_self _))
+  have hu' : u ∈ span K {v, z} := (hSl.mem_span_pair_iff v z u hv₀ hz₀).2 <| by
+    rw [← hm]
+    exact Submodule.smul_mem _ (m : L) (Submodule.mem_span_pair.2 ⟨1, c, by rw [one_smul]⟩)
   obtain ⟨α, β, rfl⟩ := Submodule.mem_span_pair.1 hu'
   rw [smul_add, smul_smul, map_add, map_smulₛₗ, map_smulₛₗ] at hm
   obtain ⟨h₁, h₂⟩ := hvz.eq_of_pair hm
   refine ⟨α⁻¹ * β, ?_⟩
-  rw [map_mul, map_inv₀, ← h₁, ← h₂, inv_mul_cancel_left₀ hm₀]
+  rw [map_mul, map_inv₀, ← h₁, ← h₂, inv_mul_cancel_left₀ m.ne_zero]
 
 end Construction
 
@@ -561,17 +542,12 @@ theorem PreservesLines.exists_map_eq (hf : PreservesLines f) (hsurj : Function.S
     refine ⟨p.rep, ?_⟩
     rw [span_repMap p.rep_ne_zero, mk_rep, hp, submodule_mk]
   have hσ := hg.ringHom_surjective hV hS hgs
-  have hS₀ : ∀ {x}, x ≠ 0 → S x ≠ 0 := fun {x} hx h₀ ↦
-    hg.ne_zero hx (span_singleton_eq_bot.1 ((hS x).symm.trans (h₀ ▸ span_zero_singleton L)))
-  have hSi : Function.Injective S := (injective_iff_map_eq_zero S).2 fun x hx ↦ by
-    by_contra h
-    exact hS₀ h hx
+  have hSl := hg.of_span_singleton_eq hS
+  have hSi : Function.Injective S :=
+    (injective_iff_map_eq_zero S).2 fun x hx ↦ (hSl.eq_zero_iff x).1 hx
   have : RingHomSurjective σ := ⟨hσ⟩
   let σ' : K ≃+* L := RingEquiv.ofBijective σ ⟨σ.injective, hσ⟩
-  let S' : V →ₛₗ[(σ' : K →+* L)] W :=
-    { toFun := S
-      map_add' := S.map_add
-      map_smul' := S.map_smulₛₗ }
+  let S' : V →ₛₗ[(σ' : K →+* L)] W := S
   have hmap : map S' hSi = f := funext fun p ↦ by
     induction p using ind with | h v hv =>
     rw [map_mk]

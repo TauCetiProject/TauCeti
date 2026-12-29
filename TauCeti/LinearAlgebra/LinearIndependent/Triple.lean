@@ -52,15 +52,9 @@ theorem LinearIndependent.triple_iff_notMem_span {K V : Type*} [DivisionRing K]
     [AddCommGroup V] [Module K V] {x y z : V} :
     LinearIndependent K ![x, y, z] ↔
       x ≠ 0 ∧ y ∉ Submodule.span K {x} ∧ z ∉ Submodule.span K {x, y} := by
-  have hsnoc : Fin.snoc ![x, y] z = ![x, y, z] := by
-    ext i; fin_cases i <;> rfl
-  rw [← hsnoc, linearIndependent_finSnoc]
-  refine ⟨fun ⟨hxy, hz⟩ ↦ ⟨hxy.ne_zero 0, ?_, by simpa [Set.pair_comm] using hz⟩,
-    fun ⟨hx, hy, hz⟩ ↦ ⟨(LinearIndependent.pair_iff' hx).2 fun a ha ↦
-      hy (Submodule.mem_span_singleton.2 ⟨a, ha⟩), by simpa [Set.pair_comm] using hz⟩⟩
-  rw [Submodule.mem_span_singleton]
-  rintro ⟨a, ha⟩
-  exact (LinearIndependent.pair_iff' (hxy.ne_zero 0)).1 hxy a ha
+  have hsnoc : Fin.snoc ![x, y] z = ![x, y, z] := by simp
+  rw [← hsnoc, linearIndependent_finSnoc, LinearIndependent.pair_symm_iff, linearIndependent_fin2]
+  simp [Submodule.mem_span_singleton, Set.pair_comm, and_assoc]
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {x y z : M}
 

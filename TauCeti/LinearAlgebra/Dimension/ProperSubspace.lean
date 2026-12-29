@@ -13,12 +13,14 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 A vector space of dimension at least two has a proper nonzero subspace
 (`Submodule.exists_ne_bot_and_ne_top_of_two_le_finrank`), and in a vector space of dimension two
 the proper nonzero subspaces are exactly the lines
-(`Submodule.ne_bot_and_ne_top_iff_finrank_eq_one_of_finrank_eq_two`). A finite set with fewer
-elements than the rank of a module spans a proper submodule
-(`Submodule.exists_notMem_span_finset_of_card_lt_rank`); the rank may be an infinite cardinal.
-In particular, in a module of rank at least three, no two vectors span the whole module
-(`Submodule.exists_notMem_span_pair_of_three_le_rank`), and no three translates of a cyclic
-submodule cover the module (`Submodule.exists_notMem_span_singleton_and_add_of_three_le_rank`).
+(`Submodule.ne_bot_and_ne_top_iff_finrank_eq_one_of_finrank_eq_two`). Over a semiring with the
+strong rank condition, a finite set with fewer elements than the rank of a module spans a proper
+submodule (`Submodule.exists_notMem_span_finset_of_card_lt_rank`); the rank may be an infinite
+cardinal. In particular, in a module of rank at least three over a semiring with the strong rank
+condition, no two vectors span the whole module
+(`Submodule.exists_notMem_span_pair_of_three_le_rank`), and over a ring with the strong rank
+condition, no three translates of a cyclic submodule cover the module
+(`Submodule.exists_notMem_span_singleton_and_add_of_three_le_rank`).
 -/
 
 public section
@@ -36,8 +38,8 @@ theorem exists_notMem_span_finset_of_card_lt_rank {R M : Type*} [Semiring R]
   rw [← rank_top R M, ← eq_top_iff'.mpr hs] at h
   exact (rank_span_finset_le s).not_gt h
 
-/-- In a module of rank at least three, no two vectors span the whole module. The rank may be
-an infinite cardinal. -/
+/-- In a module of rank at least three over a semiring with the strong rank condition, no two
+vectors span the whole module. The rank may be an infinite cardinal. -/
 theorem exists_notMem_span_pair_of_three_le_rank {R M : Type*} [Semiring R]
     [StrongRankCondition R] [AddCommMonoid M] [Module R M]
     (hM : 3 ≤ Module.rank R M) (x y : M) : ∃ z, z ∉ span R {x, y} := by
@@ -47,9 +49,9 @@ theorem exists_notMem_span_pair_of_three_le_rank {R M : Type*} [Semiring R]
       (by simpa using hM)
   simpa using exists_notMem_span_finset_of_card_lt_rank (R := R) hlt
 
-/-- In a module of rank at least three, three translates of a cyclic submodule `R ∙ v` do not
-cover the module: for any `a` and `b`, some `z` satisfies `z ∉ R ∙ v`, `a + z ∉ R ∙ v`, and
-`b + z ∉ R ∙ v`. The rank may be an infinite cardinal. -/
+/-- In a module of rank at least three over a ring with the strong rank condition, three translates
+of a cyclic submodule `R ∙ v` do not cover the module: for any `a` and `b`, some `z` satisfies
+`z ∉ R ∙ v`, `a + z ∉ R ∙ v`, and `b + z ∉ R ∙ v`. The rank may be an infinite cardinal. -/
 theorem exists_notMem_span_singleton_and_add_of_three_le_rank {R M : Type*} [Ring R]
     [StrongRankCondition R] [AddCommGroup M] [Module R M]
     (hM : 3 ≤ Module.rank R M) (v a b : M) :

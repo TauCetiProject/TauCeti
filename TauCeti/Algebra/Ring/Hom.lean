@@ -83,6 +83,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
+* `RingEquiv.instSubsingleton`: when there is at most one ring homomorphism `R →+* S`, there is at
+  most one ring equivalence `R ≃+* S`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
 * `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
@@ -353,6 +355,12 @@ end Ring
 end NonUnitalRingHom
 
 namespace RingEquiv
+
+/-- If there is at most one ring homomorphism from `R` to `S`, there is at most one ring
+isomorphism from `R` to `S`. -/
+instance instSubsingleton {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [Subsingleton (R →+* S)] : Subsingleton (R ≃+* S) :=
+  toRingHom_injective.subsingleton
 
 -- Not `@[simp]`: the left-hand side is headed by `Exists`, which would index under a wildcard key.
 /-- A ring isomorphism preserves solvability of the binary quadratic norm equation
