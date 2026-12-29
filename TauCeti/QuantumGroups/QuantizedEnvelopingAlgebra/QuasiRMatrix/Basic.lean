@@ -218,13 +218,13 @@ theorem lusztigQuasiRComponent_mem_range (ν : ι →₀ ℕ) :
     lusztigQuasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
       (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
-  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
+  map_halfCanonicalElement_mem_range _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
     fun _ hz => positiveHalf_mem_gradedPiece hz
 
 /-- `Θ^L_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
 theorem lusztigQuasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
     lusztigQuasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν :=
-  mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
+  mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem_range _ _ _ (S := ⊤)
     (fun _ _ => Submodule.mem_top) fun _ hz => Submodule.mem_map_of_mem hz)
 
 private theorem e_mul_negativeHalf (i : ι)
@@ -331,13 +331,13 @@ theorem quasiRComponent_mem_range (ν : ι →₀ ℕ) :
     quasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
       (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
-  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
+  map_halfCanonicalElement_mem_range _ _ _ (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
     fun _ hz => positiveHalfInv_mem_gradedPiece hq hz
 
 /-- `Θ_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
 theorem quasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
     quasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν := by
-  refine mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
+  refine mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem_range _ _ _ (S := ⊤)
     (fun _ _ => Submodule.mem_top) fun z hz => ?_)
   rw [positiveHalfInv_apply]
   exact Submodule.mem_map_of_mem (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz)

@@ -37,8 +37,8 @@ the parameter. The quantum Casimir is also built from the `Θ_ν`.
   `f_ν`.
 * `TauCeti.halfCanonicalElement_mem_range`: `Θ_ν` lies in `f_ν ⊗ f_ν`.
 * `TauCeti.halfCanonicalElement_eq_sum`: `Θ_ν` is computed by every basis of `f_ν`.
-* `TauCeti.map_halfCanonicalElement_mem`: the image of `Θ_ν` under a pair of algebra maps lies in
-  the tensor product of two submodules that contain the images of `f_ν`.
+* `TauCeti.map_halfCanonicalElement_mem_range`: the image of `Θ_ν` under a pair of algebra maps
+  lies in the tensor product of two submodules that contain the images of `f_ν`.
 * `TauCeti.lid_rTensor_halfCanonicalElement`: contracting the first factor with `x` gives the
   degree-`ν` component of `x`.
 * `TauCeti.comm_halfCanonicalElement`: `Θ_ν` is symmetric.
@@ -161,7 +161,7 @@ theorem halfCanonicalElement_eq_sum {ν : I →₀ ℕ} {κ : Type*} [Fintype κ
 
 /-- If `a` and `b` map the elements of degree `ν` of the half algebra into `S` and `T`, then the
 image of the canonical element of degree `ν` under `a ⊗ b` lies in `S ⊗ T`. -/
-theorem map_halfCanonicalElement_mem {A A' : Type*} [Semiring A] [Algebra K A] [Semiring A']
+theorem map_halfCanonicalElement_mem_range {A A' : Type*} [Semiring A] [Algebra K A] [Semiring A']
     [Algebra K A'] (a : Half χ hχ →ₐ[K] A) (b : Half χ hχ →ₐ[K] A') {ν : I →₀ ℕ}
     {S : Submodule K A} {T : Submodule K A'} (ha : ∀ z ∈ V ν, a z ∈ S) (hb : ∀ z ∈ V ν, b z ∈ T) :
     Algebra.TensorProduct.map a b (halfCanonicalElement χ hχ c hc ν) ∈
