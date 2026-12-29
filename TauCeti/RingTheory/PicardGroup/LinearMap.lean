@@ -67,11 +67,25 @@ variable {S A}
 theorem unitsEquivAut_apply (u : Sˣ) (a : A) : unitsEquivAut S A u a = (u : S) • a :=
   (rfl)
 
+/-- The inverse of the automorphism of an invertible module given by a unit `u` is the
+multiplication by `u⁻¹`. -/
+@[simp]
+theorem unitsEquivAut_apply_symm (u : Sˣ) (a : A) :
+    (unitsEquivAut S A u).symm a = (↑u⁻¹ : S) • a := by
+  rw [LinearEquiv.symm_apply_eq, unitsEquivAut_apply, smul_smul, Units.mul_inv, one_smul]
+
 /-- An automorphism of an invertible module is the multiplication by its unit. -/
 @[simp]
 theorem unitsEquivAut_symm_smul (e : A ≃ₗ[S] A) (a : A) :
     ((unitsEquivAut S A).symm e : S) • a = e a := by
   rw [← unitsEquivAut_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse of an automorphism of an invertible module is the multiplication by the inverse of
+its unit. -/
+@[simp]
+theorem inv_unitsEquivAut_symm_smul (e : A ≃ₗ[S] A) (a : A) :
+    (↑((unitsEquivAut S A).symm e)⁻¹ : S) • a = e.symm a := by
+  rw [← unitsEquivAut_apply_symm, MulEquiv.apply_symm_apply]
 
 @[simp]
 theorem unitsEquivAut_self : unitsEquivAut S S = LinearEquiv.unitsEquivAut S := by

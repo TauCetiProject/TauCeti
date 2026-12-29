@@ -41,8 +41,10 @@ has dimension `2`, but the Lie algebra of the special fibre has dimension `3`.
 * `TauCeti.PELDatum.polarizedAutHopfAlgebra D`: the coordinate ring of the group scheme.
 * `TauCeti.PELDatum.polarizedAutPointsEquiv hϖ R`: its `R`-points are the automorphisms of the
   standard polarized chain over `R`.
-* `TauCeti.PELDatum.polarizedAutBasePointsEquiv D`: its `O`-points are the similitudes of `V` which
-  map every lattice onto itself.
+
+The `O`-points are described by `TauCeti.UnitGroup.similitudeBasePointsMulEquiv`: they are the
+similitudes of `E`, which are those of `V` that map every lattice onto itself
+(`TauCeti.PELDatum.mem_similitudes_endOrderInvolution_iff`).
 
 ## Main results
 
@@ -51,6 +53,9 @@ has dimension `2`, but the Lie algebra of the special fibre has dimension `3`.
 * `TauCeti.PELDatum.polarizedAutPointsEquiv_mapValue_equiv`,
   `TauCeti.PELDatum.polarizedAutPointsEquiv_mapValue_lineEquiv`: the description of the points is
   natural in `R`, on the modules and on the line.
+* `TauCeti.PELDatum.polarizedAutPointsEquiv_equiv_eq_similitudeBasePointsMulEquiv`,
+  `TauCeti.PELDatum.polarizedAutPointsEquiv_lineEquiv_eq_similitudeBasePointsMulEquiv`: the
+  automorphism over `O` given by an `O`-point, in terms of the similitude of `E`.
 
 ## References
 
@@ -146,7 +151,11 @@ variable [IsDomain O] [IsPrincipalIdealRing O]
 
 /-- The coordinate ring of the **automorphism group scheme of the standard polarized chain**: the
 Hopf algebra representing the similitudes of the order of endomorphisms preserving the lattices,
-with the involution given by the form. -/
+with the involution given by the form.
+
+Its `O`-points are the similitudes of this order, by `UnitGroup.similitudeBasePointsMulEquiv`. By
+`mem_similitudes_endOrderInvolution_iff` these are the `B`-linear automorphisms `g` of `V` which map
+every lattice onto itself, with a unit `c` of `O` such that `(g v, g w) = c (v, w)`. -/
 abbrev polarizedAutHopfAlgebra : _root_.CommHopfAlgCat.{u} O :=
   UnitGroup.similitudeHopfAlgebra D.endOrderInvolution
     D.endOrderInvolution_unop_endOrderInvolution
@@ -156,21 +165,6 @@ in `O`. -/
 theorem smooth_polarizedAutHopfAlgebra (h2 : IsUnit (2 : O)) :
     Algebra.Smooth O D.polarizedAutHopfAlgebra :=
   UnitGroup.smooth_similitudeHopfAlgebra _ _ h2
-
-/-- The `O`-points of the automorphism group scheme of the standard polarized chain are the
-similitudes of the order of endomorphisms preserving the lattices. By
-`mem_similitudes_endOrderInvolution_iff` these are the `B`-linear automorphisms `g` of `V` which map
-every lattice onto itself, with a unit `c` of `O` such that `(g v, g w) = c (v, w)`. -/
-def polarizedAutBasePointsEquiv :
-    WithConv (D.polarizedAutHopfAlgebra →ₐ[O] O) ≃* D.endOrderInvolution.similitudes :=
-  UnitGroup.similitudeBasePointsMulEquiv _ _
-
-/-- The description of the `O`-points is that of the `O`-points of the group scheme of similitudes
-of an algebra with involution. -/
-theorem polarizedAutBasePointsEquiv_eq_similitudeBasePointsMulEquiv :
-    D.polarizedAutBasePointsEquiv = UnitGroup.similitudeBasePointsMulEquiv D.endOrderInvolution
-      D.endOrderInvolution_unop_endOrderInvolution :=
-  (rfl)
 
 end PrincipalIdealRing
 
@@ -238,6 +232,22 @@ theorem polarizedAutPointsEquiv_lineEquiv_apply
   refine (Module.Invertible.unitsEquivAut_apply (A := (standard D R).line) _ r).trans ?_
   exact congr(($(AlgEquiv.coe_similitudesCongr (standardEndOrderEquiv hϖ R) _ _)).2.val * r)
 
+/-- The similitude `(g, c)` of `R ⊗ E` given by the point which corresponds to an automorphism `e`
+of the standard polarized chain is that of `e` in the algebra of endomorphisms of the chain, read in
+`R ⊗ E`. Here `E` is the order of endomorphisms preserving the lattices. -/
+private theorem coe_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
+    (e : (standard D R).Iso (standard D R)) :
+    (UnitGroup.similitudePointsMulEquiv _ _ R ((polarizedAutPointsEquiv hϖ R).symm e)).val =
+      ((Units.mapEquiv (standardEndOrderEquiv hϖ R).toMulEquiv).symm
+        (Iso.similitudesEquiv (standard D R) e).val.1,
+          (Iso.similitudesEquiv (standard D R) e).val.2) :=
+  -- `polarizedAutPointsEquiv` is a composite of isomorphisms by definition, the first of which is
+  -- `similitudePointsMulEquiv`. The equations are composed and not rewritten, because the periodic
+  -- system of `standard D R` is `D.standard R` by definition.
+  (congrArg Subtype.val ((UnitGroup.similitudePointsMulEquiv D.endOrderInvolution
+    D.endOrderInvolution_unop_endOrderInvolution R).apply_symm_apply _)).trans <|
+      AlgEquiv.coe_similitudesCongr_symm (standardEndOrderEquiv hϖ R) _ _
+
 /-- The unit of `R ⊗ E` given by the point which corresponds to an automorphism `e` of the standard
 polarized chain is the action of `e` on the modules, regarded as an element of `R ⊗ E`. Here `E` is
 the order of endomorphisms preserving the lattices. -/
@@ -246,13 +256,9 @@ theorem val_fst_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
     (e : (standard D R).Iso (standard D R)) :
     (UnitGroup.similitudePointsMulEquiv _ _ R ((polarizedAutPointsEquiv hϖ R).symm e)).val.1.val =
       (standardEndOrderEquiv hϖ R).symm e.toIso.toHom := by
-  -- `polarizedAutPointsEquiv` is a composite of isomorphisms by definition, the first of which is
-  -- `similitudePointsMulEquiv`. The equations are composed and not rewritten, because the periodic
-  -- system of `standard D R` is `D.standard R` by definition.
-  refine (congrArg (fun x ↦ x.val.1.val)
-    ((UnitGroup.similitudePointsMulEquiv D.endOrderInvolution
-      D.endOrderInvolution_unop_endOrderInvolution R).apply_symm_apply _)).trans <|
-    congr(($(AlgEquiv.coe_similitudesCongr_symm (standardEndOrderEquiv hϖ R) _ _)).1.val).trans ?_
+  rw [coe_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm]
+  -- the periodic system of `standard D R` is `D.standard R` by definition, so the equations on the
+  -- unit of `e` are composed and not rewritten
   exact congrArg (standardEndOrderEquiv hϖ R).symm <|
     congr(($(Iso.coe_similitudesEquiv (standard D R) e)).1.val).trans <|
       PeriodicSystem.Iso.val_unitsHomEquiv_symm_apply e.toIso
@@ -264,14 +270,7 @@ theorem snd_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
     (e : (standard D R).Iso (standard D R)) :
     (UnitGroup.similitudePointsMulEquiv _ _ R ((polarizedAutPointsEquiv hϖ R).symm e)).val.2 =
       (Module.Invertible.unitsEquivAut R (standard D R).line).symm e.lineEquiv := by
-  -- `polarizedAutPointsEquiv` is a composite of isomorphisms by definition, the first of which is
-  -- `similitudePointsMulEquiv`. The equations are composed and not rewritten, because the periodic
-  -- system of `standard D R` is `D.standard R` by definition.
-  refine (congrArg (fun x ↦ x.val.2)
-    ((UnitGroup.similitudePointsMulEquiv D.endOrderInvolution
-      D.endOrderInvolution_unop_endOrderInvolution R).apply_symm_apply _)).trans <|
-    congr(($(AlgEquiv.coe_similitudesCongr_symm (standardEndOrderEquiv hϖ R) _ _)).2).trans ?_
-  simp
+  rw [coe_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm, Iso.coe_similitudesEquiv]
 
 variable {R} {S : Type u} [CommRing S] [Algebra O S] (g : R →ₐ[O] S)
   (f : WithConv (D.polarizedAutHopfAlgebra →ₐ[O] R))
@@ -283,29 +282,14 @@ theorem polarizedAutPointsEquiv_mapValue_equiv (Λ : D.Lattice) (v : D.latticeSy
     (polarizedAutPointsEquiv hϖ S (AlgHom.mapValue g f)).equiv Λ (1 ⊗ₜ[O] v) =
       g.toLinearMap.rTensor (D.latticeSystem.obj Λ)
         ((polarizedAutPointsEquiv hϖ R f).equiv Λ (1 ⊗ₜ[O] v)) := by
-  -- the point of the automorphism group scheme of the unpolarized chain with the same unit
-  obtain ⟨f', hf'⟩ := (UnitGroup.pointsMulEquiv O D.endOrder R).surjective <|
-    (Units.mapEquiv (Algebra.TensorProduct.comm O D.endOrder R).toMulEquiv).symm
-      (UnitGroup.similitudePointsMulEquiv _ _ R f).val.1
-  have h : Algebra.TensorProduct.comm O D.endOrder R (UnitGroup.pointsMulEquiv O D.endOrder R f') =
-      (UnitGroup.similitudePointsMulEquiv _ _ R f).val.1.val := by
-    simp [hf']
-  have h' : Algebra.TensorProduct.comm O D.endOrder S
-      (UnitGroup.pointsMulEquiv O D.endOrder S (AlgHom.mapValue g f')) =
-        (UnitGroup.similitudePointsMulEquiv _ _ S (AlgHom.mapValue g f)).val.1.val := by
-    rw [UnitGroup.pointsMulEquiv_mapValue, UnitGroup.similitudePointsMulEquiv_mapValue,
-      AlgEquiv.coe_similitudesBaseChangeMap, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
-      MonoidHom.coe_ofClass, ← h]
-    exact Algebra.TensorProduct.comm_comp_map_apply _ _ _
-  have key := autPointsEquiv_mapValue hϖ g f' Λ v
-  -- the vectors `1 ⊗ₜ v` lie in the modules of the standard systems by definition
-  refine (polarizedAutPointsEquiv_equiv_apply hϖ S _ Λ _).trans <| .trans ?_ <| key.trans <|
-    congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ)) <|
-      (autPointsEquiv_equiv_apply hϖ R f' Λ _).trans <| .trans ?_
-        (polarizedAutPointsEquiv_equiv_apply hϖ R f Λ _).symm
-  · rw [← h']
-    exact (autPointsEquiv_equiv_apply hϖ S _ Λ _).symm
-  · rw [h]
+  -- the vectors `1 ⊗ₜ v` lie in the modules of the standard systems by definition, so the equations
+  -- are composed and not rewritten
+  refine (polarizedAutPointsEquiv_equiv_apply hϖ S _ Λ _).trans <| .trans ?_ <|
+    congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
+      (polarizedAutPointsEquiv_equiv_apply hϖ R f Λ _).symm
+  rw [UnitGroup.similitudePointsMulEquiv_mapValue, AlgEquiv.coe_similitudesBaseChangeMap,
+    Units.coe_map, MonoidHom.coe_ofClass]
+  exact standardEndOrderEquiv_map_hom_one_tmul hϖ g _ Λ v
 
 /-- The description of the points is natural on the lines: for a homomorphism `g : R → S` of
 `O`-algebras, the similitude factor of the image of a point `f` over `R` is the image of that of
@@ -319,16 +303,17 @@ theorem polarizedAutPointsEquiv_mapValue_lineEquiv (r : R) :
     Units.coe_map, MonoidHom.coe_ofClass, map_mul]
 
 /-- The automorphism of the standard polarized chain over `O` given by an `O`-point is
-`1 ⊗ v ↦ 1 ⊗ g v` on the modules, where `g` is the corresponding automorphism of `V`. -/
-theorem polarizedAutPointsEquiv_equiv_eq_polarizedAutBasePointsEquiv
+`1 ⊗ v ↦ 1 ⊗ g v` on the modules, where `(g, c)` is the corresponding similitude of the order of
+endomorphisms preserving the lattices. -/
+theorem polarizedAutPointsEquiv_equiv_eq_similitudeBasePointsMulEquiv
     (f : WithConv (D.polarizedAutHopfAlgebra →ₐ[O] O)) (Λ : D.Lattice)
     (v : D.latticeSystem.obj Λ) :
     (polarizedAutPointsEquiv hϖ O f).equiv Λ (1 ⊗ₜ[O] v) =
-      1 ⊗ₜ[O] (D.endOrderToHom (D.polarizedAutBasePointsEquiv f).val.1.val).hom Λ v := by
+      1 ⊗ₜ[O] (D.endOrderToHom
+        (UnitGroup.similitudeBasePointsMulEquiv _ _ f).val.1.val).hom Λ v := by
   have h : (UnitGroup.similitudePointsMulEquiv _ _ O f).val.1.val =
-      1 ⊗ₜ[O] (D.polarizedAutBasePointsEquiv f).val.1.val := by
-    rw [polarizedAutBasePointsEquiv_eq_similitudeBasePointsMulEquiv,
-      UnitGroup.coe_similitudeBasePointsMulEquiv, ← Algebra.TensorProduct.lid_symm_apply]
+      1 ⊗ₜ[O] (UnitGroup.similitudeBasePointsMulEquiv _ _ f).val.1.val := by
+    rw [UnitGroup.coe_similitudeBasePointsMulEquiv, ← Algebra.TensorProduct.lid_symm_apply]
     simp
   -- the vectors `1 ⊗ₜ v` lie in the modules of the standard system by definition, so the equations
   -- are composed instead of rewritten
@@ -337,13 +322,13 @@ theorem polarizedAutPointsEquiv_equiv_eq_polarizedAutBasePointsEquiv
   exact standardEndOrderEquiv_tmul_hom_one_tmul hϖ O 1 _ Λ v
 
 /-- The automorphism of the standard polarized chain over `O` given by an `O`-point is the
-multiplication by the multiplier `c` of the corresponding similitude `(g, c)` of `V` on the line. -/
-theorem polarizedAutPointsEquiv_lineEquiv_eq_polarizedAutBasePointsEquiv
+multiplication by `c` on the line, where `(g, c)` is the corresponding similitude of the order of
+endomorphisms preserving the lattices. -/
+theorem polarizedAutPointsEquiv_lineEquiv_eq_similitudeBasePointsMulEquiv
     (f : WithConv (D.polarizedAutHopfAlgebra →ₐ[O] O)) (r : O) :
     (polarizedAutPointsEquiv hϖ O f).lineEquiv r =
-      (D.polarizedAutBasePointsEquiv f).val.2.val * r := by
-  rw [polarizedAutBasePointsEquiv_eq_similitudeBasePointsMulEquiv,
-    UnitGroup.coe_similitudeBasePointsMulEquiv]
+      (UnitGroup.similitudeBasePointsMulEquiv _ _ f).val.2.val * r := by
+  rw [UnitGroup.coe_similitudeBasePointsMulEquiv]
   exact polarizedAutPointsEquiv_lineEquiv_apply hϖ O f r
 
 end Points

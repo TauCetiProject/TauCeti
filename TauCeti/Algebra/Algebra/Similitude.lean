@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Group.Units.Opposite
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.GroupTheory.FixedSubgroup
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # The group of similitudes of an algebra with involution
@@ -146,21 +147,30 @@ of the groups of similitudes, by `(g, c) ↦ (e g, c)`. -/
 def similitudesCongr {A' : Type*} [Semiring A'] [Algebra R A'] {τ' : A' ≃ₐ[R] A'ᵐᵒᵖ}
     (e : A ≃ₐ[R] A') (he : ∀ a, e (τ a).unop = (τ' (e a)).unop) :
     τ.similitudes ≃* τ'.similitudes :=
-  TauCeti.fixedSubgroupCongr ((Units.mapEquiv e.toMulEquiv).prodCongr (.refl Rˣ)) <|
-    prodMap_comp_similitudeInvolution (.id R) e.toRingHom (by simp) he
+  TauCeti.fixedSubgroupCongr ((Units.mapEquiv e.toMulEquiv).prodCongr (.refl Rˣ)) <| by
+    have h : (((Units.mapEquiv e.toMulEquiv).prodCongr (.refl Rˣ) : Aˣ × Rˣ ≃* A'ˣ × Rˣ) :
+        Aˣ × Rˣ →* A'ˣ × Rˣ) =
+          (Units.map ((e : A →+* A') : A →* A')).prodMap (Units.map (RingHom.id R : R →* R)) := by
+      ext <;> simp [MulEquiv.prodCongr_apply]
+    rw [h]
+    exact prodMap_comp_similitudeInvolution (.id R) (e : A →+* A') (by simp) (by simpa using he)
 
 @[simp]
 theorem coe_similitudesCongr {A' : Type*} [Semiring A'] [Algebra R A'] {τ' : A' ≃ₐ[R] A'ᵐᵒᵖ}
     (e : A ≃ₐ[R] A') (he : ∀ a, e (τ a).unop = (τ' (e a)).unop) (x : τ.similitudes) :
-    (similitudesCongr e he x : A'ˣ × Rˣ) = (Units.mapEquiv e.toMulEquiv x.val.1, x.val.2) :=
-  TauCeti.coe_fixedSubgroupCongr_apply ..
+    (similitudesCongr e he x : A'ˣ × Rˣ) = (Units.mapEquiv e.toMulEquiv x.val.1, x.val.2) := by
+  -- the similitudes are the group of fixed points by definition (`similitudes_eq_fixedSubgroup`)
+  refine (TauCeti.coe_fixedSubgroupCongr_apply ..).trans ?_
+  rw [MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
 
 @[simp]
 theorem coe_similitudesCongr_symm {A' : Type*} [Semiring A'] [Algebra R A'] {τ' : A' ≃ₐ[R] A'ᵐᵒᵖ}
     (e : A ≃ₐ[R] A') (he : ∀ a, e (τ a).unop = (τ' (e a)).unop) (x : τ'.similitudes) :
     ((similitudesCongr e he).symm x : Aˣ × Rˣ) =
-      ((Units.mapEquiv e.toMulEquiv).symm x.val.1, x.val.2) :=
-  TauCeti.coe_fixedSubgroupCongr_symm_apply ..
+      ((Units.mapEquiv e.toMulEquiv).symm x.val.1, x.val.2) := by
+  -- the similitudes are the group of fixed points by definition (`similitudes_eq_fixedSubgroup`)
+  refine (TauCeti.coe_fixedSubgroupCongr_symm_apply ..).trans ?_
+  rw [MulEquiv.prodCongr_symm, MulEquiv.prodCongr_apply, MulEquiv.refl_symm, MulEquiv.refl_apply]
 
 end Map
 
@@ -177,12 +187,15 @@ theorem prodMap_comp_similitudeInvolution_baseChangeOp (g : S →ₐ[R] T) :
         (Units.map (g : S →* T))).comp (τ.baseChangeOp S).similitudeInvolution =
       (τ.baseChangeOp T).similitudeInvolution.comp
         ((Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A)).prodMap
-          (Units.map (g : S →* T))) :=
-  prodMap_comp_similitudeInvolution g.toRingHom (Algebra.TensorProduct.map g (.id R A)).toRingHom
-    (by simp) fun z ↦ by
-      induction z with
-      | tmul s a => simp
-      | add z z' hz hz' => simp_all
+          (Units.map (g : S →* T))) := by
+  have h (z : S ⊗[R] A) : Algebra.TensorProduct.map g (.id R A) (τ.baseChangeOp S z).unop =
+      (τ.baseChangeOp T (Algebra.TensorProduct.map g (.id R A) z)).unop := by
+    induction z with
+    | tmul s a => simp
+    | add z z' hz hz' => simp_all
+  simpa using prodMap_comp_similitudeInvolution (τ := τ.baseChangeOp S) (τ' := τ.baseChangeOp T)
+    (g : S →+* T) (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →+* T ⊗[R] A) (by simp)
+    (by simpa using h)
 
 /-- A homomorphism `S → T` of `R`-algebras gives a map from the similitudes of `S ⊗ A` to those of
 `T ⊗ A`. -/
@@ -194,8 +207,10 @@ noncomputable def similitudesBaseChangeMap (g : S →ₐ[R] T) :
 theorem coe_similitudesBaseChangeMap (g : S →ₐ[R] T) (x : (τ.baseChangeOp S).similitudes) :
     (τ.similitudesBaseChangeMap g x : (T ⊗[R] A)ˣ × Tˣ) =
       (Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A) x.val.1,
-        Units.map (g : S →* T) x.val.2) :=
-  MonoidHom.coe_fixedSubgroupMap_apply ..
+        Units.map (g : S →* T) x.val.2) := by
+  -- the similitudes are the group of fixed points by definition (`similitudes_eq_fixedSubgroup`)
+  refine (MonoidHom.coe_fixedSubgroupMap_apply ..).trans ?_
+  rw [MonoidHom.coe_prodMap, Prod.map_apply']
 
 end BaseChange
 

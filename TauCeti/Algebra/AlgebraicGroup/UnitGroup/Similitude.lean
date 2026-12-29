@@ -107,9 +107,10 @@ theorem prodBaseRingPointsMulEquiv_mapValue (g : S →ₐ[R] T)
       (Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A)).prodMap
         (Units.map (g : S →* T)) (prodBaseRingPointsMulEquiv R A S f) := by
   simp only [prodBaseRingPointsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_mapValue,
-    prodMulEquiv_map]
-  exact Prod.ext (Units.ext (Algebra.TensorProduct.comm_comp_map_apply _ _ _))
-    (Units.ext (DFunLike.congr_fun (Algebra.TensorProduct.lid_comp_map_id g) _))
+    prodMulEquiv_map, MulEquiv.prodCongr_apply, MonoidHom.coe_prodMap, Prod.map_apply]
+  refine Prod.ext (Units.ext ?_) (Units.ext ?_)
+  · simpa using Algebra.TensorProduct.comm_comp_map_apply _ _ _
+  · simpa using DFunLike.congr_fun (Algebra.TensorProduct.lid_comp_map_id g) _
 
 end Ambient
 
@@ -129,7 +130,8 @@ private theorem similitudePointsHom_mapValue {S T : CommAlgCat.{u} R} (g : S ⟶
   rw [prodBaseRingPointsMulEquiv_mapValue, ← h, similitudePointsHom, similitudePointsHom,
     MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom,
     prodBaseRingPointsMulEquiv_mapValue]
-  exact (DFunLike.congr_fun (τ.prodMap_comp_similitudeInvolution_baseChangeOp g.hom) _).symm
+  simpa only [MonoidHom.comp_apply] using
+    (DFunLike.congr_fun (τ.prodMap_comp_similitudeInvolution_baseChangeOp g.hom) _).symm
 
 /-- The endomorphism of the coordinate ring of the group of units of `A × R` which is
 `(g, c) ↦ (c τ(g)⁻¹, c)` on points. -/
@@ -234,9 +236,8 @@ theorem similitudePointsMulEquiv_mapValue {T : Type u} [CommRing T] [Algebra R T
   Subtype.ext <| by
     rw [coe_similitudePointsMulEquiv, AlgEquiv.coe_similitudesBaseChangeMap,
       coe_similitudePointsMulEquiv, ← MonoidHom.comp_apply, BialgHom.mapValue_mapDomain,
-      MonoidHom.comp_apply, prodBaseRingPointsMulEquiv_mapValue]
-    -- the map `MonoidHom.prodMap f g` is `x ↦ (f x.1, g x.2)` by definition
-    rfl
+      MonoidHom.comp_apply, prodBaseRingPointsMulEquiv_mapValue, MonoidHom.coe_prodMap,
+      Prod.map_apply']
 
 end Points
 

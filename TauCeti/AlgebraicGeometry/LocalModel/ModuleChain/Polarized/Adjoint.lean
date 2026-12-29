@@ -129,33 +129,40 @@ theorem adjointAlgEquiv_symm_apply (f : (P.Hom P)ᵐᵒᵖ) :
   (rfl)
 
 @[simp]
-theorem adjoint_one : ψ.adjoint 1 = 1 :=
-  congrArg MulOpposite.unop (map_one ψ.adjointAlgEquiv)
+theorem adjoint_one : ψ.adjoint 1 = 1 := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_one, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_one ψ.adjointAlgEquiv)
 
 /-- The adjoint reverses products. -/
 @[simp]
-theorem adjoint_mul (f g : P.Hom P) : ψ.adjoint (f * g) = ψ.adjoint g * ψ.adjoint f :=
-  congrArg MulOpposite.unop (map_mul ψ.adjointAlgEquiv f g)
+theorem adjoint_mul (f g : P.Hom P) : ψ.adjoint (f * g) = ψ.adjoint g * ψ.adjoint f := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_mul, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_mul ψ.adjointAlgEquiv f g)
 
 @[simp]
-theorem adjoint_zero : ψ.adjoint 0 = 0 :=
-  congrArg MulOpposite.unop (map_zero ψ.adjointAlgEquiv)
+theorem adjoint_zero : ψ.adjoint 0 = 0 := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_zero, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_zero ψ.adjointAlgEquiv)
 
 @[simp]
-theorem adjoint_add (f g : P.Hom P) : ψ.adjoint (f + g) = ψ.adjoint f + ψ.adjoint g :=
-  congrArg MulOpposite.unop (map_add ψ.adjointAlgEquiv f g)
+theorem adjoint_add (f g : P.Hom P) : ψ.adjoint (f + g) = ψ.adjoint f + ψ.adjoint g := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_add, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_add ψ.adjointAlgEquiv f g)
 
 @[simp]
-theorem adjoint_neg (f : P.Hom P) : ψ.adjoint (-f) = -ψ.adjoint f :=
-  congrArg MulOpposite.unop (map_neg ψ.adjointAlgEquiv f)
+theorem adjoint_neg (f : P.Hom P) : ψ.adjoint (-f) = -ψ.adjoint f := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_neg, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_neg ψ.adjointAlgEquiv f)
 
 @[simp]
-theorem adjoint_sub (f g : P.Hom P) : ψ.adjoint (f - g) = ψ.adjoint f - ψ.adjoint g :=
-  congrArg MulOpposite.unop (map_sub ψ.adjointAlgEquiv f g)
+theorem adjoint_sub (f g : P.Hom P) : ψ.adjoint (f - g) = ψ.adjoint f - ψ.adjoint g := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_sub, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_sub ψ.adjointAlgEquiv f g)
 
 @[simp]
-theorem adjoint_smul (r : R) (f : P.Hom P) : ψ.adjoint (r • f) = r • ψ.adjoint f :=
-  congrArg MulOpposite.unop (map_smul ψ.adjointAlgEquiv r f)
+theorem adjoint_smul (r : R) (f : P.Hom P) : ψ.adjoint (r • f) = r • ψ.adjoint f := by
+  simpa only [adjointAlgEquiv_apply, MulOpposite.unop_smul, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (map_smul ψ.adjointAlgEquiv r f)
 
 /-- An automorphism `u` of a periodic system and a unit `c` form a similitude for the adjoint, that
 is `u* u = c`, if and only if `(u m, u n) = c (m, n)` for all `m` and `n`. -/
