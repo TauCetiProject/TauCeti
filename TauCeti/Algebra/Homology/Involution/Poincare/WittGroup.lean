@@ -146,7 +146,7 @@ theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLin
   exact (isNonsingularPairing_homologyMap_iff (.ofIso (J.formDualComplexSingleIso _))
     (.ofIso (J.formDualComplexSingleIso _)) _).2
       ((isNonsingularPairing_homologyMap_singleFormClass_iff _ _ _ _).2
-        (hN.bijective_inverseForm_comp hb hr))
+        (hN.inverseForm_comp_bijective hb hr))
 
 end Lagrangian
 
@@ -323,29 +323,6 @@ private lemma exists_lagrangianData {g : K' ⟶ K} (hK : ∀ i, i ≠ 0 → IsZe
     rw [hf, hval₀, ← hβ]
     simp [neg_add_eq_sub]
 
-/-- The boundary of the class of a relative cycle `(φ, ψ)` is the class of the form `φ₀`. -/
-private lemma exists_symmetricFormClass_eq_homologyδ {g : K' ⟶ K}
-    (hK : ∀ i, i ≠ 0 → IsZero (K.X i)) (z : (J.relativeSymmetricPairingComplex g).cycles 1) :
-    ∃ (β : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hβ : J.formTranspose β = β)
-      (hd : ∀ x y, β ((K.d 1 0).hom x) y = 0),
-      (J.symmetricPairingCoeff K 0 0).hom ((homotopyCofiber.fstX
-        (J.symmetricPairingComplexMap g) 1 0 rfl).hom
-          (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z)) 0 0 ⟨by simp⟩ = β ∧
-      symmetricFormClass β hβ hd = (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap g)
-        (fun j ↦ ⟨j + 1, rfl⟩) 1 0 rfl).hom
-          (((J.relativeSymmetricPairingComplex g).homologyπ 1).hom z) := by
-  let w := ((J.symmetricPairingComplex K).liftCycles
-    ((J.relativeSymmetricPairingComplex g).iCycles 1 ≫
-      homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl) _ rfl (by simp)).hom z
-  have hw : ((J.symmetricPairingComplex K).iCycles 0).hom w =
-      (homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl).hom
-        (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z) := by
-    rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply]
-  obtain ⟨hβ, hd, h⟩ := exists_symmetricFormClass_eq_homologyπ (fun i hi ↦ hK i hi.ne) w
-  refine ⟨_, hβ, hd, by rw [hw], h.trans ?_⟩
-  rw [← AddCommGrpCat.comp_apply, ← AddCommGrpCat.comp_apply,
-    homotopyCofiber.homologyπ_homologyδ]
-
 end Boundary
 
 /-- **The Lagrangian of a pair.** Let `β` be a nonsingular pairing on `P`, let `Q` be a reflexive
@@ -417,6 +394,7 @@ theorem toPoincareComplex_neg : (-X).toPoincareComplex = -X.toPoincareComplex :=
 
 variable (J) in
 /-- The Poincaré complex of the zero form is isometric to the zero Poincaré complex. -/
+@[simp]
 theorem isIsometric_toPoincareComplex_zero :
     SymmetricPoincareComplex.IsIsometric (0 : J.NonsingularSymmetricForm).toPoincareComplex 0 := by
   have h : J.inverseForm (0 : J.NonsingularSymmetricForm).form = 0 := by
@@ -430,6 +408,7 @@ theorem isIsometric_toPoincareComplex_zero :
   simp only [ofForm_form, h, singleFormClass_zero, map_zero, zero_form]
 
 /-- The Poincaré complexes of two forms are isometric if and only if the forms are. -/
+@[simp]
 theorem isIsometric_toPoincareComplex_iff :
     SymmetricPoincareComplex.IsIsometric X.toPoincareComplex Y.toPoincareComplex ↔
       IsIsometric X Y := by
@@ -519,7 +498,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
     isZero_formDualComplex_X _ (P.isZero_X _ (by omega))
   obtain ⟨z, hz⟩ := addCommGrpCat_homologyπ_surjective _ _ P.form
   obtain ⟨θ, hθ⟩ := exists_symmetricFormClass_eq_of_isIsometric h
-  obtain ⟨β, hβ, hd, hβz, hβδ⟩ := exists_symmetricFormClass_eq_homologyδ hK z
+  obtain ⟨β, hβ, hd, hβz, hβδ⟩ := exists_symmetricFormClass_eq_homologyδ (fun i hi ↦ hK i hi.ne) z
   replace hβδ : symmetricFormClass β hβ hd = P.boundary.form := by
     rw [hβδ, ← P.homologyδ_form, ← hz]
     rfl -- the dimension of `P.boundary`, a cast of `0 : ℕ`, is `0` by definition

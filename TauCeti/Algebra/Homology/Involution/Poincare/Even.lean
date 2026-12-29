@@ -338,17 +338,17 @@ because `X ⊕ (-X)` is the boundary of an even pair for even `X`; they are comp
 
 /-- The **quotient map** from isometry classes of even symmetric Poincaré complexes to the short
 even L-group. -/
-def ofIsometryClass : IsometryClass.evenComplexes J n →+ J.EvenShortSymmetricLGroup n :=
+private def ofIsometryClass : IsometryClass.evenComplexes J n →+ J.EvenShortSymmetricLGroup n :=
   AddCon.mk' _
 
 /-- The quotient map from isometry classes to the short even L-group is surjective. -/
-theorem ofIsometryClass_surjective : Function.Surjective
+private lemma ofIsometryClass_surjective : Function.Surjective
     (ofIsometryClass : IsometryClass.evenComplexes J n →+ J.EvenShortSymmetricLGroup n) :=
   AddCon.mk'_surjective
 
 /-- Two isometry classes of even Poincaré complexes have the same image in the short even L-group if
 and only if they become equal after adding boundaries of even pairs. -/
-theorem ofIsometryClass_eq_iff {x y : IsometryClass.evenComplexes J n} :
+private lemma ofIsometryClass_eq_iff {x y : IsometryClass.evenComplexes J n} :
     ofIsometryClass x = ofIsometryClass y ↔ ∃ a ∈ IsometryClass.evenBoundaries J n,
       ∃ b ∈ IsometryClass.evenBoundaries J n, (x + a : IsometryClass J n) = y + b := by
   refine ((AddCon.eq _).trans AddSubmonoid.quotientAddCon_rel_iff).trans ⟨?_, ?_⟩
@@ -366,8 +366,7 @@ def mk (X : J.SymmetricPoincareComplex n) (hX : X.IsEven) : J.EvenShortSymmetric
 
 /-- The quotient map takes the isometry class of an even Poincaré complex to its class in the short
 even L-group. -/
-@[simp]
-theorem ofIsometryClass_mk {X : J.SymmetricPoincareComplex n}
+private lemma ofIsometryClass_mk {X : J.SymmetricPoincareComplex n}
     (h : ⟦X⟧ ∈ IsometryClass.evenComplexes J n) :
     ofIsometryClass ⟨⟦X⟧, h⟩ = mk X (IsometryClass.mk_mem_evenComplexes_iff.1 h) :=
   (rfl)

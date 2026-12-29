@@ -42,10 +42,10 @@ pair `(x, x)`.
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.IsLagrangian.bijective_mkQ_comp`: for a nonsingular pairing `b` the
+* `TauCeti.ModuleWithInvolution.IsLagrangian.mkQ_comp_bijective`: for a nonsingular pairing `b` the
   quotient of `P` by a Lagrangian `N` is isomorphic to `DN`, by a map given by `b⁻¹`.
 * `TauCeti.ModuleWithInvolution.IsLagrangian.inverseForm_comp_formDualMap_mkQ` and
-  `TauCeti.ModuleWithInvolution.IsLagrangian.bijective_inverseForm_comp`: for a Lagrangian `N` of a
+  `TauCeti.ModuleWithInvolution.IsLagrangian.inverseForm_comp_bijective`: for a Lagrangian `N` of a
   nonsingular pairing `b`, the inverse form of `b` vanishes on `D(P ⧸ N)`. If `b` is symmetric, it
   pairs `D(P ⧸ N)` nonsingularly with `DN`.
 * `TauCeti.ModuleWithInvolution.isLagrangian_range`: the range of a map `j : L → P` is a Lagrangian
@@ -125,7 +125,7 @@ theorem IsLagrangian.prod {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.For
 /-- For a Lagrangian `N` of a nonsingular pairing `b` on `P` and a retraction `r : P → N`, the map
 `DN → P ⧸ N` which sends `f` to the class of `b⁻¹(f ∘ r)` is bijective. It is the inverse of the
 isomorphism induced by `x ↦ b(x, ·)`. -/
-theorem IsLagrangian.bijective_mkQ_comp {b : P ≃ₗ[R] J.FormDual P}
+theorem IsLagrangian.mkQ_comp_bijective {b : P ≃ₗ[R] J.FormDual P}
     (h : IsLagrangian b.toLinearMap N) {r : P →ₗ[R] N} (hr : r ∘ₗ N.subtype = LinearMap.id) :
     Function.Bijective (N.mkQ ∘ₗ b.symm.toLinearMap ∘ₗ J.formDualMap r) := by
   have hr' (y : N) : r y = y := LinearMap.congr_fun hr y
@@ -151,7 +151,7 @@ theorem IsLagrangian.inverseForm_comp_formDualMap_mkQ {b : P ≃ₗ[R] J.FormDua
 /-- For a Lagrangian `N` of a nonsingular symmetric pairing `b` on `P` and a retraction `r : P → N`,
 the inverse form of `b` restricts to a nonsingular pairing of `DN`, included in `DP` by `r`, with
 `D(P ⧸ N)`. -/
-theorem IsLagrangian.bijective_inverseForm_comp {b : P ≃ₗ[R] J.FormDual P}
+theorem IsLagrangian.inverseForm_comp_bijective {b : P ≃ₗ[R] J.FormDual P}
     (h : IsLagrangian b.toLinearMap N) (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
     {r : P →ₗ[R] N} (hr : r ∘ₗ N.subtype = LinearMap.id) :
     Function.Bijective (J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ
@@ -165,7 +165,7 @@ theorem IsLagrangian.bijective_inverseForm_comp {b : P ≃ₗ[R] J.FormDual P}
     LinearMap.ext (Submodule.mk_quotientEquivOfIsCompl_apply hU)
   rw [hcomp, LinearMap.coe_comp]
   exact (J.formDualEval_bijective_of_comp_eq_id s _ hs
-    (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective)).comp (h.bijective_mkQ_comp hr)
+    (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective)).comp (h.mkQ_comp_bijective hr)
 
 /-- **Lagrangians from exact sequences.** Let `b` be a pairing on `P` and `j : L → P` a linear map
 such that `L → P → DL → 0` is exact, where the second map sends `x` to `b(x, j ·)`. If `DL` is

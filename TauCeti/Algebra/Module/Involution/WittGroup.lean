@@ -275,7 +275,8 @@ theorem isMetabolic_neg_iff : IsMetabolic (-X) ↔ IsMetabolic X :=
   exists_congr fun _ ↦ by rw [toLinearMap_neg_form, isLagrangian_neg_iff]
 
 /-- The form `b ⊕ (-b)` is metabolic. -/
-theorem isMetabolic_orthogonalSum_neg (X : J.NonsingularSymmetricForm) :
+@[simp]
+theorem isMetabolic_orthogonalSum_neg_self (X : J.NonsingularSymmetricForm) :
     IsMetabolic (X.orthogonalSum (-X)) :=
   ⟨_, by rw [orthogonalSum_form, neg_form]; exact isLagrangian_range_prod_id_id X.form⟩
 
@@ -360,7 +361,7 @@ variable {X Y : J.NonsingularSymmetricForm}
 `TauCeti.ModuleWithInvolution.SymmetricWittGroup.mk_neg`. -/
 @[no_expose] instance : AddCommGroup J.SymmetricWittGroup :=
   AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun X ↦
-    ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum, isMetabolic_orthogonalSum_neg]⟩
+    ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum]⟩
 
 /-- The quotient map from isometry classes to the symmetric Witt group. By definition, the group and
 its addition are those of the quotient by the congruence defined by `metabolic`. -/
@@ -428,7 +429,7 @@ theorem mk_eq_zero_of_isMetabolic (h : IsMetabolic X) : mk X = 0 :=
 @[simp]
 theorem mk_neg (X : J.NonsingularSymmetricForm) : mk (-X) = -mk X :=
   eq_neg_of_add_eq_zero_right <| by
-    rw [← mk_orthogonalSum, mk_eq_zero_of_isMetabolic (isMetabolic_orthogonalSum_neg X)]
+    rw [← mk_orthogonalSum, mk_eq_zero_of_isMetabolic (isMetabolic_orthogonalSum_neg_self X)]
 
 section Lift
 
@@ -439,9 +440,10 @@ private lemma eq_of_isIsometric (f : J.NonsingularSymmetricForm → A)
     (h : IsIsometric X Y) : f X = f Y := by
   have hX : f X + f (-Y) = 0 := by
     rw [← hf]
-    exact hf₀ _ ((isMetabolic_orthogonalSum_neg Y).of_isIsometric (h.symm.orthogonalSum (.refl _)))
+    exact hf₀ _ <|
+      (isMetabolic_orthogonalSum_neg_self Y).of_isIsometric (h.symm.orthogonalSum (.refl _))
   have hY : f (-Y) + f Y = 0 := by
-    rw [add_comm, ← hf, hf₀ _ (isMetabolic_orthogonalSum_neg Y)]
+    rw [add_comm, ← hf, hf₀ _ (isMetabolic_orthogonalSum_neg_self Y)]
   exact left_neg_eq_right_neg hX hY
 
 /-- **The universal property of the symmetric Witt group.** An invariant of nonsingular symmetric
