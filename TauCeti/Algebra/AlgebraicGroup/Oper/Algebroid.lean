@@ -369,22 +369,17 @@ theorem HasOperSymbol.coe_algebroidMap_mk (h : HasOperSymbol e A ψ)
       Submodule.Quotient.mk (Derivation.mapValue φ x) :=
   (rfl)
 
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- `TauCeti.HopfIdeal.mapValue_mem_lieSubalgebra` for the Lie algebras as `R`-modules. -/
-private theorem mapValue_mem_restrictScalars (I : HopfIdeal R H)
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
-    (hd : d ∈ (I.lieSubalgebra (B := B)).toSubmodule.restrictScalars R) :
-    Derivation.mapValue φ d ∈ (I.lieSubalgebra (B := C)).toSubmodule.restrictScalars R :=
-  I.mapValue_mem_lieSubalgebra φ hd
-
 include hφ in
 /-- The adjoint connections `𝔫 ⊗ B → 𝔟 ⊗ B` and `𝔫 ⊗ C → 𝔟 ⊗ C` commute with base change. -/
 private theorem HasOperSymbol.restrict_comp_unipotentAdConnection (h : HasOperSymbol e A ψ) :
-    (Derivation.mapValue φ).restrict (mapValue_mem_restrictScalars φ _) ∘ₗ
+    (Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
+          (fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
+            (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) ∘ₗ
         h.unipotentAdConnection D hodd =
       (h.mapValue φ).unipotentAdConnection D' hodd ∘ₗ
-        (Derivation.mapValue φ).restrict (mapValue_mem_restrictScalars φ _) := by
+        (Derivation.mapValue φ).restrict (p := 𝔫[B]) (q := 𝔫[C])
+          (fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
+            (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) := by
   refine LinearMap.ext fun x ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, LinearMap.coe_restrict_apply, coe_unipotentAdConnection_apply,
     D.mapValue_adConnection φ D' hφ]
@@ -395,7 +390,9 @@ noncomputable def HasOperSymbol.deformationMap (h : HasOperSymbol e A ψ) :
     (𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) →ₗ[R]
       𝔟[C] ⧸ LinearMap.range ((h.mapValue φ).unipotentAdConnection D' hodd) :=
   Submodule.mapQ _ _
-    ((Derivation.mapValue φ).restrict (mapValue_mem_restrictScalars φ _)) <|
+    ((Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
+      fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
+        (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) <|
       LinearMap.range_le_comap_range_of_comp_eq (h.restrict_comp_unipotentAdConnection D hodd φ hφ)
 
 /-- Base change sends the class of `v ∈ 𝔟 ⊗ B` to the class of `φ ∘ v`. -/
