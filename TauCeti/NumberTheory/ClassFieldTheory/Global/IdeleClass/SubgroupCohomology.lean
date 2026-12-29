@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
+
+/-!
+# The cohomology of the idele classes on subgroups of a Galois group
+
+Let `L/K` be an extension of number fields, with automorphism group `G`, and let `S` be a subgroup
+of `G`. By Artin's theorem `S` is the Galois group of `L` over the fixed field `Lˢ`, so the
+cohomology of `S` with values in the idele class group `C_L` is the cohomology of the idele classes
+of `L/Lˢ`. This file records the identification, and reads off the two fundamental results on every
+subgroup of `G`: `H¹(S, C_L) = 0`, and `H²(S, C_L)` has `#S` elements. These are the hypotheses on
+the coefficient module in Tate's theorem on cup products with a fundamental class.
+
+## Main definitions
+
+* `TauCeti.ClassFieldTheory.ideleClassSubgroupCohomologyIso`: `Hⁿ(S, C_L) ≅ Hⁿ(Gal(L/Lˢ), C_L)`.
+
+## Main results
+
+* `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_res_ideleClassRep`: `H¹(S, C_L) = 0`.
+* `TauCeti.ClassFieldTheory.natCard_groupCohomology_two_res_ideleClassRep`: `H²(S, C_L)` has `#S`
+  elements.
+
+## References
+
+* E. Artin, J. Tate, *Class Field Theory*, Chapter XIV.
+* J. S. Milne, *Class Field Theory*, Chapter VII, Section 5.
+-/
+
+public section
+
+noncomputable section
+
+open IntermediateField NumberField TauCeti.GlobalNumberFields
+open scoped AdeleGaloisAction
+
+namespace TauCeti.ClassFieldTheory
+
+variable {K L : Type} [Field K] [Field L] [NumberField L] [Algebra K L]
+
+/-- For a subgroup `S` of the automorphism group of an extension `L/K` of number fields, the
+cohomology of `S` with values in the idele class group of `L` is the cohomology of the idele
+classes of `L` over the fixed field of `S`. -/
+def ideleClassSubgroupCohomologyIso (S : Subgroup Gal(L/K)) (n : ℕ) :
+    groupCohomology (Rep.res S.subtype (ideleClassRep K L)) n ≅
+      groupCohomology (ideleClassRep (fixedField S) L) n :=
+  have : CharZero K := RingHom.charZero (algebraMap K L)
+  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
+  groupCohomology.mapIso (subgroupEquivAlgEquiv S) (LinearEquiv.refl ℤ _)
+    (fun σ ↦ LinearMap.ext fun c ↦ congrArg Additive.ofMul <|
+      -- Both actions are induced by the same automorphism of the ring `L`.
+      (ideleClass_smul_eq_ideleClassEquiv (σ : Gal(L/K)) (Additive.toMul c)).trans
+        (ideleClass_smul_eq_ideleClassEquiv (subgroupEquivAlgEquiv S σ) (Additive.toMul c)).symm) n
+
+/-- **`H¹` of the idele classes vanishes on every subgroup of the Galois group.** -/
+theorem subsingleton_groupCohomology_one_res_ideleClassRep (S : Subgroup Gal(L/K)) :
+    Subsingleton (groupCohomology (Rep.res S.subtype (ideleClassRep K L)) 1) := by
+  have : CharZero K := RingHom.charZero (algebraMap K L)
+  have : NumberField K := NumberField.of_tower ℚ L K
+  have := subsingleton_groupCohomology_one_ideleClassRep (fixedField S) L
+  exact (ideleClassSubgroupCohomologyIso S 1).toLinearEquiv.injective.subsingleton
+
+/-- **`H²` of the idele classes on a subgroup `S` of the Galois group has `#S` elements.** -/
+theorem natCard_groupCohomology_two_res_ideleClassRep (S : Subgroup Gal(L/K)) :
+    Nat.card (groupCohomology (Rep.res S.subtype (ideleClassRep K L)) 2) = Nat.card S := by
+  have : CharZero K := RingHom.charZero (algebraMap K L)
+  have : NumberField K := NumberField.of_tower ℚ L K
+  rw [Nat.card_congr (ideleClassSubgroupCohomologyIso S 2).toLinearEquiv.toEquiv,
+    natCard_groupCohomology_two_ideleClassRep, finrank_fixedField_eq_card]
+
+end TauCeti.ClassFieldTheory

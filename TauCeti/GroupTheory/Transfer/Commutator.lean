@@ -192,18 +192,8 @@ private noncomputable abbrev splitting (G : Type) [Group G] : Rep ℤ (Group.Abe
 private theorem exists_coboundary_eq_factorSet : ∃ ψ : Group.Abelianization G → splitting G,
     ∀ σ τ, (splitting G).ρ σ (ψ τ) - ψ (σ * τ) + ψ σ =
       (Rep.splittingModuleIncl (coefficients G) (groupCohomology.H2π _ cocycle)).hom
-        (toCoeff (factorSet (σ, τ))) := by
-  have h := Rep.map_splittingModuleIncl_eq_zero (coefficients G) (groupCohomology.H2π _ cocycle)
-  rw [groupCohomology.H2π_comp_map_apply, groupCohomology.H2π_eq_zero_iff] at h
-  obtain ⟨ψ, hψ⟩ := h
-  refine ⟨ψ, fun σ τ ↦ ?_⟩
-  have h := congrFun hψ (σ, τ)
-  -- `mapCocycles₂` applies the coefficient map to the values of the cocycle.
-  have hmap : groupCohomology.mapCocycles₂ (MonoidHom.id _)
-      (Rep.splittingModuleIncl (coefficients G) (groupCohomology.H2π _ cocycle)) cocycle (σ, τ) =
-      (Rep.splittingModuleIncl (coefficients G) (groupCohomology.H2π _ cocycle)).hom
-        (toCoeff (factorSet (σ, τ))) := rfl
-  rwa [groupCohomology.d₁₂_hom_apply, hmap] at h
+        (toCoeff (factorSet (σ, τ))) :=
+  (Rep.exists_cochain_splittingModule (coefficients G) cocycle rfl).imp fun _ hψ ↦ hψ.2
 
 /-- `G' ⧸ G''` lies in `I_Q B` inside the splitting module `B`. -/
 private theorem incl_mem_coinvariantsKer (a : coefficients G) :
