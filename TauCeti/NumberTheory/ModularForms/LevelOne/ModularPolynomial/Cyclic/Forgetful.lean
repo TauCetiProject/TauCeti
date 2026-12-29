@@ -18,8 +18,8 @@ import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.OpenProjection
 # Forgetting a cyclic subgroup over the j-line
 
 Over an integrally closed domain with 3 and N invertible, forgetting the subgroup
-maps the coarse cyclic scheme to the normalized level-one equation. When 2 is also
-invertible, the two universal properties give an isomorphism at level one.
+maps the coarse cyclic scheme to the normalized level-one equation. The two
+universal properties give an isomorphism at level one.
 Forgetting the generator on the marked parameter schemes is finite étale.
 Openness descends through the quotient projections, as does finiteness over a
 Noetherian base.
@@ -70,22 +70,17 @@ theorem cyclicForgetLevel_structureMap :
     toLevelOneModularPolynomialNormalization_fromNormalization_modularPolynomialPlaneToSpec,
     toCyclicInvariantQuotient_structureMap]
 
-variable [Invertible (2 : R)]
-
 /-- At level one every elliptic curve has a unique level structure. The inverse is the
 classifying map of that structure, descended along the normalized level-one equation. -/
 instance [Invertible ((1 : ℕ) : R)] : IsIso (cyclicForgetLevel R 1) := by
-  have h6 : (6 : R) ≠ 0 := by
-    rw [show (6 : R) = 2 * 3 by norm_num]
-    exact mul_ne_zero (Invertible.ne_zero _) (Invertible.ne_zero _)
   let C := gammaZeroCoarseModuliData (hn 3) (hn 1)
-  obtain ⟨g, hg, -⟩ := existsUnique_toLevelOneModularPolynomialNormalization_desc h6
+  obtain ⟨g, hg, -⟩ := existsUnique_toLevelOneModularPolynomialNormalization_desc
     (fun X ↦ C.classify X default) (fun f ↦
       (C.classify_natural f default).symm.trans (congrArg (C.classify _) (Subsingleton.elim _ _)))
   refine ⟨g, C.hom_ext fun X a ↦ ?_, ?_⟩
   · rw [toCyclicInvariantQuotient_cyclicForgetLevel_assoc, hg, Category.comp_id]
     exact congrArg (C.classify X) (Subsingleton.elim _ _)
-  · apply (existsUnique_toLevelOneModularPolynomialNormalization_desc h6
+  · apply (existsUnique_toLevelOneModularPolynomialNormalization_desc
       (fun X ↦ toLevelOneModularPolynomialNormalization X.curve X.structureMap)
       toLevelOneModularPolynomialNormalization_naturality).unique
     · intro X
@@ -93,7 +88,6 @@ instance [Invertible ((1 : ℕ) : R)] : IsIso (cyclicForgetLevel R 1) := by
       exact toCyclicInvariantQuotient_cyclicForgetLevel R 1 _ _
     · exact fun _ ↦ Category.comp_id _
 
-omit [Invertible (2 : R)] in
 /-- Forgetting the cyclic subgroup commutes with forgetting the marked generator. -/
 theorem cyclicInvariantProjection_cyclicForgetLevel [Invertible ((1 : ℕ) : R)] :
     cyclicInvariantProjection B N ≫ cyclicForgetLevel R N =

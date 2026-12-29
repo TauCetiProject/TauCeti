@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -45,10 +44,8 @@ characteristic is the absolute ramification index of `K`.
   characteristic is nonzero in `K`.
 * `TauCeti.natCast_ne_zero_of_algebra_of_coprime_ringChar`: it is also nonzero in every
   commutative semiring `F` over which `K` is an algebra.
-* `TauCeti.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number nonzero in the
-  residue field is nonzero in every nontrivial `K`-algebra.
-* `TauCeti.valuation_natCast_eq_one_of_residueField_natCast_ne_zero`: such a natural number has
-  valuation `1` in every valuative extension of `K`.
+* `TauCeti.valuation_natCast_eq_one_of_residueField_natCast_ne_zero`: a natural number nonzero in
+  the residue field has valuation `1` in every valuative extension of `K`.
 * `TauCeti.normalizedValuation_natCast`: the characteristic equation, which also records that
   the value is nonnegative.
 * `TauCeti.toAdd_normalizedValuation_natCast` and `TauCeti.valuation_natCast_eq_pow`: the
@@ -103,14 +100,6 @@ theorem natCast_ne_zero_of_algebra_of_coprime_ringChar (F : Type*) [CommSemiring
     {n : ℕ} (hn : n.Coprime (ringChar 𝓀[K])) : (n : F) ≠ 0 :=
   ne_zero_of_map (f := algebraMap F K) <| by
     simpa only [map_natCast] using natCast_ne_zero_of_coprime_ringChar hn
-
-/-- A natural number that is nonzero in the residue field is nonzero in every nontrivial algebra
-over the field, such as an algebraic closure: a prime different from the residue characteristic
-stays invertible there. -/
-theorem natCast_ne_zero_of_residueField_natCast_ne_zero {A : Type*} [Semiring A] [Nontrivial A]
-    [Algebra K A] {n : ℕ} (hn : (n : 𝓀[K]) ≠ 0) : (n : A) ≠ 0 :=
-  IsUnit.natCast_ne_zero_of_algebra (K := K) (natCast_ne_zero_of_isUnit
-    ((IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rwa [map_natCast]))).isUnit
 
 /-- A natural number that is nonzero in the residue field of `K` has valuation `1` in every
 valuative extension `L` of `K`, being a unit of `𝒪[K]`. So it lies outside the maximal ideal of
