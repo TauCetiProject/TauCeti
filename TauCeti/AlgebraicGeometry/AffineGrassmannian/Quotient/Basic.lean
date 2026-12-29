@@ -54,8 +54,8 @@ localization instance only propositionally.
   of affine groups `G ⟶ G'`, that is, by a morphism of Hopf algebras `H' ⟶ H`, with the
   equivariance for the actions of loops and its functoriality.
 * `TauCeti.HopfAlgebra.positiveLoopPerm`: the action of `L⁺G(R)` on `Gr_G(R)`.
-* `TauCeti.HopfAlgebra.loopGrassmannianClass x`: the point of `Gr_G` over `k` defined by
-  `x ∈ LG(k)`.
+* `TauCeti.HopfAlgebra.loopGrassmannianClass x`: the point of `Gr_G` over `R` defined by
+  `x ∈ LG(R)`.
 
 ## Main results
 
@@ -66,7 +66,7 @@ localization instance only propositionally.
 * `TauCeti.HopfAlgebra.isPullback_loopGrassmannianProjection`: `LG × L⁺G ≅ LG ×_{Gr_G} LG`.
 * `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff`: a homomorphism of affine groups induces a
   monomorphism of loop Grassmannians exactly when it detects positive loops.
-* `TauCeti.HopfAlgebra.loopGrassmannianClass_eq_iff`: two loops over `k` have the same class exactly
+* `TauCeti.HopfAlgebra.loopGrassmannianClass_eq_iff`: two loops over `R` have the same class exactly
   when they differ on the right by a positive loop.
 * `TauCeti.HopfAlgebra.isTerminalLoopGrassmannianSelf`: for the trivial group the quotient is
   terminal.
@@ -306,34 +306,36 @@ theorem constPt_positiveLoopPerm (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[
   rw [constPt_eq_map _ φ, loopGrassmannian_map_positiveLoopPerm, ← constPt_eq_map,
     Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
 
-/-- The point of the loop Grassmannian over the base ring `k` given by a loop `x ∈ LG(k)`, the class
-of `x`. -/
-def loopGrassmannianClass (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    (loopGrassmannian k H).obj.obj (op (op (.of k k))) :=
-  (loopGrassmannianProjection k H).app (op (op (.of k k))) (ULift.up x)
+variable {R : Type u} [CommRing R] [Algebra k R]
+
+/-- The point of the loop Grassmannian over a commutative `k`-algebra `R` given by a loop
+`x ∈ LG(R)`, the class of `x`. -/
+def loopGrassmannianClass (x : WithConv (H →ₐ[k] R⸨X⸩)) :
+    (loopGrassmannian k H).obj.obj (op (op (.of k R))) :=
+  (loopGrassmannianProjection k H).app (op (op (.of k R))) (ULift.up x)
 
 /-- The class of a loop is its image under the projection `LG ⟶ Gr_G`. -/
-theorem loopGrassmannianClass_def (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+theorem loopGrassmannianClass_def (x : WithConv (H →ₐ[k] R⸨X⸩)) :
     loopGrassmannianClass x =
-      (loopGrassmannianProjection k H).app (op (op (.of k k))) (ULift.up x) :=
+      (loopGrassmannianProjection k H).app (op (op (.of k R))) (ULift.up x) :=
   (rfl)
 
-/-- Two loops `x`, `y` over `k` have the same class exactly when `x⁻¹ y` is a positive loop, that
+/-- Two loops `x`, `y` over `R` have the same class exactly when `x⁻¹ y` is a positive loop, that
 is, its values have no polar part. -/
-theorem loopGrassmannianClass_eq_iff {x y : WithConv (H →ₐ[k] k⸨X⸩)} :
+theorem loopGrassmannianClass_eq_iff {x y : WithConv (H →ₐ[k] R⸨X⸩)} :
     loopGrassmannianClass x = loopGrassmannianClass y ↔
       ∀ h, ∀ n < 0, ((x⁻¹ * y).ofConv h).coeff n = 0 := by
   rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
   -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
-  exact (loopGrassmannianProjection_app_eq_iff k H (op (op (.of k k))) x y).trans
+  exact (loopGrassmannianProjection_app_eq_iff k H (op (op (.of k R))) x y).trans
     mem_range_positiveLoopToLoop_app_iff
 
-/-- A positive loop `g` over `k` sends the class of a loop `x` to the class of `g x`. -/
+/-- A positive loop `g` over `R` sends the class of a loop `x` to the class of `g x`. -/
 @[simp]
-theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] k⟦X⟧))
-    (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    positiveLoopPerm k H (op (op (.of k k))) g (loopGrassmannianClass x) =
+theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (x : WithConv (H →ₐ[k] R⸨X⸩)) :
+    positiveLoopPerm k H (op (op (.of k R))) g (loopGrassmannianClass x) =
       loopGrassmannianClass (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * x) := by
   rw [loopGrassmannianClass_def, positiveLoopPerm_loopGrassmannianProjection_app,
     loopGrassmannianClass_def]
@@ -341,10 +343,19 @@ theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] k⟦X�
 /-- The class of the trivial loop is the base point. -/
 @[simp]
 theorem loopGrassmannianClass_one :
-    loopGrassmannianClass (1 : WithConv (H →ₐ[k] k⸨X⸩)) = loopGrassmannianBasePoint k H _ :=
+    loopGrassmannianClass (1 : WithConv (H →ₐ[k] R⸨X⸩)) = loopGrassmannianBasePoint k H _ :=
   -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   (loopGrassmannianClass_def 1).trans (loopGrassmannianProjection_app_one k H _)
+
+/-- The class of a loop over `R` is the base point exactly when the loop is positive. -/
+theorem loopGrassmannianClass_eq_basePoint_iff {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    loopGrassmannianClass g = loopGrassmannianBasePoint k H (op (op (.of k R))) ↔
+      g ∈ ((positiveLoopToLoop k H).app (.of k R)).hom.range := by
+  rw [loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannianProjection_app_eq_basePoint_iff k H (op (op (.of k R))) g
 
 /-- The extension of the base point is the base point. -/
 @[simp]
@@ -356,15 +367,15 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
 
 /-- The extension of the class of a loop `x` is the class of the image of `x`. -/
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    constPt (loopGrassmannianClass x) A = (loopGrassmannianProjection k H).app (op (op A))
-      (ULift.up (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x)) := by
+    constPt (loopGrassmannianClass x) A =
+      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
   -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
       AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
     (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans
       (by rw [CommAlgCat.hom_ofHom])
-  rw [constPt_def, loopGrassmannianClass_def, ← h]
+  rw [constPt_def, loopGrassmannianClass_def, loopGrassmannianClass_def, ← h]
   exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom (Algebra.ofId k A)).op.op x
 
 end PositiveLoops
