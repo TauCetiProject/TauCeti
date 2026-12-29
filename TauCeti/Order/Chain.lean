@@ -61,6 +61,8 @@ contain distinct elements `x ≤ y ≤ x`.
   choose a representative outside `I` that first appears at `F`.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
+* `IsChain.exists_orderEmbedding_fin_map_eq`: a finite chain in a partial order is enumerated in
+  increasing order by an order embedding of `Fin n`.
 * `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
   at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
 * `Finset.exists_chain_weights` constructs the weights `l` and `u`. Along a step from `x` to `y`,
@@ -175,6 +177,35 @@ theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Pre
   · rcases hyx.lt_or_eq with hyx | rfl
     · exact absurd h (hf hy hx hyx).not_ge
     · exact le_rfl
+
+open Finset in
+/-- A finite chain `c` in a partial order is enumerated in increasing order by an order embedding
+of `Fin #c`. For a linear order this is `Finset.orderEmbOfFin`. -/
+theorem IsChain.exists_orderEmbedding_fin_map_eq {α : Type*} [PartialOrder α] {c : Finset α}
+    (hc : IsChain (· ≤ ·) (c : Set α)) : ∃ f : Fin #c ↪o α, univ.map f.toEmbedding = c := by
+  classical
+  induction h : #c generalizing c with
+  | zero => exact ⟨OrderEmbedding.ofIsEmpty, by simp [card_eq_zero.1 h]⟩
+  | succ n ih =>
+    obtain ⟨a, ha, hmax⟩ := hc.exists_isGreatest c.finite_toSet
+      (coe_nonempty.2 (card_pos.1 (by omega)))
+    obtain ⟨f, hf⟩ := ih (c := c.erase a) (hc.mono (by simp))
+      (by rw [card_erase_of_mem ha, h, Nat.add_sub_cancel])
+    have hfc (m : Fin n) : f m ∈ c.erase a := hf ▸ mem_map_of_mem _ (mem_univ m)
+    have hlt (m : Fin n) : f m < a :=
+      lt_of_le_of_ne (hmax (mem_of_mem_erase (hfc m))) (ne_of_mem_erase (hfc m))
+    have hmono : StrictMono (Fin.snoc (α := fun _ ↦ α) f a) := fun x y hxy ↦ by
+      obtain ⟨x, rfl⟩ := Fin.exists_castSucc_eq.mpr (Fin.ne_last_of_lt hxy)
+      rcases y.eq_castSucc_or_eq_last with ⟨y, rfl⟩ | rfl
+      · simpa using hxy
+      · simpa using hlt x
+    refine ⟨.ofStrictMono _ hmono, ?_⟩
+    rw [← insert_erase ha, ← hf]
+    ext b
+    simp only [mem_map, mem_univ, true_and, mem_insert, Fin.exists_fin_succ',
+      RelEmbedding.coe_toEmbedding, OrderEmbedding.coe_ofStrictMono, Fin.snoc_castSucc,
+      Fin.snoc_last]
+    exact or_comm.trans (or_congr_left eq_comm)
 
 open Finset in
 /-- On a finite chain `c`, if `f` is false and `g` is true at some element, then the monotone
