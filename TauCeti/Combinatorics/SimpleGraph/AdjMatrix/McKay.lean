@@ -16,12 +16,12 @@ import TauCeti.Combinatorics.SimpleGraph.MooreBound
 /-!
 # McKay's theorem on the eigenvalues of large regular graphs
 
-Let `d ≥ 2`, and let `G_j` be finite `d`-regular graphs with few short cycles: for every `k`, the
-proportion of the vertices of `G_j` that lie on a cycle of length `k` tends to `0`. Then the
-empirical spectral measures of the adjacency matrices of the `G_j` converge weakly to the
-Kesten–McKay law `TauCeti.Probability.kestenMcKay d`, the measure whose moments count the closed
-walks at the root of the `d`-regular tree. In particular this holds if the girth of `G_j` tends to
-infinity.
+Let `d ≥ 2`, and let `G_j` be `d`-regular graphs on nonempty finite vertex types with few short
+cycles: for every `k`, the proportion of the vertices of `G_j` that lie on a cycle of length `k`
+tends to `0`. Then the empirical spectral measures of the adjacency matrices of the `G_j` converge
+weakly to the Kesten–McKay law `TauCeti.Probability.kestenMcKay d`, the measure whose moments count
+the closed walks at the root of the `d`-regular tree. In particular this holds if the girth of `G_j`
+tends to infinity.
 
 The proof is by the method of moments. The `n`-th moment of the spectral measure of `G_j` is
 `tr (A ^ n) / |V_j|`, the average over the vertices of the number of closed walks of length `n`. At
@@ -32,13 +32,13 @@ proportion of these vertices tends to `0`.
 
 ## Main results
 
-* `SimpleGraph.tendsto_ncard_setOf_not_isAcyclic_induce_ball_div_card`: in graphs of bounded degree
+* `TauCeti.tendsto_ncard_setOf_not_isAcyclic_induce_ball_div_card`: in graphs of bounded degree
   with few short cycles, for every `r`, the proportion of vertices `v` such that the vertices within
   distance `r` of `v` do not induce an acyclic graph tends to `0`.
-* `SimpleGraph.tendsto_spectralMeasure_kestenMcKay`: McKay's theorem.
-* `SimpleGraph.tendsto_integral_adjSpectralMeasure_kestenMcKay`: McKay's theorem for the integrals
+* `TauCeti.tendsto_spectralMeasure_kestenMcKay`: McKay's theorem.
+* `TauCeti.tendsto_integral_adjSpectralMeasure_kestenMcKay`: McKay's theorem for the integrals
   of a bounded continuous function against `SimpleGraph.adjSpectralMeasure`.
-* `SimpleGraph.tendsto_spectralMeasure_kestenMcKay_of_tendsto_egirth`: the case of graphs whose
+* `TauCeti.tendsto_spectralMeasure_kestenMcKay_of_tendsto_egirth`: the case of graphs whose
   girth tends to infinity.
 
 ## References
@@ -51,10 +51,10 @@ proportion of these vertices tends to `0`.
 
 public section
 
-open Filter Finset MeasureTheory TauCeti TauCeti.Probability
+open Filter Finset MeasureTheory SimpleGraph TauCeti.Probability
 open scoped BoundedContinuousFunction Topology
 
-namespace SimpleGraph
+namespace TauCeti
 
 variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ j, Fintype (V j)]
   {G : ∀ j, SimpleGraph (V j)} {d : ℕ}
@@ -116,7 +116,8 @@ theorem tendsto_spectralMeasure_kestenMcKay (hd : 2 ≤ d) (hreg : ∀ j, (G j).
 /-- **McKay's theorem**, for test functions. Let `d ≥ 2` and let `G j` be `d`-regular graphs on
 nonempty finite vertex types such that, for every `k`, the proportion of vertices on a cycle of
 length `k` tends to `0`. Then the average of a bounded continuous function over the adjacency
-eigenvalues of `G j` tends to its integral against the Kesten–McKay law of degree `d`. -/
+eigenvalues of `G j`, counted with multiplicity, tends to its integral against the Kesten–McKay law
+of degree `d`. -/
 theorem tendsto_integral_adjSpectralMeasure_kestenMcKay (hd : 2 ≤ d)
     (hreg : ∀ j, (G j).IsRegularOfDegree d)
     (hcyc : ∀ k : ℕ, Tendsto (fun j ↦
@@ -141,4 +142,4 @@ theorem tendsto_spectralMeasure_kestenMcKay_of_tendsto_egirth (hd : 2 ≤ d)
       (hc.egirth_le_length.trans_lt (hk ▸ hj)).false
   rw [hempty, Set.ncard_empty, Nat.cast_zero, zero_div]
 
-end SimpleGraph
+end TauCeti
