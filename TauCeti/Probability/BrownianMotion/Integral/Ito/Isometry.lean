@@ -48,6 +48,9 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`: `L²(P)` membership, the Itô
   isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and elementary-strategy
   comparison forms).
+* `TauCeti.Probability.IsItoIntegral.exists_brownianIntegrable_cutoff`: if the energy of `H` on
+  `(0, t]` is finite, an Itô integral of `H` agrees on `[0, t]` with one of a Brownian-integrable
+  integrand.
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_sq_le`: the Itô isometry as an inequality, for
   integrands whose energy may be infinite.
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_integral_add_sq_le`: a bound for the second
@@ -268,9 +271,10 @@ theorem IsItoIntegral.integral_sq (hI : IsItoIntegral ℱ P W H I)
     ← integral_norm_sq_eq_toReal_eLpNorm_sq hH₂, Real.norm_eq_abs, sq_abs] at h
   exact h
 
-/-- If the energy of `H` on `(0, t]` is finite, then an Itô integral of `H` agrees on `[0, t]` with
-an Itô integral of a Brownian-integrable integrand whose energy on `(0, t]` is not larger. -/
-private theorem IsItoIntegral.exists_brownianIntegrable_cutoff (hI : IsItoIntegral ℱ P W H I)
+/-- Let `W` be a pre-Brownian motion relative to the filtration. If the energy of `H` on `(0, t]` is
+finite, then an Itô integral of `H` against `W` agrees on `[0, t]` with an Itô integral of a
+Brownian-integrable integrand whose energy on `(0, t]` is not larger. -/
+theorem IsItoIntegral.exists_brownianIntegrable_cutoff (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {t : ℝ≥0}
     (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) :
     ∃ K J, BrownianIntegrable ℱ P K ∧ IsItoIntegral ℱ P W K J ∧ (∀ s ≤ t, J s = I s) ∧

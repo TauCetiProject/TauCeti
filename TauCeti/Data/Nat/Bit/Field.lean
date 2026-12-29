@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -44,6 +45,8 @@ what makes the fields usable as a mutable array inside a computation checked by 
 * `Nat.bitField_div_two_pow_mul`: dividing by `2 ^ (w * i)` drops the lowest `i` fields.
 * `Nat.lt_two_pow_mul_of_forall_bitField_eq_zero`: a number whose fields from the `n`-th on vanish
   is less than `2 ^ (w * n)`.
+* `Nat.eq_of_forall_bitField_eq`: two numbers below `2 ^ (w * n)` with the same first `n` fields
+  are equal.
 * `Nat.mod_two_pow_sub_one_eq_sum_bitField_mod`: a number below `2 ^ (w * n)` is congruent
   modulo `2 ^ w - 1` to the sum of its first `n` fields.
 * `Nat.bitField_mul_of_forall_bitField_mul_lt`: multiplication by `r` acts on a field as long as
@@ -123,6 +126,17 @@ theorem lt_two_pow_mul_of_forall_bitField_eq_zero {w M n : ℕ} (hw : w ≠ 0)
     (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hw)).mpr (by rwa [Nat.mul_comm])
   have hbit := congrArg (·.testBit (i % w)) (h (i / w) hk)
   simpa [testBit_bitField, Nat.mod_lt _ (Nat.pos_of_ne_zero hw), Nat.div_add_mod] using hbit
+
+/-- Two natural numbers without bits beyond their first `n` fields of width `w` are equal if these
+fields are equal. -/
+theorem eq_of_forall_bitField_eq {w M N n : ℕ} (hM : M < 2 ^ (w * n)) (hN : N < 2 ^ (w * n))
+    (h : ∀ i < n, bitField w M i = bitField w N i) : M = N := by
+  rw [pow_mul] at hM hN
+  -- the fields are the digits in base `2 ^ w`, which `finFunctionFinEquiv` turns into the number
+  have hMN : (⟨M, hM⟩ : Fin ((2 ^ w) ^ n)) = ⟨N, hN⟩ :=
+    finFunctionFinEquiv.symm.injective <| funext fun i ↦ Fin.ext <| by
+      simpa only [finFunctionFinEquiv_symm_apply_val, bitField, pow_mul] using h i i.isLt
+  exact congrArg Fin.val hMN
 
 /-- **Casting out `2 ^ w - 1`.** A natural number with `n` fields of width `w` is congruent
 modulo `2 ^ w - 1` to the sum of these fields, because `2 ^ w` is congruent to `1`. A computation

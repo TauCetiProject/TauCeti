@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Lipschitz
+public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
@@ -29,7 +30,8 @@ residual. The defect of the explicit midpoint method is the midpoint rule residu
 `M₃ h³ / 24`, plus `h` times the difference of the field at `y (t + h/2)` and at the Euler
 predictor `y t + (h/2) • y' t`, which is at most `L M₂ h² / 8`. Both methods have the Lipschitz
 constant `L (1 + h L / 2)`, so the convergence theorem for explicit Runge–Kutta methods turns the
-defect bounds into global error bounds of order `hmax²`.
+defect bounds into global error bounds of order `hmax²`. Both also have the stability function
+`R z = 1 + z + z ^ 2 / 2`.
 
 ## Main declarations
 
@@ -41,6 +43,9 @@ defect bounds into global error bounds of order `hmax²`.
   method is `f (t + h/2) (y + (h/2) • f t y)`.
 * `TauCeti.ButcherTableau.explicitLipschitzConst_explicitMidpoint`: the explicit midpoint method
   has Lipschitz constant `L (1 + h L / 2)`.
+* `TauCeti.ButcherTableau.stabilityFunction_explicitMidpoint`: the explicit midpoint method has
+  the stability function `R z = 1 + z + z ^ 2 / 2`, like Heun's method
+  (`TauCeti.ButcherTableau.stabilityFunction_heun`).
 * `TauCeti.ButcherTableau.heun_defect_le` and
   `TauCeti.ButcherTableau.explicitMidpoint_defect_le`: the defects are at most
   `(M₃ / 12 + L M₂ / 4) h³` and `(M₃ / 24 + L M₂ / 8) h³`.
@@ -121,6 +126,15 @@ theorem explicitLipschitzConst_explicitMidpoint (L h : ℝ) :
   congr 1
   norm_num
   ring
+
+/-- The stability function of the explicit midpoint method is `R z = 1 + z + z ^ 2 / 2`. -/
+@[simp]
+theorem stabilityFunction_explicitMidpoint (z : ℂ) :
+    explicitMidpoint.stabilityFunction z = 1 + z + z ^ 2 / 2 := by
+  have hTC : explicitMidpoint.TreeConditions 2 := treeConditions_two_iff.mpr
+    ⟨by norm_num [Fin.sum_univ_two], by norm_num [Fin.sum_univ_two]⟩
+  rw [stabilityFunction_eq_sum_of_treeConditions explicitMidpoint_isExplicit hTC]
+  simp [Finset.sum_range_succ]
 
 /-! ### Defect bounds -/
 

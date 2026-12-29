@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Lp.CalderonZygmund
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 
@@ -147,7 +148,7 @@ private theorem exists_eLpNorm_le_of_dim_eq_zero [IsManifold 𝓘(ℝ, Coordinat
   classical
   subst hn
   have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
-  have : Finite M := finite_of_compact_of_discrete
+  have : Finite M := ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M
   have : Fintype M := Fintype.ofFinite M
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
