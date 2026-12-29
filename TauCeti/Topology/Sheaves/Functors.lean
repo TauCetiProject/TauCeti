@@ -300,6 +300,7 @@ theorem pullback_map_eq_of_forall_app_eq {F G : Y.Sheaf A} {f g : F ⟶ G} (W : 
   -- `U ⊓ W` and `U` have the same preimage, so the restriction between them is invertible
   have : IsIso ((Opens.map π).map i) :=
     ⟨homOfLE fun x hx ↦ ⟨hx, hW x⟩, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  -- Restriction in the direct image is by definition restriction along (Opens.map π).map i.
   have : IsIso (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op) :=
     inferInstanceAs (IsIso (((pullback A π).obj G).obj.map ((Opens.map π).map i).op))
   have key (c : F ⟶ G) : (c ≫ adj.unit.app G).hom.app U ≫

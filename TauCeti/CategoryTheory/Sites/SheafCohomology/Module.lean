@@ -24,6 +24,7 @@ Let `R` be a ring and `(C, J)` a site. For an object `U` of `C`, the free sheaf 
 the representable presheaf. It corepresents the sections over `U`: morphisms `R_U ⟶ F` to a sheaf of
 `R`-modules are the sections `F(U)`, naturally in both variables.
 For commutative `R` this is `R`-linear.
+Pullback along a continuous functor `u` carries `R_U` to the free module sheaf on `u(U)`.
 
 Assume now that `R` is commutative.
 For a morphism `i : U ⟶ V` the *relative free sheaf* `R_{V,U}` is the cokernel of `R_U ⟶ R_V`.
@@ -49,6 +50,11 @@ supports in `S` for sheaves of `R`-modules; this is developed in
   and in `U` (`freeModuleYonedaSheafSectionsEquiv_naturality_left`);
 * `TauCeti.CategoryTheory.mono_freeModuleYonedaSheafFunctor_map`: a monomorphism of the site
   induces a monomorphism of free module sheaves;
+
+* `TauCeti.CategoryTheory.freeModuleYonedaSheafCorepresentableBy`: the corepresentation of sections.
+* `TauCeti.CategoryTheory.pullbackFreeModuleYonedaSheafIso`: pullback of a free module sheaf.
+* `TauCeti.CategoryTheory.isZero_freeModuleYonedaSheafFunctor_obj_of_bot_mem`: the free module
+  sheaf vanishes when the empty sieve covers the object.
 
 For the following relative constructions, assume that `R` is commutative.
 

@@ -39,6 +39,8 @@ open `U` to the constant function `r` on `U`
 the image of `r` under the unit of `CategoryTheory.constantSheafAdj` to the constant function on
 `X`.
 
+We also describe morphisms of constant sheaves of modules locally.
+
 ## Main definitions
 
 * `TopCat.constToLocallyConstant X R`: the map from the constant presheaf with
@@ -55,15 +57,14 @@ the image of `r` under the unit of `CategoryTheory.constantSheafAdj` to the cons
   on global sections, the comparison sends the image of `r` under the unit of the constant sheaf
   adjunction to the constant function `r` on `X`.
 
+* `TopCat.Sheaf.exists_constantSheaf_map_app_eq`: a morphism of constant module sheaves with
+  finitely generated source is locally induced by a module homomorphism.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Graduate Texts in Mathematics 52, Springer, 1977,
   Chapter II, §1 and Exercise 1.1 (the constant sheaf as the sheafification of the constant
   presheaf, and as the sheaf of locally constant functions).
-
-For sheaves of modules, a morphism of constant sheaves whose source has a finitely generated
-value is near each point the constant morphism given by a homomorphism of modules
-(`TopCat.Sheaf.exists_constantSheaf_map_app_eq`).
 -/
 
 public section
@@ -241,6 +242,8 @@ theorem exists_constantSheaf_map_app_eq {Λ : Type u} [Ring Λ] {X : TopCat.{u}}
   simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
     CategoryTheory.Sheaf.overIsoRestrict_hom_hom_app, Iso.refl_hom,
     ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app] at he
+  -- Evaluating overPullback at Over.mk recovers the component at V by definition.
+  -- Both identity compositions in ModuleCat reduce definitionally.
   exact he
 
 end TopCat.Sheaf

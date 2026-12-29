@@ -28,6 +28,9 @@ objects of `B`, whose nonempty finite fibre products exist and lie in `B`. Suppo
 covering of an object of `B` is refined by a covering in `Cov`. Then for `U` in `B` and every `n`,
 the functor `Hⁿ(U, -)` on abelian sheaves commutes with small filtered colimits.
 
+Sections of abelian sheaves and sheaves of modules over an object of `B` also commute with
+filtered colimits. Thus the free module sheaf on such an object is finitely presentable.
+
 The class `B` need not contain a terminal object. When it does, the cohomology of the site commutes
 with small filtered colimits as well.
 
@@ -45,6 +48,11 @@ of the free abelian sheaves on the fibre products of the members of that coverin
 
 In the namespace `TauCeti.CategoryTheory`:
 
+* `IsFiniteCechBasis.preservesColimitsOfShape_sheafSections`: sections of abelian sheaves
+  over an object of `B` preserve filtered colimits.
+* `IsFiniteCechBasis.preservesColimitsOfShape_sheafSections_moduleCat`: the same for modules.
+* `IsFiniteCechBasis.isFinitelyPresentable_freeModuleYonedaSheafFunctor_obj`: the free module
+  sheaf on an object of `B` is finitely presentable.
 * `IsFiniteCechBasis.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation`:
   `Hⁿ(U, -)` preserves small filtered colimits for `U` in `B`.
 * `IsFiniteCechBasis.isIso_colimit_post_cohomologyPresheafFunctor_comp_evaluation`:
@@ -344,20 +352,38 @@ theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C
 
 end Cohomology
 
-variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+variable [HasSheafify J AddCommGrpCat.{v}]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- On a finite Čech basis, sections of abelian sheaves preserve filtered colimits. -/
 theorem preservesColimitsOfShape_sheafSections (h : IsFiniteCechBasis J B Cov) {U : C}
     (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
     PreservesColimitsOfShape I ((sheafSections J AddCommGrpCat.{v}).obj (op U)) := by
-  have := h.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hU 0 I
-  refine preservesColimitsOfShape_of_natIso (F := Sheaf.cohomologyPresheafFunctor.{v}
-    J 0 ⋙ (evaluation _ _).obj (op U)) (NatIso.ofComponents
-    (fun F ↦ (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F U).toAddCommGrpIso)
-    fun {F G} f ↦ ?_)
-  ext x
-  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right f U x
+  let e := equivSmallModel.{v} I
+  have : IsFiltered (SmallModel.{v} I) := .of_equivalence e
+  have : ReflectsColimitsOfShape (SmallModel.{v} I) (forget AddCommGrpCat.{v}) :=
+    reflectsColimitsOfShape_of_reflectsIsomorphisms
+  let S := (sheafSections J AddCommGrpCat.{v}).obj (op U)
+  have : PreservesColimitsOfShape (SmallModel.{v} I) (S ⋙ forget AddCommGrpCat.{v}) := by
+    refine ⟨?_⟩
+    intro K
+    refine ⟨fun {c} hc ↦ ⟨Types.FilteredColimit.isColimitOf' _ _ ?_ ?_⟩⟩
+    · intro x
+      obtain ⟨i, t, ht⟩ := h.exists_ι_app_eq hc hU x
+      exact ⟨i, t, ht.symm⟩
+    · intro i x y hxy
+      -- Work in the group of sections before applying the forgetful functor.
+      let a : (K.obj i).obj.obj (op U) := x
+      let b : (K.obj i).obj.obj (op U) := y
+      change (c.ι.app i).hom.app (op U) a = (c.ι.app i).hom.app (op U) b at hxy
+      obtain ⟨j, φ, hφ⟩ := h.exists_map_app_eq_zero hc hU i (a - b)
+        (by rw [map_sub, hxy, sub_self])
+      rw [map_sub] at hφ
+      have he := sub_eq_zero.mp hφ
+      exact ⟨j, φ, he⟩
+  have : PreservesColimitsOfShape (SmallModel.{v} I) S :=
+    preservesColimitsOfShape_of_reflects_of_preserves S (forget AddCommGrpCat.{v})
+  exact preservesColimitsOfShape_of_equiv e.symm S
 
 variable (Λ : Type v) [Ring Λ] [HasWeakSheafify J (ModuleCat.{v} Λ)]
   [J.HasSheafCompose (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]

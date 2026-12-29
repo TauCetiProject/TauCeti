@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 import TauCeti.CategoryTheory.Limits.Lattice
-import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.Topology.QuasiSeparated
 public import Mathlib.Topology.Sheaves.Sheaf
 public import Mathlib.Topology.Spectral.Prespectral

@@ -29,7 +29,13 @@ in terms of `Sheaf.H'`, so the comparison is what lets a covering of the whole s
 as characterized by `Limits.IsTerminal.freeYonedaSheafSectionsEquiv_inv_comp`. This makes the
 terminal-object comparison compatible with inverse image on sheaf cohomology.
 
+Over any ring, the constant regular module sheaf corepresents sections over a terminal object.
+It is the free module sheaf on that object.
+
 ## Main declarations
+
+* `CategoryTheory.Limits.IsTerminal.constantModuleCorepresentableBy`: the corepresentation.
+* `CategoryTheory.Limits.IsTerminal.freeModuleYonedaSheafIsoConstant`: the resulting isomorphism.
 
 * `TauCeti.CategoryTheory.extFunctorObjIsoFunctorH`: Mathlib's sheaf cohomology functor
   `Sheaf.functorH` as the functor `Extⁿ(ℤ, -)` out of the constant integral sheaf;
@@ -113,8 +119,10 @@ noncomputable def constantModuleCorepresentableBy (hT : IsTerminal T) :
     rw [Equiv.trans_apply, Adjunction.homEquiv_naturality_right, Equiv.trans_apply]
     let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ h
     let k := ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T)).map g
-    exact (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) (q ≫ k)).trans
-      (congrArg k.hom (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) q)).symm
+    -- The map of sheafSections followed by forget is the underlying function of k.
+    refine (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) (q ≫ k)).trans ?_
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply]
+    exact (congrArg k.hom (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) q)).symm
 
 /-- A morphism from the constant regular module gives the image of one under its adjoint. -/
 -- No simp attribute: the simplifier normalizes the codomain of the equivalence first.
