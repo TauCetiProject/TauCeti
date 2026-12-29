@@ -71,8 +71,8 @@ private theorem exists_isLeast_and_forall_exists_isCGIterate [Nonempty ι] (hA :
       div_mul_cancel₀ _ (hpos x hx).ne']
   refine ⟨E, ⟨⟨p, hp, hp0, fun i ↦ hpE _ ⟨i, rfl⟩⟩, ?_⟩, fun x₀ ↦ ?_⟩
   · rintro M ⟨r, hr, hr0, hrM⟩
-    refine le_of_sum_mul_eq_zero_of_forall_abs_eval_le hp hs hsc hsum hr (hr0.trans hp0.symm) ?_
-    intro x hx
+    refine le_of_sum_mul_eq_zero_of_forall_abs_eval_le hp hs
+      (fun x hx ↦ ⟨(hsc x hx).1.ge, (hsc x hx).2⟩) hsum hr (hr0.trans hp0.symm) fun x hx ↦ ?_
     obtain ⟨i, rfl⟩ := hsK hx
     exact hrM i
   -- an initial error whose spectral measure has mass `c x / x` at each `x ∈ s`

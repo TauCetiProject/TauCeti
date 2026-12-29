@@ -40,8 +40,9 @@ certificate is the characterization of best approximation by extremal points
 
 * `IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero`: an admissible polynomial with such a
   certificate exists.
-* `Polynomial.le_of_sum_mul_eq_zero_of_forall_abs_eval_le`: a polynomial with such a certificate
-  is optimal, over any linearly ordered commutative ring.
+* `Polynomial.le_of_sum_mul_eq_zero_of_forall_abs_eval_le`: if `|p| ≥ E` at the points of such a
+  certificate, then `E` is a lower bound for the maximum of every competitor, over any linearly
+  ordered commutative ring. In particular, the polynomial of the previous result is optimal.
 
 ## References
 
@@ -95,14 +96,15 @@ theorem _root_.IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero {K : Set ℝ} (h
     refine sum_congr rfl fun x _ ↦ ?_
     rw [Function.Embedding.subtype_apply, Subtype.val_injective.extend_apply, he x, hφ]
 
-/-- **The certificate implies optimality.** Let `p` have degree at most `k`, and let `|p| = E` on
-a nonempty finite set `s` with positive weights `c` such that
+/-- **The certificate bounds every competitor from below.** Let `p` have degree at most `k`, and
+let `|p| ≥ E` on a nonempty finite set `s` with positive weights `c` such that
 `∑ x ∈ s, c x * p(x) * (x * q(x)) = 0` for every `q` of degree less than `k`. Then a polynomial
-`r` of degree at most `k` with `r(0) = p(0)` cannot satisfy `|r| ≤ M` on `s` with `M < E`. -/
+`r` of degree at most `k` with `r(0) = p(0)` cannot satisfy `|r| ≤ M` on `s` with `M < E`. In
+particular, if also `|p| ≤ E` on a set containing `s`, then `p` has the least maximum there. -/
 theorem le_of_sum_mul_eq_zero_of_forall_abs_eval_le {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {p r : R[X]} {k : ℕ} {E M : R} {s : Finset R} {c : R → R}
     (hp : p.natDegree ≤ k) (hs : s.Nonempty)
-    (hsc : ∀ x ∈ s, |p.eval x| = E ∧ 0 < c x)
+    (hsc : ∀ x ∈ s, E ≤ |p.eval x| ∧ 0 < c x)
     (hsum : ∀ q : R[X], q.degree < k → ∑ x ∈ s, c x * p.eval x * (x * q.eval x) = 0)
     (hr : r.natDegree ≤ k) (hr0 : r.eval 0 = p.eval 0) (hM : ∀ x ∈ s, |r.eval x| ≤ M) :
     E ≤ M := by
@@ -117,6 +119,6 @@ theorem le_of_sum_mul_eq_zero_of_forall_abs_eval_le {R : Type*} [CommRing R] [Li
   obtain ⟨hpx, hcx⟩ := hsc x hx
   rw [← hrp, mul_assoc, ← neg_sub, mul_neg]
   exact mul_neg_of_pos_of_neg hcx (neg_neg_of_pos
-    (TauCeti.mul_sub_pos_of_abs_lt ((hM x hx).trans_lt (hlt.trans_eq hpx.symm))))
+    (TauCeti.mul_sub_pos_of_abs_lt ((hM x hx).trans_lt (hlt.trans_le hpx))))
 
 end Polynomial
