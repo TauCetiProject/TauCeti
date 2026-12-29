@@ -69,19 +69,17 @@ theorem exists_hasFDerivAt_matrixFunction (A : Matrix n n ℂ) {f : ℂ → ℂ}
   refine ⟨L, hd, fun H => ?_⟩
   have hs : spectrum ℂ (fromBlocks A H 0 A) = spectrum ℂ A := by
     rw [spectrum_fromBlocks_zero₂₁, union_self]
-  have ha : Γ.IsIn (resolventSet ℂ A) := hi.mono fun _ hz => spectrum.notMem_iff.mp hz.2
-  have hR := Cycle.continuousOn_resolvent ha
+  have ha : Γ.IsIn (resolventSet ℂ (fromBlocks A H 0 A)) := by
+    apply hi.mono
+    intro z hz
+    exact spectrum.notMem_iff.mp (by rw [hs]; exact hz.2)
   have hc := hf.continuousOn.mono ((Cycle.isIn_iff.mp hi).trans sdiff_subset)
-  have hH : ContinuousOn (fun _ => H) (Cycle.trace Γ) := continuousOn_const
-  have hg : ContinuousOn (fun z => f z • resolvent A z) (Cycle.trace Γ) := hc.smul hR
-  have hh : ContinuousOn (fun z => f z • (resolvent A z * H * resolvent A z)) (Cycle.trace Γ) :=
-    hc.smul ((hR.mul hH).mul hR)
+  have hg : ContinuousOn (fun z ↦ f z • resolvent (fromBlocks A H 0 A) z) (Cycle.trace Γ) :=
+    hc.smul (Cycle.continuousOn_resolvent ha)
   rw [matrixFunction_eq_integral (fromBlocks A H 0 A) hD hf Γ (by rwa [hs]) hn (by rwa [hs]),
     matrixFunction_eq_integral A hD hf Γ hi hn hw, he H]
-  have hb := Cycle.integral_fromBlocks (C := fun _ ↦ (0 : Matrix n n ℂ))
-    hg hh continuousOn_const hg
-  rw [Cycle.integral_zero] at hb
-  simp_rw [resolvent_fromBlocks_zero₂₁_self, fromBlocks_smul, smul_zero]
-  rw [hb, fromBlocks_smul, smul_zero]
+  simp_rw [resolvent_fromBlocks_zero₂₁_self, fromBlocks_smul, smul_zero] at hg ⊢
+  rw [Cycle.integral_fromBlocks, Cycle.integral_zero, fromBlocks_smul, smul_zero]
+  exact fun _ h ↦ Cycle.intervalIntegrable_of_mem_support hg h
 
 end Matrix
