@@ -109,7 +109,8 @@ theorem leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal
   intro A g hg
   have hgc : HopfAlgebra.IsCentralPoint g :=
     CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup _ _
-      (hcentral.mono ((vanishingIdeal_antitone le_sup_left).trans l.vanishingIdeal_unipotent.le)) A hg
+      (hcentral.mono
+        ((vanishingIdeal_antitone le_sup_left).trans l.vanishingIdeal_unipotent.le)) A hg
   rw [BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hg
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff, ← Subgroup.mem_bot,
     ← unipotent_inf_levi (l := l)]

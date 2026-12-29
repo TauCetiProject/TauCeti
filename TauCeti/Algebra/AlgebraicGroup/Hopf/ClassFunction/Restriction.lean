@@ -33,6 +33,8 @@ enter, as in the definition of `BialgHom.weylGroup`.
 
 * `BialgHom.map_mem_weylInvariants`: the restriction of a class function to `D(X)` is Weyl
   invariant.
+* `BialgHom.apply_eq_self_of_mem_weylGroup`: the restriction to `D(X)` of a character of `G` is
+  fixed by the Weyl group.
 * `BialgHom.classFunctionsRestrict`: restriction as an algebra map from the class functions to
   the Weyl invariants.
 
@@ -60,6 +62,16 @@ theorem map_mem_weylInvariants {f : H} (hf : f ∈ classFunctions R H) :
   refine mem_weylInvariants_iff.mpr fun w hw ↦ ?_
   obtain ⟨g, hg⟩ := (mem_weylGroup_iff π hπ).mp hw
   simpa [pointConjugationAlgHom_apply_of_mem_classFunctions hf] using (AlgHom.congr_fun hg f).symm
+
+/-- **The restriction to `D(X)` of a character of `G` is Weyl invariant.** If the character `χ` of
+`G` restricts to the character `x` of `D(X)`, then every element of the Weyl group fixes `x`. -/
+theorem apply_eq_self_of_mem_weylGroup {w : MulAut X} (hw : w ∈ weylGroup π hπ)
+    (χ : GroupLike R H) {x : X} (hx : π χ = MonoidAlgebra.single x 1) : w x = x := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have h := mem_weylInvariants_iff.mp
+    (map_mem_weylInvariants π hπ χ.isGroupLikeElem_val.mem_classFunctions) w hw
+  rw [hx, MonoidAlgebra.domCongr_single] at h
+  exact MonoidAlgebra.single_left_injective one_ne_zero h
 
 /-- **The Chevalley restriction map**: restriction of functions along the closed diagonalizable
 subgroup `D(X) → G`, as an algebra map from the class functions of `G` to the Weyl-invariant
