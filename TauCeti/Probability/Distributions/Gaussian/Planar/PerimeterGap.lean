@@ -75,12 +75,14 @@ private theorem continuousWithinAt_perimeterGap {w b : ℝ} {f : ℝ → ℝ} (h
   exact ((hB.const_mul w).add ((continuousWithinAt_id.mul (hΦ.const_sub 1)).mul
     (hφ b).continuousWithinAt)).sub (hr.mul ((hφ _).comp_continuousWithinAt hr))
 
-/-- If `perimeterGap w f` is nonincreasing on `[b, w)` and `Φ(f(x))` tends to `c` at `w`, then
-`a φ(a)`, for the strip radius `a` at stage `b`, is at most `w` times the graph integral over
-`(b, w)`, plus the endpoint terms `w c φ(w)` and `b (1 - Φ(f(b))) φ(b)`. For sufficiently regular
-profiles, for instance those continuous on `[b, w)` and continuously differentiable on `(b, w)`,
-the graph integral is the Gaussian length of the graph, and the endpoint terms are `w` and `b`
-times the Gaussian lengths of the vertical sides at `w` and `b`. -/
+/-- If the Gaussian arc-length density of `f` is integrable on `(b, w)`, `perimeterGap w f` is
+nonincreasing on `[b, w)` and `Φ(f(x))` tends to `c` at `w`, then `a φ(a)`, for the strip radius `a`
+at stage `b`, is at most `w` times the graph integral over `(b, w)`, plus the endpoint terms
+`w c φ(w)` and `b (1 - Φ(f(b))) φ(b)`. If `f` is moreover sufficiently regular, for instance
+continuous on `[b, w)` and continuously differentiable on `(b, w)`, then the graph has finite
+Gaussian length, equal to the graph integral, and the endpoint terms are `w` and `b` times the
+Gaussian lengths of the vertical sides at `w` and `b`. Regularity alone does not make the length
+finite, so integrability of the density is needed for this interpretation too. -/
 theorem stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap {w b c : ℝ} {f : ℝ → ℝ}
     (hbw : b < w)
     (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *

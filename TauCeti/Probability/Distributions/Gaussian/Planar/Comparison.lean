@@ -54,8 +54,10 @@ theorem add_mul_gaussianPDFReal_le_of_stripRadius {w x : ℝ} {f : ℝ → ℝ}
       exp_neg_half_le_cdf_quadratic_mixture hgap hz
 
 /-- The weighted perimeter gap is nonincreasing to first order outside the simultaneous
-large-height and large-gap case. The graph integral may be improper at `w`, and nothing is assumed
-about the profile away from `[x,w)` and a neighborhood of `x`. -/
+large-height and large-gap case. The profile is nonincreasing on `[x,w)`, almost everywhere
+measurable near `x` and differentiable at `x`, and the graph integral has its expected derivative
+at `x`. This integral may be improper at `w`, and nothing is assumed about the profile away from
+`[x,w)` and a neighborhood of `x`. -/
 theorem deriv_perimeterGap_nonpos_of_le {w x : ℝ} {f : ℝ → ℝ} (hx : 0 ≤ x) (hxw : x ≤ w)
     (hanti : AntitoneOn f (Ico x w))
     (hgap : f x ≤ 3 / 2 ∨ stripRadius w f x ^ 2 - x ^ 2 ≤ f x ^ 2 + 3 / 2)

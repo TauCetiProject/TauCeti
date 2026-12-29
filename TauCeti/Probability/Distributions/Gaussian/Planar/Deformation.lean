@@ -255,7 +255,8 @@ theorem hasDerivAt_stripLevel {w x : ℝ} {f : ℝ → ℝ}
   ring
 
 /-- Derivative of the half-width of the strip with the deformed Gaussian mass, at a continuity point
-`x` of the profile. -/
+`x` of the profile. The profile is also almost everywhere measurable between `x` and `w` and near
+`x`. -/
 theorem hasDerivAt_stripRadius {w x : ℝ} {f : ℝ → ℝ}
     (hf : AEMeasurable f (volume.restrict (uIoc x w)))
     (hfm : StronglyMeasurableAtFilter f (𝓝 x)) (hfx : ContinuousAt f x) :
@@ -360,8 +361,10 @@ theorem perimeterGap_congr {w x : ℝ} {f g : ℝ → ℝ} (hx : f x = g x) (h :
     perimeterGap w f x = perimeterGap w g x := by
   simp only [perimeterGap_def, boundaryIntegral_congr h, stripRadius_congr h, hx]
 
-/-- Differentiating the unfilled boundary removes its Gaussian arc-length density at `x`.
-The integral may be improper at the fixed endpoint `w`. -/
+/-- Differentiating the unfilled boundary removes its Gaussian arc-length density at `x`, if the
+profile is almost everywhere measurable near `x`, the profile and its derivative are continuous at
+`x`, and the density is integrable between `x` and `w`. The integral may be improper at the fixed
+endpoint `w`. -/
 theorem hasDerivAt_boundaryIntegral {w x : ℝ} {f : ℝ → ℝ}
     (hfm : StronglyMeasurableAtFilter f (𝓝 x)) (hfx : ContinuousAt f x)
     (hdfx : ContinuousAt (deriv f) x)
@@ -382,7 +385,8 @@ theorem hasDerivAt_boundaryIntegral {w x : ℝ} {f : ℝ → ℝ}
     ⟨s, hs, (by fun_prop : AEMeasurable _ _).aestronglyMeasurable⟩ hc
 
 /-- The exact derivative of the Gaussian boundary comparison at any differentiability
-point of the profile where the graph integral has its expected derivative.
+point of the profile where the graph integral has its expected derivative. The profile is
+almost everywhere measurable between `x` and `w` and near `x`.
 Writing `a = stripRadius w f x`, `y = f x` and `k = -deriv f x`, division by `φ(x)` gives
 `(a²-x²)(1-Φ(y)) + k x φ(y) - w √(1+k²) φ(y)`. -/
 theorem hasDerivAt_perimeterGap {w x : ℝ} {f : ℝ → ℝ}
