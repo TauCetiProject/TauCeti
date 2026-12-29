@@ -95,40 +95,9 @@ theorem baseChangeIso_hom {T' S' : Scheme.{u}} {j' : T' ⟶ S'} {g' : T' ⟶ T}
     (H := IsPullback.of_hasPullback M.model.hom g)
     (hunit := baseChange_one_left_fst sq M)
 
-/-- Localization of the invariant differentials of a Néron model at a point of the base. -/
-noncomputable def localize {T S : Scheme.{u}} {j : T ⟶ S} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (s : S) :
-    (Scheme.Modules.pullback (S.fromSpecStalk s)).obj
-        (TauCeti.GroupScheme.invariantDifferentials M.model) ≅
-      TauCeti.GroupScheme.invariantDifferentials
-        ((Over.pullback (S.fromSpecStalk s)).obj M.model) :=
-  TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso (S.fromSpecStalk s) M.model
-    ((Over.pullback (S.fromSpecStalk s)).obj M.model)
-    (pullback.fst M.model.hom (S.fromSpecStalk s))
-    (IsPullback.of_hasPullback M.model.hom (S.fromSpecStalk s))
-    (Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model]))
-
-/-- On underlying modules, `localize` is the base-change comparison of invariant differentials
-along the localization morphism. -/
-theorem localize_hom {T S : Scheme.{u}} {j : T ⟶ S} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (s : S) :
-    (localize M s).hom =
-      (Scheme.Modules.pullback (S.fromSpecStalk s)).map
-          (TauCeti.GroupScheme.invariantDifferentialsIso M.model).inv ≫
-        (Scheme.Modules.pullbackCompIsoOfCommSq
-          ⟨(Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])).symm⟩).hom.app
-            M.model.hom.relativeDifferentials ≫
-        (Scheme.Modules.pullback
-          η[(Over.pullback (S.fromSpecStalk s)).obj M.model].left).map
-          (IsPullback.of_hasPullback (f := M.model.hom)
-            (g := S.fromSpecStalk s)).relativeDifferentialsBaseChangeIso.hom ≫
-        (TauCeti.GroupScheme.invariantDifferentialsIso
-          ((Over.pullback (S.fromSpecStalk s)).obj M.model)).hom := by
-  rw [localize, TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_hom]
-
 /-- Localization of the invariant differentials at a point of an integral quasi-separated base,
 targeting the localized Néron model. -/
-noncomputable def localizeModel {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+noncomputable def localize {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
     {A : Over (Spec S.functionField)} [GrpObj A]
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
     (Scheme.Modules.pullback (S.fromSpecStalk s)).obj
@@ -139,12 +108,12 @@ noncomputable def localizeModel {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedS
     (IsPullback.of_hasPullback M.model.hom (S.fromSpecStalk s))
     (localize_one_left_fst M s)
 
-/-- On underlying modules, `localizeModel` is the base-change comparison of invariant
+/-- On underlying modules, `localize` is the base-change comparison of invariant
 differentials along the localization morphism, with the unit of the localized model. -/
-theorem localizeModel_hom {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+theorem localize_hom {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
     {A : Over (Spec S.functionField)} [GrpObj A]
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
-    (localizeModel M s).hom =
+    (localize M s).hom =
       (Scheme.Modules.pullback (S.fromSpecStalk s)).map
           (TauCeti.GroupScheme.invariantDifferentialsIso M.model).inv ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq
@@ -226,6 +195,20 @@ theorem pullback_eq_pullbackMap {B : Over T} [GrpObj B] {M : NeronModel j A}
   unfold pullback
   dsimp only
 
+/-- The generic fibre of the pullback along an extended homomorphism agrees with the pullback of
+the generic homomorphism. -/
+theorem genericIso_pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
+    {N : NeronModel j B} (φ : A ⟶ B) [IsMonHom φ] :
+    (Scheme.Modules.pullback j).map (pullback (M := M) (N := N) φ) ≫ (genericIso M).hom =
+      (genericIso N).hom ≫
+        TauCeti.GroupScheme.pullbackMap A B φ (Over.one_hom_left φ) := by
+  rw [pullback_eq_pullbackMap (M := M) (N := N) φ]
+  exact TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_pullbackMap
+    (S := S) (S' := T) (g := j) M.model N.model (NeronModel.extendHom M N φ)
+    (Over.one_hom_left _) A B M.genericι M.isPullback_genericι (one_left_comp_genericι M)
+    N.genericι N.isPullback_genericι (one_left_comp_genericι N) φ (Over.one_hom_left φ)
+    (NeronModel.genericι_comp_extendHom_left (M := M) N φ)
+
 /-- Pullback of invariant differentials along the identity of a model is the identity. -/
 @[simp]
 theorem map_id (M : NeronModel j A) :
@@ -260,6 +243,23 @@ theorem map_comp {B C : Over T} [GrpObj B] [GrpObj C]
   exact TauCeti.GroupScheme.pullbackMap_comp fφ fψ
     (Over.one_hom_left fφ) (Over.one_hom_left fψ)
 
+/-- The invariant differentials of a Néron model of a smooth group object of relative dimension
+`g` have rank `g` at every point of a connected base. -/
+theorem rank_of_smoothOfRelativeDimension {T S : Scheme.{u}} {j : T ⟶ S} {A : Over T}
+    [GrpObj A] [Nonempty T] [PreconnectedSpace S] {g : ℕ}
+    [SmoothOfRelativeDimension g A.hom] (M : NeronModel j A) (s : S) :
+    (TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank s = g := by
+  have : Smooth A.hom := SmoothOfRelativeDimension.smooth g A.hom
+  obtain ⟨x⟩ : Nonempty T := inferInstance
+  have hrankA : (TauCeti.GroupScheme.invariantDifferentialsBundle A).rank x = g :=
+    TauCeti.GroupScheme.rank_invariantDifferentialsBundle_apply (G := A) (n := g) x
+  have h0 : (TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank (j x) = g := by
+    rw [← TauCeti.GroupScheme.rank_invariantDifferentialsBundle_baseChange j M.model A
+      M.genericι M.isPullback_genericι (one_left_comp_genericι M) x]
+    exact hrankA
+  exact ((TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank
+    |>.apply_eq_of_preconnectedSpace s (j x)).trans h0
+
 /-- The invariant differentials of a Néron model of an abelian variety have rank its dimension at
 every point of a connected base. -/
 theorem rank {K : Type u} [Field K] {S : Scheme.{u}} {j : Spec (.of K) ⟶ S}
@@ -268,15 +268,7 @@ theorem rank {K : Type u} [Field K] {S : Scheme.{u}} {j : Spec (.of K) ⟶ S}
     (TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank s = g := by
   have : SmoothOfRelativeDimension g A.toOver.hom :=
     smoothOfRelativeDimension_of_topologicalKrullDim_eq A.toOver.hom hg
-  obtain ⟨x⟩ : Nonempty (Spec (.of K)) := inferInstance
-  have hrankA : (TauCeti.GroupScheme.invariantDifferentialsBundle A.toOver).rank x = g :=
-    TauCeti.GroupScheme.rank_invariantDifferentialsBundle_apply (G := A.toOver) (n := g) x
-  have h0 : (TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank (j x) = g := by
-    rw [← TauCeti.GroupScheme.rank_invariantDifferentialsBundle_baseChange j M.model A.toOver
-      M.genericι M.isPullback_genericι (one_left_comp_genericι M) x]
-    exact hrankA
-  exact ((TauCeti.GroupScheme.invariantDifferentialsBundle M.model).rank
-    |>.apply_eq_of_preconnectedSpace s (j x)).trans h0
+  exact rank_of_smoothOfRelativeDimension (j := j) (A := A.toOver) M s
 
 /-- **The conormal module at the identity is the invariant-differential lattice.** On an affine
 base `S = Spec R`, let `chart : Spec B ⟶ M` be a formally étale affine chart of a Néron model `M`

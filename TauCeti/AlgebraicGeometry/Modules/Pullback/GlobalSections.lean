@@ -43,6 +43,8 @@ it with the map adjoint to pulling back global sections.
 
 Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
 comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
+The comparison `moduleSpecΓPullbackTildeIso φ M` identifies
+`S ⊗_R M` with the global sections of the pullback of `M~`, for an arbitrary `R`-module `M`.
 
 ## References
 
@@ -54,7 +56,7 @@ comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
 public section
 
 open CategoryTheory Functor AlgebraicGeometry
-open scoped ChangeOfRings
+open scoped ChangeOfRings TensorProduct
 open TauCeti.AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 
 namespace CommRingCat.Hom
@@ -212,6 +214,74 @@ lemma moduleSpecΓPullbackIso_hom_one_tmul {A B : CommRingCat.{u}} (φ : A ⟶ B
   exact (φ.moduleSpecΓPullback_app_one_tmul M m).trans
     ((AlgebraicGeometry.moduleSpecΓFunctor_map_apply _ _).trans
       (Scheme.Hom.pullbackSections_apply (Spec.map φ) M ⊤ m).symm)
+
+/-- The comparison of the extension of scalars of an arbitrary `R`-module `M` with the global
+sections of the pullback of `M~` along `Spec S ⟶ Spec R`. -/
+noncomputable def moduleSpecΓPullbackTildeIso (M : ModuleCat.{u} R) :
+    letI : Algebra R S := φ.hom.toAlgebra
+    ModuleCat.of S (S ⊗[R] M) ≅
+      (moduleSpecΓFunctor (R := S)).obj ((pullback (Spec.map φ)).obj (tilde M)) := by
+  letI : Algebra R S := φ.hom.toAlgebra
+  let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+    (tilde.toTildeΓNatIso (R := R)).app M
+  exact (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).symm ≪≫
+    (ModuleCat.extendScalars φ.hom).mapIso tildeIso ≪≫
+    φ.moduleSpecΓPullbackIso (tilde M)
+
+/-- The forward map of `moduleSpecΓPullbackTildeIso` sends `1 ⊗ m` to the pullback of the
+associated global section of `m`. -/
+@[simp]
+lemma moduleSpecΓPullbackTildeIso_hom_one_tmul (M : ModuleCat.{u} R) (m : M) :
+    letI : Algebra R S := φ.hom.toAlgebra
+    (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
+      (Spec.map φ).pullbackSections (tilde M) ⊤
+        ((tilde.toTildeΓNatIso (R := R)).hom.app M m :
+          (moduleSpecΓFunctor (R := R)).obj (tilde M)) := by
+  let := φ.hom.toAlgebra
+  let m₀ : (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+    (tilde.toTildeΓNatIso (R := R)).hom.app M m
+  change (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
+    (Spec.map φ).pullbackSections (tilde M) ⊤ m₀
+  let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+    (tilde.toTildeΓNatIso (R := R)).app M
+  have hcomp : (φ.moduleSpecΓPullbackTildeIso M).hom =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv ≫
+        ((ModuleCat.extendScalars φ.hom).map tildeIso.hom ≫
+          (φ.moduleSpecΓPullbackIso (tilde M)).hom) := rfl
+  have hstep : (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
+      (φ.moduleSpecΓPullbackIso (tilde M)).hom
+        (ModuleCat.ExtendScalars.oneTmul φ.hom
+          ((moduleSpecΓFunctor (R := R)).obj (tilde M)) m₀) := by
+    rw [hcomp]
+    change (φ.moduleSpecΓPullbackIso (tilde M)).hom
+      ((ConcreteCategory.hom ((ModuleCat.extendScalars φ.hom).map tildeIso.hom))
+        ((ConcreteCategory.hom
+          (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv)
+          ((1 : S) ⊗ₜ[R] m))) =
+        (φ.moduleSpecΓPullbackIso (tilde M)).hom
+          (ModuleCat.ExtendScalars.oneTmul φ.hom
+            ((moduleSpecΓFunctor (R := R)).obj (tilde M)) m₀)
+    have hmap : (ConcreteCategory.hom ((ModuleCat.extendScalars φ.hom).map tildeIso.hom))
+        ((ConcreteCategory.hom
+          (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv)
+          ((1 : S) ⊗ₜ[R] m)) =
+        ModuleCat.ExtendScalars.oneTmul φ.hom
+          ((moduleSpecΓFunctor (R := R)).obj (tilde M)) m₀ := by
+      have hM : (ConcreteCategory.hom
+          (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv)
+          ((1 : S) ⊗ₜ[R] m) = ModuleCat.ExtendScalars.oneTmul φ.hom M m := by
+        rw [ModuleCat.ExtendScalars.oneTmul_apply]
+        simpa only [RingHom.algebraMap_toAlgebra] using
+          @ModuleCat.extendScalarsAlgebraMapIso_inv_tmul ↑R ↑S _ _
+            (φ.hom.toAlgebra) M 1 m
+      refine (congrArg (ConcreteCategory.hom
+        ((ModuleCat.extendScalars φ.hom).map tildeIso.hom)) hM).trans ?_
+      rw [ModuleCat.ExtendScalars.map_oneTmul]
+      rfl
+    exact congrArg (φ.moduleSpecΓPullbackIso (tilde M)).hom hmap
+  refine hstep.trans ?_
+  rw [ModuleCat.ExtendScalars.oneTmul_apply]
+  exact CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul φ (tilde M) m₀
 
 /-- A morphism `e : φ^* N ⟶ N'` of modules on `Spec S`, read on global sections as an `R`-linear
 map `Γ(N) ⟶ Γ(N')`: the map adjoint to the base change `S ⊗_R Γ(N) ⟶ Γ(φ^* N)` followed by
