@@ -296,7 +296,7 @@ theorem finite_setOf_associativityGlue_vsub_area_lt_of_floer {hσ : IsSmoothForm
     (by simpa only [eval₂_mfderiv_stdComplexLine] using hA i) (fun z hz ↦ hJt _ (hp i) z hz _)
     (hfloer i)
   have hle := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_action_le
-    hH hHs₁ hHout hHouts₁ hG hGs hG' hG's hL hB hBout hBG hBG' (hu i) hint (hA i) (hγ₁ i) (hγ₂ i)
+    hH hHs₁ hHout hHouts₁ hG hGs hG' hG's hL hB hBout hBG hBG' (hu i) hint (hγ₁ i) (hγ₂ i)
     (hγ₃ i) (hγ i) hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃ κ)).2
   rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
     (isOpen_movingEndsDomain _).measurableSet).2 (.of_forall fun z hz ↦
