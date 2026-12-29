@@ -46,6 +46,10 @@ commutative monoid.
   `TauCeti.IsCuspidalAt.map`, `TauCeti.IsCuspidalAt.smul`, `TauCeti.IsCuspidalAt.neg`,
   `TauCeti.IsCuspidalAt.sub`: cuspidal functions are closed under sums, additive maps of the
   values, scalar multiples and differences.
+* `TauCeti.IsCuspidalAt.smul_of_const_on_lifts`: a pointwise scalar multiple of a cuspidal
+  function is cuspidal if the multiplier is constant on each lifted radical coset.
+* `TauCeti.IsCuspidalAt.smul_of_rightInvariant`: a pointwise scalar multiple of a cuspidal
+  function is cuspidal if the multiplier is right invariant under the integral split subgroup.
 * `TauCeti.IsCuspidalAt.comp_mul_left`: left translates of cuspidal functions are cuspidal.
 * `TauCeti.IsCuspidalAt.indicator`: restricting a cuspidal function to a set stable under right
   translation by `ι_w(GL_n(E_w))` gives a cuspidal function.
@@ -149,6 +153,39 @@ theorem IsCuspidalAt.map {N F : Type*} [AddCommMonoid N] [FunLike F M N] [AddMon
 theorem IsCuspidalAt.smul {R : Type*} [DistribSMul R M] (hφ : IsCuspidalAt hw φ) (c : R) :
     IsCuspidalAt hw (c • φ) :=
   hφ.map (DistribSMul.toAddMonoidHom M c)
+
+/-- Pointwise scalar multiplication preserves cuspidality if the multiplier is constant
+on the arguments of each lifted radical sum in the cuspidality condition. -/
+theorem IsCuspidalAt.smul_of_const_on_lifts {R : Type*} [DistribSMul R M]
+    (hφ : IsCuspidalAt hw φ) {c : finiteAdelicUnitaryGroup E ι → R}
+    (hc : ∀ (T : Set ι), T.Nonempty → T ≠ Set.univ →
+      ∀ (t : GL ι (ResidueField (w.adicCompletionIntegers E)))
+        (ℓ : Matrix ι ι (ResidueField (w.adicCompletionIntegers E)) →
+          GL ι (w.adicCompletionIntegers E)),
+        (∀ Z, GeneralLinearGroup.map (residue _) (ℓ Z) =
+          (isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z) * t) →
+        ∀ (g : finiteAdelicUnitaryGroup E ι) Z,
+          c (g * (integralAdelicUnitaryGroup.ofSplitPlace E ι w hw (ℓ Z) :
+            finiteAdelicUnitaryGroup E ι)) =
+          c (g * (integralAdelicUnitaryGroup.ofSplitPlace E ι w hw (ℓ 0) :
+            finiteAdelicUnitaryGroup E ι))) :
+    IsCuspidalAt hw (fun g ↦ c g • φ g) := by
+  refine isCuspidalAt_iff.mpr fun T hT hT' t ℓ hℓ g ↦ ?_
+  simpa only [Pi.smul_apply, ← integralAdelicUnitaryGroup.coe_ofSplitPlace, hc T hT hT' t ℓ hℓ g]
+    using isCuspidalAt_iff.mp
+      (hφ.smul (c (g * (integralAdelicUnitaryGroup.ofSplitPlace E ι w hw (ℓ 0) :
+        finiteAdelicUnitaryGroup E ι)))) T hT hT' t ℓ hℓ g
+
+/-- Pointwise scalar multiplication by a function invariant under right translation by the
+image of `GL_n(𝒪_w)` preserves cuspidality at `w`. -/
+theorem IsCuspidalAt.smul_of_rightInvariant {R : Type*} [DistribSMul R M]
+    (hφ : IsCuspidalAt hw φ) {c : finiteAdelicUnitaryGroup E ι → R}
+    (hc : ∀ (g : finiteAdelicUnitaryGroup E ι) (k : GL ι (w.adicCompletionIntegers E)),
+      c (g * (integralAdelicUnitaryGroup.ofSplitPlace E ι w hw k :
+        finiteAdelicUnitaryGroup E ι)) = c g) :
+    IsCuspidalAt hw (fun g ↦ c g • φ g) := by
+  refine hφ.smul_of_const_on_lifts fun _ _ _ _ ℓ _ g Z ↦ ?_
+  exact (hc g (ℓ Z)).trans (hc g (ℓ 0)).symm
 
 /-- The negative of a cuspidal function is cuspidal. -/
 theorem IsCuspidalAt.neg {M : Type*} [AddCommGroup M] {φ : finiteAdelicUnitaryGroup E ι → M}
