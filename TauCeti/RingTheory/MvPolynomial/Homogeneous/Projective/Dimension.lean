@@ -142,8 +142,7 @@ theorem ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_
       hP
   refine ⟨algebraMap k K ∘ p.rep, ?_,
     (Function.comp_ne_zero_iff p.rep (algebraMap k K).injective (map_zero _)).mpr p.rep_ne_zero⟩
-  refine mem_zeroLocus_iff.mpr fun f hf ↦ ?_
-  have h := TauCeti.rep_mem_zeroLocus_of_mem_projectiveZeroLocus hp
-  rw [aeval_algebraMap_apply, mem_zeroLocus_iff.mp h f hf, map_zero]
+  simpa only [mem_zeroLocus_iff, aeval_algebraMap_eq_zero_iff] using
+    TauCeti.rep_mem_zeroLocus_of_mem_projectiveZeroLocus hp
 
 end Ideal.IsHomogeneous
