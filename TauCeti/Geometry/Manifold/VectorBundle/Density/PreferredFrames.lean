@@ -47,7 +47,7 @@ preferred frame of the original bundle. -/
 theorem baseSet_trivializationAt_dualDensity (α : M) :
     (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet =
       (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
-  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt, Set.inter_comm]
+  rw [hom_trivializationAt_baseSet, CharDensity.baseSet_trivializationAt, Set.inter_comm]
 
 /-- **Paired densities in preferred charts.** Read in the preferred chart at `α` and the fixed basis
 of the model, the density `x ↦ φ x (u x)` paired from a section `φ` of the dual-density bundle and
@@ -62,7 +62,7 @@ theorem RoughDensity.inChartAt_pairing (φ : (x : M) → W x →L[ℝ] DensityBu
         ⟨(extChartAt I α).symm y, φ ((extChartAt I α).symm y)⟩).2
         (trivializationAt G W α ⟨(extChartAt I α).symm y, u ((extChartAt I α).symm y)⟩).2 := by
   have hxd : (extChartAt I α).symm y ∈ (trivializationAt ℝ (DensityBundle I M) α).baseSet := by
-    rw [DensityBundle.baseSet_trivializationAt]
+    rw [CharDensity.baseSet_trivializationAt]
     exact extChartAt_symm_mem_chart_source hy
   rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α hy]
   simpa only [FirstJetBundle.localRep_apply] using
@@ -100,8 +100,8 @@ theorem coordChangeL_trivializationAt_dualDensity {α α' x : M}
   have hxW := hx
   rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hxW
   have hxD : x ∈ (chartAt H α').source ∩ (chartAt H α).source := by
-    rw [← DensityBundle.baseSet_trivializationAt (I := I),
-      ← DensityBundle.baseSet_trivializationAt (I := I)]
+    rw [← CharDensity.baseSet_trivializationAt (J := I) absHom,
+      ← CharDensity.baseSet_trivializationAt (J := I) absHom]
     exact ⟨hxW.1.2, hxW.2.2⟩
   -- Read in the frames at `α`, the covector `v` given in the frames at `α'` is conjugated by the
   -- frame changes of `W` and of the density line.

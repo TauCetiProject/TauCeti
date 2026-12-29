@@ -226,7 +226,7 @@ private theorem inCoordinates_formCurrentSection_apply {x₀ y : M}
         ContinuousAlternatingMap.wedge
           (ContinuousAlternatingMap.inCoordinates E ℝ x₀ y x₀ y (F y)) ψ (modelBasis o) := by
   have hyD : y ∈ (trivializationAt ℝ (DensityBundle I M) x₀).baseSet := by
-    rw [DensityBundle.baseSet_trivializationAt]
+    rw [CharDensity.baseSet_trivializationAt]
     simpa using hy
   have hyA : y ∈ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀).baseSet := by

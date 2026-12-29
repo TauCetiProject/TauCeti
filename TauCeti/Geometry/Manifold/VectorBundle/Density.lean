@@ -44,14 +44,6 @@ abbrev DensityBundle (M : Type*) [TopologicalSpace M] [ChartedSpace H M] (x : M)
   Density (TangentSpace I x) (Module.finrank ℝ E)
 
 variable {I} in
-/-- The base set of the preferred trivialization of the density line of `M` at `x` is the source
-of the chart of `M` at `x`. -/
-@[simp]
-theorem DensityBundle.baseSet_trivializationAt [IsManifold I 1 M] (x : M) :
-    (trivializationAt ℝ (DensityBundle I M) x).baseSet = (chartAt H x).source :=
-  CharDensity.baseSet_trivializationAt absHom x
-
-variable {I} in
 /-- **Change of preferred frame of the density line.** On the overlap of the charts at `α'` and at
 `α`, the change of the preferred frames of the density line of `M` from `α'` to `α` is
 multiplication by the absolute determinant of the tangent coordinate change from the chart at `α`

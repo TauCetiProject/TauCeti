@@ -117,7 +117,7 @@ private theorem trivializationAt_scalarDualDensity_apply {a x : M} (hx : x ∈ (
     (L : Trivial M ℝ x →L[ℝ] DensityBundle I M x) :
     (𝒯 a ⟨x, L⟩).2 = ContinuousLinearMap.toSpanSingleton ℝ (𝒟 a ⟨x, L 1⟩).2 := by
   have hx' : x ∈ (extChartAt I a).source := by
-    rw [extChartAt_source, ← DensityBundle.baseSet_trivializationAt (I := I)]
+    rw [extChartAt_source, ← CharDensity.baseSet_trivializationAt (J := I) absHom]
     exact baseSet_trivializationAt_scalarDualDensity_subset a hx
   ext
   simpa using trivializationAt_scalarDensity_apply_one hx' L

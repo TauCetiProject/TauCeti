@@ -285,8 +285,8 @@ theorem baseSet_trivializationAt_externalTensor (p₀ : M × N) :
       (ExternalTensor ℝ (DensityBundle I M) (DensityBundle J N)) p₀).baseSet =
       (chartAt (ModelProd H H') p₀).source := by
   rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor,
-    baseSet_trivializationAt, baseSet_trivializationAt, prodChartedSpace_chartAt,
-    OpenPartialHomeomorph.prod_source]
+    CharDensity.baseSet_trivializationAt, CharDensity.baseSet_trivializationAt,
+    prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_source]
 
 /-- **The density line of a product in the preferred frames.** Near `p₀`, in the preferred frames
 at `p₀` of `|Λ|_M ⊠ |Λ|_N`, with model fibre `ℝ ⊗ ℝ`, and of `|Λ|_{M × N}`, with model fibre `ℝ`,
@@ -302,7 +302,7 @@ theorem externalTensorEquiv_inFrame {p₀ p : M × N}
           (trivializationAt (ProjectiveTensor ℝ ℝ ℝ)
             (ExternalTensor ℝ (DensityBundle I M) (DensityBundle J N)) p₀ ⟨p, u⟩).2 := by
   have hb := (baseSet_trivializationAt_externalTensor (I := I) (J := J) p₀).symm ▸ hp
-  have hb' := (baseSet_trivializationAt (I := I.prod J) p₀).symm ▸ hp
+  have hb' := (CharDensity.baseSet_trivializationAt (J := I.prod J) absHom p₀).symm ▸ hp
   have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) p₀.1).baseSet ×ˢ
       (trivializationAt ℝ (DensityBundle J N) p₀.2).baseSet := by
     rwa [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor] at hb
@@ -339,7 +339,7 @@ theorem externalTensorEquiv_tmul_inFrame {p₀ p : M × N}
         (trivializationAt ℝ (DensityBundle J N) p₀.2 ⟨p.2, b⟩).2) := by
   have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) p₀.1).baseSet ×ˢ
       (trivializationAt ℝ (DensityBundle J N) p₀.2).baseSet := by
-    rw [baseSet_trivializationAt, baseSet_trivializationAt]
+    rw [CharDensity.baseSet_trivializationAt, CharDensity.baseSet_trivializationAt]
     exact hp
   rw [externalTensorEquiv_inFrame hp, ExternalTensor.trivializationAt_eq,
     Trivialization.externalTensor_apply_mk_tmul hp', ProjectiveTensor.lid_tmul, smul_eq_mul]
@@ -386,6 +386,6 @@ theorem contMDiff_externalTensorEquiv_symm :
     ((prodFrameConstant E E')⁻¹ •
       (ProjectiveTensor.lid ℝ ℝ).symm.toContinuousLinearEquiv.toContinuousLinearMap)
     fun p₀ _ hp _ ↦ (externalTensorEquiv_symm_inFrame
-      ((baseSet_trivializationAt (I := I.prod J) p₀) ▸ hp.1) _).trans (by simp)
+      ((CharDensity.baseSet_trivializationAt (J := I.prod J) absHom p₀) ▸ hp.1) _).trans (by simp)
 
 end TauCeti.DensityBundle

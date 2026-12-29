@@ -105,14 +105,6 @@ abbrev HalfDensityBundle (M : Type*) [TopologicalSpace M] [ChartedSpace H M] (x 
   HalfDensity (TangentSpace I x) (Module.finrank ℝ E)
 
 variable {I} in
-/-- The base set of the preferred trivialization of the half-density line of `M` at `x` is the
-source of the chart of `M` at `x`. -/
-@[simp]
-theorem HalfDensityBundle.baseSet_trivializationAt [IsManifold I 1 M] (x : M) :
-    (trivializationAt ℝ (HalfDensityBundle I M) x).baseSet = (chartAt H x).source :=
-  CharDensity.baseSet_trivializationAt sqrtAbsHom x
-
-variable {I} in
 /-- **Change of preferred frame of the half-density line.** On the overlap of the charts at `α'` and
 at `α`, the change of the preferred frames of the half-density line of `M` from `α'` to `α` is
 multiplication by the square root of the absolute determinant of the tangent coordinate change from
