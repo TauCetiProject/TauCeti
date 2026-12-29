@@ -14,7 +14,7 @@ import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
-# Left Kan extensions along adjoints and along fully faithful functors
+# Kan extensions along adjoints and along fully faithful functors
 
 For `G : C ⥤ D` fully faithful, if pointwise left Kan extensions along `G.op` exist, the unit
 of `G.op.lan ⊣ (whiskeringLeft _ _ _).obj G.op` is an isomorphism. Consequently, evaluating the
@@ -28,7 +28,8 @@ initial.
 
 Along a left adjoint `L ⊣ R`, every functor has a left Kan extension, given by precomposition
 with `R`, since precomposition with `R` is left adjoint to precomposition with `L`. In particular
-the left Kan extension along `L` preserves finite limits.
+the left Kan extension along `L` preserves finite limits. Dually, along the right adjoint `R`, every
+functor has a right Kan extension, given by precomposition with `L`.
 
 ## Main declarations
 
@@ -45,6 +46,8 @@ the left Kan extension along `L` preserves finite limits.
   exist and preserve finite limits, with the instances
   `CategoryTheory.Functor.hasLeftKanExtension_of_isLeftAdjoint` and
   `CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`.
+* `CategoryTheory.Adjunction.hasRightKanExtension`: right Kan extensions along a right adjoint
+  exist, with the instance `CategoryTheory.Functor.hasRightKanExtension_of_isRightAdjoint`.
 -/
 
 public section
@@ -139,6 +142,11 @@ namespace Adjunction
 lemma hasLeftKanExtension (adj : L ⊣ R) (F : C ⥤ H) : L.HasLeftKanExtension F :=
   (mkInitialOfLeftAdjoint _ (adj.whiskerLeft H) F).hasInitial
 
+/-- Along a right adjoint `L ⊣ R`, every functor `F : D ⥤ H` has a right Kan extension, namely
+`L ⋙ F`: precomposition with `L` is right adjoint to precomposition with `R`. -/
+lemma hasRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) : R.HasRightKanExtension F :=
+  (mkTerminalOfRightAdjoint _ (adj.whiskerLeft H) F).hasTerminal
+
 /-- Left Kan extension along a left adjoint `L ⊣ R` preserves finite limits, since it is
 precomposition with `R`. -/
 theorem preservesFiniteLimits_lan (adj : L ⊣ R) [HasFiniteLimits H]
@@ -154,6 +162,11 @@ namespace Functor
 instance hasLeftKanExtension_of_isLeftAdjoint [L.IsLeftAdjoint] (F : C ⥤ H) :
     L.HasLeftKanExtension F :=
   (Adjunction.ofIsLeftAdjoint L).hasLeftKanExtension F
+
+/-- Every functor has a right Kan extension along a right adjoint. -/
+instance hasRightKanExtension_of_isRightAdjoint [R.IsRightAdjoint] (F : D ⥤ H) :
+    R.HasRightKanExtension F :=
+  (Adjunction.ofIsRightAdjoint R).hasRightKanExtension F
 
 /-- Left Kan extension along a left adjoint preserves finite limits. -/
 instance preservesFiniteLimits_lan_of_isLeftAdjoint [L.IsLeftAdjoint] [HasFiniteLimits H]

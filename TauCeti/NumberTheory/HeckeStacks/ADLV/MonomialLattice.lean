@@ -81,6 +81,12 @@ basis `e_0, …, e_{h-1}` to all integers `c` so that `e_{c + h} = ϖ e_c`. -/
 noncomputable def indexVector (ϖ : K) (c : ℤ) : Fin h → K :=
   Pi.single (Int.divModEquiv h c).2 (ϖ ^ (Int.divModEquiv h c).1)
 
+/-- For `c ≥ 0` the vector `e_c` only involves a natural power of `ϖ`. -/
+theorem indexVector_of_nonneg (ϖ : K) {c : ℤ} (hc : 0 ≤ c) : indexVector h ϖ c =
+    Pi.single (Int.divModEquiv h c).2 (ϖ ^ (Int.divModEquiv h c).1.toNat) := by
+  rw [indexVector, ← zpow_natCast, Int.toNat_of_nonneg]
+  simpa using Int.ediv_nonneg hc (Int.natCast_nonneg h)
+
 /-- `e_{h q + j} = ϖ ^ q e_j` for `j < h`. -/
 theorem indexVector_mul_add (ϖ : K) (q : ℤ) (j : Fin h) :
     indexVector h ϖ (h * q + j) = Pi.single j (ϖ ^ q) := by

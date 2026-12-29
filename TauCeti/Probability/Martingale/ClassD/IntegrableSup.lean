@@ -19,8 +19,8 @@ of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies. The same h
 which is locally of this form, since the processes with integrable supremum form a stable class.
 
 The time index is a conditionally complete linear order with a least element whose order topology is
-Polish, for instance `ℝ≥0`, `ℕ` or a compact interval. In the other direction, a locally progressive
-process with locally integrable supremum is locally of class DL
+Polish, for instance `ℝ≥0`, `ℕ` or a compact interval. In the other direction, a locally strongly
+progressive process with locally integrable supremum is locally of class DL
 (`TauCeti.HasLocallyIntegrableSup.locally_isClassDL`).
 
 ## Main statements

@@ -24,7 +24,8 @@ all integrable. This is what one uses to integrate the jumps of a local martinga
 the local martingale part of a special semimartingale has locally integrable supremum. Real local
 submartingales also have locally integrable supremum.
 
-In the other direction, localization can be removed when the running suprema are integrable
+In the other direction, localization can be removed for a strongly adapted local martingale whose
+running suprema are integrable
 (`MeasureTheory.StronglyAdapted.martingale_of_locally_martingale_of_lintegral_biSup_eNorm_lt_top`).
 
 A local martingale (`ProbabilityTheory.IsLocalMartingale`) is a process which is locally a

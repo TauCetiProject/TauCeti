@@ -104,12 +104,11 @@ theorem hasLocallyIntegrableSup_of_forall_finite_range
     HasLocallyIntegrableSup X ℱ P := by
   refine hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc fun t τ hτ hτt ↦ ?_
   obtain ⟨C, hC, hbound⟩ := hbdd t
-  have hmeas {ρ : Ω → WithTop ι} (hρ : IsStoppingTime ℱ ρ) :
-      AEStronglyMeasurable (stoppedValue X ρ) P :=
-    ((hX.stronglyMeasurable_stoppedValue hρ).mono hρ.measurableSpace_le).aestronglyMeasurable
   refine memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
-    (hX.stronglyAdapted.eLpNorm_stoppedValue_le_of_forall_finite_range
-      (hc.mono fun ω hω ↦ hω.isRightContinuous) (fun ρ hρ hfin hρt ↦ ?_) hτ hτt).trans_lt hC
-  exact (eLpNorm_one_eq_lintegral_eNorm (hmeas hρ)).trans_le (hbound ρ hρ hfin hρt)
+    (hτ.eLpNorm_stoppedValue_le_of_forall_finite_range (.of_forall hτt)
+      (hc.mono fun ω hω ↦ continuousWithinAt_Ioi_iff_Ici.1 (hω.isRightContinuous _))
+      fun ρ hρ hfin hρt ↦ ?_).trans_lt hC
+  exact (eLpNorm_one_eq_lintegral_eNorm ((hX.stronglyMeasurable_stoppedValue hρ).mono
+    hρ.measurableSpace_le).aestronglyMeasurable).trans_le (hbound ρ hρ hfin hρt)
 
 end MeasureTheory.IsStronglyProgressive

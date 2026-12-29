@@ -28,10 +28,10 @@ are the least points above it of growing finite sets of times. If the stopping t
 (`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
 an almost surely right-continuous process along times which tend to a finite time and are eventually
 above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). Hence, for a
-strongly adapted process with almost surely right-continuous paths, a bound on the `Lᵖ` seminorm of
-`X_ρ` common to all stopping times `ρ ≤ t` with finitely many values holds for every stopping time
-`ρ ≤ t` (`MeasureTheory.StronglyAdapted.eLpNorm_stoppedValue_le_of_forall_finite_range`). The rest
-of the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
+stopping time `τ ≤ t` at which the paths of `X` are almost surely right-continuous, a bound on the
+`Lᵖ` seminorm of `X_ρ` common to all stopping times `ρ ≤ t` with finitely many values also holds for
+`X_τ` (`MeasureTheory.IsStoppingTime.eLpNorm_stoppedValue_le_of_forall_finite_range`). The rest of
+the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
 
 Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity unchanged. The
 resulting times have countable range, remain stopping times on the original filtration, decrease to
@@ -340,32 +340,33 @@ theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [Li
   · simpa only [min_eq_left (hb ω)] using
       (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
 
-end MeasureTheory.IsStoppingTime
-
-/-- Let `X` be a strongly adapted process with almost surely right-continuous paths. A bound on the
-`Lᵖ` seminorm of `X_ρ`, common to all stopping times `ρ ≤ t` with finitely many values, holds for
-every stopping time `τ ≤ t`. -/
-theorem MeasureTheory.StronglyAdapted.eLpNorm_stoppedValue_le_of_forall_finite_range
-    {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
-    [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
-    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
-    (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {t : ι} {p C : ℝ≥0∞}
+/-- Let `τ` be a stopping time which is almost surely at most `t`, and let `X` be a process whose
+paths are almost surely right-continuous at `τ`. A bound on the `Lᵖ` seminorm of `X_ρ`, common to
+all stopping times `ρ ≤ t` with finitely many values, also holds for `X_τ`. No adaptedness is
+needed: a finite bound contains the measurability of the values `X_ρ`. -/
+theorem eLpNorm_stoppedValue_le_of_forall_finite_range {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [SeminormedAddGroup E] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {t : ι} (hb : ∀ᵐ ω ∂P, τ ω ≤ t)
+    (hc : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ici (τ ω).untopA) (τ ω).untopA) {p C : ℝ≥0∞}
     (hC : ∀ ρ, IsStoppingTime ℱ ρ → (range ρ).Finite → (∀ ω, ρ ω ≤ t) →
-      eLpNorm (stoppedValue X ρ) p P ≤ C)
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) :
+      eLpNorm (stoppedValue X ρ) p P ≤ C) :
     eLpNorm (stoppedValue X τ) p P ≤ C := by
+  rcases eq_or_ne C ∞ with rfl | hC'
+  · exact le_top
   obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
-    hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
-  have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := P)
-    (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)) (.of_forall hlim)
-    (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hc
+    (hτ.min_const t).exists_seq_antitone_finite_range_tendsto_of_le_const fun _ ↦ min_le_right _ _
+  have hae : ∀ᵐ ω ∂P, Tendsto (fun n ↦ stoppedValue X (ρ n) ω) atTop (𝓝 (stoppedValue X τ ω)) := by
+    filter_upwards [hb, hc] with ω hω hcω
+    have hmin : min (τ ω) (t : WithTop ι) = τ ω := min_eq_left hω
+    exact TauCeti.tendsto_stoppedValue_of_tendsto_of_le X
+      (ne_top_of_le_ne_top WithTop.coe_ne_top hω) (hmin ▸ hlim ω)
+      (.of_forall fun n ↦ hmin.symm.trans_le (hle n ω)) hcω
+  have hbound (n : ℕ) := hC _ (hρ n) (hfin n) (hρt n)
   have hmeas (n : ℕ) : AEStronglyMeasurable (stoppedValue X (ρ n)) P :=
-    ((hX.stronglyMeasurable_stoppedValue_of_countable_range (hρ n)
-      (hfin n).countable).mono (hρ n).measurableSpace_le).aestronglyMeasurable
-  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ hC _ (hρ n) (hfin n) (hρt n)) hmeas
+    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC' (hbound n))
+  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall hbound) hmeas
     (aestronglyMeasurable_of_tendsto_ae atTop hmeas hae) hae
-
-namespace MeasureTheory.IsStoppingTime
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}
