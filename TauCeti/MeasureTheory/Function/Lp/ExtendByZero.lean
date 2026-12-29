@@ -183,7 +183,8 @@ theorem coeFn_extendByZeroLpₗᵢ_of_ae_eq [Fact (1 ≤ p)] (hs : NullMeasurabl
 
 /-- **Recognising an extension by zero from a common representative.**  A function `h` vanishing
 almost everywhere on `t` off `s` that represents `f` on `s` and `g` on `t` exhibits `g` as the
-zero-extension of `f`; this is how a function already known to vanish off `s` is transported from `Lᵖ(s)` to `Lᵖ(t)`. -/
+zero-extension of `f`; this is how a function already known to vanish off `s` is transported from
+`Lᵖ(s)` to `Lᵖ(t)`. -/
 theorem extendByZeroLpₗᵢ_eq_of_ae_eq [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
     {h : α → F} (hsupp : ∀ᵐ x ∂μ.restrict t, x ∉ s → h x = 0) {f : Lp F p (μ.restrict s)}
     {g : Lp F p (μ.restrict t)} (hf : ∀ᵐ x ∂μ.restrict s, f x = h x)
