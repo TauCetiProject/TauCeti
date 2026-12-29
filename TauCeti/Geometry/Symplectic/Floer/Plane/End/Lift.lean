@@ -38,8 +38,8 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
 * `TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_comp_realChart_negative_add`: translates of maps
   read along the end lift of the positive plane that converge in `C¹`, locally uniformly, give
   reflected translates along the end lift of the negative plane converging to the reflected limit.
-* `TauCeti.Floer.PSSPlane.periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift`: a uniform
-  limit of the loops of a map along the end of a PSS plane is `1`-periodic.
+* `TauCeti.Floer.PSSPlane.periodic_of_tendsto_comp_realChart_cylindricalEndLift`: a pointwise limit
+  of the loops of a map along the end of a PSS plane is `1`-periodic.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift`:
   in a manifold with a smooth two-form, a solution of the Floer equation for `𝔎` read along `ψ`
   solves the Floer equation of a cylinder for `H(t) dt` there.
@@ -79,7 +79,7 @@ public section
 
 open Set Filter Function MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti
 
@@ -107,21 +107,21 @@ theorem tendstoUniformly_comp_realChart_negative_iff {X : Type*} [UniformSpace X
     realChart_negative_cylindricalEndLift_neg]
 
 /-- Maps read in the end lift of the positive plane and translated by `(σ_n, 0)` converge to `g` in
-`C¹`, locally uniformly. Then, read in the end lift of the negative plane and translated by
-`(-σ_n, 0)`, they converge to the reflected map `z ↦ g(-z)` in the same sense. -/
+`C¹`, locally uniformly, along a filter `l`. Then, read in the end lift of the negative plane and
+translated by `(-σ_n, 0)`, they converge to the reflected map `z ↦ g(-z)` in the same sense. -/
 theorem tendstoLocallyUniformly_comp_realChart_negative_add {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {w : ℕ → ℝ × ℝ → E} {g : ℝ × ℝ → E} {σ : ℕ → ℝ}
+    [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → E} {g : ℝ × ℝ → E} {σ : ι → ℝ}
     (h : TendstoLocallyUniformly
-      (fun n z ↦ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0))) g atTop)
+      (fun n z ↦ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0))) g l)
     (hd : TendstoLocallyUniformly
       (fun n z ↦ fderiv ℝ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0)))
-      (fderiv ℝ g) atTop) :
+      (fderiv ℝ g) l) :
     TendstoLocallyUniformly
         (fun n z ↦ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
-        (fun z ↦ g (-z)) atTop ∧
+        (fun z ↦ g (-z)) l ∧
       TendstoLocallyUniformly
         (fun n z ↦ fderiv ℝ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
-        (fderiv ℝ fun z ↦ g (-z)) atTop := by
+        (fderiv ℝ fun z ↦ g (-z)) l := by
   have hadd (z : ℝ × ℝ) (s : ℝ) : -(z + (-s, 0)) = -z + (s, 0) := by
     rw [neg_add, Prod.neg_mk (-s), neg_neg, neg_zero]
   refine ⟨(h.comp _ continuous_neg).congr fun n z ↦ ?_, ?_⟩
@@ -133,14 +133,15 @@ theorem tendstoLocallyUniformly_comp_realChart_negative_add {E : Type*} [NormedA
         Pi.neg_apply, comp_apply]
 
 /-- **The limit of the end loops is periodic.** If the loops `t ↦ u(ψ(s, t))` of a map `u` along the
-end lift `ψ` of a PSS plane converge uniformly to `x` along a nontrivial filter, then `x` is
+end lift `ψ` of a PSS plane converge pointwise to `x` along a nontrivial filter, then `x` is
 `1`-periodic, as each loop is. -/
-theorem periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift {X : Type*}
-    [UniformSpace X] [T2Space X] (p : PSSPlane) {u : ℝ × ℝ → X} {x : ℝ → X} {l : Filter ℝ}
-    [l.NeBot] (h : TendstoUniformly (fun s t ↦ (u ∘ realChart p.cylindricalEndLift) (s, t)) x l) :
+theorem periodic_of_tendsto_comp_realChart_cylindricalEndLift {X : Type*}
+    [TopologicalSpace X] [T2Space X] (p : PSSPlane) {u : ℝ × ℝ → X} {x : ℝ → X} {l : Filter ℝ}
+    [l.NeBot]
+    (h : ∀ t, Tendsto (fun s ↦ (u ∘ realChart p.cylindricalEndLift) (s, t)) l (𝓝 (x t))) :
     Periodic x 1 := fun t ↦
-  tendsto_nhds_unique (h.tendsto_at (t + 1)) <|
-    (h.tendsto_at t).congr fun s ↦ (periodic_comp_realChart_cylindricalEndLift p u s t).symm
+  tendsto_nhds_unique (h (t + 1)) <|
+    (h t).congr fun s ↦ (periodic_comp_realChart_cylindricalEndLift p u s t).symm
 
 end Floer.PSSPlane
 

@@ -471,7 +471,7 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- As the limit of periodic loops, `x` is periodic.
   have hxp : Periodic x 1 :=
-    periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift _ (hwx 0)
+    periodic_of_tendsto_comp_realChart_cylindricalEndLift _ (hwx 0).tendsto_at
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hx' (t : ℝ) : HasDerivAt (fun t ↦ x (-t))

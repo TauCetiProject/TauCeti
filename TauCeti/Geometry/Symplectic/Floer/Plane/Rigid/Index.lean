@@ -264,7 +264,7 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
   by_contra hinf
   obtain ⟨u₀, hu₀⟩ := Set.Infinite.nonempty hinf
   have hxp : Periodic x 1 :=
-    periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift _ hu₀.2
+    periodic_of_tendsto_comp_realChart_cylindricalEndLift _ hu₀.2.tendsto_at
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hx' (t : ℝ) := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg (t := t)
