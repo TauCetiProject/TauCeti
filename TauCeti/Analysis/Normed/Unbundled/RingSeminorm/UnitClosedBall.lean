@@ -67,10 +67,12 @@ namespace IsPowMul
 
 /-- If `f` is power-multiplicative and every element of `A` is an `n`-th power, then every element
 of the closed unit ball `{f ≤ 1}` is an `n`-th power in the closed unit ball. -/
-theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ} (hn : n ≠ 0)
+theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ}
     (hA : Function.Surjective fun a : A ↦ a ^ n) :
     Function.Surjective fun a : RingSeminorm.unitClosedBall hf hO ↦ a ^ n := fun a ↦ by
   obtain ⟨b, hb⟩ := hA a
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨a, Subtype.ext (by simpa using hb)⟩
   have hfb : f b ^ n ≤ 1 := by
     rw [← hpow b (Nat.one_le_iff_ne_zero.2 hn)]
     exact (congrArg f hb).trans_le (RingSeminorm.mem_unitClosedBall.1 a.property)
@@ -79,10 +81,10 @@ theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ} (hn : n ≠ 
 
 /-- **The closed unit ball of a perfect algebra is perfect**, for a power-multiplicative
 seminorm. -/
-theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} (hn : n ≠ 0) [PerfectRing A n] :
+theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} [PerfectRing A n] :
     PerfectRing (RingSeminorm.unitClosedBall hf hO) n where
   bijective_frobenius :=
     ⟨fun _ _ h ↦ Subtype.ext (PerfectRing.bijective_frobenius.injective (congrArg Subtype.val h)),
-      hpow.pow_surjective_unitClosedBall hn PerfectRing.bijective_frobenius.surjective⟩
+      hpow.pow_surjective_unitClosedBall PerfectRing.bijective_frobenius.surjective⟩
 
 end IsPowMul

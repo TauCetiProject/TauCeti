@@ -254,12 +254,6 @@ theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) 
   isClosed_span_singleton_of_bound hc.1 <|
     hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
 
-variable {hpow hπ hc hr hs} in
-/-- If `x` is invertible with inverse `z` and `‖z y‖ < 1`, then `x + y` is a unit. -/
-private theorem isUnit_add_of_mul_eq_one {x y z : B} (hxz : x * z = 1) (hy : ‖z * y‖ < 1) :
-    IsUnit (x + y) :=
-  NormedRing.isUnit_add_of_norm_inv_mul_lt_one (Units.mkOfMulEqOne x z hxz) hy
-
 /-- If the exponent `ρ` of `ξ` is smaller than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguishedAt f c ρ ξ)
     (hρr : ρ < r) (hρs : ρ < s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
@@ -285,20 +279,22 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
     have h := sum_verschiebung_pow_teichmuller_add ξ 2
     rw [Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, one_apply_eq_self] at h
     exact ⟨RamifiedWittVector.mk fun i ↦ ξ.coeff (2 + i), by linear_combination -h⟩
-  rw [hy, map_add]
-  refine isUnit_add_of_mul_eq_one (z := (↑p⁻¹ : B) ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
-    (verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')))) ?_ ?_
-  · replace hV := congrArg (toIntervalRing hpow hπ hc hr hs hA') hV
+  have hz : toIntervalRing hpow hπ hc hr hs hA' (verschiebung (teichmuller (ξ.coeff 1))) *
+      ((↑p⁻¹ : B) ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
+        (verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')))) = 1 := by
+    replace hV := congrArg (toIntervalRing hpow hπ hc hr hs hA') hV
     simp only [map_mul, map_pow, AlgHom.commutes] at hV
     linear_combination (↑p⁻¹ : B) ^ 2 * hV + hp
-  · rw [mul_assoc, norm_intervalRingUniformizer_inv_pow_mul, inv_mul_lt_one₀ (pow_pos hc.1 2),
-      sq c]
-    refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
-    · simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 (teichmuller _)
-    · rw [map_add]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hT <|
-        (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 2 _).trans_lt
-          (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
+  rw [hy, map_add]
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
+  rw [Units.inv_mk, mul_assoc, norm_intervalRingUniformizer_inv_pow_mul,
+    inv_mul_lt_one₀ (pow_pos hc.1 2), sq c]
+  refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
+  · simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 (teichmuller _)
+  · rw [map_add]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hT <|
+      (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 2 _).trans_lt
+        (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
 
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
@@ -318,14 +314,17 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
   -- `[ξ₀]` is the dominant term of `ξ = [ξ₀] + V y`
   obtain ⟨y, hy⟩ : ∃ y, ξ = teichmuller (ξ.coeff 0) + (verschiebung ^ 1) y :=
     ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
+  have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0)) *
+      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
+    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
   rw [hy, map_add]
-  refine isUnit_add_of_mul_eq_one (z := algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b)) ?_ ?_
-  · rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
-  · refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
-      (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
-        (norm_nonneg _)).trans_lt ?_
-    rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
-    exact max_lt (hlt hr hrρ) (hlt hs hsρ)
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
+  rw [Units.inv_mk]
+  refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
+    (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
+      (norm_nonneg _)).trans_lt ?_
+  rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
+  exact max_lt (hlt hr hrρ) (hlt hs hsρ)
 
 /-- **The divisor of `ξ` lies on the circle whose exponent is that of `ξ`**: if `ξ` has exponent
 `ρ ∉ [r, s]`, then `ξ` is a unit of `B_[r,s]`. The order of `r` and `s` does not matter. -/

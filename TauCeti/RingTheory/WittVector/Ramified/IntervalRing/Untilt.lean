@@ -559,7 +559,7 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
   exact (h.map_inclusion hle).quotientMap_intervalRingRestrict_bijective_aux
     (hA' := fun a ha ↦ RingSeminorm.mem_unitClosedBall.1 ha)
     (fun a ha ↦ RingSeminorm.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
-    (hpow.pow_surjective_unitClosedBall Nat.card_pos.ne' hq) hρ
+    (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
 
 end Restrict

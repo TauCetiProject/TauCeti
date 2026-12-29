@@ -59,6 +59,10 @@ identification is not proved here.
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
   commute.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
+  of integral Witt vectors.
 
 ## References
 
@@ -523,6 +527,19 @@ theorem intervalRingMap_algebraMap (x : Wᵇ) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (algebraMap Wᵇ B x) =
       algebraMap _ (IntervalRing hpow' hπ' hc hr hs) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- **Functoriality of the map `W(A⁺) → B_[r,s]`.** On integral Witt vectors, the map induced by `g`
+is the map of ramified Witt vectors induced by the restriction `g₀` of `g` to subalgebras on which
+the seminorms are at most `1`. -/
+theorem intervalRingMap_toIntervalRing {S : Subalgebra O A} {S' : Subalgebra O A'}
+    {hS : ∀ a ∈ S, f a ≤ 1} {hS' : ∀ a ∈ S', f' a ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, (g₀ a : A') = g a) (x : W S) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (toIntervalRing hpow hπ hc hr hs hS x) =
+      toIntervalRing hpow' hπ' hc hr hs hS' (map g₀ x) := by
+  rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  ext n
+  simp [h]
 
 @[fun_prop]
 theorem continuous_intervalRingMap :
