@@ -149,13 +149,8 @@ theorem isDenseInducing_ofTensorProduct : IsDenseInducing (ofTensorProduct ι k)
         (comap_ofTensorProduct_lattice N M).ge⟩
   refine ⟨IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 ?_, fun x ↦ ?_⟩
   · exact hbasis.eq_of_same_basis ((hasBasis_nhds_zero_lattice ι k).comap _)
-  · refine (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_lattice ι k).nhds_of_zero x)).2
-      fun ⟨N, M⟩ _ ↦ ?_
-    obtain ⟨a, ha⟩ := exists_mem_lattice N x
-    refine ⟨_, ⟨∑ j ∈ Finset.Ico a M, HahnModule.of k (single j 1) ⊗ₜ coeff j x, rfl⟩, ?_⟩
-    have h := LaurentSeries.sub_sum_single_mem_lattice (mem_lattice_iff_proj_mem.1 ha) M
-    rw [← neg_mem_iff] at h
-    simpa [mem_lattice_iff_proj_mem, proj_smul] using h
+  · exact mem_closure_of_tendsto (hasSum_coeff_smul_single x) <| .of_forall fun s ↦
+      ⟨∑ j ∈ s, HahnModule.of k (single j 1) ⊗ₜ coeff j x, by simp⟩
 
 variable (ι k) in
 /-- **Completed Laurent series over the coordinate algebra `A` are the completed tensor product

@@ -20,9 +20,9 @@ is formed by the **lattices**: for `N : ℕ` and `M : ℤ`, the `A`-submodule of
 projection to `A_N((t))` lies in `t^M A_N[[t]]`.
 
 With this topology the completed Laurent series are a complete Hausdorff topological ring, linearly
-topologized over `A` and over `k`. The coefficients, the inclusion of the constants `A`, the
-derivative `d/dt` and the specialisations along characters of `A` with discrete values are
-continuous.
+topologized over `A` and over `k`, and every completed Laurent series is the sum of its terms
+`aⱼ tʲ`. The coefficients, the inclusions of the constants `A` and of `k((t))`, the derivative
+`d/dt` and the specialisations along characters of `A` with discrete values are continuous.
 
 ## Main definitions
 
@@ -37,9 +37,11 @@ the instances for a complete Hausdorff topological ring are given as well.
 
 * `isUniformInducing_proj`: the uniform structure is induced by the projections to the stages.
 * `hasBasis_nhds_zero_lattice`: the lattices form a basis of neighbourhoods of zero.
-* `continuous_proj`, `continuous_coeff`, `continuous_algebraMap`, `continuous_derivative`,
-  `continuous_mapCoeff`: continuity of the projections, of the coefficients, of the constants, of
-  the derivative and of the specialisations.
+* `hasSum_coeff_smul_single`: a completed Laurent series is the sum of its terms `aⱼ tʲ`.
+* `continuous_proj`, `continuous_coeff`, `continuous_algebraMap`, `continuous_ofLaurentSeries`,
+  `continuous_derivative`, `continuous_mapCoeff`: continuity of the projections, of the
+  coefficients, of the constants, of the inclusion of the Laurent series over `k`, of the derivative
+  and of the specialisations.
 
 ## References
 
@@ -155,6 +157,23 @@ theorem isOpen_lattice (N : ℕ) (M : ℤ) : IsOpen (lattice ι k N M : Set ℱ)
   (lattice ι k N M).toAddSubgroup.isOpen_of_mem_nhds
     ((hasBasis_nhds_zero_lattice ι k).mem_of_mem (i := (N, M)) trivial)
 
+/-- **The expansion of a completed Laurent series**: `x = ∑ⱼ aⱼ tʲ`, where `aⱼ` are the
+coefficients of `x`. -/
+theorem hasSum_coeff_smul_single (x : ℱ) :
+    HasSum (fun j : ℤ ↦ coeff j x • ofLaurentSeries ι k (single j 1)) x := by
+  refine ((hasBasis_nhds_zero_lattice ι k).nhds_of_zero x).tendsto_right_iff.2 fun ⟨N, M⟩ _ ↦ ?_
+  obtain ⟨a, ha⟩ := exists_mem_lattice N x
+  filter_upwards [eventually_ge_atTop (Finset.Ico a M)] with s hs
+  refine mem_lattice_iff.2 fun i hi ↦ ?_
+  have hsum : coeff i (∑ j ∈ s, coeff j x • ofLaurentSeries ι k (single j 1)) =
+      if i ∈ s then coeff i x else 0 := by
+    simp [HahnSeries.coeff_single, apply_ite (algebraMap k 𝒜)]
+  rw [map_sub, hsum]
+  split_ifs with his
+  · simp
+  · have hia : i < a := lt_of_not_ge fun h ↦ his (hs (Finset.mem_Ico.2 ⟨h, hi⟩))
+    rw [zero_sub, map_neg, mem_lattice_iff.1 ha i hia, neg_zero]
+
 instance : IsLinearTopology 𝒜 ℱ :=
   .mk_of_hasBasis 𝒜 (hasBasis_nhds_zero_lattice ι k)
 
@@ -221,6 +240,16 @@ theorem continuous_algebraMap : Continuous (algebraMap 𝒜 ℱ) :=
     exact (LaurentCoordinateAlgebra.hasBasis_nhds_zero.tendsto_iff
       (hasBasis_nhds_zero_lattice ι k)).2 fun ⟨N, M⟩ _ ↦ ⟨N, trivial, fun a (ha : _ = 0) j _ ↦ by
         rw [coeff_algebraMap]; split_ifs <;> simp [ha]⟩
+
+variable (ι k) in
+/-- The inclusion of the Laurent series over `k` is continuous for their `t`-adic topology. -/
+@[fun_prop]
+theorem continuous_ofLaurentSeries :
+    Continuous fun f : HahnModule ℤ k k ↦ ofLaurentSeries ι k ((HahnModule.of k).symm f) :=
+  (isUniformInducing_proj ι k).isInducing.continuous_iff.2 <| continuous_pi fun N ↦
+    (Algebra.ofId k (Stage ι k N)).toLinearMap.hahnModuleMap.continuous.congr fun f ↦ by
+      ext j : 2
+      simp
 
 instance : ContinuousSMul 𝒜 ℱ :=
   continuousSMul_of_algebraMap _ _ (continuous_algebraMap ι k)
