@@ -32,15 +32,19 @@ their existence is stated: that they do not depend on the word is not proved her
 
 * `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction`: `M_(uμ) ≃ M_μ` for `u ∈ W`, if the
   divided powers act locally nilpotently.
-* `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite`: the same if `M` has only
-  finitely many weights.
+* `SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite`: the divided powers act
+  locally nilpotently if `M` has only finitely many weights.
+* `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite`: `M_(uμ) ≃ M_μ` for
+  `u ∈ W` if `M` has only finitely many weights.
 * `SatisfiesWeightLaws.finrank_piece_weightAction`: with finitely many weights,
   `dim M_(uμ) = dim M_μ` for `u ∈ W`.
 * `SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter`: `u (ch M) = ch M` for `u ∈ W` and
   finite-dimensional `M`.
-* `IsHighestWeightVector.sub_weightAction_mem_closure_of_finite`: if a highest-weight vector of
-  weight `λ` generates `M` and `M` has only finitely many weights, then `λ - uμ` is a sum of simple
-  roots for every weight `μ` of `M` and every `u ∈ W`.
+* `IsHighestWeightVector.sub_weightAction_mem_closure`: if a highest-weight vector of weight `λ`
+  generates `M` and the divided powers act locally nilpotently, then `λ - uμ` is a sum of simple
+  roots for every weight `μ` of `M` and every `u ∈ W`. By
+  `IsHighestWeightVector.sub_weightAction_mem_closure_of_finite` this applies if `M` has only
+  finitely many weights.
 
 All are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
@@ -78,16 +82,24 @@ theorem SatisfiesWeightLaws.nonempty_linearEquiv_weightAction {w : X → Submodu
 
 variable [DecidableEq X] {G : InternalGrading k M X}
 
+/-- On a type-1 module with only finitely many weights, the divided powers of all `Eᵢ` and `Fᵢ` act
+locally nilpotently. -/
+theorem SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite
+    (h : SatisfiesWeightLaws D M G.piece) (hfin : {μ | G.piece μ ≠ ⊥}.Finite) :
+    (∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0) ∧
+      ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
+  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
+  exact ⟨fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x),
+    fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)⟩
+
 /-- If a type-1 module has only finitely many weights, then the weight spaces of weights in one
 orbit of the Weyl group are isomorphic, over every field and at every `q ∈ kˣ`. The weight spaces
 may be infinite-dimensional. -/
 theorem SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite
     (h : SatisfiesWeightLaws D M G.piece) (hfin : {μ | G.piece μ ≠ ⊥}.Finite) (u : D.weylGroup)
-    (μ : X) : Nonempty (G.piece (D.weightAction u μ) ≃ₗ[k] G.piece μ) := by
-  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  exact h.nonempty_linearEquiv_weightAction
-    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
-    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) u μ
+    (μ : X) : Nonempty (G.piece (D.weightAction u μ) ≃ₗ[k] G.piece μ) :=
+  have ⟨hE, hF⟩ := h.exists_forall_divided_smul_eq_zero_of_finite hfin
+  h.nonempty_linearEquiv_weightAction hE hF u μ
 
 /-- **The dimensions of the weight spaces of a type-1 module with finitely many weights are
 invariant under the Weyl group**, over every field and at every `q ∈ kˣ`. The weight spaces may be
@@ -109,6 +121,21 @@ theorem SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter [FiniteDimens
     InternalGrading.formalCharacter_coeff, InternalGrading.formalCharacter_coeff,
     h.finrank_piece_weightAction G.finite_piece_ne_bot]
 
+/-- If a highest-weight vector of weight `λ` generates a type-1 module on which the divided powers
+of all `Eᵢ` and `Fᵢ` act locally nilpotently, then `λ - uμ` is a sum of simple roots for every
+weight `μ` of the module and every `u` in the Weyl group. -/
+theorem IsHighestWeightVector.sub_weightAction_mem_closure {lam : X} {m : M}
+    (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
+    (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
+    (hE : ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0)
+    (hF : ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0)
+    {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
+    lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) := by
+  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction hE hF u μ
+  refine hm.sub_mem_closure h hgen ?_
+  rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
+  exact e.toEquiv.nontrivial
+
 /-- If a highest-weight vector of weight `λ` generates a type-1 module with only finitely many
 weights, then `λ - uμ` is a sum of simple roots for every weight `μ` of the module and every `u` in
 the Weyl group. -/
@@ -116,11 +143,9 @@ theorem IsHighestWeightVector.sub_weightAction_mem_closure_of_finite {lam : X} {
     (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
     (hfin : {μ | G.piece μ ≠ ⊥}.Finite) {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
-    lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) := by
-  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction_of_finite hfin u μ
-  refine hm.sub_mem_closure h hgen ?_
-  rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
-  exact e.toEquiv.nontrivial
+    lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) :=
+  have ⟨hE, hF⟩ := h.exists_forall_divided_smul_eq_zero_of_finite hfin
+  hm.sub_weightAction_mem_closure h hgen hE hF hμ u
 
 end QuantizedEnvelopingAlgebra
 
