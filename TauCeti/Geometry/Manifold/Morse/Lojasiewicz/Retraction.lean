@@ -47,7 +47,7 @@ sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
   (`TauCeti.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz`).
 
 The input is Łojasiewicz's finite-length bound
-(`TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): an orbit segment
+(`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): an orbit segment
 near `C` along which `f ≥ b` has Riemannian length, hence Riemannian displacement, at most
 `(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences of such a bound hold for every
 flow on a metric space with a Lyapunov function, by
@@ -150,7 +150,7 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
     rw [← negGradientFlow_apply hf hcomp, Flow.map_zero_apply]
   simp only [negGradientFlow_apply] at hloj hb hbt ⊢
   -- The length of the segment bounds its displacement, and Łojasiewicz's inequality its length.
-  have hlen := pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc
+  have hlen := hf.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hθ hc
     (by simp [huniv]) (fun _ ↦ hb) fun t ht ↦
       hloj t (Ico_subset_Icc_self ht) (hbt t (Ico_subset_Icc_self ht))
   rw [h0] at hlen

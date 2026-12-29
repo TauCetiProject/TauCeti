@@ -312,6 +312,8 @@ theorem zero_mem_maximalIntegralCurveInterval_of_mem
   obtain ⟨γ, a, b, hγ, hγx, hγ0, -, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
   exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx hγ0
 
+namespace TauCeti
+
 /-- If the interval of existence misses a nonnegative time, the maximal curve is eventually
 constant at its initial point by the convention outside its domain. -/
 theorem maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
@@ -322,6 +324,8 @@ theorem maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
   exact maximalIntegralCurve_eq_of_not_mem fun hsm ↦
     htn (ordConnected_maximalIntegralCurveInterval.out
       (zero_mem_maximalIntegralCurveInterval_of_mem hsm) hsm ⟨ht, hs⟩)
+
+end TauCeti
 
 /-- At the initial time, the maximal integral curve takes its prescribed initial value. -/
 @[simp]

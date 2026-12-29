@@ -27,11 +27,14 @@ equality exactly on horizontal vectors, and horizontal lifting and the different
 families preserve Gram matrices, linear independence, and orthonormality. Horizontal lifts of an
 orthonormal basis of the base tangent space, followed by an orthonormal basis of the vertical
 space, form an orthonormal basis of `T_x M` (`IsRiemannianSubmersion.horizontalVerticalBasis`).
-The gradient of a pulled-back function is the horizontal lift of its gradient, so it has the same
-length. Product projections give submersions with arbitrary-dimensional fibres.
+Where the base function is differentiable, its pullback gradient is the horizontal lift of its
+gradient and has the same length. Thus local bounds on energy differences and gradient norms
+pull back from the image
+(`IsRiemannianSubmersion.eventually_norm_mgradient_comp`). Product projections give
+submersions with arbitrary-dimensional fibres.
 
-These are pointwise splitting and metric identities. They do not assert regularity of the
-horizontal distribution or construct horizontal lifts of curves.
+These results do not assert regularity of the horizontal distribution or construct horizontal
+lifts of curves.
 
 ## References
 
@@ -336,6 +339,18 @@ theorem norm_mgradient_comp {g : N → ℝ} {x : M}
     (hg : MDifferentiableAt J 𝓘(ℝ) g (f x)) :
     ‖Manifold.mgradient I (g ∘ f) x‖ = ‖Manifold.mgradient J g (f x)‖ := by
   rw [h.mgradient_comp hg, LinearIsometry.norm_map]
+
+open Filter Set Topology in
+/-- At points where the base function is differentiable along the nearby image, any local
+relation between energy difference and gradient norm within the image pulls back to the source. -/
+theorem eventually_norm_mgradient_comp {g : N → ℝ} {p : M}
+    (hg : ∀ᶠ z in 𝓝 p, MDifferentiableAt J 𝓘(ℝ) g (f z)) {P : ℝ → ℝ → Prop}
+    (hP : ∀ᶠ y in 𝓝[range f] (f p), P (g y - g (f p)) ‖Manifold.mgradient J g y‖) :
+    ∀ᶠ z in 𝓝 p, P ((g ∘ f) z - (g ∘ f) p) ‖Manifold.mgradient I (g ∘ f) z‖ := by
+  have hf := tendsto_nhdsWithin_range.2 (h.isSubmersion.contMDiff.continuous.tendsto p)
+  filter_upwards [hg, hf.eventually hP] with z hz hPz
+  rw [h.norm_mgradient_comp hz]
+  exact hPz
 
 end IsRiemannianSubmersion
 
