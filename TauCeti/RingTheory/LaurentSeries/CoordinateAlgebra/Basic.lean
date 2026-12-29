@@ -106,6 +106,8 @@ the character of this algebra attached to that oper.
   poles.
 * `TauCeti.LaurentCoordinateAlgebra.continuousCharacterEquiv`: tuples of Laurent series are the
   continuous characters.
+* `TauCeti.LaurentCoordinateAlgebra.continuousCharacterEquivOfEquiv`: the same for a topological
+  algebra isomorphic to the coordinate algebra.
 * `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
   topologized algebra with prescribed values on the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.genericTuple`: the generic tuple over the stage `A_N`.
@@ -1109,6 +1111,38 @@ theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommR
     ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
   rw [← eval_coord (k := k) (exists_isPoleBound _), ← continuousCharacterEquiv_apply_coe,
     Equiv.apply_symm_apply]
+
+/-- **Continuous characters of an algebra isomorphic to the coordinate algebra.** Let `e` be an
+isomorphism of topological algebras from the coordinate algebra of `ι`-tuples of Laurent series to
+`S`, for a finite type `ι`. For a discrete `k`-algebra `R` the `ι`-tuples `q` of Laurent series over
+`R` correspond to the continuous `k`-algebra maps `S → R`, by `q ↦ eval_q ∘ e⁻¹`. -/
+def continuousCharacterEquivOfEquiv [Finite ι] {S : Type*} [Semiring S] [Algebra k S]
+    [TopologicalSpace S] (e : LaurentCoordinateAlgebra ι k ≃A[k] S) (R : Type*) [CommRing R]
+    [Algebra k R] [TopologicalSpace R] [DiscreteTopology R] :
+    (ι → LaurentSeries R) ≃ {χ : S →ₐ[k] R // Continuous χ} :=
+  (continuousCharacterEquiv (k := k) R).trans <|
+    (e.toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
+      simpa [Function.comp_def, ← ContinuousAlgEquiv.symm_toAlgEquiv] using
+        e.symm.comp_continuous_iff' (g := χ) |>.symm
+
+@[simp]
+theorem coe_continuousCharacterEquivOfEquiv_apply [Finite ι] {S : Type*} [Semiring S] [Algebra k S]
+    [TopologicalSpace S] (e : LaurentCoordinateAlgebra ι k ≃A[k] S) {R : Type*} [CommRing R]
+    [Algebra k R] [TopologicalSpace R] [DiscreteTopology R] (q : ι → LaurentSeries R) :
+    (continuousCharacterEquivOfEquiv e R q : S →ₐ[k] R) =
+      (eval q (exists_isPoleBound q)).comp e.symm.toAlgEquiv.toAlgHom := by
+  ext z
+  simp [continuousCharacterEquivOfEquiv, ← ContinuousAlgEquiv.symm_toAlgEquiv]
+
+@[simp]
+theorem coeff_continuousCharacterEquivOfEquiv_symm_apply [Finite ι] {S : Type*} [Semiring S]
+    [Algebra k S] [TopologicalSpace S] (e : LaurentCoordinateAlgebra ι k ≃A[k] S) {R : Type*}
+    [CommRing R] [Algebra k R] [TopologicalSpace R] [DiscreteTopology R]
+    (χ : {χ : S →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
+    ((continuousCharacterEquivOfEquiv e R).symm χ i).coeff j = χ.val (e (coord i j)) := by
+  obtain ⟨q, rfl⟩ := (continuousCharacterEquivOfEquiv e R).surjective χ
+  rw [Equiv.symm_apply_apply, coe_continuousCharacterEquivOfEquiv_apply]
+  exact ((congrArg _ (e.symm_apply_apply _)).trans (eval_coord _ i j)).symm
 
 /-- **Functions are determined by their values.** Over an infinite domain `k`, two elements of the
 coordinate algebra with the same value at every tuple of Laurent series over `k` with bounded poles
