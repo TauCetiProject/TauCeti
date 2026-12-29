@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.DeRham
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
@@ -162,9 +163,8 @@ theorem grHiggs_naturality_iff {N : Type*} [AddCommGroup N] [Module A N]
     (hc : c.IsGriffithsTransversal F) (hc' : c'.IsGriffithsTransversal G)
     (f : M →ₗ[A] N) (i : ℤ) (hi : ∀ x ∈ F i, f x ∈ G i)
     (hs : ∀ x ∈ F (i + 1), f x ∈ G (i + 1)) :
-    let g := ((F (i + 1)).comap (F i).subtype).mapQ ((G (i + 1)).comap (G i).subtype)
-      (f.restrict hi)
-      (fun x hx ↦ Submodule.mem_comap.mpr (hs x (Submodule.mem_comap.mp hx)))
+    let g := Submodule.Subquotient.map (p := F i) (q := F (i + 1))
+      (p' := G i) (q' := G (i + 1)) f hi hs
     let t := (LinearMap.range ((F i).subtype.rTensor Ω)).mapQ
       (LinearMap.range ((G i).subtype.rTensor Ω)) (f.rTensor Ω) (by
         apply LinearMap.range_le_comap_range_of_comp_eq (f := (f.restrict hi).rTensor Ω)
@@ -178,7 +178,7 @@ theorem grHiggs_naturality_iff {N : Type*} [AddCommGroup N] [Module A N]
   rw [Subtype.forall]
   refine forall_congr' fun a ↦ forall_congr' fun ha ↦ ?_
   dsimp only [g, t, LinearMap.comp_apply]
-  erw [Submodule.mapQ_apply, grHiggs_mk, grHiggs_mk, Submodule.mapQ_apply,
-    Submodule.Quotient.eq, LinearMap.coe_restrict_apply]
+  erw [Submodule.Subquotient.map_mk, grHiggs_mk, grHiggs_mk, Submodule.mapQ_apply,
+    Submodule.Quotient.eq]
 
 end TauCeti.ModuleConnection

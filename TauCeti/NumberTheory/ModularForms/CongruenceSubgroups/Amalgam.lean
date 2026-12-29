@@ -53,6 +53,15 @@ fundamental domain, and Serre's theorem applies.
 
 * `TauCeti.gammaAwayEdgeHom_injective`: the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are
   injective.
+* `TauCeti.gammaAwayEdgeHom_true_eq_iff`: the second embedding is determined by the matrix equation
+  `γ A = A g`.
+* `TauCeti.gammaAwayEdgeHom_true_eq_iff_map_eq_conj`: the second embedding is conjugation by `A` on
+  rational matrices.
+* `TauCeti.mem_range_gammaAwayEdgeHom_false_iff`, `TauCeti.mem_range_gammaAwayEdgeHom_true_iff`:
+  the images of the two embeddings are the matrices of `Γ(N)` whose lower-left, respectively
+  upper-right, entry is divisible by `p`.
+* `TauCeti.gammaAwayVertexHom_mem_gammaOver`: both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map
+  `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
   stabilizers of the two endpoints of the fundamental edge.
 * `TauCeti.range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge`: the image of `Γ(N) ∩ Γ₀(p)`
@@ -111,6 +120,66 @@ theorem coe_gammaAwayEdgeHom_true (hpN : p.Coprime N) (g : ↥(Gamma N ⊓ Gamma
     (gammaAwayEdgeHom hpN true g : SL(2, ℤ)) = conjScaleGamma0 dvd_rfl ⟨g, g.property.2⟩ :=
   (rfl)
 
+/-- The second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` is conjugation by `A = diag(p, 1)`, for
+`p ≠ 0`: the image of `g` is the matrix `γ` with `γ A = A g`. -/
+theorem gammaAwayEdgeHom_true_eq_iff [NeZero p] (hpN : p.Coprime N)
+    {g : ↥(Gamma N ⊓ Gamma0 p)} {γ : Gamma N} :
+    gammaAwayEdgeHom hpN true g = γ ↔
+      ((γ : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
+        diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+  have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (NeZero.ne p)
+  have key : ((gammaAwayEdgeHom hpN true g : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
+      diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+    have hc := Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [mul_comm _ (p : ℤ), hc]
+  refine ⟨fun h => h ▸ key, fun h => Subtype.ext (Subtype.ext ?_)⟩
+  refine (isRegular_of_isLeftRegular_det ?_).right (key.trans h.symm)
+  simpa using (IsRegular.of_ne_zero hp).left
+
+/-- The second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` is conjugation by `A = diag(p, 1)` on rational
+matrices, for `p ≠ 0`: the image of `g` is the matrix `γ` with `γ = A g A⁻¹` over `ℚ`. -/
+theorem gammaAwayEdgeHom_true_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N)
+    {g : ↥(Gamma N ⊓ Gamma0 p)} {γ : Gamma N} :
+    gammaAwayEdgeHom hpN true g = γ ↔
+      ((γ : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+        diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+          diagonal ![(p : ℚ)⁻¹, 1] := by
+  have hp : (p : ℚ) ≠ 0 := NeZero.ne _
+  rw [gammaAwayEdgeHom_true_eq_iff,
+    ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
+  simp only [← Matrix.ext_iff, Fin.forall_fin_two]
+  simp [field]
+
+/-- The image of the first embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, the inclusion, consists of the
+matrices whose lower-left entry is divisible by `p`. -/
+theorem mem_range_gammaAwayEdgeHom_false_iff (hpN : p.Coprime N) {γ : Gamma N} :
+    γ ∈ (gammaAwayEdgeHom hpN false).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 1 0 := by
+  refine ⟨?_, fun h => ⟨⟨γ, γ.property, mem_Gamma0_iff_dvd.2 h⟩,
+    Subtype.ext (coe_gammaAwayEdgeHom_false hpN _)⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [coe_gammaAwayEdgeHom_false]
+  exact mem_Gamma0_iff_dvd.1 g.property.2
+
+/-- The image of the second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, `g ↦ A g A⁻¹` for
+`A = diag(p, 1)`, consists of the matrices whose upper-right entry is divisible by `p`. The
+preimage of `(a, p b; c, d)` is `A⁻¹ (a, p b; c, d) A = (a, b; p c, d)`. -/
+theorem mem_range_gammaAwayEdgeHom_true_iff [NeZero p] (hpN : p.Coprime N) {γ : Gamma N} :
+    γ ∈ (gammaAwayEdgeHom hpN true).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    simp
+  rintro ⟨b, hb⟩
+  obtain ⟨h₀₀, h₀₁, h₁₀, h₁₁⟩ := Gamma_mem.1 γ.property
+  have hb' : (b : ZMod N) = 0 := by
+    rw [hb, Int.cast_mul, Int.cast_natCast] at h₀₁
+    exact ((ZMod.isUnit_iff_coprime p N).2 hpN).mul_right_eq_zero.1 h₀₁
+  have hg : conjInvScale p γ b hb ∈ Gamma N ⊓ Gamma0 p :=
+    ⟨Gamma_mem.2 (by simp [h₀₀, h₁₀, h₁₁, hb']), mem_Gamma0_iff_dvd.2 (by simp)⟩
+  refine ⟨⟨_, hg⟩, (gammaAwayEdgeHom_true_eq_iff hpN).2 ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hb, mul_comm]
+
 variable (p) (R : Type*) [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
 
 /-- The unit `p` of `ℤ[1/p]`. -/
@@ -138,6 +207,12 @@ theorem gammaAwayVertexHom_true_apply (γ : Gamma N) :
     gammaAwayVertexHom N p R true γ =
       GammaOver.conjDiagonal (awayUnit p R) (GammaOver.ofGamma N R γ) :=
   (rfl)
+
+/-- Both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`. -/
+theorem gammaAwayVertexHom_mem_gammaOver {m : ℕ} {γ : Gamma N}
+    (hγ : (γ : SL(2, ℤ)) ∈ Gamma m) (b : Bool) :
+    (gammaAwayVertexHom N p R b γ : SL(2, R)) ∈ GammaOver m R := by
+  cases b <;> simpa using map_intCastRingHom_mem_gammaOver hγ
 
 /-- The second embedding of `Γ(N)` in `Γ_N(ℤ[1/p])` is conjugation by `A⁻¹`, for
 `A = diag(p, 1)`: if `g` is the image of `γ` then `A g = γ A`. -/

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 
 /-!
 # Filtered colimits and coproducts of flat modules
@@ -24,7 +25,8 @@ an arbitrary preadditive category and follows the pointwise lifting argument in
 Trivializations add and transport along module morphisms, which gives closure
 under binary biproducts. Small coproducts are filtered colimits of their finite
 subcoproducts. Hence finite free modules are flat, and over an essentially small source every
-projective module is flat, being a retract of a small coproduct of representables. This is
+projective module is flat, since on a small model it is a retract of a small coproduct of
+representables. This is
 the flatness of projectives in Stenström, *Purity in functor categories*, Lemma 7 (i), p. 354.
 -/
 
@@ -158,10 +160,16 @@ instance {J : Type*} [Category* J] [IsFiltered J] [EssentiallySmall.{w} J] :
 instance : PreservesFilteredColimitsOfSize.{w, w} (flat.{w} C).ι where
   preserves_filtered_colimits _ _ _ := inferInstance
 
+open scoped SmallModel
+
 /-- Over an essentially small preadditive category, a projective module is flat. -/
-instance flat_of_projective [EssentiallySmall.{v} C] (P : ModCat.{v} C) [Projective P] :
+instance flat_of_projective [EssentiallySmall.{w} C] (P : ModCat.{w} C) [Projective P] :
     P.Flat := by
-  obtain ⟨ι, X, ⟨e⟩⟩ := exists_retract_coproduct_yoneda P
+  let E := (equivSmallModel.{w} C).symm
+  have : Projective (E.restrictModCat.functor.obj P) :=
+    (E.restrictModCat.map_projective_iff P).mpr inferInstance
+  apply (E.flat_restrictModCat_functor_iff P).mp
+  obtain ⟨ι, X, ⟨e⟩⟩ := exists_retract_coproduct_yoneda (E.restrictModCat.functor.obj P)
   exact Flat.of_retract e
 
 end TauCeti.ModCat
