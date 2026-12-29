@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Torus.Even
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Torus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 
 /-!
@@ -15,10 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Up
 Let `q_l` be the standard split form on `Rˡ` over a commutative ring `R`, with no assumption on `2`.
 This file constructs the systems of root groups
 (`TauCeti.SplitMaximalTorus.RootGroups`) of `SO(q_{2m+1}) = ker(det) ⊆ O(q_{2m+1})` and of
-`SO(q_{2n})`, the kernel of the Dickson invariant, for a split maximal torus given by the diagonal
-torus. The root groups are the root subgroups `a ↦ x_α(a)`, except that for the short roots `-ε_k`
-of `SO(q_{2m+1})` the parameter has the opposite sign, as the relation between opposite root groups
-requires.
+`SO(q_{2n})`, the kernel of the Dickson invariant, for their diagonal split maximal tori
+`splitFormSplitMaximalTorus` and `splitEvenSplitMaximalTorus`. The root groups are the root
+subgroups `a ↦ x_α(a)`, except that for the short roots `-ε_k` of `SO(q_{2m+1})` the parameter has
+the opposite sign, as the relation between opposite root groups requires.
 
 ## Main definitions
 
@@ -63,30 +63,30 @@ private theorem exists_oddRootDatum_root_eq_iff_of_odd (hl : Odd l)
     (∃ i, ⇑((oddRootDatum.{u} (l / 2)).root i) = v) ↔ v ⬝ᵥ v = 2 ∨ Odd l ∧ v ⬝ᵥ v = 1 := by
   rw [exists_oddRootDatum_root_eq_iff, and_iff_right hl]
 
-variable {T : SplitMaximalTorus R
-    (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l)) (l / 2)}
-  (hT : T.coordinateMap = splitFormDiagonalTorusCoordinateMap R l) (hl : Odd l)
-
+variable (R) in
 /-- **The root groups of `SO(q_l) = ker(det) ⊆ O(q_l)` for odd `l`**, over every commutative ring,
-for a split maximal torus `T` which is the diagonal torus. -/
-noncomputable def splitFormRootGroups : T.RootGroups (oddRootDatum.{u} (l / 2)) :=
+for the diagonal split maximal torus. -/
+noncomputable def splitFormRootGroups (hl : Odd l) :
+    (splitFormSplitMaximalTorus R l).RootGroups (oddRootDatum.{u} (l / 2)) :=
   rootGroupsOfSurjective (𝟙 _) (x := fun α ↦ splitFormRootSubgroupCoordinateMap α R)
-    (fun _ ↦ Category.id_comp _) (by rw [Category.id_comp, hT])
+    (fun _ ↦ Category.id_comp _)
+    (by rw [Category.id_comp, splitFormSplitMaximalTorus_coordinateMap])
     (exists_oddRootDatum_root_eq_iff_of_odd hl)
     dotProduct_self_mul_oddRootDatum_toLinearMap_coroot Function.surjective_id
 
 /-- **The root groups of `SO(q_l)`, for odd `l`, on points**: the root group of the root of a
 standard index `α` is `a ↦ x_α(sign α · a)`. -/
-theorem detKernelPointsMulEquiv_splitFormRootGroups_rootPoints
+theorem detKernelPointsMulEquiv_splitFormRootGroups_rootPoints (hl : Odd l)
     {i : GLSymplecticFin.RootSubgroupIndex (l / 2)} {α : SplitFormRootIndex l} (hα : α.IsStandard)
     (h : α.root = ⇑((oddRootDatum.{u} (l / 2)).root i)) {A : Type w} [CommRing A] [Algebra R A]
     (a : A) :
     ((QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A
-        ((splitFormRootGroups hT hl).rootPoints i (.ofAdd a)) : GL (Fin l) A) :
+        ((splitFormRootGroups R hl).rootPoints i (.ofAdd a)) : GL (Fin l) A) :
       Matrix (Fin l) (Fin l) A) = splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
   have key := detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (𝟙 _)
     (x := fun α ↦ splitFormRootSubgroupCoordinateMap α R) (fun _ ↦ Category.id_comp _)
-    (by rw [Category.id_comp, hT]) (exists_oddRootDatum_root_eq_iff_of_odd hl)
+    (by rw [Category.id_comp, splitFormSplitMaximalTorus_coordinateMap])
+    (exists_oddRootDatum_root_eq_iff_of_odd hl)
     dotProduct_self_mul_oddRootDatum_toLinearMap_coroot Function.surjective_id hα h a
   have hid : _root_.CommHopfAlgCat.Hom.hom
       (𝟙 (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))) =
@@ -153,23 +153,21 @@ private theorem detKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap
       splitFormRootSubgroupCoordinateMap α R :=
   detKernelRestriction_comp (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R)
 
-variable {T : SplitMaximalTorus R (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)
-    (2 * n / 2)}
-  (hT : T.coordinateMap = splitEvenDiagonalTorusCoordinateMap R n)
-
-include hT in
+variable (R n) in
 private theorem detKernelRestriction_comp_coordinateMap :
-    detKernelRestriction R n ≫ T.coordinateMap =
+    detKernelRestriction R n ≫ (splitEvenSplitMaximalTorus R n).coordinateMap =
       splitFormDiagonalTorusCoordinateMap R (2 * n) := by
-  rw [hT]
+  rw [splitEvenSplitMaximalTorus_coordinateMap]
   exact detKernelRestriction_comp (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
 
+variable (R n) in
 /-- **The root groups of `SO(q_{2n})`**, the kernel of the Dickson invariant, over every commutative
-ring, for a split maximal torus `T` which is the diagonal torus. -/
-noncomputable def splitEvenRootGroups : T.RootGroups (evenRootDatum.{u} (2 * n / 2)) :=
+ring, for the diagonal split maximal torus. -/
+noncomputable def splitEvenRootGroups :
+    (splitEvenSplitMaximalTorus R n).RootGroups (evenRootDatum.{u} (2 * n / 2)) :=
   rootGroupsOfSurjective (detKernelRestriction R n)
     (detKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap R)
-    (detKernelRestriction_comp_coordinateMap hT)
+    (detKernelRestriction_comp_coordinateMap R n)
     exists_evenRootDatum_root_eq_iff_two_mul dotProduct_self_mul_evenRootDatum_toLinearMap_coroot
     detKernelRestriction_surjective
 
@@ -181,7 +179,7 @@ theorem pointsMulEquiv_splitEvenRootGroups_rootPoints {i : DynkinType.TypeDRoot 
     (a : A) :
     ((QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
         (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
-          (CommAlgCat.of R A) ((splitEvenRootGroups hT).rootPoints i (.ofAdd a))) :
+          (CommAlgCat.of R A) ((splitEvenRootGroups R n).rootPoints i (.ofAdd a))) :
         GL (Fin (2 * n)) A) : Matrix (Fin (2 * n)) (Fin (2 * n)) A) = splitFormRootMatrix α a := by
   have hsign : α.sign = 1 := by
     cases α with
@@ -192,7 +190,7 @@ theorem pointsMulEquiv_splitEvenRootGroups_rootPoints {i : DynkinType.TypeDRoot 
       omega
   have key := detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (detKernelRestriction R n)
     (detKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap R)
-    (detKernelRestriction_comp_coordinateMap hT)
+    (detKernelRestriction_comp_coordinateMap R n)
     exists_evenRootDatum_root_eq_iff_two_mul dotProduct_self_mul_evenRootDatum_toLinearMap_coroot
     detKernelRestriction_surjective hα h a
   rw [hsign, Units.val_one, Int.cast_one, one_mul,
