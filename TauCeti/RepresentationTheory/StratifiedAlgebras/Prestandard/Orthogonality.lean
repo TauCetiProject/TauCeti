@@ -18,7 +18,9 @@ be nonzero only if the target label lies strictly above the source, by the
 higher standard flag of the kernel and Hom orthogonality. Relative injectivity
 rules out that last case.
 
-The proof works with a preorder, including distinct simples in a single stratum.
+The head sequence of a standard then rules out first extensions from its simple
+head to proper costandards outside its support. Both results work for preorders,
+including distinct simples in a single stratum.
 
 ## References
 
@@ -32,7 +34,7 @@ The proof works with a preorder, including distinct simples in a single stratum.
 
 public section
 
-open CategoryTheory CategoryTheory.Abelian
+open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
 
 namespace TauCeti.StratifiedAlgebras
 
@@ -61,6 +63,24 @@ theorem ext_standardQuotient_properCostandard_eq_zero (h : IsPrestandardlyStrati
   exact hz (Ext.addEquiv₀.map_eq_zero_iff.mp
     (hom_standardQuotient_properCostandard_eq_zero hι (fun e : l = j ↦ hkj (e ▸ hkl))
       (Ext.addEquiv₀ z)))
+
+/-- If the standard at `j` is supported on `s`, there are no first extensions
+from the simple at `j` to a proper costandard with label outside `s`. -/
+theorem ext_simple_properCostandard_eq_zero_of_supportedOn
+    (h : IsPrestandardlyStratified D) {s : Set I}
+    (hι : ∀ i, IsEssentialMono (ι i)) (hi : i ∉ s)
+    (hΔ : D.supportedOn s (standardQuotient D.P j))
+    (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
+  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel (standardHead D j le_rfl))
+    inferInstance inferInstance
+  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs _ x
+    (h.ext_standardQuotient_properCostandard_eq_zero hι _) (add_zero 1)
+  have hy0 := D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
+    ((D.supportedOn s).prop_of_mono (kernel.ι (standardHead D j le_rfl)) hΔ) hi
+    (Ext.addEquiv₀ y)
+  have hy' : y = 0 := Ext.addEquiv₀.map_eq_zero_iff.mp hy0
+  rw [hy', Ext.comp_zero] at hy
+  exact hy.symm
 
 end IsPrestandardlyStratified
 

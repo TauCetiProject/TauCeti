@@ -49,7 +49,7 @@ variable {R : Type v} [Ring R]
 
 /-- Prove a property of a finite-length module by removing one simple quotient at a time.
 Only the kernel needs to satisfy the induction hypothesis. -/
-theorem induction_simple_quotient (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
+theorem induction_on_simple_quotient (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
     (P : ObjectProperty (ModuleCat.{u} R))
     (hzero : ∀ M, IsZero M → P M)
     (step : ∀ S : ShortComplex (ModuleCat.{u} R), S.ShortExact → Simple S.X₃ → P S.X₁ → P S.X₂) :
@@ -70,7 +70,7 @@ theorem prop_of_isFiniteLength (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
     (hsimple : ∀ M : ModuleCat.{u} R, IsSimpleModule R M → P M)
     (hext : ∀ {S : ShortComplex (ModuleCat.{u} R)}, S.ShortExact → P S.X₁ → P S.X₃ → P S.X₂) :
     P X :=
-  X.induction_simple_quotient hX P hzero fun S hS hs h₁ ↦
+  X.induction_on_simple_quotient hX P hzero fun S hS hs h₁ ↦
     hext hS h₁ (hsimple _ ((simple_iff_isSimpleModule' S.X₃).mp hs))
 
 variable (R) in

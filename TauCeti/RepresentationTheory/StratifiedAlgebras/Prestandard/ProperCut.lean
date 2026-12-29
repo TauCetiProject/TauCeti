@@ -39,27 +39,8 @@ variable {R : Type u} [Ring R] {I : Type w}
   {D : LabelledCovers.{u, v} R I} {E : I → ModuleCat.{v} R}
   {ι : ∀ i, D.L i ⟶ E i}
 
-private theorem exists_ne_zero_to_properCostandard [LT I] (i : I) (_ : Mono (ι i)) :
-    ∃ f : D.L i ⟶ properCostandard ι i, f ≠ 0 :=
-  ⟨properCostandardSocle ι i, fun e ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero _ e)⟩
-
 variable [Preorder I] [∀ i, Injective (E i)]
   [HasExt.{t} (ModuleCat.{v} R)] {s : Set I} {j i : I}
-
-private theorem simple_ext_one (h : IsPrestandardlyStratified D)
-    (hι : ∀ i, IsEssentialMono (ι i)) (hi : i ∉ s)
-    (hΔ : D.supportedOn s (standardQuotient D.P j))
-    (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
-  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel (standardHead D j le_rfl))
-    inferInstance inferInstance
-  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs _ x
-    (h.ext_standardQuotient_properCostandard_eq_zero hι _) (add_zero 1)
-  have hy0 := D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
-    ((D.supportedOn s).prop_of_mono (kernel.ι (standardHead D j le_rfl)) hΔ) hi
-    (Ext.addEquiv₀ y)
-  have hy' : y = 0 := Ext.addEquiv₀.map_eq_zero_iff.mp hy0
-  rw [hy', Ext.comp_zero] at hy
-  exact hy.symm
 
 private theorem simple_ext_two (h : IsPrestandardlyStratified D)
     (hlen : IsFiniteLength R (standardQuotient D.P j))
@@ -107,7 +88,7 @@ private theorem simple_ext_of_lower (hlen : IsFiniteLength R (properCostandard �
     (D.supportedOn_iff _ _).mpr fun k hk ↦ hom_cokernel_properCostandardSocle_eq_zero (hι k) hk
   have hm : D.supportedOn s (cokernel a) := by
     refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
-      (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
+      (fun k _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι k (hι k)).mono⟩)
       (fun k hk f ↦ (comp_eq_zero_iff_of_epi (cokernel.π a)).mp (hh k hk _)) ?_
     rintro k hk ⟨f, hf⟩ l hl'
     exact (ih k (D.mem_of_supportedOn_of_ne_zero hl f hf) hk l hl').1
@@ -143,7 +124,7 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
         (fun b hb ↦ ih b (lt_of_lt_of_le hb hkj)) hl
     have hΔ : D.supportedOn s (standardQuotient D.P j) := by
       refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
-        (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
+        (fun k _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι k (hι k)).mono⟩)
         (fun l hl ↦ hom_standardQuotient_properCostandard_eq_zero hι
           (fun e : j = l ↦ hl (e ▸ hj))) ?_
       rintro k hk ⟨f, hf⟩
@@ -170,18 +151,18 @@ theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratifie
       (hs j hj).2 hi, fun x ↦ ?_⟩
     by_contra hx
     obtain ⟨k, hk, y, hy⟩ := D.exists_simple_ext_ne_zero_of_supportedOn (hs j hj).2 hx
-    exact hy (h.simple_ext_one hι hi (hs k hk).1 y)
+    exact hy (h.ext_simple_properCostandard_eq_zero_of_supportedOn hι hi (hs k hk).1 y)
   · intro hv j hj
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).1
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
     have he (k : I) (hk : k ∈ s) (i : I) (hi : i ∉ s) :=
       (h.simple_ext_pair hlen hι hv k hk i hi).1
     exact ⟨D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
-      (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
+      (fun k _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι k (hι k)).mono⟩)
       (fun i hi ↦ hom_standardQuotient_properCostandard_eq_zero hι
         (fun e : j = i ↦ hi (e ▸ hj))) (fun k hk _ ↦ he k hk),
       D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
-        (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
+        (fun k _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι k (hι k)).mono⟩)
         (fun i hi ↦ (hv i hi j hj).1) (fun k hk _ ↦ he k hk)⟩
 
 end TauCeti.StratifiedAlgebras.IsPrestandardlyStratified

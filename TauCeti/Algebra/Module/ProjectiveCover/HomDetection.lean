@@ -11,8 +11,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 /-!
 # Detecting support by morphisms to extensions of simple modules
 
-For a finite-length source, choose a nonzero map from each excluded simple to its
-test module.
+For a finite-length source, embed each excluded simple into its test module.
 If maps to the excluded test modules vanish, all simple quotients have allowed labels. Vanishing of
 first extensions from these quotients to the excluded test modules permits
 repeating the test on the kernel. Only labels occurring in the given module
@@ -35,13 +34,13 @@ variable [HasExt.{t} (ModuleCat.{v} R)] {s : Set I}
 /-- Detect support of a finite-length module by testing morphisms to modules
 containing the excluded simples, assuming the relevant first extensions vanish. -/
 theorem supportedOn_of_hom_eq_zero {C : I → ModuleCat.{v} R}
-    (hC : ∀ i ∉ s, ∃ f : D.L i ⟶ C i, f ≠ 0)
+    (hC : ∀ i ∉ s, ∃ f : D.L i ⟶ C i, Mono f)
     (hh : ∀ i, i ∉ s → ∀ f : M ⟶ C i, f = 0)
     (he : ∀ j ∈ s, (∃ f : D.P j ⟶ M, f ≠ 0) →
       ∀ i, i ∉ s → ∀ x : Ext.{t} (D.L j) (C i) 1, x = 0) :
     D.supportedOn s M := by
   revert hh he
-  refine D.induction_simple_quotient (M := M) (fun X ↦
+  refine D.induction_on_simple_quotient (M := M) (fun X ↦
     (∀ i, i ∉ s → ∀ f : X ⟶ C i, f = 0) →
     (∀ j ∈ s, (∃ f : D.P j ⟶ X, f ≠ 0) →
       ∀ i, i ∉ s → ∀ x : Ext.{t} (D.L j) (C i) 1, x = 0) →
@@ -52,7 +51,8 @@ theorem supportedOn_of_hom_eq_zero {C : I → ModuleCat.{v} R}
   have hj : j ∈ s := by
     by_contra hn
     obtain ⟨t, ht⟩ := hC j hn
-    exact ht (zero_of_epi_comp (S.g ≫ e.hom) (hh j hn _))
+    exact Simple.not_isZero _ (IsZero.of_mono_eq_zero t
+      (zero_of_epi_comp (S.g ≫ e.hom) (hh j hn _)))
   refine ObjectProperty.prop_X₂_of_shortExact _ hS (ih ?_ ?_)
     ((D.supportedOn s).prop_of_iso e.symm ((D.supportedOn_simple_iff s j).mpr hj))
   · intro i hi f

@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Homology.Ext.HomExtStep
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.StandardCut
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.ProperCut
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
+import TauCeti.Algebra.Module.ProjectiveCover.HomDetection
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
 # The essential order from Hom and first extensions
@@ -20,10 +23,12 @@ injective envelopes of the simples, nonzero maps and first extensions between
 standards generate this relation. If standards and proper costandards have finite
 length, the reversed arrows between proper costandards also generate it.
 
-To compare competing presentations, transport the first description across
-isomorphisms of labelled standards. The competing order then bounds the
-original essential relation. The reversed description gives the corresponding
-bound when only the labelled proper costandards are preserved.
+To compare two preorders, only the competing one needs to be prestandardly
+stratified. If the labelled standards agree, test its projective flags against
+the original proper costandards. If the labelled proper costandards agree,
+test the original standards against the competing proper costandards, using
+first-extension vanishing to recover support. Only this second comparison
+needs a length hypothesis, on the original standards.
 
 The proof compares lower sets. Since the inverse image of a set of strata is
 a set of labels, the comparison works for any map of labels. Taking that map
@@ -37,7 +42,7 @@ to be the identity recovers the result for individual labels.
 
 public section
 
-open CategoryTheory CategoryTheory.Abelian Relation
+open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits Relation
 
 namespace TauCeti.StratifiedAlgebras
 
@@ -48,13 +53,11 @@ variable {I : Type w} {Λ : Type w'}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
 
-variable [HasExt.{t} (ModuleCat.{v} R)]
-
 variable [∀ i, Injective (E i)]
 
 section Preorder
 
-variable [Preorder I]
+variable [Preorder I] [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- For a prestandard stratification, nonzero maps and first extensions between
 standards generate the essential relation on strata. This extends Mazorchuk's
@@ -87,67 +90,64 @@ end Preorder
 
 section Minimality
 
-variable [r : Preorder I] [Preorder Λ] {ρ : I → Λ}
+variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
-omit [HasExt.{t} (ModuleCat.{v} R)] in
-/-- The essential relation lies below every competing presentation on the same
-strata with isomorphic labelled standards. The map to strata need only be monotone
-for the competing preorder. -/
+/-- If the labelled standards agree, the competing prestandard stratification
+bounds the essential relation of the original preorder `r`. Only the competing
+preorder needs to make the map to strata monotone. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_standardQuotient
-    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
-    (s : Preorder I) (hs : letI := s; IsPrestandardlyStratified D)
-    (hρ : letI := s; Monotone ρ)
+    (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    (hρ : Monotone ρ) (r : Preorder I)
     (e : ∀ i, Nonempty ((letI := r.toLE; standardQuotient D.P i) ≅
       (letI := s.toLE; standardQuotient D.P i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
-  -- Start with the original presentation, then switch to the competing preorder after transport.
-  let := r
-  let := HasExt.standard (ModuleCat.{v} R)
-  have he : (fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) =
-      (letI := s.toLE; fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) :=
-    funext fun i ↦ funext fun j ↦ propext (Iso.homExtStep_congr (e i).some (e j).some)
-  rw [h.stratumEssentialLE_eq_reflTransGen_homExtStep_standardQuotient hι ρ, he]
   let := s
-  rw [← hs.stratumEssentialLE_eq_reflTransGen_homExtStep_standardQuotient hι ρ]
-  exact stratumEssentialLE_le hρ hι
+  have hΔ := ((stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
+    (stratumEssentialLE_le hρ hι)).1
+  let := r
+  apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
+  refine ⟨fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hΔ j), fun j ↦ ?_⟩
+  -- A competing projective flag has only factors at or above its head label.
+  let := s
+  refine (D.supportedOn_iff _ _).mpr fun i hi f ↦ (hs.hasFiniteFlag_P i).hom_eq_zero ?_ f
+  intro X hX g
+  obtain ⟨k, hk, ⟨d⟩⟩ := (standardObjects_iff _).mp hX
+  have hkj : k ≠ j := fun h ↦ hi (h ▸ hρ hk)
+  -- Transport this factor to the original standard, where Hom vanishes off the diagonal.
+  let := r
+  exact (comp_eq_zero_iff_of_epi ((e k).some.hom ≫ d.inv)).mp
+    (hom_standardQuotient_properCostandard_eq_zero hι hkj _)
 
-omit [HasExt.{t} (ModuleCat.{v} R)] in
-/-- In finite length, preserving just the labelled proper costandards also forces
-the competing order to contain the essential relation. -/
+/-- If the labelled proper costandards agree and the original standards have
+finite length, the competing prestandard stratification bounds the essential
+relation of `r`. The proper costandards need no length bound. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
-    [∀ i, IsNoetherian R (standardQuotient D.P i)]
-    [∀ i, IsArtinian R (standardQuotient D.P i)]
-    [∀ i, IsNoetherian R (properCostandard ι i)]
-    [∀ i, IsArtinian R (properCostandard ι i)]
-    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
-    (s : Preorder I) (hs : letI := s; IsPrestandardlyStratified D)
-    (hρ : letI := s; Monotone ρ)
+    (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    (hρ : Monotone ρ) (r : Preorder I)
+    [∀ i, IsNoetherian R (letI := r; standardQuotient D.P i)]
+    [∀ i, IsArtinian R (letI := r; standardQuotient D.P i)]
     (e : ∀ i, Nonempty ((letI := r.toLT; properCostandard ι i) ≅
       (letI := s.toLT; properCostandard ι i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
-  -- Start with the original presentation, then switch to the competing preorder after transport.
-  let := r
-  let := HasExt.standard (ModuleCat.{v} R)
-  have he : (fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) =
-      (letI := s.toLT; fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) :=
-    funext fun i ↦ funext fun j ↦ propext (Iso.homExtStep_congr (e j).some (e i).some)
-  rw [h.stratumEssentialLE_eq_reflTransGen_homExtStep_properCostandard hι ρ, he]
-  have hP (i : I) : IsFiniteLength R (D.P i) :=
-    isFiniteLength_of_hasFiniteFlag_standardObjects D.P
-      (fun _ _ ↦ isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
-      (h.hasFiniteFlag_P i)
   let := s
-  have hΔ (i : I) := isFiniteLength_iff_isNoetherian_isArtinian.mp
-    ((hP i).of_surjective ((ModuleCat.epi_iff_surjective (standardQuotientπ D.P i)).mp
-      inferInstance))
-  let : ∀ i, IsNoetherian R (standardQuotient D.P i) := fun i ↦ (hΔ i).1
-  let : ∀ i, IsArtinian R (standardQuotient D.P i) := fun i ↦ (hΔ i).2
-  let : ∀ i, IsNoetherian R (properCostandard ι i) :=
-    fun i ↦ isNoetherian_of_linearEquiv (e i).some.toLinearEquiv
-  let : ∀ i, IsArtinian R (properCostandard ι i) :=
-    fun i ↦ isArtinian_of_linearEquiv (e i).some.toLinearEquiv
-  rw [← hs.stratumEssentialLE_eq_reflTransGen_homExtStep_properCostandard hι ρ]
-  exact stratumEssentialLE_le hρ hι
+  obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
+    (stratumEssentialLE_le hρ hι)
+  let := r
+  apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
+  refine ⟨fun j ↦ ?_, fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hC j)⟩
+  let := HasExt.standard (ModuleCat.{v} R)
+  -- Test the original standard against the competing proper costandards.
+  let := s
+  refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
+    (fun i _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι i (hι i)).mono⟩) ?_ ?_
+  · intro i hi f
+    let := r
+    exact zero_of_comp_mono (e i).some.inv
+      (hom_standardQuotient_properCostandard_eq_zero hι
+        (fun h : j = i ↦ hi (h ▸ le_rfl)) _)
+  · intro k hk _ i hi
+    exact hs.ext_simple_properCostandard_eq_zero_of_supportedOn hι
+      (fun h ↦ hi (le_trans h hk)) (hΔ k)
 
 end Minimality
 

@@ -207,13 +207,13 @@ variable {s : Set I} {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]
 
 /-- Prove a property of a finite-length module by removing one labelled simple
 quotient at a time, starting from the zero modules. -/
-theorem induction_simple_quotient (P : ObjectProperty (ModuleCat.{v} R))
+theorem induction_on_simple_quotient (P : ObjectProperty (ModuleCat.{v} R))
     (hz : ∀ X, IsZero X → P X)
     (hs : ∀ (S : ShortComplex (ModuleCat.{v} R)), S.ShortExact →
       ∀ j, (S.X₃ ≅ D.L j) → P S.X₁ → P S.X₂) : P M := by
   have hfin : IsFiniteLength R M :=
     isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine M.induction_simple_quotient hfin P hz ?_
+  refine M.induction_on_simple_quotient hfin P hz ?_
   intro S hS hsimple ih
   obtain ⟨j, ⟨e⟩⟩ := D.complete S.X₃
   exact hs S hS j e ih
@@ -224,7 +224,7 @@ theorem prop_of_supportedOn (hM : D.supportedOn s M) (P : ObjectProperty (Module
     [P.ContainsZero] [P.IsClosedUnderExtensions]
     (h : ∀ i ∈ s, P (D.L i)) : P M := by
   have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
-  refine D.induction_simple_quotient (M := M) (fun X ↦ D.supportedOn s X → P X)
+  refine D.induction_on_simple_quotient (M := M) (fun X ↦ D.supportedOn s X → P X)
     (fun _ hX _ ↦ P.prop_of_isZero hX) ?_ hM
   intro S hS i e ih hs
   have := hS.mono_f
