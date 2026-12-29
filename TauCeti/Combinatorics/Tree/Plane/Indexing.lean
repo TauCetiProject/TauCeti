@@ -53,8 +53,7 @@ private theorem mem_image_map_succ_equivOrderedTree (t : PlaneTree Unit) (v : Li
 @[simp] theorem map_succ_mem_vertices_iff {t : PlaneTree Unit} {u : List ℕ} :
     u.map Nat.succ ∈ t.vertices ↔ u ∈ (equivOrderedTree t).vertices := by
   rw [← List.mem_toFinset, ← image_map_succ_vertices_equivOrderedTree]
-  simp only [Finset.mem_image, (List.map_injective_iff.mpr Nat.succ_injective).eq_iff,
-    exists_eq_right]
+  exact (List.map_injective_iff.mpr Nat.succ_injective).mem_finset_image
 
 /-- The same translation identifies the leaf addresses with the childless plane vertices. -/
 @[simp] theorem image_map_succ_leaves_equivOrderedTree (t : PlaneTree Unit) :
@@ -63,5 +62,13 @@ private theorem mem_image_map_succ_equivOrderedTree (t : PlaneTree Unit) (v : Li
   ext v
   rw [Finset.mem_filter, List.mem_toFinset]
   exact (mem_image_map_succ_equivOrderedTree t v).2
+
+/-- An address is a leaf exactly when its one-based translation is a plane vertex of
+degree zero. -/
+theorem map_succ_mem_vertices_and_degreeAt_eq_zero_iff {t : PlaneTree Unit} {u : List ℕ} :
+    (u.map Nat.succ ∈ t.vertices ∧ t.degreeAt (u.map Nat.succ) = 0) ↔
+      u ∈ (equivOrderedTree t).leaves := by
+  rw [← (mem_image_map_succ_equivOrderedTree t (u.map Nat.succ)).2]
+  exact (List.map_injective_iff.mpr Nat.succ_injective).mem_finset_image
 
 end TauCeti.PlaneTree

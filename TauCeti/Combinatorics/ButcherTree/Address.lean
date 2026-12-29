@@ -69,14 +69,20 @@ theorem leaves_node (m : ℕ) (ch : Fin m → OrderedTree) :
     simp
   · simp [Fin.exists_iff]
 
-/-- Every leaf is a vertex. -/
-theorem leaves_subset_vertices (t : OrderedTree) : t.leaves ⊆ t.vertices := by
-  induction t with
+/-- A leaf is a vertex whose address cannot be extended by a single child index. -/
+theorem mem_leaves_iff :
+    u ∈ t.leaves ↔ u ∈ t.vertices ∧ ∀ j, u ++ [j] ∉ t.vertices := by
+  induction t generalizing u with
   | node m ch ih =>
-    rintro (_ | ⟨j, u⟩) hu
-    · exact nil_mem_vertices _
-    · obtain ⟨hj, hu⟩ := cons_mem_leaves_node.mp hu
-      exact cons_mem_vertices_node.mpr ⟨hj, ih _ hu⟩
+    cases u with
+    | nil =>
+      suffices m = 0 ↔ ∀ j, m ≤ j by simpa
+      exact ⟨fun h j ↦ h.symm ▸ Nat.zero_le j, fun h ↦ Nat.eq_zero_of_le_zero (h 0)⟩
+    | cons j u => by_cases hj : j < m <;> simp [hj, ih]
+
+/-- Every leaf is a vertex. -/
+theorem leaves_subset_vertices (t : OrderedTree) : t.leaves ⊆ t.vertices :=
+  fun _ hu ↦ (mem_leaves_iff.mp hu).1
 
 /-- The ancestors of a vertex, including the vertex itself, are all present. -/
 theorem mem_vertices_of_prefix (hv : v ∈ t.vertices) (h : u <+: v) : u ∈ t.vertices := by
@@ -98,7 +104,7 @@ theorem take_commonPrefixLength_mem_vertices (hu : u ∈ t.vertices) (v : List �
     u.take (u.commonPrefixLength v) ∈ t.vertices :=
   mem_vertices_of_prefix hu (take_prefix _ _)
 
-/-- Counting the root and all its disjoint branches gives the order. -/
+/-- The number of vertex addresses of an ordered tree equals its order. -/
 @[simp] theorem card_vertices (t : OrderedTree) : t.vertices.card = t.order := by
   induction t with
   | node m ch ih =>
