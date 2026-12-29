@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Parameter
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.Analysis.Sobolev.Conformal.W1p
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -21,9 +22,10 @@ parameter `q` in a normed space `P`. The solutions of the Floer equations of the
 `(q, u)`, and the linearization of the equation at a pair `(p, u)` is the extended operator
 `(ξ, μ) ↦ D_u ξ + S μ`, for the linearized operator `D_u` at the parameter `p` and the derivative
 `S` of the Floer operator in the parameter. This file realizes `S`, defined pointwise as
-`TauCeti.SymplecticForm.floerParameterDeriv`, as an operator `P → L²(U)`, and shows that the
-difference of two solutions at nearby parameters solves the linearized equation up to a small
-error, on compact sets.
+`TauCeti.SymplecticForm.floerParameterDeriv`, as an operator `P → L²(U)` and, in the orthonormal
+frame of a conformal metric `ρ (ds² + dt²)`, as an operator `P → Lᵖ(U, ρ ds dt; V)`. It also shows
+that the difference of two solutions at nearby parameters solves the linearized equation up to a
+small error, on compact sets.
 
 When the data depend on the parameter only over a compact subset of `U`, as for a homotopy of data
 with fixed cylindrical ends, `S μ` has compact support, and it is square integrable.
@@ -32,6 +34,8 @@ with fixed cylindrical ends, `S μ` has compact support, and it is square integr
 
 * `TauCeti.SymplecticForm.floerParameterOperator`: the derivative of the Floer operator in the
   parameter, as an operator to `L²(U)`.
+* `TauCeti.SymplecticForm.floerConformalParameterOperator`: the same derivative in the orthonormal
+  frame of a conformal metric `ρ (ds² + dt²)`, as an operator to `Lᵖ(U, ρ ds dt; V)`.
 
 ## Main results
 
@@ -81,17 +85,14 @@ extended operator `(ξ, μ) ↦ D_u ξ + S μ` of a family of Floer data is its 
 def floerParameterOperator (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
     (J : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : P → ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) :
     P →L[ℝ] Lp V 2 (volume.restrict U) :=
-  open scoped Classical in
-  if h : MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U) then
-    ((ContinuousLinearMap.apply ℝ V).compLpL₂ 2 (volume.restrict U)).flip (h.toLp _)
-  else 0
+  applyToLpL (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)
 
 /-- The operator is `0` by convention when the parameter derivative is not square integrable. -/
 theorem floerParameterOperator_of_not_memLp (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
     {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
     (h : ¬ MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)) :
     ω.floerParameterOperator U J Ks Kt u p = 0 :=
-  dite_eq_right h
+  applyToLpL_of_not_memLp h
 
 /-- When the parameter derivative is square integrable on `U`, the operator it defines acts
 pointwise. -/
@@ -99,22 +100,17 @@ theorem coeFn_floerParameterOperator (ω : SymplecticForm V) {U : Set (ℝ × �
     {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
     (h : MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)) (μ : P) :
     ω.floerParameterOperator U J Ks Kt u p μ =ᵐ[volume.restrict U]
-      fun z ↦ ω.floerParameterDeriv J Ks Kt u p z μ := by
-  rw [floerParameterOperator, dite_eq_left h, flip_apply, compLpL₂_apply_apply]
-  filter_upwards [coeFn_compLp (ContinuousLinearMap.apply ℝ V μ) (h.toLp _), h.coeFn_toLp]
-    with z h₁ h₂
-  rw [h₁, h₂, ContinuousLinearMap.apply_apply]
+      fun z ↦ ω.floerParameterDeriv J Ks Kt u p z μ :=
+  coeFn_applyToLpL h μ
 
 /-- The parameter derivative of a constant family of data vanishes, as an operator to `L²`. -/
 @[simp]
 theorem floerParameterOperator_const (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) :
     ω.floerParameterOperator U (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p = 0 := by
-  refine ContinuousLinearMap.ext fun μ ↦ Lp.ext ?_
-  refine (ω.coeFn_floerParameterOperator
-    (ω.memLp_floerParameterDeriv_const J Ks Kt u p 2 _) μ).trans ?_
-  filter_upwards [Lp.coeFn_zero V 2 (volume.restrict U)] with z hz
-  rw [floerParameterDeriv_const, zero_apply, zero_apply, hz, Pi.zero_apply]
+  have h : ω.floerParameterDeriv (fun _ : P ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p = 0 :=
+    funext fun z ↦ ω.floerParameterDeriv_const J Ks Kt u p z
+  rw [floerParameterOperator, h, applyToLpL_zero]
 
 /-- The coproduct of an operator `D` with the parameter derivative of a constant family of data is
 `D` applied to the first component. -/
@@ -145,6 +141,46 @@ theorem range_coprod_floerParameterOperator_const (ω : SymplecticForm V) (U : S
       range D := by
   rw [coprod_floerParameterOperator_const, ContinuousLinearMap.coe_comp,
     ContinuousLinearMap.coe_fst', Prod.fst_surjective.range_comp]
+
+/-- **The parameter derivative as an operator to `Lᵖ` of a conformal metric.** It sends `μ ∈ P` to
+the class in `Lᵖ(U, ρ ds dt; V)` of `ρ^(-1/2)` times the derivative of the Floer operator along `u`
+in the direction `μ` of the parameter, at the parameter `q`
+(`TauCeti.SymplecticForm.floerParameterDeriv`). It is `0` by convention when this field is not in
+`Lᵖ`. -/
+def floerConformalParameterOperator (ω : SymplecticForm V) (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (J : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : P → ℝ × ℝ → V → ℝ)
+    (u : ℝ × ℝ → V) (q : P) : P →L[ℝ] Lp V p (areaMeasure U ρ) :=
+  applyToLpL (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ)
+
+/-- The operator is `0` by convention when the parameter derivative is not in `Lᵖ`. -/
+theorem floerConformalParameterOperator_of_not_memLp (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {J : P → ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {q : P}
+    (h : ¬ MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ)) :
+    ω.floerConformalParameterOperator U ρ p J Ks Kt u q = 0 :=
+  applyToLpL_of_not_memLp h
+
+/-- When the parameter derivative is in `Lᵖ`, the operator it defines acts pointwise. -/
+theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {J : P → ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {q : P}
+    (h : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ))
+    (μ : P) :
+    ω.floerConformalParameterOperator U ρ p J Ks Kt u q μ =ᵐ[areaMeasure U ρ]
+      fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
+  coeFn_applyToLpL h μ
+
+/-- The parameter derivative of a constant family of data vanishes, as an operator to `Lᵖ` of a
+conformal metric. -/
+@[simp]
+theorem floerConformalParameterOperator_const (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
+    (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (q : P) :
+    ω.floerConformalParameterOperator U ρ p (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u q = 0 := by
+  have h : (fun z ↦ (√(ρ z))⁻¹ •
+      ω.floerParameterDeriv (fun _ : P ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u q z) = 0 :=
+    funext fun z ↦ by rw [floerParameterDeriv_const, smul_zero, Pi.zero_apply]
+  rw [floerConformalParameterOperator, h, applyToLpL_zero]
 
 variable {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
 
