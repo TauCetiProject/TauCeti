@@ -13,8 +13,9 @@ public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 A ring isomorphism of fields that preserves and reflects their valuative relations identifies the
 valuation rings, and so induces an isomorphism of residue fields.
 
-Ring isomorphisms of Henselian fields respect the valuative relations automatically: see
-`RingEquiv.map_vle_map_iff_of_henselianRing`, in
+By F. K. Schmidt's theorem, a ring isomorphism from a Henselian field with nontrivial archimedean
+valuation onto a field with nontrivial discrete archimedean valuation respects the valuative
+relations automatically: see `RingEquiv.map_vle_map_iff_of_henselianRing`, in
 `TauCeti.RingTheory.Valuation.ValuativeRel.Henselian`.
 
 ## Main definitions
