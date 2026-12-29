@@ -90,6 +90,7 @@ theorem StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpac
 
 /-- A morphism of schemes is locally of finite type exactly when the morphism of stacks it induces
 is. -/
+@[simp]
 theorem StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff
     {U V : Scheme.{u}} (g : V ⟶ U) :
     RepresentableProperty Spaces.LocallyOfFiniteTypeSpace

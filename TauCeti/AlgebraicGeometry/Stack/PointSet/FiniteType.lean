@@ -135,6 +135,7 @@ theorem isFiniteTypePoint_pointSetOfHom {a : (ofScheme U).toSchPseudofunctor ⟶
   exact U.fromSpecResidueField_apply x s
 
 /-- **The finite type points of a scheme** are its locally closed points. -/
+@[simp]
 theorem isFiniteTypePoint_schemeEquivPointSet_iff {x : U} :
     IsFiniteTypePoint (schemeEquivPointSet U x) ↔ IsLocallyClosed {x} := by
   refine ⟨?_, fun hx ↦ ?_⟩

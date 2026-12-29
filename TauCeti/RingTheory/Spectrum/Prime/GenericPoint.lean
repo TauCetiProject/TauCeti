@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
 import Mathlib.Topology.AlexandrovDiscrete
 import TauCeti.RingTheory.Ideal.Height
@@ -138,38 +137,6 @@ theorem isOpen_singleton_bot_of_finite_primeSpectrum (R : Type*) [CommRing R] [I
   refine isOpen_iff_forall_specializes.2 ?_
   rintro p _ h rfl
   exact le_bot_iff.1 ((le_iff_specializes p ⊥).2 h)
-
-/-- If a domain `A` embeds in a field `K`, then `K` is not free over `A` at any prime other than the
-generic point of `Spec A`. -/
-theorem _root_.Module.freeLocus_subset_singleton_bot (A K : Type*) [CommRing A] [IsDomain A]
-    [Field K] [Algebra A K] [FaithfulSMul A K] :
-    Module.freeLocus A K ⊆ {⊥} := by
-  -- A nonzero element of `q` is invertible in `K`, so `q K_q = K_q`. If `K_q` is free over `A_q`,
-  -- this forces `q = 0`.
-  intro q hq
-  refine PrimeSpectrum.ext ((Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx0 ↦ ?_)
-  have hinj := FaithfulSMul.algebraMap_injective A K
-  have : Module.Free (Localization.AtPrime q.asIdeal)
-      (LocalizedModule q.asIdeal.primeCompl K) := Module.mem_freeLocus.1 hq
-  have : Nontrivial (LocalizedModule q.asIdeal.primeCompl K) := by
-    rw [← not_subsingleton_iff_nontrivial, LocalizedModule.subsingleton_iff]
-    intro h
-    obtain ⟨r, hr, hr0⟩ := h 1
-    rw [Algebra.smul_def, mul_one, map_eq_zero_iff _ hinj] at hr0
-    exact hr (hr0 ▸ zero_mem _)
-  let b := Module.Free.chooseBasis (Localization.AtPrime q.asIdeal)
-    (LocalizedModule q.asIdeal.primeCompl K)
-  obtain ⟨i⟩ := b.index_nonempty
-  -- Divide the basis vector `b i` by `x`.
-  obtain ⟨m, hm⟩ : ∃ m, algebraMap A (Localization.AtPrime q.asIdeal) x • m = b i := by
-    induction hbi : b i using LocalizedModule.induction_on with
-    | _ y s =>
-      refine ⟨LocalizedModule.mk ((algebraMap A K x)⁻¹ * y) s, ?_⟩
-      rw [algebraMap_smul, LocalizedModule.smul'_mk, Algebra.smul_def, mul_inv_cancel_left₀]
-      exact (map_ne_zero_iff _ hinj).2 hx0
-  refine (IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime q.asIdeal) q.asIdeal x).1
-    (IsUnit.of_mul_eq_one (b.repr m i) ?_) hx
-  rw [← smul_eq_mul, ← smul_apply, ← map_smul, hm, b.repr_self, Finsupp.single_eq_same]
 
 /-- If a domain `A` embeds in a field `K` which is of finite type as an `A`-algebra, then the
 generic point of `Spec A` is open. -/
