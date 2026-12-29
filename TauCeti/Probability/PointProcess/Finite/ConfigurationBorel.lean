@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 public import Mathlib.Data.Finset.Sort
 import TauCeti.MeasureTheory.Constructions.Polish.RealInjection
-import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 

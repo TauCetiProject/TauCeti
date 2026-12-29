@@ -48,8 +48,8 @@ the part on those with `n` points.
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
 * `TauCeti.lintegral_sum_erase_withDensity_poissonConfigLaw`: the Georgii–Nguyen–Zessin formula
-  for a measure `f · poissonConfigLaw μ W` and an intensity `l` with `l x ξ * f x = f (x ∪ {ξ})`
-  for `ξ ∉ x`.
+  for `f · poissonConfigLaw μ W` on a window `W` where `μ` has no atoms, with intensity `l`
+  satisfying `l x ξ * f x = f (x ∪ {ξ})` for `ξ ∉ x`.
 * `TauCeti.map_eq_configLaw_iff_gnz`: on a countably separated space, the formula characterises
   the normalised configuration law for a weight positive at the empty configuration on a finite
   atomless window. The intensity `l` must be measurable on every tuple space and satisfy
@@ -269,8 +269,10 @@ section Normalisation
 variable [MeasurableSpace S] [DecidableEq S] {μ : Measure S} {W : Set S}
   [NullSingletonClass (μ.restrict W)] {h : Finset S → ℝ≥0} {l : Finset S → S → ℝ≥0∞}
 
-/-- The GNZ formula for a normalised configuration law whose weight satisfies the insertion
-identity with intensity `l`. The normalising constant may be zero or infinite. -/
+/-- In a space with measurable diagonal, suppose `μ` has no atoms on `W`. The GNZ formula holds
+for `configLaw μ W h` when `l x ξ * h x = h (insert ξ x)` for `ξ ∉ x` and both the intensity `l`
+and the test function `g` are measurable on every tuple space. The normalising constant may be
+zero or infinite. -/
 theorem lintegral_sum_erase_configLaw [MeasurableEq S] (μ : Measure S)
     [NullSingletonClass (μ.restrict W)]
     (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
