@@ -12,7 +12,7 @@ public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 This file bounds the natural number `(M.eRk X).toNat`, which serves as the rank of `X` in
 rank-generating invariants of finite matroids such as the Tutte polynomial, and characterises the
-independent and the spanning sets through it.
+independent and the spanning sets through it. It also describes the loopless matroids of rank zero.
 
 ## Main declarations
 
@@ -29,6 +29,8 @@ independent and the spanning sets through it.
   cardinality.
 * `Matroid.spanning_iff_toNat_eRk_eq_toNat_eRank`: in a matroid of finite rank, a subset of the
   ground set is spanning exactly when its rank is the rank of the matroid.
+* `Matroid.eRank_eq_zero_iff_eq_emptyOn`: a loopless matroid has rank zero exactly when its ground
+  set is empty.
 -/
 
 public section
@@ -90,5 +92,11 @@ lemma spanning_iff_toNat_eRk_eq_toNat_eRank [M.RankFinite] {X : Set α}
   rw [spanning_iff_eRk_le hX, (M.eRk_le_eRank X).ge_iff_eq]
   refine ⟨congrArg ENat.toNat, fun h ↦ ?_⟩
   rw [← ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne, h, ENat.natCast_toNat hr]
+
+variable {M} in
+/-- A loopless matroid has rank zero exactly when it is the matroid on the empty ground set. -/
+lemma eRank_eq_zero_iff_eq_emptyOn [M.Loopless] : M.eRank = 0 ↔ M = emptyOn α := by
+  rw [eRank_eq_zero_iff, eq_loopyOn_iff_loops, loops_eq_empty, and_iff_left rfl, eq_comm,
+    ground_eq_empty_iff]
 
 end Matroid
