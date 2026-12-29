@@ -152,10 +152,18 @@ private theorem extendComplexCLM_mapCLM_bundlePullback_diagonalWithLp
     (mapCLM_comp _ _ _).symm
   refine ContinuousLinearMap.ext fun z ↦ ?_
   -- Both sides are `i z`, since the identification of the fibres keeps every vector.
-  refine (fiberSMulCLM_apply (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x) Complex.I x
-    _).trans <| (congrArg (Complex.I • ·) (ExternalTensor.diagonalEquiv_apply I ℂ V W x z)).trans ?_
+  rw [ContinuousLinearMap.comp_apply, fiberSMulCLM_apply]
+  -- The composite on the right passes through `(V ⊠_ℂ W) (Δ x)`, which is the fibre
+  -- `Δ*(V ⊠_ℂ W) x` only by definition, so neither `ContinuousLinearMap.comp_apply` nor
+  -- `ExternalTensor.diagonalEquiv_apply` can be rewritten there. Restate the goal with the
+  -- composite applied, and use the second lemma as a term.
+  change Complex.I • ExternalTensor.diagonalEquiv I ℂ V W x z =
+    ExternalTensor.diagonalEquiv I ℂ V W x (fiberSMulCLM (ProjectiveTensor ℂ F F')
+      (ExternalTensor ℂ V W) Complex.I (diagonalWithLp I M x) z)
+  rw [ExternalTensor.diagonalEquiv_apply]
   exact ((ExternalTensor.diagonalEquiv_apply I ℂ V W x _).trans
-    (fiberSMulCLM_apply (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) Complex.I (x, x) z)).symm
+    (fiberSMulCLM_apply (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) Complex.I
+      (diagonalWithLp I M x) z)).symm
 
 variable [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
 
@@ -190,16 +198,24 @@ theorem mapCLM_bundlePullback_diagonalWithLp_externalTensorProductComplex_eq_bun
   refine (mapCLM_comp _ _ _).trans <| (mapCLM_congr _ _ (fun x ↦ ?_) _).trans
     (mapCLM_comp _ _ _).symm
   -- Both bundle maps send `v ⊗ w` over `ℝ` to `v ⊗ w` over `ℂ`. They are compared as linear maps,
-  -- since their domains carry different (equal) module topology instances.
-  have key : ((externalTensorToComplexCLM V W (x, x) : ExternalTensor ℝ V W (x, x) →L[ℝ] _) :
-        ExternalTensor ℝ V W (x, x) →ₗ[ℝ] ExternalTensor ℂ V W (x, x)) =
+  -- since their domains carry different (equal) module topology instances. The fibres of `V ⊠ W`
+  -- over `Δ x = (x, x)` are the tensor products `V x ⊗ W x` by definition.
+  have key : ((externalTensorToComplexCLM V W (diagonalWithLp I M x) :
+        ExternalTensor ℝ V W (diagonalWithLp I M x) →L[ℝ] _) :
+        ExternalTensor ℝ V W (diagonalWithLp I M x) →ₗ[ℝ]
+          ExternalTensor ℂ V W (diagonalWithLp I M x)) =
       (tensorToComplexCLM (V x) (W x) : V x ⊗[ℝ] W x →ₗ[ℝ] V x ⊗[ℂ] W x) :=
-    TensorProduct.ext' fun v w ↦ (externalTensorToComplexCLM_tmul (x, x) v w).trans
+    TensorProduct.ext' fun v w ↦ (externalTensorToComplexCLM_tmul (diagonalWithLp I M x) v w).trans
       (tensorToComplexCLM_tmul (A := V x) (B := W x) v w).symm
   refine ContinuousLinearMap.ext fun z ↦ ?_
-  refine (ExternalTensor.diagonalEquiv_apply I ℂ V W x _).trans <|
-    (LinearMap.congr_fun key z).trans ?_
-  exact congrArg (tensorToComplexCLM (V x) (W x))
-    (ExternalTensor.diagonalEquiv_apply I ℝ V W x z).symm
+  rw [ContinuousLinearMap.comp_apply]
+  -- The composite on the left passes through `(V ⊠_ℂ W) (Δ x)`, which is the fibre
+  -- `Δ*(V ⊠_ℂ W) x` only by definition, so it cannot be rewritten, as in
+  -- `extendComplexCLM_mapCLM_bundlePullback_diagonalWithLp`. Restate the goal with it applied.
+  change ExternalTensor.diagonalEquiv I ℂ V W x
+      (externalTensorToComplexCLM V W (diagonalWithLp I M x) z) =
+    tensorToComplexCLM (V x) (W x) (ExternalTensor.diagonalEquiv I ℝ V W x z)
+  rw [ExternalTensor.diagonalEquiv_apply]
+  exact (ExternalTensor.diagonalEquiv_apply I ℂ V W x _).trans (LinearMap.congr_fun key z)
 
 end TauCeti.BundleDistribution

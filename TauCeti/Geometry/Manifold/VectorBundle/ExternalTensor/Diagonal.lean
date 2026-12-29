@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The external tensor product along the diagonal
@@ -75,31 +76,26 @@ their module topology over the scalars `R` of the bundles, so the identity is a 
 equivalence, here over a field `𝕜` acting through `R`. -/
 def diagonalEquiv (x : M) :
     ((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ (ExternalTensor R V W)) x ≃L[𝕜]
-      V x ⊗[R] W x where
-  toFun z := z
-  invFun z := z
-  map_add' _ _ := rfl
-  map_smul' c z := by
-    -- Both actions of `𝕜` on `V x ⊗[R] W x` are the one through `R`.
-    refine (smul_one_smul R c (α := ExternalTensor R V W (x, x)) z).symm.trans ?_
-    exact smul_one_smul R c (α := V x ⊗[R] W x) z
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := continuous_id_of_le (eq_moduleTopology R (V x ⊗[R] W x)).ge
-  continuous_invFun := continuous_id_of_le (eq_moduleTopology R (V x ⊗[R] W x)).le
+      V x ⊗[R] W x :=
+  let l : ExternalTensor R V W (x, x) ≃ₗ[R] V x ⊗[R] W x := LinearEquiv.refl R (V x ⊗[R] W x)
+  let e := l.toContinuousLinearEquivOfIsModuleTopology
+  { toLinearEquiv := e.toLinearEquiv.restrictScalars 𝕜
+    continuous_toFun := e.continuous
+    continuous_invFun := e.symm.continuous }
 
 variable (I R V W) in
 /-- The identification of the fibres of `Δ*(V ⊠ W)` and of `V ⊗ W` keeps every vector. -/
 theorem diagonalEquiv_apply (x : M)
     (z : ((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ (ExternalTensor R V W)) x) :
     diagonalEquiv I R V W x z = z :=
-  (rfl)
+  let l : ExternalTensor R V W (x, x) ≃ₗ[R] V x ⊗[R] W x := LinearEquiv.refl R (V x ⊗[R] W x)
+  congrFun l.coe_toContinuousLinearEquivOfIsModuleTopology z
 
 variable (I R V W) in
 /-- The inverse identification of the fibres of `V ⊗ W` and of `Δ*(V ⊠ W)` keeps every vector. -/
 theorem diagonalEquiv_symm_apply (x : M) (z : V x ⊗[R] W x) :
     (diagonalEquiv I R V W x).symm z = z :=
-  (rfl)
+  (diagonalEquiv I R V W x).symm_apply_eq.2 (diagonalEquiv_apply I R V W x z).symm
 
 variable [CompleteSpace R]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace R F] [FiniteDimensional R F]
