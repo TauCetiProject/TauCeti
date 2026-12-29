@@ -350,7 +350,7 @@ theorem exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace
     _ ≤ ‖et.toContinuousLinearMap‖ * ((‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ) *
           ‖es.symm.toContinuousLinearMap‖) := by
         gcongr
-        exact ComplexMethodSpace.opNorm_map_le_opNorm T₀ T₁ hcompat hθ
+        exact ComplexMethodSpace.opNorm_map_le_opNorm T₀ T₁ hcompat
     _ = _ := by ring
 
 end ComplexMethod

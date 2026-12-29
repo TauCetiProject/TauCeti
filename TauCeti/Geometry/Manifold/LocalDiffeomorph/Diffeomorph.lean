@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
@@ -29,6 +30,9 @@ nor boundarylessness hypotheses.
   `Diffeomorph.isLocalDiffeomorph_diffeomorph_comp_iff`: postcomposing with a diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_diffeomorph_eq`: transporting `IsLocalDiffeomorphAt` along an
   intertwining equation `f ∘ e₁ = e₂ ∘ g` with diffeomorphisms `e₁`, `e₂`.
+* `Diffeomorph.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset`: pulling an
+  injective local diffeomorphism with range in `U` back along a diffeomorphism which is the identity
+  outside a subset of `U`.
 
 ## References
 
@@ -128,5 +132,24 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_diffeomorph_eq
     IsLocalDiffeomorphAt J K m f (e₁ x) :=
   (e₁.isLocalDiffeomorphAt_comp_diffeomorph_iff hm).1
     (hcomp ▸ (e₂.isLocalDiffeomorphAt_diffeomorph_comp_iff hm).2 hg)
+
+/-- **Pulling an embedded ball back along a diffeomorphism.** Let `h` be a `C^n` diffeomorphism of
+`M` fixing every point outside a set `C ⊆ U`, and let `f` be an injective `C^m` local
+diffeomorphism (`m ≤ n`) with range in `U`. If `h` maps `A` into `f '' S`, then some injective
+`C^m` local diffeomorphism (for instance `h.symm ∘ f`) has range in `U` and image of `S`
+containing `A`. -/
+theorem exists_isLocalDiffeomorph_injective_subset_image_of_image_subset (h : M ≃ₘ^n⟮I, I⟯ M)
+    {f : P → M} (hm : m ≤ n) (hf : IsLocalDiffeomorph K I m f) (hfi : Function.Injective f)
+    {C U : Set M} (hCU : C ⊆ U) (hC : ∀ x ∉ C, h x = x) (hfU : range f ⊆ U) {A : Set M}
+    {S : Set P} (hA : h '' A ⊆ f '' S) :
+    ∃ g : P → M, IsLocalDiffeomorph K I m g ∧ Function.Injective g ∧ range g ⊆ U ∧
+      A ⊆ g '' S := by
+  refine ⟨h.symm ∘ f, (h.symm.isLocalDiffeomorph_diffeomorph_comp_iff hm).2 hf,
+    h.symm.injective.comp hfi, ?_, fun x hx ↦ ?_⟩
+  · rintro _ ⟨y, rfl⟩
+    exact (h.symm.injective.apply_mem_iff_of_eq_self
+      (fun x hx ↦ h.toEquiv.symm_apply_eq.2 (hC x hx).symm) hCU _).2 (hfU (mem_range_self y))
+  · obtain ⟨y, hy, hyx⟩ := hA (mem_image_of_mem h hx)
+    exact ⟨y, hy, by rw [Function.comp_apply, hyx, h.symm_apply_apply]⟩
 
 end Diffeomorph
