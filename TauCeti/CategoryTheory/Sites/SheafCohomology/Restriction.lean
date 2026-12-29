@@ -81,6 +81,7 @@ lemma restrict_extUliftFreeYonedaSheafEquivH {F : Sheaf K AddCommGrpCat.{max w v
     Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- Restricting to `V` and then along `i : W ⟶ V` is restricting to `W`. -/
+@[simp]
 lemma restrict_comp_map {F : Sheaf K AddCommGrpCat.{max w v}} {n : ℕ} {V W : D} (i : W ⟶ V)
     (x : H.{w'} F n) :
     (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} K).map i)).comp (restrict hT F n V x)

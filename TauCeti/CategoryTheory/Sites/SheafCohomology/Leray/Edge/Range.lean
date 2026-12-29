@@ -126,17 +126,25 @@ theorem exists_restrict_lerayEdge_eq_zero [J.WEqualsLocallyBijective AddCommGrpC
       huT.hom_ext (huT.from (u.obj U)) (u.map f)]
     have hpull : Ext.mk₀ c = pullback pb c _ 0 (Ext.mk₀ (𝟙 _)) := by
       rw [pullback_apply, Ext.mapExactFunctor_mk₀, Functor.map_id, Ext.comp_mk₀_id]
-    -- restriction along `f` in `f_* G` is restriction along `u(f)` in `G`, by definition
     refine (congrArg _ ((congrArg (H.equiv₀ _ huT) hpull).trans
       (equiv₀_pullback_sheafPullback u hT huT _ _))).trans ?_
     have hunit := congrArg (fun φ ↦ φ.hom.app (op U) t) (adj.unit_naturality p)
     simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, ht] at hunit
-    exact (NatTrans.naturality_apply (adj.unit.app _).hom f.op one).symm.trans hunit.symm
-  rw [lerayEdge_apply, restrict_map, pullback_apply, restrict_apply,
-    ← Ext.comp_assoc_of_second_deg_zero, ← restrict_apply, hc, Ext.comp_assoc_of_second_deg_zero,
-    ← Ext.mapExactFunctor_mk₀, ← Ext.mapExactFunctor_comp, hx, Ext.mapExactFunctor_zero,
-    Ext.comp_zero, Ext.zero_comp]
+    -- restriction along `f` in `f_* G` is restriction along `u(f)` in `G`
+    have hnat := NatTrans.naturality_apply (adj.unit.app _).hom f.op one
+    simp only [Functor.comp_obj, Functor.sheafPushforwardContinuous_obj_obj_map,
+      Quiver.Hom.unop_op] at hnat
+    exact hnat.symm.trans hunit.symm
+  -- the restriction of the pullback of `x` factors through the restriction of `c`
+  have hres : restrict huT ((u.sheafPushforwardContinuous _ J K ⋙ pb).obj F) (n + 1) (u.obj U)
+      (pullback pb c _ (n + 1) x) =
+      (restrict huT (pb.obj _) 0 (u.obj U) (Ext.mk₀ c)).comp (Ext.mapExactFunctor pb x)
+        (zero_add _) := by
+    rw [pullback_apply, restrict_apply, restrict_apply, Ext.comp_assoc_of_second_deg_zero]
+  rw [lerayEdge_apply, restrict_map, hres, hc, Ext.comp_assoc_of_second_deg_zero,
+    ← Ext.mapExactFunctor_mk₀, ← Ext.mapExactFunctor_comp, hx]
+  simp
 
 include hT in
 /-- **Locally trivial classes are in the image of the edge map.** For a morphism of sites `u`
@@ -175,14 +183,16 @@ theorem exists_lerayEdge_eq_of_restrict_eq_zero
     rw [equiv₀_lerayEdge_sheafAdjunctionContinuous u hT huT,
       huT.hom_ext (huT.from (u.obj U)) (u.map f)] at ht
     rw [map_zero, ← NatTrans.naturality_apply (cokernel.π (pf.map S.g)).hom f.op]
-    -- restriction along `f` in `f_* Q` is restriction along `u(f)` in `Q`, and
-    -- `(f_* g)(U) = g(u(U))`, by definition of the pushforward
-    change (cokernel.π (pf.map S.g)).hom.app (op U) (S.X₃.obj.map (u.map f).op _) = 0
-    rw [← ht]
+    -- restriction along `f` in `f_* Q` is restriction along `u(f)` in `Q`
+    rw [Functor.sheafPushforwardContinuous_obj_obj_map, Quiver.Hom.unop_op]
+    refine (congrArg (fun a ↦ (cokernel.π (pf.map S.g)).hom.app (op U) a) ht).symm.trans ?_
+    -- `g(u(U))` is `(f_* g)(U)`, which the cokernel map kills
+    rw [← Functor.sheafPushforwardContinuous_map_hom_app u _ J K S.g (op U)]
     have h0 := congrArg (fun φ ↦ φ.hom.app (op U) t) (cokernel.condition (pf.map S.g))
     simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app] at h0
-    -- the zero morphism of sheaves is zero on sections, and `(f_* g)(U)` is `g(u(U))`
-    exact h0.trans rfl
+    refine h0.trans ?_
+    simp only [ObjectProperty.zero_hom, NatTrans.app_zero, AddCommGrpCat.hom_zero]
+    exact zero_apply t
   | succ n ih =>
     let S := (EnoughInjectives.presentation F).some.shortComplex
     have hS : S.ShortExact := InjectivePresentation.shortExact_shortComplex _
