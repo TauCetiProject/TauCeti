@@ -32,7 +32,12 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
 * `TauCeti.ModuleConnection.IsHorizontal.map_mem_horizontalSections`: horizontal maps preserve
   horizontal sections. `TauCeti.ModuleConnection.IsSemilinearHorizontal.apply_eq_zero` is the
   statement for semilinear maps.
-* `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`: cancellation
+* `TauCeti.ModuleConnection.IsHorizontal.mapHorizontalSections`: the `R`-linear map on horizontal
+  sections induced by a horizontal map, with identity and composition laws.
+* `TauCeti.ModuleConnection.id_mem_horizontalHom`, `.comp_mem_horizontalHom`: closure of
+  `horizontalHom` under identity and composition.
+* `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`,
+  `isHorizontal_comp_iff_of_injective`, `isHorizontal_comp_iff_of_surjective`: cancellation
   criteria for horizontality.
 
 ## References
@@ -134,6 +139,63 @@ theorem IsHorizontal.of_comp_surjective {c : ModuleConnection d M} {c' : ModuleC
     obtain ⟨m, rfl⟩ := hsurj n
     rw [← LinearMap.comp_apply, (isHorizontal_iff ..).mp hgf m, LinearMap.rTensor_comp,
       LinearMap.comp_apply, ← (isHorizontal_iff ..).mp hf m]
+
+/-- The `R`-linear map `c.horizontalSections →ₗ[R] c'.horizontalSections` induced by a horizontal
+map `f : M →ₗ[A] N`. -/
+def IsHorizontal.mapHorizontalSections [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) :
+    c.horizontalSections →ₗ[R] c'.horizontalSections :=
+  (f.restrictScalars R).restrict fun _ hm ↦ hf.map_mem_horizontalSections hm
+
+@[simp]
+theorem IsHorizontal.coe_mapHorizontalSections [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (m : c.horizontalSections) :
+    (hf.mapHorizontalSections m : N) = f m :=
+  (rfl)
+
+@[simp]
+theorem mapHorizontalSections_id [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
+    (isHorizontal_id c).mapHorizontalSections = LinearMap.id := by
+  ext m
+  exact (isHorizontal_id c).coe_mapHorizontalSections m
+
+theorem IsHorizontal.mapHorizontalSections_comp [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] [Module R P] [IsScalarTower R A P]
+    {c : ModuleConnection d M} {c' : ModuleConnection d N} {c'' : ModuleConnection d P}
+    {f : M →ₗ[A] N} {g : N →ₗ[A] P} (hg : c'.IsHorizontal c'' g) (hf : c.IsHorizontal c' f) :
+    (hg.comp hf).mapHorizontalSections =
+      hg.mapHorizontalSections.comp hf.mapHorizontalSections := by
+  ext m
+  simp only [LinearMap.comp_apply, IsHorizontal.coe_mapHorizontalSections]
+
+/-- The identity map belongs to `c.horizontalHom c`. -/
+theorem id_mem_horizontalHom [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
+    LinearMap.id ∈ c.horizontalHom c :=
+  isHorizontal_id c
+
+/-- The composite of two horizontal maps belongs to `horizontalHom`. -/
+theorem comp_mem_horizontalHom [Module R N] [IsScalarTower R A N]
+    [Module R P] [IsScalarTower R A P] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {c'' : ModuleConnection d P} {f : M →ₗ[A] N} {g : N →ₗ[A] P}
+    (hg : g ∈ c'.horizontalHom c'') (hf : f ∈ c.horizontalHom c') :
+    g.comp f ∈ c.horizontalHom c'' :=
+  hg.comp hf
+
+/-- When `g` is horizontal and `g ⊗ id_Ω` is injective, `g ∘ f` is horizontal iff `f` is. -/
+theorem isHorizontal_comp_iff_of_injective {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {c'' : ModuleConnection d P} {f : M →ₗ[A] N} {g : N →ₗ[A] P}
+    (hg : c'.IsHorizontal c'' g) (hinj : Function.Injective (g.rTensor Ω)) :
+    c.IsHorizontal c'' (g.comp f) ↔ c.IsHorizontal c' f :=
+  ⟨fun hgf ↦ hgf.of_comp_injective hg hinj, fun hf ↦ hg.comp hf⟩
+
+/-- When `f` is horizontal and surjective, `g ∘ f` is horizontal iff `g` is. -/
+theorem isHorizontal_comp_iff_of_surjective {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {c'' : ModuleConnection d P} {f : M →ₗ[A] N} {g : N →ₗ[A] P}
+    (hf : c.IsHorizontal c' f) (hsurj : Function.Surjective f) :
+    c.IsHorizontal c'' (g.comp f) ↔ c'.IsHorizontal c'' g :=
+  ⟨fun hgf ↦ hgf.of_comp_surjective hf hsurj, fun hg ↦ hg.comp hf⟩
 
 end Semiring
 
