@@ -15,8 +15,10 @@ import TauCeti.Geometry.Lie.Exponential.Unitary
 /-!
 # Infinitesimal stabilizers of vectors and sets
 
-Exponential lines describe the set stabilizer. Unitary exponential lines identify
-the infinitesimal vector stabilizer when the stabilizer consists of the isometries.
+Exponential lines describe the set stabilizer. In a real Hilbert space, when the stabilizer
+of a vector consists exactly of the isometries in the group, the generators annihilating
+that vector are precisely the skew-adjoint ones. In finite dimension this identifies the
+kernel of evaluation in the Lie algebra.
 -/
 
 public section
@@ -65,14 +67,62 @@ end Set
 
 namespace Subgroup
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {G : Subgroup (V →L[ℝ] V)ˣ} {e : V} {X : V →L[ℝ] V}
+
+/-! ### The kernel of evaluation -/
+
+section Complete
+
+variable [CompleteSpace V]
+
+/-- A skew-adjoint infinitesimal automorphism vanishes at any common fixed point of
+the orthogonal elements. -/
+theorem apply_eq_zero_of_mem_linearLieAlgebra_of_star_eq_neg
+    (hfix : ∀ g ∈ G, Isometry (g : V →L[ℝ] V) → (g : V →L[ℝ] V) e = e)
+    (hX : X ∈ G.linearLieAlgebra) (hs : star X = -X) : X e = 0 := by
+  have h : (fun t : ℝ ↦ exp (t • X) e) = fun _ ↦ e := by
+    funext t
+    have hg := mem_linearLieAlgebra_iff.mp hX t
+    have hu := (forall_exp_smul_mem_unitary_iff_mem_skewAdjoint X).mpr
+      (skewAdjoint.mem_iff.mpr hs) t
+    have hf := hfix _ hg
+    rw [expUnit_coe, ContinuousLinearMap.isometry_iff_adjoint_comp_self] at hf
+    apply hf
+    simpa only [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] using hu.1
+  have hd := X.hasDerivAt_exp_smul_apply 0 e
+  rw [h, zero_smul, exp_zero, one_apply_eq_self] at hd
+  exact hd.unique (hasDerivAt_const 0 e)
+
+/-- If every group element fixing the point is orthogonal, the infinitesimal
+stabilizer is skew-adjoint. -/
+theorem star_eq_neg_of_mem_linearLieAlgebra_of_apply_eq_zero
+    (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e → Isometry (g : V →L[ℝ] V))
+    (hX : X ∈ G.linearLieAlgebra) (h : X e = 0) : star X = -X := by
+  rw [← skewAdjoint.mem_iff, ← forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
+  intro t
+  have hg := mem_linearLieAlgebra_iff.mp hX t
+  have hu := (expUnit (t • X)).isUnit.mem_unitary_iff_star_mul_self
+  have hs := hstab _ hg
+  rw [expUnit_coe, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] at hu
+  rw [expUnit_coe, ContinuousLinearMap.isometry_iff_adjoint_comp_self] at hs
+  exact hu.mpr (hs (ContinuousLinearMap.exp_apply_of_apply_eq_zero (B := t • X) (by simp [h])))
+
+/-- If the isometries in the group are exactly the elements fixing `e`, a generator
+is skew-adjoint exactly when it annihilates `e`. -/
+theorem star_eq_neg_iff_apply_eq_zero_of_isometry
+    (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e ↔ Isometry (g : V →L[ℝ] V))
+    (hX : X ∈ G.linearLieAlgebra) : star X = -X ↔ X e = 0 :=
+  ⟨apply_eq_zero_of_mem_linearLieAlgebra_of_star_eq_neg (fun g hg ↦ (hstab g hg).mpr) hX,
+    star_eq_neg_of_mem_linearLieAlgebra_of_apply_eq_zero (fun g hg ↦ (hstab g hg).mp) hX⟩
+
+end Complete
+
+variable [FiniteDimensional ℝ V]
 
 local notation "𝔤" => Subgroup.linearLieSubalgebra G
 local notation "𝔨" => LieSubalgebra.skewAdjointSubalgebra 𝔤
 local notation "𝔭" => LieSubalgebra.selfAdjointSubmodule 𝔤
-
-/-! ### The kernel of evaluation -/
 
 /-- A skew-adjoint infinitesimal automorphism vanishes at any common fixed point of
 the orthogonal elements. -/
@@ -80,40 +130,25 @@ theorem apply_eq_zero_of_mem_skewAdjointSubalgebra
     (hfix : ∀ g ∈ G, Isometry (g : V →L[ℝ] V) → (g : V →L[ℝ] V) e = e)
     (hX : X ∈ 𝔨) : X e = 0 := by
   rw [LieSubalgebra.mem_skewAdjointSubalgebra] at hX
-  have h : (fun t : ℝ ↦ exp (t • X) e) = fun _ ↦ e := by
-    funext t
-    have hg := Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp hX.1 t
-    have hu := (forall_exp_smul_mem_unitary_iff_mem_skewAdjoint X).mpr
-      (skewAdjoint.mem_iff.mpr hX.2) t
-    have hf := hfix _ hg
-    rw [expUnit_coe, ContinuousLinearMap.isometry_iff_adjoint_comp_self] at hf
-    exact hf hu.1
-  have hd := X.hasDerivAt_exp_smul_apply 0 e
-  rw [h, zero_smul, exp_zero, one_apply_eq_self] at hd
-  exact hd.unique (hasDerivAt_const 0 e)
+  exact apply_eq_zero_of_mem_linearLieAlgebra_of_star_eq_neg hfix
+    (mem_linearLieSubalgebra_iff.mp hX.1) hX.2
 
 /-- If every group element fixing the point is orthogonal, the infinitesimal
 stabilizer is skew-adjoint. -/
 theorem mem_skewAdjointSubalgebra_of_apply_eq_zero
     (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e → Isometry (g : V →L[ℝ] V))
-    (hX : X ∈ 𝔤) (h : X e = 0) : X ∈ 𝔨 := by
-  rw [LieSubalgebra.mem_skewAdjointSubalgebra, ← skewAdjoint.mem_iff,
-    ← forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
-  refine ⟨hX, fun t ↦ ?_⟩
-  have hg := Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp hX t
-  have hu := (expUnit (t • X)).isUnit.mem_unitary_iff_star_mul_self
-  have hs := hstab _ hg
-  rw [expUnit_coe] at hu hs
-  rw [ContinuousLinearMap.isometry_iff_adjoint_comp_self] at hs
-  exact hu.mpr (hs (ContinuousLinearMap.exp_apply_of_apply_eq_zero (B := t • X) (by simp [h])))
+    (hX : X ∈ 𝔤) (h : X e = 0) : X ∈ 𝔨 :=
+  LieSubalgebra.mem_skewAdjointSubalgebra.mpr
+    ⟨hX, star_eq_neg_of_mem_linearLieAlgebra_of_apply_eq_zero hstab
+      (mem_linearLieSubalgebra_iff.mp hX) h⟩
 
 /-- When the stabilizer of the base point is the orthogonal subgroup, its Lie algebra
 is the kernel of evaluation. This requires no regularity of the group. -/
 theorem mem_skewAdjointSubalgebra_iff_apply_eq_zero_of_isometry
     (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e ↔ Isometry (g : V →L[ℝ] V))
-    (hX : X ∈ 𝔤) : X ∈ 𝔨 ↔ X e = 0 :=
-  ⟨apply_eq_zero_of_mem_skewAdjointSubalgebra (fun g hg ↦ (hstab g hg).mpr),
-    mem_skewAdjointSubalgebra_of_apply_eq_zero (fun g hg ↦ (hstab g hg).mp) hX⟩
+    (hX : X ∈ 𝔤) : X ∈ 𝔨 ↔ X e = 0 := by
+  rw [LieSubalgebra.mem_skewAdjointSubalgebra, and_iff_right hX]
+  exact star_eq_neg_iff_apply_eq_zero_of_isometry hstab (mem_linearLieSubalgebra_iff.mp hX)
 
 theorem injective_eval_selfAdjointSubmodule_of_isometry
     (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e → Isometry (g : V →L[ℝ] V)) :
