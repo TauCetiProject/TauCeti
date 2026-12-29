@@ -14,6 +14,7 @@ import TauCeti.Analysis.Analytic.ComplexPower
 import TauCeti.Analysis.Complex.PowerSeries.TaylorRemainder
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
+import TauCeti.NumberTheory.Bernoulli.Polynomials
 
 /-!
 # The Hurwitz kernel and its Bernoulli Taylor expansion
@@ -164,9 +165,7 @@ are `(-1) ^ n B_n(c) / n!`. -/
 @[simp]
 theorem iteratedDeriv_hurwitzKernel_zero (c : ℂ) (n : ℕ) :
     iteratedDeriv n (hurwitzKernel c) 0 = (-1) ^ n * aeval c (bernoulli n) := by
-  have h : (1 : ℂ) - c = aeval c (1 - X : ℚ[X]) := by simp
-  rw [iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub, h, ← aeval_comp, bernoulli_comp_one_sub_X]
-  simp
+  rw [iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub, aeval_bernoulli_one_sub]
 
 /-- The first derivative of the Hurwitz kernel at `t = 0`: `∂ₜ F_c(0) = 1 / 2 - c`. -/
 theorem deriv_hurwitzKernel_zero (c : ℂ) : deriv (hurwitzKernel c) 0 = 1 / 2 - c := by

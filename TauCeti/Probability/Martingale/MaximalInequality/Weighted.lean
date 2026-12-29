@@ -92,6 +92,9 @@ the supremum of the process over all times, in terms of the supremum of the norm
   weak-type Doob inequalities on a σ-finite filtration.
 * `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_le`: the strong Doob inequality for the supremum
   over all times of a martingale on a cover, for a countable time set.
+* `TauCeti.MartingaleOnCover.rpow_mul_measure_le_eLpNorm_sub_rpow`: the weak maximal inequality for
+  the error of approximating a martingale on a cover by the conditional expectations of an
+  integrable function.
 
 ## References
 
@@ -750,6 +753,24 @@ theorem eLorentzNorm_biSup_eNorm_le_eLpNorm [Countable ι] [SigmaFiniteFiltratio
       eLpNorm (f n) (ENNReal.ofReal p) μ := by
   have h := hf.eLorentzNorm_biSup_eNorm_withDensity_le_eLpNorm (n := n) 1 hp
   simpa only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] using h
+
+/-- **Weak maximal inequality for approximation by conditional expectations.** For `1 ≤ r < ∞`,
+the `Lʳ` error of approximating `f n` by an integrable `g` controls the measure of the event that
+the conditional expectations of `g` miss `f` by more than `ε` at some time `j ≤ n`. -/
+theorem rpow_mul_measure_le_eLpNorm_sub_rpow [Countable ι] [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) {g : Ω → E} (hg : Integrable g μ) {r : ℝ} (hr : 1 ≤ r) (ε : ℝ) :
+    ENNReal.ofReal ε ^ r *
+        μ {ω | ENNReal.ofReal ε < ⨆ j ≤ n, ‖f j ω - μ[g | ℱ j] ω‖ₑ} ≤
+      eLpNorm (f n - g) (ENNReal.ofReal r) μ ^ r := by
+  have hd := hf.sub (martingale_condExp g ℱ μ).martingaleOnCover
+  have hr0 : 0 < r := zero_lt_one.trans_le hr
+  have hweak := rpow_mul_measure_le_eLorentzNorm_top_rpow (μ := μ)
+    (f := fun ω ↦ ⨆ j ≤ n, ‖(f - fun j ↦ μ[g | ℱ j]) j ω‖ₑ) hr0 ε
+  simp only [eNorm_eq_self, Pi.sub_apply] at hweak
+  refine hweak.trans (ENNReal.rpow_le_rpow ?_ hr0.le)
+  exact (hd.eLorentzNorm_biSup_eNorm_le_eLpNorm hr).trans <|
+    ((hf.isRelativeCondExp le_rfl).sub hg.isRelativeCondExp_condExp
+      (hf.sigmaIntegrable le_rfl) hg.sigmaIntegrable).eLpNorm_le (ENNReal.one_le_ofReal.2 hr)
 
 end MartingaleOnCover
 

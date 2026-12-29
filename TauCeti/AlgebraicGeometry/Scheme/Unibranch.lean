@@ -29,7 +29,7 @@ local rings are integrally closed domains.
 
 ## References
 
-* [Stacks Project, Definition 15.108.1](https://stacks.math.columbia.edu/tag/0BPZ)
+* [Stacks Project, Definition 0BPZ](https://stacks.math.columbia.edu/tag/0BPZ)
 -/
 
 public section

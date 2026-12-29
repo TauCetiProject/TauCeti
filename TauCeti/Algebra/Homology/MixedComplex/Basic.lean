@@ -188,6 +188,16 @@ lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
   subst hj hj' hk
   exact M.d_B_add_B_d _
 
+/-- `b B = -B b`, for all indices with `i' = i + 1` and `j' = j + 1`. -/
+lemma neg_B_comp_d (M : MixedComplex C) (i i' j j' : ℤ) (hi : i + 1 = i') (hj : j + 1 = j') :
+    (-M.B i' j') ≫ M.complex.d j' j = M.complex.d i' i ≫ M.B i j := by
+  by_cases h : i + 1 = j
+  · obtain rfl : i' = j := by omega
+    have := M.d_B_add_B_d_of_eq (i := i') (j := i) (j' := j') (k := i') (by omega) (by omega) rfl
+    rw [Preadditive.neg_comp, eq_comm]
+    exact eq_neg_of_add_eq_zero_left this
+  · rw [M.shape_B i j h, M.shape_B i' j' (by omega), neg_zero, zero_comp, comp_zero]
+
 /-- Transporting along an equality of indices commutes with `B`, on the source. -/
 @[reassoc (attr := simp)]
 lemma XIsoOfEq_hom_comp_B (M : MixedComplex C) {i j : ℤ} (h : i = j) (k : ℤ) :

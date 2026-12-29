@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -43,6 +44,8 @@ step, the derivative 13.3.22 rewritten by one of the contiguous relations.
 ## Main results
 
 * `Complex.hasDerivAt_kummerULog`: `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`.
+* `Complex.hasDerivAt_kummerULog_log_add`: the derivative of `z ↦ L(a, b, log z + w)`, which is
+  DLMF 13.3.22 on every branch of `U`.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
@@ -225,6 +228,18 @@ theorem hasDerivAt_kummerULog (a b w : ℂ) :
       kummerULog_add_one_eq _ hc]
     ring
 
+/-- The derivative of a shifted branch of Tricomi's function: on the slit plane, for all `a`, `b`
+and `w`, `d/dz L(a, b, log z + w) = -a e^w L(a + 1, b + 1, log z + w)`. This is DLMF 13.3.22 for
+`z ↦ U(a, b, e^w z)`; at `w = ±πi`, where `e^w = -1`, the derivative of `U(a, b, e^{±πi} z)` is
+`a U(a + 1, b + 1, e^{±πi} z)`. -/
+theorem hasDerivAt_kummerULog_log_add (a b w : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => kummerULog a b (log t + w))
+      (-a * exp w * kummerULog (a + 1) (b + 1) (log z + w)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  refine ((hasDerivAt_kummerULog a b _).comp z ((hasDerivAt_log hz).add_const w)).congr_deriv ?_
+  rw [exp_add, exp_log hz₀]
+  field_simp
+
 /-! ### The principal branch -/
 
 /-- **The derivative of Tricomi's function** (DLMF 13.3.22):
@@ -341,7 +356,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_kummerU (n : ℕ) (a b : ℂ) :
         fun z => z ^ (a - 1) * kummerU a b z)
       (fun z => (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval (a - b + 1) *
         z ^ (a + n - 1) * kummerU (a + n) b z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) *
       z ^ (a + k - 1) * kummerU (a + k) b z) isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_kummerU b (a + k) hx).const_mul
@@ -417,7 +432,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ)
     EqOn ((fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
         fun z => z ^ (b - a - 1) * exp (-z) * kummerU a b z)
       (fun z => (-1) ^ n * z ^ (b - a + n - 1) * exp (-z) * kummerU (a - n) b z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (-1) ^ k * z ^ (b - a + k - 1) * exp (-z) * kummerU (a - k) b z)
     isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_kummerU b (a - k) hx).const_mul

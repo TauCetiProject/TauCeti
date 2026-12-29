@@ -16,6 +16,10 @@ An augmentation of a nonnegative chain complex in the first variable of a bifunc
 an augmentation of the total complex. It is a quasi-isomorphism if it is a quasi-isomorphism
 after applying the bifunctor with each term of the second complex fixed. This is the row
 comparison in Weibel's *An Introduction to Homological Algebra*, Theorem 2.7.2 and Lemma 2.7.3.
+
+Similarly, if the bifunctor `T` is exact in the second variable at every term of the complex `P` in
+the first variable, then it turns a quasi-isomorphism in the second variable into one of total
+complexes (`HomologicalComplex.quasiIso_mapBifunctorMap_id_left`).
 -/
 
 public section
@@ -127,5 +131,34 @@ theorem quasiIso_mapBifunctorAugmentation
     (𝟙 _) (mapBifunctor_augmentation_condition T π Q) (by simpa using hε)
 
 end QuasiIso
+
+section QuasiIsoMap
+
+variable {A B D : Type*} [Category A] [HasZeroMorphisms A] [Category B] [Preadditive B]
+  [CategoryWithHomology B] [Category D] [Abelian D]
+  (T : A ⥤ B ⥤ D) [T.PreservesZeroMorphisms] [∀ X, (T.obj X).Additive]
+  {K L : ChainComplex B ℕ} (φ : K ⟶ L) [QuasiIso φ]
+
+/-- If `T(X, -)` is exact for the terms `X = P.X p` of a complex `P`, it turns a quasi-isomorphism
+in the second variable into one of total complexes. -/
+theorem quasiIso_mapBifunctorMap_id_left (P : ChainComplex A ℕ)
+    (hP : ∀ p, (T.obj (P.X p)).PreservesHomology) :
+    QuasiIso (mapBifunctorMap (𝟙 P) φ T (.down ℕ)) := by
+  rw [mapBifunctorMap, ← HomologicalComplex₂.quasiIso_total_map_flip_iff]
+  refine HomologicalComplex₂.quasiIso_total_map_of_rows _ fun p ↦ ?_
+  rw [← HomologicalComplex₂.quasiIso_flipFunctor_map_f_iff,
+    HomologicalComplex₂.quasiIso_flipFunctor_map_flipFunctor_map_f_iff]
+  have := hP p
+  have h : QuasiIso (((T.obj (P.X p)).mapHomologicalComplex (.down ℕ)).map φ) :=
+    quasiIso_map_of_preservesHomology φ _
+  have hφ : (((T.mapBifunctorHomologicalComplex (.down ℕ) (.down ℕ)).map (𝟙 P)).app K ≫
+      ((T.mapBifunctorHomologicalComplex (.down ℕ) (.down ℕ)).obj P).map φ).f p =
+      ((T.obj (P.X p)).mapHomologicalComplex (.down ℕ)).map φ := by
+    ext q
+    simp
+  rw [hφ]
+  exact h
+
+end QuasiIsoMap
 
 end HomologicalComplex

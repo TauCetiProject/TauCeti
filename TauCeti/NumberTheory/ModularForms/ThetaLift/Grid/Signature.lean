@@ -247,4 +247,18 @@ theorem exists_gridIndex_diag_equiv (r t j k m : ℕ) (ht : 0 < t) (hm : Even m)
     omega
   exact Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq hcard hneg
 
+/-- On the subdiagonal and at offset zero, the enlarged node `(j, j + 1)` and the ordinary node
+`(j + 1, j)` have the same rank and the same number of negative entries whenever `t > 0`, so a
+bijection of their index types preserves signs. -/
+theorem exists_gridIndex_subdiag_equiv (r t j k : ℕ) (ht : 0 < t) :
+    ∃ e : GridIndex true r t j (j + 1) ≃ GridIndex false r t (j + 1) j,
+      gridSign k 0 ∘ e = gridSign k 0 := by
+  refine Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq ?_ ?_
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
+    simp [GridIndex, Nat.card_eq_fintype_card]
+    ring
+  · rw [occCount_gridSign_neg_one, occCount_gridSign_neg_one]
+    simp only [Bool.toNat_true, Bool.toNat_false, Nat.add_zero]
+    omega
+
 end TauCeti.ThetaLift

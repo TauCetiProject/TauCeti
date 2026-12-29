@@ -250,17 +250,16 @@ private theorem mul_add_mul_add_add_le {κ C KG Kh F U : ℝ} (hκ : 0 ≤ κ) (
     nlinarith [mul_nonneg hC hKG, mul_nonneg hC hF, mul_nonneg hC hU]) hκ
 
 /-- **The `C^{1,β}` estimate near a boundary point with a datum in a Morrey space.** Let `x` be a
-frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near which `Ω` is, in rigid coordinates
-centred at `x`, the region above the graph of a `C¹` function with `α`-Hölder derivative,
-`0 < α < 1`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`. Then there is a ball
-`B(x, ρ)` and a constant `κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, with
-the following property. Let `a` be uniformly elliptic on `closure Ω` with constants `λ, Λ` and
-`α`-Hölder there with constant `K_a ≤ M`, let `G` be `α`-Hölder on `closure Ω` with constant
-`K_G`, let `f ∈ L^q(Ω)`, and let `h` be a.e.-strongly measurable on `Ω` with Morrey norm
-`‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution `u ∈ H¹₀(Ω)` of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
-`Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
-`B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + K_h + ‖u‖_{H¹(Ω)}`.
+frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near which `Ω` is, in rigid coordinates centred
+at `x`, the region above the graph of a `C¹` function with `α`-Hölder derivative, `0 < α < 1`. Let
+`0 < β ≤ α`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`. Then there is a ball `B(x, ρ)` and a constant
+`κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, with the following property. Let
+`a` be uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant
+`K_a ≤ M`, let `G` be `α`-Hölder on `closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h`
+be a.e.-strongly measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every
+weak solution `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost
+everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by
+`κ Q` on `B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + K_h + ‖u‖_{H¹(Ω)}`.
 
 For `h = 0` this is `exists_holderOnWith_gradient_ball_inter_closure_of_graph`. The Morrey datum
 reaches the full exponent `β = α`, which an `L^q` datum reaches only for
@@ -268,7 +267,7 @@ reaches the full exponent `β = α`, which an `L^q` datum reaches only for
 `d ∈ L^{1, n + α}(Ω)` enters the estimate. -/
 theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     {x : EuclideanSpace ℝ (Fin (n + 1))}
@@ -300,7 +299,7 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPo
   have hα : 0 < α := hβ.trans_le hβα
   obtain ⟨C, hC⟩ := exists_holderWith_and_setIntegral_inner_add_gradient_eq (n := n) hα hα1
   obtain ⟨ρ, hρ, κ, H⟩ := exists_holderOnWith_gradient_ball_inter_closure_of_graph hβ
-    (hβα.trans_lt hα1) hβα hq hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
+    (hβα.trans_lt hα1) hβα hq hβq hex hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
   refine ⟨ρ, hρ, κ * (1 + C), fun {u a G f h Ka KG Kh} hell hKa hKaM hKG hf hh hhM hu => ?_⟩
   obtain ⟨Hf, hHf, hHeq⟩ := hC hΩ hh hhM
   -- `u` solves the equation with the field `G + H_f` and the scalar datum `f` alone.
@@ -317,7 +316,7 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPo
 
 /-- **The global Schauder estimate with a datum in a Morrey space.** Let `Ω ⊆ ℝ^{n+1}` be a
 bounded open set with `C^{1,α}` boundary, `0 < α < 1`, as in
-`exists_holderOnWith_gradient_closure_of_isBounded`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and
+`exists_holderOnWith_gradient_closure_of_isBounded`. Let `0 < β ≤ α`, `0 < q ≤ ∞` and
 `β ≤ 1 - (n + 1) / q`, and fix `λ`, `Λ` and `M`. There is a constant `C` such that for every
 `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` weakly in `Ω`, where on `closure Ω` the
 coefficient `a` is uniformly elliptic with constants `λ, Λ` and `α`-Hölder with constant
@@ -331,7 +330,7 @@ For `h = 0` this is `exists_holderOnWith_gradient_closure_of_isBounded`; the Mor
 the full exponent `β = α`. -/
 theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α)
-    (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -491,17 +490,16 @@ theorem
     ring
   rwa [hQ] at h
 
-/-- **The `C^{1,β}` estimate near a boundary point with a datum in a Morrey space, normalized by
-the ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near
-which `Ω` is, in rigid coordinates centred at `x`, the region above the graph of a `C¹` function
-with `α`-Hölder derivative, `0 < α < 1`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and
-`β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`,
-depending only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property.
-Let `a` be uniformly elliptic on `closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder
-there with constant `K_a ≤ M λ`, let `G` be `α`-Hölder on `closure Ω` with constant `K_G`, let
-`f ∈ L^q(Ω)`, and let `h` be a.e.-strongly measurable on `Ω` with Morrey norm
-`‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution `u ∈ H¹₀(Ω)` of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
+/-- **The `C^{1,β}` estimate near a boundary point with a datum in a Morrey space, normalized by the
+ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near which
+`Ω` is, in rigid coordinates centred at `x`, the region above the graph of a `C¹` function with
+`α`-Hölder derivative, `0 < α < 1`. Let `0 < β ≤ α`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix
+`ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`, depending only on the chart,
+`n`, `α`, `β`, `q`, `ratio` and `M`, with the following property. Let `a` be uniformly elliptic on
+`closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder there with constant `K_a ≤ M λ`, let
+`G` be `α`-Hölder on `closure Ω` with constant `K_G`, let `f ∈ L^q(Ω)`, and let `h` be a.e.-strongly
+measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution
+`u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
 `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
 `B(x, ρ) ∩ closure Ω`, where `Q = (K_G + ‖f‖_{L^q(Ω)} + K_h) / λ + ‖u‖_{H¹(Ω)}`.
 
@@ -509,7 +507,7 @@ Compare `exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormP
 constant depends on `λ`, `Λ` and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le_of_le_mul
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     {x : EuclideanSpace ℝ (Fin (n + 1))}
@@ -552,7 +550,7 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPo
 
 /-- **The global Schauder estimate with a datum in a Morrey space, normalized by the ellipticity
 constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, `0 < α < 1`, as in
-`exists_holderOnWith_gradient_closure_of_isBounded`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and
+`exists_holderOnWith_gradient_closure_of_isBounded`. Let `0 < β ≤ α`, `0 < q ≤ ∞` and
 `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There is a constant `C`, depending only on `Ω`,
 its charts, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property.
 
@@ -567,7 +565,7 @@ Compare `exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le`,
 depends on `λ`, `Λ` and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of_le_mul
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β)
-    (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),

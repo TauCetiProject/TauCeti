@@ -40,7 +40,7 @@ divisor attached to `T` to the divisor attached to `σ T`
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.1(e).
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.1(d).
 -/
 
 public section
@@ -95,7 +95,7 @@ theorem divisorGaloisAction_weilPairingDivisor (σ : K ≃ₐ[F] K) {n : ℤ} (h
 
 variable (N : ℕ) [NeZero N] (hN : (N : K) ≠ 0)
 
-/-- **The Weil pairing is Galois-equivariant** (Silverman III.8.1(e)): for an `F`-automorphism `σ`
+/-- **The Weil pairing is Galois-equivariant** (Silverman III.8.1(d)): for an `F`-automorphism `σ`
 of a separably closed field `K` in which `N` is invertible, `e_N(σ S, σ T) = σ (e_N(S, T))`. -/
 @[simp]
 -- `torsionGaloisAction` acts on `AddSubgroup.torsionBy`, which Mathlib defines as

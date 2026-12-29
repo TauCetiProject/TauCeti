@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Analysis.Normed.Ring.Completion
 import TauCeti.Analysis.Normed.Ring.IsBounded
 
 /-!
@@ -298,12 +299,10 @@ theorem existsUnique_completion_lift [NormedRing B] [CompleteSpace B] (g : ∀ i
     (hg : ∀ i j h a, g j (f i j h a) = g i a) (hgn : ∀ i a, ‖g i a‖ ≤ ‖a‖) :
     ∃! φ : Completion (SeminormedDirectLimit f hf) →+* B,
       (∀ x, ‖φ x‖ ≤ ‖x‖) ∧ ∀ i a, φ (of f hf i a) = g i a := by
-  have hl := RingHom.continuous_of_norm_le (norm_lift_le (hf := hf) g hg hgn)
-  refine ⟨Completion.extensionHom (lift g hg) hl, ⟨fun x ↦ ?_, fun i a ↦ ?_⟩, ?_⟩
-  · induction x using Completion.induction_on with
-    | hp => exact isClosed_le Completion.continuous_extension.norm continuous_norm
-    | ih z => simpa only [Completion.extensionHom_coe, Completion.norm_coe] using
-        norm_lift_le g hg hgn z
+  have hn := norm_lift_le (hf := hf) g hg hgn
+  have hl := RingHom.continuous_of_norm_le hn
+  refine ⟨Completion.extensionHom (lift g hg) hl,
+    ⟨Completion.norm_extensionHom_le hn, fun i a ↦ ?_⟩, ?_⟩
   · rw [Completion.extensionHom_coe, lift_of]
   · rintro ψ ⟨hψ, hψg⟩
     refine RingHom.coe_inj
