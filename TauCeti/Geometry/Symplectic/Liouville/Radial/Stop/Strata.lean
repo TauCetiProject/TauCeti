@@ -123,17 +123,20 @@ noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
   right_inv p := Subtype.ext <| (prodDirection_normalize _ _).trans
     (normalize_eq_self_of_norm_eq_one (mem_productStop.mp (mem_mixedStratum.mp p.property).1).1)
   continuous_toFun := by
-    refine .subtype_mk (continuous_iff_continuousAt.mpr fun q ↦ ?_) _
-    simp only [prodDirection_def]
-    exact Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) q) fun e ↦
+    have hq (q : ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ) :
+        ((q.1 : E), exp q.2.2 • (q.2.1 : F)) ≠ 0 := fun e ↦
       ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)
+    refine .subtype_mk ?_ _
+    simp only [prodDirection_def]
+    exact (normalizeToSphere _ (by fun_prop) hq).continuous.subtypeVal.congr
+      (coe_normalizeToSphere_apply _ _ hq)
   continuous_invFun := by
     have hp (p : ↥(mixedStratum s t)) := (mem_mixedStratum.mp p.property).2
     refine .prodMk (.subtype_mk ?_ _) (.prodMk (.subtype_mk ?_ _) ?_)
-    · exact continuous_iff_continuousAt.mpr fun p ↦
-        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) (hp p).1
-    · exact continuous_iff_continuousAt.mpr fun p ↦
-        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) (hp p).2
+    · exact (normalizeToSphere _ (by fun_prop) fun p ↦ (hp p).1).continuous.subtypeVal.congr
+        (coe_normalizeToSphere_apply _ _ _)
+    · exact (normalizeToSphere _ (by fun_prop) fun p ↦ (hp p).2).continuous.subtypeVal.congr
+        (coe_normalizeToSphere_apply _ _ _)
     · exact .log (.div (by fun_prop) (by fun_prop) fun p ↦ norm_ne_zero_iff.mpr (hp p).1)
         fun p ↦ div_ne_zero (norm_ne_zero_iff.mpr (hp p).2) (norm_ne_zero_iff.mpr (hp p).1)
 

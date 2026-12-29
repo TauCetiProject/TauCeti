@@ -40,20 +40,23 @@ theorem closure_mixedStratum_eq_iff (s : Set E) (t : Set F) :
       singleton_nonempty, univ_nonempty] at hn
     tauto
   · intro h
+    -- A limit of mixed directions with fixed stopped inputs lies in the closure.
+    have key {l : Filter ℝ} [l.NeBot] {x : E} {y : F} {z : E × F}
+        (hx : x ∈ Metric.sphere 0 1 ∩ s) (hy : y ∈ Metric.sphere 0 1 ∩ t)
+        (hl : Tendsto (fun r ↦ prodDirection (x, y, r)) l (𝓝 z)) :
+        z ∈ closure (prodDirection ''
+          ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ)) :=
+      mem_closure_of_tendsto hl (.of_forall fun r ↦ ⟨(x, y, r), ⟨hx, hy, trivial⟩, rfl⟩)
     refine Subset.antisymm (closure_mono subset_union_right)
       (closure_minimal (union_subset (union_subset ?_ ?_) subset_closure) isClosed_closure)
     · rintro ⟨x, z⟩ ⟨hx, (rfl : z = 0)⟩
       obtain ⟨y, hy⟩ := h.mp ⟨x, hx⟩
-      have hn : ‖x‖ = 1 := by simpa using hx.1
-      have hl := tendsto_prodDirection_atBot (norm_ne_zero_iff.mp (hn.trans_ne one_ne_zero)) y
-      rw [normalize_eq_self_of_norm_eq_one hn] at hl
-      exact mem_closure_of_tendsto hl (.of_forall fun r ↦ ⟨(x, y, r), ⟨hx, hy, trivial⟩, rfl⟩)
+      simpa only [normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hx.1)] using
+        key hx hy (tendsto_prodDirection_atBot (ne_zero_of_mem_unit_sphere ⟨x, hx.1⟩) y)
     · rintro ⟨z, y⟩ ⟨(rfl : z = 0), hy⟩
       obtain ⟨x, hx⟩ := h.mpr ⟨y, hy⟩
-      have hn : ‖y‖ = 1 := by simpa using hy.1
-      have hl := tendsto_prodDirection_atTop x (norm_ne_zero_iff.mp (hn.trans_ne one_ne_zero))
-      rw [normalize_eq_self_of_norm_eq_one hn] at hl
-      exact mem_closure_of_tendsto hl (.of_forall fun r ↦ ⟨(x, y, r), ⟨hx, hy, trivial⟩, rfl⟩)
+      simpa only [normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hy.1)] using
+        key hx hy (tendsto_prodDirection_atTop x (ne_zero_of_mem_unit_sphere ⟨y, hy.1⟩))
 
 end Radial
 end TauCeti
