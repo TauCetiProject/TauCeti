@@ -30,7 +30,8 @@ parameters of the two models, which need not agree: moving a model to another ph
 (`TauCeti.BrownModel.changePhantom`) does not change its isomorphism
 (`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`, proved with Brown's theorem in
 `TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology`), nor the augmentations of its
-comparison (`TauCeti.BrownModel.augmentation_changePhantom_comparison`).
+comparison (`TauCeti.BrownModel.augmentation_changePhantom_comparison`, in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Basic`).
 This applies to the Barraud–Cornea cocycles of Morse functions, which are cocycles of many Brown
 models: one for each choice of chains on the Latour cells.
 
@@ -71,15 +72,6 @@ universe u
 
 variable {B : Type u} [TopologicalSpace B] {b : B} {H H' : Type*} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
-
-/-- Moving a Brown model to another phantom parameter (`TauCeti.BrownModel.changePhantom`) does
-not change the augmentations of its comparison. -/
-@[simp]
-theorem augmentation_changePhantom_comparison (N : BrownModel B b H' R P ind) (x : P) :
-    cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
-      cubicalChainModuleAugmentation (MoorePathFrom B b) H' R (N.comparison x) := by
-  rw [changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
-    cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap]
 
 /-- A continuation cocycle with the rows of the identity sends the comparison of every Brown model
 on its generators to itself. -/
