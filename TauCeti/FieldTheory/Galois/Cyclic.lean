@@ -248,7 +248,7 @@ theorem AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one {F L E : Type*} [Field F] [Fi
     rw [← restrictNormal_commutes]
     exact congrArg (algebraMap L E) (AlgEquiv.congr_fun hres x)
   let ρ : Gal(E/L) := ofCommutes (τ ^ p ^ n).toRingEquiv hfix
-  have hρτ : ⇑ρ = ⇑(τ ^ p ^ n) := rfl
+  have hρτ : ⇑ρ = ⇑(τ ^ p ^ n) := funext (ofCommutes_apply _ hfix)
   have hρ : ρ ^ p = 1 := orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard _).trans <|
     hE ▸ TauCeti.natCard_algEquiv_dvd_finrank L E
   refine orderOf_eq_prime_pow hτ ?_

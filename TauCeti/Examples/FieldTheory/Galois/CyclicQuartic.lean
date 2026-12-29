@@ -13,8 +13,8 @@ import TauCeti.RingTheory.Norm.Quadratic
 # Imaginary quadratic extensions are not contained in cyclic quartic extensions
 
 Let `K` be an ordered field and `L = K(√d)` with `d < 0`. The norms from `L` are the elements
-`u ^ 2 - v ^ 2 * d`, so they are nonnegative, and the primitive square root of unity `-1` is not
-one of them. By `TauCeti.exists_norm_eq_of_isCyclic`, the extension `L / K` is not contained in a
+`u ^ 2 - v ^ 2 * d`, so they are nonnegative, and `-1`, a square root of unity, is not one of
+them. By `TauCeti.exists_norm_eq_of_isCyclic`, the extension `L / K` is not contained in a
 cyclic extension of degree four. For `K = ℚ` and `d = -1` this says that `ℚ(i)` is not contained in
 a cyclic quartic extension of `ℚ`, because `-1` is not a sum of two rational squares.
 -/
@@ -40,7 +40,7 @@ theorem not_isCyclic_of_sq_eq_of_neg {K L M : Type*} [Field K] [LinearOrder K]
     rw [Algebra.IsQuadraticExtension.finrank_eq_two K L] at this
     omega
   obtain ⟨b, hb⟩ := exists_norm_eq_of_isCyclic (K := K) (L := L) (M := M) (ζ := -1)
-    (hLM ▸ IsPrimitiveRoot.neg_one 0 (by norm_num))
+    (by norm_num [hLM])
   have hxK : x ∉ Set.range (algebraMap K L) := by
     rintro ⟨r, rfl⟩
     rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx

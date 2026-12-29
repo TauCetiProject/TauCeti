@@ -66,8 +66,8 @@ characteristic `p` there is no obstruction
 * `TauCeti.X_pow_sub_C_irreducible_of_isPrimitiveRoot`: `Xⁿ - b` is then irreducible, and
   `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime_of_isPrimitiveRoot`,
   `TauCeti.X_pow_sub_C_irreducible_iff_of_isPrimitiveRoot` are the resulting criteria.
-* `TauCeti.exists_norm_eq_of_isCyclic`: if `M / K` is cyclic and `L` is an intermediate field, a
-  primitive `[M : L]`-th root of unity in `K` is a norm from `L`.
+* `TauCeti.exists_norm_eq_of_isCyclic`: if `M / K` is cyclic and `L` is an intermediate field, an
+  `[M : L]`-th root of unity in `K` is a norm from `L`.
 * `TauCeti.exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq`: Albert's criterion.
 
 ## References
@@ -359,11 +359,11 @@ universe u
 
 omit hζ in
 /-- **A root of unity is a norm.** Let `M / K` be a cyclic extension and `L` an intermediate field.
-If `K` contains a primitive `[M : L]`-th root of unity `ζ`, then `ζ` is the norm of an element of
-`L`. -/
+If `ζ ∈ K` is an `[M : L]`-th root of unity, not necessarily primitive, then `ζ` is the norm of an
+element of `L`. -/
 theorem exists_norm_eq_of_isCyclic {M : Type*} [Field M] [Algebra K M] [Algebra L M]
     [IsScalarTower K L M] [IsGalois K M] [IsCyclic Gal(M/K)]
-    (hζ : IsPrimitiveRoot ζ (finrank L M)) : ∃ b : L, Algebra.norm K b = ζ := by
+    (hζ : ζ ^ finrank L M = 1) : ∃ b : L, Algebra.norm K b = ζ := by
   obtain ⟨τ, hτ⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic Gal(M/K)›
   have : FiniteDimensional K M := IsGalois.finiteDimensional_of_zpowers_eq_top τ hτ
   have : FiniteDimensional K L := .left K L M
@@ -371,13 +371,14 @@ theorem exists_norm_eq_of_isCyclic {M : Type*} [Field M] [Algebra K M] [Algebra 
   have : IsGalois L M := .tower_top_of_isGalois K L M
   have : IsAbelianGalois K M := ⟨⟩
   have : IsAbelianGalois K L := .tower_bot K L M
+  have hζ0 : ζ ≠ 0 := ne_zero_pow finrank_pos.ne' (hζ ▸ one_ne_zero)
   -- `ρ = τ ^ [L : K]` generates `Gal(M/L)`.
   set ρ : Gal(M/L) := τ.relativeGenerator L hτ with hρ
   have hρtop : Subgroup.zpowers ρ = ⊤ := τ.zpowers_relativeGenerator L hτ
   -- The norm of `ζ` from `M` to `L` is `ζ ^ [M : L] = 1`, so `ζ = ρ y / y` for some `y ≠ 0`.
   obtain ⟨y, hy⟩ := (exists_smul_div_eq_iff_norm_eq_one ((Subgroup.eq_top_iff' _).1 hρtop)
-    (x := Units.mk0 (algebraMap L M (algebraMap K L ζ)) (by simpa using hζ.ne_zero finrank_pos.ne'))
-    ).2 (by rw [Units.val_mk0, Algebra.norm_algebraMap, ← map_pow, hζ.pow_eq_one, map_one])
+    (x := Units.mk0 (algebraMap L M (algebraMap K L ζ)) (by simpa using hζ0))).2 (by
+      rw [Units.val_mk0, Algebra.norm_algebraMap, ← map_pow, hζ, map_one])
   have hρy : ρ y = algebraMap K M ζ * y := by
     simpa [div_eq_iff, Units.ext_iff, ← IsScalarTower.algebraMap_apply] using hy
   -- `τ y / y` is fixed by `ρ`, because `ρ` commutes with `τ`, so it is an element `b` of `L`.
@@ -385,7 +386,7 @@ theorem exists_norm_eq_of_isCyclic {M : Type*} [Field M] [Algebra K M] [Algebra 
     simp only [hρ, AlgEquiv.relativeGenerator_apply, ← AlgEquiv.mul_apply, ← pow_succ, ← pow_succ']
   obtain ⟨b, hb⟩ := (τ.relativeGenerator_apply_eq_self_iff L hτ (τ y / y)).1 (by
     rw [← hρ, map_div₀, hcomm, hρy, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by
-      simpa using hζ.ne_zero finrank_pos.ne')])
+      simpa using hζ0)])
   -- The norm of `b` is the factor by which `τ ^ [L : K] = ρ` multiplies `y`.
   have hσ : orderOf (τ.restrictNormal L) = finrank K L :=
     AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers <| (Subgroup.eq_top_iff' _).1 <|
@@ -417,9 +418,8 @@ private theorem pow_ne_of_apply_eq_pow_mul {p : ℕ} [Fact p.Prime] (hζ : IsPri
     rw [← pow_mul, hζ.pow_eq_one_iff_dvd]
     exact dvd_mul_of_dvd_right (dvd_pow_self p hn) i
   have hN := congrArg (Algebra.norm K) ((eq_div_iff (mul_ne_zero hb0 he0)).1 hi)
-  rw [← map_pow, map_mul, map_mul, Algebra.norm_algebraMap, hb, Algebra.norm_eq_of_algEquiv, h,
-    hζi, one_mul] at hN
-  exact hζ.ne_one hp.one_lt ((mul_eq_right₀ (Algebra.norm_ne_zero_iff.2 he0)).1 hN)
+  rw [← map_pow, map_mul, Algebra.norm_algebraMap, h, Algebra.norm_eq_of_algEquiv] at hN
+  exact hζ.ne_one hp.one_lt (by simpa [hζi, hb, he0] using hN)
 
 omit hζ in
 /-- **Albert's criterion.** Let `K` contain a primitive `p`-th root of unity `ζ`, for a prime `p`,
@@ -439,7 +439,7 @@ theorem exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq {p : ℕ} [Fact p
     have hLM : finrank L M = p := by
       rw [← finrank_mul_finrank K L, h, pow_succ] at hM
       exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos n) hM
-    exact exists_norm_eq_of_isCyclic (L := L) (M := M) (hLM ▸ hζ)
+    exact exists_norm_eq_of_isCyclic (L := L) (M := M) (hLM ▸ hζ.pow_eq_one)
   obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(L/K))
   have hb0 : b ≠ 0 := by
     rintro rfl

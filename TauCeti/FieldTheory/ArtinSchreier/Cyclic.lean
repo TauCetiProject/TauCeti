@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Galois.Trace
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.Trace.CharP
 
@@ -72,12 +73,10 @@ theorem exists_pow_sub_self_mem_range_and_adjoin_eq_top [Fact p.Prime] [IsGalois
   rw [sub_eq_iff_eq_add'] at hy
   have hfix : g (y ^ p - y) = y ^ p - y := by
     rw [map_sub, map_pow, hy, add_pow_char, one_pow, add_sub_add_right_eq_sub]
-  refine ⟨y, (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix,
-    ?_⟩
   -- The degree is prime and `y` is not fixed by `g`, so `y` generates `L`.
-  have := IntermediateField.isSimpleOrder_of_finrank_prime K L (h ▸ hp)
-  refine (eq_bot_or_eq_top K⟮y⟯).resolve_left fun hbot ↦ ?_
-  obtain ⟨r, rfl⟩ := IntermediateField.adjoin_simple_eq_bot_iff.1 hbot
+  refine ⟨y, (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix,
+    IntermediateField.adjoin_simple_eq_top_of_finrank_prime (h ▸ hp) fun hbot ↦ ?_⟩
+  obtain ⟨r, rfl⟩ := _root_.IntermediateField.mem_bot.1 hbot
   exact one_ne_zero (left_eq_add.1 ((g.commutes r).symm.trans hy))
 
 /-- **Cyclic extensions of degree `p` in characteristic `p`.** An extension `L / K` of degree
@@ -100,9 +99,9 @@ theorem isCyclic_tfae [FiniteDimensional K L] (h : finrank K L = p) :
     obtain ⟨c, hc⟩ := exists_zmod_eq_of_pow_eq_self
       ((algebraMap K L).comp (ZMod.castHom dvd_rfl K)) (y - algebraMap K L w) (by
         rw [← sub_eq_zero, sub_algebraMap_pow_sub_self_eq, hw, ha, sub_self])
-    rw [← h, ← IntermediateField.bot_eq_top_iff_finrank_eq_one, ← hy, eq_comm,
-      IntermediateField.adjoin_simple_eq_bot_iff, ← sub_add_cancel y (algebraMap K L w), ← hc]
-    exact add_mem (IntermediateField.algebraMap_mem _ _) (IntermediateField.algebraMap_mem _ _)
+    refine h ▸ IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot hy ?_
+    rw [← sub_add_cancel y (algebraMap K L w), ← hc]
+    exact add_mem (algebraMap_mem _ _) (algebraMap_mem _ _)
   tfae_have 2 → 1
   | ⟨a, _, _⟩ => ⟨.of_separable_splitting_field (separable_X_pow_sub_X_sub_C p a),
       isCyclic_aut_of_prime_finrank (h ▸ hp)⟩
@@ -137,9 +136,8 @@ theorem exists_isCyclic_finrank_eq_pow_succ [Fact p.Prime] {L : Type u} [Field L
         linear_combination hc)
     have htr := congrArg (Algebra.trace K L) hj
     rw [RingHom.comp_apply, Algebra.trace_algebraMap, h, map_sub, map_sub,
-      Algebra.trace_eq_of_algEquiv, hb, sub_self, zero_sub, nsmul_eq_mul, Nat.cast_pow,
-      CharP.cast_eq_zero, zero_pow hn, zero_mul] at htr
-    exact one_ne_zero (neg_eq_zero.1 htr.symm)
+      Algebra.trace_eq_of_algEquiv, hb] at htr
+    simp [hn] at htr
   let f : L[X] := X ^ p - X - C c
   have : Fact (Irreducible f) := ⟨irreducible_X_pow_sub_X_sub_C p hirr⟩
   have hroot : AdjoinRoot.root f ^ p - AdjoinRoot.root f = AdjoinRoot.of f c :=
