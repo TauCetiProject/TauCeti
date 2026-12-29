@@ -10,11 +10,11 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.FormRadical
 /-!
 # The equivariant endomorphisms of a Specht module
 
-Let `k` be an integral domain over which the tabloid form is not zero on the Specht module `S^μ`,
-that is, the form radical of `S^μ` is proper.  Every endomorphism of `S^μ` that commutes with the
-symmetric-group action is then scalar.  Equivalently, the endomorphism algebra of `S^μ` is `k`.
-The Specht module itself may be reducible, for instance for `μ = (2, 1)` over a field of
-characteristic three.
+Let `k` be a commutative ring in which nonzero factors cancel.  Suppose the tabloid form is not
+zero on the Specht module `S^μ`, or equivalently that its form radical is proper.  This already
+excludes the zero ring.  Every endomorphism of `S^μ` that commutes with the symmetric-group action
+is then scalar.  Equivalently, the endomorphism algebra of `S^μ` is `k`.  The Specht module itself
+may be reducible, for instance for `μ = (2, 1)` over a field of characteristic three.
 
 When `k` is a field and `S^μ` is moreover irreducible, this gives its absolute irreducibility.
 Over `k = ℚ`, where the form radical is zero (`TauCeti.spechtFormRadical_eq_bot`), it is the
@@ -50,10 +50,11 @@ namespace TauCeti
 
 open YoungTableau
 
-variable {k : Type*} [CommRing k] [IsDomain k]
+variable {k : Type*} [CommRing k] [IsCancelMulZero k]
 
-/-- **The equivariant endomorphisms of the diagram-indexed Specht representation are the scalars**,
-over any integral domain over which it is not contained in its orthogonal complement. -/
+/-- Over a commutative ring in which nonzero factors cancel, the diagram-indexed Specht
+representation has only scalar equivariant endomorphisms when it is not contained in its
+orthogonal complement. -/
 theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective {μ : YoungDiagram}
     (h : ¬ spechtSubrepresentation (R := k) μ ≤
       orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ)) :
@@ -89,8 +90,8 @@ theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective {μ : Young
 
 variable {n : ℕ} {μ : n.Partition}
 
-/-- **The equivariant endomorphisms of a Specht module are the scalars** over an integral domain
-when its form radical is proper. -/
+/-- **The equivariant endomorphisms of a Specht module are the scalars** over a commutative ring
+in which nonzero factors cancel, provided its form radical is proper. -/
 theorem algebraMap_intertwiningMap_spechtModule_bijective
     (h : spechtFormRadical (R := k) μ ≠ ⊤) :
     Function.Bijective (algebraMap k (Representation.IntertwiningMap (spechtModule (R := k) μ).ρ
@@ -101,16 +102,16 @@ theorem algebraMap_intertwiningMap_spechtModule_bijective
     (cyclicSubrepresentation_spechtModule_polytabloid_eq_top t)
     (spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero.not.mp h)
 
-/-- The algebra of intertwining endomorphisms of a Specht module over an integral domain `k` is
-isomorphic to `k` when its form radical is proper. -/
+/-- Over a commutative ring `k` in which nonzero factors cancel, the algebra of intertwining
+endomorphisms of a Specht module is isomorphic to `k` when its form radical is proper. -/
 noncomputable def spechtModuleIntertwiningEndAlgEquiv (h : spechtFormRadical (R := k) μ ≠ ⊤) :
     Representation.IntertwiningMap (spechtModule (R := k) μ).ρ (spechtModule (R := k) μ).ρ
       ≃ₐ[k] k :=
   (AlgEquiv.ofBijective (Algebra.ofId k _)
     (algebraMap_intertwiningMap_spechtModule_bijective h)).symm
 
-/-- The algebra of `k[S_n]`-linear endomorphisms of a Specht module over an integral domain `k` is
-isomorphic to `k` when its form radical is proper. -/
+/-- Over a commutative ring `k` in which nonzero factors cancel, the algebra of `k[S_n]`-linear
+endomorphisms of a Specht module is isomorphic to `k` when its form radical is proper. -/
 noncomputable def spechtModuleEndAlgEquiv (h : spechtFormRadical (R := k) μ ≠ ⊤) :
     Module.End (MonoidAlgebra k (Equiv.Perm (Fin n)))
       (_root_.Representation.asModule (spechtModule (R := k) μ).ρ) ≃ₐ[k] k :=
