@@ -176,6 +176,13 @@ theorem MeasureTheory.isStronglyPredictable_const (ℱ : Filtration ι m) (c : E
     IsStronglyPredictable ℱ (fun _ _ ↦ c : ι → Ω → E) :=
   stronglyMeasurable_const
 
+/-- A finite sum of strongly predictable processes is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.finsetSum [AddCommMonoid E] [ContinuousAdd E]
+    {κ : Type*} {s : Finset κ} {X : κ → ι → Ω → E} (hX : ∀ k ∈ s, IsStronglyPredictable ℱ (X k)) :
+    IsStronglyPredictable ℱ (∑ k ∈ s, X k) :=
+  Finset.sum_induction _ (IsStronglyPredictable ℱ) (fun _ _ ↦ .add)
+    (isStronglyPredictable_const ℱ 0) hX
+
 /-- The pointwise inverse of a strongly predictable process is strongly predictable. -/
 @[to_additive /-- The pointwise negation of a strongly predictable process is strongly
 predictable. -/]

@@ -164,9 +164,7 @@ theorem isStronglyPredictable_gridPredictablePart [LinearOrder ι] [OrderBot ι]
 theorem isStronglyPredictable_sum_smul_gridPredictablePart [LinearOrder ι] [OrderBot ι]
     {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {κ : Type*} {g : κ → ℕ → ι} {N : κ → ℕ} (w : κ →₀ ℝ) :
     IsStronglyPredictable ℱ (w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m)) :=
-  Finset.sum_induction _ (IsStronglyPredictable ℱ) (fun _ _ ↦ .add)
-    (isStronglyPredictable_const ℱ 0)
-    fun _ _ ↦ isStronglyPredictable_gridPredictablePart.const_smul _
+  .finsetSum fun _ _ ↦ isStronglyPredictable_gridPredictablePart.const_smul _
 
 end TauCeti
 
