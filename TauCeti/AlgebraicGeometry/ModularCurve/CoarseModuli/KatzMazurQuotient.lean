@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
-import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 
 /-!
 # Coarse moduli schemes of quotient problems
@@ -23,18 +23,11 @@ affine opens, for instance if `𝒫` is affine over `Ell/B`, this gives an isomo
 
   `M(𝒫)/H ≅ M(𝒫/H)`.
 
-A morphism out of `M(𝒫)` is a natural family of morphisms from the bases of the elliptic curves with
-a `𝒫`-structure, so one has to show that an `H`-invariant natural family `g` on `𝒫` comes from a
-unique natural family on `𝒫/H`. Let `δ` be a moduli problem which is étale and surjective over
-`Ell/B` and represented by an object `U`; it exists over every base
-(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective`). By definition
-of `𝒫/H`, the morphism `𝕄(𝒫, δ) ⟶ 𝕄(𝒫/H, δ)` is the categorical quotient by `H`, so the value of `g`
-on the universal structure over `𝕄(𝒫, δ)` factors through a morphism `v : 𝕄(𝒫/H, δ) ⟶ Z`. The
-problem `(δ, δ)` is again representable, étale and surjective, so `𝕄(𝒫, δ, δ) ⟶ 𝕄(𝒫/H, δ, δ)` is
-also a categorical quotient, and in particular an epimorphism. Hence `v` has the same composites
-with the two projections from `𝕄(𝒫/H, δ, δ)`, and it descends to a natural family on `𝒫/H`. The
-morphism `𝕄(𝒫, δ) ⟶ 𝕄(𝒫/H, δ)` need not be flat, so `𝒫/H`-structures need not come from
-`𝒫`-structures fppf-locally; the argument does not use this.
+A morphism from `M(𝒫)` to a scheme `Z` is a natural family of morphisms to `Z` from the bases of the
+elliptic curves with a `𝒫`-structure, that is, a morphism from `𝒫` to the moduli problem of
+morphisms to `Z` (`TauCeti.AlgebraicGeometry.ModuliProblem.baseHom`). This moduli problem is
+relatively representable, so the theorem is an instance of the universal property of `𝒫/H`
+(`TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.existsUnique_desc`).
 
 ## Main definitions
 
@@ -66,85 +59,6 @@ open RelRepData
 
 variable {B : Scheme.{u}} {P P' : ModuliProblem B}
 
-section Descent
-
-variable {Q : ModuliProblem B} {D : P.RelRepData} {D' : P'.RelRepData} {q : P ⟶ P'}
-  {DQ : Q.RelRepData} {U : EllObj B} {Z : Scheme.{u}}
-
-/-- The value of a natural family `t` on the universal `𝒫'`-structure over `X`, composed with the
-morphism `𝒫_X ⟶ 𝒫'_X` induced by `q`, is its value on the image under `q` of the universal
-`𝒫`-structure. -/
-private theorem base_map_mapRep_comp {t : ∀ X : EllObj B, P'.obj (op X) → (X.base ⟶ Z)}
-    (ht : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P'.obj (op Y)), t X (P'.map f.op α) = f.base ≫ t Y α)
-    (X : EllObj B) :
-    (X.baseChangeFunctor.map (D.mapRep D' q X)).base ≫ t _ (D'.universal X) =
-      t _ (q.app _ (D.universal X)) := by
-  rw [← ht, map_baseChangeFunctor_map_mapRep]
-
-/-- Let `𝒬` be represented by `U`, so that `(𝒬, 𝒬)` is represented over the scheme `𝒬_U`, by an
-object `W` with two projections to `U`. Suppose that `𝒫_W ⟶ 𝒫'_W` is an epimorphism. If the value
-on the universal `𝒫`-structure over `U` of a natural family `g` on `𝒫` factors through a morphism
-`v` from `𝒫'_U`, then `v` identifies the points of `𝒫'_U` which carry the same `𝒫'`-structure.
-Indeed two such points differ only by the choice of a `𝒬`-structure, so they come from a point of
-`𝒫'_W`, and the two composites `𝒫'_W ⟶ 𝒫'_U ⟶ Z` agree after composition with `𝒫_W ⟶ 𝒫'_W`. -/
-private theorem base_comp_eq_of_map_eq (R : Q.RepresentableBy U)
-    (hUU : Epi ((U.baseChangeFunctor.obj (DQ.rep U)).baseChangeFunctor.map
-      (D.mapRep D' q (U.baseChangeFunctor.obj (DQ.rep U)))).base)
-    {g : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ Z)}
-    (hg : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)), g X (P.map f.op α) = f.base ≫ g Y α)
-    {v : (U.baseChangeFunctor.obj (D'.rep U)).base ⟶ Z}
-    (hv : (U.baseChangeFunctor.map (D.mapRep D' q U)).base ≫ v = g _ (D.universal U))
-    {Y : EllObj B} (k l : Y ⟶ U.baseChangeFunctor.obj (D'.rep U))
-    (hkl : P'.map k.op (D'.universal U) = P'.map l.op (D'.universal U)) :
-    k.base ≫ v = l.base ≫ v := by
-  let W := U.baseChangeFunctor.obj (DQ.rep U)
-  have hW (r : W ⟶ U) : (W.baseChangeFunctor.map (D.mapRep D' q W)).base ≫
-      (D'.universalMap r).base ≫ v = g _ (D.universal W) := by
-    rw [← Category.assoc, ← EllObj.comp_base, ← universalMap_comp_baseChangeFunctor_map_mapRep,
-      EllObj.comp_base, Category.assoc, hv, ← hg, map_universalMap_universal]
-  let pr := U.baseChangeFunctorHom (D'.rep U)
-  let m : Y ⟶ W := DQ.classify (l ≫ pr) (R.homEquiv (k ≫ pr))
-  let n := D'.classify m (P'.map k.op (D'.universal U))
-  let r : W ⟶ U := R.homEquiv.symm (DQ.universal U)
-  have hr : m ≫ r = k ≫ pr := R.homEquiv.injective <| by
-    rw [R.homEquiv_comp, Equiv.apply_symm_apply, map_classify_universal]
-  have hk : n ≫ D'.universalMap r = k := D'.hom_ext_universal
-    (by rw [classify_comp_universalMap, classify_comp_baseChangeFunctorHom, hr])
-    (by rw [classify_comp_universalMap, map_classify_universal])
-  have hl : n ≫ D'.universalMap (U.baseChangeFunctorHom (DQ.rep U)) = l := D'.hom_ext_universal
-    (by rw [classify_comp_universalMap, classify_comp_baseChangeFunctorHom,
-      classify_comp_baseChangeFunctorHom])
-    (by rw [classify_comp_universalMap, map_classify_universal, hkl])
-  rw [← hk, ← hl, EllObj.comp_base, EllObj.comp_base, Category.assoc, Category.assoc,
-    hUU.left_cancellation _ _ ((hW r).trans (hW _).symm)]
-
-/-- Let `𝒬` be a rigidifier represented by `U`, and let `g` be a natural family of morphisms on `𝒫`
-whose value on the universal `𝒫`-structure over `U` factors through a morphism `v` from `𝒫'_U`. If
-`v` identifies the points of `𝒫'_U` which carry the same `𝒫'`-structure, then `g` comes from a
-natural family on `𝒫'`. -/
-private theorem exists_desc (R : Q.RepresentableBy U) (hf : DQ.HasProperty @Flat)
-    (hl : DQ.HasProperty @LocallyOfFinitePresentation) (hs : DQ.HasProperty @Surjective)
-    {g : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ Z)}
-    (hg : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)), g X (P.map f.op α) = f.base ≫ g Y α)
-    (v : (U.baseChangeFunctor.obj (D'.rep U)).base ⟶ Z)
-    (hv : (U.baseChangeFunctor.map (D.mapRep D' q U)).base ≫ v = g _ (D.universal U))
-    (hkl : ∀ {Y : EllObj B} (k l : Y ⟶ U.baseChangeFunctor.obj (D'.rep U)),
-      P'.map k.op (D'.universal U) = P'.map l.op (D'.universal U) → k.base ≫ v = l.base ≫ v) :
-    ∃ t : ∀ X : EllObj B, P'.obj (op X) → (X.base ⟶ Z),
-      (∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P'.obj (op Y)),
-        t X (P'.map f.op α) = f.base ≫ t Y α) ∧ ∀ X α, t X (q.app (op X) α) = g X α := by
-  let t := descInvariant v hkl fun X a ↦ DQ.isFppfLocallyPullback_universal R hf hl hs D' a
-  have ht {X Y : EllObj B} (f : X ⟶ Y) (α : P'.obj (op Y)) :
-      t X (P'.map f.op α) = f.base ≫ t Y α := (descInvariant_naturality v _ _ f α).symm
-  refine ⟨t, ht, fun X α ↦ congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
-    (t := fun X α ↦ t X (q.app (op X) α))
-    (fun X a ↦ DQ.isFppfLocallyPullback_universal R hf hl hs D a)
-    (fun f a ↦ by rw [← ht, NatTrans.naturality_apply]) (fun f a ↦ (hg f a).symm) ?_) X) α⟩
-  rw [← hv, ← base_map_mapRep_comp (D' := D') ht]
-  exact congrArg _ (descInvariant_self v _ _)
-
-end Descent
-
 namespace KatzMazurQuotientData
 
 /-- **The coarse moduli scheme of a quotient problem is the quotient of the coarse moduli scheme**
@@ -154,47 +68,22 @@ coarse moduli schemes induced by `𝒫 ⟶ 𝒫'` is the categorical quotient by
 theorem isCategoricalQuotient_map {H : Type w} [Monoid H] (K : KatzMazurQuotientData P P' H)
     (C : CoarseModuliData P) (C' : CoarseModuliData P') :
     CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) (C.map C' K.q) := by
-  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs⟩ := exists_representableBy_etale_surjective B
-  have hf : DQ.HasProperty @Flat :=
-    DQ.hasProperty_iff.mpr fun X ↦ have := DQ.hasProperty_iff.mp he X; inferInstance
-  have hl : DQ.HasProperty @LocallyOfFinitePresentation :=
-    DQ.hasProperty_iff.mpr fun X ↦ have := DQ.hasProperty_iff.mp he X; inferInstance
-  have : MorphismProperty.IsStableUnderComposition @Etale.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  -- `K` gives quotients by the morphisms `(mapRep _ _ _ U).left`, which are by definition the
-  -- morphisms `(U.baseChangeFunctor.map (mapRep _ _ _ U)).base` in the descent lemmas
-  have hU := K.isCategoricalQuotient_of_representableBy R DQ he hs
-  have hUU := K.isCategoricalQuotient_of_representableBy (DQ.tensorRepresentableBy R)
-    (DQ.tensor DQ) (he.tensor he) (hs.tensor hs)
-  refine .of_existsUnique_comp_eq (fun h ↦ ?_) fun Z f hf' ↦ ?_
-  · simp
-  · let g (X : EllObj B) (α : P.obj (op X)) : X.base ⟶ Z := C.classify X α ≫ f
-    have hg {X Y : EllObj B} (a : X ⟶ Y) (α : P.obj (op Y)) :
-        g X (P.map a.op α) = a.base ≫ g Y α := by simp [g]
-    have hinv (h : H) : (K.relRep.schemeAction K.act U h).asIso.hom ≫ g _ (K.relRep.universal U) =
-        g _ (K.relRep.universal U) := by
-      rw [schemeAction_asIso_hom]
-      refine (base_map_mapRep_comp hg U).trans ?_
-      dsimp only [g]
-      rw [← C.classify_map_assoc C, ← CoarseModuliData.mapIso_hom, ← C.mapAut_apply_asIso]
-      exact congrArg _ (hf' h)
-    have hv := hU.comp_desc _ hinv
-    obtain ⟨t, ht, htq⟩ := exists_desc R hf hl hs hg (hU.desc _ hinv) hv
-      (base_comp_eq_of_map_eq R ⟨fun _ _ ↦ hUU.hom_ext⟩ hg hv)
-    refine ⟨C'.desc t ht, C.hom_ext fun X α ↦ by simp [htq, g], fun φ hφ ↦
-      C'.hom_ext fun X α ↦ ?_⟩
-    rw [C'.classify_desc]
-    have hφ' {X Y : EllObj B} (a : X ⟶ Y) (α : P'.obj (op Y)) :
-        C'.classify X (P'.map a.op α) ≫ φ = a.base ≫ C'.classify Y α ≫ φ := by simp
-    refine congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
-      (t := fun X α ↦ C'.classify X α ≫ φ)
-      (fun X a ↦ DQ.isFppfLocallyPullback_universal R hf hl hs K.relRep' a)
-      (fun a α ↦ (hφ' a α).symm) (fun a α ↦ (ht a α).symm) (hU.hom_ext ?_)) X) α
-    refine (base_map_mapRep_comp (t := fun X α ↦ C'.classify X α ≫ φ) hφ' U).trans
-      (.trans ?_ (base_map_mapRep_comp ht U).symm)
-    simp [htq, g, ← hφ]
+  refine .of_existsUnique_comp_eq (by simp) fun Z f hf ↦ ?_
+  -- a morphism from a coarse moduli scheme to `Z` is a morphism of moduli problems to `baseHom B Z`
+  obtain ⟨ψ, hψ, huniq⟩ := K.existsUnique_desc (baseHomRelRepData B Z)
+    (toBaseHom (fun X α ↦ C.classify X α ≫ f) fun a α ↦ by simp) fun h ↦
+      baseHom_hom_ext fun X α ↦ by
+        rw [NatTrans.comp_app_apply, baseHomEquiv_toBaseHom_app, baseHomEquiv_toBaseHom_app]
+        conv_rhs => rw [← hf h]
+        simp
+  have hψ' {X : EllObj B} (α : P.obj (op X)) :
+      baseHomEquiv (ψ.app _ (K.q.app _ α)) = C.classify X α ≫ f := by
+    rw [← NatTrans.comp_app_apply, hψ, baseHomEquiv_toBaseHom_app]
+  refine ⟨C'.desc (fun X α ↦ baseHomEquiv (ψ.app _ α)) fun a α ↦ by
+    rw [NatTrans.naturality_apply, baseHomEquiv_map], C.hom_ext fun X α ↦ by simp [hψ'],
+    fun φ hφ ↦ C'.hom_ext fun X α ↦ ?_⟩
+  rw [C'.classify_desc, ← huniq (toBaseHom (fun X α ↦ C'.classify X α ≫ φ) fun a α ↦ by simp)
+    (baseHom_hom_ext fun X α ↦ by simp [← hφ]), baseHomEquiv_toBaseHom_app]
 
 /-- The morphism `M(𝒫) ⟶ M(𝒫')` of `isCategoricalQuotient_map` is also the categorical quotient by
 `H` in schemes over `B`. -/

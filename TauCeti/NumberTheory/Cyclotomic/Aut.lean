@@ -60,6 +60,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsCyclotomicExtension.isCyclic_aut_of_dvd`,
   `IsCyclotomicExtension.isCyclic_aut_of_isCyclic_aut`: cyclicity passes to lower levels and to
   extensions of the base.
+* `IsCyclotomicExtension.exists_injective_monoidHom_aut`: for an extension `E / F`, the Galois group
+  at level `n` over `E` embeds in the one over `F`.
 * `IsCyclotomicExtension.isCyclic_aut_of_charP`: in positive characteristic every cyclotomic Galois
   group is cyclic.
 * `IsCyclotomicExtension.exists_surjective_restrict_of_isPrimitiveRoot`: restriction maps the Galois
@@ -445,27 +447,27 @@ theorem not_isCyclic_aut_two_pow_iff {ν : ℕ} (L : Type*) [Field L] [Algebra F
     by_contra fun h2 ↦ h (TauCeti.isCyclic_of_natCard_le_two (not_lt.1 h2))⟩,
     fun ⟨h1, h2⟩ h ↦ (TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow h1).not_gt h2⟩
 
-/-- **Cyclicity passes to extensions of the base.** Let `E` be an extension of `F`. The Galois
-group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic extension of
-`F`, so it is cyclic when the latter is. -/
-theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
+/-- **Cyclotomic Galois groups embed under extension of the base.** Let `E` be an extension of `F`.
+The Galois group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic
+extension of `F`. -/
+theorem exists_injective_monoidHom_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
     (LE : Type*) [Field LE] [Algebra E LE] [IsCyclotomicExtension {n} E LE]
-    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] [IsCyclic Gal(L/F)] :
-    IsCyclic Gal(LE/E) := by
-  -- Restriction to the subfield of `LE` generated over `F` by the `n`-th roots of unity, a copy
-  -- of `L`, embeds `Gal(LE / E)` in `Gal(L / F)`.
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :
+    ∃ r : Gal(LE/E) →* Gal(L/F), Function.Injective r := by
+  -- Restrict to the subfield of `LE` generated over `F` by the `n`-th roots of unity, a copy of
+  -- `L`.
   let _ : Algebra F LE := ((algebraMap E LE).comp (algebraMap F E)).toAlgebra
   have : IsScalarTower F E LE := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   rcases subsingleton_or_nontrivial Gal(LE/E) with h | h
-  · infer_instance
+  · exact ⟨1, Function.injective_of_subsingleton _⟩
   have : NeZero n := neZero_of_nontrivial_aut E LE
   have hζ := zeta_spec n E LE
   let M := IntermediateField.adjoin F {zeta n E LE}
   have : IsCyclotomicExtension {n} F M := hζ.intermediateField_adjoin_isCyclotomicExtension F
   have : IsGalois F M := isGalois {n} F M
   let e := algEquiv {n} F M L
-  refine isCyclic_of_injective ((AlgEquiv.autCongr e).toMonoidHom.comp
-    ((AlgEquiv.restrictNormalHom M).comp (AlgEquiv.restrictScalarsHom F))) ?_
+  refine ⟨(AlgEquiv.autCongr e).toMonoidHom.comp
+    ((AlgEquiv.restrictNormalHom M).comp (AlgEquiv.restrictScalarsHom F)), ?_⟩
   rw [MonoidHom.coe_comp, MonoidHom.coe_comp]
   refine (AlgEquiv.autCongr e).injective.comp fun σ τ hστ ↦ ?_
   -- Automorphisms of `LE / E` agreeing on `ζ` are equal.
@@ -474,6 +476,16 @@ theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F 
   refine ⟨_, hζ, ?_⟩
   simpa [AlgEquiv.restrictNormalHom_apply] using congrArg (fun ρ : Gal(M/F) ↦
     (ρ ⟨_, IntermediateField.mem_adjoin_simple_self F _⟩ : LE)) hστ
+
+/-- **Cyclicity passes to extensions of the base.** Let `E` be an extension of `F`. The Galois
+group of an `n`-th cyclotomic extension of `E` is cyclic when that of an `n`-th cyclotomic extension
+of `F` is. -/
+theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
+    (LE : Type*) [Field LE] [Algebra E LE] [IsCyclotomicExtension {n} E LE]
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] [IsCyclic Gal(L/F)] :
+    IsCyclic Gal(LE/E) :=
+  let ⟨r, hr⟩ := exists_injective_monoidHom_aut (n := n) F E LE L
+  isCyclic_of_injective r hr
 
 /-- **Cyclotomic Galois groups are cyclic in positive characteristic.** Over a field of
 characteristic `p > 0` the Galois group of a cyclotomic extension embeds in that of a cyclotomic

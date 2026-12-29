@@ -110,7 +110,6 @@ theorem isIso_cochainFiltrationSpectralSequenceMap_hom_f_of_isWeakHomotopyEquiva
     (h : ∀ q, (⟨(hg q).restrict, g.hom.continuous.restrict (hg q)⟩ :
       C(X q, X' q)).IsWeakHomotopyEquivalence) (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
     IsIso (((cochainFiltrationSpectralSequenceMap g hg η hX hX').hom r hr).f pq) :=
-  -- The stage restrictions agree definitionally with the ambient maps of the nested pairs.
   isIso_cochainFiltrationSpectralSequenceMap_hom_f g hg η hX hX'
     (fun p ↦ quasiIso_cochainFiltrationCokernelMap g η (hg (p - 1)) (hg p)
       (hX (by lia)) (hX' (by lia)) (h _) (h p)) r hr pq

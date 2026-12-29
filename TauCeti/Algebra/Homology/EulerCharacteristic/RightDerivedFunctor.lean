@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.EulerCharacteristic.HomologicalFunctor
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Homology.DerivedCategory.Plus.ShiftSequence
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Comp.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
@@ -58,18 +59,12 @@ section Single
 
 variable [HasDerivedCategory.{w'} D] [HasDerivedCategory.{w''} (ModuleCat.{v''} R)]
 
-/-- The `n`th shift of the homological functor `H⁰ ∘ RG` is `Hⁿ ∘ RG`. The two functors agree by
-definition of the shift sequence of a composite, so this isomorphism is the identity. -/
-private def shiftHomologyIso (n : ℤ) :
-    (G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).shift n ≅
-      G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ n :=
-  Iso.refl _
-
 /-- In natural degrees the cohomology of `Y[0]` for `H⁰ ∘ RG` is `RⁿG(Y)`. -/
 private def shiftSingleIso (Y : D) (n : ℕ) :
     ((G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).shift (n : ℤ)).obj
       ((Plus.singleFunctor D 0).obj Y) ≅ (G.rightDerived n).obj Y :=
-  (G.shiftHomologyIso n).app _ ≪≫ (G.rightDerivedFunctorPlusHomologyIso n).app Y
+  (G.rightDerivedFunctorPlus.compPlusHomologyFunctorShiftIso n).app _ ≪≫
+    (G.rightDerivedFunctorPlusHomologyIso n).app Y
 
 /-- In negative degrees the cohomology of `Y[0]` for `H⁰ ∘ RG` vanishes. -/
 private lemma subsingleton_shift_of_notMem_range (Y : D) {n : ℤ}
@@ -78,7 +73,8 @@ private lemma subsingleton_shift_of_notMem_range (Y : D) {n : ℤ}
       ((Plus.singleFunctor D 0).obj Y)) :=
   ModuleCat.subsingleton_of_isZero ((Plus.isZero_homology_of_isGE (G.rightDerivedFunctorPlus.obj
     ((Plus.singleFunctor D 0).obj Y)) 0 n
-    (not_le.1 fun h ↦ hn ⟨n.toNat, Int.toNat_of_nonneg h⟩)).of_iso ((G.shiftHomologyIso n).app _))
+    (not_le.1 fun h ↦ hn ⟨n.toNat, Int.toNat_of_nonneg h⟩)).of_iso
+      ((G.rightDerivedFunctorPlus.compPlusHomologyFunctorShiftIso n).app _))
 
 variable {G} in
 /-- If the modules `RⁿG(Y)` have finite length and vanish in large degrees, then `Y[0]` has finite
@@ -154,18 +150,6 @@ private lemma hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj :
   have := F.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj fun q hq' ↦ hq q hq'.le
   .of_homology _ 0 N (F.hasFiniteLengthCohomology_homology G h hp)
 
-variable (X) in
-/-- The cohomology of `RF(X[0])` for `H⁰ ∘ RG` is `Rⁿ(F ⋙ G)(X)`. -/
-private def rightDerivedCompHomologyIso [PreservesFiniteLimits G]
-    (hF : ∀ I : C, Injective I → G.rightAcyclic (F.obj I)) (n : ℕ) :
-    ((G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).shift (n : ℤ)).obj
-      (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)) ≅
-        ((F ⋙ G).rightDerived n).obj X :=
-  (G.shiftHomologyIso n).app _ ≪≫ ((Plus.homologyFunctor _ n).mapIso
-    ((F.rightDerivedFunctorPlusCompIso G fun I hI ↦ (G.isRightAcyclic_iff _).2
-      ((G.rightAcyclic_iff _).1 (hF I hI))).app ((Plus.singleFunctor C 0).obj X))).symm ≪≫
-      ((F ⋙ G).rightDerivedFunctorPlusHomologyIso n).app X
-
 end Derived
 
 variable [PreservesFiniteLimits G] (hF : ∀ I : C, Injective I → G.rightAcyclic (F.obj I))
@@ -180,7 +164,9 @@ theorem isFiniteLength_rightDerived_comp_obj (n : ℕ) :
   let := HasDerivedCategory.standard C
   let := HasDerivedCategory.standard D
   let := HasDerivedCategory.standard (ModuleCat.{v''} R)
-  (F.rightDerivedCompHomologyIso G X hF n).toLinearEquiv.isFiniteLength
+  -- The `n`th shift of `H⁰ ∘ RG` is `Hⁿ ∘ RG` by definition.
+  ((F.rightDerivedCompPlusHomologyIso G (fun I hI ↦ (G.isRightAcyclic_iff _).2
+    ((G.rightAcyclic_iff _).1 (hF I hI))) n).app X).symm.toLinearEquiv.isFiniteLength
     ((F.hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj G h hp hq).isFiniteLength n)
 
 /-- **The Euler characteristic of a composite of right derived functors.** Suppose that `F` sends
@@ -206,9 +192,11 @@ theorem finsum_length_rightDerived_comp :
         (G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).lengthEulerChar K := by
     rw [lengthEulerChar_def, lengthEulerChar_def]
     exact finsum_congr fun n ↦ congrArg (fun l : ℕ∞ ↦ (n.negOnePow : ℤ) * (l.toNat : ℤ))
-      (((F ⋙ G).shiftHomologyIso n).app _ ≪≫ (Plus.homologyFunctor _ n).mapIso
-        ((F.rightDerivedFunctorPlusCompIso G hF').app ((Plus.singleFunctor C 0).obj X)) ≪≫
-          ((G.shiftHomologyIso n).app _).symm).toLinearEquiv.length_eq
+      (((F ⋙ G).rightDerivedFunctorPlus.compPlusHomologyFunctorShiftIso n).app _ ≪≫
+        (Plus.homologyFunctor _ n).mapIso
+          ((F.rightDerivedFunctorPlusCompIso G hF').app ((Plus.singleFunctor C 0).obj X)) ≪≫
+        ((G.rightDerivedFunctorPlus.compPlusHomologyFunctorShiftIso n).app
+          _).symm).toLinearEquiv.length_eq
   rw [← lengthEulerChar_singleFunctor_obj, hχ, hK,
     ← TauCeti.finsum_comp_eq_of_injective (Nat.cast_injective (R := ℤ)) _ fun q hq' ↦ ?_]
   · refine finsum_congr fun q ↦ ?_

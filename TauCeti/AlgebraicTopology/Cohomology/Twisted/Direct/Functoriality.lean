@@ -473,7 +473,9 @@ lemma directCochainComplexPullbackMap_comp {S : TopPair.{v}} (g : Q ⟶ S)
   apply (cancel_mono (P.directCochainComplexι _)).mp
   -- The dependent coefficient map lies over Hom.fst (f ≫ g), definitionally the composite
   -- Hom.fst f ≫ Hom.fst g. Rewriting just the base map would change its type.
-  simp [cochainComplexPullbackMap_comp]
-  rfl
+  simp only [Category.assoc, directCochainComplexPullbackMap_comp_directCochainComplexι,
+    directCochainComplexPullbackMap_comp_directCochainComplexι_assoc]
+  exact congrArg (S.directCochainComplexι M ≫ ·)
+    (cochainComplexPullbackMap_comp (Hom.fst f) (Hom.fst g) θ η)
 
 end TopPair

@@ -23,7 +23,7 @@ cube pair `(Iⁿ, ∂Iⁿ)`, whose identification is transported from the disk
 (`TauCeti.singularHomologyCubeBoundaryPairIso_hom_coefficient_naturality`). So for module
 coefficients the class corresponding to `r : R` goes to the class corresponding to `φ r`. For
 `n = 1` this gives the naturality of the class of the standard simplex of the interval, which is
-minus the generator (`TauCeti.cubeRelClass_coefficient_naturality`).
+the generator (`TauCeti.cubeRelClass_coefficient_naturality`).
 
 Each step of the identification is natural in the coefficients: the quotient map from absolute to
 relative homology, the augmentation, the reduced connecting morphism
@@ -136,11 +136,10 @@ to `φ` followed by `TauCeti.cubeRelClass R'`. -/
 theorem cubeRelClass_coefficient_naturality :
     cubeRelClass.{w} R ≫ (cubeBoundaryPair.{w} 1).singularHomologyCoefficientMap φ 1 =
       φ ≫ cubeRelClass.{w} R' := by
-  -- The class is minus the generator, the inverse image of `1` under the identification.
+  -- The class is the generator, the inverse image of `1` under the identification.
   have h := singularHomologyCubeBoundaryPairIso_hom_coefficient_naturality.{w} φ 1
   rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq,
-    singularHomologyCubeBoundaryPairIso_one_inv, singularHomologyCubeBoundaryPairIso_one_inv,
-    Preadditive.neg_comp, Preadditive.comp_neg, neg_inj] at h
+    singularHomologyCubeBoundaryPairIso_one_inv, singularHomologyCubeBoundaryPairIso_one_inv] at h
   exact h
 
 end TauCeti
