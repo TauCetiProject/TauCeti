@@ -55,9 +55,7 @@ one of them takes it as an explicit hypothesis.
   condition at `p` a finite check.
 * `TauCeti.isSchinzelTuple_iff_prod`: for a finite family, the shared local condition is the local
   condition for the product.
-* `Polynomial.isPrimitive_of_forall_exists_not_dvd_eval`: an integer polynomial with no fixed
-  prime divisor is primitive; in particular a Bouniakowsky polynomial is
-  (`Polynomial.IsBouniakowskyPolynomial.isPrimitive`).
+* `Polynomial.IsBouniakowskyPolynomial.isPrimitive`: a Bouniakowsky polynomial is primitive.
 * `Polynomial.IsBouniakowskyPolynomial.natDegree_pos`,
   `Polynomial.BouniakowskyAdmissible.natDegree_pos`: a Bouniakowsky polynomial that is not a unit,
   in particular an admissible one, is not constant.
@@ -122,16 +120,6 @@ theorem isBouniakowskyPolynomial_iff_exists_nat_lt :
   refine and_congr_right fun _ ↦ forall₂_congr fun p hp ↦ ?_
   simpa only [forall_const] using
     (exists_nat_lt_forall_not_dvd_eval_iff (fun _ : Unit ↦ f) hp.ne_zero).symm
-
-/-- An integer polynomial with no fixed prime divisor is primitive: a constant `r` dividing it
-divides every value, so a prime factor of a nonunit `r` would be a fixed prime divisor. -/
-theorem isPrimitive_of_forall_exists_not_dvd_eval
-    (h : ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ f.eval n) : f.IsPrimitive := by
-  refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
-  by_contra hu
-  obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
-  obtain ⟨n, hn⟩ := h p hp
-  exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
 
 /-- A Bouniakowsky polynomial is primitive. -/
 theorem IsBouniakowskyPolynomial.isPrimitive (hf : IsBouniakowskyPolynomial f) : f.IsPrimitive :=
