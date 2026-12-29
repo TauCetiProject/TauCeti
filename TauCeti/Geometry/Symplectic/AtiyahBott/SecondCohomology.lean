@@ -35,7 +35,8 @@ invariant under gauge transformations
 
 * **Surjectivity.** For a nondegenerate `κ`, every nonzero parallel section `ξ` pairs nontrivially
   with some class: some two-form `c` has `∫_Σ κ(c, ξ) ≠ 0`, by the nondegeneracy of the integrated
-  pairing of tensorial forms (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`).
+  pairing of tensorial forms
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_zero_right_ne_zero`).
   So the pairing separates the parallel sections
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_separatingRight`), and since
   `H⁰_A(Σ; ad P)` is finite-dimensional, `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is onto
@@ -157,12 +158,9 @@ theorem poincarePairing_separatingRight (hκs : ∀ u v, κ u v = κ v u)
     (poincarePairing hκ o hβ hκs hA).SeparatingRight := by
   intro ξ hξ
   by_contra hne
-  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) (l := 2) o rfl hκ'
-    (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
-  have h := hξ (mk hβ hA c)
-  rw [poincarePairing_mk_apply] at h
-  rw [LinearEquiv.cast_refl_apply, adPairing_swap_zero hκs, LinearEquiv.cast_refl_apply] at hc
-  exact hc h
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_zero_right_ne_zero (hκ := hκ) o hκs hκ'
+    (ξ := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
+  exact hc ((poincarePairing_mk_apply hκ o hβ hκs hA c ξ).symm.trans (hξ (mk hβ hA c)))
 
 /-- **The pairing `H²_A → (H⁰_A)*` is surjective** for a symmetric nondegenerate `κ`, whenever the
 space `H⁰_A(Σ; ad P)` of parallel sections is finite-dimensional, as it is on a connected surface

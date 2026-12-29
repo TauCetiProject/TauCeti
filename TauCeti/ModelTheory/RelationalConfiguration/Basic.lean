@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 import Mathlib.MeasureTheory.Constructions.Cylinders
+import TauCeti.Data.Fin.ValComp
 
 /-!
 # Relational configurations
@@ -228,9 +229,8 @@ theorem Atom.exists_forall_map_val (J : Finset (Atom L ℕ)) :
     obtain ⟨k, hk⟩ : ∃ k, ∃ b : Atom L (Fin k), b.map Fin.val = a := by
       induction a using Atom.induction_atom with
       | h R x =>
-        obtain ⟨k, hk⟩ := Finset.exists_nat_subset_range (Finset.univ.image x)
-        exact ⟨k, atom R fun i => ⟨x i, Finset.mem_range.1 (hk (Finset.mem_image_of_mem _
-          (Finset.mem_univ i)))⟩, by rw [Atom.map_atom]; rfl⟩
+        obtain ⟨k, y, rfl⟩ := Fin.exists_val_comp_eq x
+        exact ⟨k, atom R y, Atom.map_atom ..⟩
     refine ⟨max k m, fun b hb => ?_⟩
     rcases Finset.mem_insert.1 hb with rfl | hb
     · exact exists_map_val_of_le (le_max_left k m) hk

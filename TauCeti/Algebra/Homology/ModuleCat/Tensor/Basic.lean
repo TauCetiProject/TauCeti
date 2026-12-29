@@ -40,6 +40,9 @@ are determined by their values on such pure tensors.
   modules on a pure tensor in a homogeneous summand.
 * `HomologicalComplex.d_ιTensorObj_tmul`: the Leibniz rule for the differential of the tensor
   product on pure tensors.
+* `HomologicalComplex.d_ιTensorObj_tmul_of_d_left_eq_zero` and
+  `HomologicalComplex.d_ιTensorObj_tmul_of_d_right_eq_zero`: the Leibniz rule when one factor is a
+  cycle, with no condition on its degree.
 * `HomologicalComplex.tensorObj_X_hom_ext`: morphisms out of a term of the tensor product agree
   once they agree on pure tensors in every homogeneous summand.
 * `HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul` and
@@ -99,6 +102,37 @@ lemma d_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c) [HasTens
   have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y)) (ιTensorObj_d_of_rel K L hpq hp hq hp')
   simpa [ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+/-- The Leibniz rule when the first factor is a cycle: `d (x ⊗ y) = ε p • x ⊗ d y` if `d x = 0`.
+Unlike `HomologicalComplex.d_ιTensorObj_tmul`, this does not require `p` to have a successor. -/
+lemma d_ιTensorObj_tmul_of_d_left_eq_zero (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] {p q j q' j' : I} (hpq : p + q = j) (hq : c.Rel q q') (hq' : p + q' = j')
+    {x : K.X p} (hx : (K.d p (c.next p)).hom x = 0) (y : L.X q) :
+    ((tensorObj K L).d j j').hom ((ιTensorObj K L p q j hpq).hom (x ⊗ₜ[R] y)) =
+      c.ε p • (ιTensorObj K L p q' j' hq').hom (x ⊗ₜ[R] (L.d q q').hom y) := by
+  by_cases hp : c.Rel p (c.next p)
+  · have hp' : c.next p + q = j' :=
+      (c.next_eq (c.rel_add hp q) (c.add_rel p hq)).trans hq'
+    rw [d_ιTensorObj_tmul K L hpq hp hq hp' hq', hx, TensorProduct.zero_tmul, map_zero, zero_add]
+  · have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y))
+      (ιTensorObj_d_of_not_rel_left K L hpq hp hq hq')
+    simpa [ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+/-- The Leibniz rule when the second factor is a cycle: `d (x ⊗ y) = d x ⊗ y` if `d y = 0`.
+Unlike `HomologicalComplex.d_ιTensorObj_tmul`, this does not require `q` to have a successor. -/
+lemma d_ιTensorObj_tmul_of_d_right_eq_zero (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] {p q j p' j' : I} (hpq : p + q = j) (hp : c.Rel p p') (hp' : p' + q = j')
+    (x : K.X p) {y : L.X q} (hy : (L.d q (c.next q)).hom y = 0) :
+    ((tensorObj K L).d j j').hom ((ιTensorObj K L p q j hpq).hom (x ⊗ₜ[R] y)) =
+      (ιTensorObj K L p' q j' hp').hom ((K.d p p').hom x ⊗ₜ[R] y) := by
+  by_cases hq : c.Rel q (c.next q)
+  · have hq' : p + c.next q = j' :=
+      (c.next_eq (c.add_rel p hq) (c.rel_add hp q)).trans hp'
+    rw [d_ιTensorObj_tmul K L hpq hp hq hp' hq', hy, TensorProduct.tmul_zero, map_zero, smul_zero,
+      add_zero]
+  · have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y))
+      (ιTensorObj_d_of_not_rel_right K L hpq hp hq hp')
+    simpa [ModuleCat.MonoidalCategory.whiskerRight_apply] using h
 
 /-- Morphisms out of the tensor product of two complexes of modules in degree `j` agree once they
 agree on the pure tensors `a ⊗ b` of every homogeneous summand `K.X i₁ ⊗ L.X i₂` with

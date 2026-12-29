@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 
 /-!
@@ -55,6 +56,11 @@ uniform and its power-bounded elements form the unit ball.
 
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
+* `TauCeti.RamifiedWittVector.exists_algebraMap_self_pow_mul_coe_eq`: the elements of the dense
+  subring are bounded vectors divided by powers of `π`.
+* `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing_le_one`: `‖a‖ ≤ 1` for `a : O`;
+  `TauCeti.RamifiedWittVector.algebraMap_intervalRing_eq_zero_or_isUnit`: `a` is zero or invertible
+  in `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`.
@@ -83,7 +89,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing UniformSpace TauCeti.Huber
+open _root_.IsLocalRing UniformSpace TauCeti.Huber
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -241,6 +247,30 @@ theorem norm_algebraMap_intervalRing (x : Wᵇ) :
     ‖algebraMap Wᵇ B x‖ = max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
   rw [Completion.algebraMap_def, Completion.norm_coe, IntervalLocalization.norm_algebraMap]
 
+variable {hpow hπ hc hr hs} in
+/-- Every element of the dense subring of `B_[r,s]` is a bounded vector divided by a power of
+`π`. -/
+theorem exists_algebraMap_self_pow_mul_coe_eq (y : IntervalLocalization hpow hπ hc hr hs) :
+    ∃ (w : Wᵇ) (m : ℕ), algebraMap O B π ^ m * (y : B) = algebraMap Wᵇ B w := by
+  obtain ⟨m, w, hw⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) y
+  refine ⟨w, m, ?_⟩
+  rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
+    Completion.algebraMap_def, ← Completion.coe_mul, ← hw, map_pow, mul_comm]
+
+variable {hpow hπ hc hr hs} in
+/-- The image of `O` in `B_[r,s]` lies in the unit ball. -/
+theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  have key {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (algebraMap O (W A) a) ≤ 1 := by
+    rw [Algebra.algebraMap_eq_smul_one]
+    refine (gaussNorm_smul_le (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hO hc.1 hc.2.le hρ (hasGaussNorm_one hρ) a).trans ?_
+    rw [← map_one teichmuller, gaussNorm_teichmuller hρ]
+    exact Real.rpow_le_one (apply_nonneg f 1) h1 hρ.le
+  rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
+  exact max_le (key hr) (key hs)
+
 /-- Multiplication by `π` multiplies the norm of `B_[r,s]` by `c`. -/
 @[simp]
 theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x‖ = c * ‖x‖ := by
@@ -282,6 +312,25 @@ noncomputable def intervalRingUniformizer : Bˣ :=
 theorem coe_intervalRingUniformizer :
     (intervalRingUniformizer hpow hπ hc hr hs : B) = algebraMap O B π :=
   (rfl)
+
+variable {hpow hπ hc hr hs} in
+/-- Every element of `O` is either zero or invertible in `B_[r,s]`: it is a unit times a power of
+`π`, or it is divisible by all powers of `π`. -/
+theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
+    algebraMap O B a = 0 ∨ IsUnit (algebraMap O B a) := by
+  by_cases h : ∃ n, a ∉ maximalIdeal O ^ n
+  · obtain ⟨n, hn⟩ := h
+    obtain ⟨x, k, hx, -, rfl⟩ :=
+      TauCeti.IsLocalRing.exists_isUnit_mul_pow_eq_of_notMem (ϖ := π) Fact.out hn
+    rw [map_mul, map_pow]
+    exact .inr ((hx.map _).mul
+      ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow k))
+  · push Not at h
+    refine .inl (norm_le_zero_iff.1 (ge_of_tendsto' (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le
+      hc.2) fun n ↦ ?_))
+    obtain ⟨x, rfl⟩ := (TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd (ϖ := π) Fact.out).1 (h n)
+    rw [map_mul, map_pow, norm_algebraMap_self_pow_mul_intervalRing]
+    exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (norm_algebraMap_intervalRing_le_one x)
 
 /-- Multiplication by an integer power `π ^ n` multiplies the norm of `B_[r,s]` by `c ^ n`. -/
 @[simp]
