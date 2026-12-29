@@ -30,6 +30,8 @@ which `G` acts with a proper surjective orbit map, for instance `X = G ⧸ K` wi
   proper and surjective, then `G ⧸ Γ` is compact exactly when `Γ \ X` is.
 * `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient`: for `K` compact,
   `G ⧸ Γ` is compact exactly when the double coset space `Γ \ G / K` is.
+* `QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ`: if `Γ * K = G` for a compact set
+  `K`, then `G ⧸ Γ` is compact, for any topology on the group `G` with continuous inversion.
 
 ## References
 
@@ -194,3 +196,21 @@ theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient {G : Ty
     (by rw [h]; exact QuotientGroup.mk_surjective) Γ
 
 end TauCeti
+
+namespace QuotientGroup
+
+open scoped Pointwise
+
+/-- If the left `Γ`-translates of a compact set `K` cover `G` and inversion is continuous, then
+`G ⧸ Γ` is compact. This is `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ` for the compact
+set `K⁻¹`. -/
+@[to_additive /-- If the left `Γ`-translates of a compact set `K` cover `G` and negation is
+continuous, then `G ⧸ Γ` is compact. This is
+`QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ` for the compact set `-K`. -/]
+theorem compactSpace_of_isCompact_subgroup_mul_eq_univ {G : Type*} [Group G] {Γ : Subgroup G}
+    [TopologicalSpace G] [ContinuousInv G] {K : Set G} (hK : IsCompact K)
+    (hΓK : (Γ : Set G) * K = univ) : CompactSpace (G ⧸ Γ) :=
+  compactSpace_of_isCompact_mul_eq_univ hK.inv <| by
+    rw [← inv_univ, ← hΓK, mul_inv_rev, inv_coe_set]
+
+end QuotientGroup

@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.CentralSeries
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -47,11 +47,11 @@ constant term `∫ f(n g) dn` of an automorphic form along a parabolic subgroup.
   compact `C` with `N(K) C = N(𝔸_K)`.
 * `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_range_diagonal`: the quotient of
   `N(𝔸_K)` by `N(K)` is compact.
-* `TauCeti.unipotentCommHopfAlgProperty.exists_isCompact_subgroupOf_mul_eq_univ` and
-  `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_subgroupOf`: the same for a unipotent
-  closed subgroup of an affine group.
-* `TauCeti.AdelicPoints.compactSpace_unipotentRadical_quotient_subgroupOf`: the instance for the
-  unipotent radical of a closed subgroup.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ` and
+  `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_range_diagonal_subgroupOf`: the same
+  for a unipotent closed subgroup of an affine group.
+* `TauCeti.AdelicPoints.compactSpace_unipotentRadical_quotient_range_diagonal_subgroupOf`: the
+  instance for the unipotent radical of a closed subgroup.
 
 ## References
 
@@ -150,8 +150,7 @@ theorem compactSpace_quotient_range_diagonal {H : Type v} [CommRing H] [HopfAlge
     (hH : unipotentCommHopfAlgProperty K (_root_.CommHopfAlgCat.of K H)) :
     CompactSpace (AdelicPoints (𝓞 K) K H ⧸ (AdelicPoints.diagonal (𝓞 K) K H).range) := by
   obtain ⟨C, hC, hΓC⟩ := hH.exists_isCompact_range_diagonal_mul_eq_univ
-  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
-  simpa only [mul_inv_rev, inv_coe_set, Set.inv_univ] using congrArg (·⁻¹) hΓC
+  exact QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC hΓC
 
 section ClosedSubgroup
 
@@ -160,35 +159,36 @@ variable {H : _root_.CommHopfAlgCat.{v} K} {I : HopfIdeal K H}
 
 /-- For a unipotent closed subgroup `N` of an affine group `G` over a number field `K`, there is a
 compact subset `C` of `N(𝔸_K)` with `(G(K) ∩ N(𝔸_K)) C = N(𝔸_K)`. -/
-theorem exists_isCompact_subgroupOf_mul_eq_univ
+theorem exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ
     (hI : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient H I)) :
     ∃ C : Set (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K])), IsCompact C ∧
       ((AdelicPoints.diagonal (𝓞 K) K H).range.subgroupOf
         (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K])) :
           Set (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K]))) * C = Set.univ := by
   obtain ⟨C, hC, hΓC⟩ := hI.exists_isCompact_range_diagonal_mul_eq_univ
-  -- The continuous surjection from the points of the coordinate ring of `N` to `N(𝔸) ⊆ G(𝔸)`.
+  -- The continuous surjection from the points of the coordinate ring of `N` to `N(𝔸) ⊆ G(𝔸)`, which
+  -- is by definition the range of `quotientPointsHom`.
   let e := (quotientPointsHom H I (CommAlgCat.of K 𝔸[K])).hom.rangeRestrict
   have he : Continuous e :=
     (PointTopology.isEmbedding_quotientPointsHom 𝔸[K] H I).continuous.subtype_mk _
   refine ⟨e '' C, hC.image he, Set.eq_univ_of_forall fun n ↦ ?_⟩
   obtain ⟨q, rfl⟩ := MonoidHom.rangeRestrict_surjective _ n
   obtain ⟨_, ⟨γ, rfl⟩, c, hc, rfl⟩ := hΓC.ge (Set.mem_univ q)
-  refine ⟨e (AdelicPoints.diagonal (𝓞 K) K _ γ), ?_, e c, ⟨c, hc, rfl⟩, (map_mul e _ _).symm⟩
-  exact ⟨BialgHom.mapDomain (CommHopfAlgCat.mkQuotient H I).hom γ,
-    (AdelicPoints.mapDomain_diagonal (𝓞 K) (CommHopfAlgCat.mkQuotient H I).hom γ).symm.trans
-      (congrFun (coe_quotientPointsHom H I (CommAlgCat.of K 𝔸[K])) _).symm⟩
+  refine ⟨e (AdelicPoints.diagonal (𝓞 K) K _ γ), Subgroup.mem_subgroupOf.mpr <|
+    MonoidHom.mem_range.mpr ⟨BialgHom.mapDomain (CommHopfAlgCat.mkQuotient H I).hom γ, ?_⟩,
+    e c, Set.mem_image_of_mem e hc, (map_mul e _ _).symm⟩
+  rw [← AdelicPoints.mapDomain_diagonal, MonoidHom.coe_rangeRestrict,
+    ← congrFun (coe_quotientPointsHom H I (CommAlgCat.of K 𝔸[K]))]
 
 /-- For a unipotent closed subgroup `N` of an affine group `G` over a number field `K`, the quotient
 of `N(𝔸_K)` by `G(K) ∩ N(𝔸_K)` is compact. -/
-theorem compactSpace_quotient_subgroupOf
+theorem compactSpace_quotient_range_diagonal_subgroupOf
     (hI : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient H I)) :
     CompactSpace (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K]) ⧸
       (AdelicPoints.diagonal (𝓞 K) K H).range.subgroupOf
         (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K]))) := by
-  obtain ⟨C, hC, hΓC⟩ := hI.exists_isCompact_subgroupOf_mul_eq_univ
-  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
-  simpa only [mul_inv_rev, inv_coe_set, Set.inv_univ] using congrArg (·⁻¹) hΓC
+  obtain ⟨C, hC, hΓC⟩ := hI.exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ
+  exact QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC hΓC
 
 end ClosedSubgroup
 
@@ -197,12 +197,13 @@ end unipotentCommHopfAlgProperty
 /-- For the unipotent radical `N` of a closed subgroup `P` of an affine group `G` over a number
 field `K`, for instance of a parabolic subgroup, the quotient of `N(𝔸_K)` by `G(K) ∩ N(𝔸_K)` is
 compact. -/
-instance AdelicPoints.compactSpace_unipotentRadical_quotient_subgroupOf {K : Type u} [Field K]
-    [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K} (P : HopfIdeal K G) :
+instance AdelicPoints.compactSpace_unipotentRadical_quotient_range_diagonal_subgroupOf
+    {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
+    (P : HopfIdeal K G) :
     CompactSpace (quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K 𝔸[K]) ⧸
       (AdelicPoints.diagonal (𝓞 K) K G).range.subgroupOf
         (quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K 𝔸[K]))) :=
   ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-    P.smoothUnipotent_unipotentRadical).2.compactSpace_quotient_subgroupOf
+    P.smoothUnipotent_unipotentRadical).2.compactSpace_quotient_range_diagonal_subgroupOf
 
 end TauCeti
