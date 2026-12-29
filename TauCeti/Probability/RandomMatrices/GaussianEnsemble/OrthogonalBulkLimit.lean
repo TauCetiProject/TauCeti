@@ -343,28 +343,15 @@ private theorem exists_eventually_abs_second_deriv_le (hE : |E| < 2) (R : ℝ) :
         · exact hdiag hv
     _ = _ := by rw [mul_self_sqrt zero_le_two]
 
-/-- Real functions on `ℝ × ℝ` converge locally uniformly if on every box `[-R, R]²` they are
-eventually within every `ε > 0` of the limit. -/
-private theorem tendstoLocallyUniformly_of_eventually_abs_sub_le {ι : Type*} {l : Filter ι}
-    {F : ι → ℝ × ℝ → ℝ} {f : ℝ × ℝ → ℝ}
-    (h : ∀ R > 0, ∀ ε > 0, ∀ᶠ i in l, ∀ u v, |u| ≤ R → |v| ≤ R → |F i (u, v) - f (u, v)| ≤ ε) :
-    TendstoLocallyUniformly F f l := by
-  rw [Metric.tendstoLocallyUniformly_iff]
-  refine fun ε hε p ↦ ⟨_, Metric.closedBall_mem_nhds p one_pos, ?_⟩
-  filter_upwards [h (‖p‖ + 1) (by positivity) (ε / 2) (half_pos hε)] with i hi q hq
-  have hq' : ‖q‖ ≤ ‖p‖ + 1 := norm_le_norm_add_const_of_dist_le hq
-  rw [dist_comm, Real.dist_eq]
-  exact (hi q.1 q.2 ((norm_fst_le q).trans hq') ((norm_snd_le q).trans hq')).trans_lt
-    (half_lt_self hε)
-
 /-- The derivatives of the rescaled Hermite kernels converge locally uniformly: the kernels do,
 and their second derivatives are locally bounded. -/
 private theorem tendstoLocallyUniformly_hermiteDefectDeriv (hE : |E| < 2) :
     TendstoLocallyUniformly (hermiteDefectDeriv E) 0 atTop := by
   refine TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith one_pos ?_
     (.of_forall fun m ↦ hasDerivAt_hermiteDefect E m) fun p ↦ ?_
-  · refine tendstoLocallyUniformly_of_eventually_abs_sub_le fun R _ ε hε ↦ ?_
-    simpa only [hermiteDefect, Pi.zero_apply, sub_zero] using
+  · refine tendstoLocallyUniformly_of_forall_eventually_dist_le 0 fun R _ ε hε ↦ ?_
+    simpa only [Prod.forall, mem_closedBall_zero_iff, Prod.norm_mk, sup_le_iff, and_imp,
+      Real.dist_eq, Real.norm_eq_abs, hermiteDefect, Pi.zero_apply, sub_zero] using
       eventually_abs_goeStep_mul_hermiteKernel_sub_le hE R hε
   · obtain ⟨C, hC⟩ := exists_eventually_abs_second_deriv_le hE (‖p‖ + 1)
     obtain ⟨C', hC'⟩ := isCompact_Icc.exists_bound_of_continuousOn
@@ -434,7 +421,9 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
       goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))) p.1 p.2 σ τ)
       (fun p ↦ goeSineKernel p.1 p.2 σ τ) atTop := by
   simp only [← goeStep_def, goeRescaledKernel_apply]
-  refine tendstoLocallyUniformly_of_eventually_abs_sub_le fun R hR ε hε ↦ ?_
+  refine tendstoLocallyUniformly_of_forall_eventually_dist_le 0 fun R hR ε hε ↦ ?_
+  simp only [Prod.forall, mem_closedBall_zero_iff, Prod.norm_mk, sup_le_iff, and_imp,
+    Real.dist_eq, Real.norm_eq_abs]
   have h01 := eventually_abs_goeRescaledKernel_zero_one_sub_le hE R hε
   fin_cases σ <;> fin_cases τ
   · filter_upwards [eventually_abs_goeRescaledKernel_zero_zero_sub_le hE R hε] with m hm u v hu hv

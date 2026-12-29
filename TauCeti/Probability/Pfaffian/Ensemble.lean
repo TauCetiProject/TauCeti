@@ -99,19 +99,19 @@ theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
     simp [this]
 
 /-- **Change of variables in the Fredholm Pfaffian.** The Fredholm Pfaffian of `K` with respect to
-the image of `μ` under a measurable equivalence `e` is that of `K (e x) (e y)` with respect to
-`μ`. -/
+the image of `μ` under a measurable embedding `e` is that of `K (e x) (e y)` with respect to `μ`. In
+particular `e` can be a measurable equivalence, or the inclusion of a measurable set. -/
 theorem fredholmPfaffian_map {𝕜 F : Type*} [RCLike 𝕜] [MeasurableSpace F]
-    (K : F → F → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] (e : E ≃ᵐ F) :
+    (K : F → F → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] {e : E → F}
+    (he : MeasurableEmbedding e) :
     fredholmPfaffian K (μ.map e) = fredholmPfaffian (fun x y ↦ K (e x) (e y)) μ := by
   rw [fredholmPfaffian_def, fredholmPfaffian_def]
   refine tsum_congr fun k ↦ congrArg _ ?_
-  have := e.sigmaFinite_map (μ := μ)
-  have h := Measure.pi_map_pi (μ := fun _ : Fin k ↦ μ) (f := fun _ ↦ e)
-    fun _ ↦ e.measurable.aemeasurable
-  have he := MeasurableEquiv.coe_piCongrRight fun _ : Fin k ↦ e
+  have := he.sigmaFinite_map (μ := μ)
+  have hk : MeasurableEmbedding fun (x : Fin k → E) i ↦ e (x i) :=
+    .piMap (fun _ ↦ he) (Set.to_countable _)
+  rw [← Measure.pi_map_pi fun _ ↦ he.measurable.aemeasurable, hk.integral_map]
   simp only [kernelPfaffian_comp K e, Function.comp_def]
-  rw [← h, ← he, integral_map_equiv, he]
 
 /-- **Scalings of the reference measure.** The Fredholm Pfaffian of `K` with respect to `c μ` is
 that of the gauge change `D * K x y * D`, `D = diagonal ![c, 1]`, with respect to `μ`. -/

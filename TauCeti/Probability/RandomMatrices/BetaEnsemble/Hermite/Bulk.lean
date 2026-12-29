@@ -16,10 +16,11 @@ import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Primitive
 The kernels of the Hermite ensembles of size `n` are built from the Hermite functions
 `φₖ = TauCeti.Probability.hermiteEnsembleFunction n k` at the scale `√(n / 2)`, for which the
 particles fill the interval `[-2, 2]`. This file states the bulk estimates of Hermite functions at
-this scale, on a window `[-b, b]` with `b < 2` and uniformly in the degrees `k ≥ n - d`: there the
-functions `φₖ` are bounded, and for even `k` their mean primitives are `O(1 / n)`, because `φₖ`
-oscillates with frequency of order `n`. The Hermite equation bounds the second derivatives of the
-Hermite kernel `Kₙ` by `n² √Kₙ(x, x) √Kₙ(y, y)`.
+this scale, on a window `[-b, b]` with `b < 2`, for all large `n` and uniformly in the degrees
+`k ≥ n - d`. There the functions `φₖ` are bounded. They oscillate with frequency of order `√(n k)`,
+hence at least of order `n` for these degrees, and therefore their mean primitives are `O(1 / n)`
+for even `k`. The Hermite equation bounds the second derivatives in `y` of the Hermite kernel
+`Kₙ(x, y)` by `n² √Kₙ(x, x) √Kₙ(y, y)` for `|y| ≤ 2`.
 
 ## Main results
 

@@ -55,10 +55,10 @@ sinusoid of frequency about `√q(xₖ)`, whose squared amplitude, rescaled by `
   the amplitude tends to `2 / π` in the bulk.
 * `TauCeti.eventually_forall_hermiteAmplitude_le`,
   `TauCeti.exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le`: uniform bounds for the
-  amplitude, for `ψₖ` and for `ψₖ'` on `|x| ≤ c √(2k + 1)`, `c < 1`.
+  amplitude, for `ψₖ` and for `ψₖ'` on `|x| ≤ c √(2k + 1)`, `c < 1`, for all sufficiently large `k`.
 * `TauCeti.exists_eventually_forall_abs_sqrt_div_two_mul_le`: at the scale `√(n / 2)` of the Hermite
-  ensemble of size `n`, a window `[-b, b]` with `b < 2` lies in these bulk intervals for every
-  degree `k ≥ n - d`.
+  ensemble of size `n`, for all sufficiently large `n`, a window `[-b, b]` with `b < 2` lies in
+  these bulk intervals for every degree `k ≥ n - d`, with one constant `c < 1`.
 
 ## References
 

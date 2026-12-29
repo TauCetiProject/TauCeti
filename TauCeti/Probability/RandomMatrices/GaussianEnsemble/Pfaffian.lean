@@ -178,7 +178,7 @@ theorem measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero
     rw [← particleCount_preimage, Function.comp_def]
   simp only [hcount]
   rw [measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_zero (hg hB), hμ,
-    fredholmPfaffian_smul_measure, fredholmPfaffian_map]
+    fredholmPfaffian_smul_measure, fredholmPfaffian_map _ _ e.measurableEmbedding]
   simp only [he, Real.coe_toNNReal h hh.le, RCLike.ofReal_real_eq_id, id, smul_eq_mul,
     ← goeRescaledKernel_def]
 

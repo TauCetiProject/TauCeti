@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalizat
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.RandomMatrix.Eigenvalues
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -533,26 +534,6 @@ namespace ProbabilityTheory.HasLaw
 open TauCeti.Probability
 
 variable {n : ℕ}
-
-/-- **Symmetric eigenvalue events of a random Hermitian matrix.** Let the self-adjoint matrix `H`
-over `𝕜` have law `ν`, and let `M` be Hermitian complex matrices with the eigenvalues of `H`. For a
-measurable statistic `F` of the eigenvalues that does not depend on their order, the probability
-that `F` of the eigenvalues of `M` lies in `B` is the probability under `ν` that `F` of the ordered
-eigenvalues does. -/
-private theorem measureReal_comp_eigenvalues_mem {𝕜 : Type*} [RCLike 𝕜] {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω}
-    {ν : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))}
-    {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} (hH : HasLaw H ν P)
-    {M : Ω → Matrix (Fin n) (Fin n) ℂ} (hM : ∀ ω, (M ω).IsHermitian)
-    (heig : ∀ ω, (hM ω).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
-      orderedEigenvalues (H ω)) {X : Type*} [MeasurableSpace X]
-    {F : (Fin n → ℝ) → X} (hF : Measurable F)
-    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
-    (hB : MeasurableSet B) :
-    P.real {ω | F (hM ω).eigenvalues ∈ B} = ν.real {A | F (orderedEigenvalues A) ∈ B} := by
-  simp only [IsHermitian.apply_eigenvalues_eq hFσ, heig]
-  exact hH.measureReal_eq (p := fun A ↦ F (orderedEigenvalues A) ∈ B)
-    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
 
 /-- **Symmetric eigenvalue events of GUE matrices in Gaussian coordinates.** Let `G` have
 independent standard Gaussian coordinates, so that `TauCeti.Probability.gaussianEnsemble 2 n G` is
