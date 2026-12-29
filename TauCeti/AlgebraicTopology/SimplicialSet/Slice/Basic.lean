@@ -140,8 +140,11 @@ lemma objEquiv_map_coe {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (σ : (slice 
 
 /-- The faces of the slice act on a simplex `σ : Δ[n + 1] ⋆ K ⟶ C` by precomposition with the
 faces of `Δ[n + 1]`. -/
+-- `dsimp%` reduces `(op ⦋n⦌).unop` in the implicit types, as `simp` does before it uses the lemma.
+@[simp]
 lemma objEquiv_δ_coe {n : ℕ} (j : Fin (n + 2)) (σ : (slice p) _⦋n + 1⦌) :
-    (objEquiv ((slice p).δ j σ)).val = join.map (stdSimplex.δ j) (𝟙 K) ≫ (objEquiv σ).val := by
+    dsimp% only (objEquiv ((slice p).δ j σ)).val =
+      join.map (stdSimplex.δ j) (𝟙 K) ≫ (objEquiv σ).val := by
   rw [SimplicialObject.δ_def]
   -- `stdSimplex.δ j` is `stdSimplex.map (SimplexCategory.δ j)` by definition.
   exact objEquiv_map_coe _ σ
