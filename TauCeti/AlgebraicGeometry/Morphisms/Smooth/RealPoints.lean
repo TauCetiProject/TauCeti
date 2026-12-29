@@ -10,9 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Geometry.RealAlgebraic.ArtinLang
 import TauCeti.Algebra.Ring.Semireal
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
