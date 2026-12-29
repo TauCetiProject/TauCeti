@@ -23,7 +23,7 @@ at most `c (t + k)`, for `t` the number of labels in `T` whose parts are nonempt
 ## Main results
 
 * `Graph.isMinorSparse_iff_forall_isSparseLabeling`: a multigraph is minor-sparse if and only if
-  its connected labellings are sparse.
+  its connected labellings by sets of vertices are sparse.
 
 ## References
 
@@ -109,8 +109,9 @@ theorem IsSparseLabeling.labelCut_eq_empty (hp : G.IsSparseLabeling p 0 k) :
     ⟨hne, x, y, hxy.toSimpleGraph_adj fun h ↦ hne (congrArg p (Subtype.ext h)), rfl, rfl⟩
   exact hcard.subset ⟨hmem, by simp⟩
 
-/-- A multigraph is `(c, k)`-minor-sparse exactly when its connected labellings are
-`(c, k)`-sparse. It is enough to consider labellings by sets of vertices. -/
+/-- A multigraph is `(c, k)`-minor-sparse exactly when its connected labellings by sets of vertices
+are `(c, k)`-sparse. By `Graph.IsMinorSparse.isSparseLabeling`, all its connected labellings are
+then `(c, k)`-sparse. -/
 theorem isMinorSparse_iff_forall_isSparseLabeling :
     G.IsMinorSparse c k ↔
       ∀ p : V(G) → Set V, G.IsConnectedLabeling p → G.IsSparseLabeling p c k := by

@@ -40,10 +40,7 @@ cut shrinks by a constant factor up to an error which is linear in the number of
 * `Graph.exists_isMergingRound`: every labelling has a merging round.
 * `Graph.sum_labelLoad`: the sum of all loads.
 * `Graph.IsMergingRound.isConnectedLabeling_comp`: merging keeps the parts connected.
-* `Graph.IsMergingRound.labelPart_comp_eq_empty`: merging empties the parts of the labels that are
-  not centres.
 * `Graph.IsMergingRound.labelLoad_comp_le_mul`: the growth of the loads.
-* `Graph.IsMergingRound.ncard_labelCut_comp_add_sum_le`: the edges removed from the cut.
 * `Graph.IsMergingRound.mul_ncard_labelCut_sdiff_le`: the bound on the edges between centres.
 * `Graph.IsMergingRound.sq_mul_ncard_labelCut_comp_le`: progress in one round.
 
@@ -140,13 +137,6 @@ theorem isConnectedLabeling_comp (hf : G.IsMergingRound C Q p f)
     (hp : G.IsConnectedLabeling p) : G.IsConnectedLabeling (f ∘ p) :=
   hp.comp hf.idempotent fun _ _ hi ↦ hf.edgesBetween_nonempty hi
 
-/-- After merging along a merging round, the part of a label that is not a centre is empty. -/
-theorem labelPart_comp_eq_empty (hf : G.IsMergingRound C Q p f) (hi : f i ≠ i) :
-    labelPart (f ∘ p) i = ∅ := by
-  rw [← Set.not_nonempty_iff_eq_empty, labelPart_nonempty_iff]
-  rintro ⟨x, rfl⟩
-  exact hi (hf.idempotent (p x))
-
 end IsMergingRound
 
 /-! ### The sum of the loads -/
@@ -165,8 +155,8 @@ theorem sum_labelLoad [Finite V(G)] [Finite E(G)] [Fintype ι] (Q : ℕ) (p : V(
 
 /-! ### The merged labelling -/
 
-/-- Relabelling along a map `f` gives each label at most the sum of the loads of the labels merged
-into it. -/
+/-- After relabelling along a map `f`, the load of a label is at most the sum of the loads of the
+labels that `f` sends to it. -/
 theorem labelLoad_comp_le [Finite E(G)] [Fintype ι] [DecidableEq κ] (Q : ℕ)
     (p : V(G) → ι) (f : ι → κ) (a : κ) :
     G.labelLoad Q (f ∘ p) a ≤ ∑ i with f i = a, G.labelLoad Q p i := by
@@ -225,7 +215,8 @@ theorem sum_labelLoad_le [Finite E(G)] [Fintype ι] [DecidableEq ι]
         rw [labelLoad]
         nlinarith [Nat.zero_le (C * (labelPart p i).ncard)]
 
-/-- Merging along a merging round multiplies a bound on the loads by at most `C + 1`. -/
+/-- If all loads are at most `M`, then all loads after merging along a merging round are at most
+`(C + 1) * M`. -/
 theorem labelLoad_comp_le_mul [Finite E(G)] [Finite ι]
     (hf : G.IsMergingRound C Q p f) (hM : ∀ i, G.labelLoad Q p i ≤ M) (i : ι) :
     G.labelLoad Q (f ∘ p) i ≤ (C + 1) * M := by
@@ -236,34 +227,7 @@ theorem labelLoad_comp_le_mul [Finite E(G)] [Finite ι]
       (hf.sum_labelLoad_le hi).trans (by gcongr; exact hM i)
   · refine (Nat.eq_zero_of_not_pos fun h ↦ ?_).trans_le (Nat.zero_le _)
     exact (labelPart_nonempty_iff.mpr (mem_range_of_labelLoad_pos h)).ne_empty
-      (hf.labelPart_comp_eq_empty hi)
-
-/-- The edges joining a label that is not a centre to its centre are no longer cut after the
-merging round, and these sets of edges are disjoint for distinct labels. -/
-theorem ncard_labelCut_comp_add_sum_le [Finite E(G)] [Fintype ι] [DecidableEq ι]
-    (hf : G.IsMergingRound C Q p f) :
-    (G.labelCut (f ∘ p)).ncard +
-      ∑ i with f i ≠ i, (G.edgesBetween (labelPart p i) (labelPart p (f i))).ncard ≤
-        (G.labelCut p).ncard := by
-  classical
-  have := Fintype.ofFinite E(G)
-  simp_rw [ncard_labelCut_eq_card_filter, ncard_edgesBetween_labelPart_eq_card_filter,
-    ← Sym2.map_map]
-  rw [← card_biUnion, ← card_union_of_disjoint]
-  · refine card_le_card fun e he ↦ ?_
-    simp only [mem_union, mem_biUnion, mem_filter, mem_univ, true_and] at he ⊢
-    obtain he | ⟨i, hi, he⟩ := he
-    · exact fun h ↦ he h.map
-    · simpa [he] using Ne.symm hi
-  · refine disjoint_left.mpr fun e he he' ↦ ?_
-    simp only [mem_biUnion, mem_filter, mem_univ, true_and] at he he'
-    obtain ⟨i, -, he'⟩ := he'
-    simp [he', hf.idempotent i] at he
-  · intro i hi j hj hne
-    refine disjoint_left.mpr fun e he he' ↦ hne ?_
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, mem_filter] at hi hj he he'
-    have := hf.idempotent
-    grind [Sym2.eq_iff]
+      (labelPart_comp_eq_empty (fun ⟨j, hj⟩ ↦ hi (hj ▸ hf.idempotent j)) p)
 
 end IsMergingRound
 
@@ -271,8 +235,9 @@ end IsMergingRound
 
 namespace IsMergingRound
 
-/-- For `t` a natural number, the pairs of centres joined by more than `t / (C * Q)` edges are
-edges of the quotient graph between labels of load more than `t`. -/
+/-- For a merging round on a `(c, k)`-sparse labelling, the number of pairs of distinct centres for
+which `C * Q` times the number of edges joining their parts exceeds `t` is at most `c (s + k)`,
+where `s` is the number of labels of load more than `t`. -/
 private theorem card_centers_le [Fintype E(G)] [Fintype ι] [DecidableEq ι]
     (hf : G.IsMergingRound C Q p f) (hp : G.IsSparseLabeling p c k) (t : ℕ) :
     (#{z : Sym2 ι | (¬ z.IsDiag ∧ ∀ i ∈ z, f i = i) ∧
@@ -306,8 +271,8 @@ private theorem card_centers_le [Fintype E(G)] [Fintype ι] [DecidableEq ι]
 
 /-- **The centres are sparsely joined.** Let the loads of a `(c, k)`-sparse labelling be at most
 `M`. The edges joining the parts of distinct centres of a merging round are the cut edges that
-leave no part of another label, and `C * Q` times their number is at most `c` times the total load
-plus `c * M * k`. -/
+leave no part of a label that is not a centre, and `C * Q` times their number is at most `c` times
+the total load plus `c * M * k`. -/
 theorem mul_ncard_labelCut_sdiff_le [Finite V(G)] [Finite E(G)] [Finite ι]
     (hf : G.IsMergingRound C Q p f) (hM : ∀ i, G.labelLoad Q p i ≤ M)
     (hp : G.IsSparseLabeling p c k) :
@@ -386,7 +351,7 @@ theorem sq_mul_ncard_labelCut_comp_le [Finite V(G)] [Finite E(G)] [Finite ι]
           sum_le_sum fun i hi ↦ (Nat.le_add_right _ _).trans
             (hf.labelLoad_lt i (mem_filter.mp hi).2).le
       _ = _ := by rw [← mul_sum, mul_assoc]
-  have hmerge := hf.ncard_labelCut_comp_add_sum_le
+  have hmerge := ncard_labelCut_comp_add_sum_le (G := G) p hf.idempotent
   set z := ∑ i with f i ≠ i, (G.edgesBetween (labelPart p i) (labelPart p (f i))).ncard
   have hx : (Q * (G.labelCut p).ncard : ℝ) ≤ Q * (G.labelCut p \ U).ncard + C * (Q * z) := by
     exact_mod_cast (Nat.mul_le_mul_left Q hcut).trans (by rw [mul_add]; gcongr)

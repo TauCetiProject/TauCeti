@@ -37,14 +37,16 @@ graph `G.toSimpleGraph.map p` on the labels, whose edges are described by
   cut by a labelling, joining two parts and leaving a part, by the labels of their ends. The lemmas
   `Graph.ncard_labelCut_eq_card_filter`, `Graph.ncard_edgesBetween_labelPart_eq_card_filter` and
   `Graph.ncard_edgeCut_labelPart_eq_card_filter` count them.
+* `Graph.ncard_labelCut_comp_add_sum_le`: a bound on the number of edges cut after relabelling along
+  an idempotent map of the labels.
 * `Graph.sum_ncard_edgeCut_labelPart`: the numbers of edges leaving the parts add up to twice the
   number of cut edges.
 * `Graph.two_mul_ncard_labelCut_id_le`: a bound on the number of non-loop edges by the degrees.
 * `Graph.IsConnectedLabeling.comp`: merging parts along edges keeps a labelling connected.
 * `Graph.IsConnectedLabeling.isConnectedFamily`: any finite set of nonempty parts of a connected
   labelling is a connected family.
-* `Graph.IsConnectedFamily.exists_isConnectedLabeling`: the members of a connected family are parts
-  of a connected labelling.
+* `Graph.IsConnectedFamily.exists_isConnectedLabeling`: some connected labelling labels the
+  vertices of each member `A` of a connected family by `A`.
 * `Graph.image_edgeSet_quotientGraph_subset`: if the vertices of each member of a family are
   labelled by that member, the quotient graph of the family is part of the quotient by the
   labelling.
@@ -87,6 +89,11 @@ theorem labelPart_comp (f : ι → κ) (p : V(G) → ι) (a : κ) :
     labelPart (f ∘ p) a = ⋃ i ∈ f ⁻¹' {a}, labelPart p i := by
   ext x
   simp
+
+/-- After relabelling along `f`, the part of a label that is not a value of `f` is empty. -/
+theorem labelPart_comp_eq_empty {f : ι → κ} {a : κ} (ha : a ∉ range f) (p : V(G) → ι) :
+    labelPart (f ∘ p) a = ∅ := by
+  rw [labelPart_comp, preimage_singleton_eq_empty.mpr ha, biUnion_empty]
 
 /-- The parts of the labelling of the vertices by themselves are the singletons. -/
 @[simp]
@@ -216,6 +223,35 @@ theorem ncard_edgeCut_labelPart_eq_card_filter (p : V(G) → ι) (i : ι) :
 
 end Counting
 
+/-- For an idempotent map `f` of the labels, the number of edges cut after relabelling along `f`,
+plus the sum over the labels `i` with `f i ≠ i` of the number of edges joining the part labelled `i`
+to the part labelled `f i`, is at most the number of edges cut before. -/
+theorem ncard_labelCut_comp_add_sum_le [Finite E(G)] [Fintype ι] [DecidableEq ι] (p : V(G) → ι)
+    {f : ι → ι} (hf : ∀ i, f (f i) = f i) :
+    (G.labelCut (f ∘ p)).ncard +
+      ∑ i with f i ≠ i, (G.edgesBetween (labelPart p i) (labelPart p (f i))).ncard ≤
+        (G.labelCut p).ncard := by
+  classical
+  have := Fintype.ofFinite E(G)
+  simp_rw [ncard_labelCut_eq_card_filter, ncard_edgesBetween_labelPart_eq_card_filter,
+    ← Sym2.map_map]
+  rw [← Finset.card_biUnion, ← Finset.card_union_of_disjoint]
+  · refine Finset.card_le_card fun e he ↦ ?_
+    simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ,
+      true_and] at he ⊢
+    obtain he | ⟨i, hi, he⟩ := he
+    · exact fun h ↦ he h.map
+    · simpa [he] using Ne.symm hi
+  · refine Finset.disjoint_left.mpr fun e he he' ↦ ?_
+    simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and] at he he'
+    obtain ⟨i, -, he'⟩ := he'
+    simp [he', hf i] at he
+  · intro i hi j hj hne
+    refine Finset.disjoint_left.mpr fun e he he' ↦ hne ?_
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, mem_ofPred_eq,
+      Finset.mem_filter] at hi hj he he'
+    grind [Sym2.eq_iff]
+
 /-- The numbers of edges leaving the parts of a labelling add up to twice the number of cut edges,
 since every cut edge leaves two parts. -/
 theorem sum_ncard_edgeCut_labelPart [Finite E(G)] [Fintype ι] (p : V(G) → ι) :
@@ -319,8 +355,8 @@ theorem IsConnectedLabeling.isConnectedFamily (hp : G.IsConnectedLabeling p)
     obtain ⟨i, hi, rfl⟩ := hS A hA
     exact isConnectedLabeling_iff.mp hp i (labelPart_nonempty_iff.mpr hi)
 
-/-- The members of a connected family are parts of a connected labelling by sets of vertices, which
-labels the vertices of each member `A` by `A` and every other vertex `x` by `{x}`. -/
+/-- For every connected family, some connected labelling of the vertices by sets of vertices labels
+the vertices of each member `A` by `A`. -/
 theorem IsConnectedFamily.exists_isConnectedLabeling {S : Finset (Set V)}
     (hS : G.IsConnectedFamily S) : ∃ p : V(G) → Set V, G.IsConnectedLabeling p ∧
       ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A := by

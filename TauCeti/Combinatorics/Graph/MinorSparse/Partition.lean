@@ -70,7 +70,8 @@ structure IsMergingSequence (G : Graph V E) (C Q R : ℕ) (p : ℕ → V(G) → 
   /-- Each step is a merging round. -/
   succ : ∀ t < R, ∃ f, G.IsMergingRound C Q (p t) f ∧ p (t + 1) = f ∘ p t
 
-/-- Finite multigraphs have merging sequences of every length, for all constants. -/
+/-- A multigraph with finitely many vertices has merging sequences of every length, for all
+constants. -/
 theorem exists_isMergingSequence [Finite V(G)] (C Q R : ℕ) :
     ∃ p, G.IsMergingSequence C Q R p := by
   choose f hf using exists_isMergingRound (G := G) (ι := V(G)) C Q
@@ -87,8 +88,8 @@ theorem isConnectedLabeling (hp : G.IsMergingSequence C Q R p) (ht : t ≤ R) :
     obtain ⟨f, hf, h⟩ := hp.succ t ht
     exact h ▸ hf.isConnectedLabeling_comp (ih (Nat.le_of_succ_le ht))
 
-/-- In a multigraph of degree at most `Δ`, the loads grow by a factor of at most `C + 1` in each
-step of a merging sequence. -/
+/-- In a multigraph of degree at most `Δ`, every load after `t` steps of a merging sequence is at
+most `(C + 1) ^ t * (Q * Δ + 1)`. -/
 theorem labelLoad_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSequence C Q R p)
     (hΔ : ∀ x ∈ V(G), G.nonloopIncidenceCount x ≤ Δ) (ht : t ≤ R) (i : V(G)) :
     G.labelLoad Q (p t) i ≤ (C + 1) ^ t * (Q * Δ + 1) := by
