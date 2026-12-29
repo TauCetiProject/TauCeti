@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.Degree
-import TauCeti.Algebra.Module.LinearMap.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocallyConstant
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Basic
+import TauCeti.Algebra.Module.LinearMap.Basic
 
 /-!
 # Transfer for coverings of variable degree
@@ -20,8 +20,9 @@ in general a single scalar: it is the action of the locally constant function
 to any preconnected subspace. In particular each connected component has its own degree.
 The constant-degree formulas follow by specializing the degree to a constant function.
 There is no connectedness, surjectivity, or uniform bound on the fibre cardinalities.
-With coefficients in a division ring `k` in which a constant number of sheets `d` is nonzero, transfer is
-therefore injective on homology (`IsCoveringMap.injective_homologyMap_singularTransfer`).
+With coefficients in a division ring `k` in which a constant number of sheets `d` is nonzero,
+transfer is therefore injective on homology
+(`IsCoveringMap.injective_homologyMap_singularTransfer`).
 
 We reuse `IsCoveringMap.singularTransfer` and its summand formula. The mathematical reference
 is Hatcher, *Algebraic Topology*, Section 3.G.

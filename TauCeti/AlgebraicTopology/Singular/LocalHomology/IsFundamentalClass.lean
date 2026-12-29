@@ -114,7 +114,7 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 3.3, p.236 and Theorem 3.26.
+  Section 3.3, p.236 and Theorem 3.26; Proposition 3.33, p.244, for compact supports.
 -/
 
 public section
@@ -333,11 +333,16 @@ theorem IsFundamentalClass.compactSpace {R : Type u} [Ring R]
     {N : ModuleCat.{w} R} [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) : CompactSpace M := by
-  obtain ⟨K, hK, α, hα⟩ := exists_isCompact_singularHomologyMap_subtypeVal_eq N n μ
+  let μ₀ : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} R) n).obj N).obj
+      (TopCat.of M) := by
+    rw [singularHomologyFunctor_obj_obj_eq_toSSet_homology]
+    exact μ
+  have hμ₀ : μ₀ = μ := rfl
+  obtain ⟨K, hK, α, hα⟩ := exists_isCompact_singularHomologyMap_subtypeVal_eq N n μ₀
   have hcover : K = Set.univ := Set.eq_univ_of_forall fun x ↦ by
     by_contra hx
     exact hμ.singularHomologyToLocalHomology_ne_zero hn x (by
-      rw [← hα]
+      rw [← hμ₀, ← hα]
       exact singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem N hx α)
   exact ⟨hcover ▸ hK⟩
 

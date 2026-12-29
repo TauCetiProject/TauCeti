@@ -11,12 +11,13 @@ public import TauCeti.AlgebraicTopology.Singular.Transfer.Degree
 /-!
 # Betti numbers of finite covers
 
-If every fibre of a covering map `p : X → Y` has `d` points and `d` is nonzero in a division ring `k`,
-then the homological transfer is injective (`IsCoveringMap.injective_homologyMap_singularTransfer`).
+If every fibre of a covering map `p : X → Y` has `d` points and `d` is nonzero in a division ring
+`k`, transfer is injective on homology
+(`IsCoveringMap.injective_homologyMap_singularTransfer`).
 Consequently the `n`-th Betti number of the base is at most that of the cover whenever the latter
 is finite-dimensional. Vanishing Betti numbers descend under the same finite-dimensionality
-hypothesis on the degree-`n` homology of the cover. No
-connectedness, regularity or deck action is assumed.
+hypothesis on the degree-`n` homology of the cover. No connectedness, regularity or deck action
+is assumed.
 
 ## References
 

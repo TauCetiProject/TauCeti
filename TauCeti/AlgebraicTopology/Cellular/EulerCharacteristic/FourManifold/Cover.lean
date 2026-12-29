@@ -14,14 +14,16 @@ public import TauCeti.Topology.Covering.Proper
 # The middle Betti number of a finite cover of closed four-manifolds
 
 Let `p : X → Y` be a covering map all of whose fibres have `d` points, between connected closed
-four-manifolds with fundamental classes over a field `k`. Euler multiplicativity
+four-manifolds with fundamental classes over a field `k`, with base of finite CW type.
+Euler multiplicativity
 `χ(X) = d * χ(Y)` and the formula `χ = 2 - 2 * b₁ + b₂` give the integral identity
 `b₂(X) - 2 * b₁(X) = d * (b₂(Y) - 2 * b₁(Y)) + 2 * (d - 1)` (`IsCoveringMap.middleBetti_eq`).
 Compactness and Hausdorffness of `X`, finiteness of the fibres, surjectivity of `p`, connectedness
 and the charts of `Y` are all derived.
 
-When `d` is nonzero in `k`, the homological transfer is injective, so vanishing first Betti number
-descends (`IsCoveringMap.bettiNumber_eq_zero`). With two sheets and `2 ≠ 0` in `k`, source Euler
+When `d` is nonzero in `k` and `H₁(X; k)` is finite-dimensional, the homological transfer is
+injective, so vanishing first Betti number descends (`IsCoveringMap.bettiNumber_eq_zero`). With
+two sheets and `2 ≠ 0` in `k`, source Euler
 characteristic 24 and source first Betti number zero, the base has second Betti number 10
 (`IsCoveringMap.bettiNumber_two_eq_ten_of_doubleCover`). No deck action or regularity is assumed.
 
