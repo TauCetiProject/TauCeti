@@ -51,7 +51,8 @@ theorem frobeniusModPow_surjective_of_isFiniteEtaleSplit
 
 /-- A complete Hausdorff uniform Tate ring without nonsplit finite étale covers is
 perfectoid at every prime that is topologically nilpotent in the ring. -/
-theorem isPerfectoid_of_isFiniteEtaleSplit {A : Type*} [CommRing A] [UniformSpace A]
+theorem _root_.IsTopologicallyNilpotent.isPerfectoidTateRing_of_isFiniteEtaleSplit
+    {A : Type*} [CommRing A] [UniformSpace A]
     [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
     [IsUniform A] [IsFiniteEtaleSplit A] (ht : IsTopologicallyNilpotent (p : A)) :
     Perfectoid.IsPerfectoidTateRing p A := by
