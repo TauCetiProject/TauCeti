@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Units
 public import TauCeti.Analysis.Normed.Algebra.Basic
 public import TauCeti.Algebra.Algebra.Unipotent
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Banach-algebra exponentials as units
@@ -129,13 +128,6 @@ section Real
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- The exponential intertwines linear conjugation and group conjugation. -/
-theorem semiconj_expUnit (s : Rˣ) :
-    Function.Semiconj TauCeti.expUnit (Units.conjLinear ℝ s) (ContinuousAut.conj s) := by
-  intro x
-  simpa only [Units.conjLinear_apply, Units.inv_eq_val_inv, ContinuousAut.conj_apply] using
-    TauCeti.expUnit_units_conj s x
 
 /-- The one-parameter subgroup law lifted from the algebra to its group of units. -/
 @[simp]

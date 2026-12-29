@@ -29,10 +29,9 @@ variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- The `i`-th coordinate of `F^[n] x` is the `i`-th coordinate of `x` multiplied
 by the `n`-th power of its eigenvalue. -/
-@[simp] theorem equivFun_iterate_apply [Finite ι] (x : V) (i : ι) (n : ℕ) :
-    C.b.equivFun (F^[n] x) i = C.eigenvalue i ^ n * C.b.equivFun x i := by
-  simpa [Module.Basis.equivFun_apply, pow_apply_eq_iterate] using
-    C.b.repr_aeval_apply_of_apply_basis C.apply_basis (Polynomial.X ^ n) x i
+@[simp] theorem repr_iterate_apply (x : V) (i : ι) (n : ℕ) :
+    C.b.repr (F^[n] x) i = C.eigenvalue i ^ n * C.b.repr x i :=
+  C.b.repr_iterate_apply_of_apply_basis C.apply_basis n x i
 
 /-- The positive eigenbasis of a right inverse `F'` of `F` with the same basis vectors
 and the reciprocal eigenvalues. -/
@@ -58,9 +57,8 @@ noncomputable def ofMulEqOne {F' : Module.End ℝ V} (hi : F * F' = 1) :
 
 /-- A vector belongs to the nonpositive weight space if and only if its expanding
 coordinates vanish. -/
-theorem mem_nonpositiveWeightSpace [Finite ι] {x : V} :
-    x ∈ F.nonpositiveWeightSpace ↔ ∀ i, 1 < C.eigenvalue i → C.b.equivFun x i = 0 := by
-  simp [nonpositiveWeightSpace_def, C.b.mem_eigenPart_iff C.apply_basis, C.eigenvalue_pos,
-    Module.Basis.equivFun_apply]
+theorem mem_nonpositiveWeightSpace {x : V} :
+    x ∈ F.nonpositiveWeightSpace ↔ ∀ i, 1 < C.eigenvalue i → C.b.repr x i = 0 := by
+  simp [nonpositiveWeightSpace_def, C.b.mem_eigenPart_iff C.apply_basis, C.eigenvalue_pos]
 
 end Module.End.PositiveEigenbasis

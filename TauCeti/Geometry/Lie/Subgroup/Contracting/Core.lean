@@ -78,12 +78,20 @@ theorem le_nonpositiveConjInvariantCore_iff {D : Submodule ℝ E} (hD : P ≤ D.
       D ≤ (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
   le_conjInvariantCore_iff hD
 
+/-- The normalizer of a subgroup preserves its Lie algebra under conjugation. -/
+theorem normalizer_le_conjStabilizer_linearLieSubalgebra (P : Subgroup Eˣ) :
+    normalizer (P : Set Eˣ) ≤ P.linearLieSubalgebra.toSubmodule.conjStabilizer := by
+  have h (g : Eˣ) (hg : g ∈ normalizer (P : Set Eˣ)) (x : E) (hx : x ∈ P.linearLieSubalgebra) :
+      Units.conjLinear ℝ g x ∈ P.linearLieSubalgebra := by
+    rw [Units.conjLinear_apply]
+    exact conj_mem_linearLieSubalgebra_of_mem_normalizer hg hx
+  exact fun g hg ↦ Submodule.mem_conjStabilizer_iff.mpr ⟨h g hg, h _ (inv_mem hg)⟩
+
 theorem linearLieSubalgebra_le_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
     P.linearLieSubalgebra.toSubmodule ≤ nonpositiveConjInvariantCore s P :=
-  fun _ hx ↦ mem_nonpositiveConjInvariantCore.mpr fun _ hp ↦
-    Submodule.mem_sup_right (by
-      rw [Units.conjLinear_apply]
-      exact Subgroup.conj_mem_linearLieSubalgebra hp hx)
+  (le_nonpositiveConjInvariantCore_iff
+    (Subgroup.le_normalizer.trans (normalizer_le_conjStabilizer_linearLieSubalgebra P))).mpr
+      le_sup_right
 
 /-- Conjugation by `P` preserves the core. -/
 theorem le_conjStabilizer_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
@@ -96,19 +104,9 @@ theorem mem_conjStabilizer_nonpositiveConjInvariantCore
     s ∈ Submodule.conjStabilizer (nonpositiveConjInvariantCore s P) := by
   apply Submodule.mem_conjStabilizer_conjInvariantCore hn
   have hh := Units.mem_conjStabilizer_nonpositiveWeightSpace ℝ s
-  rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at hh ⊢
-  rw [Submodule.smul_sup', hh]
-  suffices h : s ∈ P.linearLieSubalgebra.toSubmodule.conjStabilizer by
-    rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at h
-    rw [h]
-  apply Submodule.mem_conjStabilizer_iff.mpr
-  constructor
-  · intro x hx
-    rw [Units.conjLinear_apply]
-    exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer hn hx
-  · intro x hx
-    rw [Units.conjLinear_apply]
-    exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer (inv_mem hn) hx
+  have hl := normalizer_le_conjStabilizer_linearLieSubalgebra P hn
+  rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at hh hl ⊢
+  rw [Submodule.smul_sup', hh, hl]
 
 include C in
 /-- Suppose conjugation by `s` has a positive eigenbasis and conjugation by `s⁻¹`

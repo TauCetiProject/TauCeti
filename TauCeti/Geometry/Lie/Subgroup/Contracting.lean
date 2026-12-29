@@ -44,7 +44,9 @@ theorem expUnit_mem_contractingSubgroup {x : E}
     (h : Tendsto (fun n ↦ (Units.conjLinear ℝ s)^[n] x) atTop (𝓝 0)) :
     TauCeti.expUnit x ∈ contractingSubgroup (conj s) := by
   have he := (TauCeti.continuous_expUnit.tendsto _).comp h
-  simp only [Function.comp_def, (fun n ↦ (semiconj_expUnit s).iterate_right n x),
+  have hs : Function.Semiconj TauCeti.expUnit (Units.conjLinear ℝ s) (conj s) :=
+    fun v ↦ (TauCeti.expUnit_conjLinear s v).trans (conj_apply s _).symm
+  simp only [Function.comp_def, (fun n ↦ hs.iterate_right n x),
     TauCeti.expUnit_zero] at he
   exact mem_contractingSubgroup.mpr he
 

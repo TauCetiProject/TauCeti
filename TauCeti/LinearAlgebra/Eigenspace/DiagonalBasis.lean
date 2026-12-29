@@ -46,6 +46,8 @@ algebraic closedness, and the answer names the basis vectors involved.
 * `Module.Basis.repr_aeval_apply_of_apply_basis`: the coordinates of `q(f) w` are those of `w`
   scaled by the values of the polynomial `q` at the eigenvalues (the polynomial form of
   `Module.Basis.repr_apply_eq_mul_of_apply_eq_smul`).
+* `Module.Basis.repr_iterate_apply_of_apply_basis` gives the same formula for the iterates of
+  the endomorphism.
 * `Module.Basis.aeval_apply_eq_zero_iff_repr_mem_supported`: if the roots of `q` among the
   eigenvalues are those of the indices in `S`, then `q(f)` kills exactly the vectors supported
   on `S`.
@@ -104,6 +106,14 @@ theorem _root_.Module.Basis.repr_aeval_apply_of_apply_basis (b : Module.Basis ι
   rw [aeval_algebraMap_apply_eq_algebraMap_eval, LinearMap.comp_apply,
     Module.algebraMap_end_apply] at hv
   simpa [F] using hv.symm
+
+/-- The `n`-th iterate of a diagonal map multiplies each coordinate by the `n`-th power
+of the corresponding eigenvalue. The basis can be infinite. -/
+theorem _root_.Module.Basis.repr_iterate_apply_of_apply_basis (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (n : ℕ) (x : V) (i : ι) :
+    b.repr (f^[n] x) i = a i ^ n * b.repr x i := by
+  simpa [pow_apply_eq_iterate] using
+    b.repr_aeval_apply_of_apply_basis hf (Polynomial.X ^ n) x i
 
 end CommSemiring
 

@@ -72,7 +72,7 @@ theorem negativeSubgroup_le (s : Eˣ) (P : Subgroup Eˣ) :
 theorem isClosed_negativeSubgroup (s : Eˣ) (P : Subgroup Eˣ) :
     IsClosed (negativeSubgroup s P : Set Eˣ) := by
   rw [negativeSubgroup_def, Subgroup.coe_inf]
-  exact (isClosed_contractingSubgroup_conj s).inter
+  exact (isClosed_contractingSubgroup_conj ℝ s).inter
     (Submodule.isClosed_conjStabilizer _
       (nonpositiveConjInvariantCore s P).isClosed_of_finiteDimensional)
 

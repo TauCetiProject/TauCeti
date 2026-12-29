@@ -18,9 +18,9 @@ of the contraction group consists of the vectors whose iterates under
 conjugation by `s` tend to zero. The proof differentiates an exponential
 line in the closed subspace of contracting displacements.
 
-If conjugation by `s` admits a basis of eigenvectors with positive eigenvalues,
-conjugation by `s⁻¹` contracts exactly the vectors in the sum of the eigenspaces
-with eigenvalue greater than one for `s`.
+Suppose conjugation by `s` has a basis of eigenvectors with positive eigenvalues.
+The Lie algebra of the contraction group of conjugation by `s⁻¹` is then the sum
+of the eigenspaces of conjugation by `s` with eigenvalues greater than one.
 
 ## References
 
@@ -46,7 +46,7 @@ attribute [local instance] finiteDimensionalCompleteSpaceLinearLieAlgebra
 
 /-- The Lie algebra of the contraction group consists of the vectors whose iterates
 under conjugation by `s` tend to zero. -/
-theorem mem_linearLieSubalgebra_contractingSubgroup_iff {x : E} :
+@[simp] theorem mem_linearLieSubalgebra_contractingSubgroup_iff {x : E} :
     x ∈ (contractingSubgroup (conj s)).linearLieSubalgebra ↔
       Tendsto (fun n ↦ (Units.conjLinear ℝ s)^[n] x) atTop (𝓝 0) := by
   let D := (Units.conjLinear ℝ s).contractingSubmodule
@@ -57,7 +57,7 @@ theorem mem_linearLieSubalgebra_contractingSubgroup_iff {x : E} :
       simpa using hasDerivAt_exp_smul_const x (0 : ℝ)
     have hm (t : ℝ) : exp (t • x) - exp ((0 : ℝ) • x) ∈ D := by
       simpa only [zero_smul, exp_zero, expUnit_coe] using
-        mem_contractingSubgroup_conj_iff.mp (h t)
+        (mem_contractingSubgroup_conj_iff (𝕜 := ℝ)).mp (h t)
     simpa [D] using hd.hasFDerivAt.apply_mem_of_eventually_sub_mem D.isClosed_of_finiteDimensional
       (.of_forall hm) 1
   · intro hx t
@@ -70,8 +70,9 @@ namespace Module.End.PositiveEigenbasis
 variable {ι : Type*} (C : PositiveEigenbasis (Units.conjLinear ℝ s) ι)
 
 include C in
-/-- If conjugation by `s` has a positive eigenbasis, conjugation by `s⁻¹` contracts
-exactly the vectors in the sum of the eigenspaces with eigenvalue greater than one. -/
+/-- Suppose conjugation by `s` has a positive eigenbasis. A vector belongs to the Lie
+algebra of the contraction group of conjugation by `s⁻¹` if and only if it belongs to
+the sum of the eigenspaces of conjugation by `s` with eigenvalues greater than one. -/
 theorem mem_linearLieSubalgebra_contractingSubgroup_inv_iff {x : E} :
     x ∈ (contractingSubgroup (conj s⁻¹)).linearLieSubalgebra ↔
       x ∈ (Units.conjLinear ℝ s).eigenPart ⊤ (1 < ·) := by
