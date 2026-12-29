@@ -67,22 +67,6 @@ section Scheme
 
 variable {S T U V : Scheme.{u}}
 
-/-- Substacks given by monomorphisms are compatible with base change: the inverse image of the
-substack given by `j` under a morphism of schemes `f` is given by the base change of `j`. -/
-theorem comap_ofMono_of_isPullback {j : U ⟶ S} [Mono j] {j' : V ⟶ T} [Mono j'] {f : T ⟶ S}
-    {g : V ⟶ U} (h : IsPullback g j' j f) :
-    (ofMono j).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
-      ofMono j' := by
-  refine Substack.ext fun W M ↦ ?_
-  have hM : ofScheme.objEquiv S W (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app
-      (.mk (op W))).toFunctor.obj M) = ofScheme.objEquiv T W M ≫ f := by
-    rw [ofScheme.objEquiv_def, ofScheme.objEquiv_def]
-    exact ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _
-  refine (comap_prop_iff (X := ofScheme S) (Y := ofScheme T) _ _ M).trans ?_
-  rw [ofMono_prop_iff, ofMono_prop_iff, hM]
-  exact ⟨fun ⟨k, hk⟩ ↦ ⟨h.lift k _ hk, h.lift_snd _ _ _⟩,
-    fun ⟨k, hk⟩ ↦ ⟨k ≫ g, by rw [Category.assoc, h.w, reassoc_of% hk]⟩⟩
-
 /-- The subsheaf of the substack given by a monomorphism `j` consists of the morphisms which factor
 through `j`. -/
 @[simp]
@@ -123,6 +107,7 @@ theorem ofMono_subschemeι_prop_iff {I : S.IdealSheafData}
 
 /-- The closed substack of `I` is contained in the closed substack of `J` exactly when `J` is
 contained in `I`. -/
+@[simp high]
 theorem ofMono_subschemeι_le_iff {I J : S.IdealSheafData} :
     ofMono I.subschemeι ≤ ofMono J.subschemeι ↔ J ≤ I := by
   refine ofMono_le_ofMono_iff.trans ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦
@@ -157,26 +142,6 @@ theorem isClosed_iff_exists_subschemeι {Z : Substack (ofScheme S)} :
   · rintro ⟨I, rfl⟩
     exact (isClosed_ofMono_iff _).2 inferInstance
 
-/-- The open substack of `V` is contained in the open substack of `V'` exactly when `V ≤ V'`. -/
-theorem ofMono_ι_le_iff {V V' : S.Opens} : ofMono V.ι ≤ ofMono V'.ι ↔ V ≤ V' := by
-  refine ofMono_le_ofMono_iff.trans ⟨fun ⟨k, hk⟩ x hx ↦ ?_, fun h ↦ ⟨S.homOfLE h, S.homOfLE_ι h⟩⟩
-  have hx' : V.ι ⟨x, hx⟩ = x := V.ι_apply ⟨x, hx⟩
-  rw [← hx', ← hk]
-  exact (k ⟨x, hx⟩).property
-
-/-- Different open subschemes have different open substacks. -/
-@[simp]
-theorem ofMono_ι_inj {V V' : S.Opens} : ofMono V.ι = ofMono V'.ι ↔ V = V' := by
-  rw [le_antisymm_iff, ofMono_ι_le_iff, ofMono_ι_le_iff, ← le_antisymm_iff]
-
-/-- The inverse image of the open substack of an open subscheme under a morphism of schemes `f` is
-the open substack of the inverse image. -/
-@[simp]
-theorem comap_ofMono_ι (V : S.Opens) (f : T ⟶ S) :
-    (ofMono V.ι).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
-      ofMono (f ⁻¹ᵁ V).ι :=
-  comap_ofMono_of_isPullback (isPullback_morphismRestrict f V)
-
 /-- The open substacks of the stack of a scheme are those given by open subschemes. -/
 theorem isOpen_iff_exists_opens {Z : Substack (ofScheme S)} :
     Z.IsOpen ↔ ∃ V : S.Opens, ofMono V.ι = Z := by
@@ -197,6 +162,7 @@ theorem ofMono_arrow_mk (j : V ⟶ S) [Mono j] : ofMono (Subobject.mk j).arrow =
     (ofMono_le_ofMono_iff.2 ⟨_, Subobject.underlyingIso_arrow j⟩)
 
 /-- The substacks given by subobjects of a scheme are ordered as the subobjects. -/
+@[simp high]
 theorem ofMono_arrow_le_iff {P P' : Subobject S} : ofMono P.arrow ≤ ofMono P'.arrow ↔ P ≤ P' :=
   ofMono_le_ofMono_iff.trans
     ⟨fun ⟨k, hk⟩ ↦ Subobject.le_of_comm k hk, fun h ↦ ⟨P.ofLE P' h, P.ofLE_arrow h⟩⟩

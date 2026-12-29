@@ -52,6 +52,8 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   have the same range exactly when they are equivalent over `X`.
 * `TauCeti.AlgebraicGeometry.Substack.comap`: the inverse image of a substack, which is open, closed
   or locally closed when the substack is.
+* `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_of_isPullback`: the inverse image of the substack
+  given by a monomorphism is given by its base change.
 * `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
@@ -535,6 +537,19 @@ theorem ofMono_le_ofMono_iff {k : V ⟶ S} [Mono k] :
   · obtain ⟨t, ht⟩ := (ofMono_prop_iff j M).1 hM
     exact (ofMono_prop_iff k M).2 ⟨t ≫ g, by rw [Category.assoc, hg, ht]⟩
 
+/-- The open substack of `V` is contained in the open substack of `V'` exactly when `V ≤ V'`. -/
+@[simp high]
+theorem ofMono_ι_le_iff {V V' : S.Opens} : ofMono V.ι ≤ ofMono V'.ι ↔ V ≤ V' := by
+  refine ofMono_le_ofMono_iff.trans ⟨fun ⟨k, hk⟩ x hx ↦ ?_, fun h ↦ ⟨S.homOfLE h, S.homOfLE_ι h⟩⟩
+  have hx' : V.ι ⟨x, hx⟩ = x := V.ι_apply ⟨x, hx⟩
+  rw [← hx', ← hk]
+  exact (k ⟨x, hx⟩).property
+
+/-- Different open subschemes have different open substacks. -/
+@[simp]
+theorem ofMono_ι_inj {V V' : S.Opens} : ofMono V.ι = ofMono V'.ι ↔ V = V' := by
+  rw [le_antisymm_iff, ofMono_ι_le_iff, ofMono_ι_le_iff, ← le_antisymm_iff]
+
 /-- The stack of `U` is equivalent to the substack given by a monomorphism `j : U ⟶ S`. -/
 theorem exists_isFiberwiseEquiv_ofMono :
     ∃ g : (StackInGroupoids.ofScheme U).Hom (ofMono j).toStack, g.IsFiberwiseEquiv :=
@@ -565,6 +580,38 @@ def comap : Substack Y where
 lemma comap_prop_iff {S : LocallyDiscrete Scheme.{u}ᵒᵖ} (y : Y.toSchPseudofunctor.obj S) :
     (Z.comap f).prop S y ↔ Z.prop S ((f.app S).toFunctor.obj y) :=
   Iff.rfl
+
+section OfMono
+
+open _root_.AlgebraicGeometry StackInGroupoids
+
+variable {S T U V : Scheme.{u}}
+
+/-- Substacks given by monomorphisms are compatible with base change: the inverse image of the
+substack given by `j` under a morphism of schemes `f` is given by the base change of `j`. -/
+theorem comap_ofMono_of_isPullback {j : U ⟶ S} [Mono j] {j' : V ⟶ T} [Mono j'] {f : T ⟶ S}
+    {g : V ⟶ U} (h : IsPullback g j' j f) :
+    (ofMono j).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
+      ofMono j' := by
+  refine Substack.ext fun W M ↦ ?_
+  have hM : ofScheme.objEquiv S W (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app
+      (.mk (op W))).toFunctor.obj M) = ofScheme.objEquiv T W M ≫ f := by
+    rw [ofScheme.objEquiv_def, ofScheme.objEquiv_def]
+    exact ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _
+  refine (comap_prop_iff (X := ofScheme S) (Y := ofScheme T) _ _ M).trans ?_
+  rw [ofMono_prop_iff, ofMono_prop_iff, hM]
+  exact ⟨fun ⟨k, hk⟩ ↦ ⟨h.lift k _ hk, h.lift_snd _ _ _⟩,
+    fun ⟨k, hk⟩ ↦ ⟨k ≫ g, by rw [Category.assoc, h.w, reassoc_of% hk]⟩⟩
+
+/-- The inverse image of the open substack of an open subscheme under a morphism of schemes `f` is
+the open substack of the inverse image. -/
+@[simp]
+theorem comap_ofMono_ι (V : S.Opens) (f : T ⟶ S) :
+    (ofMono V.ι).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
+      ofMono (f ⁻¹ᵁ V).ι :=
+  comap_ofMono_of_isPullback (isPullback_morphismRestrict f V)
+
+end OfMono
 
 /-- The inverse image of the largest substack is the largest substack. -/
 @[simp]
