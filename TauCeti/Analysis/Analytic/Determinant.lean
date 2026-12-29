@@ -16,10 +16,12 @@ import TauCeti.Topology.Algebra.Module.Determinant
 # Analytic determinants and Cramer's rule for operators on finite-dimensional spaces
 
 On a finite-dimensional normed space `W` over a complete nontrivially normed field `𝕜`, the
-determinant `ContinuousLinearMap.det` is a polynomial in the matrix entries of an operator, so it is
+determinant `ContinuousLinearMap.det` is a polynomial in the matrix entries of an operator, which
+are analytic functions of the operator (`ContinuousLinearMap.analyticAt_toMatrix_apply`), so it is
 an analytic function on `W →L[𝕜] W` (`ContinuousLinearMap.analyticAt_det`). Cramer's rule
 `A⁻¹ = (det A)⁻¹ • adj A` transfers to operators: there is an analytic map `adj` on `W →L[𝕜] W`
-with `Ring.inverse f = (det f)⁻¹ • adj f` for every operator `f`, invertible or not
+with `f * adj f = det f • 1 = adj f * f` and `Ring.inverse f = (det f)⁻¹ • adj f` for every
+operator `f`, invertible or not
 (`ContinuousLinearMap.exists_analyticAt_ringInverse_eq_inv_det_smul`). At a non-invertible `f`
 both sides vanish, because `det f = 0` and `Ring.inverse f = 0`.
 
@@ -39,7 +41,7 @@ variable {𝕜 W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [N
 
 /-- The matrix entries `b.repr (f (b j)) i` of an operator in a basis are analytic functions of the
 operator. -/
-private theorem analyticAt_toMatrix_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem analyticAt_toMatrix_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι 𝕜 W) (f : W →L[𝕜] W) (i j : ι) :
     AnalyticAt 𝕜 (fun g : W →L[𝕜] W ↦ LinearMap.toMatrix b b (g : W →ₗ[𝕜] W) i j) f := by
   simp_rw [LinearMap.toMatrix_apply, ← Basis.coord_apply]
@@ -54,10 +56,12 @@ theorem analyticAt_det (f : W →L[𝕜] W) : AnalyticAt 𝕜 (fun g : W →L[�
   exact AnalyticAt.matrix_det fun i j ↦ analyticAt_toMatrix_apply b f i j
 
 /-- **Cramer's rule for operators.** On a finite-dimensional space there is an analytic map `adj`
-of operators with `Ring.inverse f = (det f)⁻¹ • adj f` for every operator `f`: in a basis, `adj f`
-is the operator of the adjugate matrix of `f`. -/
+of operators satisfying the adjugate identities `f * adj f = det f • 1 = adj f * f`, and hence
+`Ring.inverse f = (det f)⁻¹ • adj f`, for every operator `f`: in a basis, `adj f` is the operator
+of the adjugate matrix of `f`. -/
 theorem exists_analyticAt_ringInverse_eq_inv_det_smul :
     ∃ adj : (W →L[𝕜] W) → W →L[𝕜] W, (∀ f, AnalyticAt 𝕜 adj f) ∧
+      (∀ f : W →L[𝕜] W, f * adj f = f.det • 1) ∧ (∀ f : W →L[𝕜] W, adj f * f = f.det • 1) ∧
       ∀ f : W →L[𝕜] W, Ring.inverse f = f.det⁻¹ • adj f := by
   let b := Module.finBasis 𝕜 W
   let A : (W →L[𝕜] W) → Matrix (Fin (finrank 𝕜 W)) (Fin (finrank 𝕜 W)) 𝕜 :=
@@ -73,16 +77,17 @@ theorem exists_analyticAt_ringInverse_eq_inv_det_smul :
     simp only [adj]
     conv_lhs => rw [Matrix.matrix_eq_sum_single (A g).adjugate]
     simp only [map_sum, E, ← map_smul, Matrix.smul_single, smul_eq_mul, mul_one]
-  have hmul : ∀ g : W →L[𝕜] W, g * adj g = g.det • 1 := by
+  have hmul : ∀ g : W →L[𝕜] W, g * adj g = g.det • 1 ∧ adj g * g = g.det • 1 := by
     intro g
-    apply ContinuousLinearMap.coe_injective
-    apply (LinearMap.toMatrix b b).injective
-    simp only [adj, A, ContinuousLinearMap.toLinearMap_mul, LinearMap.toMatrix_mul,
-      LinearMap.coe_toContinuousLinearMap, LinearMap.toMatrix_toLin, Matrix.mul_adjugate,
-      LinearMap.det_toMatrix, ContinuousLinearMap.toLinearMap_smul,
-      ContinuousLinearMap.toLinearMap_one, map_smul, LinearMap.toMatrix_one,
-      ContinuousLinearMap.det]
-  refine ⟨adj, fun f ↦ ?_, fun f ↦ ?_⟩
+    constructor <;>
+    · apply ContinuousLinearMap.coe_injective
+      apply (LinearMap.toMatrix b b).injective
+      simp only [adj, A, ContinuousLinearMap.toLinearMap_mul, LinearMap.toMatrix_mul,
+        LinearMap.coe_toContinuousLinearMap, LinearMap.toMatrix_toLin, Matrix.mul_adjugate,
+        Matrix.adjugate_mul, LinearMap.det_toMatrix, ContinuousLinearMap.toLinearMap_smul,
+        ContinuousLinearMap.toLinearMap_one, map_smul, LinearMap.toMatrix_one,
+        ContinuousLinearMap.det]
+  refine ⟨adj, fun f ↦ ?_, fun f ↦ (hmul f).1, fun f ↦ (hmul f).2, fun f ↦ ?_⟩
   · rw [hadj]
     refine Finset.analyticAt_fun_sum _ fun i _ ↦ Finset.analyticAt_fun_sum _ fun j _ ↦ ?_
     exact (AnalyticAt.matrix_adjugate (fun k l ↦ analyticAt_toMatrix_apply b f k l) i j).smul
@@ -93,7 +98,7 @@ theorem exists_analyticAt_ringInverse_eq_inv_det_smul :
       exact not_isUnit_zero
     · have hu : IsUnit f := f.isUnit_iff_isUnit_det.2 (Ne.isUnit hf)
       calc Ring.inverse f = Ring.inverse f * (f * (f.det⁻¹ • adj f)) := by
-            rw [mul_smul_comm, hmul, smul_smul, inv_mul_cancel₀ hf, one_smul, mul_one]
+            rw [mul_smul_comm, (hmul f).1, smul_smul, inv_mul_cancel₀ hf, one_smul, mul_one]
         _ = f.det⁻¹ • adj f := Ring.inverse_mul_cancel_left f _ hu
 
 end ContinuousLinearMap
