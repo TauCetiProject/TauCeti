@@ -55,21 +55,20 @@ theorem rank_linearMap_eq_mk_of_linearEquiv_directSum
     (hN : ∀ i, IsSimpleModule A (N i) ∨ Subsingleton (N i)) (e : M ≃ₗ[A] ⨁ i, N i) :
     Cardinal.lift.{w} (Module.rank k (S →ₗ[A] M)) =
       Cardinal.lift #{i // Nonempty (S ≃ₗ[A] N i)} := by
-  classical
   let (i : κ) : Module k (N i) := Module.compHom (N i) (algebraMap k A)
-  have (i : κ) : IsScalarTower k A (N i) := IsScalarTower.of_algebraMap_smul fun _ _ => rfl
+  have (i : κ) : IsScalarTower k A (N i) := IsScalarTower.of_compHom k A (N i)
   have : Nontrivial S := IsSimpleModule.nontrivial A S
   -- By Schur's lemma, `Hom_A(S, N i)` is a line if `S ≃ N i`, and zero otherwise.
   have hb (i : κ) : Nonempty (Basis (PLift (Nonempty (S ≃ₗ[A] N i))) k (S →ₗ[A] N i)) := by
     by_cases h : Nonempty (S ≃ₗ[A] N i)
-    · let : Unique (PLift (Nonempty (S ≃ₗ[A] N i))) := ⟨⟨⟨h⟩⟩, fun _ => Subsingleton.elim _ _⟩
+    · let : Unique (PLift (Nonempty (S ≃ₗ[A] N i))) := uniqueOfSubsingleton ⟨h⟩
       exact ⟨(Basis.singleton _ k).map ((LinearEquiv.ofBijective
         (Algebra.linearMap k (Module.End A S)) ⟨(algebraMap k _).injective, hEnd⟩).trans
           (LinearEquiv.homCongrRight k h.some))⟩
-    · have : IsEmpty (PLift (Nonempty (S ≃ₗ[A] N i))) := ⟨fun h' => h h'.down⟩
+    · have : IsEmpty (PLift (Nonempty (S ≃ₗ[A] N i))) := isEmpty_plift.mpr (isEmpty_Prop.mpr h)
       have : Subsingleton (S →ₗ[A] N i) := (hN i).elim
         (fun _ => subsingleton_linearMap_of_isEmpty_linearEquiv (not_nonempty_iff.mp h))
-        (fun _ => ⟨fun _ _ => LinearMap.ext fun _ => Subsingleton.elim _ _⟩)
+        (fun _ => inferInstance)
       exact ⟨Basis.empty _⟩
   -- `S` is finitely generated, so `Hom_A(S, M)` is the direct sum of the `Hom_A(S, N i)`.
   exact (((DFinsupp.basis fun i => (hb i).some).map ((LinearEquiv.ofBijective _

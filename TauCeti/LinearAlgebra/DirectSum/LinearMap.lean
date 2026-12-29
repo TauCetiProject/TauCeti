@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Finiteness.Defs
 
+import TauCeti.Data.DFinsupp.Basic
+
 /-!
 # Linear maps into a direct sum
 
@@ -40,13 +42,12 @@ variable {R M ι : Type*} {N : ι → Type*} (S : Type*) [Semiring R] [AddCommMo
 /-- The linear map from `⨁ i, Hom(M, N i)` to `Hom(M, ⨁ i, N i)`: the component at `i` of the
 image of `x` is the linear map `x i`. This is `LinearMap.finsuppLinearMap` for a family of modules
 that is not constant. -/
-def _root_.LinearMap.directSumLinearMap : (⨁ i, M →ₗ[R] N i) →ₗ[S] M →ₗ[R] ⨁ i, N i where
-  toFun x :=
-    { toFun m := DFinsupp.mapRange (fun _ f => f m) (fun _ => LinearMap.zero_apply m) x
-      map_add' _ _ := DFinsupp.ext fun i => map_add (x i) _ _
-      map_smul' _ _ := DFinsupp.ext fun i => map_smul (x i) _ _ }
-  map_add' _ _ := LinearMap.ext fun _ => DFinsupp.ext fun _ => rfl
-  map_smul' _ _ := LinearMap.ext fun _ => DFinsupp.ext fun _ => rfl
+def _root_.LinearMap.directSumLinearMap : (⨁ i, M →ₗ[R] N i) →ₗ[S] M →ₗ[R] ⨁ i, N i :=
+  have (i : ι) : SMulCommClass S R (N i) := SMulCommClass.symm R S (N i)
+  LinearMap.flip
+    { toFun m := lmap fun i => LinearMap.applyₗ' S m
+      map_add' _ _ := by ext; simp
+      map_smul' c m := by ext x i; simp [DirectSum.smul_apply] }
 
 @[simp]
 theorem _root_.LinearMap.directSumLinearMap_apply_apply (x : ⨁ i, M →ₗ[R] N i) (m : M) (i : ι) :
@@ -67,16 +68,11 @@ of linear maps `M → N i`. -/
 theorem _root_.LinearMap.directSumLinearMap_bijective_of_moduleFinite [Module.Finite R M] :
     Function.Bijective
       (LinearMap.directSumLinearMap S : (⨁ i, M →ₗ[R] N i) → M →ₗ[R] ⨁ i, N i) := by
-  classical
   obtain ⟨s, hs⟩ := Module.finite_def.mp ‹Module.Finite R M›
-  refine ⟨LinearMap.directSumLinearMap_injective S, fun f =>
-    ⟨DirectSum.mk _ (s.biUnion fun m => DFinsupp.support (f m)) fun i => component R ι N i ∘ₗ f,
-      LinearMap.ext_on hs fun m hm => DFinsupp.ext fun i => ?_⟩⟩
-  rw [LinearMap.directSumLinearMap_apply_apply]
-  by_cases hi : i ∈ s.biUnion fun m => DFinsupp.support (f m)
-  · rw [DirectSum.mk_apply_of_mem hi, LinearMap.comp_apply, ← apply_eq_component]
-  · rw [DirectSum.mk_apply_of_notMem hi, LinearMap.zero_apply]
-    by_contra h
-    exact hi (Finset.mem_biUnion.mpr ⟨m, hm, DFinsupp.mem_support_iff.mpr (Ne.symm h)⟩)
+  refine ⟨LinearMap.directSumLinearMap_injective S, fun f => ⟨DFinsupp.ofSupportFinite
+    (fun i => component R ι N i ∘ₗ f) ((s.finite_toSet.biUnion fun m _ =>
+      DFinsupp.finite_support (f m)).subset fun i hi => by_contra fun h => hi
+        (LinearMap.ext_on hs fun m hm => by_contra fun hm' => h (Set.mem_biUnion hm hm'))),
+    by ext; simp [← apply_eq_component]⟩⟩
 
 end TauCeti
