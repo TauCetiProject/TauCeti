@@ -26,6 +26,10 @@ Following the collar from depth `1 / 2` down to depth `0` is a homotopy from the
 (`TauCeti.IsCollar.rayHomotopy`). Its path over a boundary point `y` is the collar ray
 `t ↦ c (y, (1 - t) / 2)` (`TauCeti.IsCollar.collarRay`).
 
+The construction needs no manifold: for any collar `c` of a map `f : N → X` and any open embedding
+`ι : M → X` whose range contains the complement of the range of `f`, the part of positive depth of
+`c` is an open embedding `ℝ × N → M` (`TauCeti.IsCollar.exists_isOpenEmbedding_sigmoidDepth`).
+
 These are the geometric input of the identification of the orientation local system of the
 boundary in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Boundary`.
 
@@ -43,6 +47,8 @@ boundary in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Bounda
 ## Main results
 
 * `TauCeti.IsCollar.isOpenEmbedding_productChart`: the product chart is an open embedding.
+* `TauCeti.IsCollar.exists_isOpenEmbedding_sigmoidDepth`: the part of positive depth of any collar
+  is an open embedding into the complement of the collared set.
 -/
 
 public section
@@ -73,6 +79,14 @@ theorem coe_sigmoidDepth (s : ℝ) : (sigmoidDepth s : ℝ) = Real.sigmoid s :=
 `ℝ → [0, 1)`, onto the depths in `(0, 1)`. -/
 theorem isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth :=
   Real.isOpenEmbedding_sigmoid.codRestrict _ _
+
+/-- The part of positive depth of a collar `c`, as the map `(s, y) ↦ c (y, Real.sigmoid s)` into the
+ambient space, is an open embedding. -/
+private theorem isOpenEmbedding_apply_sigmoidDepth {N X : Type*} [TopologicalSpace N]
+    [TopologicalSpace X] {f : N → X} {b : N × Ico (0 : ℝ) 1 → X} (hb : IsCollar f b) :
+    IsOpenEmbedding fun p : ℝ × N ↦ b (p.2, sigmoidDepth p.1) :=
+  hb.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap isOpenEmbedding_sigmoidDepth).comp
+    (Homeomorph.prodComm ℝ N).isOpenEmbedding)
 
 /-- The depth `(1 - τ) / 2` at time `τ` of the collar ray (`TauCeti.IsCollar.collarRay`), from the
 depth `Real.sigmoid 0 = 1 / 2` of the slice of the product chart down to the boundary. -/
@@ -113,8 +127,7 @@ theorem isOpenEmbedding_productChart [FiniteDimensional ℝ E] :
     IsOpenEmbedding hc.productChart := by
   refine (IsOpenEmbedding.of_comp_iff _
     (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal).1 ?_
-  exact hc.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap isOpenEmbedding_sigmoidDepth).comp
-    (Homeomorph.prodComm ℝ _).isOpenEmbedding)
+  exact isOpenEmbedding_apply_sigmoidDepth hc
 
 /-- **The homotopy along the collar rays.** The homotopy `(τ, y) ↦ c (y, (1 - τ) / 2)` from the
 slice `y ↦ c (y, 1 / 2)` of the product chart at normal coordinate `0` to the inclusion of the
@@ -155,5 +168,26 @@ theorem collarRay_apply (y : I.boundary M) (t : unitInterval) :
   (rfl)
 
 end IsCollar
+
+section Interior
+
+variable {X M N : Type*} [TopologicalSpace X] [TopologicalSpace N] {f : N → X} {ι : M → X}
+
+/-- **The part of positive depth of a collar.** Let `c` be a collar of `f : N → X`, and let
+`ι : M → X` be an open embedding whose range contains the complement of the range of `f`. Then
+`(t, z) ↦ c (z, Real.sigmoid t)` is an open embedding of `ℝ × N` into `M`. -/
+theorem IsCollar.exists_isOpenEmbedding_sigmoidDepth [TopologicalSpace M]
+    {c : N × Ico (0 : ℝ) 1 → X} (hc : IsCollar f c) (hι : IsOpenEmbedding ι)
+    (hιf : (range f)ᶜ ⊆ range ι) :
+    ∃ l : C(ℝ × N, M), IsOpenEmbedding l ∧ ∀ t z, ι (l (t, z)) = c (z, sigmoidDepth t) := by
+  have hmem (w : ℝ × N) : c (w.2, sigmoidDepth w.1) ∈ range ι :=
+    hιf fun h ↦ (Real.sigmoid_pos w.1).ne' (hc.apply_mem_range_iff.1 h)
+  choose l hl using hmem
+  have hlo : IsOpenEmbedding l := (IsOpenEmbedding.of_comp_iff l hι).1 <|
+    (funext hl : ι ∘ l = fun w ↦ c (w.2, sigmoidDepth w.1)) ▸
+      isOpenEmbedding_apply_sigmoidDepth hc
+  exact ⟨⟨l, hlo.continuous⟩, hlo, fun t z ↦ hl (t, z)⟩
+
+end Interior
 
 end TauCeti

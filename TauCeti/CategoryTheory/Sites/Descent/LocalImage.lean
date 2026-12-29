@@ -48,12 +48,8 @@ theorem localImageSieve_fst {U : C} (x : F.obj (.mk (op U))) :
     (fst α β).localImageSieve x = β.localImageSieve ((α.app (.mk (op U))).toFunctor.obj x) := by
   ext V f
   rw [(fst α β).mem_localImageSieve_iff, β.mem_localImageSieve_iff]
-  let e := α.naturalityObjIso f.op.toLoc x
-  constructor
-  · intro hf
-    exact Functor.essImage.ofIso e ((essImage_fst_app_iff).mp hf)
-  · intro hf
-    exact (essImage_fst_app_iff).mpr (Functor.essImage.ofIso e.symm hf)
+  exact essImage_fst_app_iff.trans
+    ((β.app _).toFunctor.essImage.prop_iff_of_iso (α.naturalityObjIso f.op.toLoc x))
 
 /-- If `β` is locally essentially surjective for `J`, so is the first projection of the
 2-fiber product of `α` and `β`. -/
@@ -70,12 +66,8 @@ theorem localImageSieve_snd {U : C} (y : G.obj (.mk (op U))) :
     (snd α β).localImageSieve y = α.localImageSieve ((β.app (.mk (op U))).toFunctor.obj y) := by
   ext V f
   rw [(snd α β).mem_localImageSieve_iff, α.mem_localImageSieve_iff]
-  let e := β.naturalityObjIso f.op.toLoc y
-  constructor
-  · intro hf
-    exact Functor.essImage.ofIso e ((essImage_snd_app_iff).mp hf)
-  · intro hf
-    exact (essImage_snd_app_iff).mpr (Functor.essImage.ofIso e.symm hf)
+  exact essImage_snd_app_iff.trans
+    ((α.app _).toFunctor.essImage.prop_iff_of_iso (β.naturalityObjIso f.op.toLoc y))
 
 /-- If `α` is locally essentially surjective for `J`, so is the second projection of the
 2-fiber product of `α` and `β`. -/
