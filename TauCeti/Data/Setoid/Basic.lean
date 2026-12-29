@@ -17,6 +17,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
 
 * `TauCeti.Setoid.map_of_le_mk`: the quotient map induced by a setoid inequality sends a
   representative to the same representative in the larger quotient.
+* `Setoid.graph`: the set of related pairs. Pullback of a setoid gives the preimage of its
+  graph under the product map (`Setoid.graph_comap`).
 * `Setoid.iInf_iff`: an infimum of setoids relates two elements exactly when every setoid does.
 * `Setoid.ofPred_rel_eq_iff`: two elements have the same class exactly when they are related.
 * `Setoid.map_of_le_surjective`: the quotient map induced by a setoid inequality is surjective.
@@ -65,6 +67,35 @@ end Setoid
 end TauCeti
 
 namespace Setoid
+
+section Graph
+
+variable {α β : Type*}
+
+/-- The graph of an equivalence relation is the set of pairs of related points. -/
+@[expose] def graph (r : Setoid α) : SetRel α α := {p | r p.1 p.2}
+
+/-- A pair belongs to the graph exactly when its two coordinates are related. -/
+@[simp]
+theorem mem_graph {r : Setoid α} {p : α × α} : p ∈ r.graph ↔ r p.1 p.2 :=
+  Iff.rfl
+
+/-- The graph of equality is the diagonal. -/
+@[simp]
+theorem graph_bot : (⊥ : Setoid α).graph = Set.diagonal α :=
+  rfl
+
+/-- The graph of the universal relation is the whole square. -/
+@[simp]
+theorem graph_top : (⊤ : Setoid α).graph = Set.univ :=
+  rfl
+
+/-- Pulling a relation back along `f` pulls its graph back along `Prod.map f f`. -/
+theorem graph_comap (r : Setoid β) (f : α → β) :
+    (r.comap f).graph = Prod.map f f ⁻¹' r.graph :=
+  rfl
+
+end Graph
 
 /-- Two elements are related by an infimum of setoids exactly when every setoid relates them. -/
 theorem iInf_iff {α : Type*} {ι : Sort*} {F : ι → Setoid α} {x y : α} :

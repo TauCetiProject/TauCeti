@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.Data.Setoid.Basic
 public import TauCeti.SetTheory.Descriptive.Antichain
-import TauCeti.Data.Setoid.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.MeasurableSpace.Quotient
 
@@ -70,6 +70,9 @@ Further facts:
   pull back measurability, and analyticity from a Polish space.
 * `Set.borelReducible_iff_measurableSet`: the sets Borel reducible to a measurable set that is
   neither empty nor everything are exactly the measurable sets.
+* `Setoid.measurableSet_class_of_measurableSet_graph`: every class of a Borel relation is Borel.
+* `Setoid.analyticSet_graph_comap`, `Setoid.measurableSet_graph_comap`: continuous pullback
+  preserves analytic graphs on Polish spaces, and measurable pullback preserves Borel graphs.
 * `Setoid.BorelReducible.borelReducible_setOf`: a reduction of relations reduces their graphs.
 * `Setoid.BorelReducible.measurableSet_setOf`, `Setoid.IsSmooth.measurableSet_setOf`: reductions
   pull back Borel graphs, and smooth relations are Borel.
@@ -211,6 +214,21 @@ end Set
 
 namespace Setoid
 
+/-! ### Graphs and classes of equivalence relations -/
+
+/-- Every class of an equivalence relation with measurable graph is measurable, as a section
+of the graph. -/
+theorem measurableSet_class_of_measurableSet_graph {X : Type*} [MeasurableSpace X] {E : Setoid X}
+    (hE : MeasurableSet E.graph) (x : X) : MeasurableSet {y | E x y} :=
+  measurable_prodMk_left hE
+
+/-- A continuous pullback to a Polish space preserves analyticity of the graph. -/
+theorem analyticSet_graph_comap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [PolishSpace X] [T2Space Y] {F : Setoid Y} (hF : MeasureTheory.AnalyticSet F.graph)
+    {f : X → Y} (hf : Continuous f) : MeasureTheory.AnalyticSet (F.comap f).graph := by
+  rw [graph_comap]
+  exact hF.preimage (hf.prodMap hf)
+
 variable {X : Type u} {Y : Type v} {Z : Type w} [MeasurableSpace X] [MeasurableSpace Y]
   [MeasurableSpace Z] {E : Setoid X} {F : Setoid Y} {G : Setoid Z}
 
@@ -288,6 +306,12 @@ theorem BorelReducible.borelReducible_setOf (h : E.BorelReducible F) :
 theorem BorelReducible.measurableSet_setOf (h : E.BorelReducible F)
     (hF : MeasurableSet {p : Y × Y | F p.1 p.2}) : MeasurableSet {p : X × X | E p.1 p.2} :=
   h.borelReducible_setOf.measurableSet hF
+
+/-- A measurable pullback preserves measurability of the graph. In particular, this applies to
+continuous maps between spaces equipped with their Borel σ-algebras. -/
+theorem measurableSet_graph_comap (hF : MeasurableSet F.graph) {f : X → Y} (hf : Measurable f) :
+    MeasurableSet (F.comap f).graph :=
+  (borelReducible_comap hf F).measurableSet_setOf hF
 
 /-! ### Borel bireducibility -/
 
