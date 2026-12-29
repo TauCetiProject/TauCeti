@@ -45,8 +45,13 @@ theorem exists_det_submatrix_ne_zero_and_forall_mulVec_eq_zero (A : Matrix m n R
   · exact hrow i hi
   obtain ⟨a, ha, hspan⟩ := hmax i hi
   have hle : Submodule.span R (A.row '' s) ≤ LinearMap.ker (dotProductBilin R R |>.flip y) :=
-    Submodule.span_le.mpr <| Set.forall_mem_image.mpr fun i hi ↦ hrow i hi
-  have h : (a • A i) ⬝ᵥ y = 0 := hle hspan
+    Submodule.span_le.mpr <| Set.forall_mem_image.mpr fun i hi ↦ by
+      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply, dotProductBilin_apply_apply,
+        row_apply']
+      exact hrow i hi
+  have h : (a • A i) ⬝ᵥ y = 0 := by
+    simpa only [LinearMap.mem_ker, LinearMap.flip_apply, dotProductBilin_apply_apply,
+      row_apply'] using hle hspan
   rw [smul_dotProduct] at h
   exact (smul_eq_zero.mp h).resolve_left ha
 

@@ -36,9 +36,9 @@ theorem exists_mulVec_eq_of_map_mulVec_eq {R S σ m n : Type*} [CommSemiring R] 
     (h : A.map (map (algebraMap R S)) *ᵥ y = fun i ↦ map (algebraMap R S) (b i)) :
     ∃ z : n → MvPolynomial σ R, A *ᵥ z = b ∧ ∀ j, (z j).support ⊆ (y j).support := by
   classical
-  let z (j : n) : MvPolynomial σ R :=
-    AddMonoidAlgebra.ofCoeff ((y j).coeff.mapRange ρ (map_zero ρ))
-  have hz (j : n) (s : σ →₀ ℕ) : (z j).coeff s = ρ ((y j).coeff s) := rfl
+  let z (j : n) : MvPolynomial σ R := AddMonoidAlgebra.map (ρ : S →+ R) (y j)
+  have hz (j : n) (s : σ →₀ ℕ) : (z j).coeff s = ρ ((y j).coeff s) := by
+    rw [AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply, AddMonoidHom.coe_ofClass]
   refine ⟨z, funext fun i ↦ MvPolynomial.ext _ _ fun s ↦ ?_, fun j s hs ↦ ?_⟩
   · have hi := congrArg (fun p : MvPolynomial σ S ↦ ρ (p.coeff s)) (congrFun h i)
     simpa [mulVec, dotProduct, coeff_sum, coeff_mul, hz, coeff_map, ← Algebra.smul_def,

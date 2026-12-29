@@ -12,7 +12,9 @@ import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.Equiv.TotalDegree
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Rank.RowReduction
 import TauCeti.RingTheory.MvPolynomial.LinearSubst.Shear
 import TauCeti.RingTheory.MvPolynomial.Matrix.Retraction
@@ -88,29 +90,11 @@ private theorem remainderMatrix_mulVec_eq_iff {g : S[X]} (hg : g.Monic) {A : Mat
   exact Finset.sum_congr rfl fun t _ ↦
     congrArg _ ((remainderMatrix_mulVec g A c (i, t)).symm.trans (congrFun h (i, t)))
 
-private theorem dvd_mulVec_modByMonic_sub (g : S[X]) (A : Matrix m n S[X]) (y : n → S[X]) (i : m) :
-    g ∣ (A *ᵥ fun j ↦ y j %ₘ g) i - (A *ᵥ y) i := by
-  rw [← Pi.sub_apply, ← mulVec_sub]
-  refine Finset.dvd_sum fun j _ ↦ Dvd.dvd.mul_left ?_ _
-  rw [Pi.sub_apply, ← neg_sub, dvd_neg]
-  exact ⟨y j /ₘ g, sub_eq_of_eq_add' (modByMonic_add_div (y j) g).symm⟩
-
 end Polynomial
 
 namespace MvPolynomial
 
 /-! ### The induction step -/
-
-private theorem totalDegree_mulVec_le {R σ m n : Type*} [CommSemiring R] [Fintype n]
-    {A : Matrix m n (MvPolynomial σ R)} {y : n → MvPolynomial σ R} {d e : ℕ}
-    (hA : ∀ i j, (A i j).totalDegree ≤ d) (hy : ∀ j, (y j).totalDegree ≤ e) (i : m) :
-    ((A *ᵥ y) i).totalDegree ≤ d + e :=
-  totalDegree_finsetSum_le fun j _ ↦ (totalDegree_mul _ _).trans (add_le_add (hA i j) (hy j))
-
-private theorem map_mulVec_apply {R S Φ m n : Type*} [CommSemiring R] [CommSemiring S]
-    [FunLike Φ R S] [RingHomClass Φ R S] [Fintype n] (φ : Φ) (A : Matrix m n R) (y : n → R)
-    (i : m) : (A.map φ *ᵥ fun j ↦ φ (y j)) i = φ ((A *ᵥ y) i) :=
-  (RingHom.map_mulVec (φ : R →+* S) A y i).symm
 
 section Step
 
@@ -131,6 +115,10 @@ private theorem exists_dvd_mulVec_sub (hA : ∀ i j, (A i j).totalDegree ≤ d)
     ∃ r, (∀ i, g ∣ (A *ᵥ r) i - b i) ∧
       ∀ j, (r j).totalDegree ≤ E + (finSuccEquiv F n g).natDegree := by
   set G := finSuccEquiv F n g
+  have hmap (y : κ → MvPolynomial (Fin (n + 1)) F) (i : ι) :
+      (A.map (finSuccEquiv F n) *ᵥ fun j ↦ finSuccEquiv F n (y j)) i =
+        finSuccEquiv F n ((A *ᵥ y) i) :=
+    (RingHom.map_mulVec (RingHomClass.toRingHom (finSuccEquiv F n)) A y i).symm
   -- Reduced modulo `g`, the system has entries of bounded degree and is solvable.
   have hdegA (i : ι × Fin G.natDegree) (j : κ × Fin G.natDegree) :
       (Polynomial.remainderMatrix G (A.map (finSuccEquiv F n)) i j).totalDegree ≤
@@ -148,13 +136,13 @@ private theorem exists_dvd_mulVec_sub (hA : ∀ i j, (A i j).totalDegree ≤ d)
     refine ⟨fun j ↦ (finSuccEquiv F n (y j.1) %ₘ G).coeff j.2,
       (Polynomial.remainderMatrix_mulVec_eq_iff
         (b := fun i ↦ finSuccEquiv F n ((A *ᵥ y) i)) hg).mpr fun i ↦ ?_⟩
-    simp_rw [Polynomial.sum_modByMonic_coeff hg Polynomial.degree_le_natDegree, ← map_mulVec_apply]
-    exact Polynomial.dvd_mulVec_modByMonic_sub _ _ _ i
+    simp_rw [Polynomial.sum_modByMonic_coeff hg Polynomial.degree_le_natDegree, ← hmap]
+    exact dvd_mulVec_sub_mulVec_apply (fun j ↦ Polynomial.dvd_modByMonic_sub _ _) _ i
   obtain ⟨c, hc, hcdeg⟩ := ih _ _ hdegA
     (fun i ↦ (totalDegree_coeff_finSuccEquiv_modByMonic_le hg hdeg _ _).trans (hb _)) hsolv'
   refine ⟨fun j ↦ (finSuccEquiv F n).symm (∑ s : Fin G.natDegree, .monomial s (c (j, s))),
     fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [← map_dvd_iff (finSuccEquiv F n), map_sub, ← map_mulVec_apply]
+  · rw [← map_dvd_iff (finSuccEquiv F n), map_sub, ← hmap]
     simpa only [AlgEquiv.apply_symm_apply] using
       (Polynomial.remainderMatrix_mulVec_eq_iff (b := fun i ↦ finSuccEquiv F n (b i)) hg).mp hc i
   · dsimp only
@@ -171,15 +159,13 @@ private theorem exists_mulVec_eq_of_dvd_mulVec_sub [Fintype ι] [DecidableEq ι]
     ∃ y, A *ᵥ y = b ∧ ∀ j, (y j).totalDegree ≤ E + Fintype.card ι * d := by
   choose v hv using hr
   have hgdeg : g.totalDegree ≤ Fintype.card ι * d := by
-    rw [hg]
-    refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add]
-    exact totalDegree_det_le fun i j ↦ hA _ _
+    rw [hg, C_mul']
+    exact (totalDegree_smul_le _ _).trans (totalDegree_det_le fun i j ↦ hA _ _)
   have hvdeg (i : ι) : (v i).totalDegree ≤ E + d := by
     by_cases hv0 : v i = 0
     · simp [hv0]
     have h1 := (totalDegree_sub ((A *ᵥ r) i) (b i)).trans
-      (max_le_max (totalDegree_mulVec_le hA hrdeg i) (hb i))
+      (max_le_max (totalDegree_mulVec_apply_le hA hrdeg i) (hb i))
     rw [hv, totalDegree_mul_of_isDomain hg0 hv0] at h1
     omega
   let w : ι → MvPolynomial (Fin (n + 1)) F :=
@@ -194,11 +180,10 @@ private theorem exists_mulVec_eq_of_dvd_mulVec_sub [Fintype ι] [DecidableEq ι]
   by_cases hj : ∃ i, e i = j
   · obtain ⟨i, rfl⟩ := hj
     rw [e.injective.extend_apply]
-    refine (totalDegree_mulVec_le (totalDegree_adjugate_apply_le fun i j ↦ hA _ _)
+    refine (totalDegree_mulVec_apply_le (totalDegree_adjugate_apply_le fun i j ↦ hA _ _)
       (e := E + d) (fun j ↦ ?_) i).trans ?_
-    · refine (totalDegree_mul _ _).trans ?_
-      rw [totalDegree_C, zero_add]
-      exact hvdeg j
+    · rw [Pi.smul_apply, smul_eq_mul, C_mul']
+      exact (totalDegree_smul_le _ _).trans (hvdeg j)
     · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_pos_iff.mpr ⟨i⟩).ne'
       rw [hk, Nat.succ_sub_one, Nat.succ_mul]
       omega
@@ -243,18 +228,21 @@ private theorem exists_mulVec_eq_of_det_ne_zero.{u, v} {F : Type*} [Field F] [In
     ∃ y, A *ᵥ y = b ∧
       ∀ j, (y j).totalDegree ≤ D + (Fintype.card ι + d + 2) ^ (4 ^ (N + 1)) := by
   -- Make the minor monic in the first variable by an invertible linear change of variables `L`.
-  obtain ⟨M, a, -, hmonic, hnat⟩ := exists_monic_finSuccEquiv_C_mul_linearSubst he
+  obtain ⟨M, a, -, hmonic, hnat⟩ := exists_monic_finSuccEquiv'_C_mul_linearSubst he 0
+  rw [finSuccEquiv'_zero] at hmonic hnat
   let L := linearSubstAlgEquiv M
   have hL (p : MvPolynomial (Fin (N + 1)) F) : (L p).totalDegree = p.totalDegree :=
     (congrArg totalDegree (linearSubstAlgEquiv_apply M p)).trans (totalDegree_linearSubst M p)
-  set g := C a * linearSubst M.val (A.submatrix id e).det
+  have hmap (y : κ → MvPolynomial (Fin (N + 1)) F) (i : ι) :
+      (A.map L *ᵥ fun j ↦ L (y j)) i = L ((A *ᵥ y) i) :=
+    (RingHom.map_mulVec (RingHomClass.toRingHom L) A y i).symm
+  set g := C a * linearSubst M.val (A.submatrix id e).det with hg
   have hgdet : g = C a * ((A.map L).submatrix id e).det :=
     congrArg (C a * ·) <| (linearSubstAlgEquiv_apply M _).symm.trans <|
       RingHom.map_det (L : MvPolynomial (Fin (N + 1)) F →+* MvPolynomial (Fin (N + 1)) F) _
   have hgdeg : g.totalDegree ≤ (finSuccEquiv F N g).natDegree := by
-    rw [hnat]
-    refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add, totalDegree_linearSubst]
+    rw [hnat, hg, C_mul']
+    exact (totalDegree_smul_le _ _).trans_eq (totalDegree_linearSubst M _)
   have hk : (finSuccEquiv F N g).natDegree ≤ Fintype.card ι * d :=
     hnat.trans_le (totalDegree_det_le fun i j ↦ hA _ _)
   set k := (finSuccEquiv F N g).natDegree with hkdef
@@ -264,14 +252,14 @@ private theorem exists_mulVec_eq_of_det_ne_zero.{u, v} {F : Type*} [Field F] [In
   have hbL (i : ι) : (L (b i)).totalDegree ≤ D := (hL _).trans_le (hb i)
   have hAL (i : ι) (j : κ) : (A.map L i j).totalDegree ≤ d := (hL _).trans_le (hA i j)
   obtain ⟨r, hr, hrdeg⟩ := exists_dvd_mulVec_sub (A := A.map L) (b := fun i ↦ L (b i)) hAL hbL
-    (hsolv.elim fun y hy ↦ ⟨fun j ↦ L (y j), funext fun i ↦ by rw [map_mulVec_apply, hy]⟩)
+    (hsolv.elim fun y hy ↦ ⟨fun j ↦ L (y j), funext fun i ↦ by rw [hmap, hy]⟩)
     hmonic hgdeg
     fun A' b' h1 h2 h3 ↦ ih h1 h2 h3
   obtain ⟨y, hy, hydeg⟩ := exists_mulVec_eq_of_dvd_mulVec_sub hAL
     (fun i ↦ (hbL i).trans (Nat.le_add_right _ _)) e (fun h ↦ hmonic.ne_zero (by rw [h, map_zero]))
     hgdet hr fun j ↦ (hrdeg j).trans (Nat.add_le_add_left hk' _)
   refine ⟨fun j ↦ L.symm (y j), funext fun i ↦ L.injective ?_, fun j ↦ ?_⟩
-  · refine (map_mulVec_apply L A _ i).symm.trans ?_
+  · refine (hmap _ i).symm.trans ?_
     simpa only [AlgEquiv.apply_symm_apply] using congrFun hy i
   · rw [← hL, AlgEquiv.apply_symm_apply]
     refine (hydeg j).trans ?_
@@ -321,19 +309,21 @@ theorem exists_mulVec_eq_totalDegree_le {F σ ι κ : Type*} [Field F] [Fintype 
   obtain ⟨y, hy, hydeg⟩ := exists_mulVec_eq_totalDegree_le_of_infinite (Fintype.card σ)
     (A := A.map φ) (b := fun i ↦ φ (b i)) (fun i j ↦ (hφ _).trans (hA i j))
     (fun i ↦ (hφ _).trans (hb i)) <| hsolv.elim fun y hy ↦
-      ⟨fun j ↦ φ (y j), funext fun i ↦ by rw [map_mulVec_apply, hy]⟩
+      ⟨fun j ↦ φ (y j), funext fun i ↦ by rw [← hy]; exact (φ.map_mulVec A y i).symm⟩
   -- Come back along the renaming and along a linear retraction of the extension `K` of `F`.
   obtain ⟨ρ, hρ⟩ := (Algebra.linearMap F K).exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr (algebraMap F K).injective)
   obtain ⟨z, hz, hzy⟩ := exists_mulVec_eq_of_map_mulVec_eq (A := A) (b := b) ρ
     (by simpa using LinearMap.congr_fun hρ 1) (y := fun j ↦ (renameEquiv K e).symm (y j)) <|
       funext fun i ↦ (renameEquiv K e).injective <| by
-        rw [← map_mulVec_apply]
-        simp_rw [AlgEquiv.apply_symm_apply]
+        refine (RingHom.map_mulVec (RingHomClass.toRingHom (renameEquiv K e)) _ _ i).trans ?_
+        simp only [Function.comp_def, RingHom.coe_coe, AlgEquiv.apply_symm_apply]
         exact congrFun hy i
-  refine ⟨z, hz, fun j ↦ (Finset.sup_mono (hzy j)).trans ?_⟩
-  change ((renameEquiv K e).symm (y j)).totalDegree ≤ _
-  rw [← totalDegree_renameEquiv e, AlgEquiv.apply_symm_apply]
+  -- `totalDegree_le_of_support_subset` compares polynomials over the same coefficient ring only.
+  have hzdeg (j : κ) : (z j).totalDegree ≤ ((renameEquiv K e).symm (y j)).totalDegree :=
+    Finset.sup_mono (hzy j)
+  refine ⟨z, hz, fun j ↦ (hzdeg j).trans ?_⟩
+  rw [renameEquiv_symm, totalDegree_renameEquiv]
   exact hydeg j
 
 /-- **Hermann's bound for ideal membership.** Let `S` be a set of polynomials of total degree at
