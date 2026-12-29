@@ -136,6 +136,20 @@ theorem localHomologyCoordinateChange_eq {F : Type} [TopologicalSpace F] {I J : 
     (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he) _ hxe fun y hy hy' ↦ by
     rw [he y hy', 𝒜.sliceChart_fst hIJ x hx y hy]]
 
+/-- The coordinate change commutes with identifications of the degree of the normal class. -/
+theorem localHomologyCoordinateChange_eqToHom {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap hIJ x ∈ 𝒜.regLocus I)
+    {r r' : ℕ} (e : r = r')
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) (k : ℕ) :
+    𝒜.localHomologyCoordinateChange hIJ x hx
+        (eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) _) e) o) k =
+      𝒜.localHomologyCoordinateChange hIJ x hx o k ≫
+        eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) _)
+          (congrArg (· + k) e)) := by
+  subst e
+  simp
+
 /-- The coordinate change is additive in the normal class. -/
 @[simp]
 theorem localHomologyCoordinateChange_add {I J : Finset A} (hIJ : I ⊆ J)
