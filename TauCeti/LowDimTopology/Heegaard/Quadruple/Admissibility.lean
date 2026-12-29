@@ -29,12 +29,13 @@ a spin^c structure.
 
 This is stronger than the condition that Ozsváth and Szabó call weak admissibility (§8.4.2), which
 concerns only the sums over the four sides `(Σ, α, β)`, `(Σ, β, γ)`, `(Σ, γ, δ)` and `(Σ, α, δ)`.
-Here the two diagonals `(Σ, α, γ)` and `(Σ, β, δ)` are included, because all rectangle domains with
-given corners and basepoint multiplicities are counted. Adding a periodic domain of a diagonal
-changes neither, so if one of these is nonzero and nonnegative, a single nonnegative rectangle
-domain gives infinitely many. The four-side condition does not exclude this, and
-`WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg` is false with it in place of
-`WeaklyAdmissible`.
+Here the two diagonals `(Σ, α, γ)` and `(Σ, β, δ)` are included, because
+`WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg` covers all nonnegative
+rectangle domains with given corners and basepoint multiplicities, whatever their Maslov index.
+Adding a periodic domain of a diagonal changes neither the corners nor the basepoint multiplicities,
+so if one of these periodic domains is nonzero and nonnegative, a single nonnegative rectangle
+domain gives infinitely many. The four-side condition does not exclude this, and the theorem is
+false with it in place of `WeaklyAdmissible`.
 
 ## Main definitions
 
