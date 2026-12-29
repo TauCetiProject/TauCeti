@@ -23,7 +23,7 @@ exactly when both diagonal blocks are (`Matrix.isUnit_fromBlocks_zero₂₁`). A
   spectra of `A` and `D`. In particular the spectrum of a block diagonal matrix
   `fromBlocks A 0 0 D` is the union of the spectra of its blocks.
 * `Matrix.spectrum_fromBlocks_zero₂₁_subset`: a set containing the spectra of both diagonal
-  blocks also contains the spectrum of the block upper triangular matrix.
+  blocks also contains the spectrum of the block upper triangular matrix, over any ring.
 * `Matrix.spectrum_blockDiagonal_subset`: the spectrum of a finite block diagonal matrix is
   contained in the union of the spectra of its blocks, also over a noncommutative ring.
 * `Matrix.spectrum_neg_fromBlocks_zero₁₁_zero₂₂`: a block matrix `fromBlocks 0 B C 0` with zero
@@ -37,24 +37,40 @@ namespace Matrix
 variable {R S m n : Type*} [CommSemiring R] [CommRing S] [Algebra R S] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
+private theorem algebraMap_sub_fromBlocks_zero₂₁ {R S : Type*} [CommSemiring R]
+    [Ring S] [Algebra R S] (x : R) (A : Matrix m m S) (B : Matrix m n S)
+    (D : Matrix n n S) :
+    algebraMap R (Matrix (m ⊕ n) (m ⊕ n) S) x - fromBlocks A B 0 D =
+      fromBlocks (algebraMap R _ x - A) (-B) 0 (algebraMap R _ x - D) := by
+  simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
+    sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero]
+
 /-- The spectrum of a block upper triangular matrix `fromBlocks A B 0 D` over a commutative ring
 is the union of the spectra of its diagonal blocks `A` and `D`. -/
 theorem spectrum_fromBlocks_zero₂₁ (A : Matrix m m S) (B : Matrix m n S) (D : Matrix n n S) :
     spectrum R (fromBlocks A B 0 D) = spectrum R A ∪ spectrum R D := by
   ext x
-  have h : algebraMap R (Matrix (m ⊕ n) (m ⊕ n) S) x - fromBlocks A B 0 D =
-      fromBlocks (algebraMap R _ x - A) (-B) 0 (algebraMap R _ x - D) := by
-    simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
-      sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero]
-  simp only [spectrum.mem_iff, Set.mem_union, h, isUnit_fromBlocks_zero₂₁, not_and_or]
+  simp only [spectrum.mem_iff, Set.mem_union, algebraMap_sub_fromBlocks_zero₂₁,
+    isUnit_fromBlocks_zero₂₁, not_and_or]
 
-/-- If the spectra of both diagonal blocks lie in `s`, so does the spectrum of the block
-upper triangular matrix, for any upper right block. -/
-theorem spectrum_fromBlocks_zero₂₁_subset {A : Matrix m m S} {D : Matrix n n S}
-    (B : Matrix m n S) {s : Set R} (hA : spectrum R A ⊆ s) (hD : spectrum R D ⊆ s) :
+/-- Over any ring, the spectrum of an upper block triangular matrix lies in any set
+containing the spectra of both diagonal blocks. -/
+theorem spectrum_fromBlocks_zero₂₁_subset {R S : Type*} [CommSemiring R] [Ring S]
+    [Algebra R S] {A : Matrix m m S} {D : Matrix n n S} (B : Matrix m n S)
+    {s : Set R} (hA : spectrum R A ⊆ s) (hD : spectrum R D ⊆ s) :
     spectrum R (fromBlocks A B 0 D) ⊆ s := by
-  rw [spectrum_fromBlocks_zero₂₁]
-  exact Set.union_subset hA hD
+  intro x hx
+  by_contra hs
+  obtain ⟨U, hU⟩ := spectrum.notMem_iff.mp
+    (show x ∉ spectrum R A from fun ha => hs (hA ha))
+  obtain ⟨V, hV⟩ := spectrum.notMem_iff.mp
+    (show x ∉ spectrum R D from fun hd => hs (hD hd))
+  apply spectrum.mem_iff.mp hx
+  rw [algebraMap_sub_fromBlocks_zero₂₁, ← hU, ← hV]
+  refine isUnit_iff_exists.mpr
+    ⟨fromBlocks U⁻¹.val (U⁻¹.val * B * V⁻¹.val) 0 V⁻¹.val, ?_, ?_⟩
+  · simp [fromBlocks_multiply, ← Matrix.mul_assoc]
+  · simp [fromBlocks_multiply, Matrix.mul_assoc]
 
 /-- The spectrum of a finite block diagonal matrix is contained in the union of the block
 spectra. -/

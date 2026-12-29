@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Multiplication operators in seminormed algebras
@@ -39,6 +41,8 @@ In a seminormed algebra acting on itself, the scalar multiplication `lsmul 𝕜 
 multiplication (`ContinuousLinearMap.lsmul_eq_mul`).
 A scalar map `T : 𝕜 →L[𝕜] 𝕜` acts on any normed space as multiplication by `T 1`
 (`ContinuousLinearMap.scalarSMulL`), with the same operator norm.
+The two-point operator `TauCeti.powSlope 𝕜 a x n` varies continuously with `(a, x)`
+(`TauCeti.continuous_powSlope`) and sends `x - a` to `xⁿ - aⁿ` (`TauCeti.powSlope_sub`).
 Finally, exponentiating bounded left or right multiplication by `x` gives multiplication by
 `exp x`, over any nontrivially normed field of characteristic zero and without completeness.
 -/
@@ -280,6 +284,45 @@ theorem Lmul_injective : Function.Injective (Lmul 𝕜 R) := by
 end AlgHom
 
 namespace TauCeti
+
+section PowSlope
+
+open Finset
+
+variable (𝕜 : Type*) {𝔸 : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing 𝔸]
+  [NormedAlgebra 𝕜 𝔸]
+
+/-- The two-point slope of the power map in a seminormed algebra. The powers of `x`
+act on the left and the powers of `a` on the right. -/
+noncomputable def powSlope (a x : 𝔸) (n : ℕ) : 𝔸 →L[𝕜] 𝔸 :=
+  ∑ j ∈ range n, ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (x ^ j) (a ^ (n - 1 - j))
+
+/-- The power slope as a sum of left and right multiplication operators. -/
+theorem powSlope_def (a x : 𝔸) (n : ℕ) :
+    powSlope 𝕜 a x n =
+      ∑ j ∈ range n, ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (x ^ j) (a ^ (n - 1 - j)) :=
+  (rfl)
+
+/-- Evaluating the power slope inserts the direction between the two powers. -/
+theorem powSlope_apply (a x v : 𝔸) (n : ℕ) :
+    powSlope 𝕜 a x n v = ∑ j ∈ range n, x ^ j * v * a ^ (n - 1 - j) := by
+  simp [powSlope_def]
+
+/-- The power slope is jointly continuous in both points in the operator norm. -/
+theorem continuous_powSlope (n : ℕ) :
+    Continuous fun p : 𝔸 × 𝔸 ↦ powSlope 𝕜 p.1 p.2 n := by
+  unfold powSlope
+  refine continuous_finsetSum _ fun j _ ↦ ?_
+  exact ((ContinuousLinearMap.mulLeftRight 𝕜 𝔸).continuous.comp
+    (continuous_snd.pow j)).clm_apply (continuous_fst.pow (n - 1 - j))
+
+/-- Applying the slope to the increment gives the exact difference of powers. -/
+@[simp]
+theorem powSlope_sub (a x : 𝔸) (n : ℕ) :
+    powSlope 𝕜 a x n (x - a) = x ^ n - a ^ n := by
+  rw [powSlope_apply, sum_range_pow_mul_sub_mul_pow]
+
+end PowSlope
 
 open NormedSpace
 

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.FDeriv.Pow
 public import TauCeti.Analysis.Matrix.MatrixFunction.Real.Spectrum
+public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -22,8 +23,8 @@ to this set. This holds for defective matrices as well as diagonalizable ones.
 
 For two matrices `X, A` use the Hermite coefficients on the combined list of characteristic
 roots. This list is independent of the upper-right block `E` of `[X E; 0 A]`. The upper-right
-block of the resulting matrix function thus depends linearly on `E`, continuously on `X`,
-and gives the exact difference of the two matrix functions at `E = X - A`.
+block of the resulting matrix function thus depends linearly on `E`, jointly continuously
+on `(A, X)`, and gives the exact difference of the two matrix functions at `E = X - A`.
 Taking `X = A` gives the derivative.
 
 The block formula alone needs fewer derivatives. At each spectral value, only positive
@@ -54,6 +55,12 @@ def realMatrixSlope (f : ℝ → ℂ) (A X : Matrix n n ℂ) : Matrix n n ℂ �
   ∑ i : Fin (Fintype.card (n ⊕ n)),
     realMatrixCoeffs f (fromBlocks X 0 0 A) i • powSlope ℂ A X i.val
 
+/-- The two-point slope as a linear combination of power slopes. -/
+theorem realMatrixSlope_def (f : ℝ → ℂ) (A X : Matrix n n ℂ) :
+    realMatrixSlope f A X = ∑ i : Fin (Fintype.card (n ⊕ n)),
+      realMatrixCoeffs f (fromBlocks X 0 0 A) i • powSlope ℂ A X i.val :=
+  (rfl)
+
 /-- The two-point slope is a finite convolution of powers with no smoothness or
 spectral assumptions. -/
 theorem realMatrixSlope_apply (f : ℝ → ℂ) (A X E : Matrix n n ℂ) :
@@ -69,22 +76,31 @@ private theorem combined_order (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : �
     ContDiffOn ℝ (Fintype.card (n ⊕ n) - 1 : ℕ) f D := by
   rwa [Fintype.card_sum, ← two_mul]
 
-/-- Keeping one argument fixed, the slope is continuous when all spectral real parts
-lie in the given open set, including at coincident arguments. -/
+/-- The slope depends continuously on both matrices, even when their spectra meet.
+Only the real parts of the spectral values must lie in the open set `D`. -/
+theorem continuousOn_realMatrixSlope_prod (hD : IsOpen D)
+    (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : ℕ) f D) :
+    let s := {X : Matrix n n ℂ | spectrum ℂ X ⊆ Complex.re ⁻¹' D}
+    ContinuousOn (fun p => realMatrixSlope f p.1 p.2) (s ×ˢ s) := by
+  intro s
+  have hc : ContinuousOn (fun p => realMatrixCoeffs f (fromBlocks p.2 0 0 p.1)) (s ×ˢ s) :=
+    (continuousOn_realMatrixCoeffs hD (combined_order hf)).comp
+      (continuous_snd.matrix_fromBlocks continuous_const continuous_const
+        continuous_fst).continuousOn
+      (fun p hp => spectrum_fromBlocks_zero₂₁_subset (A := p.2) (D := p.1) 0 hp.2 hp.1)
+  exact continuousOn_finsetSum _ fun i _ =>
+    (continuousOn_pi.mp hc i).smul (continuous_powSlope ℂ i.val).continuousOn
+
+/-- At a fixed first argument the slope is continuous on the same spectral domain. -/
 theorem continuousOn_realMatrixSlope (hD : IsOpen D)
     (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : ℕ) f D)
     (hA : spectrum ℂ A ⊆ Complex.re ⁻¹' D) :
     ContinuousOn (realMatrixSlope f A) {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} := by
-  have hc : ContinuousOn (fun X => realMatrixCoeffs f (fromBlocks X 0 0 A))
-      {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} :=
-    (continuousOn_realMatrixCoeffs hD (combined_order hf)).comp
-      (continuous_id.matrix_fromBlocks continuous_const continuous_const
-        continuous_const).continuousOn
-        (fun X hX => spectrum_fromBlocks_zero₂₁_subset (A := X) 0 hX hA)
-  exact continuousOn_finsetSum _ fun i _ =>
-    (continuousOn_pi.mp hc i).smul
-      ((continuous_powSlope (𝔸 := Matrix n n ℂ) ℂ i.val).comp
-        (Continuous.prodMk_right A)).continuousOn
+  let s := {X : Matrix n n ℂ | spectrum ℂ X ⊆ Complex.re ⁻¹' D}
+  have ins : Continuous (fun X : Matrix n n ℂ => (A, X)) := Continuous.prodMk_right A
+  have maps : Set.MapsTo (fun X => (A, X)) s (s ×ˢ s) := fun _ hX => ⟨hA, hX⟩
+  have h := (continuousOn_realMatrixSlope_prod (n := n) hD hf).comp ins.continuousOn maps
+  exact h
 
 private theorem realMatrixFunction_blocks
     (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)

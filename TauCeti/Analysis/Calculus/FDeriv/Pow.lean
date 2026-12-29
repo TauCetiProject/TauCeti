@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Normed.Operator.Mul
+public import TauCeti.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -23,7 +22,8 @@ complex power.
 
 For two points `a, x`, the operator `TauCeti.powSlope 𝕜 a x n` sends `x - a` to `xⁿ - aⁿ`
 (`TauCeti.powSlope_sub`). It varies continuously with both points
-(`TauCeti.continuous_powSlope`). At `x = a`, its action agrees with the derivative above.
+(`TauCeti.continuous_powSlope`). At `x = a`, it equals the derivative as an operator
+(`TauCeti.powSlope_self`).
 -/
 
 public section
@@ -31,43 +31,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-section PowSlope
-
-variable (𝕜 : Type*) {𝔸 : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing 𝔸]
-  [NormedAlgebra 𝕜 𝔸]
-
-/-- The two-point slope of the power map in a seminormed algebra. The powers of `x`
-act on the left and the powers of `a` on the right. -/
-noncomputable def powSlope (a x : 𝔸) (n : ℕ) : 𝔸 →L[𝕜] 𝔸 :=
-  ∑ j ∈ range n, ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (x ^ j) (a ^ (n - 1 - j))
-
-/-- The power slope as a sum of left and right multiplication operators. -/
-theorem powSlope_def (a x : 𝔸) (n : ℕ) :
-    powSlope 𝕜 a x n =
-      ∑ j ∈ range n, ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (x ^ j) (a ^ (n - 1 - j)) :=
-  (rfl)
-
-/-- Evaluating the power slope inserts the direction between the two powers. -/
-theorem powSlope_apply (a x v : 𝔸) (n : ℕ) :
-    powSlope 𝕜 a x n v = ∑ j ∈ range n, x ^ j * v * a ^ (n - 1 - j) := by
-  simp [powSlope_def]
-
-/-- The power slope is jointly continuous in both points in the operator norm. -/
-theorem continuous_powSlope (n : ℕ) :
-    Continuous fun p : 𝔸 × 𝔸 ↦ powSlope 𝕜 p.1 p.2 n := by
-  unfold powSlope
-  refine continuous_finsetSum _ fun j _ ↦ ?_
-  exact ((ContinuousLinearMap.mulLeftRight 𝕜 𝔸).continuous.comp
-    (continuous_snd.pow j)).clm_apply (continuous_fst.pow (n - 1 - j))
-
-/-- Applying the slope to the increment gives the exact difference of powers. -/
-@[simp]
-theorem powSlope_sub (a x : 𝔸) (n : ℕ) :
-    powSlope 𝕜 a x n (x - a) = x ^ n - a ^ n := by
-  rw [powSlope_apply, sum_range_pow_mul_sub_mul_pow]
-
-end PowSlope
 
 variable {𝕜 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
@@ -81,6 +44,13 @@ theorem fderiv_pow_ring_apply (n : ℕ) (x v : 𝔸) :
   refine sum_congr rfl fun j hj ↦ ?_
   rw [mem_range] at hj
   rw [Nat.sub_sub_self (by omega : j ≤ n - 1)]
+
+/-- On the diagonal, the two-point power slope is the Fréchet derivative. -/
+@[simp]
+theorem powSlope_self (x : 𝔸) (n : ℕ) :
+    powSlope 𝕜 x x n = fderiv 𝕜 (fun w : 𝔸 ↦ w ^ n) x := by
+  ext v
+  rw [powSlope_apply, fderiv_pow_ring_apply]
 
 /-- The derivative of `w ↦ wⁿ` at `z` in a normed algebra has norm at most `n ‖z‖ⁿ⁻¹`, also
 when `‖1‖ ≠ 1`. -/
