@@ -91,6 +91,8 @@ the points `projModelDegreeOnePoint` defined by places: the section of `P` meets
   `WeierstrassCurve.Projective.Point.toAffine`.
 * `WeierstrassCurve.exists_principalDivisor_eq_sum_zsmul_iff`: on `projModel W`, the divisor
   `∑ nᵢ ([Pᵢ] - [O])` is principal exactly when `∑ nᵢ Pᵢ = O`.
+* `WeierstrassCurve.exists_principalDivisor_eq_ofPoint_sub_ofPoint_iff`: on `projModel W`, the
+  divisor `[P] - [Q]` is principal exactly when `P = Q`.
 * `WeierstrassCurve.exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff`: on
   `projModel W`, the divisor `[P] - [O]` is principal exactly when `P = O`.
 * `WeierstrassCurve.principalDivisor_eq_of_eq_genericX_sub_algebraMap`: the function `x - x₀`
@@ -420,6 +422,20 @@ theorem exists_principalDivisor_eq_sum_zsmul_iff [DecidableEq K] {ι : Type*} (s
   rw [← hz]
   exact congrArg _ (Units.ext (by simp))
 
+/-- **Abel's criterion for two points on the projective model**: a rational function on
+`projModel W` has divisor `[P] - [Q]`, for the codimension-one points of `P` and `Q`, exactly
+when `P = Q`. -/
+theorem exists_principalDivisor_eq_ofPoint_sub_ofPoint_iff (P Q : W.toAffine.Point) :
+    (∃ z : W.projModel.functionFieldˣ,
+      (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
+          (Additive.ofMul z) =
+        AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint P).val -
+          AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint Q).val) ↔ P = Q := by
+  classical
+  simpa [← sub_eq_add_neg, sub_sub_sub_cancel_right, sub_eq_zero] using
+    W.exists_principalDivisor_eq_sum_zsmul_iff {true, false}
+      (fun b : Bool ↦ if b then 1 else -1) (fun b ↦ if b then P else Q)
+
 /-- **Abel's criterion for a single point on the projective model**: a rational function on
 `projModel W` has divisor `[P] - [O]`, for the codimension-one points of `P` and of the zero section
 `O`, exactly when `P = O`. -/
@@ -430,9 +446,8 @@ theorem exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff
           (Additive.ofMul z) =
         AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint P).val -
           AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint) ↔ P = 0 := by
-  classical
-  simpa only [Finset.sum_singleton, one_smul] using
-    W.exists_principalDivisor_eq_sum_zsmul_iff {()} (fun _ ↦ 1) (fun _ ↦ P)
+  simpa only [Affine.Point.zero_def, coe_projModelDegreeOnePoint_zero] using
+    W.exists_principalDivisor_eq_ofPoint_sub_ofPoint_iff P 0
 
 /-- **The divisor of a vertical line on the projective model**: for a point `P = (x₀, y₀)`, the
 rational function on `projModel W` corresponding to `x - x₀` has divisor `[P] + [-P] - 2[O]`, for

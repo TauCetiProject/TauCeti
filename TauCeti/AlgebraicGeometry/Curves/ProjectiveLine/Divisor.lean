@@ -74,7 +74,9 @@ theorem ord_equivPlace (x : CodimensionOnePoint (projectiveLine k))
 `SchemeWeilDivisor (projectiveLine k) ≃+ Divisor k (RatFunc k)` of
 `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.equivDivisorOfAlgEquiv` along `functionFieldEquiv`.
 It is reducible, so the coefficient, prime-divisor, effectivity, degree, principal-divisor and
-linear-equivalence lemmas of `SchemeWeilDivisor.equivDivisorOfAlgEquiv` apply to it directly. -/
+linear-equivalence lemmas of `SchemeWeilDivisor.equivDivisorOfAlgEquiv` apply to it directly.
+Rewrite with `equivPlace_apply` in reverse, or simplify with `equivPlace_symm_apply`, to express
+their results using `equivPlace`. -/
 noncomputable abbrev equivDivisor : SchemeWeilDivisor (projectiveLine k) ≃+ Divisor k (RatFunc k) :=
   SchemeWeilDivisor.equivDivisorOfAlgEquiv
     (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))

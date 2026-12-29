@@ -76,6 +76,21 @@ theorem equivPlace_apply (x : CodimensionOnePoint (projectiveLine k)) :
   simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, Scheme.Hom.functionFieldAlgEquiv_apply]
   rw [AlgEquiv.eq_symm_apply, functionFieldEquiv_functionFieldMap_isoTwoChartModel_hom]
 
+/-- Transporting a place back to the scheme function field and taking its center gives the
+closed point corresponding to the original place. -/
+@[simp]
+theorem equivPlace_symm_apply (P : Place k (RatFunc k)) :
+    (CodimensionOnePoint.equivPlace
+      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+      (Scheme.IsCurveOver.coheight_le_one (k := k))).symm
+        (P.map (functionFieldEquiv k).symm) = (equivPlace k).symm P := by
+  apply (equivPlace k).injective
+  rw [Equiv.apply_symm_apply, equivPlace_apply,
+    ← CodimensionOnePoint.equivPlace_apply
+      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+      (Scheme.IsCurveOver.coheight_le_one (k := k)),
+    Equiv.apply_symm_apply, Place.map_map_symm]
+
 /-- The monic irreducible polynomials and the infinite place parameterize the closed points of
 the projective line. The infinite place is indexed by `none`. -/
 def equivMonicIrreducible : Option (MonicIrreducible k) ≃

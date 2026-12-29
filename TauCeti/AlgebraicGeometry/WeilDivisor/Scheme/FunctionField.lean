@@ -177,10 +177,7 @@ theorem equivFunctionFieldDivisor_le_iff
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (hdim : ∀ x : X, coheight x ≤ 1) {D E : SchemeWeilDivisor X} :
     equivFunctionFieldDivisor hex hdim D ≤ equivFunctionFieldDivisor hex hdim E ↔ D ≤ E := by
-  simpa only [equivFunctionFieldDivisor, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain] using
-    Finsupp.mapDomain_le_mapDomain_iff_le
-      (CodimensionOnePoint.equivPlace hex hdim).injective D E
+  rw [equivFunctionFieldDivisor_eq_domCongr, WeilDivisor.domCongr_le_iff]
 
 /-- Pulling back along the point-to-place equivalence preserves coefficientwise inequalities. -/
 @[simp]
@@ -353,6 +350,18 @@ theorem coeff_equivDivisorOfAlgEquiv
   rw [equivDivisorOfAlgEquiv_eq_domCongr, WeilDivisor.coeff_domCongr, Equiv.symm_trans_apply,
     Place.mapEquiv_symm_apply]
 
+/-- The coefficient at the transported place of `x` is the coefficient at `x`.
+
+Not `@[simp]`: `coeff_equivDivisorOfAlgEquiv` already simplifies the left-hand side. -/
+theorem coeff_equivDivisorOfAlgEquiv_toPlace_map
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F) (D : SchemeWeilDivisor X)
+    (x : CodimensionOnePoint X) :
+    WeilDivisor.coeff (equivDivisorOfAlgEquiv hex hdim e D)
+        ((X.toPlace (k := k) (x : X)).map e) = WeilDivisor.coeff D x := by
+  rw [coeff_equivDivisorOfAlgEquiv, Place.map_symm_map,
+    ← CodimensionOnePoint.equivPlace_apply hex hdim x, Equiv.symm_apply_apply]
+
 /-- Pulling a divisor of `F` back to `X` reads its coefficient at `x` at the place of `x`,
 transported along `e`. -/
 @[simp]
@@ -395,10 +404,7 @@ theorem equivDivisorOfAlgEquiv_le_iff
     (hdim : ∀ x : X, coheight x ≤ 1) (e : X.functionField ≃ₐ[k] F)
     {D E : SchemeWeilDivisor X} :
     equivDivisorOfAlgEquiv hex hdim e D ≤ equivDivisorOfAlgEquiv hex hdim e E ↔ D ≤ E := by
-  simpa only [equivDivisorOfAlgEquiv_eq_domCongr, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain] using
-    Finsupp.mapDomain_le_mapDomain_iff_le
-      ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.mapEquiv e)).injective D E
+  rw [equivDivisorOfAlgEquiv_eq_domCongr, WeilDivisor.domCongr_le_iff]
 
 /-- Pulling back along the transport preserves coefficientwise inequalities. -/
 @[simp]

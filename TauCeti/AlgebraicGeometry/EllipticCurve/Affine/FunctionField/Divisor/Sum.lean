@@ -37,6 +37,8 @@ produce its functions.
   when its sum is `O`.**
 * `WeierstrassCurve.Affine.exists_principal_eq_sum_zsmul_iff`: a divisor `∑ nᵢ ((Pᵢ) - (O))` on
   rational points is principal exactly when `∑ nᵢ Pᵢ = O`.
+* `WeierstrassCurve.Affine.exists_principal_eq_ofPoint_sub_ofPoint_iff`: `(P) - (Q)` is principal
+  exactly when `P = Q`.
 * `WeierstrassCurve.Affine.exists_principal_eq_ofPoint_sub_infinity_iff`: `(P) - (O)` is principal
   exactly when `P = O`.
 * `WeierstrassCurve.Affine.exists_zsmul_eq_sum_zsmul_of_dvd`: if the divisor of a function is
@@ -159,15 +161,25 @@ theorem exists_principal_eq_sum_zsmul_iff {ι : Type*} (s : Finset ι) (n : ι �
   exact h.symm
 
 omit [DecidableEq F] in
+/-- **Abel's criterion for two points** (Silverman III.3.5): the divisor `(P) - (Q)` is the
+divisor of a function exactly when `P = Q`. -/
+theorem exists_principal_eq_ofPoint_sub_ofPoint_iff (P Q : W.Point) :
+    (∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
+      WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace P).val -
+        WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace Q).val) ↔ P = Q := by
+  classical
+  rw [← W.divisorSum_eq_zero_iff (D := ⟨_, W.ofPoint_sub_ofPoint_mem_ker_degree P Q⟩),
+    divisorSum_ofPoint_sub_ofPoint, sub_eq_zero]
+
+omit [DecidableEq F] in
 /-- **Abel's criterion for a single point** (Silverman III.3.5): the divisor `(P) - (O)` is the
 divisor of a function exactly when `P = O`. -/
 theorem exists_principal_eq_ofPoint_sub_infinity_iff (P : W.Point) :
     (∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
       WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace P).val -
         WeilDivisor.ofPoint (Place.infinity W)) ↔ P = 0 := by
-  classical
-  simpa only [Finset.sum_singleton, one_smul] using
-    W.exists_principal_eq_sum_zsmul_iff {()} (fun _ ↦ 1) (fun _ ↦ P)
+  simpa only [Point.zero_def, coe_pointEquivDegreeOnePlace_zero] using
+    W.exists_principal_eq_ofPoint_sub_ofPoint_iff P 0
 
 /-- **Congruences between divisors give divisibility in `W(F)`**: if every coefficient of the
 divisor of a function `z` is congruent modulo `n` to the coefficient of `∑ mᵢ ((Pᵢ) - (O))`, then

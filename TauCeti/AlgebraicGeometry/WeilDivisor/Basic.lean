@@ -249,6 +249,12 @@ lemma coeff_domCongr (e : X ≃ Y) (D : WeilDivisor X) (y : Y) :
     coeff (Finsupp.domCongr e D) y = coeff D (e.symm y) := by
   rw [coeff_eq_apply, coeff_eq_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
 
+/-- Reindexing along a bijection preserves and reflects coefficientwise inequalities. -/
+lemma domCongr_le_iff (e : X ≃ Y) {D E : WeilDivisor X} :
+    Finsupp.domCongr e D ≤ Finsupp.domCongr e E ↔ D ≤ E := by
+  simpa only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain] using
+    Finsupp.mapDomain_le_mapDomain_iff_le e.injective D E
+
 @[simp]
 lemma pushforward_id : pushforward (id : X → X) = AddMonoidHom.id (WeilDivisor X) :=
   Finsupp.mapDomain.addMonoidHom_id
