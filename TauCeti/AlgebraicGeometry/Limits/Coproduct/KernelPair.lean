@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Constant
 
 /-!
 # Points of a pullback presented by a coproduct
@@ -36,18 +37,20 @@ theorem existsUnique_index_comp_eq_of_sigmaDesc {ι : Type v} [Small.{u} ι]
     (h : IsPullback (Sigma.desc fun _ : ι ↦ 𝟙 X) (Sigma.desc a) f g)
     {x : T ⟶ X} {y : T ⟶ Y} (hxy : x ≫ f = y ≫ g) : ∃! i, x ≫ a i = y := by
   obtain ⟨l, hlx, hly⟩ := h.exists_lift x y hxy
-  obtain ⟨i, hi⟩ := exists_range_subset_range_sigmaι (fun _ : ι ↦ X) l
-  let z := IsOpenImmersion.lift (Sigma.ι (fun _ : ι ↦ X) i) l hi
-  have hz : z ≫ Sigma.ι (fun _ : ι ↦ X) i = l := IsOpenImmersion.lift_fac _ _ _
-  rw [← hz] at hlx hly
-  have hzx : z = x := by simpa [Category.assoc] using hlx
-  have hi' : x ≫ a i = y := by simpa [Category.assoc, hzx] using hly
+  -- As a morphism over `X`, `l` maps the connected scheme `T` to one copy of `X`.
+  have : ConnectedSpace (Over.mk x).left := inferInstanceAs (ConnectedSpace T)
+  let l' : Over.mk x ⟶ sigmaConstOver ι := Over.homMk l (by rw [sigmaConstOver_hom]; exact hlx)
+  obtain ⟨i, hi⟩ := exists_eq_comp_sigmaConstOverι_of_connectedSpace l'
+  have hl : l = x ≫ Sigma.ι (fun _ : ι ↦ X) i := by
+    have hleft : l'.left = _ := congr(($hi).left)
+    rw [Over.comp_left, Over.mkIdTerminal_from_left, sigmaConstOverι_left] at hleft
+    exact hleft
+  have hi' : x ≫ a i = y := by simpa [hl, Category.assoc] using hly
   refine ⟨i, hi', fun j hj ↦ ?_⟩
   have heq : x ≫ Sigma.ι (fun _ : ι ↦ X) j = x ≫ Sigma.ι (fun _ : ι ↦ X) i :=
     h.hom_ext (by simp) (by simpa using hj.trans hi'.symm)
-  obtain ⟨t⟩ := (inferInstance : Nonempty T)
-  have ht := congr($heq t)
-  simp only [Scheme.Hom.comp_apply] at ht
-  exact (sigmaι_apply_mem_range_sigmaι_iff (X := fun _ : ι ↦ X) (x t)).mp ⟨x t, ht.symm⟩
+  by_contra hji
+  exact (isEmpty_of_commSq_sigmaι_of_ne (g := fun _ : ι ↦ X) ⟨heq⟩ hji).false
+    (Classical.arbitrary T)
 
 end CategoryTheory.IsPullback
