@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Expansion
+import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Gaussian.SaddlePoint
@@ -24,6 +25,7 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Regularized
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -38,11 +40,11 @@ remainder `O(a⁻¹)`.
 
 ## Main results
 
-* `TauCeti.isBigO_regularizedGamma_transition_sub` and `Complex.regularizedGamma_transition_isBigO`:
+* `Real.isBigO_regularizedGamma_transition_sub` and `Real.regularizedGamma_transition_isBigO`:
   **DLMF 8.11.10**,
   `P(a + 1, x) = ½ erfc(−y) − ⅓ √(2/(πa)) (1 + y²) e^{−y²} + O(a⁻¹)`, for the real function and for
   its complex extension;
-* `Complex.tricomiIncompleteGamma_transition_isBigO`: **DLMF 8.11.11**,
+* `Real.tricomiIncompleteGamma_transition_isBigO`: **DLMF 8.11.11**,
   `x^{1−a} γ*(1 − a, −x) = −cos(πa) + (sin(πa)/π) (2√π F(y) + ⅔ √(2π/a) (1 − y²)) e^{y²} + O(a⁻¹)`,
   where `F` is Dawson's integral `TauCeti.dawson`.
 
@@ -53,8 +55,8 @@ The derivative in `x` of each function is elementary, `x^a e^{−x} / Γ(a + 1)`
 between `0` and `y`, to which the estimate of
 `TauCeti.Analysis.SpecialFunctions.Gaussian.SaddlePoint` applies. The value at `x = a` is the
 diagonal expansion of `P(a + 1, a)` in the first case. In the second it is read off from
-`Γ(1 − a, a e^{πi})`, written as an integral along the ray `arg t = −2π/3`, on which the integrand
-decays like a Gaussian.
+`Γ(1 − a, a e^{πi})`, written as an integral along the ray `arg t = −2π/3`. There the integrand is
+close to a Gaussian near the saddle point `t = 0` and decays exponentially in the far tail.
 
 ## References
 
@@ -192,49 +194,6 @@ private theorem isBigO_phaseIntegral_one {c : ℝ} (hc : c ≠ 0) (Y : ℝ) :
   exact (((isBigO_phaseIntegral_sub hc Y).trans hinv).add
     (h1.sub ((hsqrt.mul h2).congr_right fun _ => mul_one _))).congr_left fun q => by ring
 
-/-! ### Stirling's formula with remainder `O(a⁻¹)` -/
-
-private theorem isBigO_rpow_inv {p : ℝ} (hp : p ≤ -1) :
-    (fun a : ℝ => a ^ p) =O[atTop] fun a => a⁻¹ :=
-  (isBigO_rpow_rpow_atTop_of_le hp).congr_right Real.rpow_neg_one
-
-/-- A polynomial in `a⁻¹` without constant term is `O(a⁻¹)`. -/
-private theorem isBigO_inv_mul_poly (c₁ c₂ c₃ : ℝ) :
-    (fun a : ℝ => a⁻¹ * (c₁ + c₂ * a⁻¹ + c₃ * a⁻¹ ^ 2)) =O[atTop] fun a => a⁻¹ := by
-  have h := ((by fun_prop : Continuous fun t : ℝ => c₁ + c₂ * t + c₃ * t ^ 2).tendsto 0).comp
-    tendsto_inv_atTop_zero
-  exact ((isBigO_refl (fun a : ℝ => a⁻¹) atTop).mul (h.isBigO_one ℝ)).congr_right fun _ => mul_one _
-
-private theorem isBigO_stirling_sub :
-    (fun a : ℝ => a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a - √(2 * π)) =O[atTop] fun a => a⁻¹ :=
-  ((isBigO_mul_Gamma_sub_stirling.trans (isBigO_rpow_inv (by norm_num))).add
-    ((isBigO_inv_mul_poly (1 / 12) (1 / 288) (-139 / 51840)).const_mul_left √(2 * π))).congr_left
-    fun a => by
-      simp only [div_eq_mul_inv, mul_inv, inv_pow]
-      ring
-
-private theorem isBigO_inv_stirling_sub :
-    (fun a : ℝ => (a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a)⁻¹ - (√(2 * π))⁻¹)
-      =O[atTop] fun a => a⁻¹ :=
-  ((isBigO_inv_mul_Gamma_sub_stirling.trans (isBigO_rpow_inv (by norm_num))).add
-    ((isBigO_inv_mul_poly (-1 / 12) (1 / 288) (139 / 51840)).const_mul_left
-      (√(2 * π))⁻¹)).congr_left fun a => by
-      simp only [div_eq_mul_inv, mul_inv, inv_pow]
-      ring
-
-private theorem isBigO_regularizedGamma_add_one_diag_sub_inv :
-    (fun a : ℝ => regularizedGamma (a + 1) a - (1 / 2 - 2 / 3 * (√(2 * π * a))⁻¹))
-      =O[atTop] fun a => a⁻¹ := by
-  have h2 : (fun a : ℝ => (√(2 * π * a))⁻¹) =O[atTop] fun _ => (1 : ℝ) :=
-    ((Real.tendsto_sqrt_atTop.comp (tendsto_id.const_mul_atTop
-      Real.two_pi_pos)).inv_tendsto_atTop).isBigO_one ℝ
-  refine ((isBigO_regularizedGamma_add_one_diag_sub.trans
-    (isBigO_rpow_inv (by norm_num))).add
-    ((h2.mul (isBigO_inv_mul_poly (23 / 270) (-23 / 3024) (-259 / 77760))).congr_right
-      fun _ => one_mul _)).congr_left fun a => ?_
-  simp only [div_eq_mul_inv, mul_inv, inv_pow]
-  ring
-
 /-! ### The transition of `P(a + 1, x)` -/
 
 /-- The increment of `P(a + 1, ·)` from the transition point. -/
@@ -283,14 +242,15 @@ private theorem eventually_transition_pos (Y : ℝ) :
 /-- **DLMF 8.11.10.** With `x = a + √(2a) y`,
 `P(a + 1, x) = ½ erfc(−y) − ⅓ √(2/(πa)) (1 + y²) e^{−y²} + O(a⁻¹)` as `a → +∞`, uniformly for
 `y ∈ [−Y, Y]`. -/
-theorem isBigO_regularizedGamma_transition_sub (Y : ℝ) :
+theorem _root_.Real.isBigO_regularizedGamma_transition_sub (Y : ℝ) :
     (fun q : ℝ × ℝ => regularizedGamma (q.1 + 1) (q.1 + √(2 * q.1) * q.2) -
         (1 / 2 * Real.erfc (-q.2) -
           1 / 3 * √(2 / (π * q.1)) * (1 + q.2 ^ 2) * Real.exp (-q.2 ^ 2)))
       =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun q => q.1⁻¹ := by
-  have h1 := isBigO_regularizedGamma_add_one_diag_sub_inv.comp_tendsto
+  have h1 := (isBigO_regularizedGamma_add_one_diag_sub_two_term.trans
+    ((isBigO_rpow_rpow_atTop_of_le (by norm_num)).congr_right Real.rpow_neg_one)).comp_tendsto
     (tendsto_fst (f := atTop) (g := 𝓟 (Icc (-Y) Y)))
-  have h2 := ((isBigO_inv_stirling_sub.comp_tendsto
+  have h2 := ((isBigO_inv_mul_Gamma_sub_inv_sqrt_two_pi.comp_tendsto
     (tendsto_fst (f := atTop) (g := 𝓟 (Icc (-Y) Y)))).mul
     (isBigO_phaseIntegral_one (neg_ne_zero.2 one_ne_zero) Y)).const_mul_left √2
   have h3 := (isBigO_phaseIntegral_sub (neg_ne_zero.2 one_ne_zero) Y).const_mul_left
@@ -313,14 +273,15 @@ theorem isBigO_regularizedGamma_transition_sub (Y : ℝ) :
   simp only [Real.sq_sqrt zero_le_two]
   ring
 
-/-- **DLMF 8.11.10** for the complex function: `TauCeti.isBigO_regularizedGamma_transition_sub`
+/-- **DLMF 8.11.10** for the complex function: `Real.isBigO_regularizedGamma_transition_sub`
 for `Complex.regularizedGamma` on the positive axis. -/
-theorem _root_.Complex.regularizedGamma_transition_isBigO (Y : ℝ) :
+theorem _root_.Real.regularizedGamma_transition_isBigO (Y : ℝ) :
     (fun q : ℝ × ℝ => Complex.regularizedGamma (q.1 + 1) ((q.1 + √(2 * q.1) * q.2 : ℝ) : ℂ) -
         ((1 / 2 * Real.erfc (-q.2) -
           1 / 3 * √(2 / (π * q.1)) * (1 + q.2 ^ 2) * Real.exp (-q.2 ^ 2) : ℝ) : ℂ))
       =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun q => q.1⁻¹ := by
-  refine (Complex.isBigO_ofReal_left.2 (isBigO_regularizedGamma_transition_sub Y)).congr' ?_ .rfl
+  refine (Complex.isBigO_ofReal_left.2
+    (Real.isBigO_regularizedGamma_transition_sub Y)).congr' ?_ .rfl
   filter_upwards [eventually_transition_pos Y] with q ⟨ha, hx⟩
   rw [ofReal_sub, ← regularizedGamma_ofReal (by linarith) hx.le, ofReal_add q.1 1, ofReal_one]
 
@@ -353,32 +314,50 @@ private def rayIntegral (a : ℝ) : ℂ :=
   rayDir * ∫ s in Ioi (0 : ℝ),
     cexp (a * (((√a)⁻¹ * s : ℝ) * rayDir - log (1 + ((√a)⁻¹ * s : ℝ) * rayDir)))
 
+/-- The kernel of `rayLaplace` along the ray, at `w = log a + πi`, is
+`e^{a (t − log(1 + t))}` with `t = r e^{−2πi/3}`. -/
+private theorem cexp_mul_one_add_rayDir_cpow {a : ℝ} (ha : 0 < a) (r : ℝ) :
+    cexp (-(cexp (Real.log a + π * I + (-(2 * π / 3) : ℝ) * I) * r)) *
+        (1 + r * rayDir) ^ (1 - (a : ℂ) - 1) =
+      cexp (a * (r * rayDir - log (1 + r * rayDir))) := by
+  have hw : cexp (Real.log a + π * I + (-(2 * π / 3) : ℝ) * I) = -a * rayDir := by
+    rw [exp_add (Real.log a + π * I), exp_add_pi_mul_I, exp_ofReal_log ha, rayDir]
+  have hne : (1 : ℂ) + r * rayDir ≠ 0 :=
+    slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane rayDir_im_neg.ne r)
+  rw [hw, cpow_def_of_ne_zero hne, ← exp_add]
+  ring_nf
+
+/-- The integral along the ray in the unscaled variable `r = s/√a`. -/
+private theorem rayDir_mul_integral_eq {a : ℝ} (ha : 0 < a) :
+    rayDir * ∫ r in Ioi (0 : ℝ), cexp (a * (r * rayDir - log (1 + r * rayDir))) =
+      ((√a)⁻¹ : ℝ) * rayIntegral a := by
+  have hs : 0 < (√a)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 ha)
+  have h := integral_comp_mul_left_Ioi
+    (fun r : ℝ => cexp (a * (r * rayDir - log (1 + r * rayDir)))) 0 hs
+  have hs' : (((√a)⁻¹ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
+  rw [mul_zero, real_smul, ofReal_inv] at h
+  rw [rayIntegral, h]
+  field_simp
+
 /-- `Γ(1 − a, a e^{πi})` as an integral along the ray `arg t = −2π/3`. -/
 private theorem upperIncompleteGammaLog_one_sub_log_add_pi_mul_I {a : ℝ} (ha : 0 < a) :
     upperIncompleteGammaLog (1 - a) (Real.log a + π * I) =
       cexp ((1 - a) * (Real.log a + π * I) + a) * ((√a)⁻¹ : ℝ) * rayIntegral a := by
-  have hw : cexp (Real.log a + π * I) = -a := by
-    rw [exp_add_pi_mul_I, exp_ofReal_log ha]
   have hπ := Real.pi_pos
-  rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace (θ := -(2 * π / 3)) (1 - a)
-    (by rw [abs_neg, abs_of_pos (by positivity)]; linarith)
-    (by
-      have h : ((Real.log a : ℂ) + π * I).im = π := by simp
-      rw [h, abs_of_pos (by linarith)]
-      linarith), hw, rayLaplace_def, exp_add, hw, sub_neg_eq_add, rayIntegral, smul_eq_mul,
-    ← rayDir, mul_assoc (cexp _) (((√a)⁻¹ : ℝ) : ℂ), mul_left_comm (((√a)⁻¹ : ℝ) : ℂ)]
-  congr 2
-  have hs : 0 < (√a)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 ha)
-  have h := integral_comp_mul_left_Ioi
-    (fun r : ℝ => cexp (a * (r * rayDir - log (1 + r * rayDir)))) 0 hs
-  rw [mul_zero] at h
-  rw [h, real_smul, ← mul_assoc, ← ofReal_mul, mul_inv_cancel₀ hs.ne', ofReal_one, one_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun r _ => ?_
-  have hne : (1 : ℂ) + r * rayDir ≠ 0 :=
-    slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane rayDir_im_neg.ne r)
-  simp only [smul_eq_mul]
-  rw [cpow_def_of_ne_zero hne, ← exp_add]
-  ring_nf
+  have hθ : |-(2 * π / 3)| < π := by
+    rw [abs_neg, abs_of_pos (by positivity)]
+    linarith
+  have hw : |((Real.log a : ℂ) + π * I).im + -(2 * π / 3)| < π / 2 := by
+    have h : ((Real.log a : ℂ) + π * I).im = π := by simp
+    rw [h, abs_of_pos (by linarith)]
+    linarith
+  have hray : rayLaplace (fun t => (1 + t) ^ (1 - (a : ℂ) - 1)) (-(2 * π / 3))
+      (Real.log a + π * I) = ((√a)⁻¹ : ℝ) * rayIntegral a := by
+    rw [rayLaplace_def, ← rayDir]
+    simp only [smul_eq_mul, cexp_mul_one_add_rayDir_cpow ha]
+    exact rayDir_mul_integral_eq ha
+  rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace (1 - a) hθ hw, hray, exp_add_pi_mul_I,
+    exp_ofReal_log ha, sub_neg_eq_add, mul_assoc]
 
 /-- On the ray, `e^{a (t − log(1 + t))}` decays exponentially away from the saddle point. -/
 private theorem norm_cexp_rayDir_le {a u : ℝ} (ha : 0 ≤ a) (hu : 1 / 8 ≤ u) :
@@ -564,16 +543,6 @@ private theorem integral_pow_three_mul_cexp_rayDir :
   field_simp
   linear_combination -h3
 
-private theorem integrableOn_cexp_rayDir_mul (a : ℝ) :
-    IntegrableOn (fun s : ℝ => cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2)) (Ioi 0) ∧
-      IntegrableOn (fun s : ℝ => ((√a)⁻¹ / 3 : ℂ) *
-        ((s : ℂ) ^ 3 * cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2))) (Ioi 0) := by
-  refine ⟨(integrable_cexp_neg_mul_sq
-    (by rw [neg_rayDir_sq_div_two_re]; norm_num)).integrableOn, Integrable.const_mul ?_ _⟩
-  refine Integrable.of_integral_ne_zero ?_
-  rw [integral_pow_three_mul_cexp_rayDir]
-  exact div_ne_zero two_ne_zero (exp_ne_zero _)
-
 private theorem cexp_rayDir_mul_eq (a : ℝ) (s : ℝ) :
     cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2) * (1 - (√a)⁻¹ / 3 * (s : ℂ) ^ 3) =
       cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2) - ((√a)⁻¹ / 3 : ℂ) *
@@ -585,7 +554,16 @@ private theorem isBigO_rayIntegral_sub :
     (fun a : ℝ => rayIntegral a - (-(I * √(π / 2)) - 2 / 3 * (√a)⁻¹)) =O[atTop] fun a => a⁻¹ := by
   refine IsBigO.of_bound (64 * ∫ s in Ioi (0 : ℝ), rayWeight s) ?_
   filter_upwards [eventually_ge_atTop 1] with a ha
-  obtain ⟨hi1, hi2⟩ := integrableOn_cexp_rayDir_mul a
+  have hb : 0 < (-(rayDir ^ 2) / 2).re := by
+    rw [neg_rayDir_sq_div_two_re]
+    norm_num
+  have hi1 := (integrable_cexp_neg_mul_sq hb).integrableOn (s := Ioi 0)
+  have hi2 : IntegrableOn (fun s : ℝ => ((√a)⁻¹ / 3 : ℂ) *
+      ((s : ℂ) ^ 3 * cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2))) (Ioi 0) := by
+    have h := integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb (s := (3 : ℕ) + 1)
+      (by norm_num) 0
+    simp only [add_sub_cancel_right, cpow_natCast, zero_mul, sub_zero] at h
+    exact h.const_mul _
   set M : ℝ → ℂ := fun s =>
     cexp (-(-(rayDir ^ 2) / 2) * (s : ℂ) ^ 2) * (1 - (√a)⁻¹ / 3 * (s : ℂ) ^ 3) with hM
   set E : ℝ → ℂ := fun s =>
@@ -622,6 +600,17 @@ private theorem isBigO_rayIntegral_one : rayIntegral =O[atTop] fun _ => (1 : ℝ
 
 /-! ### The transition of `x^{1−a} γ*(1 − a, −x)` -/
 
+/-- The value `−t^{1−a} e^{t − πia}` of `e^{(1−a) w − e^w}` at `w = log t + πi`. -/
+private theorem cexp_one_sub_mul_log_add_pi_mul_I_add (a : ℝ) {t : ℝ} (ht : 0 < t) :
+    cexp ((1 - a) * (Real.log t + π * I) + t) =
+      -(t * (cexp (-(π * I * a)) * (Real.exp (t - a * Real.log t) : ℝ))) := by
+  have he : (1 - a) * (Real.log t + π * I) + t =
+      Real.log t + (-(π * I * a) + ((t - a * Real.log t : ℝ) : ℂ)) + π * I := by
+    push_cast
+    ring
+  rw [he, exp_add_pi_mul_I, exp_add (Real.log t : ℂ), exp_ofReal_log ht, exp_add (-(π * I * a)),
+    ofReal_exp]
+
 /-- The increment of `Γ(1 − a, x e^{πi})` from the transition point. -/
 private theorem upperIncompleteGammaLog_transition_eq {a y : ℝ} (ha : 0 < a)
     (hx : 0 < a + √(2 * a) * y) :
@@ -639,13 +628,8 @@ private theorem upperIncompleteGammaLog_transition_eq {a y : ℝ} (ha : 0 < a)
     have hw : cexp (Real.log t + π * I) = -t := by rw [exp_add_pi_mul_I, exp_ofReal_log ht0]
     refine ((hasDerivAt_upperIncompleteGammaLog (1 - a) (Real.log t + π * I)).comp t
       ((Real.hasDerivAt_log ht0.ne').ofReal_comp.add_const (π * I))).congr_deriv ?_
-    have he : (1 - a) * (Real.log t + π * I) - -(t : ℂ) =
-        -(π * I * a) + ((t - a * Real.log t : ℝ) : ℂ) + Real.log t + π * I := by
-      push_cast
-      ring
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht0.ne'
-    rw [hw, he, exp_add_pi_mul_I, exp_add _ (Real.log t : ℂ), exp_ofReal_log ht0, exp_add,
-      ofReal_inv, ofReal_exp]
+    rw [hw, sub_neg_eq_add, cexp_one_sub_mul_log_add_pi_mul_I_add a ht0, ofReal_inv]
     field_simp
   have hcont : ContinuousOn
       (fun t : ℝ => cexp (-(π * I * a)) * ((Real.exp (t - a * Real.log t) : ℝ) : ℂ))
@@ -660,15 +644,6 @@ private theorem upperIncompleteGammaLog_transition_eq {a y : ℝ} (ha : 0 < a)
   refine intervalIntegral.integral_congr fun t ht => ?_
   simp only [Real.log_div (hpos ht).ne' ha.ne', ← Real.exp_add]
   ring_nf
-
-private theorem inv_Gamma_one_sub {a : ℝ} (ha : 0 < a) :
-    (Complex.Gamma (1 - a))⁻¹ = (Real.Gamma a : ℂ) * (Real.sin (π * a) / π : ℝ) := by
-  have h := Complex.inv_Gamma_mul_inv_Gamma_one_sub (a : ℂ)
-  have hG : Complex.Gamma a ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using ha)
-  rw [inv_mul_eq_iff_eq_mul₀ hG] at h
-  rw [h, ← Gamma_ofReal]
-  push_cast
-  rfl
 
 /-- `x^{1−a} γ*(1 − a, −x)` in terms of the two integrals. -/
 private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 0 < a)
@@ -686,13 +661,6 @@ private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 
         Real.log x * (1 - (a : ℂ)) + -(π * I * a) + π * I := by ring
     rw [he, exp_add_pi_mul_I, exp_add, cpow_def_of_ne_zero (ofReal_ne_zero.2 hx.ne'),
       ← ofReal_log hx.le]
-  have hbase : cexp ((1 - a) * (Real.log a + π * I) + a) =
-      -(a * (Real.exp (a - a * Real.log a) : ℝ) * cexp (-(π * I * a))) := by
-    have he : (1 - a) * (Real.log a + π * I) + a =
-        Real.log a + ((a - a * Real.log a : ℝ) : ℂ) + -(π * I * a) + π * I := by
-      push_cast
-      ring
-    rw [he, exp_add_pi_mul_I, exp_add, exp_add, exp_ofReal_log ha, ofReal_exp]
   have hS : a ^ (1 / 2 - a) * Real.exp a = √a * Real.exp (a - a * Real.log a) := by
     rw [Real.rpow_sub ha, ← Real.sqrt_eq_rpow, Real.exp_sub, Real.rpow_def_of_pos ha,
       mul_comm (Real.log a)]
@@ -700,8 +668,10 @@ private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 
   have ha2 : (a : ℂ) * ((√a)⁻¹ : ℝ) = (√a : ℝ) := by
     rw [← ofReal_mul, ← div_eq_mul_inv, Real.div_sqrt]
   have hee := exp_neg_mul_exp (π * I * a)
-  rw [div_eq_mul_inv, inv_Gamma_one_sub ha, hV, upperIncompleteGammaLog_one_sub_log_add_pi_mul_I ha,
-    hbase, hpow, exp_add_pi_mul_I, exp_ofReal_log hx, Real.sqrt_mul zero_le_two] at hD
+  rw [div_eq_mul_inv, inv_Gamma_one_sub (Gamma_ne_zero_of_re_pos (by simpa using ha)),
+    Gamma_ofReal, hV, upperIncompleteGammaLog_one_sub_log_add_pi_mul_I ha,
+    cexp_one_sub_mul_log_add_pi_mul_I_add a ha, hpow, exp_add_pi_mul_I, exp_ofReal_log hx,
+    Real.sqrt_mul zero_le_two] at hD
   rw [hS]
   push_cast at hD ha2 ⊢
   generalize cexp (π * I * a) = e at hee ⊢
@@ -716,7 +686,7 @@ private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 
 /-- **DLMF 8.11.11.** With `x = a + √(2a) y` and Dawson's integral `F`,
 `x^{1−a} γ*(1 − a, −x) = −cos(πa) + (sin(πa)/π) (2√π F(y) + ⅔ √(2π/a) (1 − y²)) e^{y²} + O(a⁻¹)` as
 `a → +∞`, uniformly for `y ∈ [−Y, Y]`. -/
-theorem _root_.Complex.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
+theorem _root_.Real.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
     (fun q : ℝ × ℝ =>
       ((q.1 + √(2 * q.1) * q.2 : ℝ) : ℂ) ^ (1 - (q.1 : ℂ)) *
           tricomiIncompleteGamma (1 - q.1) (-((q.1 + √(2 * q.1) * q.2 : ℝ) : ℂ)) +
@@ -728,17 +698,17 @@ theorem _root_.Complex.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
   have hfst := tendsto_fst (f := atTop (α := ℝ)) (g := 𝓟 (Icc (-Y) Y))
   have hI := (isBigO_phaseIntegral_one one_ne_zero Y).const_mul_left √2
   have hR0 := isBigO_rayIntegral_one.comp_tendsto hfst
-  have h1 := (Complex.isBigO_ofReal_left.2 (isBigO_stirling_sub.comp_tendsto hfst)).mul
+  have h1 := (Complex.isBigO_ofReal_left.2
+    (isBigO_mul_Gamma_sub_sqrt_two_pi.comp_tendsto hfst)).mul
     ((Complex.isBigO_ofReal_left.2 hI).sub hR0)
   have h2 := (Complex.isBigO_ofReal_left.2 (isBigO_phaseIntegral_sub one_ne_zero Y)).const_mul_left
     ((√(2 * π) * √2 : ℝ) : ℂ)
   have h3 := (isBigO_rayIntegral_sub.comp_tendsto hfst).const_mul_left ((√(2 * π) : ℝ) : ℂ)
   have hsin : (fun q : ℝ × ℝ => ((Real.sin (π * q.1) / π : ℝ) : ℂ))
       =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) := by
-    refine IsBigO.of_bound (1 / π) (Eventually.of_forall fun q => ?_)
-    rw [norm_real, norm_div, norm_one, mul_one, Real.norm_of_nonneg Real.pi_pos.le]
-    gcongr
-    exact Real.abs_sin_le_one _
+    refine ((isBigO_sin_pi_mul_add_mul_ofReal_div_pi (l := atTop) 0 1).comp_fst
+      (𝓟 (Icc (-Y) Y))).congr_left fun q => ?_
+    simp
   refine (hsin.mul (((h1.congr_right fun _ => mul_one _).add h2).sub h3)).congr' ?_
     (Eventually.of_forall fun _ => one_mul _)
   filter_upwards [eventually_transition_pos Y] with q ⟨ha, hx⟩

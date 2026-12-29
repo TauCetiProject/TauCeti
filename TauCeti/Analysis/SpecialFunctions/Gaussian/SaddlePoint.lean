@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
@@ -25,7 +25,8 @@ bounded above, with an error `O(a⁻¹)` relative to a Gaussian weight.
 * `Complex.norm_cexp_mul_sub_log_one_add_sub_le`: for `|t| ≤ 1/2`,
   `|e^{α(t − log(1 + t))} − e^{α t²/2} (1 − α t³/3)|` is at most
   `(|α| |t|⁴ + |α|² |t|⁶) e^{Re (α t²/2) + |α| |t|³}`;
-* `Real.abs_exp_mul_sub_log_one_add_sub_le`: its real form in the scaled variable `s`, for
+* `Real.abs_exp_mul_sub_log_one_add_sub_le_of_abs_le`: the same bound for real `α` and `t`;
+* `Real.abs_exp_mul_sub_log_one_add_sub_le`: the real form in the scaled variable `s`, for
   `t = s √(2/a)`, `α = c a` and `32 s² ≤ a`;
 * `Real.exists_abs_exp_mul_log_sub_gaussian_le`: with `h_a(s) = a log(1 + s √(2/a)) − s √(2a)`,
   `|e^{h_a(s)} − e^{−s²} (1 + (2√2/3) s³/√a)| ≤ C a⁻¹ (1 + s⁶) e^{−s²/2}` for
@@ -38,26 +39,9 @@ open Finset
 
 namespace Complex
 
-/-- The third-order Taylor remainder of `t − log (1 + t)`. -/
-private theorem norm_sub_log_one_add_sub_le {t : ℂ} (ht : ‖t‖ ≤ 1 / 2) :
-    ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖ ≤ ‖t‖ ^ 4 / 2 := by
-  have h := norm_log_sub_logTaylor_le 3 (z := t) (by linarith)
-  have hT : logTaylor (3 + 1) t = t - t ^ 2 / 2 + t ^ 3 / 3 := by
-    simp [logTaylor, sum_range_succ]
-    ring
-  have hinv : (1 - ‖t‖)⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ (by linarith) two_pos]
-    linarith
-  rw [hT, norm_sub_rev] at h
-  calc ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖
-      = ‖t - t ^ 2 / 2 + t ^ 3 / 3 - log (1 + t)‖ := by ring_nf
-    _ ≤ ‖t‖ ^ (3 + 1) * (1 - ‖t‖)⁻¹ / ((3 : ℕ) + 1) := h
-    _ ≤ ‖t‖ ^ (3 + 1) * 2 / ((3 : ℕ) + 1) := by gcongr
-    _ = ‖t‖ ^ 4 / 2 := by push_cast; ring
-
 /-- **Gaussian approximation at the saddle point of `t − log (1 + t)`.** For `‖t‖ ≤ 1/2` and every
-complex `α`, `e^{α(t − log(1 + t))}` is `e^{α t²/2} (1 − α t³/3)` up to an error of order
-`|α| |t|⁴ + |α|² |t|⁶`, relative to the size of the Gaussian. -/
+complex `α`, `e^{α(t − log(1 + t))}` is `e^{α t²/2} (1 − α t³/3)` up to an error of at most
+`(|α| |t|⁴ + |α|² |t|⁶) e^{|α| |t|³}` times the size `e^{Re (α t²/2)}` of the Gaussian. -/
 theorem norm_cexp_mul_sub_log_one_add_sub_le (α : ℂ) {t : ℂ} (ht : ‖t‖ ≤ 1 / 2) :
     ‖cexp (α * (t - log (1 + t))) - cexp (α * t ^ 2 / 2) * (1 - α * t ^ 3 / 3)‖ ≤
       (‖α‖ * ‖t‖ ^ 4 + ‖α‖ ^ 2 * ‖t‖ ^ 6) *
@@ -68,7 +52,7 @@ theorem norm_cexp_mul_sub_log_one_add_sub_le (α : ℂ) {t : ℂ} (ht : ‖t‖ 
       rw [hδ]; ring
     rw [h, norm_mul, mul_div_assoc]
     gcongr
-    exact norm_sub_log_one_add_sub_le ht
+    exact norm_sub_log_one_add_sub_sq_add_cube_le ht
   have hδ3 : ‖δ‖ ≤ ‖α‖ * ‖t‖ ^ 3 := by
     have h3 : ‖α * t ^ 3 / 3‖ = ‖α‖ * ‖t‖ ^ 3 / 3 := by simp
     have h4 : ‖α‖ * ‖t‖ ^ 4 ≤ ‖α‖ * ‖t‖ ^ 3 * (1 / 2) := by
@@ -127,8 +111,9 @@ private theorem saddle_scaling {a s t : ℝ} (ha : 0 < a) (ht2 : a * t ^ 2 = 2 *
     rw [h, ht2]
     ring
 
-/-- `Complex.norm_cexp_mul_sub_log_one_add_sub_le` for real `α` and `t`. -/
-private theorem abs_exp_mul_sub_log_one_add_sub_le_of_abs_le (α : ℝ) {t : ℝ} (ht : |t| ≤ 1 / 2) :
+/-- **Gaussian approximation at the saddle point of `t − log (1 + t)`**, on the real line: the form
+of `Complex.norm_cexp_mul_sub_log_one_add_sub_le` for real `α` and `t`. -/
+theorem abs_exp_mul_sub_log_one_add_sub_le_of_abs_le (α : ℝ) {t : ℝ} (ht : |t| ≤ 1 / 2) :
     |exp (α * (t - log (1 + t))) - exp (α * t ^ 2 / 2) * (1 - α * t ^ 3 / 3)| ≤
       (|α| * |t| ^ 4 + |α| ^ 2 * |t| ^ 6) * exp (α * t ^ 2 / 2 + |α| * |t| ^ 3) := by
   have h := Complex.norm_cexp_mul_sub_log_one_add_sub_le (α : ℂ) (t := (t : ℂ))
@@ -147,7 +132,9 @@ private theorem abs_exp_mul_sub_log_one_add_sub_le_of_abs_le (α : ℝ) {t : ℝ
 
 /-- The scaled form of `Complex.norm_cexp_mul_sub_log_one_add_sub_le` on the real line, where
 `t = s √(2/a)` and `α = c a`: for `a ≥ 32 s²`, `e^{c a (t − log(1 + t))}` is
-`e^{c s²} (1 − c (2√2/3) s³/√a)` up to `O(a⁻¹)`. -/
+`e^{c s²} (1 − c (2√2/3) s³/√a)` up to an error of at most
+`8 (|c| + c²) (s⁴ + s⁶) a⁻¹ e^{c s² + |c| s²/2}`. For fixed `c` this is `O(a⁻¹)` as `a → +∞`,
+uniformly for `s` in a bounded set. -/
 theorem abs_exp_mul_sub_log_one_add_sub_le (c : ℝ) {a s : ℝ} (hs : 32 * s ^ 2 ≤ a) :
     |exp (c * a * (√(2 / a) * s - log (1 + √(2 / a) * s))) -
         exp (c * s ^ 2) * (1 - c * (2 * √2 / 3) * s ^ 3 / √a)| ≤
@@ -157,8 +144,7 @@ theorem abs_exp_mul_sub_log_one_add_sub_le (c : ℝ) {a s : ℝ} (hs : 32 * s ^ 
     simp [hs0]
   set t : ℝ := √(2 / a) * s with ht
   have ht2 : a * t ^ 2 = 2 * s ^ 2 := by
-    rw [ht, mul_pow, sq_sqrt (by positivity)]
-    field_simp
+    rw [ht, mul_comm √(2 / a), mul_sq_mul_sqrt_div (by positivity) ha.ne', mul_comm]
   have ht3 : a * t ^ 3 = 2 * √2 * s ^ 3 / √a := by
     have h : a * t ^ 3 = a * t ^ 2 * t := by ring
     rw [h, ht2, ht, sqrt_div zero_le_two]
@@ -184,9 +170,8 @@ theorem abs_exp_mul_sub_log_one_add_sub_le (c : ℝ) {a s : ℝ} (hs : 32 * s ^ 
 private theorem exp_mul_log_sub_le {a s : ℝ} (ha : 0 < a) (hs : -√(a / 2) < s) (hs0 : s ≤ 0) :
     exp (a * log (1 + s * √(2 / a)) - s * √(2 * a)) ≤ exp (-s ^ 2) := by
   have hx1 : -1 < s * √(2 / a) := by
-    have h : √(a / 2) * √(2 / a) = 1 := by
-      rw [← sqrt_mul (by positivity), div_mul_div_comm, mul_comm a, div_self (by positivity),
-        sqrt_one]
+    have h : √(a / 2) * √(2 / a) = 1 := sqrt_mul_sqrt_of_mul_eq_one (by positivity) (by
+      rw [div_mul_div_cancel₀ ha.ne', div_self two_ne_zero])
     have h2 : 0 < √(2 / a) := by positivity
     nlinarith
   have hx0 : 0 ≤ -(s * √(2 / a)) := by
@@ -199,8 +184,8 @@ private theorem exp_mul_log_sub_le {a s : ℝ} (ha : 0 < a) (hs : -√(a / 2) < 
     linarith
   have h := mul_le_mul_of_nonneg_left hlog ha.le
   have h2 : a * (s * √(2 / a) - (s * √(2 / a)) ^ 2 / 2) = s * √(2 * a) - s ^ 2 := by
-    rw [sqrt_mul_eq_mul_sqrt_div 2 ha.le, mul_pow, sq_sqrt (by positivity)]
-    field_simp
+    rw [sqrt_mul_eq_mul_sqrt_div 2 ha.le]
+    linear_combination -(1 / 2) * mul_sq_mul_sqrt_div (u := 2) (by positivity) ha.ne' s
   exact exp_le_exp.2 (by linarith)
 
 /-- The estimate of `Real.exists_abs_exp_mul_log_sub_gaussian_le` in the left tail
