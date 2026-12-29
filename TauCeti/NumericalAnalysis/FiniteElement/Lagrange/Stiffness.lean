@@ -82,9 +82,10 @@ theorem dotProduct_lagrangeStiffness_mulVec (x y : ι → ℝ) :
   let G := W1p.gradient.toLinearMap ∘ₗ (M.lagrangeSubmoduleW1p k M.domainOpens 2).subtype ∘ₗ
     M.lagrangeNodalLift 2 hk e
   have hsum (z : ι → ℝ) : ∑ i, z i • G (indicator {i} (fun _ ↦ 1)) = G z := by
-    simpa only [Module.Basis.constr_apply_fintype, Pi.basisFun_equivFun, LinearEquiv.refl_apply,
-      Pi.basisFun_apply, indicator_singleton] using
-      LinearMap.congr_fun ((Pi.basisFun ℝ ι).constr_self ℝ G) z
+    have hi (i : ι) : indicator {i} (fun _ ↦ (1 : ℝ)) = fun j ↦ if i = j then 1 else 0 := by
+      funext j
+      simp [indicator_apply, eq_comm]
+    simpa only [hi] using (G.pi_apply_eq_sum_univ z).symm
   rw [lagrangeStiffness_def, smul_mulVec, dotProduct_smul, smul_eq_mul]
   have h := star_dotProduct_gram_mulVec (fun i ↦ G (indicator {i} (fun _ ↦ 1))) x y
   rw [star_trivial, hsum, hsum] at h
