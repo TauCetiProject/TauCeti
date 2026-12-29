@@ -267,6 +267,7 @@ theorem Extension.exists_hom_isStandardSmooth {R S T : Type*} [CommRing R] [Comm
         rw [← IsScalarTower.algebraMap_apply R P.Ring S, ← IsScalarTower.algebraMap_apply R S T] }
   let E : Extension.{w} R T := .ofSurjective φ (e.surjective.comp hg)
   let f : P.Hom E := .ofAlgHom (IsScalarTower.toAlgHom R P.Ring A) (AlgHom.ext hcomm)
+  -- By definition, `E.Ring` is `A`, and the map of rings underlying `f` is `algebraMap P.Ring A`.
   let : Algebra P.Ring E.Ring := ‹Algebra P.Ring A›
   have hf : f.toRingHom = algebraMap P.Ring E.Ring := rfl
   refine ⟨E, f, hf ▸ RingHom.isStandardSmooth_algebraMap.mpr hA, ?_⟩

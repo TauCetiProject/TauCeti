@@ -42,9 +42,8 @@ in finitely many variables. -/
 theorem FiniteType.exists_extension_formallySmooth (R : Type u) (S : Type*) [CommRing R]
     [CommRing S] [Algebra R S] [FiniteType R S] :
     ∃ P : Extension.{u} R S, FormallySmooth R P.Ring ∧ FiniteType R P.Ring := by
-  obtain ⟨n, f, hf⟩ := FiniteType.iff_quotient_mvPolynomial''.mp ‹FiniteType R S›
-  exact ⟨.ofSurjective f hf, inferInstanceAs (FormallySmooth R (MvPolynomial (Fin n) R)),
-    inferInstanceAs (FiniteType R (MvPolynomial (Fin n) R))⟩
+  obtain ⟨n, ⟨P⟩⟩ := FiniteType.iff_exists_generators.mp ‹FiniteType R S›
+  exact ⟨P.toExtension, inferInstance, inferInstanceAs (FiniteType R (MvPolynomial (Fin n) R))⟩
 
 /-- Let `f : P → E` be a homomorphism of presentations of `R`-algebras. If `E` is formally smooth
 over `P` and `P` is formally smooth over `R`, then `E` is formally smooth over `R`. -/
