@@ -17,7 +17,6 @@ import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.UnitSum
 import TauCeti.Probability.RandomSums.Norm.Index
 import TauCeti.Probability.RandomSums.Norm.Sign
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Conditional oscillation of unit-law sums and the Kahane–Khintchine inequality
