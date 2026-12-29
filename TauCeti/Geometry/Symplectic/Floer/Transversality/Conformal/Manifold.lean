@@ -25,8 +25,8 @@ field `TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`. A smooth compactly su
 vector field of `δK` along `u`. This file proves that these directions, for variations supported
 near the graph of `u` over any nonempty open subset of `U`, detect the whole cokernel of `D_u`.
 
-* `TauCeti.SmoothTwoForm.frameHamiltonianVariationsOn ω U Φ W` is the set of `L²` classes on `U` of
-  the fields `-X_{δK}(u)`, read in the frame `Φ`, for smooth `δK` with compact support in
+* `TauCeti.SmoothTwoForm.frameHamiltonianVariationsOn ω U p Φ W` is the set of `Lᵖ` classes on `U`
+  of the fields `-X_{δK}(u)`, read in the frame `Φ`, for smooth `δK` with compact support in
   `W ⊆ (ℝ × ℝ) × M`. When `ω` is nondegenerate, every `δK` supported over a set on which the frame
   is continuous and invertible has its class in the set
   (`TauCeti.SmoothTwoForm.IsNondegenerate.toLp_mem_frameHamiltonianVariationsOn`), and the elements
@@ -84,24 +84,24 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Variations
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (ω : SmoothTwoForm I M)
-  (U : Set (ℝ × ℝ)) {u : ℝ × ℝ → M} (Φ : ∀ z, F →L[ℝ] TangentSpace I (u z))
+  (U : Set (ℝ × ℝ)) (p : ℝ≥0∞) {u : ℝ × ℝ → M} (Φ : ∀ z, F →L[ℝ] TangentSpace I (u z))
   (W : Set ((ℝ × ℝ) × M))
 
 /-- The **Hamiltonian variations** of the Floer operator along `u` on `U`, read in a frame `Φ` along
-`u`, for perturbations supported in `W ⊆ (ℝ × ℝ) × M`: the `L²` classes `g` on `U` with
+`u`, for perturbations supported in `W ⊆ (ℝ × ℝ) × M`: the `Lᵖ` classes `g` on `U` with
 `Φ g = -X_{δK}(u)` for a smooth family `δK` of Hamiltonians with compact support in `W`. The field
 `-X_{δK}(u)` is the change of the Floer operator when `δK` is added to the `ds` component of the
 perturbation. -/
-def frameHamiltonianVariationsOn : Set (Lp F 2 (volume.restrict U)) :=
+def frameHamiltonianVariationsOn : Set (Lp F p (volume.restrict U)) :=
   {g | ∃ δK : ℝ × ℝ → M → ℝ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δK) ∧
     HasCompactSupport (uncurry δK) ∧ tsupport (uncurry δK) ⊆ W ∧
       ∀ᵐ z ∂volume.restrict U, Φ z (g z) = -ω.hamiltonianVectorField (δK z) (u z)}
 
-variable {ω U Φ W}
+variable {ω U p Φ W}
 
 /-- Membership in the Hamiltonian variations read in a frame. -/
-theorem mem_frameHamiltonianVariationsOn_iff {g : Lp F 2 (volume.restrict U)} :
-    g ∈ ω.frameHamiltonianVariationsOn U Φ W ↔ ∃ δK : ℝ × ℝ → M → ℝ,
+theorem mem_frameHamiltonianVariationsOn_iff {g : Lp F p (volume.restrict U)} :
+    g ∈ ω.frameHamiltonianVariationsOn U p Φ W ↔ ∃ δK : ℝ × ℝ → M → ℝ,
       ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δK) ∧ HasCompactSupport (uncurry δK) ∧
         tsupport (uncurry δK) ⊆ W ∧
           ∀ᵐ z ∂volume.restrict U, Φ z (g z) = -ω.hamiltonianVectorField (δK z) (u z) :=
@@ -109,7 +109,7 @@ theorem mem_frameHamiltonianVariationsOn_iff {g : Lp F 2 (volume.restrict U)} :
 
 /-- The Hamiltonian variations grow with the set `W` in which the variations are supported. -/
 theorem frameHamiltonianVariationsOn_mono {W' : Set ((ℝ × ℝ) × M)} (hW : W ⊆ W') :
-    ω.frameHamiltonianVariationsOn U Φ W ⊆ ω.frameHamiltonianVariationsOn U Φ W' :=
+    ω.frameHamiltonianVariationsOn U p Φ W ⊆ ω.frameHamiltonianVariationsOn U p Φ W' :=
   fun _ ⟨δK, hδK, hc, hs, hg⟩ ↦ ⟨δK, hδK, hc, hs.trans hW, hg⟩
 
 /-- **The Hamiltonian variations are the directions in which the Floer operator moves.** For a
@@ -119,8 +119,8 @@ with support in `W` such that, almost everywhere on `U` and for every real `r`, 
 theorem exists_floerOperator_add_smul_eq_of_mem_frameHamiltonianVariationsOn
     (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) {Ks : ℝ × ℝ → M → ℝ}
     (Kt : ℝ × ℝ → M → ℝ) (hU : MeasurableSet U)
-    (hKs : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ) (Ks z) (u z)) {g : Lp F 2 (volume.restrict U)}
-    (hg : g ∈ ω.frameHamiltonianVariationsOn U Φ W) :
+    (hKs : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ) (Ks z) (u z)) {g : Lp F p (volume.restrict U)}
+    (hg : g ∈ ω.frameHamiltonianVariationsOn U p Φ W) :
     ∃ δK : ℝ × ℝ → M → ℝ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δK) ∧
       HasCompactSupport (uncurry δK) ∧ tsupport (uncurry δK) ⊆ W ∧
         ∀ᵐ z ∂volume.restrict U, ∀ r : ℝ,
@@ -138,7 +138,7 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 /-- **Every localized variation gives a Hamiltonian variation in the frame.** Let `Φ` be a frame
 along `u`, continuous on a set `O` as a family of maps into the tangent bundle. For a smooth family
 `δK` of Hamiltonians with compact support in `W` and over `O`, the field `-X_{δK}(u)` read in
-the frame is in `L²`, and its class on `U` is a Hamiltonian variation. -/
+the frame is in `Lᵖ`, and its class on `U` is a Hamiltonian variation. -/
 theorem IsNondegenerate.toLp_mem_frameHamiltonianVariationsOn (hω : ω.IsNondegenerate)
     {O : Set (ℝ × ℝ)}
     (hΦ : ∀ v, ContinuousOn (fun z ↦ (⟨u z, Φ z v⟩ : TangentBundle I M)) O)
@@ -147,10 +147,10 @@ theorem IsNondegenerate.toLp_mem_frameHamiltonianVariationsOn (hω : ω.IsNondeg
     (hc : HasCompactSupport (uncurry δK)) (hW : tsupport (uncurry δK) ⊆ W)
     (hδKO : tsupport (uncurry δK) ⊆ O ×ˢ univ) :
     (((hω.memLp_inverse_apply_hamiltonianVectorField hΦ hΦi (hδK.of_le (by simp)) hc hδKO
-      2).restrict U).neg).toLp _ ∈ ω.frameHamiltonianVariationsOn U Φ W := by
+      p).restrict U).neg).toLp _ ∈ ω.frameHamiltonianVariationsOn U p Φ W := by
   refine ⟨δK, hδK, hc, hW, ?_⟩
   filter_upwards [MemLp.coeFn_toLp (((hω.memLp_inverse_apply_hamiltonianVectorField hΦ hΦi
-    (hδK.of_le (by simp)) hc hδKO 2).restrict U).neg)] with z hz
+    (hδK.of_le (by simp)) hc hδKO p).restrict U).neg)] with z hz
   rw [hz, Pi.neg_apply, map_neg, ω.apply_inverse_hamiltonianVectorField_of_tsupport_subset hΦi hδKO]
 
 end Variations
@@ -181,7 +181,7 @@ include hω hO hOU hΦ hΦi hW in
 of the graph of `u` over an open set `O ⊆ U` vanishes almost everywhere on `O`. -/
 theorem ae_eq_zero_of_mem_orthogonal_frameHamiltonianVariationsOn
     {h : Lp F 2 (volume.restrict U)}
-    (hvar : h ∈ (Submodule.span ℝ (ω.frameHamiltonianVariationsOn U Φ W))ᗮ) :
+    (hvar : h ∈ (Submodule.span ℝ (ω.frameHamiltonianVariationsOn U 2 Φ W))ᗮ) :
     h =ᵐ[volume.restrict O] 0 := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have hη : LocallyIntegrableOn (fun z ↦ innerSL ℝ (h z)) O volume :=
@@ -221,7 +221,7 @@ theorem eq_zero_of_mem_orthogonal_range_floerFrameConformalJetCoeff
     {h : Lp F 2 (volume.restrict U)}
     (hD : h ∈ ((jetOperator 2 (volume.restrict U)
       (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ)).comp (H1 F U ρ).subtypeL).rangeᗮ)
-    (hvar : h ∈ (Submodule.span ℝ (ω.frameHamiltonianVariationsOn U Φ W))ᗮ) : h = 0 := by
+    (hvar : h ∈ (Submodule.span ℝ (ω.frameHamiltonianVariationsOn U 2 Φ W))ᗮ) : h = 0 := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   -- In the frame the operator is `∂_s + i ∂_t` plus a bounded term of order zero.
   have hcoeff : ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ = fun z ↦ firstOrderJetCoeff
@@ -240,7 +240,7 @@ Hamiltonian variations supported in `W` together span a dense subspace of `L²(U
 theorem dense_range_sup_span_frameHamiltonianVariationsOn :
     Dense ((((jetOperator 2 (volume.restrict U)
       (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ)).comp (H1 F U ρ).subtypeL).range ⊔
-        Submodule.span ℝ (ω.frameHamiltonianVariationsOn U Φ W) :
+        Submodule.span ℝ (ω.frameHamiltonianVariationsOn U 2 Φ W) :
           Submodule ℝ (Lp F 2 (volume.restrict U))) : Set (Lp F 2 (volume.restrict U))) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
     ← Submodule.inf_orthogonal, eq_bot_iff]
@@ -257,7 +257,7 @@ theorem exists_surjective_coprod_frameHamiltonianVariationsOn
     (hD : ((jetOperator 2 (volume.restrict U)
       (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ)).comp (H1 F U ρ).subtypeL).IsFredholm) :
     ∃ (N : ℕ) (y : Fin N → Lp F 2 (volume.restrict U)),
-      (∀ i, y i ∈ ω.frameHamiltonianVariationsOn U Φ W) ∧
+      (∀ i, y i ∈ ω.frameHamiltonianVariationsOn U 2 Φ W) ∧
       Surjective (((jetOperator 2 (volume.restrict U)
         (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ)).comp (H1 F U ρ).subtypeL).coprod
           (Fintype.linearCombination ℝ y).toContinuousLinearMap) :=

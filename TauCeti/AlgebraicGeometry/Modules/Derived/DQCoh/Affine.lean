@@ -137,8 +137,7 @@ private lemma isZero_of_isZero_derivedModuleSpecΓFunctor_obj {K : DerivedCatego
     (hK : DQCoh (Spec A) K) (h : IsZero ((derivedModuleSpecΓFunctor A).obj K)) : IsZero K := by
   -- `K` is represented by its K-injective replacement `J`
   let J := ((kInjectiveReplacement _).obj K).as
-  let eK : Q.obj J ≅ K := ((quotientCompQhIso _).app J).symm ≪≫
-    (asIso (kInjectiveReplacementAdjunction _).counit).app K
+  let eK : Q.obj J ≅ K := K.QObjKInjectiveReplacementIso
   have hJ (i : ℤ) : (J.homology i).IsQuasicoherent :=
     (Scheme.Modules.isQuasicoherent _).prop_of_iso
       ((homologyFunctor _ i).mapIso eK.symm ≪≫ (homologyFunctorFactors _ i).app J)

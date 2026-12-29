@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 
 /-!
 # Congruence lattices of an ideal
@@ -46,6 +48,8 @@ coordinate of such a tuple is nonzero.
 * `Ideal.apply_ne_zero_of_mem_congruenceLattice`: over a Dedekind domain that is finite free over
   `ℤ`, a nonzero tuple of the congruence lattice with unit residues whose coordinates all have
   norm below `N(I)` has no zero coordinate.
+* `Ideal.isUnit_algebraMap_of_mem_congruenceLattice`: in the same situation every coordinate is a
+  unit in the ring of `S`-integers, for every set `S` containing the primes of norm below `N(I)`.
 
 ## References
 
@@ -166,5 +170,22 @@ theorem apply_ne_zero_of_mem_congruenceLattice {S : Type*} [CommRing S] [IsDedek
     (apply_mem_of_mem_congruenceLattice_of_apply_none_mem hx hnone k))
   rw [Pi.zero_apply, ← Algebra.norm_eq_zero_iff (R := ℤ), ← Int.natAbs_eq_zero]
   exact Nat.eq_zero_of_dvd_of_lt hdvd (hN k)
+
+/-- **Coordinates of short tuples of a congruence lattice are `S`-units.** Let `R` be a Dedekind
+domain that is finite and free over `ℤ`, such as the integers of a number field, with fraction
+field `K`. If all the residues are units, each coordinate of a nonzero tuple of the congruence
+lattice of `I` whose coordinates all have norm smaller than `N(I)` in absolute value is a unit in
+the ring of `S`-integers, for every set `S` of primes that contains the primes of norm smaller than
+`N(I)`: the coordinate is nonzero, and every prime containing it has norm at most its norm. -/
+theorem isUnit_algebraMap_of_mem_congruenceLattice [IsDedekindDomain R] [Module.Free ℤ R]
+    [Module.Finite ℤ R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    {x : Option ι → R} (hx : x ∈ I.congruenceLattice a) (hx0 : x ≠ 0) (ha : ∀ j, IsUnit (a j))
+    (hN : ∀ i, (Algebra.norm ℤ (x i)).natAbs < absNorm I)
+    {S : Set (IsDedekindDomain.HeightOneSpectrum R)}
+    (hS : ∀ w : IsDedekindDomain.HeightOneSpectrum R, absNorm w.asIdeal < absNorm I → w ∈ S)
+    (i : Option ι) : IsUnit (algebraMap R (S.integer K) (x i)) :=
+  (Localization.mem_submonoid_iff_isUnit K S).1
+    (Localization.mem_submonoid_of_forall_absNorm_le
+      (apply_ne_zero_of_mem_congruenceLattice hx hx0 ha hN i) fun w hw ↦ hS w (hw.trans_lt (hN i)))
 
 end Ideal

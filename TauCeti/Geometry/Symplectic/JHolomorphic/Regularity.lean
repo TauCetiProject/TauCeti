@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Rigidity
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Geometry.Symplectic.Complex.Line
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 
 /-!
 # Regularity of `C¹` pseudoholomorphic maps from the plane into a vector space
@@ -33,7 +34,9 @@ finite. The finite-energy rigidity theorem for planes in a symplectic vector spa
 `C²` maps, since it rests on Stokes' formula. With a `C²` structure, regularity removes this
 assumption: a `C¹` pseudoholomorphic plane of finite energy, for a structure which is `C²` near its
 image and tamed by `ω` along it, is constant
-(`TauCeti.SymplecticForm.exists_eq_const_of_isComplexLinearMap_of_contDiff_one`).
+(`TauCeti.SymplecticForm.exists_eq_const_of_isComplexLinearMap_of_contDiff_one`). For a plane with
+values in a compact set along which the structure is tamed, finite area is enough
+(`TauCeti.SymplecticForm.exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top`).
 
 This file also provides the corresponding `TauCeti.IsJHolomorphicOn.contDiffOn` and
 `TauCeti.IsJHolomorphic.contDiff` corollaries for maps `u : ℂ → V` holomorphic with respect to the
@@ -147,6 +150,40 @@ theorem exists_eq_const_of_isComplexLinearMap_of_contDiff_one (ω : SymplecticFo
       (fun z _ ↦ huW z) fun z _ ↦ hCR z
   exact ω.exists_eq_const_of_isComplexLinearMap_of_integrable_norm_fderiv_sq hu2 htame hCR
     henergy
+
+/-- **Finite-area pseudoholomorphic planes in a compact set of a symplectic vector space are
+constant.** Let `J₀` be a `C²` almost complex structure on `V` tamed by `ω` on the compact set `K`,
+and let `v` be a `C¹` solution of the Cauchy–Riemann equation `∂ₜv = J₀(v) ∂ₛv` on the plane with
+values in `K`. If its area `∫ ω(∂ₛv, ∂ₜv)` is finite, then `v` is constant. -/
+theorem exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top (ω : SymplecticForm V)
+    {K : Set V} (hK : IsCompact K) {J₀ : V → AlmostComplexStructure V}
+    (hJ₀ : ContDiff ℝ 2 fun x ↦ (J₀ x).toLinearMap.toContinuousLinearMap)
+    (htame : ∀ x ∈ K, ω.Tames (J₀ x)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) (hvK : ∀ w, v w ∈ K)
+    (hCR : ∀ w, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀ (v w))
+      (fderiv ℝ v w : ℝ × ℝ →ₗ[ℝ] V))
+    (hA : ∫⁻ w, ENNReal.ofReal
+      (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) ≠ ⊤) :
+    ∃ a, v = fun _ ↦ a := by
+  -- Tameness on `K` bounds `‖dv‖²` by a multiple of the area density, so `‖dv‖²` is integrable.
+  obtain ⟨c, hc, _, -, hJc⟩ := ω.exists_pos_forall_mul_norm_sq_le_associatedBilinForm hK
+    hJ₀.continuous.continuousOn htame
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hJ₀.continuous.continuousOn
+  have hpt (w : ℝ × ℝ) : ENNReal.ofReal (‖fderiv ℝ v w‖ ^ 2) ≤ ENNReal.ofReal ((1 + M) ^ 2 / c) *
+      ENNReal.ofReal (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) := by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
+    exact ω.mul_opNorm_sq_le_of_isComplexLinearMap hc
+      (fun a ↦ by simpa using (hJc _ (hvK w) a).1)
+      (fun a ↦ ContinuousLinearMap.le_of_opNorm_le _ (hM _ (hvK w)) a) (hCR w)
+  have hint : Integrable fun w ↦ ‖fderiv ℝ v w‖ ^ 2 := by
+    refine ⟨((hv.continuous_fderiv one_ne_zero).norm.pow 2).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun w ↦ by positivity)).2 ?_⟩
+    refine (lintegral_mono hpt).trans_lt ?_
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top
+  exact ω.exists_eq_const_of_isComplexLinearMap_of_contDiff_one isOpen_univ
+    hJ₀.contDiffOn hv (fun _ ↦ mem_univ _) (fun w ↦ htame _ (hvK w)) hCR hint
 
 end SymplecticForm
 

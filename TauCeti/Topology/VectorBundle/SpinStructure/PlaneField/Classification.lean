@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Spinor
 import TauCeti.Geometry.Manifold.CoordinateBall
+import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.Extension
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Orientation
 
@@ -14,10 +15,11 @@ import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Orientation
 # Turaev's classification of `Spinᶜ` structures by vector fields
 
 Let `E → X` be an oriented rank-three real vector bundle with fibre inner products over a compact
-Hausdorff space locally homeomorphic to a three-dimensional normed space, such as the tangent bundle
-of a closed oriented Riemannian three-manifold. The map `TauCeti.VectorFieldClass.toSpinCIsoClass`
-from Turaev's classes of nowhere vanishing sections of `E` to the isomorphism classes of `Spinᶜ`
-structures is injective (`TauCeti.VectorFieldClass.toSpinCIsoClass_injective`). With
+Hausdorff three-manifold without boundary, such as the tangent bundle of a closed oriented
+Riemannian three-manifold. Only the topology of `X` is used: its charts need not be smoothly
+compatible. The map `TauCeti.VectorFieldClass.toSpinCIsoClass` from Turaev's classes of nowhere
+vanishing sections of `E` to the isomorphism classes of `Spinᶜ` structures is injective
+(`TauCeti.VectorFieldClass.toSpinCIsoClass_injective`). With
 `TauCeti.VectorFieldClass.range_toSpinCIsoClass` this gives a bijection onto the classes of `Spinᶜ`
 structures inducing the given orientation (`TauCeti.VectorFieldClass.toSpinCIsoClassEquiv`).
 
@@ -57,7 +59,6 @@ public section
 noncomputable section
 
 open Bundle Metric Module Set
-open scoped Manifold
 
 namespace TauCeti.VectorFieldClass
 
@@ -65,17 +66,17 @@ namespace TauCeti.VectorFieldClass
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
-  (H : Type*) [NormedAddCommGroup H] [NormedSpace ℝ H] [ChartedSpace H X]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E' H) [I.Boundaryless] [ChartedSpace H X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-include H in
+include I in
 /-- **The vector fields of the spinor fields of a `Spinᶜ` structure are homologous.** Let `𝔱` be a
-`Spinᶜ` structure of rank three over a compact Hausdorff space locally homeomorphic to a
-three-dimensional normed space `H`. The vector fields of any two continuous spinor fields of `𝔱`
-without zeros have the same class. -/
+`Spinᶜ` structure of rank three over a compact Hausdorff three-manifold without boundary. The vector
+fields of any two continuous spinor fields of `𝔱` without zeros have the same class. -/
 theorem mk_vectorField_eq_mk_vectorField {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-    [VectorBundle ℝ F E] (hH : finrank ℝ H = 3) {t : SpinCStructure F E 3}
+    [VectorBundle ℝ F E] (hE' : finrank ℝ E' = 3) {t : SpinCStructure F E 3}
     {ψ ψ' : ∀ x, t.ThreeSpinorBundle x}
     (hψ : Continuous fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle))
     (hψ₀ : ∀ x, ψ x ≠ 0)
@@ -85,13 +86,14 @@ theorem mk_vectorField_eq_mk_vectorField {E : X → Type*} [∀ x, NormedAddComm
         (fun x ↦ SpinCStructure.vectorField_eq_zero_iff.not.2 (hψ₀ x)) =
       mk (SpinCStructure.continuous_vectorField hψ')
         (fun x ↦ SpinCStructure.vectorField_eq_zero_iff.not.2 (hψ'₀ x)) := by
-  have : FiniteDimensional ℝ H := Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℝ E' := Module.finite_of_finrank_pos (by omega)
+  let _ : ChartedSpace E' X := I.toHomeomorph.chartedSpaceComp X
   -- Cover `X` by embedded open three-balls.
   choose φ hφ hU _ hφx using fun x : X ↦ isOpen_univ.exists_isEmbedding_closedBall
-    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := ℝ³) (F := H) (by simp [hH])) (mem_univ x)
+    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := ℝ³) (F := E') (by simp [hE'])) (mem_univ x)
   have hcover : ⋃ x, φ x '' {v | ‖(v : ℝ³)‖ < 1} = univ :=
     iUnion_eq_univ_iff.2 fun x ↦ ⟨x, _, by simp, hφx x⟩
-  have h := reflTransGen_exists_forall_notMem_eq_of_finrank_lt 𝓘(ℝ, H) (F := ThreeSpinor)
+  have h := reflTransGen_exists_forall_notMem_eq_of_finrank_lt I (F := ThreeSpinor)
     (V := t.ThreeSpinorBundle) (by rw [ThreeSpinor.finrank_eq_four]; omega) hU hcover
     ⟨ψ, hψ, hψ₀⟩ ⟨ψ', hψ', hψ'₀⟩
   -- The class of the vector field is constant along the chain of spinor fields.
@@ -111,12 +113,12 @@ variable {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProduct
   [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
   (o : Orientation ℝ ℝ³ (Fin 3))
 
-include H in
+include I in
 /-- **Vector fields with equivalent `Spinᶜ` structures are homologous.** Let `E` be an oriented
-rank-three bundle over a compact Hausdorff space locally homeomorphic to a three-dimensional normed
-space `H`, such as the tangent bundle of a closed oriented three-manifold. Two classes of nowhere
-vanishing sections of `E` with the same class of `Spinᶜ` structures are equal. -/
-theorem toSpinCIsoClass_injective (hH : finrank ℝ H = 3) (hF : finrank ℝ F = 3) :
+rank-three bundle over a compact Hausdorff three-manifold without boundary, such as the tangent
+bundle of a closed oriented three-manifold. Two classes of nowhere vanishing sections of `E` with
+the same class of `Spinᶜ` structures are equal. -/
+theorem toSpinCIsoClass_injective (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3) :
     Function.Injective (toSpinCIsoClass s o hF : VectorFieldClass F E → _) := by
   intro v w h
   induction v using VectorFieldClass.ind with | mk V hV hV₀ =>
@@ -132,38 +134,38 @@ theorem toSpinCIsoClass_injective (hH : finrank ℝ H = 3) (hF : finrank ℝ F =
   have hψ₀ (x : X) : ψ x ≠ 0 := SpinCStructure.vectorField_eq_zero_iff.not.1 (hV₀ x)
   have hψ'₀ (x : X) : ψ' x ≠ 0 :=
     SpinCStructure.vectorField_eq_zero_iff.not.1 ((congrFun hW' x).trans_ne (hW₀ x))
-  refine (mk_vectorField_eq_mk_vectorField H hH hψ hψ₀ hψ' hψ'₀).trans ?_
+  refine (mk_vectorField_eq_mk_vectorField I hE' hψ hψ₀ hψ' hψ'₀).trans ?_
   simp only [hW']
 
 /-- **Turaev's classification of `Spinᶜ` structures.** Let `E` be an oriented rank-three bundle over
-a compact Hausdorff space locally homeomorphic to a three-dimensional normed space `H`, such as the
-tangent bundle of a closed oriented three-manifold. The map sending a nowhere vanishing section `V`
-to its `Spinᶜ` structure is a bijection from the classes of nowhere vanishing sections of `E` to the
-isomorphism classes of `Spinᶜ` structures inducing the given orientation. -/
-def toSpinCIsoClassEquiv (hH : finrank ℝ H = 3) (hF : finrank ℝ F = 3) :
+a compact Hausdorff three-manifold without boundary, such as the tangent bundle of a closed oriented
+three-manifold. The map sending a nowhere vanishing section `V` to its `Spinᶜ` structure is a
+bijection from the classes of nowhere vanishing sections of `E` to the isomorphism classes of
+`Spinᶜ` structures inducing the given orientation. -/
+def toSpinCIsoClassEquiv (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3) :
     VectorFieldClass F E ≃ {c : SpinCStructure.IsoClass F E 3 //
       c.fiberOrientation SpinCStructure.det_toSpecialOrthogonal_pos o = s} :=
   .ofBijective
     (fun v ↦ ⟨toSpinCIsoClass s o hF v, funext (fiberOrientation_toSpinCIsoClass s o hF v)⟩)
-    ⟨fun _ _ h ↦ toSpinCIsoClass_injective H s o hH hF (congrArg Subtype.val h), fun c ↦
-      let ⟨v, hv⟩ := (range_toSpinCIsoClass 𝓘(ℝ, H) s o hH.le hF).ge (congrFun c.property)
+    ⟨fun _ _ h ↦ toSpinCIsoClass_injective I s o hE' hF (congrArg Subtype.val h), fun c ↦
+      let ⟨v, hv⟩ := (range_toSpinCIsoClass I s o hE'.le hF).ge (congrFun c.property)
       ⟨v, Subtype.ext hv⟩⟩
 
 /-- The `Spinᶜ` structure corresponding to a class of vector fields under Turaev's classification is
 `TauCeti.VectorFieldClass.toSpinCIsoClass`. -/
 @[simp]
-theorem coe_toSpinCIsoClassEquiv (hH : finrank ℝ H = 3) (hF : finrank ℝ F = 3)
+theorem coe_toSpinCIsoClassEquiv (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3)
     (v : VectorFieldClass F E) :
-    (toSpinCIsoClassEquiv H s o hH hF v : SpinCStructure.IsoClass F E 3) =
+    (toSpinCIsoClassEquiv I s o hE' hF v : SpinCStructure.IsoClass F E 3) =
       toSpinCIsoClass s o hF v :=
   (rfl)
 
 /-- The class of vector fields corresponding to a `Spinᶜ` structure has that `Spinᶜ` structure. -/
 @[simp]
-theorem toSpinCIsoClass_toSpinCIsoClassEquiv_symm (hH : finrank ℝ H = 3) (hF : finrank ℝ F = 3)
+theorem toSpinCIsoClass_toSpinCIsoClassEquiv_symm (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3)
     (c : {c : SpinCStructure.IsoClass F E 3 //
       c.fiberOrientation SpinCStructure.det_toSpecialOrthogonal_pos o = s}) :
-    toSpinCIsoClass s o hF ((toSpinCIsoClassEquiv H s o hH hF).symm c) = c :=
-  congrArg Subtype.val ((toSpinCIsoClassEquiv H s o hH hF).apply_symm_apply c)
+    toSpinCIsoClass s o hF ((toSpinCIsoClassEquiv I s o hE' hF).symm c) = c :=
+  congrArg Subtype.val ((toSpinCIsoClassEquiv I s o hE' hF).apply_symm_apply c)
 
 end TauCeti.VectorFieldClass

@@ -17,7 +17,6 @@ public import TauCeti.RingTheory.FractionalIdeal.BaseChange
 public import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -713,17 +712,15 @@ theorem isometryEquivOfIsBaseChange_apply (e : E ≃ₗ[𝓞 K] F) (he : ∀ x, 
 
 end OfIsBaseChange
 
-section NumberField
+section Trivial
 
-variable (K) [NumberField K]
+variable (K)
 
 /-- The **trivial hermitian line** `Ō_K = (O_K, |·|)`: `‖x‖_σ = |σ(x)|` at every embedding. -/
 def trivial : HermitianMetric K (𝓞 K) :=
-  ofIsBaseChange (IsLocalizedModule.isBaseChange (𝓞 K)⁰ K (Algebra.linearMap (𝓞 K) K)) 0
+  ofIsBaseChange (IsBaseChange.linearMap (𝓞 K) K) 0
 
-theorem trivial_def :
-    trivial K =
-      ofIsBaseChange (IsLocalizedModule.isBaseChange (𝓞 K)⁰ K (Algebra.linearMap (𝓞 K) K)) 0 :=
+theorem trivial_def : trivial K = ofIsBaseChange (IsBaseChange.linearMap (𝓞 K) K) 0 :=
   (rfl)
 
 variable {K}
@@ -747,6 +744,12 @@ theorem norm_trivial_tmul (σ : K →+* ℂ) (x : 𝓞 K) :
 theorem placeNorm_trivial (v : InfinitePlace K) (x : 𝓞 K) :
     (trivial K).placeNorm v x = v x := by
   simp [trivial]
+
+end Trivial
+
+section NumberField
+
+variable [NumberField K]
 
 /-- The **hermitian line of a nonzero fractional ideal** `𝔞` with weights `λ_v` at the infinite
 places: `‖x‖_σ = e^{-λ_v} |σ(x)|` for `x ∈ 𝔞`, where `v` is the place induced by `σ`. -/
@@ -897,12 +900,12 @@ theorem rank_rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : (Ē.rescale c).
 variable (K)
 
 /-- The **trivial hermitian line bundle** `Ō_K = (O_K, |·|)`. -/
-@[expose] def trivial [NumberField K] : HermitianBundle.{u, u} K where
+@[expose] def trivial : HermitianBundle.{u, u} K where
   carrier := 𝓞 K
   metric := HermitianMetric.trivial K
 
 @[simp]
-theorem rank_trivial [NumberField K] : (trivial K).rank = 1 :=
+theorem rank_trivial : (trivial K).rank = 1 :=
   Module.finrank_self (𝓞 K)
 
 /-- The **zero hermitian vector bundle**, the zero module with the zero form on every (zero)
