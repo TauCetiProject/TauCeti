@@ -43,6 +43,9 @@ has curvature `dx ∧ dy ≠ 0`, yet every derivation of `A` maps `x` and `y` in
 
 * `TauCeti.ModuleConnection.evalCurvature_apply`: Katz's formula
   `F_∇(D, E) = ⁅∇_D, ∇_E⁆ - ∇_⁅D, E⁆`.
+* `TauCeti.ModuleConnection.evalCurvature_self`, `TauCeti.ModuleConnection.evalCurvature_swap`,
+  `TauCeti.ModuleConnection.IsHorizontal.evalCurvature`: alternating and functoriality laws for
+  `evalCurvature`.
 * `TauCeti.ModuleConnection.IsIntegrable.isFlat`: an integrable connection is flat in bracket form.
 * `TauCeti.ModuleConnection.isFlat_of_span_eq_top`: spanning horizontal sections force flatness.
 * `TauCeti.ModuleConnection.isIntegrable_iff_forall_evalCurvature_eq_zero`: for projective `Ω`,
@@ -224,5 +227,29 @@ theorem isFlat_iff_evalCurvature_on (c : ModuleConnection (KaehlerDifferential.D
   simp only [he] at h ⊢
   refine LinearMap.BilinMap.apply_apply_mem_of_mem_span ⊥ s s B h D E ?_ ?_ <;>
     simp only [hs, Submodule.mem_top]
+
+/-- Evaluated curvature vanishes on equal derivations: `F_∇(D, D) = 0`. -/
+@[simp]
+theorem evalCurvature_self (D : Derivation R A A) : c.evalCurvature D D = 0 := by
+  ext m
+  simp [evalCurvature_apply, Ring.lie_def, lie_self]
+
+/-- Evaluated curvature is alternating in the two derivations: `F_∇(E, D) = -F_∇(D, E)`. -/
+theorem evalCurvature_swap (D E : Derivation R A A) :
+    c.evalCurvature E D = -c.evalCurvature D E := by
+  ext m
+  rw [evalCurvature_apply, LinearMap.neg_apply, evalCurvature_apply, ← lie_skew E D, map_neg]
+  simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.neg_apply]
+  abel
+
+/-- A horizontal linear map intertwines evaluated curvatures:
+`F_{∇'}(D, E) (f m) = f (F_∇(D, E) m)`. -/
+theorem IsHorizontal.evalCurvature {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
+    [IsScalarTower R A N] {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (D E : Derivation R A A) (m : M) :
+    c'.evalCurvature D E (f m) = f (c.evalCurvature D E m) := by
+  simp only [evalCurvature_apply, Ring.lie_def, LinearMap.sub_apply, Module.End.mul_eq_comp,
+    LinearMap.comp_apply, hf.evalDerivation, map_sub]
 
 end TauCeti.ModuleConnection
