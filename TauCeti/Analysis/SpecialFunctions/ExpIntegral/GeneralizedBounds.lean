@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.Algebra.QuadraticDiscriminant
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -49,8 +50,7 @@ for `p = n ∈ {1, 2, …}`):
   numerators of Legendre's fraction at `a = 1 − p`.
 * `TauCeti.tendsto_convs_expIntegralE`, `TauCeti.tendsto_convs_expIntegralE_ofReal`: the continued
   fraction DLMF 8.19.17 on `slitPlane` for `p ∉ {0, −1, −2, …}`, and at `x > 0` for every `p`.
-* `TauCeti.integrableOn_expIntegralE_integrand`: the integrand `e^{−zt} t^{−p}` of DLMF 8.19.3 is
-  integrable on `(1, ∞)` for `Re z > 0`.
+* `TauCeti.contFrac_convs_expIntegralE_neg_natCast`: the finite identity at order `−m` for `z ≠ 0`.
 * `TauCeti.expIntegralE_ofReal_eq_ofReal_integral`: for real `p` and `x > 0`, `E_p(x)` is the real
   integral `∫₁^∞ e^{−xt} t^{−p} dt`.
 * `TauCeti.re_expIntegralE_ofReal_pos`, `TauCeti.re_expIntegralE_ofReal_lt_of_lt`: positivity and
@@ -80,7 +80,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set Asymptotics
+open Complex Filter MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti
@@ -91,12 +91,11 @@ namespace TauCeti
 `a_{2k} = p + k − 1` and `a_{2k+1} = k` for `k ≥ 1`. They are paired with the partial denominators
 `z, 1, z, 1, …` and the head `0`; the value at `n = 0` is not used. -/
 def expIntegralEContFracPartNum (p : ℂ) (n : ℕ) : ℂ :=
-  if n = 1 then 1 else if Even n then p + ((n / 2 : ℕ) : ℂ) - 1 else ((n / 2 : ℕ) : ℂ)
+  upperIncompleteGammaContFracPartNum (1 - p) 1 n
 
-/-- Defining formula for `TauCeti.expIntegralEContFracPartNum`. -/
+/-- DLMF 8.19.17 uses the numerators of Legendre's fraction at `a = 1 − p`, `z = 1`. -/
 theorem expIntegralEContFracPartNum_def (p : ℂ) (n : ℕ) :
-    expIntegralEContFracPartNum p n =
-      if n = 1 then 1 else if Even n then p + ((n / 2 : ℕ) : ℂ) - 1 else ((n / 2 : ℕ) : ℂ) :=
+    expIntegralEContFracPartNum p n = upperIncompleteGammaContFracPartNum (1 - p) 1 n :=
   (rfl)
 
 /-- The first partial numerator of DLMF 8.19.17 is `1`. -/
@@ -108,29 +107,22 @@ theorem expIntegralEContFracPartNum_one (p : ℂ) : expIntegralEContFracPartNum 
 @[simp]
 theorem expIntegralEContFracPartNum_two_mul_add_two (p : ℂ) (k : ℕ) :
     expIntegralEContFracPartNum p (2 * k + 2) = p + k := by
-  have he : Even (2 * k + 2) := ⟨k + 1, by ring⟩
-  simp only [expIntegralEContFracPartNum_def, show ¬2 * k + 2 = 1 by omega, he, ↓reduceIte,
-    show (2 * k + 2) / 2 = k + 1 by omega]
-  push_cast
+  rw [expIntegralEContFracPartNum_def, upperIncompleteGammaContFracPartNum_two_mul_add_two,
+    inv_one, mul_one]
   ring
 
 /-- The partial numerator `a_{2k+3}` of DLMF 8.19.17 is `k + 1`. -/
 @[simp]
 theorem expIntegralEContFracPartNum_two_mul_add_three (p : ℂ) (k : ℕ) :
     expIntegralEContFracPartNum p (2 * k + 3) = k + 1 := by
-  have ho : ¬Even (2 * k + 3) := Nat.not_even_iff_odd.2 ⟨k + 1, by ring⟩
-  simp only [expIntegralEContFracPartNum_def, show ¬2 * k + 3 = 1 by omega, ho, ↓reduceIte,
-    show (2 * k + 3) / 2 = k + 1 by omega]
-  push_cast
-  ring
+  simp [expIntegralEContFracPartNum_def]
 
 /-- The partial numerators of DLMF 8.19.17 are `z` times those of Legendre's continued fraction
 for `z^{p−1} e^z Γ(1 − p, z)`. -/
 theorem mul_upperIncompleteGammaContFracPartNum_one_sub (p : ℂ) {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
     z * upperIncompleteGammaContFracPartNum (1 - p) z n = expIntegralEContFracPartNum p n := by
-  rw [upperIncompleteGammaContFracPartNum_def, expIntegralEContFracPartNum_def]
-  split_ifs <;> field_simp
-  ring
+  rw [upperIncompleteGammaContFracPartNum_eq_mul_inv, expIntegralEContFracPartNum_def,
+    mul_left_comm, mul_inv_cancel₀ hz, mul_one]
 
 /-- The scaling factors `1, z, 1, z, …` of the equivalence transformation from Legendre's
 fraction to DLMF 8.19.17. -/
@@ -144,6 +136,17 @@ private theorem contFrac_expIntegralE_eq (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
   have hc : (if Odd m then z else 1) * (if Odd (m + 1) then z else 1) = z := by
     by_cases h : Odd m <;> simp [h, Nat.odd_add_one]
   rw [Nat.add_sub_cancel, hc, mul_upperIncompleteGammaContFracPartNum_one_sub p hz]
+
+/-- **DLMF 8.19.17** at order `−m` terminates at the convergent of index `2m + 1`. -/
+theorem contFrac_convs_expIntegralE_neg_natCast (m : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    (contFrac (expIntegralEContFracPartNum (-m)) fun n => if Odd n then z else 1).convs
+      (2 * m + 1) = cexp z * expIntegralE (-m) z := by
+  rw [contFrac_expIntegralE_eq _ hz,
+    contFrac_convs_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1)
+      (by simp) (fun k _ => by split_ifs <;> simp [hz]),
+    expIntegralE_def, sub_neg_eq_add, add_comm (1 : ℂ),
+    contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one, neg_add, sub_eq_add_neg]
+  ring
 
 /-- Convergence of Legendre's fraction for `z^{p−1} e^z Γ(1 − p, z)` transfers to the fraction
 DLMF 8.19.17 for `e^z E_p(z)`. -/
@@ -197,30 +200,6 @@ theorem tendsto_convs_expIntegralE_ofReal (p : ℂ) {x : ℝ} (hx : 0 < x) :
 
 /-! ### The real integral and its consequences -/
 
-/-- The integrand `e^{−zt} t^{−p}` of DLMF 8.19.3 is integrable on `(1, ∞)` for `Re z > 0`, for
-every complex `p`. -/
-theorem integrableOn_expIntegralE_integrand (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
-    IntegrableOn (fun t : ℝ => cexp (-(z * t)) * (t : ℂ) ^ (-p)) (Ioi 1) := by
-  have hpos {t : ℝ} (ht : t ∈ Ici (1 : ℝ)) : 0 < t := zero_lt_one.trans_le ht
-  have hg : IntegrableOn (fun t : ℝ => Real.exp (-(z.re * t)) * t ^ (-p).re) (Ioi 1) := by
-    refine integrable_of_isBigO_exp_neg (b := z.re / 2) (by positivity)
-      ((continuousOn_const.mul continuousOn_id).neg.rexp.mul
-        (continuousOn_id.rpow_const fun t ht => .inl (hpos ht).ne')) ?_
-    -- `e^{−xt} t^s = (t^s e^{−xt/2}) e^{−xt/2}`, and the first factor tends to `0`
-    refine (((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (-p).re (z.re / 2)
-      (by positivity)).isBigO_one ℝ).mul
-      (isBigO_refl (fun t : ℝ => Real.exp (-(z.re / 2) * t)) atTop)).congr (fun t => ?_) fun t => ?_
-    · rw [mul_comm, mul_left_comm, ← Real.exp_add]
-      ring_nf
-    · exact one_mul _
-  refine hg.mono' ?_ (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_)
-  · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    exact (by fun_prop : Continuous fun t : ℝ => cexp (-(z * t))).continuousOn.mul
-      (continuous_ofReal.continuousOn.cpow_const fun t ht =>
-        ofReal_mem_slitPlane.2 (zero_lt_one.trans ht))
-  · rw [norm_mul, norm_exp, norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans ht)]
-    simp
-
 /-- For real `p` and `x > 0`, `E_p(x) = ∫₁^∞ e^{−xt} t^{−p} dt` is real, and the integrand is
 integrable. -/
 theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) :
@@ -233,7 +212,10 @@ theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) 
     rw [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le]
     push_cast
     rfl
-  have hint := integrableOn_expIntegralE_integrand (p : ℂ) (z := x) (by simpa using hx)
+  have hint : IntegrableOn (fun t : ℝ => cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (-(p : ℂ)))
+      (Ioi 1) := by
+    simpa only [mul_comm] using
+      integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (-(p : ℂ)) (z := x) hx zero_lt_one
   refine ⟨?_, ?_⟩
   · refine IntegrableOn.congr_fun hint.norm (fun t ht => ?_) measurableSet_Ioi
     rw [he t ht, norm_real, Real.norm_of_nonneg
@@ -298,12 +280,7 @@ theorem re_expIntegralE_ofReal_quadratic_pos (p : ℝ) {x : ℝ} (hx : 0 < x) (�
     ae_restrict_of_ae (Measure.ae_ne volume α⁻¹)] with t ht hne
   have ht0 : 0 < t := zero_lt_one.trans ht
   rw [hk t ht0]
-  have hα : α * t - 1 ≠ 0 := by
-    intro h
-    refine hne ?_
-    have hα0 : α ≠ 0 := by rintro h'; simp [h'] at h
-    field_simp
-    linarith
+  have hα : α * t - 1 ≠ 0 := fun h => hne (eq_inv_of_mul_eq_one_right (sub_eq_zero.mp h))
   exact mul_pos (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos ht0 _)) (sq_pos_of_ne_zero hα)
 
 /-- **DLMF 8.19.20**, strict log-convexity in the order: `E_p(x)² < E_{p−1}(x) E_{p+1}(x)` for
@@ -313,11 +290,11 @@ theorem sq_re_expIntegralE_ofReal_lt (p : ℝ) {x : ℝ} (hx : 0 < x) :
       (expIntegralE ((p : ℂ) - 1) x).re * (expIntegralE ((p : ℂ) + 1) x).re := by
   have hA : 0 < (expIntegralE ((p : ℂ) - 1) x).re := by
     simpa using re_expIntegralE_ofReal_pos (p - 1) hx
-  -- the quadratic form at `α = E_p / E_{p−1}` is `E_{p+1} − E_p² / E_{p−1}`
-  have h := re_expIntegralE_ofReal_quadratic_pos p hx
-    ((expIntegralE p x).re / (expIntegralE ((p : ℂ) - 1) x).re)
-  rw [← mul_lt_mul_iff_of_pos_right hA] at h
-  field_simp at h
+  have h := discrim_lt_zero (b := -2 * (expIntegralE p x).re)
+    (c := (expIntegralE ((p : ℂ) + 1) x).re) hA.ne' fun α => by
+      convert re_expIntegralE_ofReal_quadratic_pos p hx α using 1
+      ring
+  unfold discrim at h
   nlinarith
 
 /-- The recurrence DLMF 8.19.12 at real order and positive real argument:

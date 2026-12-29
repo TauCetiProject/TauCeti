@@ -53,7 +53,8 @@ Minimal solutions, the converse direction and Pincherle's theorem are in
   of any index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
 * `TauCeti.contFrac_contsAux_mul_mul`, `TauCeti.contFrac_dens_mul_mul`,
   `TauCeti.contFrac_convs_mul_mul` — the equivalence transformation `aₙ ↦ cₙ₋₁ cₙ aₙ`,
-  `bₙ ↦ cₙ bₙ` (`c₀ = 1`) scales the continuants by `c₀ ⋯ cₙ₋₁` and preserves the convergents.
+  `bₙ ↦ cₙ bₙ` (`c₀ = 1`) scales the continuants by `c₀ ⋯ cₙ₋₁` and preserves the convergent
+  of index `n` when `cₖ ≠ 0` for every `k ≤ n`.
 * `TauCeti.casoratian_of_recurrence`, `TauCeti.casoratian_contFrac_contsAux_b` — the Casoratian
   identities for general solutions and against the denominator continuants.
 * `TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum` — the reduction-of-order telescoping sum

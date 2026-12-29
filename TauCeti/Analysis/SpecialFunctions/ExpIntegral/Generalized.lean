@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
+import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
 
 /-!
 # The generalized exponential integral
@@ -356,26 +357,13 @@ theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
 `Γ(1 − p, x)` diverges at `t = −x`, so its Bochner integral is zero. -/
 theorem expIntegralE_ofReal_of_neg {p x : ℝ} (hp : 1 ≤ p) (hx : x < 0) :
     expIntegralE p x = 0 := by
-  rw [expIntegralE_def, upperIncompleteGamma_def, integral_undef, mul_zero, mul_zero]
-  -- `|x + t|^{−p} e^{−t} ≥ e^{x−1} (x + t)⁻¹` on `(−x, 1 − x]`, which is not integrable there
+  rw [expIntegralE_ofReal, integral_undef, mul_zero]
   intro h
-  refine (intervalIntegrable_sub_inv_iff (a := -x) (b := 1 - x) (c := -x)).not.2
-    (by simp only [not_or, not_not]; exact ⟨by linarith, left_mem_uIcc⟩) ?_
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)]
-  refine ((IntegrableOn.mono_set h fun t ht ↦ (show (0 : ℝ) < t by linarith [ht.1])).norm.const_mul
-    (Real.exp (1 - x))).mono' (by fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
-  have hs : 0 < x + t := by linarith
-  have hpow : (x + t)⁻¹ ≤ (x + t) ^ (-p) := by
-    simpa [Real.rpow_neg_one] using
-      Real.rpow_le_rpow_of_exponent_ge hs (by linarith) (by linarith : -p ≤ -1)
-  have hexp : 1 ≤ Real.exp (1 - x) * Real.exp (-t) := by
-    rw [← Real.exp_add]
-    exact Real.one_le_exp (by linarith)
-  rw [← ofReal_add, norm_mul, norm_cpow_eq_rpow_re_of_pos hs, norm_exp, sub_sub_cancel_left,
-    sub_neg_eq_add, add_comm t x, Real.norm_of_nonneg (inv_nonneg.2 hs.le)]
-  simp only [neg_re, ofReal_re]
-  nlinarith [Real.rpow_nonneg hs.le (-p), inv_nonneg.2 hs.le]
+  have h0 := IntegrableOn.mono_set h (Ioi_subset_Ioi hx.le)
+  have hs := (integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff
+    (s := -(p : ℂ)) 0 one_mem_slitPlane).mp (by simpa using h0)
+  simp only [neg_re, ofReal_re] at hs
+  exact (not_lt_of_ge (neg_le_neg hp)) hs
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]

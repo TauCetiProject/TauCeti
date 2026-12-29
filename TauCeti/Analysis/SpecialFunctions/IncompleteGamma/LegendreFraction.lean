@@ -814,7 +814,7 @@ open scoped Nat
 
 /-- Each partial numerator of Legendre's continued fraction is a multiple of `z⁻¹` whose
 coefficient does not depend on `z`. -/
-private theorem upperIncompleteGammaContFracPartNum_eq_mul_inv (a z : ℂ) (n : ℕ) :
+theorem upperIncompleteGammaContFracPartNum_eq_mul_inv (a z : ℂ) (n : ℕ) :
     upperIncompleteGammaContFracPartNum a z n =
       upperIncompleteGammaContFracPartNum a 1 n * z⁻¹ := by
   simp only [upperIncompleteGammaContFracPartNum_def]
