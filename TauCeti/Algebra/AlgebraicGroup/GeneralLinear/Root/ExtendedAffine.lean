@@ -351,16 +351,16 @@ theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff {n m : ℕ}
     simp only [apply_symm_apply] at this
     split_ifs at this ⊢ <;> omega
 
-/-- **Two straight elements of the Iwahori–Weyl group of split `GL_(n+1)` are conjugate exactly when
-they have the same dominant Newton point.** -/
-theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight {n : ℕ}
-    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
-    {v w : (diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup}
-    (hv : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength v)
-    (hw : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength w) :
+/-- **Two straight elements of the Iwahori–Weyl group of split `GL_n` are conjugate exactly when
+they have the same dominant Newton point**, for every base of the diagonal root datum. -/
+theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
+    (b : (diagonalRootDatum.{u} n).Base)
+    [DecidableEq (diagonalRootDatum.{u} n).rationalRootSystem.Component]
+    {v w : (diagonalRootDatum.{u} n).extendedAffineWeylGroup}
+    (hv : (MonoidHom.id _).IsStraight b.iwahoriWeylLength v)
+    (hw : (MonoidHom.id _).IsStraight b.iwahoriWeylLength w) :
     MonoidHom.TwistedConjClasses.mk (.id _) v = .mk _ w ↔
-      (diagonalRootBase n).dominantNewtonPoint (.id _) v =
-        (diagonalRootBase n).dominantNewtonPoint (.id _) w :=
+      b.dominantNewtonPoint (.id _) v = b.dominantNewtonPoint (.id _) w :=
   RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
     (μ := (1 : Unit →* _)) (φ := ()) (one_mem _) IsOfFinOrder.one (fun _ ↦ one_mem _)
     (fun _ ↦ by simp) hv hw

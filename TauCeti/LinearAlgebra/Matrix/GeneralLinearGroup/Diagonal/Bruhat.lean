@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.GroupTheory.Perm.Coxeter
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -365,18 +366,16 @@ theorem exists_mem_blockTriangularGroup_mem_doubleCoset_permutationGL {n : ℕ}
         (upperTriangularGroup (Fin n) R) := by
   -- the product of the lower transvections `x_{i+1,i}(1)` along a reduced word of `τ` is such a
   -- matrix
-  induction h : (permCoxeterSystem n).length τ using Nat.strong_induction_on generalizing τ with
-  | _ N ih =>
-  obtain rfl | hτ := eq_or_ne τ 1
-  · exact ⟨1, one_mem _, by simpa using DoubleCoset.mem_doubleCoset_self _ _ _⟩
-  -- write `τ = s τ'` for an adjacent transposition `s` with `τ'` shorter
-  obtain ⟨i, hi⟩ := (permCoxeterSystem n).exists_leftDescent_of_ne_one hτ
-  have hlt := isLeftDescent_permCoxeterSystem_iff.1 hi
-  rw [CoxeterSystem.IsLeftDescent, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap] at hi
+  induction τ using (permCoxeterSystem n).induction_on_simple_mul with
+  | one => exact ⟨1, one_mem _, by simpa using DoubleCoset.mem_doubleCoset_self _ _ _⟩
+  | simple_mul i τ hlen ih =>
+  have hlt := isLeftDescent_permCoxeterSystem_iff.not.1
+    ((permCoxeterSystem n).not_isLeftDescent_iff.2 hlen)
+  rw [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap]
   set a := BraidGroup.strand i
   set b := BraidGroup.strandSucc i
   have hab : a ⋖ b := Fin.covBy_of_val_add_one_eq (by simp [a, b])
-  obtain ⟨g, hg, hgτ⟩ := ih _ (h ▸ hi) (Equiv.swap a b * τ) rfl
+  obtain ⟨g, hg, hgτ⟩ := ih
   obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgτ
   have hβ : transvectionUnit hab.ne' 1 * (transvectionUnit hab.ne 1)⁻¹ *
       (permutationGL (Equiv.swap a b))⁻¹ ∈ upperTriangularGroup (Fin n) R := by
@@ -384,8 +383,8 @@ theorem exists_mem_blockTriangularGroup_mem_doubleCoset_permutationGL {n : ℕ}
       transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem hab.lt (1 : Rˣ)
   have hstep := permutationGL_swap_mul_mul_permutationGL_mem_of_lt hab
     (mul_mem (transvectionUnit_mem_upperTriangularGroup hab.lt (1 : R)) hx)
-    (τ := Equiv.swap a b * τ) (by simpa [Equiv.Perm.mul_def] using hlt)
-  rw [← map_mul, Equiv.swap_mul_self_mul] at hstep
+    (τ := τ) ((not_lt.1 hlt).lt_of_ne (τ.symm.injective.ne hab.ne))
+  rw [← map_mul] at hstep
   obtain ⟨x', hx', y', hy', h'⟩ := DoubleCoset.mem_doubleCoset.1 hstep
   refine ⟨transvectionUnit hab.ne' (1 : R) * _, mul_mem ?_ hg,
     DoubleCoset.mem_doubleCoset.2 ⟨_, mul_mem hβ hx', _, mul_mem hy' hy, ?_⟩⟩
@@ -394,7 +393,7 @@ theorem exists_mem_blockTriangularGroup_mem_doubleCoset_permutationGL {n : ℕ}
     exact blockTriangular_transvection' (OrderDual.toDual_le_toDual.2 hab.le) 1
   · calc _ = transvectionUnit hab.ne' 1 * (transvectionUnit hab.ne 1)⁻¹ *
           (permutationGL (Equiv.swap a b))⁻¹ * (permutationGL (Equiv.swap a b) *
-            (transvectionUnit hab.ne 1 * x) * permutationGL (Equiv.swap a b * τ)) * y := by group
+            (transvectionUnit hab.ne 1 * x) * permutationGL τ) * y := by group
       _ = _ := by
         rw [h']
         simp only [mul_assoc]

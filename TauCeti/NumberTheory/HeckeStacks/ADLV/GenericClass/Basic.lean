@@ -206,18 +206,12 @@ theorem occurringClasses_diagonal_zpow (μ : Fin n → ℤ) :
   have hvπ := IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
   -- sort the entries of `μ` by a permutation matrix
   let τ := Tuple.sortDesc μ
-  let K : Subgroup (GL (Fin n) L) := (GeneralLinearGroup.map (algebraMap O L)).range
-  have hP (e : Perm (Fin n)) : permutationGL e ∈ K := ⟨permutationGL e, map_permutationGL _ e⟩
-  have hτ : (GeneralLinearGroup.diagonal fun i ↦ u ^ (μ ∘ τ) i) ∈ DoubleCoset.doubleCoset
-      (GeneralLinearGroup.diagonal fun i ↦ u ^ μ i) (K : Set (GL (Fin n) L)) K := by
-    refine DoubleCoset.mem_doubleCoset.2 ⟨_, hP τ⁻¹, _, hP τ, ?_⟩
-    rw [permutationGL_mul_diagGL, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
-    simp
+  have hτ := doubleCoset_diagGL_comp_perm (algebraMap O L) (fun i ↦ u ^ μ i) τ
+  simp only [← comp_apply (f := μ) (g := τ)] at hτ
   ext c
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   have hb := (IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff hσ hf hφ hπ hφπ (b := b)).1 rfl
-  rw [mk_mem_occurringClasses_iff, ← affineDeligneLusztigPoints_congr _ _
-      (DoubleCoset.doubleCoset_eq_of_mem hτ),
+  rw [mk_mem_occurringClasses_iff, ← affineDeligneLusztigPoints_congr _ _ hτ,
     affineDeligneLusztigPoints_nonempty_iff_mem_admissibleNewtonVectors hσ hf hφ hπ hφπ hu
       (Tuple.antitone_sortDesc μ), hu, ← acceptableClasses_comp_perm τ,
     mem_acceptableClasses_iff_mem_admissibleNewtonVectors hv hvπ (Tuple.antitone_sortDesc μ)

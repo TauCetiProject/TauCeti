@@ -129,7 +129,7 @@ theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
   -- the lifts of `v'` and `v` have the same slopes, so `v'` and `v` are conjugate
   obtain ⟨s, hs', hs⟩ := h'.exists_hasNewtonSlopes hval hvu h
   obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.1 <|
-    (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hv' hv).2
+    (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight Δ hv' hv).2
       (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hval hvu Δ hs' hs)
   have hdef := (𝒫).defect_mul_mul_inv 1 (ℰ v) g
   rw [map_one, MulAut.one_apply] at hdef
