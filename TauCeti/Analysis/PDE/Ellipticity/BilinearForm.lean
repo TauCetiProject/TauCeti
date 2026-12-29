@@ -414,6 +414,21 @@ lemma abs_dotProduct_coefficientSymmetricPart_mulVec_le {A : Matrix n n ℝ} {La
   exact (div_le_iff₀' two_pos).2 (by
     simpa [Real.norm_eq_abs] using hsum)
 
+/-- The antisymmetric part `A - Aₛ = (A - Aᵀ) / 2` of a pointwise bounded coefficient matrix
+satisfies the same bilinear upper bound. -/
+lemma abs_dotProduct_sub_coefficientSymmetricPart_mulVec_le {A : Matrix n n ℝ} {Lam : ℝ}
+    (hA : ∀ η ξ : EuclideanSpace ℝ n, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖)
+    (η ξ : EuclideanSpace ℝ n) :
+    |η ⬝ᵥ ((A - coefficientSymmetricPart A) *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ := by
+  have heq : η ⬝ᵥ ((A - coefficientSymmetricPart A) *ᵥ ξ) =
+      (η ⬝ᵥ (A *ᵥ ξ) - ξ ⬝ᵥ (A *ᵥ η)) / 2 := by
+    rw [Matrix.sub_mulVec, dotProduct_sub, ← matrixBilinearForm_apply (coefficientSymmetricPart A),
+      matrixBilinearForm_coefficientSymmetricPart_apply, matrixBilinearForm_apply,
+      matrixBilinearForm_apply]
+    ring
+  rw [heq, abs_div, abs_two]
+  linarith [abs_sub (η ⬝ᵥ (A *ᵥ ξ)) (ξ ⬝ᵥ (A *ᵥ η)), hA η ξ, hA ξ η, mul_right_comm Lam ‖ξ‖ ‖η‖]
+
 /-- A matrix bilinear form in coordinates: `ηᵀ A ξ = ∑ᵢⱼ ηᵢ ξⱼ Aᵢⱼ`. -/
 lemma matrixBilinearForm_apply_eq_sum (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm A η ξ = ∑ i, ∑ j, η i * ξ j * A i j := by

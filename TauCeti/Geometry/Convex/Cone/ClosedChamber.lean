@@ -50,6 +50,8 @@ therefore not pointed, while the chamber of the semisimple part is.
 * `TauCeti.isClosed_closedChamber`: the closed chamber is closed in finite dimension.
 * `TauCeti.isClosed_closedChamber_of_continuous`: the closed chamber is closed for any topology in
   which the forms are continuous.
+* `TauCeti.eventually_mul_nonneg_of_mem_closedChamber`: the sign condition of a continuous form
+  not vanishing at a point of the closed chamber holds near that point.
 * `TauCeti.isCompact_closedChamber_inter_preimage`: the points of a closed chamber in a subspace
   whose covectors under a left-separating form lie in a compact set form a compact set.
 * `TauCeti.closedChamberProdHomeomorph`: a closed chamber is homeomorphic to the product of a
@@ -67,6 +69,7 @@ therefore not pointed, while the chamber of the semisimple part is.
 public section
 
 open Module
+open scoped Topology
 
 namespace TauCeti
 
@@ -109,6 +112,17 @@ theorem isClosed_closedChamber [TopologicalSpace V] [IsTopologicalAddGroup V] [C
     [T2Space V] [FiniteDimensional ℝ V] (α : ι → Dual ℝ V) (X : V) :
     IsClosed (closedChamber α X : Set V) :=
   PointedCone.isClosed_dual fun f ↦ f.continuous_of_finiteDimensional
+
+/-- **The closed chamber condition of a form not vanishing at a point persists nearby.** If `p`
+lies in the closed chamber of `X` and the continuous form `α_i` does not vanish at `p`, then
+`α_i(q) α_i(X) ≥ 0` for every `q` near `p`. -/
+theorem eventually_mul_nonneg_of_mem_closedChamber [TopologicalSpace V] {α : ι → Dual ℝ V}
+    {X p : V} {i : ι} (hα : Continuous (α i)) (hp : p ∈ closedChamber α X) (hi : α i p ≠ 0) :
+    ∀ᶠ q in 𝓝 p, 0 ≤ α i q * α i X := by
+  rcases (mem_closedChamber.1 hp i).eq_or_lt with h0 | h0
+  · have hX : α i X = 0 := (mul_eq_zero.1 h0.symm).resolve_left hi
+    exact .of_forall fun q ↦ by simp [hX]
+  · exact ((hα.mul continuous_const).continuousAt.eventually_const_lt h0).mono fun _ ↦ le_of_lt
 
 /-- **Compactness of the covector-image part of a closed chamber.** Let `B` be a left-separating
 form on a finite-dimensional real Hausdorff topological vector space `V`, `t` a subspace, and

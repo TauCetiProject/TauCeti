@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.CountableStopping
 public import TauCeti.Probability.Process.CountableLevelLocalizer
 public import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Martingale.Local.Dominated
 
 /-!
 # Bounded localization of continuous local martingales on raw filtrations
@@ -26,6 +27,10 @@ These stages evaluate the original process on its original filtration, providing
 martingales for subsequent localized constructions. The original process need not be literally
 adapted and its initial value need not be integrable. No completeness or right continuity of
 the filtration is required.
+
+Consequently finite sums of strongly adapted local martingales with such paths are local martingales
+(`MeasureTheory.StronglyAdapted.locally_martingale_add`,
+`MeasureTheory.StronglyAdapted.locally_martingale_finsetSum`), again on any filtration.
 
 ## References
 
@@ -92,3 +97,65 @@ theorem exists_isLocalizingSequence_bounded_martingale
     · simpa only [min_eq_left bot_le] using hf (min t u)
 
 end ProbabilityTheory.Locally
+
+open ProbabilityTheory
+
+namespace MeasureTheory.StronglyAdapted
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {ℱ : Filtration ι mΩ}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- On a finite measure space, the sum of two strongly adapted local martingales whose paths are
+almost surely continuous, with the same value at a time as at any time it covers, is a local
+martingale. The filtration need not be complete or right-continuous. On a densely ordered index, the
+conditions `hcovX` and `hcovY` on covering pairs are void. -/
+theorem locally_martingale_add {X Y : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hY : StronglyAdapted ℱ Y) (hcX : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (hcY : ∀ᵐ ω ∂P, Continuous (Y · ω)) (hcovX : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω)
+    (hcovY : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω)
+    (hXl : Locally (fun Z ↦ Martingale Z ℱ P) ℱ X P)
+    (hYl : Locally (fun Z ↦ Martingale Z ℱ P) ℱ Y P) :
+    Locally (fun Z ↦ Martingale Z ℱ P) ℱ (fun t ω ↦ X t ω + Y t ω) P := by
+  obtain ⟨ρ, hρ, hcount, hb⟩ :=
+    hX.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le₂ (P := P) hY hcX hcY
+      hcovX hcovY
+  refine locally_iff_stopIndicator.2 ⟨ρ, hρ, fun n ↦ ?_⟩
+  rw [stopIndicator_comp₂ (ρ n) X Y (· + ·) (add_zero 0)]
+  have hτ := hρ.isStoppingTime n
+  simpa only [Pi.add_def] using (martingale_of_locally_martingale_of_bounded
+    (hX.stopIndicator_of_countable_range hτ (hcount n))
+    (hXl.martingale_stopIndicator_of_countable_range hτ (hcount n))
+    fun _ ↦ ⟨_, hb.mono fun ω h t _ ↦ (h n t).1⟩).add
+      (martingale_of_locally_martingale_of_bounded
+        (hY.stopIndicator_of_countable_range hτ (hcount n))
+        (hYl.martingale_stopIndicator_of_countable_range hτ (hcount n))
+        fun _ ↦ ⟨_, hb.mono fun ω h t _ ↦ (h n t).2⟩)
+
+/-- On a finite measure space, a finite sum of strongly adapted local martingales whose paths are
+almost surely continuous, with the same value at a time as at any time it covers, is a local
+martingale. The filtration need not be complete or right-continuous. On a densely ordered index, the
+condition `hcov` on covering pairs is void. -/
+theorem locally_martingale_finsetSum {κ : Type*} {s : Finset κ} {X : κ → ι → Ω → E}
+    (hX : ∀ k ∈ s, StronglyAdapted ℱ (X k)) (hc : ∀ k ∈ s, ∀ᵐ ω ∂P, Continuous (X k · ω))
+    (hcov : ∀ k ∈ s, ∀ᵐ ω ∂P, ∀ i j, i ⋖ j → X k j ω = X k i ω)
+    (hl : ∀ k ∈ s, Locally (fun Z ↦ Martingale Z ℱ P) ℱ (X k) P) :
+    Locally (fun Z ↦ Martingale Z ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact .of_prop (by simpa only [Pi.zero_def] using martingale_zero E ℱ P)
+  | insert a s ha ih =>
+    simp only [Finset.forall_mem_insert] at hX hc hcov hl
+    simp only [Finset.sum_insert ha]
+    refine hX.1.locally_martingale_add
+      (fun t ↦ Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ hX.2 k hk t) hc.1 ?_ hcov.1 ?_ hl.1
+      (ih hX.2 hc.2 hcov.2 hl.2)
+    · filter_upwards [(Finset.eventually_all s).2 hc.2] with ω h
+      exact continuous_finsetSum _ h
+    · filter_upwards [(Finset.eventually_all s).2 hcov.2] with ω h i j hij
+      exact Finset.sum_congr rfl fun k hk ↦ h k hk i j hij
+
+end MeasureTheory.StronglyAdapted

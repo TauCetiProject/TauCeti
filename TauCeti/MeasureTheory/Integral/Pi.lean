@@ -52,6 +52,8 @@ summing these bounds controls the difference of the product integrals.
   types preserves lower integrals.
 * `MeasureTheory.Measure.lintegral_pi_ofFn_rotate`: for a product of `n` copies of a measure,
   rotating the word of the coordinates preserves lower integrals.
+* `MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval`: the integral over a box of a function of
+  one coordinate.
 * `TauCeti.sum_mul_lintegral_pi_iSup_le`: for a product of copies of a measure, replacing the
   weights of a maximum over the coordinates by their mean does not increase the lower integral.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
@@ -82,6 +84,10 @@ summing these bounds controls the difference of the product integrals.
   the two integrals in the opposite order).
 * `TauCeti.integral_mul_comp_eval_eq`: Fubini for a function times a function of one coordinate,
   integrated against the partial integrals over the other coordinates.
+* `TauCeti.integral_finset_prod_eq_smul_prod`: the product formula for the Bochner integral of a
+  product over a finite set of coordinates, up to the product of the masses of the other factors;
+  `TauCeti.integral_finset_prod_eq_prod` and `TauCeti.integral_finset_prod_volume_eq_prod` are its
+  forms for probability measures and for the volume.
 * `TauCeti.integral_comp_eval_mul_comp_eval`: functions of two distinct coordinates factorise,
   up to the product of the masses of the other factors.
 * `TauCeti.integral_pi_sum_mul`: Fubini over a sum of index types, for a product of a function of
@@ -298,6 +304,39 @@ theorem integral_mul_comp_eval_eq {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measu
   rw [← integral_integral_update_pi_swap P i hTh]
   simp only [update_self, integral_mul_const]
 
+/-- For a finite product of σ-finite measures, the integral of `∏ i ∈ s, f i (x i)` is the product
+over `s` of the integrals of the factors, times the product of the masses of the other measures.
+This is the companion of `MeasureTheory.integral_fintype_prod_eq_prod` for a subset of the
+coordinates; like it, it needs no integrability of the factors. -/
+theorem integral_finset_prod_eq_smul_prod {𝕜 : Type*} [RCLike 𝕜] {μ : ∀ i, Measure (α i)}
+    [∀ i, SigmaFinite (μ i)] (s : Finset ι) (f : ∀ i, α i → 𝕜) :
+    ∫ x, ∏ i ∈ s, f i (x i) ∂Measure.pi μ =
+      (∏ i ∈ sᶜ, (μ i).real Set.univ) • ∏ i ∈ s, ∫ x, f i x ∂μ i := by
+  have h := integral_fintype_prod_eq_prod (μ := μ) fun i x ↦ if i ∈ s then f i x else 1
+  simp only [Finset.prod_ite_mem, Finset.univ_inter] at h
+  rw [h, ← Finset.prod_mul_prod_compl s, RCLike.real_smul_eq_coe_mul, mul_comm, RCLike.ofReal_prod]
+  congr 1
+  · refine Finset.prod_congr rfl fun i hi ↦ ?_
+    simp [Finset.mem_compl.1 hi, RCLike.real_smul_eq_coe_mul]
+  · exact Finset.prod_congr rfl fun i hi ↦ by simp [hi]
+
+/-- For a finite product of probability measures, the integral of `∏ i ∈ s, f i (x i)` is the
+product over `s` of the integrals of the factors. -/
+theorem integral_finset_prod_eq_prod {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] {α : ι → Type*}
+    {mα : ∀ i, MeasurableSpace (α i)} {μ : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (μ i)]
+    (s : Finset ι) (f : ∀ i, α i → 𝕜) :
+    ∫ x, ∏ i ∈ s, f i (x i) ∂Measure.pi μ = ∏ i ∈ s, ∫ x, f i x ∂μ i := by
+  classical
+  simp [integral_finset_prod_eq_smul_prod]
+
+/-- For a finite product of probability spaces, the integral of `∏ i ∈ s, f i (x i)` is the product
+over `s` of the integrals of the factors. -/
+theorem integral_finset_prod_volume_eq_prod {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] {α : ι → Type*}
+    [∀ i, MeasureSpace (α i)] [∀ i, IsProbabilityMeasure (volume : Measure (α i))]
+    (s : Finset ι) (f : ∀ i, α i → 𝕜) :
+    ∫ x : ∀ i, α i, ∏ i ∈ s, f i (x i) = ∏ i ∈ s, ∫ x, f i x :=
+  integral_finset_prod_eq_prod s f
+
 /-- **Factorization over two distinct coordinates.** For `j ≠ i` and a product of σ-finite
 measures, the Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of the Bochner integrals
 of `u` under `P j` and of `v` under `P i`, times the product of the masses of the other factors
@@ -310,24 +349,12 @@ theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i
     ∫ x, u (x j) * v (x i) ∂(Measure.pi P) =
       (∏ k ∈ ({j, i} : Finset ι)ᶜ, (P k).real Set.univ) •
         ((∫ a, u a ∂(P j)) * ∫ b, v b ∂(P i)) := by
-  -- The integrand is the product over all coordinates of `u` at `j`, `v` at `i` and `1` else.
+  -- The integrand is the product over `{j, i}` of a family equal to `u` at `j` and `v` at `i`.
   let f : ∀ k, α k → 𝕜 := update (update (fun _ _ ↦ 1) j u) i v
   have hfj : f j = u := by simp [f, update_of_ne hji]
   have hfi : f i = v := by simp [f]
-  have hfk (k : ι) (hk : k ∈ ({j, i} : Finset ι)ᶜ) : f k = fun _ ↦ 1 := by
-    simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    simp [f, update_of_ne hk.1, update_of_ne hk.2]
-  calc ∫ x, u (x j) * v (x i) ∂(Measure.pi P) = ∫ x, ∏ k, f k (x k) ∂(Measure.pi P) := by
-        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        dsimp only
-        rw [← Finset.prod_mul_prod_compl {j, i}, Finset.prod_pair hji, hfj, hfi,
-          Finset.prod_eq_one fun k hk ↦ by rw [hfk k hk], mul_one]
-    _ = ∏ k, ∫ y, f k y ∂(P k) := integral_fintype_prod_eq_prod f
-    _ = _ := by
-        rw [← Finset.prod_mul_prod_compl {j, i}, Finset.prod_pair hji, hfj, hfi,
-          Finset.prod_congr rfl fun k hk ↦ (show ∫ y, f k y ∂(P k) = ((P k).real Set.univ : 𝕜) by
-            simp [hfk k hk, RCLike.real_smul_eq_coe_mul]), ← RCLike.ofReal_prod,
-          RCLike.real_smul_eq_coe_mul, mul_comm]
+  simpa only [Finset.prod_pair hji, hfj, hfi] using
+    integral_finset_prod_eq_smul_prod (μ := P) {j, i} f
 
 /-- **Singling out one coordinate.** For a `Fin (n + 1)` family of σ-finite measures and any
 coordinate `i`, the lower integral over the product measure of a function of the `i`-th point and
@@ -381,6 +408,31 @@ theorem _root_.MeasureTheory.Measure.lintegral_pi_ofFn_rotate {β : Type*} [Meas
       ∫⁻ x, f (List.ofFn x) ∂Measure.pi fun _ : Fin n ↦ μ := by
   simp only [← List.ofFn_comp_finRotate_pow]
   exact lintegral_pi_comp_equiv (fun _ ↦ μ) (finRotate n ^ i) fun x ↦ f (List.ofFn x)
+
+/-- The integral over the box `Set.univ.pi s` of a function of the coordinate `i` is its integral
+over `s i` times the product of the masses of the other sides. Neither the function nor the sides
+need be measurable. -/
+theorem _root_.MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (s : ∀ i, Set (α i)) (i : ι) (f : α i → ℝ≥0∞) :
+    ∫⁻ x in Set.univ.pi s, f (x i) ∂Measure.pi μ =
+      (∏ j ∈ Finset.univ.erase i, μ j (s j)) * ∫⁻ y in s i, f y ∂μ i := by
+  have hmap := pi_map_eval (μ := fun j ↦ (μ j).restrict (s j)) i
+  simp only [restrict_apply_univ] at hmap
+  rw [restrict_pi_pi, ← smul_eq_mul, ← lintegral_smul_measure, ← hmap]
+  refine le_antisymm ?_ (lintegral_map_le _ (measurable_pi_apply i).aemeasurable)
+  -- Measurable functions below `f` and below `x ↦ f (x i)` with the same integrals. They are
+  -- compared by integrating with respect to the coordinate `i` first.
+  obtain ⟨h, hh, hhf, hhi⟩ := exists_measurable_le_lintegral_eq ((μ i).restrict (s i)) f
+  obtain ⟨g, hg, hgf, hgi⟩ := exists_measurable_le_lintegral_eq
+    (Measure.pi fun j ↦ (μ j).restrict (s j)) fun x ↦ f (x i)
+  calc _ = ∫⁻ x, g x ∂Measure.pi fun j ↦ (μ j).restrict (s j) := hgi
+    _ ≤ ∫⁻ x, h (x i) ∂Measure.pi fun j ↦ (μ j).restrict (s j) := by
+      refine lintegral_le_of_lmarginal_le {i} hg (hh.comp (measurable_pi_apply i)) fun x ↦ ?_
+      simp only [lmarginal_singleton, Function.update_self, ← hhi]
+      exact lintegral_mono fun y ↦ (hgf _).trans_eq (congrArg f (Function.update_self i y x))
+    _ = ∫⁻ y, h y ∂(Measure.pi fun j ↦ (μ j).restrict (s j)).map (Function.eval i) :=
+      (lintegral_map hh (measurable_pi_apply i)).symm
+    _ ≤ _ := lintegral_mono hhf
 
 /-- **Averaging the weights of a maximum.** For independent coordinates `x i` with a common law `μ`,
 the integral of `⨆ i, f (x i) * b i` does not change when the weights `b` are permuted. Averaging

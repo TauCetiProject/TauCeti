@@ -62,6 +62,14 @@ Seiberg–Witten equations `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + η_r`:
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection`: Taubes's canonical connection.
 * `TauCeti.OrthonormalFrameBundle.canonicalPerturbation`: the two-vector `F_A⁺ - (r / 4) ω`.
 
+## Smoothness assumptions
+
+The principal bundle of `s_ω` and its frame map `hs` are assumed smooth wherever the `Spinᶜ`
+connection or the Dirac operator occurs; `TauCeti.OrthonormalFrameBundle.canonicalPerturbation` and
+the curvature equation need only the first assumption. Taubes's 1994 paper does not make these
+assumptions, and the library does not yet prove them, although `j` is smooth here. The module
+docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
+
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
@@ -203,7 +211,10 @@ This predicate is about the connection on the determinant circle bundle. The con
 the principal `Spinᶜ(4)`-bundle built in
 `TauCeti.OrthonormalFrameBundle.`
 `exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor` is the one
-this connection induces together with a connection on the frame bundle. -/
+this connection induces together with a connection on the frame bundle.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 structure IsCanonicalConnection : Prop where
   /-- `A₀` is a connection form. -/
   isConnectionForm : IsConnectionForm A'
@@ -228,14 +239,20 @@ variable {A'} in
 determinant circle bundle, as a two-vector at `x`: `F_A⁺ = (F♯ + ⋆F♯) / 2` is the self-dual part of
 the curvature two-form `F` of `A`, `F_A = i F`, and `ω` is the Kähler two-vector of `j`. For the
 canonical connection `A = A₀` the curvature equation `F_A⁺ = q(ψ) + η_r` is solved by
-`(A₀, √r u₀)`. -/
+`(A₀, √r u₀)`.
+
+The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
+not yet prove; see the module docstring. -/
 def canonicalPerturbation (hA' : IsConnectionForm A') (r : ℝ) (x : B) :
     ⋀[ℝ]^2 (TangentSpace IB x) :=
   (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) - (r / 4) • (j.almostComplexStructureAt x).kahlerForm
 
 omit [T2Space B] [SigmaCompactSpace B] [IsContMDiffRiemannianBundle IB ∞ EB
   (fun x : B ↦ TangentSpace IB x)] [Fact (finrank ℝ V = 4)] in
-/-- Taubes's perturbation is `(F♯ + ⋆F♯) / 2 - (r / 4) ω`. -/
+/-- Taubes's perturbation is `(F♯ + ⋆F♯) / 2 - (r / 4) ω`.
+
+The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
+not yet prove; see the module docstring. -/
 theorem canonicalPerturbation_def (hA' : IsConnectionForm A') (r : ℝ) (x : B) :
     canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA' r x =
       (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) -
@@ -252,7 +269,10 @@ variable {JV : AlmostComplexStructure V}
 include hJV hu hu₁ in
 /-- **Taubes's canonical connection exists and is unique**: for a unit model spinor `u` on the
 canonical line of the model complex structure `JV`, exactly one connection form on the determinant
-circle bundle has vanishing phase form `⟪i u₀, ∇ u₀⟫` on the canonical spinor. -/
+circle bundle has vanishing phase form `⟪i u₀, ∇ u₀⟫` on the canonical spinor.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem existsUnique_isCanonicalConnection :
     ∃! A₀, IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A₀ := by
   have hLC := isMetricCompatible_leviCivitaConnection IB (M := B)
@@ -325,7 +345,10 @@ private theorem diracHypotheses_kahlerTwoForm (hω : (j.kahlerTwoForm hj).IsClos
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`**: when the Kähler form of `(B, j)` is closed, the
-canonical spinor solves the Dirac equation of the canonical connection. -/
+canonical spinor solves the Dirac equation of the canonical connection.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem IsCanonicalConnection.halfSpinorDiracOperator_canonicalSpinor_eq_zero
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -345,7 +368,10 @@ Kähler form of `(B, j)` be closed, `A₀` the canonical connection and `A = A�
 one-form `θ`. If `χ = α u₀ + β` solves `D⁺_A χ = 0` at `x`, for a function `α : B → ℂ` and a section
 `β` of `W⁺` that are differentiable at `x`, then the antiholomorphic derivative of `α` for the
 connection `d + i θ` on the trivial line is bounded at `x` by the covariant derivative of `β` for
-the `Spinᶜ` connection of `A`. -/
+the `Spinᶜ` connection of `A`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem IsCanonicalConnection.norm_covariantDBar_le
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -387,7 +413,10 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **The Dirac equation of the canonical solution**: `D⁺_{A₀} (c u₀) = 0` for every real `c`, in
-particular for `c = √r`. -/
+particular for `c = √r`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -409,7 +438,10 @@ include hJV hu hu₁ in
 `η_r = F_A⁺ - (r / 4) ω`, since `q(√r u₀) = (r / 4) ω`. With
 `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
 `halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero`, for `A = A₀` the canonical connection, the
-pair `(A₀, √r u₀)` solves the Seiberg–Witten equations perturbed by `η_r`. -/
+pair `(A₀, √r u₀)` solves the Seiberg–Witten equations perturbed by `η_r`.
+
+The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
+not yet prove; see the module docstring. -/
 theorem selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add
     (hA' : IsConnectionForm A') (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) {r : ℝ} (hr : 0 ≤ r) (x : B) :

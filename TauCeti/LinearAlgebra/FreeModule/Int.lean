@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
@@ -17,6 +18,8 @@ import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import Mathlib.RingTheory.Int.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddSmul
 
 /-!
 # Homomorphisms of finitely generated abelian groups
@@ -50,6 +53,10 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `LinearMap.index_range_eq_natAbs_det`: the image of an endomorphism of a finite free abelian
+  group has index equal to the absolute value of its determinant.
+* `LinearMap.coprime_index_range_smul_sub_one`: the index of the image of `q • τ - 1` is coprime
+  to `q` for every natural number `q` and every such endomorphism `τ`.
 * `Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix`: the index of a sublattice `L' ≤ L`
   with bases indexed by the same finite type is the absolute value of the determinant of the
   coordinates of the basis of `L'` in the basis of `L`.
@@ -151,6 +158,30 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   simp only [toMatrix_apply, Module.Basis.toMatrix_apply, Module.Basis.map_apply]
   -- the `j`-th basis vector of the image is `f (b j)`, coerced through `AddSubgroup`
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
+
+/-- The index of the image of an endomorphism of a finite free abelian group is the
+absolute value of its determinant. -/
+theorem index_range_eq_natAbs_det [Module.Free ℤ M] [Module.Finite ℤ M] (f : Module.End ℤ M) :
+    (range f).toAddSubgroup.index = f.det.natAbs := by
+  let b := Module.Free.chooseBasis ℤ M
+  rw [index_range_eq_natAbs_det_toMatrix b b, det_toMatrix]
+
+/-- For any endomorphism `τ` of a finite free abelian group, the index of the image of
+`q • τ - 1` is coprime to `q`. Thus every prime dividing `q` is coprime to the index. -/
+theorem coprime_index_range_smul_sub_one [Module.Free ℤ M] [Module.Finite ℤ M]
+    (τ : Module.End ℤ M) (q : ℕ) :
+    q.Coprime (range (q • τ - 1)).toAddSubgroup.index := by
+  let b := Module.Free.chooseBasis ℤ M
+  let B := toMatrix b b τ
+  obtain ⟨Q, hQ⟩ := Matrix.exists_det_one_add_smul_eq (-(q : ℤ)) B
+  have h : toMatrix b b (q • τ - 1) = -(1 + (-(q : ℤ)) • B) := by
+    rw [map_sub, map_nsmul, toMatrix_one, neg_smul, Nat.cast_smul_eq_nsmul,
+      ← sub_eq_add_neg, neg_sub]
+  rw [index_range_eq_natAbs_det, ← det_toMatrix b, h, Matrix.det_neg, Int.natAbs_mul,
+    Int.natAbs_pow, hQ, neg_mul, ← mul_neg]
+  simpa using Int.isCoprime_iff_nat_coprime.mp
+    ((isCoprime_one_right : IsCoprime (q : ℤ) 1).add_mul_left_right
+      (-(B.trace + -(q : ℤ) * Q)))
 
 end LinearMap
 

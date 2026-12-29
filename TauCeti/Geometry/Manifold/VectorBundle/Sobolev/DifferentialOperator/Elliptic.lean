@@ -41,7 +41,9 @@ the pairs `(f, v)` with `D v = f`. By Rellich's theorem the range of `D` is then
 formal adjoint involved. Its kernel consists of smooth sections, and the cokernel of `D` on smooth
 sections is finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_coker`). The image in
 `H^t(W)` of a finite-dimensional complement of the smooth range, plus the range of `D`, is closed
-and contains the smooth sections, which are dense, so it is all of `H^t(W)`.
+and contains the smooth sections, which are dense, so it is all of `H^t(W)`. So the index of `D` on
+Sobolev spaces is its index `dim ker D - dim (Γ(W) ⧸ D Γ(V))` on smooth sections
+(`TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_index`).
 
 **The Fredholm alternative.** Let `μ` be a finite measure on `M` with a smooth positive density and
 `D'` a formal adjoint of `D` for `μ` and smooth Riemannian metrics on `V` and `W`. Then
@@ -82,10 +84,24 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
+* `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm`: the
+  elliptic estimate with an error term that only has to be injective on the kernel.
+* `TauCeti.IsSectionElliptic.injective_sobolevDifferentialOperatorCLM_iff`,
+  `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorCLM_iff`,
+  `TauCeti.IsSectionElliptic.bijective_sobolevDifferentialOperatorCLM_iff`: an elliptic operator is
+  injective, surjective or bijective on Sobolev spaces exactly when it is on smooth sections.
+* `TauCeti.IsSectionElliptic.sobolevDifferentialOperatorCLM_mem_range_of_range_le`: an inclusion
+  of ranges on smooth sections, into the range of an elliptic operator, persists on Sobolev spaces.
+* `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map`: a complement of
+  the range of `D` on smooth sections is one on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM`: the Fredholm alternative
   on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`: elliptic operators are
   Fredholm on Sobolev spaces.
+* `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_of_sub_mem`: lower-order
+  perturbations do not change their index.
+* `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_index`: their index is the
+  index of `D` on smooth sections.
 * `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM`: their index is
   `dim ker D - dim ker D'`.
 * `TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`,
@@ -272,6 +288,103 @@ theorem isClosed_range_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic �
     (A.isCompactOperator_inclusion (sub_one_lt s)) hC
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate _ hK hbound
 
+/-- **The elliptic estimate transverse to the kernel.** Let `D` be an elliptic operator of order at
+most `m` and let `j` be a continuous linear map on `H^s`, `s = t + m`, which is injective on the
+smooth solutions of `D v = 0`, for instance the pairings with a basis of them. Then
+`‖u‖_{H^s} ≤ C (‖D u‖_{H^t} + ‖j u‖)`. -/
+theorem exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace ℝ Z] (j : A.sobolevSpace s →L[ℝ] Z)
+    (hj : ∀ v, D v = 0 → j (A.ofContMDiffSection s v) = 0 → v = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : A.sobolevSpace s,
+      ‖u‖ ≤ C * (‖A.sobolevDifferentialOperatorCLM B hD h.le u‖ + ‖j u‖) := by
+  obtain ⟨C, hC⟩ :=
+    hDe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A B h (sub_one_lt s).le
+  obtain ⟨C', K, hK, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
+    (A.isCompactOperator_inclusion (sub_one_lt s)) hC
+  refine ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_compact_estimate _ hK hbound ?_
+  rw [hDe.ker_sobolevDifferentialOperatorCLM A B h.le, Submodule.disjoint_def]
+  rintro _ ⟨v, hv, rfl⟩ hjv
+  rw [hj v hv hjv, map_zero]
+
+/-- **Injectivity does not depend on the Sobolev order.** An elliptic operator `D` is injective on
+`H^s` exactly when it is injective on smooth sections. -/
+theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m ≤ s) :
+    Function.Injective (A.sobolevDifferentialOperatorCLM B hD h) ↔ Function.Injective D := by
+  rw [← LinearMap.ker_eq_bot (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    hDe.ker_sobolevDifferentialOperatorCLM A B h]
+  exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
+    (Submodule.map_bot _)
+
+/-- If a finite-dimensional space `K` of smooth sections spans `Γ(W)` together with the range of
+`D`, then its image spans `H^t(W)` together with the range of `D : H^(t + m)(V) → H^t(W)`: the sum
+is closed, since the range is, and contains the smooth sections, which are dense. -/
+private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
+    [FiniteDimensional ℝ K] (hK : Codisjoint (LinearMap.range D) K) :
+    Codisjoint (A.sobolevDifferentialOperatorCLM B hD h.le).range
+      (K.map (B.ofContMDiffSection t)) := by
+  set R := (A.sobolevDifferentialOperatorCLM B hD h.le).range
+  have hclosed : IsClosed (↑(R ⊔ K.map (B.ofContMDiffSection t)) : Set (B.sobolevSpace t)) :=
+    R.isClosed_sup_finiteDimensional _ (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
+  rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
+    ← Submodule.dense_iff_topologicalClosure_eq_top]
+  refine (B.denseRange_ofContMDiffSection t).mono ?_
+  rintro _ ⟨f, rfl⟩
+  obtain ⟨_, ⟨v, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1
+    (codisjoint_iff.1 hK ▸ Submodule.mem_top (x := f))
+  rw [map_add]
+  exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
+
+/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
+`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
+sections. -/
+theorem surjective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) :
+    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
+  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
+    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
+    exact ⟨v, hv⟩
+  · have hc := codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h (K := ⊥)
+      (by rwa [codisjoint_bot, LinearMap.range_eq_top])
+    rw [Submodule.map_bot, codisjoint_bot] at hc
+    exact LinearMap.range_eq_top.1 hc
+
+/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
+most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
+sections. -/
+theorem bijective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) :
+    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
+  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
+    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
+
+/-- **Ranges contained in an elliptic range.** Let `D` be elliptic of order at most `m` and let `R`
+be a differential operator of order at most `k` into the same bundle. If the range of `R` on smooth
+sections is contained in that of `D`, then the same holds on Sobolev spaces: `R` maps `H^q` into the
+range of `D : H^(t + m) → H^t`, for `t + k ≤ q`. The range of `D` is closed, and smooth sections are
+dense. -/
+theorem sobolevDifferentialOperatorCLM_mem_range_of_range_le (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) {ι' G' : Type*} [Fintype ι'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    [FiniteDimensional ℝ G'] {U : M → Type*} [TopologicalSpace (TotalSpace G' U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [FiberBundle G' U] [VectorBundle ℝ G' U] [ContMDiffVectorBundle ∞ G' U I₀]
+    (C : SquareChartPartition ι' I₀ (G' →L[ℝ] ℝ) (fun x ↦ U x →L[ℝ] DensityBundle I₀ M x))
+    {R : Cₛ^∞⟮I₀; G', U⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯} {k : ℕ}
+    (hR : R ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G', U⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hRD : LinearMap.range R ≤ LinearMap.range D) {q : ℝ} (hk : t + k ≤ q) (w : C.sobolevSpace q) :
+    C.sobolevDifferentialOperatorCLM B hR hk w ∈
+      (A.sobolevDifferentialOperatorCLM B hD h.le).range := by
+  refine (C.denseRange_ofContMDiffSection q).induction_on
+    (p := fun w ↦ C.sobolevDifferentialOperatorCLM B hR hk w ∈
+      (A.sobolevDifferentialOperatorCLM B hD h.le).range) w
+    ((hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h).preimage
+      (C.sobolevDifferentialOperatorCLM B hR hk).continuous) fun f ↦ ?_
+  obtain ⟨v, hv⟩ := hRD ⟨f, rfl⟩
+  exact ⟨A.ofContMDiffSection s v, by simp [hv]⟩
+
 end Regularity
 
 /-! ### The Fredholm property -/
@@ -301,25 +414,23 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] 
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m}
   {s t : ℝ}
 
-/-- If a finite-dimensional space `K` of smooth sections spans `Γ(W)` together with the range of
-`D`, then its image spans `H^t(W)` together with the range of `D : H^(t + m)(V) → H^t(W)`: the sum
-is closed, since the range is, and contains the smooth sections, which are dense. -/
-private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
+/-- **A complement of the smooth range is one of the Sobolev range.** If a space `K` of smooth
+sections is a complement of the range of the elliptic operator `D` on smooth sections, then its
+image is a complement of the range of `D : H^(t + m)(V) → H^t(W)`. The space `K` is
+finite-dimensional, as the cokernel of `D` is. No measure or metric is involved. -/
+theorem isCompl_range_sobolevDifferentialOperatorCLM_map
     (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
-    [FiniteDimensional ℝ K] (hK : Codisjoint (LinearMap.range D) K) :
-    Codisjoint (A.sobolevDifferentialOperatorCLM B hD h.le).range
+    (hK : IsCompl (LinearMap.range D) K) :
+    IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
       (K.map (B.ofContMDiffSection t)) := by
-  set R := (A.sobolevDifferentialOperatorCLM B hD h.le).range
-  have hclosed : IsClosed (↑(R ⊔ K.map (B.ofContMDiffSection t)) : Set (B.sobolevSpace t)) :=
-    R.isClosed_sup_finiteDimensional _ (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
-  rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
-    ← Submodule.dense_iff_topologicalClosure_eq_top]
-  refine (B.denseRange_ofContMDiffSection t).mono ?_
-  rintro _ ⟨f, rfl⟩
-  obtain ⟨_, ⟨v, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1
-    (codisjoint_iff.1 hK ▸ Submodule.mem_top (x := f))
-  rw [map_add]
-  exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
+  have := finiteDimensional_coker hD hDe
+  have : FiniteDimensional ℝ K := (Submodule.quotientEquivOfIsCompl _ _ hK).finiteDimensional
+  refine ⟨?_, codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint⟩
+  -- By regularity, an element of the range that is smooth is `D v` with `v` smooth.
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨u, rfl⟩ ⟨f, hf, hfu⟩
+  obtain ⟨v, -, rfl⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hfu.symm
+  rw [← hfu, Submodule.disjoint_def.1 hK.disjoint (D v) ⟨v, rfl⟩ hf, map_zero]
 
 /-- **Elliptic operators are Fredholm on Sobolev spaces**, as operators `H^(t + m)(V) → H^t(W)`.
 No measure, metric or formal adjoint enters: the kernel consists of smooth sections, and a
@@ -341,6 +452,40 @@ theorem isFredholm_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D,
     Submodule.map_mkQ_eq_top]
   exact codisjoint_iff.1
     (codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint)
+
+/-- **Lower-order perturbations do not change the index.** If `D` is elliptic of order at most `m`
+and `D'` differs from `D` by an operator of order `k < m`, then `D'` and `D` have the same index as
+operators `H^(t + m)(V) → H^t(W)`, since they differ by a compact operator. -/
+theorem index_sobolevDifferentialOperatorCLM_eq_of_sub_mem (hDe : IsSectionElliptic ⟨D, hD⟩)
+    {D' : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) {k : ℕ}
+    (hsub : D' - D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hk : k < m) (h : t + m = s) :
+    (A.sobolevDifferentialOperatorCLM B hD' h.le).index =
+      (A.sobolevDifferentialOperatorCLM B hD h.le).index := by
+  have hindex := ContinuousLinearMap.index_add_of_isCompactOperator
+    (hDe.isFredholm_sobolevDifferentialOperatorCLM A B h)
+    (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD hD' hsub h.le h.le
+      (by rw [← h]; gcongr))
+  rwa [add_sub_cancel] at hindex
+
+omit [CompactSpace M] in
+/-- **The index on Sobolev spaces is the index on smooth sections.** The index of an elliptic
+operator `D : H^(t + m)(V) → H^t(W)` is the index `dim ker D - dim (Γ(W) ⧸ D Γ(V))` of `D` acting
+on smooth sections (`LinearMap.index`). No measure or metric is involved. In particular it does not
+depend on the order `t` or on the chart partitions. -/
+theorem index_sobolevDifferentialOperatorCLM_eq_index [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    (A.sobolevDifferentialOperatorCLM B hD h.le).index = D.index := by
+  -- `M` is compact, being covered by the compact supports of the finitely many cutoffs of `A`.
+  have := A.compactSpace
+  have := finiteDimensional_coker hD hDe
+  obtain ⟨K, hK⟩ := (LinearMap.range D).exists_isCompl
+  rw [ContinuousLinearMap.index_eq_finrank_sub_of_isCompl _
+      (hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h hK),
+    hDe.ker_sobolevDifferentialOperatorCLM A B h.le, LinearMap.index_eq_finrank_sub_of_isCompl _ hK,
+    ← (Submodule.equivMapOfInjective _ (A.ofContMDiffSection_injective s) _).finrank_eq,
+    ← (Submodule.equivMapOfInjective _ (B.ofContMDiffSection_injective t) _).finrank_eq]
 
 end Fredholm
 
@@ -385,16 +530,9 @@ theorem isCompl_range_sobolevDifferentialOperatorCLM
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hDD' : D.IsFormalAdjoint D' μ) (h : t + m = s) :
     IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
-      ((LinearMap.ker D').map (B.ofContMDiffSection t)) := by
-  have hsplit := isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD'
-  constructor
-  · -- By regularity, an element of the range that is smooth is `D v` with `v` smooth.
-    rw [Submodule.disjoint_def]
-    rintro _ ⟨u, rfl⟩ ⟨f, hf, hfu⟩
-    obtain ⟨v, -, rfl⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hfu.symm
-    rw [← hfu, Submodule.disjoint_def.1 hsplit.disjoint (D v) ⟨v, rfl⟩ hf, map_zero]
-  · have := finiteDimensional_ker_of_isFormalAdjoint hμ hD hDe hDD'
-    exact codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hsplit.codisjoint
+      ((LinearMap.ker D').map (B.ofContMDiffSection t)) :=
+  hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h
+    (isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD')
 
 /-- **The index of an elliptic operator on Sobolev spaces** is `dim ker D - dim ker D'`, for the
 kernels on smooth sections. In particular it does not depend on the order `t`. -/
@@ -402,12 +540,9 @@ theorem index_sobolevDifferentialOperatorCLM
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hDD' : D.IsFormalAdjoint D' μ) (h : t + m = s) :
     (A.sobolevDifferentialOperatorCLM B hD h.le).index =
-      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') := by
-  rw [ContinuousLinearMap.index_eq_finrank_sub, hDe.ker_sobolevDifferentialOperatorCLM A B h.le,
-    (Submodule.quotientEquivOfIsCompl _ _
-      (hDe.isCompl_range_sobolevDifferentialOperatorCLM A B hμ hDD' h)).finrank_eq,
-    ← (Submodule.equivMapOfInjective _ (A.ofContMDiffSection_injective s) _).finrank_eq,
-    ← (Submodule.equivMapOfInjective _ (B.ofContMDiffSection_injective t) _).finrank_eq]
+      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') :=
+  (hDe.index_sobolevDifferentialOperatorCLM_eq_index A B h).trans
+    (index_eq_finrank_sub_of_isFormalAdjoint hμ hD hDe hDD')
 
 end FredholmAlternative
 
@@ -476,14 +611,10 @@ theorem isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint
     simp [S, LinearMap.mem_ker.1 hv]
   · -- The closed condition `D' w ∈ D' D H^r` holds for smooth `w`, hence for all `w`.
     have hrange (w : B.sobolevSpace s) :
-        S' w ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).range := by
-      refine (B.denseRange_ofContMDiffSection s).induction_on
-        (p := fun w ↦ S' w ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).range) w
-        ((hLe.isClosed_range_sobolevDifferentialOperatorCLM A A h).preimage S'.continuous)
-        fun f ↦ ?_
-      obtain ⟨v, hv⟩ := LinearMap.range_le_range_comp_of_codisjoint
-        (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k ⟨f, rfl⟩
-      exact ⟨A.ofContMDiffSection r v, by simp [S', ← hv]⟩
+        S' w ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).range :=
+      hLe.sobolevDifferentialOperatorCLM_mem_range_of_range_le A A h B hD'
+        (LinearMap.range_le_range_comp_of_codisjoint
+          (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k) ht w
     -- So `D'` maps the range of `D` onto its range, that is the range of `D` and `ker D'` span.
     refine Submodule.map_eq_range_iff.1 (le_antisymm LinearMap.map_le_range ?_)
     rintro _ ⟨w, rfl⟩

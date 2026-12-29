@@ -22,8 +22,9 @@ sense of `TauCeti.HasWeakFDerivOn` used by the local Sobolev classes and by inte
 regularity. This is the conformal counterpart of
 `TauCeti.Analysis.Sobolev.Strip.WeakDeriv`.
 
-* **Weak derivatives of the value.** For every `1 ≤ p`,
-  `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` is the weak derivative of `ξ` on `U`
+* **Weak derivatives of the value.** For every `1 ≤ p`, the one-form
+  `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` recorded by the jet
+  (`TauCeti.ConformalSobolev.jetForm`) is the weak derivative of `ξ` on `U`
   (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_W1p`). Against a test function `φ` supported in
   `U`, the integration by parts identity `∫ (∂ₑφ) ξ = -∫ φ ∂ₑξ` of a test section `ξ` reads, in the
   area measure, `∫ ρ⁻¹ (∂ₑφ) ξ + ∫ ρ^(-1/2) φ (ρ^(-1/2) ∂ₑξ) = 0`: a pairing of the orthonormal jet
@@ -33,7 +34,8 @@ regularity. This is the conformal counterpart of
   (`TauCeti.ConformalSobolev.integral_smul_add_integral_smul_eq_zero_of_mem_W1p`). Hence `ξ` lies
   in the first-order local Sobolev class `W^{1,p}_loc` of `U`, with its weak derivative locally in
   `Lᵖ` (`TauCeti.ConformalSobolev.memW1pLoc_of_mem_W1p`,
-  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p`).
+  `TauCeti.ConformalSobolev.memLpLoc_jetForm`, stated for every field in
+  `Lᵖ(U, ρ ds dt; V × V × V)`).
 * **The continuous representative.** For `2 < p < ∞` and a weight of bounded geometry the value
   has the continuous representative `TauCeti.ConformalSobolev.continuousValue p hρ x`, with the
   same weak derivative on `U`
@@ -60,6 +62,27 @@ namespace TauCeti.ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {U : Set (ℝ × ℝ)}
   {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞}
+
+/-! ### The differential recorded by a jet -/
+
+/-- The **differential recorded by a jet**: for a field `f = (ξ, ξ_s, ξ_t)`, the one-form
+`√ρ ξ_s ds + √ρ ξ_t dt`, whose components in the orthonormal frame `ρ^(-1/2) ∂s`, `ρ^(-1/2) ∂t` of
+the metric `ρ (ds² + dt²)` are `ξ_s` and `ξ_t`. -/
+noncomputable def jetForm (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) (z : ℝ × ℝ) : ℝ × ℝ →L[ℝ] V :=
+  (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.1) +
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.2)
+
+/-- The definition of the differential recorded by a jet, as a function of the point. -/
+theorem jetForm_def (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) :
+    jetForm ρ f = fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.1) +
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.2) :=
+  (rfl)
+
+/-- The differential recorded by a jet, evaluated on a vector. -/
+@[simp]
+theorem jetForm_apply (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) (z v : ℝ × ℝ) :
+    jetForm ρ f z v = v.1 • √(ρ z) • (f z).2.1 + v.2 • √(ρ z) • (f z).2.2 := by
+  simp [jetForm]
 
 /-! ### Weak derivatives of the value -/
 
@@ -205,15 +228,12 @@ theorem hasWeakLineDerivOn_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) (
   exact integral_fderiv_smul_eq_neg_of_mem_W1p hρ x φ e hP
 
 /-- **The weak derivative of an element of `W^{1,p}` of a conformal metric.** For `1 ≤ p` and
-`x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)`, the map `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` is the
-weak derivative of `ξ` on `U`, for Lebesgue measure. -/
+`x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)`, the map `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z`
+(`TauCeti.ConformalSobolev.jetForm`) is the weak derivative of `ξ` on `U`, for Lebesgue measure. -/
 theorem hasWeakFDerivOn_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
     HasWeakFDerivOn volume ⟨U, hρ.isOpen⟩
-      (fun z ↦ ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1) (fun z ↦
-        (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
-            (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-            (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) := by
+      (fun z ↦ ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1)
+      (jetForm ρ (x : Lp (V × V × V) p (areaMeasure U ρ))) := by
   have hs := hasWeakLineDerivOn_of_mem_W1p hρ x (1, 0)
     (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
     fun _ _ ↦ by simp [orthonormalJet_apply]
@@ -225,23 +245,18 @@ theorem hasWeakFDerivOn_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
   · simpa using hs
   · simpa using ht
 
-omit [CompleteSpace V] in
-/-- The weak derivative `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` of an element of `W^{1,p}` of
-a conformal metric is locally `Lᵖ` on `U` for Lebesgue measure. -/
-theorem memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p (hρ : IsWeight U ρ)
-    (x : W1p V U ρ p) :
-    MemLpLoc p U (fun z ↦
-      (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) := by
-  have hx := Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ))
+omit [Fact (1 ≤ p)] [CompleteSpace V] in
+/-- For a field `f = (ξ, ξ_s, ξ_t)` in `Lᵖ(U, ρ ds dt)`, the one-form
+`z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` recorded by `f` is locally `Lᵖ` on `U` for Lebesgue
+measure. -/
+theorem memLpLoc_jetForm (hρ : IsWeight U ρ) {f : ℝ × ℝ → V × V × V}
+    (hf : MemLp f p (areaMeasure U ρ)) : MemLpLoc p U (jetForm ρ f) := by
   have hs := (memLpLoc_of_memLp_areaMeasure hρ
     (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
-      hx)).continuousOn_smul hρ.continuousOn.sqrt
+      hf)).continuousOn_smul hρ.continuousOn.sqrt
   have ht := (memLpLoc_of_memLp_areaMeasure hρ
     (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
-      hx)).continuousOn_smul hρ.continuousOn.sqrt
+      hf)).continuousOn_smul hρ.continuousOn.sqrt
   refine ((hs.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V
     (ContinuousLinearMap.fst ℝ ℝ ℝ))).add (ht.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ
       (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ)))).congr fun z _ ↦ ?_
@@ -257,7 +272,7 @@ theorem memW1pLoc_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp'
         (Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ)))),
     _, hasWeakFDerivOn_of_mem_W1p hρ x,
-    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ x⟩
+    memLpLoc_jetForm hρ (Lp.memLp _)⟩
 
 /-! ### The continuous representative -/
 
@@ -267,11 +282,8 @@ bounded geometry and `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)`, the map
 representative `TauCeti.ConformalSobolev.continuousValue p hρ x` of `ξ`. -/
 theorem hasWeakFDerivOn_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
     (hpt : p ≠ ∞) (x : W1p V U ρ p) :
-    HasWeakFDerivOn volume ⟨U, hρ.isWeight.isOpen⟩ (continuousValue p hρ x) (fun z ↦
-      (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) :=
+    HasWeakFDerivOn volume ⟨U, hρ.isWeight.isOpen⟩ (continuousValue p hρ x)
+      (jetForm ρ (x : Lp (V × V × V) p (areaMeasure U ρ))) :=
   (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x).congr_ae <|
     hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le
       (fst_ae_eq_continuousValue hρ hp hpt x)
@@ -285,6 +297,6 @@ theorem memW1pLoc_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     MemW1pLoc p ⟨U, hρ.isWeight.isOpen⟩ (continuousValue p hρ x) :=
   memW1pLoc_iff.2 ⟨(continuousValue p hρ x).continuous.memLpLoc, _,
     hasWeakFDerivOn_continuousValue hρ hp hpt x,
-    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x⟩
+    memLpLoc_jetForm hρ.isWeight (Lp.memLp _)⟩
 
 end TauCeti.ConformalSobolev

@@ -50,6 +50,8 @@ the substitutions are instances of the general statements.
   `S ⊆ (0, n)`.
 * `TauCeti.abWord_union_image_add`: the word of `S₁ ∪ (S₂ + (p - 1))` is the product of the words of
   `S₁` and `S₂`.
+* `TauCeti.sum_smul_abWord_add_self_left`: the substitution `a ↦ a + b` in `∑_S v(S) u_S(a, b)`
+  replaces each coefficient `v(S)` by `∑_{T ⊆ S} v(T)`.
 * `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
@@ -139,6 +141,12 @@ theorem map_abWord {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (
     (S : Finset ℕ) : φ (abWord a b n S) = abWord (φ a) (φ b) n S := by
   simp only [abWord_def, map_list_prod, List.map_map, Function.comp_def, apply_ite φ]
 
+/-- For `n ≥ 1`, the last letter of the word of length `n` of `S` is `b` if `n ∈ S` and `a`
+otherwise, and the letters before it form the word of length `n - 1` of `S`. -/
+theorem abWord_succ (a b : M) {n : ℕ} (hn : 0 < n) (S : Finset ℕ) :
+    abWord a b (n + 1) S = abWord a b n S * if n ∈ S then b else a := by
+  simp [abWord_def, List.Ico.succ_top hn]
+
 /-- If `m ∈ (0, n)` is larger than every element of `S`, then the word of `insert m S` is the word
 of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
 theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
@@ -181,6 +189,20 @@ theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : F
 
 end Monoid
 
+/-- For `n ≥ 1`, the sum of the words of length `n` of the sets `S ⊆ (0, n + 1)` with `P S`, split
+by the last letter: it is `a` for `n ∉ S` and `b` for `n ∈ S`. -/
+theorem sum_abWord_succ {A : Type*} [Semiring A] (a b : A) {n : ℕ} (hn : 0 < n)
+    (P : Finset ℕ → Prop) [DecidablePred P] :
+    ∑ S ∈ (Ioo 0 (n + 1)).powerset with P S, abWord a b (n + 1) S =
+      (∑ S ∈ (Ioo 0 n).powerset with P S, abWord a b n S) * a +
+        (∑ S ∈ (Ioo 0 n).powerset with P (insert n S), abWord a b n S) * b := by
+  simp only [sum_filter, sum_mul]
+  rw [Ioo_add_one_right_eq_Ioc, ← insert_right_Ioo hn, sum_powerset_insert right_notMem_Ioo]
+  congr 1 <;> refine sum_congr rfl fun S hS ↦ ?_
+  · simp [abWord_succ a b hn, notMem_of_mem_powerset_of_notMem hS right_notMem_Ioo]
+  · have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
+    simp [abWord_succ a b hn, abWord_congr a b h]
+
 /-- A rank-set word in the free generators is the corresponding free-monoid basis vector. -/
 theorem abWord_eq_basisFreeMonoid (R : Type*) [CommSemiring R] (n : ℕ) (S : Finset ℕ) :
     abWord (ι R (0 : Fin 2)) (ι R 1) n S =
@@ -222,6 +244,19 @@ theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : F
     · simp [hi]
     · have hiS : i ∉ S := fun h => hi ((mem_Icc.1 hT).1 h)
       simp [hi, hiS]
+
+/-- The substitution `a ↦ a + b` replaces the coefficients of a combination of words by their sums
+over subsets: `∑_S v(S) u_S(a + b, b) = ∑_S (∑_{T ⊆ S} v(T)) u_S(a, b)`, with `S` ranging over the
+subsets of `(0, n)`. -/
+theorem sum_smul_abWord_add_self_left {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    (v : Finset ℕ → R) (a b : A) (n : ℕ) :
+    ∑ S ∈ (Ioo 0 n).powerset, v S • abWord (a + b) b n S =
+      ∑ S ∈ (Ioo 0 n).powerset, (∑ T ∈ S.powerset, v T) • abWord a b n S := by
+  calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), v S • abWord a b n T :=
+        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
+    _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, v S • abWord a b n T :=
+        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
+    _ = _ := sum_congr rfl fun T _ => (sum_smul ..).symm
 
 end Words
 
@@ -300,11 +335,7 @@ of `(0, n)`. -/
 theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : ℕ) :
     ∑ S ∈ (Ioo 0 n).powerset, flagH P S • abWord (a + b) b n S =
       ∑ S ∈ (Ioo 0 n).powerset, flagF P S • abWord a b n S := by
-  calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), flagH P S • abWord a b n T :=
-        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
-    _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, flagH P S • abWord a b n T :=
-        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
-    _ = _ := sum_congr rfl fun T _ => by rw [← sum_smul, sum_powerset_flagH, natCast_zsmul]
+  simp only [sum_smul_abWord_add_self_left, sum_powerset_flagH, natCast_zsmul]
 
 /-- The **ab-index** of a bounded graded poset `P` of rank `n = grade ℕ ⊤`, with coefficients
 in `R`: the noncommutative polynomial `∑_{S ⊆ (0, n)} β(S) u_S` in the letters `a = ι 0` and

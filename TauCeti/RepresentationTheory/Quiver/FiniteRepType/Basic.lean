@@ -76,7 +76,11 @@ variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
 variable (k Q) in
 /-- **Finite representation type**: the quiver `Q` has only finitely many isomorphism classes of
 finite-dimensional indecomposable representations over `k`. It is stated as the finiteness of the
-skeleton of the full subcategory they span, so that "isomorphism class" is Mathlib's. -/
+skeleton of the full subcategory they span, so that isomorphism classes are Mathlib's.
+
+The vertex spaces are taken in the universe `t`, which is independent of the universe `u` of `k`.
+The definition has its usual meaning when nonzero `k`-vector spaces exist in universe `t`, for
+instance when `u ≤ t`. Otherwise all vertex spaces are zero, and every quiver has the property. -/
 def IsFiniteRepType : Prop :=
   Finite (Skeleton (ObjectProperty.FullSubcategory
     (fun M : QuiverRep.{u, v, w, t} k Q ↦ IsFinDim k Q M ∧ Indecomposable M)))

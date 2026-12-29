@@ -33,7 +33,7 @@ which is the Lipschitz bound at `p = ∞`.
 ## References
 
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
-  Theorems 8.2 and 8.3, and the proof of Theorem 8.8 (the Hölder estimate).
+  Theorem 8.2 (the continuous representative) and the proof of Theorem 8.8 (the Hölder estimate).
 * G. Leoni, *A First Course in Sobolev Spaces*, Theorem 7.13.
 -/
 
@@ -261,8 +261,8 @@ theorem intervalIntegrable_gradient (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p)
     (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) : IntervalIntegrable (gradient u) volume s t :=
   IntegrableOn.intervalIntegrable_of_mem_Icc ((Lp.memLp _).integrable (by exact Fact.out)) hs ht
 
-/-- **Mean-value lower bound.** If the weak gradient is at least `σ` almost everywhere on
-`(s, t)`, then the representative increases by at least `(t - s) σ` from `s` to `t`. -/
+/-- **Mean-value lower bound.** Let `s ≤ t`. If the weak gradient is at least `σ` almost everywhere
+on `(s, t)`, then the representative increases by at least `(t - s) σ` from `s` to `t`. -/
 theorem mul_le_intervalRepresentativeL_sub_of_le_gradient (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) {s t : Icc a b} (hst : (s : ℝ) ≤ t) {σ : ℝ}
     (hσ : ∀ᵐ r, r ∈ Ioo (s : ℝ) t → σ ≤ gradient u r) :
@@ -274,8 +274,8 @@ theorem mul_le_intervalRepresentativeL_sub_of_le_gradient (hab : a < b)
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     integral_gradient_eq_intervalRepresentativeL_sub hab u s t] at h
 
-/-- **Mean-value upper bound.** If the weak gradient is at most `σ` almost everywhere on
-`(s, t)`, then the representative increases by at most `(t - s) σ` from `s` to `t`. -/
+/-- **Mean-value upper bound.** Let `s ≤ t`. If the weak gradient is at most `σ` almost everywhere
+on `(s, t)`, then the representative increases by at most `(t - s) σ` from `s` to `t`. -/
 theorem intervalRepresentativeL_sub_le_mul_of_gradient_le (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) {s t : Icc a b} (hst : (s : ℝ) ≤ t) {σ : ℝ}
     (hσ : ∀ᵐ r, r ∈ Ioo (s : ℝ) t → gradient u r ≤ σ) :

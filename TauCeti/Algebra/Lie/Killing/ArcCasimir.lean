@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
-public import TauCeti.RingTheory.JetAlgebra.Basic
+public import TauCeti.RingTheory.JetAlgebra.Derivation
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.MvPolynomial.Triangular
 import TauCeti.RingTheory.PowerSeries.Hensel
@@ -27,10 +27,14 @@ For the proof, choose `v` in `L` with `κ(v, v) ≠ 0` and a power series `f`. T
 power series with nonzero constant coefficient over an algebraically closed field of characteristic
 not two is a square, so these coefficients can be made algebraically independent.
 
+Whether the coordinates `Ω⁽ᵏ⁾` generate all invariants depends only on the isomorphism class of `L`.
+
 ## Main results
 
 * `TauCeti.algebraicIndependent_jetCoord_symmetricCasimir`: the jet coordinates of the quadratic
   Casimir element are algebraically independent.
+* `LieEquiv.currentInvariants_le_adjoin_jetCoord_symmetricCasimir`: if they generate the invariants
+  on arcs for `L'`, they do so for every Lie algebra isomorphic to `L'`.
 
 ## References
 
@@ -42,7 +46,7 @@ public section
 
 namespace TauCeti
 
-open HasseSchmidtAlgebra
+open HasseSchmidtAlgebra ArcAlgebra _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
 
 variable (K L : Type*) [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [LieAlgebra.IsKilling K L]
@@ -74,5 +78,32 @@ theorem algebraicIndependent_jetCoord_symmetricCasimir [NeZero (2 : K)] [Nontriv
   convert hf using 1
   ext k
   simp [hcas, ← Algebra.smul_def]
+
+variable {K L} in
+/-- If the jet coordinates of the quadratic Casimir element generate the invariants on arcs for one
+Lie algebra, then they do so for every isomorphic one. -/
+theorem _root_.LieEquiv.currentInvariants_le_adjoin_jetCoord_symmetricCasimir {L' : Type*}
+    [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L'] [LieAlgebra.IsKilling K L']
+    (e : L ≃ₗ⁅K⁆ L')
+    (h : currentInvariants (lieModuleDerivation K L' L') ≤
+      Algebra.adjoin K (Set.range (jetCoord K ⊤ (symmetricCasimir K L')))) :
+    currentInvariants (lieModuleDerivation K L L) ≤
+      Algebra.adjoin K (Set.range (jetCoord K ⊤ (symmetricCasimir K L))) := by
+  let φ : SymmetricAlgebra K L →ₐ[K] SymmetricAlgebra K L' := map K e.toLieHom.toLinearMap
+  have hφ : Function.Injective (HasseSchmidtAlgebra.map (n := ⊤) φ) :=
+    map_injective_of_leftInverse <| map_leftInverse K (f := e.toLieHom.toLinearMap)
+      (g := e.symm.toLieHom.toLinearMap) e.symm_apply_apply
+  have hrange : Set.range (jetCoord K ⊤ (symmetricCasimir K L')) =
+      HasseSchmidtAlgebra.map φ '' Set.range (jetCoord K ⊤ (symmetricCasimir K L)) := by
+    rw [← Set.range_comp, ← e.map_symmetricCasimir]
+    exact congrArg Set.range (funext fun k ↦ (map_jetCoord φ _ k).symm)
+  intro G hG
+  have hmem := h <| (currentInvariants_comp_of_surjective _ e.surjective).le <|
+    map_mem_currentInvariants (φ := φ)
+      (ρ' := (lieModuleDerivation K L' L').comp e.toLieHom)
+      (fun x p ↦ e.toLieHom.map_apply_lieModuleDerivation x p) hG
+  rw [hrange, ← AlgHom.map_adjoin] at hmem
+  obtain ⟨G', hG', h'⟩ := hmem
+  exact hφ h' ▸ hG'
 
 end TauCeti

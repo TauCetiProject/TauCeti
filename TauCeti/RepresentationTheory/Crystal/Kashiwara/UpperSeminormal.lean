@@ -31,6 +31,8 @@ operators `eᵢ` and `fᵢ` that are partial inverses, such that `eᵢ` adds `α
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_iff`: the local characterization.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.φ_eq_pairing_of_e_eq_none`: if `eᵢ b = 0`, then
+  `φᵢ b = ⟨wt b, hᵢ⟩`.
 * `TauCeti.KashiwaraCrystal.IsUpperSeminormal.ext`: an upper seminormal crystal is determined by
   its weights and raising operators.
 * `TauCeti.KashiwaraCrystal.IsUpperSeminormal.transport`: upper seminormal crystals are preserved by
@@ -80,6 +82,11 @@ theorem zero_le_ε (hc : c.IsUpperSeminormal) (i : ι) (x : B) : 0 ≤ c.ε i x 
 theorem e_eq_none_iff (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
     c.e i x = none ↔ c.ε i x = 0 :=
   (isUpperSeminormal_iff.1 hc i x).2
+
+/-- In an upper seminormal crystal, if `eᵢ b = 0`, then `φᵢ b = ⟨wt b, hᵢ⟩`. -/
+theorem φ_eq_pairing_of_e_eq_none (hc : c.IsUpperSeminormal) {i : ι} {x : B}
+    (hx : c.e i x = none) : c.φ i x = (D.pairing (c.wt x) (D.coroot i) : WithBot ℤ) := by
+  rw [c.φ_eq_ε_add, (hc.e_eq_none_iff i x).1 hx, zero_add]
 
 /-- In an upper seminormal crystal the values of `εᵢ` are natural numbers. -/
 theorem exists_natCast_eq_ε (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
