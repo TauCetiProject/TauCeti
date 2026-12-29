@@ -55,7 +55,8 @@ image points `y` where `e y ≥ 0`.
   the lift, including times outside both intervals
   (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). If a prescribed base
   trajectory `c` is defined on an interval containing zero and `c 0 = f z`, it agrees with the
-  projection of the lifted trajectory through `z` on their common interval
+  projection of the lifted trajectory through `z` on their common interval. Here each segment
+  needs regularity only up to, but excluding, the time under consideration
   (`TauCeti.IsRiemannianSubmersion.eqOn_comp_maximalIntegralCurve_of_isMIntegralCurveOn`).
 * **Length.** Check `C²` regularity of `g` along projections of solution segments from zero
   to times inside the open integration interval where the lift exists. Its length is
@@ -266,33 +267,49 @@ theorem comp_maximalIntegralCurve {z : M}
 /-- Let `c` be a prescribed base trajectory on an interval containing zero, with `c 0 = f z`.
 The lifted trajectory through `z` projects to `c` on their common interval of existence.
 The base interval may be closed or half-open. We require `g` to be `C²` only along projected
-solution segments in the common interval. -/
+solution segments in the common interval, excluding each segment’s terminal time `t`. -/
 theorem eqOn_comp_maximalIntegralCurve_of_isMIntegralCurveOn
     {z : M} {c : ℝ → N} {s : Set ℝ}
     (hseg : ∀ t ∈ s ∩ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z,
       ∀ γ : ℝ → M, IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (uIcc 0 t) → γ 0 = z →
-        ∀ u ∈ uIcc 0 t, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)))
+        ∀ u ∈ uIcc 0 t \ {t}, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)))
     (hc : IsMIntegralCurveOn c (-mgradient J g) s)
     (hs : IsPreconnected s) (h₀ : 0 ∈ s) (hz : f z = c 0) :
     EqOn (f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z) c
       (s ∩ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   intro t ht
-  obtain ⟨γ, a, b, -, hzero, h0, hmem, heq, hg, hp, -⟩ :=
-    h.exists_regular_projection ht.2 (hseg t ht)
-  have hsub := ordConnected_Ioo.uIcc_subset h0 hmem
+  rcases eq_or_ne (0 : ℝ) t with rfl | ht0
+  · rw [comp_apply, maximalIntegralCurve_zero, hz]
+  obtain ⟨γ, a, b, hγ, hzero, h0, hmem, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht.2
   rw [comp_apply, heq]
-  exact (hp.mono hsub).eqOn_of_isPreconnected (hc.mono (hs.ordConnected.uIcc_subset h₀ ht.1))
-    isPreconnected_uIcc left_mem_uIcc (fun u hu ↦ (hg u (hsub hu)).neg_mgradient_one)
-    ((congrArg f hzero).trans hz) right_mem_uIcc
+  have hγ' := hγ.mono (ordConnected_Ioo.uIcc_subset h0 hmem)
+  have hc' := hc.mono (hs.ordConnected.uIcc_subset h₀ ht.1)
+  have hg := hseg t ht γ hγ' hzero
+  -- Uniqueness holds on the half-open segment. Continuity suffices at its last point.
+  have hhalf : IsPreconnected (uIcc 0 t \ {t}) ∧ closure (uIcc 0 t \ {t}) = uIcc 0 t := by
+    rcases ht0.lt_or_gt with hlt | hgt
+    · rw [uIcc_of_le hlt.le, Icc_sdiff_right, closure_Ico ht0]
+      exact ⟨isPreconnected_Ico, rfl⟩
+    · rw [uIcc_of_ge hgt.le, Icc_sdiff_left, closure_Ioc ht0.symm]
+      exact ⟨isPreconnected_Ioc, rfl⟩
+  have hp := h.isMIntegralCurveOn_comp (fun u hu ↦ (hg u hu).mdifferentiableAt two_ne_zero)
+    (hγ'.mono sdiff_subset)
+  have heq' := hp.eqOn_of_isPreconnected (hc'.mono sdiff_subset) hhalf.1
+    (by simp [ht0]) (fun u hu ↦ (hg u hu).neg_mgradient_one) ((congrArg f hzero).trans hz)
+  exact heq'.of_subset_closure
+    (h.isSubmersion.contMDiff.continuous.comp_continuousOn hγ'.continuousOn)
+    hc'.continuousOn sdiff_subset hhalf.2.ge right_mem_uIcc
 
 /-- **Lifting through a point of the fibre.** Let `c` be a global trajectory of `-grad g` and
 `z` a point of the fibre over `c 0`. If the trajectory of `-grad (g ∘ f)` through `z` exists
-for all time and `g` is `C²` along the projected solution segments, it lies over `c`. -/
+for all time and `g` is `C²` along each projected solution segment from zero to `t` excluding
+`t`, it lies over `c`. -/
 theorem comp_maximalIntegralCurve_of_isMIntegralCurve
     {z : M} (hseg : ∀ t, ∀ γ : ℝ → M,
       IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (uIcc 0 t) → γ 0 = z →
-        ∀ u ∈ uIcc 0 t, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)))
+        ∀ u ∈ uIcc 0 t \ {t}, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)))
     (hdom : maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z = univ)
     {c : ℝ → N} (hc : IsMIntegralCurve c (-mgradient J g)) (hz : f z = c 0) :
     f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z = c := by
@@ -661,7 +678,7 @@ private theorem reverse_trapped_lift :
       funext fun _ ↦ mgradient_neg (f := g ∘ f)
     rw [hfield]
     exact (isMIntegralCurveOn_maximalIntegralCurve hV).comp_neg.mono
-      fun t ht ↦ hIic (neg_nonpos.mpr ht)
+      fun t ht ↦ Set.mem_neg.mpr (hIic (neg_nonpos.mpr ht))
   have hg' : ∀ y, ContMDiffAt J 𝓘(ℝ) 2 (-g) (f y) := fun y ↦ (hg y).neg
   have hgf' := h.contMDiff_comp hg'
   have heq := hrev.eqOn_maximalIntegralCurve_of_contMDiffAt (x := z) isPreconnected_Ici

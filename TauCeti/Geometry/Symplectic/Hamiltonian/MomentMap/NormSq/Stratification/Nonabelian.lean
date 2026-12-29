@@ -257,13 +257,14 @@ theorem closure_negGradientStableSet_subset (p : M) :
   intro x hx
   obtain ⟨q, hq, hxS, hxq⟩ :=
     h.exists_mem_criticalPoints_mem_negGradientStableSet hσ hG hK hKpos hKG x
-  have hxI := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hq hxq
+  have hxI := (mem_negGradientStableSet.mp hxS).1
   -- Along the trajectory through `x`, `f` stays at least its value `f p` on the orbit of `μ p`.
   have hle : momentNormSq μ K p ≤ momentNormSq μ K q :=
     le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet
       ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp))
-      (fun y hy ↦ by exact (h.momentNormSq_eq_of_orbitRel_mk_eq hKG hy.1).ge) hx hxI
-      hxq.mapClusterPt
+      (fun y hy ↦ by
+        exact (h.momentNormSq_eq_of_orbitRel_mk_eq hKG
+          (mem_singleton_iff.mp (mem_preimage.mp hy.1))).ge) hx hxI hxq.mapClusterPt
   exact mem_biUnion hq (mem_iUnion.2 ⟨hle, hxS⟩)
 
 /-- **The union of the strata of bounded critical value is open.** In the setting of

@@ -113,7 +113,7 @@ depend on `p`. Then the trajectory converges to a critical point in `K`
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`), and with exponent
 `1 / 2` it does so exponentially fast, in the namespace `TauCeti`
 (`exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`).
-For a boundaryless model, this applies when every critical point in `K` is nondegenerate
+This applies when every critical point in `K` is nondegenerate
 (`TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`). In
 particular every forward negative gradient trajectory of a proper Morse function bounded below
 converges exponentially fast to a critical point
@@ -171,7 +171,7 @@ boundary and do not require forward existence.
   theorem, a maximal trajectory converges to a cluster point near which a Łojasiewicz inequality
   holds with `c > 0` and `θ < 1`, even if the maximal interval misses a nonnegative time.
 
-The next two results assume `BoundarylessManifold I M`.
+The last four results assume `BoundarylessManifold I M`.
 
 * `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`: a forward trajectory
   trapped in a compact set near whose critical points a Łojasiewicz inequality with some
@@ -180,9 +180,6 @@ The next two results assume `BoundarylessManifold I M`.
   in `TauCeti`: a forward trajectory trapped in a compact set `K` converges exponentially fast
   to a critical point in `K` if the square-gradient inequality (exponent `1 / 2`) holds near
   each critical point in `K`.
-
-The last two results assume a boundaryless model (`I.Boundaryless`).
-
 * `TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:
   the same conclusion for a forward trajectory trapped in a compact set `K`, assuming that
   every critical point in `K` is nondegenerate. This implies the square-gradient inequality.
@@ -748,6 +745,8 @@ theorem exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
 
 end Square
 
+/-! ### Trapped trajectories and proper Morse functions -/
+
 variable [BoundarylessManifold I M]
 
 /-- **A trapped trajectory converges to a critical point with a Łojasiewicz inequality.** If the
@@ -799,26 +798,13 @@ theorem
     exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient (hloj p hpc)
       hconv.mapClusterPt hf⟩
 
-end Maximal
-
-/-! ### Trapped trajectories and proper Morse functions -/
-
-section Trapped
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  {f : M → ℝ} {x : M} {K : Set M}
-
 /-- **A trapped trajectory converges exponentially fast.** If the forward part of the maximal
 integral curve `γ` of `-grad f` through `x` stays in a compact set `K` all of whose critical points
 are nondegenerate, then `γ` converges to a critical point `p` in `K`, and the Riemannian distance
 from `γ t` to `p` is at most `C * exp (-μ * t)` for some `μ, C > 0` and all large `t`. The metric is
 an arbitrary `C¹` metric, `M` need not be compact, and the limit may be a saddle. -/
 theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hK : IsCompact K)
+    {K : Set M} (hf : ContMDiff I 𝓘(ℝ) 2 f) (hK : IsCompact K)
     (hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) K)
     (hnd : ∀ y ∈ criticalPoints I f ∩ K, IsManifoldNondegenerateCriticalPoint I f y) :
@@ -857,6 +843,6 @@ theorem IsMorse.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCur
       fun _ hy ↦ hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hy.1
   exact ⟨p, hp.1, h⟩
 
-end Trapped
+end Maximal
 
 end TauCeti

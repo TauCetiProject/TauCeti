@@ -640,19 +640,18 @@ theorem Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [Complete
 namespace TauCeti
 
 omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
-/-- **A maximal integral curve that converges to a zero of the field is defined for all positive
-time.** If the maximal integral curve of `v` through `x` converges to a point `p` with `v p = 0` as
-`t → ∞`, then the maximal interval of existence contains every `t ≥ 0`. -/
-theorem Ici_subset_maximalIntegralCurveInterval_of_tendsto {p : M} (hvp : v p = 0)
-    (hconv : Tendsto (maximalIntegralCurve v x) atTop (𝓝 p)) :
+/-- **A maximal integral curve with a zero of the field as a forward cluster point exists
+for all nonnegative time.** Otherwise the curve is eventually constant at its initial point
+`x`, so the cluster point must be `x` and the constant solution gives global existence. -/
+theorem Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt {p : M} (hvp : v p = 0)
+    (hp : MapClusterPt p atTop (maximalIntegralCurve v x)) :
     Ici 0 ⊆ maximalIntegralCurveInterval v x := by
   have : T1Space M := I.t1Space M
   by_contra hsub
-  have hxp : x = p := tendsto_const_nhds_iff.mp
-    (hconv.congr' (maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hsub))
-  subst hxp
-  -- The constant curve at the zero `x` of `v` is a global integral curve, so the maximal interval
-  -- is all of `ℝ`, a contradiction.
+  have heq := maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hsub
+  have hpx : p ∈ ({x} : Set M) := isClosed_singleton.mem_of_mapClusterPt hp
+    (heq.mono fun _ ht ↦ mem_singleton_iff.mpr ht)
+  rw [mem_singleton_iff.mp hpx] at hvp
   exact hsub ((isMIntegralCurve_const hvp).maximalIntegralCurveInterval_eq_univ rfl ▸ subset_univ _)
 
 end TauCeti

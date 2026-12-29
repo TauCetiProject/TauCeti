@@ -242,8 +242,8 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have hrev : ∀ t ≤ 0, maximalIntegralCurve (-mgradient I f) x t =
       maximalIntegralCurve (-mgradient I (-f)) x (-t) := fun t ht ↦ by
     simpa only [neg_neg] using maximalIntegralCurve_neg_mgradient_neg_of_nonpos (f := -f) hf2.neg
-      (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto
-        ((h.neg.isNondegenerateCriticalSubmanifold a).mem_criticalPoints s) hlim) ht
+      (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt
+        ((h.neg.isNondegenerateCriticalSubmanifold a).mem_criticalPoints s) hlim.mapClusterPt) ht
   refine ⟨a, s, (hlim.comp tendsto_neg_atBot_atTop).congr' ?_, μ, hμ, C, hC, ?_⟩
   · filter_upwards [eventually_le_atBot 0] with t ht using (hrev t ht).symm
   · filter_upwards [tendsto_neg_atBot_atTop.eventually hrate, eventually_le_atBot 0] with t ht ht0

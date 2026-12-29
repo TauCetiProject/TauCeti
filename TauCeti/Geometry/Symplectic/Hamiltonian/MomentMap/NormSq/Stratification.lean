@@ -153,7 +153,7 @@ theorem closure_negGradientStableSet_subset (ν : Module.Dual ℝ (GroupLieAlgeb
           (μ ⁻¹' {ν'} ∩ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) := by
   intro x hx
   obtain ⟨p, hp, hxS, hxp⟩ := h.exists_mem_criticalPoints_mem_negGradientStableSet hσ hG T x
-  have hxI := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hxp
+  have hxI := (mem_negGradientStableSet.mp hxS).1
   -- Along the trajectory through `x`, `f` stays at least its value `‖T ν‖²` on `μ⁻¹(ν)`.
   have hle : ‖T ν‖ ^ 2 ≤ ‖T (μ p)‖ ^ 2 :=
     le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet

@@ -70,8 +70,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   gradient equation is the maximal trajectory if `f` is C² along that orbit.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
   a critical point where `f` is `C²` is fixed if its own orbit solves the gradient equation.
-* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
-  trajectory converging to a critical point exists for all positive time.
+* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt`: a forward
+  trajectory with a critical cluster point exists for all nonnegative time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
   `TauCeti.tendsto_comp_maximalIntegralCurve_neg_mgradient`: if `γ` exists for every `t ≥ 0` and
   has a cluster point `p` as `t → ∞`, then `f (γ t) ≥ f p` for `t ≥ 0` and `f (γ t) → f p`.
@@ -300,15 +300,15 @@ omit hx hc
 
 omit [T2Space M] [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
-/-- **A forward trajectory converging to a critical point exists for all positive time.** If the
-maximal integral curve of `-grad f` through `x` converges to a critical point `p` of `f`, it is
-defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
-theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto [IsManifold I 1 M]
+/-- **A forward trajectory with a critical cluster point exists for all nonnegative time.**
+If a critical point `p` of `f` is a cluster point of the maximal integral curve of `-grad f`
+through `x` as `t → ∞`, the curve is defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
+theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt [IsManifold I 1 M]
     {p : M} (hp : p ∈ criticalPoints I f)
-    (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
+    (hcl : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
     Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
-  Ici_subset_maximalIntegralCurveInterval_of_tendsto
-    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hconv
+  Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hcl
 
 /-- **The value at an ω-limit point bounds `f` from below along the trajectory.** If the maximal
 integral curve `γ` of `-grad f` through `x` exists for all positive time and `z` is a cluster point
@@ -478,7 +478,8 @@ theorem mem_negGradientStableSet_of_tendsto {p : M} (hpC : p ∈ C)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
     x ∈ negGradientStableSet I f C :=
   mem_negGradientStableSet.2
-    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv, p, hpC, hconv⟩
+    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt hp hconv.mapClusterPt,
+      p, hpC, hconv⟩
 
 /-- The stable sets of two disjoint sets are disjoint: a trajectory has at most one limit. -/
 theorem disjoint_negGradientStableSet [T2Space M] {D : Set M} (h : Disjoint C D) :
@@ -493,11 +494,9 @@ omit [T2Space M] [BoundarylessManifold I M] in
 `C²` at each point of `C`. Every trajectory through such a point is constant. -/
 theorem subset_negGradientStableSet {C : Set M} (hf : ∀ p ∈ C, ContMDiffAt I 𝓘(ℝ) 2 f p)
     (hC : C ⊆ criticalPoints I f) : C ⊆ negGradientStableSet I f C := fun p hp ↦
-  have hconv : Tendsto (maximalIntegralCurve (-mgradient I f) p) atTop (𝓝 p) :=
-    tendsto_const_nhds.congr fun t ↦
-      ((hf p hp).maximalIntegralCurve_neg_mgradient_eq_self (hC hp) t).symm
-  ⟨Ici_subset_maximalIntegralCurveInterval_of_tendsto
-    (neg_mgradient_eq_zero_of_mem_criticalPoints (hC hp)) hconv, p, hp, hconv⟩
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  mem_negGradientStableSet_of_tendsto hp (hC hp) (tendsto_const_nhds.congr fun t ↦
+    ((hf p hp).maximalIntegralCurve_neg_mgradient_eq_self (hC hp) t).symm)
 
 /-- **Trajectories through the closure of a stable set stay above its level.** For a `C²` function
 `f` and a `C¹` metric, if `f ≥ b` on `C`, then along the trajectory of `-grad f` through any point
