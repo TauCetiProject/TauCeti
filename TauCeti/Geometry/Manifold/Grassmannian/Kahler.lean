@@ -29,35 +29,30 @@ variable {r N m : ℕ}
 
 /-- The pullback of the Fubini–Study form along the Plücker embedding of the complex
 Grassmannian, with its Plücker coordinates numbered by `d`. -/
-noncomputable def pluckerKahlerForm (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
+noncomputable def _root_.Equiv.pluckerKahlerForm (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
     SmoothTwoForm 𝓘(ℝ, Fin r → Fin (N - r) → ℂ) (finiteGrassmannian ℂ r N) :=
   SmoothForm.mpullback (Projectivization.reindex ℂ d ∘ pluckerMap)
-    (contMDiff_reindex_pluckerMap_real d)
+    (d.contMDiff_reindex_pluckerMap_real ∞)
     (ComplexProjectiveSpace.projectivizationFubiniStudyForm m)
 
 /-- The Plücker form is the pullback of the Fubini–Study form. -/
-theorem pluckerKahlerForm_def (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
-    pluckerKahlerForm d = SmoothForm.mpullback (Projectivization.reindex ℂ d ∘ pluckerMap)
-      (contMDiff_reindex_pluckerMap_real d)
+theorem _root_.Equiv.pluckerKahlerForm_def (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
+    d.pluckerKahlerForm = SmoothForm.mpullback (Projectivization.reindex ℂ d ∘ pluckerMap)
+      (d.contMDiff_reindex_pluckerMap_real ∞)
       (ComplexProjectiveSpace.projectivizationFubiniStudyForm m) :=
   (rfl)
 
 /-- The Plücker form is Kähler for the complex structure of the graph atlas. -/
-theorem isKahler_pluckerKahlerForm (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
-    (pluckerKahlerForm d).IsKahler
+theorem _root_.Equiv.isKahler_pluckerKahlerForm (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
+    (d.pluckerKahlerForm).IsKahler
       (SmoothAlmostComplexStructure.ofComplexManifold (Fin r → Fin (N - r) → ℂ)
         (finiteGrassmannian ℂ r N)) := by
-  rw [pluckerKahlerForm_def]
-  have h := (isSmoothEmbedding_reindex_pluckerMap (𝕜 := ℂ) d
-    (n := ∞) (by simp)).isImmersion
+  rw [d.pluckerKahlerForm_def]
+  have h := (d.isSmoothEmbedding_reindex_pluckerMap (𝕜 := ℂ) ∞).isImmersion
   have hd := h.contMDiff.mdifferentiable (by simp)
   refine (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm m)
-    |>.mpullback_ofComplexManifold (contMDiff_reindex_pluckerMap_real d) hd fun V ↦ ?_
-  have hdiff : MDifferentiableAt 𝓘(ℂ, Fin r → Fin (N - r) → ℂ) 𝓘(ℂ, Fin m → ℂ)
-      (Projectivization.reindex ℂ d ∘ pluckerMap) V := hd V
-  intro u v huv
-  exact h.mfderiv_injective (by simp) V
-    ((hdiff.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ u).symm.trans
-      (huv.trans (hdiff.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v)))
+    |>.mpullback_ofComplexManifold (d.contMDiff_reindex_pluckerMap_real ∞) hd fun V ↦ ?_
+  have hinj := TauCeti.injective_mfderiv_restrictScalars ℝ (h.mfderiv_injective (by simp) V)
+  rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hinj
 
 end TauCeti.finiteGrassmannian

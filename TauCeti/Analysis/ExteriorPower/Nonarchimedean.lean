@@ -53,7 +53,8 @@ theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
     v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
   classical
   by_cases he : Function.Injective e
-  · obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := K) ⟨e, he⟩
+  · obtain ⟨σ, hσ⟩ :=
+      (⟨e, he⟩ : Fin p ↪ ι).exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := K)
     have hdet := hσ x
     simp only [Function.Embedding.coeFn_mk] at hdet
     rw [hdet, ← zsmul_eq_mul, ← Units.smul_def, v.map_units_int_smul]

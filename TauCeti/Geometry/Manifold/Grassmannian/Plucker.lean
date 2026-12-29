@@ -12,7 +12,7 @@ public import TauCeti.Topology.Grassmannian.Plucker
 
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Logic.Function.Update
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Topology.Grassmannian.Orthonormal
 
 /-!
@@ -44,23 +44,6 @@ section NormedField
 
 variable [NontriviallyNormedField 𝕜]
 
-private theorem reindex_pluckerMap_orderedGraph (e : Fin (r + q) ≃ Fin N)
-    (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) (A : Matrix (Fin r) (Fin q) 𝕜) :
-    let v := plucker (fun i ↦ (graphFrame A).val i ∘ e.symm) ∘ d.symm
-    ∃ hv : v ≠ 0, Projectivization.reindex 𝕜 d (pluckerMap (orderedGraph e A)) =
-      Projectivization.mk 𝕜 v hv := by
-  have hframe : ⇑(LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm) ∘ (graphFrame A).val =
-      fun i ↦ (graphFrame A).val i ∘ e.symm := by
-    funext i j
-    simp only [Function.comp_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
-  simp only [orderedGraph_eq_frameSpan, pluckerMap_frameSpan, Projectivization.reindex_mk,
-    finiteFullRankFrame.coe_map, LinearEquiv.coe_toLinearMap, hframe]
-  have hLI := (finiteFullRankFrame.map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap
-    (LinearEquiv.injective _) (graphFrame A)).property
-  rw [finiteFullRankFrame.coe_map, LinearEquiv.coe_toLinearMap, hframe] at hLI
-  exact ⟨fun h ↦ (plucker_ne_zero_iff _).2 hLI (d.symm.surjective.injective_comp_right h),
-    trivial⟩
-
 private theorem contDiff_plucker_graphFrame (e : Fin (r + q) ≃ Fin N)
     (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) (n : ℕ∞ω) :
     ContDiff 𝕜 n (fun A : Fin r → Fin q → 𝕜 ↦
@@ -71,7 +54,7 @@ private theorem contDiff_plucker_graphFrame (e : Fin (r + q) ≃ Fin N)
 
 /-- In any indexing of the Plücker coordinates by a finite initial segment, the
 Plücker map is `C^n` for every `n` in the standard projective atlas. -/
-theorem contMDiff_reindex_pluckerMap (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1))
+theorem _root_.Equiv.contMDiff_reindex_pluckerMap (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1))
     (n : ℕ∞ω) :
     ContMDiff 𝓘(𝕜, Fin r → Fin (N - r) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) n
       (Projectivization.reindex 𝕜 d ∘ pluckerMap) := by
@@ -82,70 +65,9 @@ theorem contMDiff_reindex_pluckerMap (d : Set.powersetCard (Fin N) r ≃ Fin (m 
       ((contMDiffOn_orderedGraphChart e n).contMDiffAt
         ((orderedGraphChart e).open_source.mem_nhds he))) ?_
   filter_upwards [(orderedGraphChart e).open_source.mem_nhds he] with W hW
-  obtain ⟨hv, h⟩ := reindex_pluckerMap_orderedGraph e d (Matrix.of (orderedGraphChart e W))
+  obtain ⟨hv, h⟩ := e.reindex_pluckerMap_orderedGraph d (Matrix.of (orderedGraphChart e W))
   rw [← orderedGraphChart_symm_apply, (orderedGraphChart e).left_inv hW] at h
   exact ⟨hv, h⟩
-
-private def pivotEmbedding (e : Fin (r + q) ≃ Fin N) : Fin r ↪ Fin N :=
-  (Fin.castAddEmb q).trans e.toEmbedding
-
-private def replacementEmbedding (e : Fin (r + q) ≃ Fin N) (i : Fin r) (j : Fin q) :
-    Fin r ↪ Fin N where
-  toFun := e ∘ Function.update (Fin.castAdd q) i (Fin.natAdd r j)
-  inj' := by
-    apply e.injective.comp
-    refine Set.injOn_univ.mp (Set.injOn_update_of_injOn_diff
-      (Fin.castAddEmb q).injective.injOn fun a _ _ hab ↦ ?_)
-    have h := congrArg Fin.val hab
-    simp only [Fin.val_natAdd, Fin.val_castAdd] at h
-    omega
-
-private theorem det_submatrix_graphFrame_replacement (e : Fin (r + q) ≃ Fin N)
-    (A : Matrix (Fin r) (Fin q) 𝕜) (i : Fin r) (j : Fin q) :
-    ((Matrix.of (fun k ↦ (graphFrame A).val k ∘ e.symm)).submatrix id
-        (replacementEmbedding e i j)).det = A i j := by
-  have h : (Matrix.of (fun k ↦ (graphFrame A).val k ∘ e.symm)).submatrix id
-      (replacementEmbedding e i j) = Matrix.updateCol 1 i (A.col j) := by
-    ext a b
-    by_cases hb : b = i
-    · subst b
-      simp [replacementEmbedding, graphFrame_natAdd]
-    · simp [replacementEmbedding, hb, graphFrame_castAdd, Matrix.one_apply,
-        Pi.single_apply, eq_comm]
-  rw [h, ← Matrix.cramer_apply, Matrix.cramer_one]
-  rfl
-
--- The signs depend only on the ordering of the columns, so the same linear
--- reading of the normalized coordinates works for every graph in the chart.
-private theorem exists_plucker_graphFrame_reading (e : Fin (r + q) ≃ Fin N)
-    (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
-    ∃ (p : Fin (m + 1)) (s : Fin r → Fin q → Fin (m + 1)) (c : Fin r → Fin q → 𝕜),
-      ∀ A : Matrix (Fin r) (Fin q) 𝕜,
-        let v := plucker (fun i ↦ (graphFrame A).val i ∘ e.symm) ∘ d.symm
-        v p ≠ 0 ∧ ∀ i j, c i j * (v (s i j) / v p) = A i j := by
-  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker
-    (R := 𝕜) (pivotEmbedding e)
-  choose τ hτ using fun i j ↦ Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker
-    (R := 𝕜) (replacementEmbedding e i j)
-  refine ⟨d (Set.powersetCard.ofFinEmb r (Fin N) (pivotEmbedding e)),
-    fun i j ↦ d (Set.powersetCard.ofFinEmb r (Fin N) (replacementEmbedding e i j)),
-    fun i j ↦ (τ i j).sign * (σ.sign : 𝕜)⁻¹, fun A ↦ ?_⟩
-  simp only [Function.comp_apply, Equiv.symm_apply_apply]
-  have hbase : (Matrix.of (fun k ↦ (graphFrame A).val k ∘ e.symm)).submatrix id
-      (pivotEmbedding e) = 1 := by
-    ext a b
-    simp [pivotEmbedding, graphFrame_castAdd, Matrix.one_apply, Pi.single_apply, eq_comm]
-  have h₀ := hσ (Matrix.of (fun k ↦ (graphFrame A).val k ∘ e.symm))
-  rw [hbase, Matrix.det_one, Matrix.row_of] at h₀
-  have hp : plucker (fun i ↦ (graphFrame A).val i ∘ e.symm)
-      (Set.powersetCard.ofFinEmb r (Fin N) (pivotEmbedding e)) ≠ 0 := by
-    intro hp
-    rw [hp, mul_zero] at h₀
-    exact one_ne_zero h₀
-  refine ⟨hp, fun i j ↦ ?_⟩
-  rw [← det_submatrix_graphFrame_replacement e A i j, hτ i j]
-  simp only [Matrix.row_of, div_eq_mul_inv]
-  rw [mul_mul_mul_comm, ← mul_inv, ← h₀, inv_one, mul_one]
 
 private theorem exists_pluckerMap_localLeftInverse
     (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) (V : finiteGrassmannian 𝕜 r N)
@@ -155,7 +77,7 @@ private theorem exists_pluckerMap_localLeftInverse
         (Projectivization.reindex 𝕜 d (pluckerMap V)) ∧
       g ∘ Projectivization.reindex 𝕜 d ∘ pluckerMap =ᶠ[𝓝 V] id := by
   obtain ⟨e, he⟩ := exists_mem_orderedGraphChart_source V
-  obtain ⟨p, s, c, hread⟩ := exists_plucker_graphFrame_reading (𝕜 := 𝕜) e d
+  obtain ⟨p, s, c, hread⟩ := e.exists_plucker_graphFrame_reading (𝕜 := 𝕜) d
   let read : (Fin (m + 1) → 𝕜) → Fin r → Fin (N - r) → 𝕜 :=
     fun v i j ↦ c i j * v (s i j)
   have hreadSmooth : ContDiff 𝕜 n read := by
@@ -166,7 +88,7 @@ private theorem exists_pluckerMap_localLeftInverse
   have hgraph (A : Fin r → Fin (N - r) → 𝕜) :
       let x := Projectivization.reindex 𝕜 d (pluckerMap ((orderedGraphChart e).symm A))
       x ∈ Projectivization.affineOpen p ∧ read (normalize x) = A := by
-    obtain ⟨hv, hx⟩ := reindex_pluckerMap_orderedGraph e d (Matrix.of A)
+    obtain ⟨hv, hx⟩ := e.reindex_pluckerMap_orderedGraph d (Matrix.of A)
     rw [orderedGraphChart_symm_apply, hx]
     obtain ⟨hp, hA⟩ := hread (Matrix.of A)
     refine ⟨(Projectivization.mk_mem_affineOpen_iff _ _ _).2 hp, ?_⟩
@@ -191,25 +113,30 @@ end NormedField
 variable [RCLike 𝕜]
 
 /-- The Plücker map is a `C^n` embedding in the standard projective atlas for
-every `n ≥ 1`. In particular it is a holomorphic embedding over `ℂ`. -/
-theorem isSmoothEmbedding_reindex_pluckerMap
-    (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) {n : ℕ∞ω} (hn : 1 ≤ n) :
+every regularity order. In particular it is a holomorphic embedding over `ℂ`. -/
+theorem _root_.Equiv.isSmoothEmbedding_reindex_pluckerMap
+    (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) (n : ℕ∞ω) :
     IsSmoothEmbedding 𝓘(𝕜, Fin r → Fin (N - r) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) n
       (Projectivization.reindex 𝕜 d ∘ pluckerMap) := by
-  refine ⟨?_, ((contMDiff_reindex_pluckerMap d n).continuous.isClosedEmbedding
-    ((Projectivization.reindex 𝕜 d).injective.comp pluckerMap_injective)).isEmbedding⟩
-  rw [isImmersion_iff_forall_isImmersionAt]
-  intro V
-  obtain ⟨g, hg, hgf⟩ := exists_pluckerMap_localLeftInverse d V n
-  have hn₀ := ENat.one_le_iff_ne_zero_withTop.mp hn
-  exact (contMDiff_reindex_pluckerMap d n).contMDiffOn.isImmersionAt_of_comp_eventuallyEq_id
-    isOpen_univ (mem_univ V) hn (hg.mdifferentiableAt hn₀) hgf
+  have hf := d.contMDiff_reindex_pluckerMap (𝕜 := 𝕜) ω
+  have h : IsSmoothEmbedding 𝓘(𝕜, Fin r → Fin (N - r) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) ω
+      (Projectivization.reindex 𝕜 d ∘ pluckerMap) := by
+    refine ⟨?_, (hf.continuous.isClosedEmbedding
+      ((Projectivization.reindex 𝕜 d).injective.comp pluckerMap_injective)).isEmbedding⟩
+    rw [isImmersion_iff_forall_isImmersionAt]
+    intro V
+    obtain ⟨g, hg, hgf⟩ := exists_pluckerMap_localLeftInverse d V ω
+    exact hf.contMDiffOn.isImmersionAt_of_comp_eventuallyEq_id
+      isOpen_univ (mem_univ V) (by simp) (hg.mdifferentiableAt (by simp)) hgf
+  exact h.of_le le_top
 
-/-- The reindexed Plücker map of a complex Grassmannian is smooth over the reals. -/
-theorem contMDiff_reindex_pluckerMap_real (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) :
-    ContMDiff 𝓘(ℝ, Fin r → Fin (N - r) → ℂ) 𝓘(ℝ, Fin m → ℂ) ∞
+/-- The reindexed Plücker map of a complex Grassmannian is `C^n` over the reals
+for every regularity order. -/
+theorem _root_.Equiv.contMDiff_reindex_pluckerMap_real
+    (d : Set.powersetCard (Fin N) r ≃ Fin (m + 1)) (n : ℕ∞ω) :
+    ContMDiff 𝓘(ℝ, Fin r → Fin (N - r) → ℂ) 𝓘(ℝ, Fin m → ℂ) n
       (Projectivization.reindex ℂ d ∘ pluckerMap) := by
   simpa only [modelWithCornersSelf_restrictScalars] using
-    (contMDiff_reindex_pluckerMap (𝕜 := ℂ) d ∞).restrictScalars ℝ
+    (d.contMDiff_reindex_pluckerMap (𝕜 := ℂ) n).restrictScalars ℝ
 
 end TauCeti.finiteGrassmannian
