@@ -15,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
+import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 
 /-!
 # The topological specialization of rational series
@@ -170,16 +171,12 @@ theorem C_mem_regularRationalSeries (c : ℤ[T;T⁻¹]) :
 theorem X_mem_regularRationalSeries : PowerSeries.X ∈ regularRationalSeries := by
   simpa using coe_mem_regularRationalSeries Polynomial.X
 
-/-- The inclusion of the polynomials in `T` into the power series, as a ring homomorphism, is
-injective. -/
-private theorem coeToPowerSeries_ringHom_injective : Function.Injective
-    (Polynomial.coeToPowerSeries.ringHom : ℤ[T;T⁻¹][X] →+* ℤ[T;T⁻¹]⟦X⟧) := fun P Q h ↦
-  Polynomial.coe_injective _ (by simpa only [Polynomial.coeToPowerSeries.ringHom_apply] using h)
-
 /-- The topological specialization `q = 1`, `T = q ^ (-s)` of regular rational series, with values
 in `ℚ(s)`: the constant term in `h` of the expansion under `q = 1 + h`, `T = (1 + h) ^ (-s)`. -/
 noncomputable def topologicalSpecialization : regularRationalSeries →+* RatFunc ℚ :=
-  PowerSeries.constantCoeff.comp (RingHom.regularFractionsMap coeToPowerSeries_ringHom_injective
+  PowerSeries.constantCoeff.comp (RingHom.regularFractionsMap
+    (fun _ _ h ↦ Polynomial.coe_injective _ <| by
+      simpa only [Polynomial.coeToPowerSeries.ringHom_apply] using h)
     zetaDenominators_le_comap)
 
 /-- The topological specialization of `P / D` is the constant term of the quotient `g` of the
@@ -221,12 +218,10 @@ private theorem exists_mul_eq {a : ℕ} (ha : a ≠ 0) (b : ℤ) :
           (Polynomial.C (LaurentPolynomial.T b) * Polynomial.X ^ a)) ∧
       PowerSeries.constantCoeff g = 1 / ((a : RatFunc ℚ) * RatFunc.X - (b : RatFunc ℚ)) := by
   set c : RatFunc ℚ := (b : RatFunc ℚ) - (a : RatFunc ℚ) * RatFunc.X with hc
-  obtain ⟨u, hu⟩ : PowerSeries.X ∣ binomialSeries (RatFunc ℚ) c - 1 :=
-    PowerSeries.X_dvd_iff.2 (by simp)
-  have hu0 : PowerSeries.constantCoeff u = c := by
-    have := congrArg (PowerSeries.coeff 1) hu
-    rw [← zero_add 1, PowerSeries.coeff_succ_X_mul] at this
-    simpa [PowerSeries.coeff_one] using this.symm
+  set u := PowerSeries.binomialCyclotomicSeries (RatFunc ℚ) c
+  have hu : PowerSeries.X * u = binomialSeries (RatFunc ℚ) c - 1 :=
+    PowerSeries.X_mul_binomialCyclotomicSeries c
+  have hu0 : PowerSeries.constantCoeff u = c := by simp [u]
   have hc0 : PowerSeries.constantCoeff u ≠ 0 := by
     rw [hu0, hc, sub_ne_zero]
     exact (sub_ne_zero.1 (RatFunc.natCast_mul_X_sub_intCast_ne_zero ha b)).symm
@@ -236,7 +231,7 @@ private theorem exists_mul_eq {a : ℕ} (ha : a ≠ 0) (b : ℤ) :
   refine ⟨-(binomialSeries (RatFunc ℚ) c * u⁻¹), ?_, ?_⟩
   · rw [map_sub, map_one, map_mul _ (Polynomial.C _) (_ * _), h1, expansionAtOne_C_T_mul_X_pow,
       ← hc]
-    linear_combination (binomialSeries (RatFunc ℚ) c * u⁻¹) * hu +
+    linear_combination -(binomialSeries (RatFunc ℚ) c * u⁻¹) * hu +
       PowerSeries.X * binomialSeries (RatFunc ℚ) c * PowerSeries.mul_inv_cancel u hc0
   · rw [map_neg, map_mul, PowerSeries.constantCoeff_inv, hu0,
       PowerSeries.binomialSeries_constantCoeff, one_mul, ← inv_neg, hc, neg_sub, one_div]
