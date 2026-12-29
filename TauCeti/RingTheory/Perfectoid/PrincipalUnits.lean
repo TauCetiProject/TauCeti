@@ -180,6 +180,8 @@ theorem isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq {A : Type*} [No
     exact (norm_mul_le _ _).trans_lt <|
       (mul_le_of_le_one_right (norm_nonneg _) ((hO _).mp (b ^ (p - 1) * x).property)).trans_lt hb
   obtain ⟨z, -, -, hz, -⟩ := exists_add_one_pow_eq hO hA hpA hroot hbx
-  exact IsIntegrallyClosedIn.exists_pow_dvd_sub_pow_of_add_one_pow_eq Fact.out hbu hbp hz
+  obtain ⟨w, hw⟩ := IsIntegrallyClosedIn.exists_mul_dvd_sub_pow_of_add_one_pow_eq Fact.out hbu
+    (by rwa [two_mul, pow_add] at hbp) hz
+  exact ⟨w, (dvd_mul_left _ _).trans hw⟩
 
 end TauCeti.Perfectoid

@@ -178,7 +178,8 @@ which is ind-étale over `R`. If the localization of `R` at the prime under the 
 @[stacks 06DI "for local rings ind-étale over a normal ring"]
 theorem isIntegrallyClosed_of_isLocalRing : IsIntegrallyClosed A := by
   have := isDomain_of_isLocalRing R A
-  refine IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero fun {p} hp {a b} _ hab ↦ ?_
+  refine TauCeti.isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr
+    fun {p} hp {a b} _ hab ↦ ?_
   -- The equation already holds at an étale stage `g : D → A`, where it is resolved.
   obtain ⟨D, _, _, _, g, q, u, v, hq, rfl, rfl, huv⟩ :=
     exists_etale_eval_scaleRoots_eq_zero (R := R) hp hab
