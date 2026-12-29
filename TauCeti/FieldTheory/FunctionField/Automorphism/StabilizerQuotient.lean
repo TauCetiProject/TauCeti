@@ -214,10 +214,10 @@ variable {m : ℕ}
 
 /-- The linear automorphism of `L(nW)` attached to the scalar matrix `a` in any basis is the
 image of `(a, 1)`. -/
-theorem toLin'_scalar_eq_pluricanonicalScalarHom (n : ℕ)
-    (b : Module.Basis (Fin m) k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)))
+theorem toLin'_scalar_eq_pluricanonicalScalarHom {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ)
+    (b : Module.Basis ι k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)))
     (a : kˣ) :
-    Matrix.GeneralLinearGroup.toLin' b (Matrix.GeneralLinearGroup.scalar (Fin m) a) =
+    Matrix.GeneralLinearGroup.toLin' b (Matrix.GeneralLinearGroup.scalar ι a) =
       pluricanonicalScalarHom hF hex hmem hω n (a, 1) := by
   refine Units.ext ?_
   rw [b.coe_toLin', coe_pluricanonicalScalarHom_apply, map_one, Module.End.one_eq_id,
@@ -280,11 +280,6 @@ theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar (n : ℕ)
   -- the points of `T` map onto `Aut(F / k)`
   let θ : T →* (F ≃ₐ[k] F) := (pluricanonicalAutHom hF hex hmem hω n hdeg).comp
     (ψ.subgroupComap _)
-  -- `θ` sends a point whose automorphism is `a • ρₙ(σ)` to `σ`
-  have hθ (g : T) (x : kˣ × (F ≃ₐ[k] F))
-      (hgx : ψ g = pluricanonicalScalarHom hF hex hmem hω n x) : θ g = x.2 := by
-    rw [← pluricanonicalAutHom_apply_pluricanonicalScalarHom hF hex hmem hω n hdeg x]
-    exact congrArg (pluricanonicalAutHom hF hex hmem hω n hdeg) (Subtype.ext hgx)
   have hsurj : Function.Surjective θ :=
     (pluricanonicalAutHom_surjective hF hex hmem hω n hdeg).comp
       (ψ.subgroupComap_surjective _
@@ -295,7 +290,8 @@ theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar (n : ℕ)
     have hga : ψ g = pluricanonicalScalarHom hF hex hmem hω n (a, 1) := by
       simp only [ψ, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, pointsMulEquiv_apply, ha]
       exact toLin'_scalar_eq_pluricanonicalScalarHom hF hex hmem hω n b a
-    exact hθ g (a, 1) hga
+    exact (pluricanonicalAutHom_eq_one_iff hF hex hmem hω n hdeg ((ψ.subgroupComap _) g)).2
+      ⟨a, hga.symm⟩
   have : θ.ker.FiniteIndex := Subgroup.finiteIndex_of_le hker
   exact Finite.of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective θ hsurj).toEquiv
 
