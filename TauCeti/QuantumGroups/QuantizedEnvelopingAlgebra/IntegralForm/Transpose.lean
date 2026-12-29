@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
 
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
 /-!
@@ -59,25 +60,20 @@ variable (D R) in
 /-- The anti-involution `reverse` of `U_R`, which fixes the `Eᵢ^(n)` and the `Fᵢ^(n)` and sends
 `K_y` to `K_(-y)`. -/
 def specializedReverse : IntegralFormBaseChange D R ≃ₐ[R] (IntegralFormBaseChange D R)ᵐᵒᵖ :=
-  (Algebra.TensorProduct.congr (AlgEquiv.toOpposite R R) (integralFormReverse D K₀)).trans
-    (Algebra.TensorProduct.opAlgEquiv ℤ[T;T⁻¹] R R (integralForm D K₀))
+  (integralFormReverse D K₀).baseChangeOp R
 
 /-- The anti-involution `reverse` of `U_R` sends `r ⊗ x` to `r ⊗ x'`, where `x'` is the image of `x`
 under `reverse`. -/
 @[simp]
 theorem specializedReverse_tmul (r : R) (x : integralForm D K₀) :
-    specializedReverse D R (r ⊗ₜ x) = op (r ⊗ₜ (integralFormReverse D K₀ x).unop) := by
-  simp [specializedReverse]
+    specializedReverse D R (r ⊗ₜ x) = op (r ⊗ₜ (integralFormReverse D K₀ x).unop) :=
+  AlgEquiv.baseChangeOp_tmul _ R r x
 
 /-- Applying `reverse` twice gives the identity of `U_R`. -/
 @[simp]
 theorem specializedReverse_unop_specializedReverse (u : IntegralFormBaseChange D R) :
-    specializedReverse D R (specializedReverse D R u).unop = op u := by
-  induction u using TensorProduct.inductionOn with
-  | add u u' hu hu' => rw [map_add, unop_add, map_add, hu, hu', op_add]
-  | tmul r x =>
-    rw [specializedReverse_tmul, unop_op, specializedReverse_tmul,
-      integralFormReverse_unop_integralFormReverse, unop_op]
+    specializedReverse D R (specializedReverse D R u).unop = op u :=
+  AlgEquiv.baseChangeOp_unop_baseChangeOp R integralFormReverse_unop_integralFormReverse u
 
 /-- The anti-involution `reverse` of `U_R` fixes `Eᵢ^(n)`. -/
 @[simp]
