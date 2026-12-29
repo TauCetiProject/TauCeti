@@ -99,7 +99,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a tangent
 vector `v` of `S`, is `a ‖y‖²` for a scalar `a` depending on the point of `S`. -/
-private theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
+theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
     (fun y : F ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
       (∑ q, smoothTransition (q.endSign * (q.endCoord w).re - 1) * (c q / 2) *
         q.endAngularForm w v) * ‖y‖ ^ 2 := by
