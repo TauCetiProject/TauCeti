@@ -11,9 +11,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Monotone
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.Deriv.InjOn
@@ -51,14 +51,17 @@ On nonnegative rays, the substitution `u = r^p` for `p > 0` transports integrabi
 weight `r^(p - 1)` (`MeasureTheory.integrableOn_Ioi_comp_rpow_iff_of_pos`). Squaring gives
 the radial weight `r` (`MeasureTheory.integrableOn_Ioi_comp_sq_iff`).
 
-Two explicit substitutions in lower integrals over intervals are recorded as well: `s = ρ²` turns
-a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `(0, c)`
-(`MeasureTheory.setLIntegral_Ioo_ofReal_mul_comp_sq`), and the decreasing affine substitution
+Three explicit substitutions in lower integrals over intervals are recorded as well: `s = ρ²`
+turns a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `(0, c)`
+(`MeasureTheory.setLIntegral_Ioo_ofReal_mul_comp_sq`), the decreasing affine substitution
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
-(`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
-in polar coordinates. In Bochner integrals, the substitution `p = r (r + u)` turns `dr` into
-`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_self_mul_self_add`), and `x = e^{ct} - 1`
-with `c > 0` maps `(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
+(`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`), and `t = √(r² + q)` turns `dt` over
+`(√q, ∞)` into `r dr / √(r² + q)` over `(0, ∞)`
+(`MeasureTheory.setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add`). The first two are the
+radial steps of computing areas in polar coordinates. In Bochner integrals, the substitution
+`p = r (r + u)` turns `dr` into `dp / √(u² + 4p)`
+(`MeasureTheory.setIntegral_Ioi_comp_self_mul_self_add`), and `x = e^{ct} - 1` with `c > 0` maps
+`(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
 `MeasureTheory.integrableOn_Ioi_comp_exp_mul_sub_one_iff`).
 
 The substitution `u = c / t` exchanges `(a, b)` and `(c / b, c / a)` on an interval not
@@ -207,6 +210,42 @@ theorem setLIntegral_Ioo_comp_sub_mul_div {a b c : ℝ} (ha : 0 < a) (hb : 0 < b
   · congr 1
     field_simp
     ring
+
+/-- **The substitution `t = √(r² + q)`**: for every real `q` and any `J : ℝ → [0, ∞]`,
+`∫_(√q)^∞ J(t) dt = ∫_0^∞ J(√(r² + q)) r / √(r² + q) dr`. For `q < 0` the lower limit `√q` is `0`,
+and the integrand on the right is `0` where `r² + q ≤ 0`. -/
+theorem setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add (q : ℝ) (J : ℝ → ℝ≥0∞) :
+    ∫⁻ t in Ioi √q, J t =
+      ∫⁻ r in Ioi 0, ENNReal.ofReal (r / √(r ^ 2 + q)) * J √(r ^ 2 + q) := by
+  -- the substitution is injective where `r² + q > 0`, that is, on `(√(-q), ∞)`
+  have hpos {r : ℝ} (hr : r ∈ Ioi √(-q)) : 0 < r ^ 2 + q := by
+    linarith [(Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hr)).1 hr]
+  have himage : (fun r : ℝ ↦ √(r ^ 2 + q)) '' Ioi √(-q) = Ioi √q := by
+    ext t
+    constructor
+    · rintro ⟨r, hr, rfl⟩
+      have hr0 : 0 < r := (Real.sqrt_nonneg _).trans_lt hr
+      exact Real.sqrt_lt_sqrt_iff_of_pos (hpos hr) |>.2 (by linarith [pow_pos hr0 2])
+    · intro ht
+      have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
+      have hq : q < t ^ 2 := (Real.sqrt_lt' ht0).1 ht
+      refine ⟨√(t ^ 2 - q), Real.sqrt_lt_sqrt_iff_of_pos (sub_pos.2 hq) |>.2
+        (by linarith [pow_pos ht0 2]), ?_⟩
+      simp only [Real.sq_sqrt (sub_pos.2 hq).le, sub_add_cancel, Real.sqrt_sq ht0.le]
+  -- the integrand on the right vanishes on the rest of `(0, ∞)`
+  have hzero : ∫⁻ r in Ioi 0 \ Ioi √(-q), ENNReal.ofReal (r / √(r ^ 2 + q)) * J √(r ^ 2 + q) = 0 :=
+    setLIntegral_eq_zero (measurableSet_Ioi.diff measurableSet_Ioi) fun r hr ↦ by
+      have h : r ^ 2 + q ≤ 0 := by linarith [(Real.le_sqrt' hr.1).1 (not_lt.1 hr.2)]
+      simp [Real.sqrt_eq_zero_of_nonpos h]
+  rw [← lintegral_inter_add_sdiff _ (Ioi 0) (measurableSet_Ioi (a := √(-q))), hzero, add_zero,
+    inter_eq_right.2 (Ioi_subset_Ioi (Real.sqrt_nonneg _)), ← himage]
+  refine lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
+    (fun r hr ↦ ?_) (fun r hr s _ hrs ↦ ?_) J
+  · have h := ((hasDerivAt_pow 2 r).add_const q).sqrt (hpos hr).ne'
+    refine (h.congr_deriv ?_).hasDerivWithinAt
+    rw [Nat.cast_ofNat, pow_one, mul_div_mul_left _ _ two_ne_zero]
+  · have hr0 : 0 ≤ r := (Real.sqrt_nonneg _).trans (mem_Ioi.1 hr).le
+    exact Real.sqrt_le_sqrt (by gcongr)
 
 /-- **The substitution `p = r (r + u)`**, which maps the half-line where `r > 0` and `r + u > 0`
 onto `(0, ∞)`: `∫_{r > 0, r + u > 0} g (r (r + u)) dr = ∫_0^∞ g(p) / √(u² + 4p) dp`. -/

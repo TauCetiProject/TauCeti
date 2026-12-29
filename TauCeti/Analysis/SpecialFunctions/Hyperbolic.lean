@@ -26,7 +26,8 @@ and proves the two addition formulae `Real.sinh_add` and `Real.cosh_add`, but re
 `Real.tanh`; `Analysis/SpecialFunctions/Artanh.lean` inverts `Real.tanh` on `(-1, 1)` and proves
 that the inverse is strictly monotone, but does not state the monotonicity of `Real.tanh`
 itself, nor its continuity, smoothness, derivative or limits at `±∞`. This file supplies these,
-together with the identity `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the square of `Real.sinh (r / 2)`
+together with the identities `√(1 - tanh x ^ 2) = (cosh x)⁻¹` and `√(1 + sinh x ^ 2) = cosh x`, the
+square of `Real.sinh (r / 2)`
 in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
@@ -46,6 +47,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.abs_tanh` — `|tanh x| = tanh |x|`.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
+* `Real.sqrt_one_add_sinh_sq` — `√(1 + sinh x ^ 2) = cosh x`.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
@@ -375,6 +377,10 @@ theorem exists_abs_iteratedDeriv_succ_tanh_le (n : ℕ) :
   calc (1 - tanh x ^ 2) * |p.eval (tanh x)| ≤ 4 * exp (-(2 * |x|)) * C :=
         mul_le_mul (one_sub_tanh_sq_le x) (hb x) (abs_nonneg _) (by positivity)
     _ = 4 * C * exp (-(2 * |x|)) := by ring
+
+/-- `√(1 + sinh x ^ 2) = cosh x`. -/
+theorem sqrt_one_add_sinh_sq (x : ℝ) : √(1 + sinh x ^ 2) = cosh x := by
+  rw [← cosh_sq', sqrt_sq (cosh_pos x).le]
 
 /-- The square of `sinh (r / 2)` in terms of `exp (± r / 2)`:
 `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`. -/
