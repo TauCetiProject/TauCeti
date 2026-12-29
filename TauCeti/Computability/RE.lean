@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Computability.RE
 public import TauCeti.Data.Nat.Pairing
-import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Enumeration.Domain
 import TauCeti.Computability.Primrec.FiniteSet
 import TauCeti.Computability.Primrec.Pairing

@@ -11,15 +11,14 @@ import TauCeti.Examples.NumberTheory.Dioph.NormalForm
 /-!
 # Checks for effective polynomial coding and witness search
 
-These checks exercise `TauCeti.PolyExpr`, its canonical normalization, Mathlib's native
-primitive-recursive enumeration `Denumerable.ofNat (List ℕ)`, and `Dioph.rePred`:
+These checks exercise `TauCeti.PolyExpr`, its canonical normalization, zero-witness evaluation,
+and `Dioph.rePred`:
 
 * `X - 2` evaluates to `-2` at `0`, retaining signed integer coefficients.
 * `free X - witness Y` keeps the free and witness variable blocks distinct.
 * `PolyExpr.normalize` identifies `(X + 1) * (X - 1)` with `X * X - 1`.
-* `Denumerable.ofNat (List ℕ)` is primitive recursive (`Primrec.ofNat`), visits every finite
-  tuple (`Denumerable.ofNat_encode`), and in the zero-witness case (`m = 0`) visits `[]` at `0`
-  while `X₀ - 2` cuts out `{x | x 0 = 2}`.
+* In the zero-witness case (`m = 0`), `X₀ - 2` vanishes for some `y : Fin 0 → ℕ` exactly when
+  `x 0 = 2`.
 * The even natural numbers are recursively enumerable by `Dioph.rePred`.
 -/
 

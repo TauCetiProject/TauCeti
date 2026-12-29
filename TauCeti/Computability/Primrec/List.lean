@@ -8,7 +8,6 @@ module
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.Rotate
-public import Mathlib.Data.List.Sort
 public import TauCeti.Data.List.Sections
 
 /-!

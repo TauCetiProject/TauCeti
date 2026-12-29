@@ -10,7 +10,9 @@ public import TauCeti.Computability.Primrec.Int
 public import TauCeti.Computability.Primrec.List
 public import TauCeti.ModelTheory.Encoding.Term
 public import TauCeti.NumberTheory.Dioph.MvPolynomial
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Computability.Primrec.Basic
 
 /-!
@@ -75,6 +77,12 @@ def neg (e : PolyExpr α) : PolyExpr α :=
 /-- Syntactic subtraction of polynomial expressions. -/
 def sub (p q : PolyExpr α) : PolyExpr α :=
   add p (neg q)
+
+/-- Unfolding equation for syntactic negation `PolyExpr.neg`. -/
+theorem neg_def (e : PolyExpr α) : e.neg = mul (const (-1)) e := (rfl)
+
+/-- Unfolding equation for syntactic subtraction `PolyExpr.sub`. -/
+theorem sub_def (p q : PolyExpr α) : sub p q = add p (neg q) := (rfl)
 
 /-- Rename variables in a polynomial expression. -/
 def map (f : α → β) : PolyExpr α → PolyExpr β
@@ -384,20 +392,18 @@ theorem toEncodable_instPrimcodable [Primcodable α] :
   (rfl)
 
 /-- `PolyExpr.const` is primitive recursive. -/
-theorem primrec_const [Primcodable α] : Primrec (const (α := α)) := by
-  have hterm : Primrec fun c : ℤ => equivTerm (const c : PolyExpr α) :=
+theorem primrec_const [Primcodable α] : Primrec (const (α := α)) :=
+  (Primrec.of_equiv_iff equivTerm).1 <|
     Term.primrec_listEncode_iff.1 <|
       (Primrec.list_cons.comp
         (Primrec.sumInr.comp (Primrec.of_equiv_symm.comp Primrec.sumInl))
         (Primrec.const [])).of_eq fun c => by
           simp [Term.listEncode]
-  exact ((Primrec.of_equiv_symm (e := equivTerm)).comp hterm).of_eq fun c =>
-    equivTerm.symm_apply_apply (const c)
 
 /-- `PolyExpr.var` is primitive recursive. -/
 theorem primrec_var [Primcodable α] : Primrec (var (α := α)) :=
-  ((Primrec.of_equiv_symm (e := equivTerm)).comp Term.primrec_var).of_eq fun i =>
-    equivTerm_symm_var i
+  (Primrec.of_equiv_iff equivTerm).1 <|
+    Term.primrec_var.of_eq fun i => (equivTerm_var i).symm
 
 private theorem primrec₂_binop [Primcodable α] (b : Bool) :
     Primrec₂ fun p q : PolyExpr α =>
@@ -497,10 +503,9 @@ theorem _root_.Primrec₂.polyExpr_rec {σ : Type*} [Primcodable α] [Primcodabl
 /-- Mapping variables along a primitive-recursive function is primitive recursive on `PolyExpr`. -/
 theorem _root_.Primrec.polyExpr_map [Primcodable α] [Primcodable β] {f : α → β} (hf : Primrec f) :
     Primrec (map f) :=
-  ((Primrec.of_equiv_symm (e := equivTerm)).comp
+  (Primrec.of_equiv_iff equivTerm).1 <|
     ((Term.primrec_relabel (L := lang) hf).comp
-      (Primrec.of_equiv (e := equivTerm)))).of_eq fun e => by
-    rw [← equivTerm_map, equivTerm.symm_apply_apply]
+      (Primrec.of_equiv (e := equivTerm))).of_eq fun e => (equivTerm_map f e).symm
 
 /-- Evaluation of polynomial expressions is primitive recursive in the assignment (when evaluating
 variables is primitive recursive) and the expression. -/
@@ -855,61 +860,43 @@ private theorem isCanonical_toTerms (e : PolyExpr α) : IsCanonical (toTerms e) 
   | add p q hp hq => exact isCanonical_addTerms (fun t ht => (hp.2 t ht).2) hq
   | mul _ _ _ _ => exact isCanonical_mulTerms _ _
 
-private theorem coeff_evalTerms_of_canonical {l : List (ℤ × List α)} (hl : IsCanonical l)
-    (d : α →₀ ℕ) :
-    (evalTerms l).coeff d =
-      match l.find? (fun t => decide (Multiset.toFinsupp (t.2 : Multiset α) = d)) with
-      | some t => t.1
-      | none => 0 := by
-  classical
-  induction l with
-  | nil => simp [evalTerms_nil]
-  | cons s l ih =>
-    obtain ⟨hpair, hmem⟩ := hl
-    obtain ⟨hslt, hpair'⟩ := List.pairwise_cons.1 hpair
-    have hs := hmem s (List.mem_cons_self ..)
-    have hmem' : ∀ u ∈ l, u.1 ≠ 0 ∧ u.2.Pairwise (· ≤ ·) :=
-      fun u hu => hmem u (List.mem_cons_of_mem _ hu)
-    rw [evalTerms_cons, AddMonoidAlgebra.coeff_add, add_apply,
-      MvPolynomial.coeff_monomial, List.find?_cons]
-    by_cases hd : Multiset.toFinsupp (s.2 : Multiset α) = d
-    · have hnone :
-          l.find? (fun t => decide (Multiset.toFinsupp (t.2 : Multiset α) = d)) = none := by
-        rw [List.find?_eq_none]
-        intro u hu
-        simp only [decide_eq_true_eq]
-        intro heq
-        have := (Multiset.coe_eq_coe.1 (Multiset.toFinsupp.injective (hd.trans heq.symm)))
-          |>.eq_of_pairwise' hs.2 (hmem' u hu).2
-        exact ne_of_lt (hslt u hu) this
-      have hih := ih ⟨hpair', hmem'⟩
-      rw [hnone] at hih
-      rw [hih, add_zero]
-      simp [hd]
-    · have hih := ih ⟨hpair', hmem'⟩
-      rw [hih]
-      simp [hd, Ne.symm hd]
-
 private theorem coeff_evalTerms_eq_iff_mem {l : List (ℤ × List α)} (hl : IsCanonical l)
     {c : ℤ} {m : List α} (hm : m.Pairwise (· ≤ ·)) (hc : c ≠ 0) :
     (evalTerms l).coeff (Multiset.toFinsupp (m : Multiset α)) = c ↔ (c, m) ∈ l := by
   classical
-  rw [coeff_evalTerms_of_canonical hl]
-  cases hf : l.find? (fun u =>
-      decide (Multiset.toFinsupp (u.2 : Multiset α) = Multiset.toFinsupp (m : Multiset α))) with
-  | none =>
-    refine ⟨fun h => (hc h.symm).elim, fun hmem => ?_⟩
-    have := List.find?_eq_none.1 hf (c, m) hmem
-    simp at this
-  | some u =>
-    have hu := List.mem_of_find?_eq_some hf
-    have heq := of_decide_eq_true (List.find?_eq_some_iff_append.1 hf).1
+  let exp : ℤ × List α → α →₀ ℕ := fun t => Multiset.toFinsupp (t.2 : Multiset α)
+  have hnodup : l.Nodup := hl.1.imp fun h heq => ne_of_lt h (congrArg Prod.snd heq)
+  have hnodup_snd : (l.map Prod.snd).Nodup := (hl.1.map Prod.snd fun _ _ h => h).nodup
+  have heval : evalTerms l = ∑ t ∈ l.toFinset, MvPolynomial.monomial (exp t) t.1 :=
+    (List.sum_toFinset _ hnodup).symm
+  have hinj : Set.InjOn exp (l.toFinset : Set (ℤ × List α)) := by
+    intro t₁ ht₁ t₂ ht₂ h
+    have ht₁' : t₁ ∈ l := List.mem_toFinset.1 (Finset.mem_coe.1 ht₁)
+    have ht₂' : t₂ ∈ l := List.mem_toFinset.1 (Finset.mem_coe.1 ht₂)
+    have hsnd : t₁.2 = t₂.2 :=
+      (Multiset.coe_eq_coe.1 (Multiset.toFinsupp.injective h)).eq_of_pairwise'
+        (hl.2 t₁ ht₁').2 (hl.2 t₂ ht₂').2
+    exact List.inj_on_of_nodup_map hnodup_snd ht₁' ht₂' hsnd
+  rw [heval]
+  constructor
+  · intro hcoeff
+    have hmem_supp :
+        Multiset.toFinsupp (m : Multiset α) ∈
+          (∑ t ∈ l.toFinset, MvPolynomial.monomial (exp t) t.1).support :=
+      MvPolynomial.mem_support_iff.2 (hcoeff.symm ▸ hc)
+    obtain ⟨u, hu', huexp⟩ := Finset.mem_image.1
+      (MvPolynomial.support_sum_monomial_subset l.toFinset exp Prod.fst hmem_supp)
+    have hu : u ∈ l := List.mem_toFinset.1 hu'
     have hum : u.2 = m :=
-      (Multiset.coe_eq_coe.1 (Multiset.toFinsupp.injective heq)).eq_of_pairwise' (hl.2 u hu).2 hm
-    refine ⟨fun h => (Prod.ext h hum : u = (c, m)) ▸ hu, fun hmem => ?_⟩
-    have hnodup : (l.map Prod.snd).Nodup := (hl.1.map Prod.snd fun _ _ h => h).nodup
-    have : u = (c, m) := List.inj_on_of_nodup_map hnodup hu hmem hum
-    simp [this]
+      (Multiset.coe_eq_coe.1 (Multiset.toFinsupp.injective huexp)).eq_of_pairwise'
+        (hl.2 u hu).2 hm
+    have huc : u.1 = c := by
+      have h1 := MvPolynomial.coeff_sum_monomial_of_injOn (w := Prod.fst) hinj hu'
+      rw [huexp, hcoeff] at h1
+      exact h1.symm
+    exact (Prod.ext huc hum : u = (c, m)) ▸ hu
+  · intro hmem
+    exact MvPolynomial.coeff_sum_monomial_of_injOn hinj (List.mem_toFinset.2 hmem)
 
 private theorem mem_of_isCanonical_of_evalTerms_eq {l l' : List (ℤ × List α)}
     (hl : IsCanonical l) (hl' : IsCanonical l') (h : evalTerms l = evalTerms l')
@@ -984,7 +971,8 @@ theorem normalize_const_zero : (const 0 : PolyExpr α).normalize = const 0 := by
 
 private theorem primrec₂_insertTerm [Primcodable α]
     (hlt : PrimrecRel ((· < ·) : α → α → Prop)) : Primrec₂ (insertTerm (α := α)) := by
-  have hmlt : PrimrecRel ((· < ·) : List α → List α → Prop) := hlt.list_lex
+  have hmlt : PrimrecRel ((· < ·) : List α → List α → Prop) :=
+    hlt.list_lex.of_eq fun a b => (List.lt_iff_lex_lt a b).symm
   have ht : Primrec fun p : ((ℤ × List α) × List (ℤ × List α)) ×
       (ℤ × List α) × List (ℤ × List α) × List (ℤ × List α) => p.1.1 :=
     Primrec.fst.comp Primrec.fst
@@ -1103,6 +1091,18 @@ theorem toPoly_normalizeSum (e : PolyExpr (α ⊕ β)) :
     e.normalizeSum.toPoly = e.toPoly := by
   rw [toPoly_eq, toPoly_eq, toMvPolynomial_normalizeSum]
 
+private theorem isCanonical_map_toLex_iff (l : List (ℤ × List (α ⊕ β))) :
+    IsCanonical (l.map (Prod.map id (List.map toLex))) ↔
+      l.Pairwise (fun t₁ t₂ => List.Lex (Sum.Lex (· < ·) (· < ·)) t₁.2 t₂.2) ∧
+        ∀ t ∈ l, t.1 ≠ 0 ∧ t.2.Pairwise (Sum.Lex (· ≤ ·) (· ≤ ·)) := by
+  have hlt (m₁ m₂ : List (α ⊕ β)) :
+      m₁.map toLex < m₂.map toLex ↔ List.Lex (Sum.Lex (· < ·) (· < ·)) m₁ m₂ :=
+    (@List.map_lt_map_iff_of_injective _ _ ⟨Sum.Lex (· < ·) (· < ·)⟩ _
+      toLex (fun _ _ => Sum.Lex.toLex_lt_toLex) toLex.injective).trans
+      (@List.lt_iff_lex_lt (α ⊕ β) ⟨Sum.Lex (· < ·) (· < ·)⟩ m₁ m₂)
+  simp only [IsCanonical, List.pairwise_map, List.forall_mem_map, Prod.map_fst, Prod.map_snd, id_eq,
+    hlt, Sum.Lex.toLex_le_toLex]
+
 /-- Every `normalizeSum`-normalized expression is `ofTerms l` for a term list whose monomials
 are strictly increasing in the lexicographic sum order, have nonzero coefficients, and list all
 free (`Sum.inl`) variables in order before all witness (`Sum.inr`) variables. -/
@@ -1111,18 +1111,13 @@ theorem exists_normalizeSum_eq_ofTerms (e : PolyExpr (α ⊕ β)) :
       l.Pairwise (fun t₁ t₂ => List.Lex (Sum.Lex (· < ·) (· < ·)) t₁.2 t₂.2) ∧
         (∀ t ∈ l, t.1 ≠ 0 ∧ t.2.Pairwise (Sum.Lex (· ≤ ·) (· ≤ ·))) ∧
         e.normalizeSum = ofTerms l := by
-  obtain ⟨l, ⟨hpair, hmem⟩, he⟩ := exists_isCanonical_normalize (e.map toLex)
-  refine ⟨l.map (Prod.map id (List.map ofLex)), ?_, ?_, ?_⟩
-  · rw [List.pairwise_map]
-    exact hpair.imp fun {t₁ t₂} h =>
-      (@List.lt_iff_lex_lt (α ⊕ β) ⟨Sum.Lex (· < ·) (· < ·)⟩ _ _).1 <|
-        (@List.map_lt_map_iff_of_injective _ _ _ ⟨Sum.Lex (· < ·) (· < ·)⟩
-          ofLex (fun _ _ => Sum.Lex.lt_def.symm) ofLex.injective).2 h
-  · intro t ht
-    obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
-    obtain ⟨h0, hsort⟩ := hmem u hu
-    exact ⟨h0, List.pairwise_map.2 (hsort.imp fun h => Sum.Lex.le_def.1 h)⟩
-  · rw [normalizeSum_eq, he, ofTerms_map]
+  obtain ⟨l, hl, he⟩ := exists_isCanonical_normalize (e.map toLex)
+  let l' : List (ℤ × List (α ⊕ β)) := l.map (Prod.map id (List.map ofLex))
+  have hback : l'.map (Prod.map id (List.map toLex)) = l := by
+    simp [l', List.map_map, Function.comp_def, Prod.map]
+  obtain ⟨hpair, hmem⟩ := (isCanonical_map_toLex_iff l').1 (hback.symm ▸ hl)
+  refine ⟨l', hpair, hmem, ?_⟩
+  rw [normalizeSum_eq, he, ofTerms_map]
 
 /-- `normalizeSum` leaves `ofTerms l` unchanged whenever `l` is canonical for the lexicographic
 sum order (with `Sum.inl` variables ordered before `Sum.inr` variables). -/
@@ -1130,21 +1125,9 @@ theorem normalizeSum_ofTerms {l : List (ℤ × List (α ⊕ β))}
     (hpair : l.Pairwise (fun t₁ t₂ => List.Lex (Sum.Lex (· < ·) (· < ·)) t₁.2 t₂.2))
     (hmem : ∀ t ∈ l, t.1 ≠ 0 ∧ t.2.Pairwise (Sum.Lex (· ≤ ·) (· ≤ ·))) :
     (ofTerms l).normalizeSum = ofTerms l := by
-  let l' : List (ℤ × List (α ⊕ₗ β)) := l.map (Prod.map id (List.map toLex))
-  have hcan : IsCanonical l' := by
-    refine ⟨?_, ?_⟩
-    · rw [List.pairwise_map]
-      exact hpair.imp fun {t₁ t₂} h =>
-        (@List.map_lt_map_iff_of_injective _ _ ⟨Sum.Lex (· < ·) (· < ·)⟩ _
-            toLex (fun _ _ => Sum.Lex.toLex_lt_toLex) toLex.injective).2 <|
-          (@List.lt_iff_lex_lt (α ⊕ β) ⟨Sum.Lex (· < ·) (· < ·)⟩ _ _).2 h
-    · intro t ht
-      obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
-      obtain ⟨h0, hsort⟩ := hmem u hu
-      exact ⟨h0, List.pairwise_map.2 (hsort.imp fun h => Sum.Lex.toLex_le_toLex.2 h)⟩
-  have hmap : (ofTerms l).map toLex = ofTerms l' := ofTerms_map toLex l
-  rw [normalizeSum_eq, hmap, normalize_ofTerms hcan, ofTerms_map]
-  simp [l', List.map_map, Function.comp_def, Prod.map]
+  have hcan := (isCanonical_map_toLex_iff l).2 ⟨hpair, hmem⟩
+  rw [normalizeSum_eq, ofTerms_map, normalize_ofTerms hcan, ofTerms_map]
+  simp [List.map_map, Function.comp_def, Prod.map]
 
 /-- Two expressions on `α ⊕ β` have the same `normalizeSum` normal form if and only if they denote
 the same multivariate integer polynomial. -/
