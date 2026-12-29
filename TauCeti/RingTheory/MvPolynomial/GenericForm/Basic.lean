@@ -95,6 +95,7 @@ theorem isHomogeneous_genericForm : (genericForm (σ := σ) k d i).IsHomogeneous
 
 variable {k} in
 /-- Generic forms are compatible with maps of the base ring. -/
+@[simp]
 theorem map_map_genericForm {k' : Type*} [CommSemiring k'] (φ : k →+* k') :
     (genericForm k d i : MvPolynomial σ _).map (MvPolynomial.map φ) = genericForm k' d i := by
   simp [genericForm_def, map_sum]
