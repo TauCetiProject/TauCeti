@@ -10,6 +10,7 @@ public import TauCeti.Analysis.AbsoluteValue.LogTwo
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Rank.Matching
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -48,7 +49,11 @@ therefore behaves like a price of matrices:
   the largest absolute value of an entry (`Matrix.divisorPrice_of_rank_le_one`);
 * for `g ≥ 0` it is at most the logarithm of the largest absolute value of an entry plus
   `g · log₂ rank M` (`Matrix.divisorPrice_le_sup_add_mul_logb_rank`), so at most `g · log₂ rank M`
-  for a matrix with entries in `O_v` (`Matrix.divisorPrice_le_mul_logb_rank`).
+  for a matrix with entries in `O_v` (`Matrix.divisorPrice_le_mul_logb_rank`);
+* if `M` has a nonzero `k × k` minor `μ`, it is at least `g · log₂ k + log₂ v(μ) / k`
+  (`Matrix.mul_logb_add_logb_abv_det_submatrix_div_le_divisorPrice`): the product of the absolute
+  values of the `k` leading elementary divisors is at least `v(μ)`, and a soft maximum is at least
+  the mean plus `g · log₂` of the number of entries.
 
 These are the laws of the samples of the cut prices of tensors at a finite place: the sample of a
 tensor is the value of `divisorPrice` at its flattening across the cut.
@@ -72,6 +77,8 @@ tensor is the value of `divisorPrice` at its flattening across the cut.
   entry.
 * `Matrix.sup_logTwo_le_divisorPrice`, `Matrix.divisorPrice_mono_left`: the logarithm of the largest
   absolute value of an entry is a lower bound, and the value is monotone in `g`.
+* `Matrix.mul_logb_add_logb_abv_det_submatrix_div_le_divisorPrice`: the lower bound by a nonzero
+  minor.
 * The laws listed above.
 
 ## References
@@ -637,5 +644,58 @@ theorem divisorPrice_le_mul_logb_rank (hg : 0 ≤ g) {M : Matrix ι κ K}
     ((add_le_add_left (Finset.sup_le fun p _ => ?_) _).trans_eq (zero_add _))
   rw [← AbsoluteValue.logTwo_one (v := v), AbsoluteValue.logTwo_le_logTwo_iff, map_one]
   exact hM p.1 p.2
+
+/-- **The minor bound.** If `M` has a nonzero `k × k` minor `μ` with `k ≠ 0`, then
+`divisorPrice v g M` is at least `g · log₂ k + log₂ v(μ) / k`. The `k` leading elementary divisors
+are nonzero, the product of their absolute values is at least `v(μ)`
+(`Matrix.abv_det_submatrix_le_prod_abv_rectDiag`), and the soft maximum of `k` reals is at least
+their mean plus `g · log₂ k` (`TauCeti.mul_logb_card_add_sum_div_card_le_softMax`). -/
+theorem mul_logb_add_logb_abv_det_submatrix_div_le_divisorPrice (hv : IsNonarchimedean v) (g : ℝ)
+    {M : Matrix ι κ K} {k : ℕ} (hk : k ≠ 0) (f : Fin k → ι) (f' : Fin k → κ)
+    (hdet : (M.submatrix f f').det ≠ 0) :
+    ((g * Real.logb 2 k + Real.logb 2 (v (M.submatrix f f').det) / k : ℝ) : WithBot ℝ) ≤
+      divisorPrice v g M := by
+  classical
+  -- Reduce to rows and columns indexed by `Fin`.
+  suffices H : ∀ {m n : ℕ} (N : Matrix (Fin m) (Fin n) K) (f : Fin k → Fin m) (f' : Fin k → Fin n),
+      (N.submatrix f f').det ≠ 0 →
+        ((g * Real.logb 2 k + Real.logb 2 (v (N.submatrix f f').det) / k : ℝ) : WithBot ℝ) ≤
+          divisorPrice v g N by
+    have hM : M.submatrix f f' = (M.submatrix (Fintype.equivFin ι).symm
+        (Fintype.equivFin κ).symm).submatrix (Fintype.equivFin ι ∘ f)
+          (Fintype.equivFin κ ∘ f') := by
+      ext i j
+      simp
+    rw [← divisorPrice_submatrix M (Fintype.equivFin ι).symm (Fintype.equivFin κ).symm, hM]
+    exact H _ _ _ (hM ▸ hdet)
+  intro m n N f f' hdet
+  obtain ⟨U, D, V, hD, hd, h⟩ := exists_isRectDiag_eq_mul_mul_of_isNonarchimedean hv N
+  -- The rows of a nonzero minor are distinct, so `k ≤ m`.
+  have hkm : k ≤ m := by
+    simpa using Fintype.card_le_of_injective f (injective_row_indices_of_det_submatrix_ne_zero hdet)
+  have h' := h
+  rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply] at h'
+  have hprod := abv_det_submatrix_le_prod_abv_rectDiag hv hD hd h' hkm f f'
+  have hpos : 0 < v (N.submatrix f f').det := v.pos hdet
+  -- So the `k` leading divisors are nonzero.
+  have hd0 (j : Fin k) : D.rectDiag (Fin.castLE hkm j) ≠ 0 := fun h0 => by
+    rw [Finset.prod_eq_zero (mem_univ j) (by rw [h0, map_zero])] at hprod
+    exact hpos.not_ge hprod
+  have : Nonempty (Fin k) := ⟨⟨0, Nat.pos_of_ne_zero hk⟩⟩
+  calc ((g * Real.logb 2 k + Real.logb 2 (v (N.submatrix f f').det) / k : ℝ) : WithBot ℝ)
+      ≤ ((g * Real.logb 2 (Fintype.card (Fin k)) +
+          (∑ j, Real.logb 2 (v (D.rectDiag (Fin.castLE hkm j)))) / Fintype.card (Fin k) : ℝ) :
+            WithBot ℝ) := by
+        rw [Fintype.card_fin, WithBot.coe_le_coe,
+          ← Real.logb_prod _ _ fun j _ => (v.pos (hd0 j)).ne']
+        have := Real.logb_le_logb_of_le one_lt_two hpos hprod
+        gcongr
+    _ ≤ softMax g fun j => ((Real.logb 2 (v (D.rectDiag (Fin.castLE hkm j))) : ℝ) : WithBot ℝ) :=
+        mul_logb_card_add_sum_div_card_le_softMax g _
+    _ = softMax g ((fun i => v.logTwo (D.rectDiag i)) ∘ Fin.castLE hkm) :=
+        congrArg _ (funext fun j => (AbsoluteValue.logTwo_of_ne_zero (hd0 j)).symm)
+    _ ≤ softMax g fun i => v.logTwo (D.rectDiag i) :=
+        softMax_comp_le_of_injective (Fin.castLE_injective hkm) _
+    _ = divisorPrice v g N := (divisorPrice_eq_softMax_rectDiag hv hD h).symm
 
 end Matrix

@@ -27,6 +27,8 @@ with restriction to a smaller finite set.
 
 ## Main results
 
+* `Finset.exists_subset_range_sumMap_val`: a finite set of `α ⊕ α` lies in a diagonal block
+  `t ⊕ t` with `t` finite.
 * `Finset.image_sumMap_disjSum`: mapping the summands commutes with disjoint union.
 * `Finset.toLeft_image_sumMap` and `Finset.toRight_image_sumMap`: projections of an image
   under `Sum.map`.
@@ -100,6 +102,12 @@ theorem toRight_erase_inr [DecidableEq α] [DecidableEq β] (s : Finset (α ⊕ 
     (s.erase (Sum.inr b)).toRight = s.toRight.erase b := by
   ext a
   simp
+
+/-- Every finite subset of `α ⊕ α` lies in the block `t ⊕ t` of some finite set `t`. -/
+theorem exists_subset_range_sumMap_val (s : Finset (α ⊕ α)) :
+    ∃ t : Finset α, (s : Set (α ⊕ α)) ⊆ Set.range (Sum.map ((↑) : t → α) ((↑) : t → α)) := by
+  classical
+  exact ⟨s.toLeft ∪ s.toRight, by rintro (i | i) hi <;> simp_all⟩
 
 /-- The left projection of the empty set is empty. -/
 @[simp]
